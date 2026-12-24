@@ -300,6 +300,7 @@ def gh_api_add_label(path, name):
 
 _ISSUES = "repos/{owner}/{repo}/issues"
 _EMPTY_PAGE = r"^\[\]$"
+_PER_PAGE = "per_page=100"
 _TOTAL_COUNT = "total_count"
 
 
@@ -310,7 +311,7 @@ def _issue(number):
 def _sized(path):
     if re.search(r"[?&]per_page=", path):
         return path
-    return "%s%sper_page=100" % (path, "&" if "?" in path else "?")
+    return "%s%s%s" % (path, "&" if "?" in path else "?", _PER_PAGE)
 
 
 def _ends_list(path, page):
@@ -365,7 +366,7 @@ def rest_items(path):
 
 def issue_comments(number):
     """Issue <number>'s comments as REST records (`id`, `body`, ...), oldest first; NoAnswer as rest_items."""
-    return rest_items("%s/comments?per_page=100" % _issue(number))
+    return rest_items("%s/comments" % _issue(number))
 
 
 def authenticated_login():
@@ -678,7 +679,7 @@ def gh_issue_list(*args):
         query = "state=%s" % (args[args.index("--state") + 1] if "--state" in args else "all")
         if "--label" in args:
             query += "&labels=%s" % args[args.index("--label") + 1]
-        path = "%s?%s&per_page=100" % (_ISSUES, query)
+        path = "%s?%s" % (_ISSUES, query)
         for run in _pages(path):
             if run.returncode != 0:
                 raise NoAnswer("", run.stderr or "")
@@ -759,7 +760,7 @@ def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None):
     GraphQL --json fields, <limit> its --limit (None leaves gh's default), <repo> owner/name (default:
     this repository), <head> one branch. With VERI_GH_JSON set it is prs.json, filtered to <head> by the
     REST shape's head.ref."""
-    path = "repos/%s/pulls?state=%s&per_page=100" % (repo or "{owner}/{repo}", state)
+    path = "repos/%s/pulls?state=%s&%s" % (repo or "{owner}/{repo}", state, _PER_PAGE)
     if head:
         path += "&head={owner}:" + head
     args = ["pr", "list", *(["--head", head] if head else []), "--state", state,
@@ -801,7 +802,7 @@ def merged_pulls(base, repo=None):
     pull requests against <base>, kept only when the answer itself names <base> as the base and says merged (GraphQL
     state MERGED, REST merged_at set); a fork's is kept too, its cross_repository True, for the caller to decide.
     NoAnswer when GitHub gave none; ValueError when the answer is not JSON."""
-    path = "repos/%s/pulls?state=closed&base=%s&per_page=100" % (repo or "{owner}/{repo}", base)
+    path = "repos/%s/pulls?state=closed&base=%s&%s" % (repo or "{owner}/{repo}", base, _PER_PAGE)
     answer = gh_json("stack-prs.json", path, "pr", "list", "--base", base, "--state", "merged", "--limit", "10000",
                      "--json", "number,body,state,baseRefName,isCrossRepository,url",
                      *(["--repo", repo] if repo else []))
@@ -848,7 +849,7 @@ def stack_pulls(head, base):
     a page is not a JSON list of objects, or the pages run past the bound."""
     found = []
     for page in range(1, PULL_PAGES + 1):
-        path = "%s?state=open&head={owner}:%s&base=%s&per_page=100&page=%d" % (_PULLS, head, base, page)
+        path = "%s?state=open&head={owner}:%s&base=%s&%s&page=%d" % (_PULLS, head, base, _PER_PAGE, page)
         items = _json_answer(gh_api(path, stderr=subprocess.PIPE), "reading the open pull requests from %s" % head)
         if not isinstance(items, list) or not all(isinstance(raw, dict) for raw in items):
             raise NoAnswer("", "the open pull requests from %s: the answer is not a list of objects" % head)
@@ -901,7 +902,7 @@ def check_runs(sha):
         raise ValueError("not a commit sha: %r" % (sha,))
     found, total = [], None
     for page in range(1, CHECK_RUN_PAGES + 1):
-        path = "repos/{owner}/{repo}/commits/%s/check-runs?filter=latest&per_page=100&page=%d" % (sha, page)
+        path = "repos/{owner}/{repo}/commits/%s/check-runs?filter=latest&%s&page=%d" % (sha, _PER_PAGE, page)
         answer = _json_answer(gh_api(path, stderr=subprocess.PIPE), "reading the check runs of %s" % sha)
         runs = answer.get("check_runs") if isinstance(answer, dict) else None
         count = answer.get(_TOTAL_COUNT) if isinstance(answer, dict) else None
@@ -929,7 +930,7 @@ def workflow_runs(branch):
     only when the run's head repository is the repository it ran in: a fork's branch of the same name lists under it
     too. NoAnswer, its detail naming why, for a failed read or an answer not of the workflow-runs shape."""
     what = "the workflow runs of %s" % branch
-    answer = _json_answer(gh_api("repos/{owner}/{repo}/actions/runs?branch=%s&per_page=100" % branch,
+    answer = _json_answer(gh_api("repos/{owner}/{repo}/actions/runs?branch=%s&%s" % (branch, _PER_PAGE),
                                  stderr=subprocess.PIPE), "reading " + what)
     runs = answer.get("workflow_runs") if isinstance(answer, dict) else None
     if not isinstance(runs, list) or not all(isinstance(raw, dict) for raw in runs):
