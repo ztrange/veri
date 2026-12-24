@@ -108,8 +108,9 @@ def cases_at(rev, path):
         listed = git.git("ls-tree", "--name-only", rev, "--", path, stdout=subprocess.PIPE,
                          stderr=subprocess.DEVNULL)
         if listed.returncode == 0 and not listed.stdout.strip():
-            return {}
-        raise OSError("git show %s:%s failed: %s" % (rev, path, " ".join(os.fsdecode(shown.stderr).split())))
+            shown.stdout = b""
+        else:
+            raise OSError("git show %s:%s failed: %s" % (rev, path, " ".join(os.fsdecode(shown.stderr).split())))
     text = shown.stdout.decode(*_DECODING)
     if kept_answers is not None:
         kept_answers[rev, path] = text
