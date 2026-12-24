@@ -277,9 +277,13 @@ def test_a_rerun_finds_and_replaces_the_open_issue_through_the_rest_search_issue
     url = "https://github.example/acme/widgets/issues/13"
     items = [{"number": 12, "title": "Refactor candidates left by #42 and more", "html_url": "https://github.example/acme/widgets/issues/12"},
              {"number": 13, "title": "Refactor candidates left by #42", "html_url": url}]
-    searches = []
+    searches, edited = [], []
 
     def gh(line, **kwargs):
+        patch = re.match(r"gh api -X PATCH (\S+) -F body=@(.+)$", line)
+        if patch:
+            with open(patch.group(2)) as handle:
+                edited.append((patch.group(1), handle.read()))
         if line.startswith("gh api graphql") or line.startswith("gh issue list"):
             return (1, "", "HTTP 403: GraphQL refused")
         if line.startswith("gh api search/issues"):
@@ -300,6 +304,7 @@ def test_a_rerun_finds_and_replaces_the_open_issue_through_the_rest_search_issue
     assert (code, out.strip()) == (0, url)
     assert all("repo:{owner}/{repo} is:issue" in s and "state:open" in s and "Refactor candidates left by #42" in s
                for s in searches) and searches
+    assert [(path, "rename helper in lib/util.py" in body) for path, body in edited] == [("repos/{owner}/{repo}/issues/13", True)]
 
 
 def test_a_row_whose_smell_and_tracked_path_another_open_refactor_owed_issue_holds_is_left_out_6103(
