@@ -44,9 +44,7 @@ def run(n):
     if values["rebased"] == "1":
         if values["rebased_tip_suite"] == "local":
             code = fused.call(DETACH, "wait", RUN % n, cwd=wt)[0]
-            if code == 3:
-                raise fused.Waiting(RUN % n)
-            os.remove(fused.wait_record(wt, n, NAME))
+            fused.wait_over(code, RUN % n, fused.wait_record(wt, n, NAME))
             if code != 0:
                 raise fused.Stop("1", "detach-command.sh wait %s exit %d" % (RUN % n, code), code)
         push(wt, values["rebased_from"])
@@ -75,9 +73,7 @@ def regraded(wt, n, values):
     """The regrade block's wait, its commit (PRG1, PRG2) and, after a rebase, the rebased tip's suite started (RB3-RB4);
     the block's highest exit 1 or 2 stops it. The local run's wait recorded so a second call only waits again (FC6)."""
     code, said, _ = fused.call(DETACH, "wait", REGRADE % n, cwd=wt)
-    if code == 3:
-        raise fused.Waiting(REGRADE % n)
-    os.remove(fused.wait_record(wt, n, NAME))
+    fused.wait_over(code, REGRADE % n, fused.wait_record(wt, n, NAME))
     if code == 1:
         highest = int((said.split() or ["1"])[-1])
         raise fused.Stop("1", "regrade block exit %d" % highest, highest)
