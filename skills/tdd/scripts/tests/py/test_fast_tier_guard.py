@@ -139,17 +139,21 @@ def test_6249_an_in_process_socket_pair_or_terminal_pair_is_not_an_offence_while
     planted.write_text(
         "import pty\n"
         "import socket\n"
+        "from pty import openpty\n"
+        "from socket import socketpair\n"
         "\n"
         "def test_it():\n"
         "    socket.socketpair()\n"
         "    pty.openpty()\n"
+        "    socketpair()\n"
+        "    openpty()\n"
         "    socket.socket()\n"
         "    pty.spawn(['true'])\n"
     )
 
     found = guard.offences(tmp_path)
 
-    assert sorted(line.split(": ")[0] for line in found) == [f"{planted}:7", f"{planted}:8"]
+    assert sorted(line.split(": ")[0] for line in found) == [f"{planted}:11", f"{planted}:12"]
 
 
 def test_a_planted_test_file_opening_a_socket_or_sleeping_through_an_imported_name_or_an_aliased_module_is_reported_by_file_and_line(tmp_path):
