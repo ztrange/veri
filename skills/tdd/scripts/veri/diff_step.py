@@ -101,7 +101,7 @@ def await_verdict(step_run):
     code = fused.wait(wt, n, NAME, VERDICT_DIFF, rejected_step=None if undoable else step)
     rejected = undoable and code == 1
     if rejected:
-        drop_leaf_commits(wt, values)
+        undo_uncommitted(wt, values)
     elif code != 0:
         raise fused.Stop("verify", "wait-leaf.sh %s exit %d" % (VERDICT_DIFF, code), code)
     return rejected
