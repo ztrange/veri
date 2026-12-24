@@ -395,6 +395,19 @@ page, never `gh issue view` and never the whole comment thread), the committed l
   push, merge or rebase onto it. `--now` is run only when the human asks for it.
   You never rebase a live run's branch across a landing: the run carries itself at its own join,
   whose rebase onto the stack is the run's, so its branch keeps one writer.
+- **A run's follow-up.** After a run's merge, run `$S/refactor-candidates.sh --follow-up <n>`,
+  `<n>` being that run's issue:
+  - exit 0 prints the url of the run's candidates issue: run `/vgroom --follow-up <issue>` on it
+    in a subagent (P6), briefed, in a lane, that the opt-in label is `ready-for-agent:<lane>`.
+    The opted-in issue it files is launched next in this lane, ahead of the solvable queue:
+    record that as an order override (P9), at once, with
+    `$S/role-state.sh dev [--lane <lane>] add override "<filed issue> follow-up of #<n>, asked by vdev"`,
+    the filed issue's number first;
+  - exit 3: go on;
+  - exit 2: go on; the leftovers wait for the next groom.
+
+  No other slot waits for that groom: the rest keep filling while it runs. A follow-up's own run
+  causes no follow-up.
 
 After routing a `dispatch.sh` line, and launching any held resume or held vish fallback the freed
 slot now takes, start
