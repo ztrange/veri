@@ -1,0 +1,1 @@
+not-done | transform-rejected | skills/tdd/scripts/veri/ledger.py | Large Module: Extract Class — `ledger.py` is over 400 lines (it already was before this step); move a cohesive group, such as the step markers and predicates, into its own module
