@@ -24,6 +24,7 @@ import tunables
 
 SCRIPT = "restart-conductor.sh"
 USAGE = f"usage: {SCRIPT} <n>"
+NO_ANSWER = 2
 LAUNCH_WAIT = 60
 API_ERROR_RETRIES = 2
 API_ERROR_RETRY_WAIT = 60
@@ -228,24 +229,24 @@ def _exit_code_unless_retrying(run, offset, refusals):
         error = _results(run, offset)[-1]["result"]
         github.gh_issue_comment(run, github.published(
             "### ⛔ Bailed — conductor relaunch (system failure)\n\n%s\n" % error))
-        return 2
+        return NO_ANSWER
     return None if refusals else 0
 
 
 def main(argv):
     if not argv or not _positive_int(argv[0]):
         print(USAGE, file=sys.stderr)
-        return 2
+        return NO_ANSWER
     knob = tunables.get("VERI_RESET_GROWTH_CONDUCTOR")
     if not _positive_int(knob):
         print(f"{SCRIPT}: VERI_RESET_GROWTH_CONDUCTOR must be a whole number >= 1, got {knob!r}",
               file=sys.stderr)
-        return 2
+        return NO_ANSWER
     run = argv[0]
 
     def on_signal(signum, frame):
         print(f"{SCRIPT}: run {run} restarter exiting on {signal.Signals(signum).name}")
-        sys.exit(2)
+        sys.exit(NO_ANSWER)
 
     for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
         signal.signal(signum, on_signal)
@@ -257,7 +258,7 @@ def main(argv):
     while True:
         watched = _watch(run, knob, offset)
         if watched is None:
-            return 2
+            return NO_ANSWER
         asked, foreign, reasons, mark, asked_growth = watched
         for reason in reasons:
             print(f"{SCRIPT}: conductor read not-live: {reason}")
@@ -267,8 +268,8 @@ def main(argv):
         refusals = _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals)
         if unstopped:
             code = _exit_code_unless_retrying(run, offset, refusals)
-            if code == 2:
-                return 2
+            if code == NO_ANSWER:
+                return NO_ANSWER
             if code == 0:
                 break
         offset, appeared = _relaunch(run, knob, asked_growth)
@@ -277,7 +278,7 @@ def main(argv):
             print(f"{SCRIPT}: no conductor was recorded for run {run} within {LAUNCH_WAIT}s"
                   " of its relaunch",
                   file=sys.stderr)
-            return 2
+            return NO_ANSWER
     print(f"restarts {run} {restarts}")
     return 0
 
