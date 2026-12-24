@@ -1017,3 +1017,21 @@ def test_taken_exits_1_on_the_same_idea_as_an_earlier_candidate_that_was_not_app
     code = refactor_owed.main(["taken", str(owed), later])
 
     assert (code, owed.read_text()) == (1, before)
+
+
+def test_taken_exits_1_when_only_a_middle_one_of_several_unapplied_candidates_is_the_same_idea_6193(
+        fake_processes, monkeypatch, tmp_path, refactor_owed):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0src/b.py\0", "")})
+    first = SPLIT_A.replace("Large Module", "Long Function")
+    last = SPLIT_A.replace("src/a.py", "src/b.py")
+    owed = tmp_path / "owed.md"
+    before = (f"### S1\n- {first}\n- {SPLIT_A}\n- {last}\n- {MOVE_A}\n"
+              f"taken | {first}\nnot-done | transform-rejected | {first}\n"
+              f"taken | {SPLIT_A}\nnot-done | no-predicate | {SPLIT_A}\n"
+              f"taken | {last}\nnot-done | uncovered | {last}\n")
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), MOVE_A])
+
+    assert (code, owed.read_text()) == (1, before)
