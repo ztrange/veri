@@ -168,11 +168,15 @@ def _out(*argv):
     return done.stdout.decode("utf-8", "replace")
 
 
+def _once(key, read):
+    kept = {} if shown_texts is None else shown_texts
+    if key not in kept:
+        kept[key] = read()
+    return kept[key]
+
+
 def commit_of(rev):
-    commits = {} if shown_texts is None else shown_texts
-    if (rev, None) not in commits:
-        commits[rev, None] = _out("rev-parse", "--verify", "--quiet", rev + "^{commit}").strip()
-    return commits[rev, None]
+    return _once((rev, None), lambda: _out("rev-parse", "--verify", "--quiet", rev + "^{commit}").strip())
 
 
 def _phases_done(text):
@@ -180,11 +184,7 @@ def _phases_done(text):
 
 
 def _ledger_items_at(rev, path):
-    kept = {} if shown_texts is None else shown_texts
-    key = ("ledger", rev, path)
-    if key not in kept:
-        kept[key] = ledger.items_at(rev, path)
-    return kept[key]
+    return _once(("ledger", rev, path), lambda: ledger.items_at(rev, path))
 
 
 def _own_range(step, path):
