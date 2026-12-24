@@ -480,6 +480,47 @@ def test_6105_the_verifier_step_text_of_a_partly_proven_removal_names_the_proven
     assert left["ledger"] == "# Plan for #12\n\n- [ ] %s\n" % step
 
 
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+def test_6105_an_unproven_case_the_leaf_never_deleted_gets_no_commit_and_the_step_goes_on_to_the_verifier(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    proven, proven_kept = SUITE + "::test_adds_once_more", "tests/test_sum.py::test_adds_twice"
+    step = ("delete the redundant cases %s, covered by kept %s: both add two numbers; %s, covered by kept %s: "
+            "both add twice; delete only those cases, no production code "
+            "⟦redundant-case⟧ ⟦diff-checked⟧ ⟦criterion 1⟧" % (DELETED, KEPT, proven, proven_kept))
+    report = "SUITE: make unit 2 passed\nREMOVED: %s | %s | %s | .tdd/redundant-2.patch\n" % (
+        SUITE, proven, proven_kept)
+    wt, _ = removal_repo(tmp_path, **{
+        SUITE: STAYS + REDUNDANT + "\n\ndef test_adds_once_more():\n    assert add(3, 3) == 6\n"})
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % step)
+    repo_builder.commit_all(wt, "plan: one removal step for two cases")
+    launched, left = [], {}
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                (wt / ".tdd" / "develop-diff.out").write_text(report)
+                left["sha"] = repo_builder.commit_all(wt, "test: delete the redundant case (#12)",
+                                                      **{SUITE: STAYS + REDUNDANT})
+        if script == "step-tick.sh":
+            left["at_tick"] = tree_state(wt)
+        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    assert left["at_tick"] == (STAYS + REDUNDANT, left["sha"], "")
+
+
 ONCE_MORE = "    def test_adds_once_more(self):\n        assert add(3, 3) == 6\n"
 NEGATIVES = "    def test_adds_negatives(self):\n        assert add(-1, -1) == -2\n"
 
