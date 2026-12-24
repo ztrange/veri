@@ -881,11 +881,8 @@ def test_main_refuses_a_replaces_case_step_with_unreadable_case_names_1538(tmp_p
     code = add_ledger_step.main([str(ledger), "after", "b two", UNQUOTED_REPLACES_STEP])
     captured = capsys.readouterr()
 
-    assert code == 1
     assert "tick-ledger.sh half of the foreign ledger-transform code case" in captured.out + captured.err
-    assert not any(
-        "⟦replaces-case⟧" in line for line in ledger.read_text().split("\n") if line.startswith("- [")
-    )
+    assert (code, ledger.read_bytes()) == (1, LEDGER)
 
 
 def test_main_reads_an_inserted_or_replaced_step_carrying_a_kind_mark_with_that_kind_1614(tmp_path, run_cli, add_ledger_step):
