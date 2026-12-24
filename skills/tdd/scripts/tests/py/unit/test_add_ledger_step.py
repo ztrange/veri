@@ -1682,7 +1682,8 @@ def test_4953_main_inserts_the_same_steps_with_exit_0_when_the_retired_growth_kn
         code = run_cli(add_ledger_step, [str(ledger), "after", "c three", "grown one", "grown two"], env=env)[0]
         outcomes.append((code, ledger.read_bytes().decode()))
 
-    assert outcomes[1:] == [outcomes[0]] * 3 and outcomes[0][0] == 0
+    grown = LEDGER.decode() + "- [ ] grown one ⟦added⟧ ⟦criterion 3⟧\n- [ ] grown two ⟦added⟧ ⟦criterion 3⟧\n"
+    assert outcomes == [(0, grown)] * 4
 
 
 def test_5472_instead_of_with_the_same_text_leaves_the_inserted_step_a_fresh_green_revise_budget(tmp_path, add_ledger_step):
