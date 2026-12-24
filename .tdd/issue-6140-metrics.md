@@ -1,18 +1,19 @@
 ### 📊 Metrics — issue 6140
 
-Wall time for the issue: 250 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 4 of 6 planned.
-Outcome: the run bailed — revise-impossible, a process failure.
+Wall time for the issue: 2893 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
+Steps done: 10 of 10 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6212.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $11.45 over 123 turns, in 5 sessions, on opus (estimate).
+Conductor own spending: $13.91 over 156 turns, in 6 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21946 tokens, largest 125071 tokens
 Conductor context: first turn 21946 tokens, largest 91381 tokens
 Conductor context: first turn 21946 tokens, largest 150869 tokens
 Conductor context: first turn 21948 tokens, largest 107352 tokens
-Conductor context: first turn 21948 tokens, largest 151016 tokens
+Conductor context: first turn 21948 tokens, largest 152973 tokens
+Conductor context: first turn 21947 tokens, largest 145966 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -91,22 +92,43 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 70 | $0.13 | 103215 |
 | 71 | $-0.01 | 104762 |
 | 72 | $0.02 | 107352 |
-| 73 | $0.03 | 21948 |
-| 74 | $0.09 | 23727 |
-| 75 | $0.14 | 27267 |
-| 76 | $0.44 | 40515 |
-| 77 | $0.48 | 54473 |
-| 78 | $0.40 | 65107 |
-| 79 | $0.71 | 85551 |
-| 80 | $0.35 | 92923 |
-| 81 | $0.63 | 109194 |
-| 82 | $0.27 | 112759 |
-| 83 | $0.67 | 129298 |
-| 84 | $0.24 | 130753 |
-| 85 | $0.27 | 133065 |
-| 86 | $0.54 | 144271 |
-| 87 | $0.37 | 149468 |
-| 88 | $0.27 | 151016 |
+| 73 | $-0.23 | 21948 |
+| 74 | $-0.18 | 23727 |
+| 75 | $-0.12 | 27267 |
+| 76 | $0.18 | 40515 |
+| 77 | $0.21 | 54473 |
+| 78 | $0.14 | 65107 |
+| 79 | $0.45 | 85551 |
+| 80 | $0.08 | 92923 |
+| 81 | $0.37 | 109194 |
+| 82 | $0.00 | 112759 |
+| 83 | $0.40 | 129298 |
+| 84 | $-0.02 | 130753 |
+| 85 | $0.00 | 133065 |
+| 86 | $0.27 | 144271 |
+| 87 | $0.11 | 149468 |
+| 88 | $0.01 | 151016 |
+| 89 | $0.00 | 152326 |
+| 90 | $-0.01 | 152973 |
+| 91 | $0.52 | 21947 |
+| 92 | $0.18 | 26859 |
+| 93 | $0.14 | 30248 |
+| 94 | $0.70 | 51914 |
+| 95 | $0.41 | 63037 |
+| 96 | $0.43 | 74181 |
+| 97 | $0.25 | 78704 |
+| 98 | $0.33 | 85640 |
+| 99 | $0.52 | 98849 |
+| 100 | $0.25 | 102251 |
+| 101 | $0.22 | 104458 |
+| 102 | $0.28 | 108714 |
+| 103 | $0.21 | 110121 |
+| 104 | $0.56 | 123201 |
+| 105 | $0.46 | 132425 |
+| 106 | $0.28 | 135046 |
+| 107 | $0.39 | 141136 |
+| 108 | $0.31 | 144352 |
+| 109 | $0.26 | 145966 |
 
 #### Conductor comments, by family
 
@@ -131,9 +153,9 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 74 | 8.98 |
+| between | 95 | 11.44 |
 | plan | 6 | 1.36 |
-| untimed | 35 | 0.00 |
+| untimed | 47 | 0.00 |
 | refactor-loop | 8 | 1.11 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
@@ -149,6 +171,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | refactor | 3 | 1 | 0 | 0 | 135 | 58 | 17 | 26 | 9130 | 286349 | 92901 | 0.35 |
 | cover | 5 | 0 | 0 | 0 | 217 | 57 | 26 | 52 | 9262 | 446271 | 86144 | 0.35 |
 | structural | 5 | 0 | 0 | 0 | 153 | 52 | 27 | 50 | 8011 | 485034 | 99699 | 0.38 |
+| diff | 12 | 6 | 0 | 0 | 1337 | 199 | 88 | 152 | 30169 | 1709828 | 288674 | 1.32 |
+| test-quality | 1 | 0 | 0 | 0 | 40 | 39 | 8 | 6 | 6180 | 39581 | 84800 | 0.28 |
+| branch | 1 | 1 | 0 | 0 | 169 | 36 | 13 | 16 | 5545 | 242900 | 45185 | 0.19 |
 
 #### REJECT outcomes
 
@@ -161,9 +186,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 12 | 9 | 3 | 0 | 656 | 331 | 91 | 148 | 50628 | 2405747 | 511625 | 2.03 |
-| developer | claude-sonnet-5-6 | 19 | 0 | 0 | 0 | 936 | 361 | 129 | 232 | 57383 | 2951350 | 548774 | 2.24 |
-| developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 146 | 88 | 27 | 38 | 12955 | 618301 | 85681 | 0.57 |
+| verifier | claude-sonnet-5-6 | 19 | 16 | 3 | 0 | 1585 | 452 | 145 | 234 | 69129 | 3343532 | 673777 | 2.71 |
+| developer | claude-sonnet-5-6 | 24 | 0 | 0 | 0 | 1372 | 478 | 171 | 298 | 75859 | 3807348 | 754955 | 3.03 |
+| developer | claude-opus-5-6 | 4 | 0 | 0 | 0 | 327 | 124 | 40 | 60 | 17872 | 816827 | 136007 | 0.89 |
 
 #### Rework and waste, by phase
 
@@ -176,6 +201,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | refactor | 0 | 0.00 | 0 | 0.00 |
 | cover | 0 | 0.00 | 0 | 0.00 |
 | structural | 0 | 0.00 | 0 | 0.00 |
+| diff | 0 | 0.00 | 1114 | 1.07 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -187,6 +215,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | In a cloud-root session, when `rebase-onto-default.sh` finds the branch already up to date in a run worktree and exits 3, running no `git rebase`, each tracked `.tdd/` file whose set-aside appends (`set-aside-tdd-appends.diff`, left by a killed run) it re-applied first has been handed to uid 1000 and gid 1000 after that rewrite; one medium case, `@pytest.mark.process`, real git, in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py`, which fakes only `os.geteuid` and `os.chown` in-process, so it runs for any uid and so in CI ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 39 | 14 | 22 | 6674 | 280044 | 63163 | 0.25 | unknown | unknown | unknown | unknown |  |  | pin |
 | In a cloud-root session, after `rebase-onto-default.sh` exits 0 having rewritten a tracked file in the worktree `issue-worktree.sh` cut, a real process of uid 1000 and gid 1000 with no other group appends to that file in place: an already-holding step once the steps above are green, its Red reporting `PASSES` (or a skip where the machine offers no uid 0), with no production change; one medium case, `@pytest.mark.process`, real git and real processes, in `skills/tdd/scripts/tests/py/test_cloud_leaf_commit_process.py`, marked to run only as uid 0 (`skipif(os.geteuid() != 0)`), its repository built with `repo_builder.new_repo`, never a direct `git init` ⟦criterion 1⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 29 | 7 | 14 | 4705 | 169671 | 27406 | 0.13 | unknown | unknown | unknown | unknown |  |  | full |
 | In a cloud-root session, after `rebase-onto-default.sh` exits 0 having rewritten a tracked file in the worktree `issue-worktree.sh` cut, a real process of uid 1000 and gid 1000 with no other group appends to that file in place: an already-holding step once the steps above are green, its Red reporting `PASSES` (or a skip where the machine offers no uid 0), with no production change; one medium case, `@pytest.mark.process`, real git and real processes, in `skills/tdd/scripts/tests/py/test_cloud_leaf_commit_process.py`, marked to run only as uid 0 (`skipif(os.geteuid() != 0)`), its repository built with `repo_builder.new_repo`, never a direct `git init`; where the machine offers no uid 0 the case only skips, which is no evidence it passes at the branch base, so that result is settled by running the case as uid 0 or by a recorded `vjudge` acceptance ⟦criterion 1⟧ | 3 | 0 | 1 | 0 | 0 | 0 | 116 | 34 | 52 | 17048 | 749538 | 117679 | 0.70 | unknown | 1/2 | unknown | unknown |  |  | full |
+| The `rebase-onto-default.sh` entry of `skills/tdd/SCRIPTS.md` states that in a cloud-root session, run in a run worktree, it hands the worktree to uid 1000 and group 1000 again, as `issue-worktree.sh` does, after its last rewrite of a tracked file, whether it rebased, aborted a conflict, could not re-apply the appends, or only re-applied set-aside appends to a branch already up to date, and that outside such a session or from a main working tree it changes no owner or mode ⟦diff-checked⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 76 | 24 | 34 | 11832 | 368413 | 149452 | 0.53 | 1259 | unknown | unknown | unknown |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py::test_main_after_the_resume_discard_rebases_a_ledger_with_an_uncommitted_append_and_keeps_the_append_across_two_resumes_1547: it only checks that the appended line is `in` the ledger, so a re-apply that duplicates the step on each resume, or damages the committed line, would pass.; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 4 | 2 | 0 | 0 | 0 | 0 | 59 | 25 | 44 | 8405 | 406444 | 76884 | 0.44 | unknown | 1/2 | unknown | unknown |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py::test_main_after_a_kill_mid_rebase_the_next_resume_reapplies_the_set_aside_appends_or_exits_2_naming_where_they_are_1611: it accepts exit 0 or 2 although this fixture's append applies cleanly, so a resume after a kill that wrongly fails the re-apply and halts the run would pass.; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 28 | 11 | 22 | 4376 | 190712 | 34799 | 0.15 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py::test_main_exits_2_naming_the_set_aside_file_and_every_kept_file_when_its_reapply_fails_1638: the path of `kept-tdd-appends.diff` is a prefix of the `.1700000000.42` path, so a message that leaves out the unsuffixed file would pass.; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 28 | 16 | 26 | 4300 | 262849 | 39134 | 0.17 | unknown | n/a | n/a | n/a |  |  | full |
+| delete the redundant cases skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py::test_main_keeps_both_sets_of_appends_recoverable_and_named_when_two_resume_discards_fail_to_reapply_in_a_row_1611, covered by kept skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py::test_main_stops_the_second_failing_resume_discard_naming_the_earlier_saved_file_and_its_own_1611: the kept case requires the second stop alone to name both sets, and the first stop's exit 2 is already asserted by `test_main_keeps_the_appends_an_earlier_failed_reapply_saved_when_a_later_reapply_fails_after_the_rebase_and_names_every_saved_file_1611`; skills/tdd/scripts/tests/py/test_cloud_leaf_commit_process.py::test_uid_1000_commits_an_edit_in_the_worktree_a_cloud_root_session_cut_issue_6068, covered by kept skills/tdd/scripts/tests/py/test_cloud_leaf_commit_process.py::test_uid_1000_commits_again_after_root_commits_in_the_worktree_a_cloud_root_session_cut_issue_6068: its first step already has uid 1000 edit the tracked `file` in a cloud-root-cut worktree, commit it and assert exit 0; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 47 | 20 | 32 | 7436 | 520991 | 73205 | 0.31 | unknown | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -197,39 +230,43 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | In a cloud-root session (uid 0, `CLAUDE_CODE_REMOTE=true`), once `rebase-onto-default.sh` has run `git rebase` in a run worktree (`<main>/.tdd/wt/<n>`), every tracked file it rewrote, the tracked `.tdd/` files whose uncommitted appends it re-applied after the rebase included, has been handed to uid 1000 and gid 1000 after the script's last rewrite of it, however the script ended: rebased with exit 0, aborted on a conflict with exit 1, or rebased with exit 2 because the appends could not be re-applied; one parametrised medium case, `@pytest.mark.process`, real git, in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py`, which fakes only `os.geteuid` and `os.chown` in-process, so it runs for any uid and so in CI ⟦criterion 1⟧ | 1 | 2/5 | nothing-left | PASS | 0 | 117 | 0.23 |
 | In a cloud-root session, when `rebase()` raises after `git rebase` has rewritten files in a run worktree (for example the `check=True` commit in `renumber_requirement_ids` failing), `rebase-onto-default.sh` still hands every tracked file it rewrote to uid 1000 and gid 1000 after its last rewrite, and the error still reaches the caller as it does today; one medium case, `@pytest.mark.process`, real git, in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py`, which fakes only `os.geteuid` and `os.chown` in-process, so it runs for any uid and so in CI ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 18 | 0.13 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
 | In a cloud-root session (uid 0, `CLAUDE_CODE_REMOTE=true`), once `rebase-onto-default.sh` has run `git rebase` in a run worktree (`<main>/.tdd/wt/<n>`), every tracked file it rewrote, the tracked `.tdd/` files whose uncommitted appends it re-applied after the rebase included, has been handed to uid 1000 and gid 1000 after the script's last rewrite of it, however the script ended: rebased with exit 0, aborted on a conflict with exit 1, or rebased with exit 2 because the appends could not be re-applied; one parametrised medium case, `@pytest.mark.process`, real git, in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py`, which fakes only `os.geteuid` and `os.chown` in-process, so it runs for any uid and so in CI ⟦criterion 1⟧ | 1 | 2 | 0 | nothing-left 1 |
 | In a cloud-root session, when `rebase()` raises after `git rebase` has rewritten files in a run worktree (for example the `check=True` commit in `renumber_requirement_ids` failing), `rebase-onto-default.sh` still hands every tracked file it rewrote to uid 1000 and gid 1000 after its last rewrite, and the error still reaches the caller as it does today; one medium case, `@pytest.mark.process`, real git, in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py`, which fakes only `os.geteuid` and `os.chown` in-process, so it runs for any uid and so in CI ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 2 | 2 | 1 | nothing-left 2 |
+| issue | 3 | ? | ? | nothing-left 2, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 14 | 14 | 15 | 30 | 31 | 0 | 30 | 29 | 29 | 26 | 25 | 28 | 26 | 25 | 26 | 15 | 14 | 29 | 28 | 0 | 16 | 10 | 11 | 12 | 9 |
-| target | 3 | 0 | 4 | 3 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| fast | 48 | 55 | 0 | 42 | 46 | 50 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 14 | 14 | 15 | 30 | 31 | 0 | 30 | 29 | 29 | 26 | 25 | 28 | 26 | 25 | 26 | 15 | 14 | 29 | 28 | 0 | 16 | 10 | 11 | 12 | 9 | 28 | 48 | 15 | 50 | 9 | 20 | 55 | 16 | 52 | 17 | 54 | 19 | 56 |
+| target | 3 | 0 | 4 | 3 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| fast | 48 | 55 | 0 | 42 | 46 | 50 | 0 | 51 | 47 | 46 | 49 | 49 | 50 | 47 | 50 | 53 | 57 | 57 | 49 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 5 | 5 | 0 | 0 | 0 | 0 | 379 |
-| baseline | 5 | 5 | 0 | 0 | 0 | 0 | 290 |
+| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 460 |
+| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 352 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 75 |
-| push | 11 | 11 | 0 | 0 | 0 | 0 | 12 |
+| push | 19 | 19 | 0 | 0 | 0 | 0 | 24 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| rebase | 4 | 2 | 0 | 0 | 2 | 0 | 15 |
 | refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 681 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 354 | 562 | 177881 | 11184744 | 1567407 | 16.29 (estimate) |
+| total | 493 | 772 | 233677 | 14822626 | 2117091 | 20.54 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -239,6 +276,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 12 | 213523 | 59517 | 24 |
-| developer | claude-sonnet-5-6 | 20 | 190936 | 132260 | 40 |
-| developer | claude-opus-5-6 | 1 | 16310 | 0 | 2 |
+| verifier | claude-sonnet-5-6 | 19 | 263266 | 114155 | 38 |
+| developer | claude-sonnet-5-6 | 26 | 245579 | 165325 | 52 |
+| developer | claude-opus-5-6 | 2 | 30817 | 0 | 4 |
