@@ -8,7 +8,7 @@ import re
 import sys
 import tempfile
 
-import issue_worktree
+import issue_claims
 import run_dir
 import solvable_issues
 
@@ -164,7 +164,7 @@ def _print_left(nnn, issue, opened, open_children):
                for b in o["blockedBy"] if b in open_numbers]
     unheld = sum(1 for o in open_children
                  if not any(label_row["name"].split(":")[0] == "ready-for-agent" for label_row in o["labels"])
-                 and not issue_worktree.remote_issue_branch("tdd/%d" % o["number"]))
+                 and not issue_claims.remote_issue_branch("tdd/%d" % o["number"]))
     print("left: solvable now %d, waiting %d on %s, held by no lane %d" % (
         solvable, len({n for n, _ in waiting}),
         ", ".join("#%d" % b for b in sorted({b for _, b in waiting})), unheld))
