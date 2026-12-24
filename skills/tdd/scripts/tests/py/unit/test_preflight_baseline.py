@@ -3,6 +3,7 @@ import importlib
 import os
 
 import pytest
+from test_run_conductor_launch_env import fake_the_boundaries
 
 
 @pytest.fixture
@@ -362,3 +363,54 @@ def test_preflight_changes_no_ownership_outside_a_cloud_root_run_issue_6124(
     code = run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)[0]
 
     assert (code, passed, chowned) == (0, ["preflight-fast-12", "preflight-full-12"], [])
+
+
+@pytest.mark.parametrize("uid, remote", [(1000, "true"), (1000, None), (0, None)],
+                         ids=["non-root-cloud", "non-root", "root-outside-cloud"])
+def test_the_baseline_tiers_keep_the_conductors_tmpdir_outside_a_cloud_root_run_issue_6128(
+        monkeypatch, run_cli, tmp_path, fake_processes, uid, remote):
+    conductor_launch = importlib.import_module("veri.conductor_launch")
+    preflight = importlib.import_module("veri.preflight")
+    fake_the_boundaries(conductor_launch, tmp_path, monkeypatch, fake_processes)
+    if remote is None:
+        monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    else:
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    monkeypatch.setattr(conductor_launch.os, "geteuid", lambda: uid)
+    monkeypatch.setattr(conductor_launch.os, "chown", lambda path, *ids, **kwargs: None)
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    wait_codes = {"preflight-fast-12": [3, 0], "preflight-full-12": [3, 0]}
+    detached, handed = [], []
+
+    def run_script(name, *args, cwd=None, env=None):
+        base = os.path.basename(name)
+        if base == "detach-command.sh":
+            detached.append((args[0], args[1], (os.environ if env is None else env).get("TMPDIR")))
+            return (wait_codes[args[1]].pop(0) if args[0] == "wait" else 0), "", ""
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "git" and args[0] == "rev-parse":
+            return 0, "a" * 40 + "\n", ""
+        if base == "detect-test-command.sh":
+            return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+        if base == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+
+    def conduct(text, issue, env, claim=None, title=""):
+        handed.append(env["TMPDIR"])
+        for _ in range(3):
+            run_cli(preflight, ["12", "my-slug"], env=env, cwd=tmp_path)
+        return 0
+
+    monkeypatch.setattr(conductor_launch, "conduct", conduct)
+
+    conductor_launch.launch(str(tmp_path), "12", None)
+
+    assert detached == [(mode, "preflight-%s-12" % tier, handed[0]) for mode, tier in (
+        ("start", "fast"), ("wait", "fast"), ("wait", "fast"),
+        ("start", "full"), ("wait", "full"), ("wait", "full"))]
