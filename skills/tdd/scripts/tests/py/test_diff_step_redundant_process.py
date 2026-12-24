@@ -25,6 +25,8 @@ REPORT = "SUITE: make unit 2 passed\nREMOVED: %s | %s | %s | %s\n" % (SUITE, DEL
 def removal_repo(tmp_path, **files):
     """(worktree, step base sha) of a run whose one open step is STEP, the base holding SUITE and <files>."""
     wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
     rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
     (wt / ".tdd").mkdir()
     (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % STEP)
@@ -1277,3 +1279,21 @@ def test_6105_what_only_the_proven_case_needs_stays_deleted_when_the_unproven_ca
     text, _, changes = left["at_tick"]
     assert ast.unparse(ast.parse(text)) == ast.unparse(ast.parse(STAYS + REDUNDANT))
     assert changes == ""
+
+
+@pytest.mark.process("git committing in a repository built by repo_builder")
+def test_6105_the_removal_repo_commits_on_a_machine_with_no_global_git_identity(tmp_path, monkeypatch):
+    wt, _ = removal_repo(tmp_path)
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".gitconfig").write_text("[user]\n\tuseConfigOnly = true\n")
+    monkeypatch.setenv("HOME", str(home))
+    for name in ("XDG_CONFIG_HOME", "GIT_CONFIG_GLOBAL", "EMAIL", "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL",
+                 "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+
+    done = subprocess.run(["git", "-C", str(wt), "commit", "--allow-empty", "-m", "a commit of the step"],
+                          capture_output=True, text=True)
+
+    assert done.returncode == 0, done.stderr
