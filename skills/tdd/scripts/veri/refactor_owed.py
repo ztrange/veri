@@ -102,7 +102,22 @@ def append(file, step, bounds):
     return write(file, f"{STEP_HEADING}{step}\n" + bullets(owed)) if owed else 0
 
 
+def drop_rows(file, stale):
+    if not os.path.isfile(file):
+        return 0
+
+    def drop():
+        with open(file, errors=BYTE_ERRORS) as owed:
+            kept = [line for line in owed.read().splitlines(keepends=True) if not stale(line)]
+        with open(file, "w", errors=BYTE_ERRORS) as owed:
+            owed.write("".join(kept))
+    return reporting_os_error(file, drop)
+
+
 def applied(file, transform, sha, subject=""):
+    def not_done_row(line):
+        return line.startswith(NOT_DONE_MARK) and line.rstrip("\n").split(FIELD_SEP, 2)[2:] == [transform]
+    drop_rows(file, not_done_row)
     return write(file, f"{APPLIED_MARK}{sha}{FIELD_SEP}{transform}{SUBJECT_SEP + subject if subject else ''}\n")
 
 
@@ -113,16 +128,7 @@ def clear(file, reason):
     """Drops every not-done row of <reason>, a one-per-file reason, from <file>; a missing file has none."""
     if reason not in ONE_PER_FILE:
         return entry.refuse(usage=USAGE)
-    if not os.path.isfile(file):
-        return 0
-    stale = f"{NOT_DONE_MARK}{reason}{FIELD_SEP}"
-
-    def drop():
-        with open(file, errors=BYTE_ERRORS) as owed:
-            kept = [line for line in owed.read().splitlines(keepends=True) if not line.startswith(stale)]
-        with open(file, "w", errors=BYTE_ERRORS) as owed:
-            owed.write("".join(kept))
-    return reporting_os_error(file, drop)
+    return drop_rows(file, lambda line: line.startswith(f"{NOT_DONE_MARK}{reason}{FIELD_SEP}"))
 
 
 def not_done(file, candidate, reason):
