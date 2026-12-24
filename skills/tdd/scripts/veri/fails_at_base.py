@@ -16,6 +16,7 @@ import worktree_setup
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
 DETECT = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "detect-test-command.sh")
 NUL = "\0"
+CASE_SEPARATOR = "::"
 
 
 def run_git(*args, cwd=None):
@@ -119,7 +120,7 @@ def shows_mark(results, name, bare_marks, path_marks):
 def read_marks(ran, case):
     """(name, passed, failed, refusal) from the case's own result lines in <ran>; the refusal is an
     exit code when they show it both ways, else None."""
-    name = case.rsplit("::", 1)[-1]
+    name = case.rsplit(CASE_SEPARATOR, 1)[-1]
     suffix = rb"( \(retry #\d+\))? (\((\d+(\.\d+)? ?ms|\d+\.\d+[sm])\)|\d+ms)$"
     plain = re.sub(rb"\x1b\[[\d;]+m", b"", ran.stdout)
     results = {re.sub(suffix, b"", line.strip()) for line in plain.splitlines()}
@@ -171,7 +172,7 @@ def read_file_result(ran, case):
         advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
         return refuse_unshown(name, "" if failed else advice)
     go_build_failed = re.search(rb"^FAIL\t\S+ \[build failed\]$", ran.stdout, re.MULTILINE)
-    file_failed = read_marks(ran, case.split("::", 1)[0])[2]
+    file_failed = read_marks(ran, case.split(CASE_SEPARATOR, 1)[0])[2]
     return answer(ran.returncode, name, passed, failed or go_build_failed or file_failed)
 
 
@@ -186,7 +187,7 @@ def main(argv):
     detected = subprocess.run((DETECT, "--tier", "one test file"), cwd=top, capture_output=True, text=True)
     if detected.returncode != 0:
         return entry.refuse("fails-at-base: detect-test-command.sh --tier one test file exit %d" % detected.returncode)
-    path = case.split("::", 1)[0]
+    path = case.split(CASE_SEPARATOR, 1)[0]
     is_python = path.endswith(".py")
     ran, refusal = run_at_base(top, base, detected.stdout.strip(), case if is_python else path)
     if refusal:
