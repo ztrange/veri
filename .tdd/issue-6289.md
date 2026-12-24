@@ -16,3 +16,4 @@
 - [ ] `rerecord-refactored` on a Go package gives the same records, skip lines, events and exit codes as today, pinned by the existing cases ⟦full-suite⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a path absent at a fixed commit is read from git at most once per command, whatever the number of recorded cases ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: with answers kept, `cases_at` on an unreadable revision still raises `OSError` after an earlier quiet `text_at` of the same path, so exit codes stay as before ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [ ] fix what verify-branch rejected: UNPINNED: with answers kept, a failed `git show` of a path that is present at a readable commit is not kept as empty text, so a later `cases_at` still raises `OSError` and no record is dropped ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
