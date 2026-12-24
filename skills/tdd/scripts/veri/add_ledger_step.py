@@ -42,7 +42,6 @@ USAGE = ("usage: add-ledger-step.sh [--planned] [--criterion <k>] <ledger-file> 
          "<anchor-substring> <text> [<text> …]  (--planned goes with --criterion <k>)")
 SUITE_REPAIR = "suite-repair"
 BRANCH_REPAIR = "branch-repair"
-REPAIR_MARKS = ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR, "quality-repair")
 
 
 @dataclass(frozen=True)
@@ -66,7 +65,7 @@ def has_mark(text, marks):
 
 
 def is_repair(text):
-    return has_mark(text, REPAIR_MARKS)
+    return has_mark(text, ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR, "quality-repair"))
 
 
 def added_step(text, k, planned=False):
@@ -166,7 +165,7 @@ def drop_replaced_records(tdd, n, replaced, was_open):
 
 def one_per_run_exit(request, lines):
     # The marks of which one run inserts at most one step: the second is refused (exit 1).
-    # Not REPAIR_MARKS, which only exempts.
+    # Not is_repair's marks, which only exempt.
     ONE_PER_RUN = (SUITE_REPAIR, "lint-repair")
     steps = [line for line in lines if ledger_steps(line)]
     for mark in ONE_PER_RUN:
