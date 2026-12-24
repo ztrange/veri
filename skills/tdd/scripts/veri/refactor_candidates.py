@@ -17,12 +17,13 @@ USAGE = "usage: refactor-candidates.sh <issue> <owed-file> | --follow-up <issue>
 OUT_OF_BOUNDS_MARK = "- out-of-bounds | "
 TITLE = "Refactor candidates left by #"
 NOTHING_TO_DO = 3
+STEP_FAILED = "step-failed"
 
 
 def rows(owed):
     lines = owed.split("\n")
     applied = list(applied_records(lines))
-    failed = [text for reason, _, text in not_done_records(lines) if reason == "step-failed"]
+    failed = [text for reason, _, text in not_done_records(lines) if reason == STEP_FAILED]
     for line in lines:
         reason = None
         if line.startswith(OUT_OF_BOUNDS_MARK):
@@ -32,7 +33,7 @@ def rows(owed):
             row = "- %s | %s" % (reason, candidate)
         else:
             continue
-        if not repeats(candidate, applied if reason == "step-failed" else applied + failed):
+        if not repeats(candidate, applied if reason == STEP_FAILED else applied + failed):
             yield row
 
 
@@ -109,7 +110,7 @@ def main(argv):
     if argv[:1] == ["--follow-up"] and len(argv) == 2 and entry.whole_number(argv[1], 0) is not None:
         found = open_titled(TITLE + argv[1])
         lines = (found[0]["body"] or "").split("\n") if found else []
-        if not any(line.startswith("- ") and not line.startswith("- step-failed | ") for line in lines):
+        if not any(line.startswith("- ") and not line.startswith("- %s | " % STEP_FAILED) for line in lines):
             return NOTHING_TO_DO
         if "refactor" in github.gh_issue_view(argv[1], "labels").split("\n"):
             return NOTHING_TO_DO
