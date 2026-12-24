@@ -616,10 +616,6 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `leaf_role(name)`: dict of `VERI_ACTOR`, `VERI_PHASE`, `VERI_ATTEMPT`; `None` after a stderr message for a bad name.
 - `is_revise(name)`: True for `revise-*` and `develop-exhausted`.
 
-## run_leaf
-- `CLOUD_UID`: `pinned_scripts.CLOUD_UID`, imported; `launch_spec` hands it to `setpriv` and `conductor_launch` hands the scratch directory to it.
-- `launch_spec` takes after `environ` a `LeafCommand(binary, model="", extra=(), toplevel=None, own_dir=None)` holding what the argv is made of and a `LeafHost(git_path, shell, seconds, coerce_marker="", euid=None)` holding what the environment and user are made of. `run_leaf.main` passes the two objects.
-
 ## supervise
 - `still_alive_owner(ownerfile, root="")`: `(pid, name)` of the leaf `.tdd/leaf.owner` names while it is alive, the rule by which `supervise.sh` tells a live owner: it refuses a launch under another name at once, and one under the owner's own name only when the pid outlives the `owner_ended` wait; `None` once its `.tdd/<name>.exit` exists, its pid answers no `kill 0` or its start time differs. `fused.launch` refuses on it and `run_step` waits on it (#5044).
 - `owner_ended(alive)`: whether `alive()` turns false within `OWNER_EXIT_WAIT` seconds; the one wait a same-name launch makes for its owner's process to end, in `launch_plan` and in `fused.await_finished_owner`. In `launch_plan` a launch under the live owner's own name goes on once the pid ends within the bound, and is refused with no `.exit` only when the pid outlives it; a launch under another name is refused at once, with no wait.
