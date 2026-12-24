@@ -509,7 +509,6 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
     models, clocked, tally = tallied(marks)
     ends = ending_fields(marks, run, cut)
     pinned = (run_pins.skip_verify(issue, *roots) or "") if run is not None else ""
-    # read_conductor adds into the tally, so it runs before any field is read off it
     conductor = read_conductor(issue, beside, roots, tally)
     return Fold(issue=issue, marks=marks, former=former, clocked=clocked, models=models, pinned=pinned,
                 lane=tunables.get("VERI_LABEL", unless_empty=True), operator_sessions=operator_sessions_of(marks),
