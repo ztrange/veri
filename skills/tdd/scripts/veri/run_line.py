@@ -8,10 +8,12 @@ Interface:
                           PYTEST_DIR as a directory. What a script a verifier runs decides by, so a
                           working tree that adds the directory gains nothing.
   quiet_prefix(root=".", claude_md=None)
-                          the argv prefix `["sh", "-c", '<quiet> "$@"', "sh"]` running the command <root>'s CLAUDE.md
-                          declares as `veri: quiet test files: <quiet>` over the paths appended to it, or None when it
-                          declares none (never the inferred default) or <root> is veri's own tree. With <claude_md>
-                          (bytes, a branch base's CLAUDE.md) that text is read in place of the file.
+                          the argv prefix `["sh", "-c", <script>, "sh"]` running the command <root>'s CLAUDE.md
+                          declares as `veri: quiet test files: <quiet>` over the paths appended to it (a run exiting 2
+                          is repeated without the paths its output names in a `no runner owns <path>` line, until none
+                          is newly named; the last run gives the exit code and the last line names those skipped), or
+                          None when it declares none (never the inferred default) or <root> is veri's own tree. With
+                          <claude_md> (bytes, a branch base's CLAUDE.md) that text is read in place of the file.
   base_claude_md(root=".", branch_base="")
                           CLAUDE.md's bytes as they stood at <branch_base> (b"" when that commit holds none), or None
                           when nothing is read there (no <branch_base>, or <root> is no git tree). Raises BaseUnresolved
@@ -30,7 +32,7 @@ Interface:
                           In the per-path run, a path exiting 2 whose output holds the line `no runner owns <path>`
                           does not decide the exit code and is named as skipped on the last line.
                           When every path is skipped so, it exits 2 and the last line says there is no result.
-                          A declared quiet command (quiet_prefix) replaces the changed one, run once over every path.
+                          A declared quiet command (quiet_prefix) replaces the changed one, run over all paths at once.
                           With <branch_base> (a hex commit name), the `veri: one test file:`, `veri: fast tests:`,
                           `veri: all tests:` and `veri: quiet test files:` lines are read from CLAUDE.md as it stood at
                           that commit, never from the working tree's, and only a line it declares counts: no tier is
@@ -74,7 +76,11 @@ def quiet_prefix(root=".", claude_md=None):
         for line in (claude_md or b"").split(b"\n"):
             detect_test_command.answer_from(line, b"veri: quiet test files:")
     except detect_test_command.Answer as found:
-        return ["sh", "-c", '%s "$@"' % os.fsdecode(found.command), "sh"]
+        loop = ('while :; do o=$(exec 2>&1; %s "$@"); r=$?; printf "%%s\\n" "$o"; [ $r = 2 ] || break; n=$#; '
+                'for f; do if printf "%%s\\n" "$o" | grep -qxF "no runner owns $f"; then skipped="$skipped $f"; '
+                'else set -- "$@" "$f"; fi; done; shift $n; [ $# -lt $n ] || break; done; '
+                '[ -z "$skipped" ] || echo "skipped, no runner owns:$skipped"; exit $r') % os.fsdecode(found.command)
+        return ["sh", "-c", loop, "sh"]
     return None
 
 

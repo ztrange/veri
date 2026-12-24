@@ -1,5 +1,6 @@
 """run_line.run_lines: its `changed` command run for real by `sh`."""
 import importlib
+import shlex
 import subprocess
 
 import pytest
@@ -101,3 +102,26 @@ def test_6123_changed_run_keeps_exit_1_of_a_quiet_command_that_prints_the_no_run
                          cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
     assert ran.returncode == 1, ran.stdout
+
+
+@pytest.mark.process("the changed command run by a real sh over a stub quiet test files command")
+def test_6123_changed_run_skips_every_path_a_quiet_command_refuses_one_at_a_time_as_unowned(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: ./one.sh "$1"\nveri: quiet test files: ./quiet.sh\n')
+    write_stub(tmp_path / "one.sh", 'echo "PASS $1"\n')
+    write_stub(tmp_path / "quiet.sh",
+               'for f; do case $f in src/*) ;; *) echo "no runner owns $f" >&2; exit 2;; esac; done\n'
+               'for f; do echo "PASS $f"; done\n')
+    run_line = importlib.import_module("veri.run_line")
+    changed = run_line.run_lines(str(tmp_path))[0].decode()
+    paths = "docs/audits/look.spec.ts scripts/old.spec.ts src/a.test.ts"
+
+    ran = subprocess.run(["sh", "-c", changed.replace("<those paths>", paths)],
+                         cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    assert ran.returncode == 0, ran.stdout
+    assert "PASS src/a.test.ts" in ran.stdout.splitlines(), ran.stdout
+    last = ran.stdout.splitlines()[-1]
+    assert all(part in last for part in ("docs/audits/look.spec.ts", "scripts/old.spec.ts", "skipped",
+                                         "no runner owns")), ran.stdout
+    prefix = run_line.quiet_prefix(str(tmp_path))
+    assert shlex.split(changed)[:len(prefix)] == prefix, changed
