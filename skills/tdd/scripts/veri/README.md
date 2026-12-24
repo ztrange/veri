@@ -842,6 +842,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `case_identity`: when a case in the tree is the same case as a recorded one (moves, renames, refactors) and the digest of the helpers it calls; tests_frozen decides, this module only identifies.
 - `tests_frozen_shared`: what `tests-frozen.sh`'s command modules share.
 - `tests_frozen_record`: its `record` command.
+- `tests_frozen_rewritten`: the judgement of a frozen record line after a refactor or a rebase rewrote the history under it; `tests_frozen_rerecord` calls it and writes the records.
 - `tests_frozen_check`: its `check`, `diff`, `snapshot` and `restore` commands.
 - `tests_frozen_check_earlier`: its `check-earlier` command and the judgement of a frozen case.
 - `case_history`: the git history queries tests_frozen's record policy asks; it decides, this module only looks.
@@ -890,12 +891,6 @@ Dispatches `tests-frozen.sh`'s subcommands and journals a refused one; the comma
 - `record`, `check`: the `record` and `check` subcommands with explicit arguments; each returns the exit code (0, 1 or 2) and speaks as the CLI does. `step=None` records or checks the files given; with a step it also covers the test files that differ from HEAD.
 - `record_path`: `frozen_record.record_path`, imported. `diff`: the `diff --step` subcommand with an explicit record: for each file `check` would name, prints the unified diff to its current content from its kept content, from nothing for a recorded deletion or an untracked file, and from its HEAD content for an unrecorded tracked test file; returns 0, or 2 where `check` gives no answer or a kept content cannot be read. The `snapshot --step` subcommand writes, through a scratch index beside the record, a base commit of the working tree with each file `check` would name returned to the content `diff` diffs it from, then a tip commit on it holding those files at their content on disk, and prints the tip, the real index never written, exit 0, or exits 2 where `diff` does or on a failing git call.
 - `rerecord_earlier`, `rerecord_committed`: imported from `tests_frozen_rerecord`, where the `rerecord-*` commands are defined; `tick_ledger` calls them here.
-
-## tests_frozen_rewritten
-The judgement of a frozen record line after a refactor or a rebase rewrote the history under it; `tests_frozen_rerecord` holds the commands that call it and write the records, and this module never imports it.
-- `nth(text, case, k)`: the body of the `k`th case of that name in `text`, else `None`. `by_line(rewrite)`: adapts `rewrite` of one record line to `rewrite_records`. `helpers_recorded_in(earlier)`: the helpers digests of every earlier record.
-- `refactored_rewrite(RefactoredRun(...))`, `rebased_rewrite(rebased_run(pre, upstream, earlier))`: the line rewrites of `rerecord_refactored` and `rerecord_rebased`.
-- `read_verdicts()`, `shown_cases(phases)`, `exempt_cases(lines)`, `log_rerecords(green, rerecorded, kept_cases)`: what `rerecord_refactored` reads before the rewrite and journals after it.
 
 ## tests_frozen_shared
 What `tests-frozen.sh`'s command modules share: what they say, the repository they enter and the record's kept files.
