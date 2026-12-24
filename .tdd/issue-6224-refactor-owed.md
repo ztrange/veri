@@ -27,3 +27,4 @@ taken | Long Function: Extract Function — `print_outcome` in `veri/metrics_pri
 not-done | transform-rejected | Long Function: Extract Function — `print_outcome` in `veri/metrics_print.py` is over 30 lines; extract the `Lane:` line and the bail and switch lines into their own function
 taken | Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `skills/tdd/scripts/veri/metrics.py` into `journal_fields`, the only function that uses it
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `skills/tdd/scripts/veri/metrics.py` into `journal_fields`, the only function that uses it
+taken | Long Function: Extract Function — `print_outcome` in `skills/tdd/scripts/veri/metrics_print.py` has 38 non-blank lines (limit 30); move the `if`/`elif` chain that prints the `Outcome:` sentence into its own function
