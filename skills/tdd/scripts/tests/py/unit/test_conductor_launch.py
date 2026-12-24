@@ -187,6 +187,7 @@ def test_6128_sweep_dead_runs_removes_a_killed_launchers_baseline_tmpdir_with_it
 def test_prepare_environment_moves_the_oauth_token_into_a_private_file_and_remove_token_file_takes_it_away(
         launching, main_tree, monkeypatch):
     monkeypatch.setattr(launching.run_leaf, "cloud_oauth_token", lambda env: None)
+    monkeypatch.setattr(importlib.import_module("leaf_launch_env"), "cloud_oauth_token", lambda env: None)
     env = {"VERI_OAUTH_TOKEN": "secret", "VERI_EVENT_STRICT": "1", "VERI_NEW_SKILL": "1",
            "FORCE_PROMPT_CACHING_5M": "1"}
 
