@@ -472,12 +472,16 @@ class RestAdapter:
             try:
                 page = json.loads(body)
             except ValueError:
-                page = None
+                return answer
             if isinstance(page, list) and _ends_list(path, page):
                 return answer
-            if isinstance(page, dict) and _TOTAL_COUNT in page:
-                read += sum(len(value) for value in page.values() if isinstance(value, list))
-                if read >= page[_TOTAL_COUNT]:
+            if isinstance(page, dict):
+                lists = [value for value in page.values() if isinstance(value, list)]
+                items = [item for value in lists for item in value]
+                read += len(items)
+                if lists and _ends_list(path, items):
+                    return answer
+                if _TOTAL_COUNT in page and read >= page[_TOTAL_COUNT]:
                     return answer
 
     def issue_view(self, number, field):
