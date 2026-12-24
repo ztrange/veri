@@ -265,7 +265,7 @@ def test_4029_immediately_before_the_clear_a_path_beyond_the_ledger_files_stops_
     assert "clear-refactor-pending.sh" not in fake.names()
 
 
-def test_4029_after_the_stop_ask_it_mirrors_the_step_ticks_its_finished_criterion_and_marks_step_done(close):
+def test_4029_after_the_push_it_mirrors_the_step_ticks_its_finished_criterion_and_marks_step_done(close):
     code, out, err, fake = close()
 
     made = [(c[0], c[1]) for c in fake.calls if c[0] != "stop-requested.sh"]
