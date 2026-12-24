@@ -259,7 +259,7 @@ def test_main_polls_until_its_slice_or_deadline_and_records_the_deadline_in_tdd(
         monkeypatch, capsys, tmp_path, wait_ci, fake_processes):
     past = f"wait-ci.sh: checks of {PR} still pending past the deadline recorded for {SHA}\n"
     bad_sleep = "sleep: invalid time interval 'abc'\n"
-    tick = ["date +%s", "sleep 10"]
+    tick = ["date +%s", "sleep 1"]
     cases = [
         ([PR, "20", "100", SHA], None, True, {}, [1000, 1010, 1020],
          (3, "", "", {f"ci-deadline-{SHA}": "1100\n"}, tick * 2 + ["date +%s"])),
@@ -293,10 +293,7 @@ def test_main_polls_until_its_slice_or_deadline_and_records_the_deadline_in_tdd(
             for name, text in marks.items():
                 (work / ".tdd" / name).write_text(text)
         monkeypatch.chdir(work)
-        if poll is None:
-            monkeypatch.delenv("VERI_POLL", raising=False)
-        else:
-            monkeypatch.setenv("VERI_POLL", poll)
+        monkeypatch.setenv("VERI_POLL", "1" if poll is None else poll)
         readings = iter(clock)
 
         def answer(line, clock=clock, readings=readings, **kwargs):
@@ -329,7 +326,7 @@ def test_main_polls_until_its_slice_or_deadline_and_records_the_deadline_in_tdd(
 def test_main_reads_its_numeric_arguments_with_leading_zeros_as_decimal_and_refuses_a_deadline_file_without_one_issue_776(
         monkeypatch, capsys, tmp_path, wait_ci, fake_processes):
     mark = f"ci-deadline-{SHA}"
-    tick = ["date +%s", "sleep 10"]
+    tick = ["date +%s", "sleep 1"]
     raised = "raised"
     locked = "locked"
     refused = f"wait-ci.sh: deadline file .tdd/{mark} is unreadable or not a non-negative whole number\n"
@@ -373,7 +370,7 @@ def test_main_reads_its_numeric_arguments_with_leading_zeros_as_decimal_and_refu
         PAGE_2: json.dumps({"check_runs": []}),
         STATUS: json.dumps({"statuses": []}),
     }
-    monkeypatch.delenv("VERI_POLL", raising=False)
+    monkeypatch.setenv("VERI_POLL", "1")
 
     observed = []
     for i, (argv, marks, clock, expected) in enumerate(cases):
@@ -417,7 +414,7 @@ def test_main_bounds_an_omitted_or_empty_total_by_the_mean_of_the_last_five_ci_r
     mark = f"ci-deadline-{SHA}"
     listing = "gh run list --repo o/r --workflow CI --status %s --limit 5 --json databaseId,conclusion,startedAt,updatedAt"
     success, failure = listing % "success", listing % "failure"
-    tick = ["date +%s", "sleep 10", "date +%s"]
+    tick = ["date +%s", "sleep 1", "date +%s"]
     traceback = "traceback"
 
     def runs(*spans, updated="%02d:%02d:%02dZ"):
@@ -452,7 +449,7 @@ def test_main_bounds_an_omitted_or_empty_total_by_the_mean_of_the_last_five_ci_r
         PAGE_2: json.dumps({"check_runs": []}),
         STATUS: json.dumps({"statuses": []}),
     }
-    monkeypatch.delenv("VERI_POLL", raising=False)
+    monkeypatch.setenv("VERI_POLL", "1")
 
     observed = []
     for i, (argv, pages, expected) in enumerate(cases):
