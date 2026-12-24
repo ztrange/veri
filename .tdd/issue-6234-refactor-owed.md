@@ -57,3 +57,4 @@ applied | ff26ac57fa2a48f76fdec5e57cbc74cf4710bba3 | Large Module: Extract Class
 taken | Long Function: Extract Function — `verify` in `diff_step.py` is over 30 body lines if its docstring is counted; move the choice of the verifier's step text and the early exits into a helper
 applied | b4d8d6d2885f63b2729f490b2882b4285763386b | Long Function: Extract Function — `verify` in `diff_step.py` is over 30 body lines if its docstring is counted; move the choice of the verifier's step text and the early exits into a helper	refactor: Extract Function - move verify's early exits and step text choice into text_to_judge (#6234)
 taken | Large Module: Extract Class — `diff_step.py` is longer than 400 lines; the removal-proof and case-cutting functions could move to their own module
+not-done | transform-rejected | Large Module: Extract Class — `diff_step.py` is longer than 400 lines; the removal-proof and case-cutting functions could move to their own module
