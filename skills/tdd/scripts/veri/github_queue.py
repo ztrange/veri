@@ -3,8 +3,9 @@ run in-process.
 
 The queue is `.tdd/github-queue` in the repository's main working tree (found from any worktree through git's common
 directory), one JSON object per line, in the order the writes were made: a `comment` entry (`issue`, `kind`, `body`,
-`key`), its body already redacted and ending in the hidden marker `<!-- veri-queued <key> -->`, or a `tick` entry
-(`issue`, `criterion`, `key`), the issue's acceptance criterion `<criterion>` to tick. GitHub is down while
+`key`), its body already redacted and ending in the hidden marker `<!-- veri-queued <key> -->`, a `tick` entry
+(`issue`, `criterion`, `key`), the issue's acceptance criterion `<criterion>` to tick, or an `issue` entry (`title`,
+`body`, `labels`, `key`), an issue to file. GitHub is down while
 `.tdd/github-outage` exists in the main working tree or `github-status.sh`'s read with its default components reports
 a counting incident; a read that gets no answer is not an outage. Every append and every replay holds an exclusive
 lock on `.tdd/github-queue.lock`, a file never removed; the queue is rewritten by renaming a temporary file.
@@ -160,7 +161,7 @@ def parsed(line):
         kind = e.get("type")
     except (ValueError, AttributeError) as error:
         raise ValueError(str(error)) from None
-    if kind not in ("comment", "tick"):
+    if kind not in ("comment", "tick", "issue"):
         raise ValueError("type %r" % kind)
     return e
 
@@ -183,6 +184,9 @@ def land(e):
         if any(github.trusted_comment(c) and marker in (c.get("body") or "") for c in comments):
             return
         github.gh_issue_comment(e["issue"], github.published(e["body"]))
+        return
+    if e["type"] == "issue":
+        github.gh_issue_create(e["title"], e["body"], *e["labels"])
         return
     line = criterion_line(github.gh_issue_view(e["issue"], "body"), int(e["criterion"]))
     if line is None:
