@@ -80,6 +80,9 @@ test is `{{TARGET_TEST}}`). Confirm the Red step is sound.
      use, or
    - **not self-contained** — it runs another test suite, whole or sliced, or re-runs the
      suite it lives in, instead of exercising the unit directly.{{RED_FAST_CHECK}}
+5. {{INCLUDE:_verify-comments-lead.md}} change {{INCLUDE:_verify-comments-allowed.md}} change {{INCLUDE:_verify-comments-never-reject.md}}
+   Judge the comments in the step's test files, and in the REJECT name each refused
+   comment's file and line.
 
 PASS only if the test fails for the right reason AND is a clean, behavior-level pin of
 the criterion.
