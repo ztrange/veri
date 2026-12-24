@@ -17,6 +17,11 @@ def run_leaf(monkeypatch):
     return importlib.import_module("veri.run_leaf")
 
 
+@pytest.fixture
+def leaf_launch_env():
+    return importlib.import_module("veri.leaf_launch_env")
+
+
 def spec(run_leaf, environ=None, *, git_path="/tmp/gitcfg", shell="/opt/bash", seconds="900",
          binary="claude", model="", extra=(), coerce_marker=""):
     return run_leaf.launch_spec(environ if environ is not None else {"PATH": "/usr/bin"},
@@ -296,10 +301,11 @@ def test_outside_a_cloud_session_a_leaf_still_gets_claude_code_oauth_token_from_
 
 
 @pytest.mark.parametrize("token", [{"VERI_OAUTH_TOKEN": ""}, {}])
-def test_in_a_cloud_session_an_empty_or_unset_veri_oauth_token_sets_no_claude_code_oauth_token(run_leaf, token):
+def test_in_a_cloud_session_an_empty_or_unset_veri_oauth_token_sets_no_claude_code_oauth_token(
+        run_leaf, leaf_launch_env, token):
     environ = {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", **token}
     _, env = spec(run_leaf, environ)
-    assert (run_leaf.cloud_oauth_token(environ), env.get("CLAUDE_CODE_OAUTH_TOKEN")) == (None, None)
+    assert (leaf_launch_env.cloud_oauth_token(environ), env.get("CLAUDE_CODE_OAUTH_TOKEN")) == (None, None)
 
 
 def test_5581_launch_spec_passes_is_sandbox_to_the_leaf_so_a_root_cloud_leaf_is_not_refused_bypass_permissions(
@@ -704,17 +710,17 @@ def test_6038_a_launch_spec_parameter_object_cannot_be_changed_after_it_is_made(
 
 
 @pytest.mark.parametrize("name", ["missing", "."], ids=["a missing file", "a directory"])
-def test_6132_a_token_file_that_cannot_be_read_reads_as_no_token(run_leaf, tmp_path, name):
-    assert run_leaf.cloud_oauth_token({"VERI_OAUTH_TOKEN_FILE": str(tmp_path / name)}) is None
+def test_6132_a_token_file_that_cannot_be_read_reads_as_no_token(leaf_launch_env, tmp_path, name):
+    assert leaf_launch_env.cloud_oauth_token({"VERI_OAUTH_TOKEN_FILE": str(tmp_path / name)}) is None
 
 
 @pytest.mark.parametrize("environ,expected", [({"VERI_OAUTH_TOKEN": "tok"}, "tok"),
                                               ({"CLAUDE_CODE_OAUTH_TOKEN": "own"}, None)],
                          ids=["veri token set", "claude code token set"])
-def test_6132_a_token_file_holding_another_value_changes_no_answer(run_leaf, tmp_path, environ, expected):
+def test_6132_a_token_file_holding_another_value_changes_no_answer(leaf_launch_env, tmp_path, environ, expected):
     token_file = tmp_path / "oauth-token-6132"
     token_file.write_text("file-token")
-    assert run_leaf.cloud_oauth_token({**environ, "VERI_OAUTH_TOKEN_FILE": str(token_file)}) == expected
+    assert leaf_launch_env.cloud_oauth_token({**environ, "VERI_OAUTH_TOKEN_FILE": str(token_file)}) == expected
 
 
 def test_6132_a_leaf_holds_neither_veri_oauth_token_name_even_when_veri_leaf_env_names_them(run_leaf):
