@@ -1,5 +1,6 @@
 """wait-leaf.sh's wait for a detached leaf's completion file, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import os
 import re
 import subprocess
 import sys
@@ -8,6 +9,7 @@ import tunables
 from pid_file import number_in, supervising
 
 USAGE = "usage: wait-leaf.sh <name> [max-seconds]\n"
+UNLAUNCHED_GRACE = 10
 
 
 def recorded(exit_file):
@@ -76,12 +78,17 @@ def main(argv):
             return code
         clock()
         return not_a_number(max_text)
+    seen = False
     while True:
+        seen = seen or os.path.exists(exit_file) or os.path.exists(pid_file)
         code = answered(name, exit_file, pid_file)
         if code is not None:
             return code
         now = clock()
         if now is not None and now >= start + max_seconds:
+            return 3
+        if not seen and now is not None and now >= start + UNLAUNCHED_GRACE:
+            sys.stderr.write(f"wait-leaf.sh: no pid or exit file for leaf '{name}' in {os.getcwd()}\n")
             return 3
         subprocess.run(["sleep", poll])
 
