@@ -3,13 +3,11 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import base64
 import calendar
 import json
-import os
 import re
 import subprocess
 import sys
 import time
 from dataclasses import dataclass, replace
-from datetime import datetime
 
 import ci_flake
 import ci_marks
@@ -33,32 +31,9 @@ from ci_decision import (
     decimal,
     retry_sleep,
 )
-from ci_on_pr import (
-    WORKFLOW_LOOKUP_REFUSAL,
-    WORKFLOW_SUFFIXES,
-    WORKFLOWS,
-    declared,
-    pull_request_trigger,
-    trigger_lines,
-    triggers_on_pull_request,
-    workflow_files,
-    workflow_reference,
-)
-from ci_wait_bound import (
-    CEILING,
-    SLICE_CAP,
-    ArithError,
-    WorkflowNotFound,
-    arith,
-    capped,
-    ci_bound,
-    fall_back,
-    print_crash,
-    pull_request_workflow_name,
-    wait_total,
-    warn,
-)
-from github import NoAnswer, gh_api, gh_rest_list, pull, run_gh
+from ci_on_pr import WORKFLOW_SUFFIXES, declared, pull_request_trigger, trigger_lines
+from ci_wait_bound import CEILING, SLICE_CAP, print_crash, warn
+from github import NoAnswer, gh_api, gh_rest_list, pull
 from json_documents import documents
 
 USAGE = "usage: wait-ci.sh <pr-url> [slice-seconds] [total-seconds] [head-sha] | --fresh-window <head-sha>"
