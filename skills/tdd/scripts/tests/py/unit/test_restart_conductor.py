@@ -105,14 +105,20 @@ def test_3223_a_live_conductor_below_the_growth_threshold_that_exits_with_the_ru
 def test_3223_while_the_conductor_is_alive_the_watch_waits_through_the_sleep_wrapper_with_a_positive_interval(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     alive = iter([True, True, True, False])
+    reads = []
     naps = []
-    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
+
+    def conductor_alive(run):
+        reads.append(next(alive, False))
+        return reads[-1]
+
+    monkeypatch.setattr(restart_conductor, "conductor_alive", conductor_alive, raising=False)
     monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: naps.append(seconds), raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: naps.append((reads[-1], seconds)), raising=False)
 
     run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
-    assert (len(naps) >= 1, all(s > 0 for s in naps)) == (True, True)
+    assert [seconds > 0 for live, seconds in naps if live] == [True, True]
 
 
 def test_3223_the_sleep_wrapper_waits_by_handing_the_seconds_to_time_sleep(monkeypatch):
