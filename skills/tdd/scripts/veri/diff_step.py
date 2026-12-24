@@ -232,11 +232,10 @@ def develop(step_run, settled):
 
 
 def verify(step_run, settled):
-    """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both going on),
-    then, unless a ⟦test-quality⟧ step's leaf reported a POSSIBLE-BUG: line over no commit since the step base (one
-    over a commit is no answer, exit 2: the claim that nothing was committed is checked, never trusted), verdict-diff,
-    or its recorded skip with `diff` switched off (ADR-0033): the leaf launched, or None; "undone" for an
-    owed-refactor step with nothing committed."""
+    """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both go on), then,
+    unless a ⟦test-quality⟧ step's leaf reported a POSSIBLE-BUG: line over no commit since the step base (over a
+    commit it is no answer, exit 2: that claim is checked, never trusted), verdict-diff, or its recorded skip with
+    `diff` switched off (ADR-0033): the leaf launched, or None; "undone": an owed-refactor step, nothing committed."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     leaf = values["leaf"]
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
@@ -244,13 +243,9 @@ def verify(step_run, settled):
     if has_kind(step, OWED_REFACTOR) and not committed_since(n, wt, values["step_base"]):
         undo_uncommitted(wt, values)
         return "undone"
-    judged = step
-    if has_kind(step, "⟦redundant-case⟧"):
-        judged = judged_removal(step_run)
-        if judged is None:
-            return None
-    if has_kind(step, OWED_REFACTOR):
-        judged = naming_refactoring(step_run)
+    judged = judged_text(step_run)
+    if judged is None:
+        return None
     if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and possible_bug(wt, leaf):
@@ -267,6 +262,16 @@ def verify(step_run, settled):
     launch_verdict("verify", n, wt, settled, step, values, judged)
     fused.save_wait(wt, n, NAME, VERDICT_DIFF, values)
     return VERDICT_DIFF
+
+
+def judged_text(step_run):
+    """The verifier's step text, a removal or owed-refactor step's rewritten; None as judged_removal."""
+    judged = step_run.step
+    if has_kind(step_run.step, "⟦redundant-case⟧"):
+        judged = judged_removal(step_run)
+    if judged is not None and has_kind(step_run.step, OWED_REFACTOR):
+        judged = naming_refactoring(step_run)
+    return judged
 
 
 def judged_removal(step_run):
