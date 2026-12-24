@@ -1,4 +1,5 @@
-"""run-leaf.sh's logic, run in-process."""
+"""run-leaf.sh's logic, run in-process: the launch, from the prompt and the argv to the relayed stream and exit code.
+The leaf's environment is built in `leaf_launch_env`, its private git config and CA bundle in `leaf_launch_files`."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import contextlib
 import dataclasses
@@ -155,7 +156,7 @@ class LeafHost:
 def launch_spec(environ, command, host):
     """What a leaf is launched with, decided and not started: `(argv, env)`, a pure function of its inputs.
 
-    `env` holds only the names of `environ` the allow-list or its `VERI_LEAF_ENV` passes (`leaf_passes`), stripped
+    `env` holds only the names of `environ` the allow-list or its `VERI_LEAF_ENV` passes (`leaf_launch_env.leaf_passes`), stripped
     of the conductor's session variables, with the leaf's private git config, bytecode, caching, background-task,
     shell and Bash-tool timeout settings and the guard first on PATH; the shim's locale marker, when
     `host.coerce_marker` (its value, read by the caller) is "1", is removed together with PYTHONCOERCECLOCALE.
