@@ -179,11 +179,13 @@ def test_rerecord_earlier_leaves_the_ticked_steps_own_record_byte_for_byte_and_r
     (tmp_path / SUITE).write_text(PINNED % "2 == 2")
     repo.add("tests")
     repo.commit("edit")
-    own_before, earlier_before = paths[1].read_bytes(), paths[0].read_bytes()
+    own_before, earlier_before = paths[1].read_bytes(), paths[0].read_text()
 
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
 
-    assert (rerecorded, paths[1].read_bytes() == own_before, paths[0].read_bytes() != earlier_before) == (0, True, True)
+    pinned = "body: %s\ttest_pinned_2199\t" % SUITE
+    expected = [pinned + "87c395e5e0ae4886daf9679c58f2e65d38a85b946d6c89be56b7e038b7a9a87e" if line.startswith(pinned) else line for line in earlier_before.splitlines()]
+    assert (rerecorded, paths[1].read_bytes() == own_before, paths[0].read_text().splitlines()) == (0, True, expected)
 
 
 def test_rerecord_earlier_keeps_the_record_of_a_frozen_case_edited_only_in_the_working_tree_2199(
