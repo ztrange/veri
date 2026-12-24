@@ -219,8 +219,8 @@ def branch_checks(branch):
     mark(branch, where, "stage-end", "stage=" + where, "status=%d" % code, "secs=%d" % (time.time() - began))
     if code:
         lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()
-        code = said(branch.wt, ".tdd/branch-checks.exit").strip()
-        raise fused.Stop(where, next((line for line in lines if line.startswith("FAIL")), "exit " + code), 1)
+        recorded = said(branch.wt, ".tdd/branch-checks.exit").strip()
+        raise fused.Stop(where, next((line for line in lines if line.startswith("FAIL")), "exit " + recorded), 1)
 
 
 def found(wt, where, out, *args):
