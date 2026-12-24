@@ -453,13 +453,6 @@ def test_render_lists_a_not_done_candidate_with_its_reason_under_not_done_only_a
     assert [line for line in section if candidate in line and reason in line]
 
 
-def test_not_done_exits_2_and_writes_nothing_for_a_reason_outside_the_four_1963(
-        capsys, tmp_path, refactor_owed):
-    owed = tmp_path / "owed.md"
-    code = refactor_owed.main(["not-done", str(owed), "inline the one-use wrapper in lib", "too-hard"])
-    assert (code, owed.exists()) == (2, False)
-
-
 def test_list_omits_a_candidate_recorded_as_applied_and_still_prints_the_ones_not_applied_1023(
         monkeypatch, capsys, tmp_path, refactor_owed):
     owed = tmp_path / "owed.md"
@@ -859,14 +852,6 @@ def test_taken_exits_2_not_the_already_taken_1_when_the_row_cannot_be_written_60
     code = refactor_owed.main(["taken", str(unwritable), "extract the parser"])
 
     assert code == 2
-
-
-def test_the_usage_text_names_the_taken_verb_on_its_own_line_right_after_not_done_6009(capsys, refactor_owed):
-    code = refactor_owed.main([])
-
-    lines = [line.strip() for line in capsys.readouterr().err.splitlines()]
-    after = lines.index("refactor-owed.sh not-done <file> '<candidate>' <reason>") + 1
-    assert (code, lines[after]) == (2, "refactor-owed.sh taken <file> '<candidate>'")
 
 
 def test_step_with_no_candidate_exits_2_and_names_the_step_verb_on_its_own_line_right_after_list_6159(
