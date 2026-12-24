@@ -45,6 +45,7 @@ import run_dir
 from case_reader import cut_cases, is_js_test_file, is_test_path
 
 kept_answers = None
+_DECODING = ("utf-8", "replace")
 
 
 def toplevel():
@@ -77,7 +78,7 @@ def text_at(rev, path, quiet=False):
     if text is None:
         shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE,
                         stderr=subprocess.DEVNULL if quiet else None)
-        text = texts[rev, path] = shown.stdout.decode("utf-8", "replace")
+        text = texts[rev, path] = shown.stdout.decode(*_DECODING)
     return text
 
 
@@ -109,7 +110,7 @@ def cases_at(rev, path):
         if listed.returncode == 0 and not listed.stdout.strip():
             return {}
         raise OSError("git show %s:%s failed: %s" % (rev, path, " ".join(os.fsdecode(shown.stderr).split())))
-    text = shown.stdout.decode("utf-8", "replace")
+    text = shown.stdout.decode(*_DECODING)
     if kept_answers is not None:
         kept_answers[rev, path] = text
     return dict(cut_cases(text))
@@ -169,7 +170,7 @@ def _out(*argv):
     done = git.git(*argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if done.returncode != 0:
         raise OSError("git %s failed: %s" % (" ".join(argv), " ".join(os.fsdecode(done.stderr).split())))
-    return done.stdout.decode("utf-8", "replace")
+    return done.stdout.decode(*_DECODING)
 
 
 def _once(key, read):
