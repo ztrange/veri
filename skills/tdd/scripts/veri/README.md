@@ -991,6 +991,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `ci_marks`: the `.tdd/ci-*` marks `wait-ci.sh` keeps for a head, with their file names and contents.
 - `coupling.sh`: the pairs of same-extension code files, one changed in a range, that import or invoke each other, for the pull request body.
 - `issue-worktree.sh`: create or reuse the worktree of an issue's run.
+- `worktree_git`: the git reads `issue-worktree.sh`'s claims and stack cuts both use (refs, origin's URL, the default branch, `git worktree add`, a branch's issue number).
 - `lint-repair.sh`: compose the redacted repair step a red lint gets.
 - `merge-lock.sh`: take, release and gate on the merge lock.
 - `merge_common`: the merge call, the settle-window read (`VERI_MERGE_SETTLE_READS`, `VERI_MERGE_SETTLE_SLEEP`) and the CI wait a landing makes, each taking the call it makes so the caller keeps its own process seam; the merge call's optional `driver` is used instead of `VERI_GH_DRIVER`, so a caller can demand `gh pr merge <pr> --rebase --match-head-commit <head>`.
