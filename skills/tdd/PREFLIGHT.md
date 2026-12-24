@@ -233,11 +233,11 @@ by the steps below. Steps 1 to 7 stay stated here.
    word must be a phase this release can skip, and `plan` is never one; `branch` is among the phases
    it may name. Any other word is false, before the baseline.
 
-   Then `VERI_BRANCH_REPAIRS`, the verify-branch repair rounds per run (default 1), each round appending
+   Then `VERI_BRANCH_REPAIRS`, the verify-branch repair rounds per run (default 2), each round appending
    as many steps as its REJECT names behaviours, so it never counts repair steps: it must be unset, or a whole number ≥ 0. A bad value is exit 2, before the baseline. It is a twelfth budget
    axis, never folded into the other eleven: a rejected branch is not a stuck leaf or a missing verdict.
    ```
-   [[ "${VERI_BRANCH_REPAIRS:-1}" =~ ^[0-9]+$ ]]
+   [[ "${VERI_BRANCH_REPAIRS:-2}" =~ ^[0-9]+$ ]]
    ```
 
    Then `VERI_EFFORT_VERIFIER`, the effort every verifier leaf is launched at: it must be unset, empty, or one of
