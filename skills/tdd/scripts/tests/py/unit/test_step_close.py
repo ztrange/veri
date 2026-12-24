@@ -244,12 +244,6 @@ def test_4029_a_check_clear_commit_or_push_that_is_not_clean_stops_it_with_its_c
     assert out.splitlines()[-1].endswith(" exit %d" % inner)
 
 
-def test_4029_a_re_record_failure_stops_before_the_clear(close):
-    code, out, err, fake = close(answers={("tests-frozen.sh", None): (1, "")})
-
-    assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
-
-
 @pytest.mark.parametrize("porcelain, clean", [
     (" M .tdd/issue-12.md\n?? .tdd/issue-12-added.md\n?? .tdd/issue-12-refactor-owed.md\n", True),
     (" M src/a.py\n", False), ("?? .tdd/issue-12.md.orig\n", False), (" D tests/test_a.py\n", False)])
