@@ -1,13 +1,13 @@
 ### 📊 Metrics — issue 6234
 
-Wall time for the issue: 7924 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 16 of 17 planned.
-Outcome: the run bailed — row-untraced, a process failure.
+Wall time for the issue: 18371 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 4 s, excluded from it.
+Steps done: 18 of 18 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6288.
 Lane: ready-for-agent
 Bail: 1798124924 row-untraced
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $28.22 over 311 turns, in 16 sessions, on opus (estimate).
+Conductor own spending: $25.05 over 356 turns, in 17 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21975 tokens, largest 176013 tokens
 Conductor context: first turn 21975 tokens, largest 89005 tokens
@@ -24,7 +24,8 @@ Conductor context: first turn 21975 tokens, largest 74876 tokens
 Conductor context: first turn 21975 tokens, largest 92434 tokens
 Conductor context: first turn 21975 tokens, largest 62960 tokens
 Conductor context: first turn 21975 tokens, largest 75052 tokens
-Conductor context: first turn 21975 tokens, largest 227760 tokens
+Conductor context: first turn 21975 tokens, largest 230631 tokens
+Conductor context: first turn 21974 tokens, largest 191956 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -199,64 +200,93 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 166 | $0.10 | 72599 |
 | 167 | $-0.02 | 73677 |
 | 168 | $-0.01 | 75052 |
-| 169 | $0.03 | 21975 |
-| 170 | $0.20 | 27694 |
-| 171 | $0.16 | 31775 |
-| 172 | $0.62 | 51011 |
-| 173 | $0.16 | 53783 |
-| 174 | $0.27 | 60067 |
-| 175 | $0.42 | 71201 |
-| 176 | $0.15 | 72548 |
-| 177 | $0.22 | 76388 |
-| 178 | $0.14 | 77147 |
-| 179 | $0.14 | 77881 |
-| 180 | $0.14 | 78711 |
-| 181 | $0.16 | 80075 |
-| 182 | $0.14 | 80740 |
-| 183 | $0.45 | 91557 |
-| 184 | $0.36 | 99000 |
-| 185 | $0.18 | 100165 |
-| 186 | $0.17 | 100931 |
-| 187 | $0.17 | 101690 |
-| 188 | $0.22 | 103821 |
-| 189 | $0.21 | 105581 |
-| 190 | $0.17 | 105960 |
-| 191 | $0.17 | 106261 |
-| 192 | $0.17 | 106736 |
-| 193 | $0.18 | 107266 |
-| 194 | $0.17 | 107583 |
-| 195 | $0.17 | 108013 |
-| 196 | $0.49 | 118945 |
-| 197 | $0.47 | 128769 |
-| 198 | $0.41 | 136105 |
-| 199 | $0.32 | 139816 |
-| 200 | $0.41 | 146455 |
-| 201 | $0.29 | 148867 |
-| 202 | $0.24 | 149330 |
-| 203 | $0.27 | 150795 |
-| 204 | $0.35 | 155033 |
-| 205 | $0.28 | 156525 |
-| 206 | $0.26 | 157361 |
-| 207 | $0.31 | 159856 |
-| 208 | $0.27 | 160823 |
-| 209 | $0.62 | 173468 |
-| 210 | $0.40 | 178287 |
-| 211 | $0.32 | 179955 |
-| 212 | $0.29 | 180660 |
-| 213 | $0.31 | 181834 |
-| 214 | $0.38 | 185495 |
-| 215 | $0.33 | 187241 |
-| 216 | $0.63 | 198715 |
-| 217 | $0.36 | 200906 |
-| 218 | $0.33 | 201874 |
-| 219 | $0.37 | 203993 |
-| 220 | $0.33 | 204830 |
-| 221 | $0.38 | 207149 |
-| 222 | $0.41 | 210464 |
-| 223 | $0.35 | 211639 |
-| 224 | $0.34 | 212267 |
-| 225 | $0.46 | 217068 |
-| 226 | $0.65 | 227760 |
+| 169 | $-0.20 | 21975 |
+| 170 | $-0.03 | 27694 |
+| 171 | $-0.08 | 31775 |
+| 172 | $0.39 | 51011 |
+| 173 | $-0.07 | 53783 |
+| 174 | $0.03 | 60067 |
+| 175 | $0.19 | 71201 |
+| 176 | $-0.09 | 72548 |
+| 177 | $-0.01 | 76388 |
+| 178 | $-0.10 | 77147 |
+| 179 | $-0.10 | 77881 |
+| 180 | $-0.09 | 78711 |
+| 181 | $-0.08 | 80075 |
+| 182 | $-0.10 | 80740 |
+| 183 | $0.21 | 91557 |
+| 184 | $0.13 | 99000 |
+| 185 | $-0.06 | 100165 |
+| 186 | $-0.06 | 100931 |
+| 187 | $-0.06 | 101690 |
+| 188 | $-0.02 | 103821 |
+| 189 | $-0.03 | 105581 |
+| 190 | $-0.06 | 105960 |
+| 191 | $-0.07 | 106261 |
+| 192 | $-0.06 | 106736 |
+| 193 | $-0.06 | 107266 |
+| 194 | $-0.07 | 107583 |
+| 195 | $-0.06 | 108013 |
+| 196 | $0.25 | 118945 |
+| 197 | $0.24 | 128769 |
+| 198 | $0.18 | 136105 |
+| 199 | $0.08 | 139816 |
+| 200 | $0.17 | 146455 |
+| 201 | $0.05 | 148867 |
+| 202 | $0.01 | 149330 |
+| 203 | $0.03 | 150795 |
+| 204 | $0.11 | 155033 |
+| 205 | $0.05 | 156525 |
+| 206 | $0.02 | 157361 |
+| 207 | $0.07 | 159856 |
+| 208 | $0.04 | 160823 |
+| 209 | $0.38 | 173468 |
+| 210 | $0.17 | 178287 |
+| 211 | $0.08 | 179955 |
+| 212 | $0.06 | 180660 |
+| 213 | $0.07 | 181834 |
+| 214 | $0.14 | 185495 |
+| 215 | $0.10 | 187241 |
+| 216 | $0.39 | 198715 |
+| 217 | $0.13 | 200906 |
+| 218 | $0.09 | 201874 |
+| 219 | $0.13 | 203993 |
+| 220 | $0.10 | 204830 |
+| 221 | $0.14 | 207149 |
+| 222 | $0.17 | 210464 |
+| 223 | $0.12 | 211639 |
+| 224 | $0.10 | 212267 |
+| 225 | $0.22 | 217068 |
+| 226 | $0.41 | 227760 |
+| 227 | $0.16 | 229368 |
+| 228 | $0.14 | 230631 |
+| 229 | $0.52 | 21974 |
+| 230 | $0.13 | 25106 |
+| 231 | $0.19 | 30231 |
+| 232 | $0.53 | 46500 |
+| 233 | $0.22 | 51487 |
+| 234 | $0.13 | 53348 |
+| 235 | $0.24 | 58524 |
+| 236 | $0.52 | 73032 |
+| 237 | $1.03 | 103836 |
+| 238 | $0.35 | 110182 |
+| 239 | $0.57 | 123698 |
+| 240 | $0.25 | 125685 |
+| 241 | $0.21 | 126513 |
+| 242 | $0.32 | 130801 |
+| 243 | $0.49 | 140727 |
+| 244 | $0.39 | 146608 |
+| 245 | $0.37 | 151751 |
+| 246 | $0.37 | 156450 |
+| 247 | $0.40 | 162063 |
+| 248 | $0.40 | 167266 |
+| 249 | $0.31 | 169204 |
+| 250 | $0.31 | 171126 |
+| 251 | $0.31 | 172948 |
+| 252 | $0.58 | 183787 |
+| 253 | $0.37 | 187065 |
+| 254 | $0.35 | 189300 |
+| 255 | $0.36 | 191956 |
 
 #### Conductor comments, by family
 
@@ -281,15 +311,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 192 | 19.12 |
+| between | 218 | 19.08 |
 | plan | 6 | 2.05 |
-| untimed | 85 | 0.00 |
+| untimed | 101 | 0.00 |
 | preflight | 2 | 0.07 |
 | verify-refactor | 2 | 0.02 |
-| refactor-loop | 18 | 5.35 |
+| refactor-loop | 18 | 2.28 |
 | verify-green | 1 | 0.10 |
-| revise-diff | 4 | 1.14 |
-| verify-diff | 1 | 0.37 |
+| revise-diff | 4 | 0.19 |
+| verify-diff | 1 | 0.13 |
+| structural | 2 | 0.72 |
+| verify-transform | 1 | 0.40 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -297,18 +329,23 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 32 | 0 | 0 | 0 | 320 | 248 | 32 | 64 | 35640 | 133951 | 410043 | 1.40 |
-| plan | 1 | 1 | 0 | 0 | 92 | 83 | 19 | 18 | 12893 | 746595 | 136234 | 0.54 |
+| contradiction | 34 | 0 | 0 | 0 | 336 | 260 | 34 | 68 | 37335 | 137059 | 440768 | 1.49 |
+| plan | 2 | 2 | 0 | 0 | 118 | 100 | 26 | 26 | 15680 | 912232 | 211172 | 0.78 |
 | red | 24 | 11 | 0 | 0 | 1610 | 506 | 211 | 344 | 82701 | 4906497 | 846592 | 3.43 |
 | green | 22 | 11 | 0 | 0 | 2219 | 480 | 208 | 328 | 75172 | 4861270 | 761552 | 3.14 |
 | refactor | 17 | 4 | 1 | 0 | 1360 | 366 | 126 | 170 | 56782 | 2248267 | 597116 | 2.39 |
 | pin | 2 | 2 | 0 | 0 | 47 | 19 | 8 | 14 | 2849 | 114081 | 46165 | 0.16 |
-| cover | 4 | 0 | 0 | 0 | 146 | 70 | 31 | 58 | 10499 | 688950 | 103553 | 0.43 |
-| structural | 4 | 0 | 0 | 0 | 120 | 78 | 32 | 58 | 12681 | 847278 | 134578 | 0.55 |
-| diff | 6 | 2 | 1 | 0 | 1470 | 173 | 64 | 96 | 26768 | 1460428 | 257217 | 1.25 |
-| prose | 7 | 0 | 0 | 0 | 164 | 149 | 7 | 14 | 25587 | 58434 | 187989 | 0.73 |
-| skill-edit | 2 | 0 | 0 | 0 | 197 | 36 | 13 | 20 | 5939 | 436516 | 114150 | 0.39 |
-| trace-rows | 2 | 0 | 0 | 0 | 49 | 43 | 18 | 26 | 6638 | 310376 | 72562 | 0.28 |
+| cover | 11 | 0 | 0 | 0 | 569 | 171 | 75 | 146 | 26470 | 1624294 | 262385 | 1.08 |
+| structural | 10 | 0 | 0 | 0 | 438 | 211 | 92 | 156 | 34528 | 2473647 | 325103 | 1.41 |
+| diff | 8 | 3 | 1 | 0 | 1863 | 207 | 78 | 122 | 31807 | 1735064 | 302083 | 1.44 |
+| prose | 12 | 0 | 0 | 0 | 280 | 253 | 12 | 24 | 43545 | 74432 | 283694 | 1.15 |
+| skill-edit | 3 | 0 | 0 | 0 | 261 | 50 | 17 | 26 | 8413 | 500289 | 145677 | 0.50 |
+| trace-rows | 3 | 0 | 0 | 0 | 88 | 80 | 35 | 40 | 12388 | 488787 | 125257 | 0.49 |
+| rebase | 2 | 1 | 0 | 0 | 605 | 62 | 25 | 48 | 9863 | 704678 | 95901 | 0.41 |
+| predicate | 11 | 0 | 0 | 0 | 118 | 91 | 38 | 76 | 13316 | 576163 | 170114 | 0.62 |
+| transform | 6 | 5 | 1 | 0 | 573 | 63 | 35 | 62 | 10088 | 539269 | 95230 | 0.39 |
+| test-quality | 1 | 0 | 0 | 0 | 51 | 48 | 17 | 12 | 7643 | 231979 | 101646 | 0.35 |
+| branch | 1 | 1 | 0 | 0 | 366 | 50 | 17 | 20 | 7712 | 454362 | 84904 | 0.33 |
 
 #### REJECT outcomes
 
@@ -316,13 +353,14 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | refactor | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | diff | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| transform | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 35 | 31 | 2 | 0 | 3695 | 701 | 281 | 416 | 109531 | 5676092 | 1219009 | 4.71 |
-| developer | claude-sonnet-5-6 | 43 | 0 | 0 | 0 | 3049 | 999 | 397 | 638 | 160245 | 9694529 | 1560586 | 6.47 |
+| verifier | claude-sonnet-5-6 | 46 | 40 | 3 | 0 | 5481 | 897 | 370 | 542 | 140531 | 7219714 | 1607852 | 6.15 |
+| developer | claude-sonnet-5-6 | 70 | 0 | 0 | 0 | 4175 | 1439 | 582 | 964 | 229261 | 13837755 | 2241394 | 9.28 |
 | developer | claude-opus-5-6 | 4 | 0 | 0 | 0 | 369 | 118 | 39 | 58 | 17207 | 813121 | 175974 | 1.00 |
 
 #### Rework and waste, by phase
@@ -341,6 +379,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
+| rebase | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| transform | 573 | 0.39 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -361,6 +404,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `skills/tdd/SCRIPTS.md` states, in the `pr-checks.sh` entry, the `owed-refactor` stop before the lint run, its last line, the four reasons it takes and the three cases in which it makes none; in the `diff-step.sh` entry, the path of a step marked `⟦owed-refactor⟧` (the verifier's step text, the candidate recorded applied on a PASS, the undo with `step-failed` and a tick on a REJECT or no commit); and in the `refactor-owed.sh` entry, the reason `step-failed` and that `applied` and `step-failed` replace the candidate's earlier `not-done` row ⟦diff-checked⟧ ⟦criterion 4⟧ | 4 | 1 | 1 | 0 | 0 | 0 | 142 | 49 | 72 | 21864 | 1204286 | 210195 | 1.06 | unknown | 1/2 | unknown | unknown |  |  | full |
 | On the `diff` verifier's REJECT of an `⟦owed-refactor⟧` step whose leaf also left an edited file and a new untracked one uncommitted, `diff-step.sh` puts the tree back to the step base with neither left in it (files git ignores stay), as it does when the leaf commits nothing, so `step-tick.sh`'s tree check passes: the candidate is recorded `step-failed`, the step is ticked and the call exits 0; the `diff-step.sh` entry of `skills/tdd/SCRIPTS.md` says the same for both (one medium case over a real git repository in `test_diff_step_owed_refactor_process.py`) ⟦added⟧ ⟦criterion 3⟧ | 12 | 3 | 1 | 0 | 0 | 0 | 285 | 109 | 178 | 45243 | 2588128 | 436872 | 1.91 | unknown | 1/2 | 2/5 | structural-owed |  |  | full |
 | the whole-tree audits pass on the files this run added: in `skills/tdd/scripts/veri/README.md` the `## refactor_owed` section moves, its text unchanged, from the `# Foundations` group to the end of the `# Prompts and leaf reports` group, the one whose list names that module, and `skills/tdd/scripts/tests/py/test_diff_step_owed_refactor_process.py` moves with `git mv`, its content unchanged, into `skills/tdd/scripts/tests/py/unit/`, where `test_fast_tier_guard.py` wants a suite the fast-tier guard names nothing in; `make unit PY_SELECT="-m tree_audit"` and `make test TESTS=skills/tdd/scripts/tests/py/test_fast_tier_guard.py` are green after it ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 31 | 15 | 24 | 4904 | 256142 | 47022 | 0.19 | unknown | n/a | n/a | n/a |  |  | full |
+| `skills/tdd/DIFF-CHECKED.md` carries its Requirements rows CY97, CY140 and CY142 as this issue rewords them and the new DC row; change: a paragraph on the owed-refactor step, the one marked ⟦owed-refactor⟧, says it applies one refactoring the structural pass left, runs develop-diff and the blind diff verifier as any diff-checked step does, the verifier handed the refactoring's name and files and none of the candidate's remarks, that a PASS records the candidate applied, and that a REJECT or a leaf that commits nothing resets the tree to the step base, records the candidate step-failed and ticks the step, with no revise and no bail; and the sentences on what drops a leaf's commits and on the REJECT branch name a failed owed-refactor step beside the removal step ⟦skill-edit⟧ ⟦criterion 4⟧ | 33 | 6 | 1 | 0 | 0 | 0 | 498 | 219 | 384 | 78728 | 4613802 | 812248 | 3.28 | 179 | unknown | unknown | unknown |  |  | full |
+| delete the redundant cases skills/tdd/scripts/tests/py/unit/test_refactor_owed.py::test_the_usage_text_names_the_taken_verb_on_its_own_line_right_after_not_done_6009, covered by kept skills/tdd/scripts/tests/py/unit/test_refactor_owed.py::test_main_refuses_a_missing_argument_or_unknown_verb_with_the_usage_text_and_answers_within_0_to_3: asserts exit 2 and the whole usage text, line order included, for the same `[]` argv; skills/tdd/scripts/tests/py/unit/test_refactor_owed.py::test_not_done_exits_2_and_writes_nothing_for_a_reason_outside_the_four_1963, covered by kept skills/tdd/scripts/tests/py/unit/test_refactor_owed.py::test_not_done_still_exits_2_and_writes_nothing_for_a_reason_outside_the_five_3237: asserts the same exit 2 and absent file, using a near-miss reason that is a stricter probe than `too-hard`; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 34 | 14 | 26 | 5039 | 274636 | 44866 | 0.19 | 592 | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -380,6 +425,10 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | When the leaf of an `⟦owed-refactor⟧` step commits nothing, `diff-step.sh` launches no verifier, puts the tree back to the step base with no edit and no new untracked file of the leaf's left in it (files git ignores stay), records the candidate `step-failed` in place of its earlier reason, ticks the step and exits 0, with no `revise` mark and no `bail` event (one medium case over a real git repository, the leaf leaving an edited file and a new one uncommitted, in `skills/tdd/scripts/tests/py/test_diff_step_owed_refactor_process.py`) ⟦criterion 3⟧ | 1 | 1/5 | structural-owed | PASS | 0 | 118 | 0.26 |
 | On the `diff` verifier's REJECT of an `⟦owed-refactor⟧` step whose leaf also left an edited file and a new untracked one uncommitted, `diff-step.sh` puts the tree back to the step base with neither left in it (files git ignores stay), as it does when the leaf commits nothing, so `step-tick.sh`'s tree check passes: the candidate is recorded `step-failed`, the step is ticked and the call exits 0; the `diff-step.sh` entry of `skills/tdd/SCRIPTS.md` says the same for both (one medium case over a real git repository in `test_diff_step_owed_refactor_process.py`) ⟦added⟧ ⟦criterion 3⟧ | 1 | 2/5 | structural-owed | PASS | 1 | 360 | 0.61 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
@@ -395,33 +444,36 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | On the `diff` verifier's REJECT of an `⟦owed-refactor⟧` step, `diff-step.sh` resets the tree to the step base, records the candidate `step-failed` in place of its earlier reason, ticks the step and exits 0, leaving no rejected record for `revise.sh` and writing no `revise` mark and no `bail` event (one medium case over a real git repository in `skills/tdd/scripts/tests/py/test_diff_step_owed_refactor_process.py`) ⟦criterion 3⟧ | 1 | 2 | 0 | structural-owed 1 |
 | When the leaf of an `⟦owed-refactor⟧` step commits nothing, `diff-step.sh` launches no verifier, puts the tree back to the step base with no edit and no new untracked file of the leaf's left in it (files git ignores stay), records the candidate `step-failed` in place of its earlier reason, ticks the step and exits 0, with no `revise` mark and no `bail` event (one medium case over a real git repository, the leaf leaving an edited file and a new one uncommitted, in `skills/tdd/scripts/tests/py/test_diff_step_owed_refactor_process.py`) ⟦criterion 3⟧ | 1 | 1 | 0 | structural-owed 1 |
 | On the `diff` verifier's REJECT of an `⟦owed-refactor⟧` step whose leaf also left an edited file and a new untracked one uncommitted, `diff-step.sh` puts the tree back to the step base with neither left in it (files git ignores stay), as it does when the leaf commits nothing, so `step-tick.sh`'s tree check passes: the candidate is recorded `step-failed`, the step is ticked and the call exits 0; the `diff-step.sh` entry of `skills/tdd/SCRIPTS.md` says the same for both (one medium case over a real git repository in `test_diff_step_owed_refactor_process.py`) ⟦added⟧ ⟦criterion 3⟧ | 1 | 2 | 0 | structural-owed 1 |
-| issue | 11 | 6 | 7 | nothing-left 7, structural-owed 4 |
+| issue | 12 | ? | ? | nothing-left 7, nothing-structural 1, structural-owed 4 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 11 | 12 | 12 | 11 | 0 | 11 | 12 | 13 | 14 | 12 | 0 | 13 | 13 | 10 | 13 | 0 | 8 | 10 | 17 | 18 | 0 | 13 | 13 | 20 | 21 | 19 | 0 | 195 | 191 | 16 | 12 | 20 | 19 | 213 | 6 | 10 | 13 | 20 | 19 | 0 | 11 | 12 | 12 | 39 | 44 | 42 | 13 | 12 | 21 | 19 | 23 | 0 | 19 | 12 | 17 | 20 | 11 | 10 | 19 | 20 | 192 | 14 | 12 | 13 | 18 | 25 | 188 | 22 | 33 | 191 | 11 | 11 | 39 | 36 | 0 | 14 | 14 | 13 | 41 | 13 | 39 | 18 | 201 |
-| fast | 55 | 56 | 0 | 62 | 59 | 0 | 46 | 48 | 0 | 49 | 54 | 0 | 61 | 52 | 55 | 0 | 67 | 56 | 62 | 0 | 54 | 61 | 0 | 52 | 59 | 0 | 53 | 56 | 53 | 0 | 50 | 49 | 53 | 0 | 51 | 48 | 53 | 55 | 51 | 49 | 53 | 0 | 50 | 53 | 56 | 53 | 56 | 47 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 0 | 3 | 4 | 3 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 3 | 5 | 3 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 11 | 12 | 12 | 11 | 0 | 11 | 12 | 13 | 14 | 12 | 0 | 13 | 13 | 10 | 13 | 0 | 8 | 10 | 17 | 18 | 0 | 13 | 13 | 20 | 21 | 19 | 0 | 195 | 191 | 16 | 12 | 20 | 19 | 213 | 6 | 10 | 13 | 20 | 19 | 0 | 11 | 12 | 12 | 39 | 44 | 42 | 13 | 12 | 21 | 19 | 23 | 0 | 19 | 12 | 17 | 20 | 11 | 10 | 19 | 20 | 192 | 14 | 12 | 13 | 18 | 25 | 188 | 22 | 33 | 191 | 11 | 11 | 39 | 36 | 0 | 14 | 14 | 13 | 41 | 13 | 39 | 18 | 201 | 11 | 13 | 13 | 12 | 13 | 12 | 11 | 14 | 9 | 36 | 38 | 37 | 15 | 16 | 15 | 15 | 14 | 13 | 12 | 12 | 12 | 13 | 13 | 12 | 4 | 10 | 221 |
+| fast | 55 | 56 | 0 | 62 | 59 | 0 | 46 | 48 | 0 | 49 | 54 | 0 | 61 | 52 | 55 | 0 | 67 | 56 | 62 | 0 | 54 | 61 | 0 | 52 | 59 | 0 | 53 | 56 | 53 | 0 | 50 | 49 | 53 | 0 | 51 | 48 | 53 | 55 | 51 | 49 | 53 | 0 | 50 | 53 | 56 | 53 | 56 | 47 | 49 | 50 | 55 | 62 | 56 | 50 | 46 | 49 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 0 | 3 | 4 | 3 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 3 | 5 | 3 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 50 | 434 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 16 | 16 | 0 | 0 | 0 | 0 | 1311 |
-| baseline | 16 | 16 | 0 | 0 | 0 | 0 | 643 |
+| preflight | 17 | 17 | 0 | 0 | 0 | 0 | 1431 |
+| baseline | 17 | 17 | 0 | 0 | 0 | 0 | 721 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 117 |
-| push | 45 | 45 | 0 | 0 | 0 | 0 | 42 |
+| push | 51 | 51 | 0 | 0 | 0 | 0 | 56 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 20 | 3 | 0 | 6 | 11 | 0 | 25 |
+| rebase | 31 | 5 | 3 | 12 | 11 | 0 | 58 |
 | refactor-loop | 11 | 11 | 0 | 0 | 0 | 0 | 2549 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 1620 |
+| branch-checks | 3 | 3 | 0 | 0 | 0 | 0 | 202 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 1022 | 1546 | 451542 | 25655223 | 4549747 | 42.92 (estimate) |
+| total | 1383 | 2138 | 610523 | 39354018 | 5986011 | 44.61 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -431,10 +483,10 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 39 | 598032 | 192385 | 78 |
-| verifier | claude-sonnet-5-6 | 35 | 415778 | 218223 | 70 |
-| developer | claude-sonnet-5-6 | 45 | 536571 | 277746 | 90 |
+| grader | claude-sonnet-5-5 | 46 | 724462 | 211491 | 92 |
+| verifier | claude-sonnet-5-6 | 46 | 546065 | 284350 | 92 |
+| developer | claude-sonnet-5-6 | 72 | 782180 | 456297 | 144 |
 | developer | claude-opus-5-6 | 2 | 32774 | 0 | 4 |
-| author | claude-sonnet-5-6 | 2 | 80255 | 13220 | 4 |
+| author | claude-sonnet-5-6 | 3 | 94967 | 19830 | 6 |
 
-Gradings: 3, PASS 1, REJECT 2, cost $0.58, efforts default
+Gradings: 6, PASS 3, REJECT 3, cost $0.97, efforts default
