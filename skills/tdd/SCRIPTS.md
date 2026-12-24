@@ -111,7 +111,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `supervise.sh` enforces (`VERI_TIMEOUT`, else the run's `.tdd/issue-<n>-timeout`, else 900 s),
   unless the caller already set them.
   Besides the names it sets itself, the leaf's environment holds only allow-listed names
-  (`LEAF_ENV_NAMES` in `run_leaf.py`): `PATH`, `HOME`, `TMPDIR`, `PWD`, `USER`, `LOGNAME`, `LANG`,
+  (`LEAF_ENV_NAMES` in `leaf_launch_env.py`): `PATH`, `HOME`, `TMPDIR`, `PWD`, `USER`, `LOGNAME`, `LANG`,
   every `LC_*`, every `VERI_*` but `VERI_OAUTH_TOKEN` and `VERI_OAUTH_TOKEN_FILE` (withheld even
   when `VERI_LEAF_ENV` names them), `CLAUDE_BIN`, `REVISE_BUDGET`, `VERIFY_LEAF_ARGS`,
   `PYTHONCOERCECLOCALE`, `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
