@@ -134,7 +134,7 @@ def test_sha_state_raises_no_answer_and_calls_on_limit_when_the_check_runs_canno
     with pytest.raises(checks.NoAnswer):
         checks.sha_state("o/r", SHA, on_limit=limited.append)
 
-    assert len(limited) == 1
+    assert limited == ["HTTP 502\n"]
 
 
 @pytest.mark.parametrize("stderr, kind", [("HTTP 404\n", "permanent"), ("HTTP 403\n", ""), ("HTTP 429\n", ""),
