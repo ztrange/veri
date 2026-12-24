@@ -115,16 +115,22 @@ def test_rerecord_refactored_run_again_judges_green_by_the_text_git_answers_the_
     commits = {GREEN: {CASE_FILE: BODY, HELPER_FILE: HELPER}, HEAD: {CASE_FILE: BODY, HELPER_FILE: DROPPED}}
     fake_processes.answers({"git": _fake_git(tmp_path, commits)})
 
-    def skipped():
-        err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"}, cwd=tmp_path)[2]
-        return [line for line in err.splitlines() if line.startswith("skipped: ")]
+    recorded = record.read_text()
 
-    first = skipped()
+    def closed():
+        code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
+                               cwd=tmp_path)
+        return code, [line for line in err.splitlines() if line.startswith("skipped: ")], record.read_text()
+
+    first = closed()
     commits[GREEN][HELPER_FILE] = DROPPED
-    second = skipped()
+    second = closed()
 
     reason = "assertion lines of case plus helpers differ from green's"
-    assert (first, second) == (["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], [])
+    rerecorded = "".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)) + frozen_record.helpers_line(
+        CASE_FILE, "TestOne", case_identity.helper_digest(DROPPED, body)) + "\n"
+    assert (first, second) == (
+        (0, ["skipped: %s TestOne (%s)" % (CASE_FILE, reason)], recorded), (0, [], rerecorded))
 
 
 def _two_go_cases():
