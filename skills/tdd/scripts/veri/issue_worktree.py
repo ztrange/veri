@@ -1,4 +1,4 @@
-"""issue-worktree.sh's worktree handling, run in-process."""
+"""issue-worktree.sh's command line and its choice of what to cut: resume, take over, a new branch, or remove."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import contextlib
 import os
