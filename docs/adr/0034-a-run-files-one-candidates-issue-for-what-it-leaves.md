@@ -1,5 +1,8 @@
 # A run files one candidates issue for what it leaves
 
+**Amended by [ADR-0046](0046-a-run-finishes-its-own-owed-refactors.md)**: a run first finishes up to 3 leftovers itself, and
+the rest is groomed and run right after it.
+
 Partly reverses **ADR-0031** ("a run does a refactor now, or drops it; it never files one").
 A run still applies what it can in the issue that found it, but what it leaves, every
 `out-of-bounds` row and every `not-done` row of `.tdd/issue-<n>-refactor-owed.md`, is filed
