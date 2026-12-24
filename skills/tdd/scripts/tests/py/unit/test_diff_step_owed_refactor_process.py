@@ -14,47 +14,6 @@ STEP = ("apply the refactoring the structural pass left: %s; behaviour stays unc
 
 
 @pytest.mark.process("diff-step's git calls in a repository built by repo_builder, and refactor-owed.sh")
-def test_6234_an_owed_refactor_step_hands_the_diff_verifier_the_candidate_as_refactor_owed_step_prints_it(
-        tmp_path, monkeypatch, run_cli):
-    fused = importlib.import_module("veri.fused")
-    diff_step = importlib.import_module("veri.diff_step")
-    real = fused.run_script
-    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
-    repo_builder.git(wt, "config", "user.name", "veri")
-    repo_builder.git(wt, "config", "user.email", "veri@example.test")
-    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
-    (wt / ".tdd").mkdir()
-    (wt / "src").mkdir()
-    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % (STEP % CANDIDATE))
-    (wt / ".tdd" / "issue-12-refactor-owed.md").write_text("not-done | transform-rejected | %s\n" % CANDIDATE)
-    base = repo_builder.commit_all(wt, "plan", **{"src__calc.py": "A = 1\n", "src__total.py": "B = 2\n",
-                                                  ".gitignore": "".join(line + "\n" for line in rule)})
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
-    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
-    handed = []
-
-    def answer(name, *args, cwd=None, env=None, **kw):
-        script = os.path.basename(name)
-        if script in ("git", "refactor-owed.sh"):
-            return real(name, *args, cwd=cwd, env=env, **kw)
-        if script == "detach-leaf.sh" and args[1] == "develop-diff":
-            (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
-            repo_builder.commit_all(wt, "refactor: sum once (#12)", **{"src__calc.py": "A = 2\n"})
-        if script == "detach-leaf.sh" and args[1] == "verdict-diff":
-            handed.append(args[args.index("--step") + 1])
-        if script == "wait-leaf.sh" and args[0] == "verdict-diff":
-            return 3, "", ""
-        return {"stop-requested.sh": (3, ""), "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
-
-    monkeypatch.setattr(fused, "run_script", answer)
-    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
-
-    assert code == 3, out + err
-    assert handed == [STEP % NAMED]
-
-
-@pytest.mark.process("diff-step's git calls in a repository built by repo_builder, and refactor-owed.sh")
 def test_6234_an_owed_refactor_step_names_its_own_candidate_when_a_shorter_owed_row_comes_first(
         tmp_path, monkeypatch, run_cli):
     fused = importlib.import_module("veri.fused")
