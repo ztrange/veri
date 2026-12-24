@@ -16,3 +16,6 @@
 - test-only | Large Module: Extract Class — `test_pr_checks.py` is longer than 400 lines; the redundant-finding removal-step cases could move to their own test file
 - test-only | Duplicated Code: Extract Function — the `test_6104_*` and `test_6105_*` cases in `test_pr_checks.py` repeat the setup that creates `tests/test_a.py` and writes the `issue-12-test-quality` record
 - test-only | Magic Literal: Replace Magic Literal — `"detect-test-command.sh"` is written out in 3 or more places in `test_pr_checks.py`
+### `pr-checks.sh` runs the declared branch checks command after the lint run and before the test-quality check, started with `detach-command.sh start branch-checks sh -c <command>` and waited on, and on its exit 0 goes on to the next check; the case answers `branch-suite.sh` with `ci` and looks only at the detect, detach and test-quality calls, without pinning the wait's bound, since later steps add the mode, the events and the bound ⟦criterion 2⟧
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_pr_checks.py` is 560 lines; move the branch-checks cases into their own test file
+- test-only | Magic Literal: Replace Magic Literal — name the script names written out repeatedly in `test_pr_checks.py`, such as `"detect-test-command.sh"` and `"detach-command.sh"`, as constants
