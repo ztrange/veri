@@ -1,4 +1,5 @@
 """The throwaway git repositories repo_builder builds for process cases, read back with real git."""
+import os
 import subprocess
 
 import pytest
@@ -43,6 +44,21 @@ def test_new_repo_sets_no_identity_in_the_repository_so_a_case_can_prove_a_commi
     repo = repo_builder.new_repo(tmp_path / "repo")
 
     assert run(repo, "config", "--local", "--get", "user.name").returncode == 1
+
+
+@pytest.mark.process("git commit in a scratch repository, the commands it starts read from GIT_TRACE")
+def test_a_git_commit_in_a_repository_new_repo_made_starts_no_automatic_maintenance_issue_6265(tmp_path):
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_TRACE="1",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+
+    commit = subprocess.run(["git", "-C", str(repo), "commit", "-q", "--allow-empty", "-m", "base"],
+                            env=env, capture_output=True, text=True)
+
+    assert commit.returncode == 0, commit.stderr
+    assert [line for line in commit.stderr.splitlines() if "run_command: git maintenance run" in line] == []
 
 
 @pytest.mark.process("git add and commit in a scratch repository, read back with git log")
