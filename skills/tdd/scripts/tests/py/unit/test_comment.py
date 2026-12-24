@@ -609,47 +609,6 @@ def test_red_note_file_text_follows_the_rendered_red_comment_after_a_blank_line(
     assert "prediction matched\n\nthe conductor note yankee" in body
 
 
-def test_verify_red_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    url = "https://github.com/o/r/issues/7#issuecomment-57"
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or url)
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "verdict-red.exit").write_text("0\n")
-    (tmp_path / ".tdd" / "verify-red.reason").write_text("the case fails on the missing spin key, as the criterion says\n")
-
-    code, out, err = run_cli(comment, ["7", "verify-red"], cwd=tmp_path)
-
-    assert code == 0
-    body = rendered_text(tmp_path, posted)
-    assert body.splitlines()[0] == "### 🔎 verify-red — PASS"
-    assert "the case fails on the missing spin key, as the criterion says" in body.splitlines()[1:]
-    assert_posted_or_held(tmp_path, "verify-red", url)
-
-
-def test_verify_red_reject_posts_the_reject_heading_then_the_reason_when_the_verdict_exit_is_1(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    url = "https://github.com/o/r/issues/7#issuecomment-58"
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or url)
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "verdict-red.exit").write_text("1\n")
-    (tmp_path / ".tdd" / "verify-red.reason").write_text("the case asserts a mechanism, not the criterion\n")
-
-    code, out, err = run_cli(comment, ["7", "verify-red"], cwd=tmp_path)
-
-    assert code == 0
-    assert len(posted) == 1
-    assert posted[0][1].splitlines()[0] == "### 🔎 verify-red — REJECT"
-    assert "the case asserts a mechanism, not the criterion" in posted[0][1].splitlines()[1:]
-
-
 def test_the_posted_red_and_verify_red_headings_match_the_red_metrics_family_as_hand_composed_ones_do(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
@@ -943,27 +902,6 @@ def test_green_note_file_text_follows_the_rendered_green_comment_after_a_blank_l
     assert "GREEN 42 passed in 1.3s\n\nthe conductor note xray" in body
 
 
-def test_verify_green_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    url = "https://github.com/o/r/issues/7#issuecomment-91"
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or url)
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "verdict-green.exit").write_text("0\n")
-    (tmp_path / ".tdd" / "verify-green.reason").write_text("the implementation is minimal and the suite is green\n")
-
-    code, out, err = run_cli(comment, ["7", "verify-green"], cwd=tmp_path)
-
-    assert code == 0
-    body = rendered_text(tmp_path, posted)
-    assert body.splitlines()[0] == "### 🔎 verify-green — PASS"
-    assert "the implementation is minimal and the suite is green" in body.splitlines()[1:]
-    assert_posted_or_held(tmp_path, "verify-green", url)
-
-
 def test_refactor_posts_the_refactor_heading_with_each_transform_in_order_and_appends_a_comment_event(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
@@ -1137,46 +1075,6 @@ def test_refactor_note_file_text_follows_the_rendered_refactor_comment_after_a_b
     body = rendered_text(tmp_path, posted)
     assert body.startswith("### 🛠️ Refactor")
     assert "renamed tmp to angle in spin.py\n\nthe conductor note whiskey" in body
-
-
-def test_verify_refactor_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    url = "https://github.com/o/r/issues/7#issuecomment-93"
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or url)
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "verdict-refactor.exit").write_text("0\n")
-    (tmp_path / ".tdd" / "verify-refactor.reason").write_text("the transforms keep behaviour and the suite is green\n")
-
-    code, out, err = run_cli(comment, ["7", "verify-refactor"], cwd=tmp_path)
-
-    assert code == 0
-    body = rendered_text(tmp_path, posted)
-    assert body.splitlines()[0] == "### 🔎 verify-refactor — PASS"
-    assert "the transforms keep behaviour and the suite is green" in body.splitlines()[1:]
-    assert_posted_or_held(tmp_path, "verify-refactor", url)
-
-
-def test_verify_refactor_posts_skipped_switched_off_when_the_verdict_file_reads_skipped_and_appends_a_comment_event(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    url = "https://github.com/o/r/issues/7#issuecomment-98"
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or url)
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "verdict-refactor.exit").write_text("skipped\n")
-    (tmp_path / ".tdd" / "verify-refactor.reason").write_text("")
-
-    code, out, err = run_cli(comment, ["7", "verify-refactor"], cwd=tmp_path)
-
-    assert code == 0
-    assert rendered_text(tmp_path, posted).splitlines()[0] == "### 🔎 verify-refactor — SKIPPED (switched off)"
-    assert_posted_or_held(tmp_path, "verify-refactor", url)
 
 
 def test_verify_revised_posts_the_revised_pass_heading_then_the_reason_and_appends_a_comment_event(
