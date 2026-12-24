@@ -1,0 +1,3 @@
+### With `VERI_CI_POLL=7` and `VERI_POLL=3`, `wait-ci.sh` sleeps 7 s between two reads of pending checks; one new small in-process case with a faked `sleep` and clock in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is over 400 lines and could be split by behaviour
+not-done | out-of-bounds | skills/tdd/scripts/veri/wait_ci.py | Large Module: Extract Class — the file is over 400 lines; the check-state reading (`since_rerun`, `sha_state`, `classify_checks`) could move to its own module
