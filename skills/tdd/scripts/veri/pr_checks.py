@@ -198,9 +198,10 @@ def coupling(branch, owed):
     section = ".tdd/issue-%s-coupling.md" % branch.n
     write(branch.wt, section, "")
     pairs = (fused.script("coupling.sh"), branch.base)
-    if found(branch.wt, where, ".tdd/coupling.out", *pairs):
-        write(branch.wt, section, "### Coupling\n\n" + said(branch.wt, ".tdd/coupling.out"))
-        raise fused.Stop(where, fused.shown(*pairs, out=".tdd/coupling.out") + " exit 0", 1)
+    out = ".tdd/coupling.out"
+    if found(branch.wt, where, out, *pairs):
+        write(branch.wt, section, "### Coupling\n\n" + said(branch.wt, out))
+        raise fused.Stop(where, fused.shown(*pairs, out=out) + " exit 0", 1)
     before = said(branch.wt, owed, "")
     cleared = (fused.script("refactor-owed.sh"), "clear", owed, where)
     answered(where, *cleared, cwd=branch.wt)
