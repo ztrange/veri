@@ -1884,3 +1884,23 @@ def test_6162_a_relaunched_conductor_ending_with_no_turn_done_on_a_reason_other_
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert (code, launches, out.splitlines()[-1:]) == (0, ["7"], ["restarts 7 1"]), err
+
+
+def test_6162_the_conductor_the_watcher_was_armed_on_ending_on_an_api_error_with_no_turn_done_is_not_launched_again(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    (tmp_path / ".tdd").mkdir()
+    records = [{"type": "system", "subtype": "init"},
+               {"type": "result", "subtype": "success", "is_error": True, "num_turns": 1, "terminal_reason": "api_error",
+                "usage": {"input_tokens": 0, "output_tokens": 0},
+                "result": "Authentication error · Claude Code isn't signed in inside this container"}]
+    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
+    alive = iter([True, True])
+    launches = []
+    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
+    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: launches.append(run), raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    assert (code, launches, out.splitlines()[-1:]) == (0, [], ["restarts 7 0"]), err
