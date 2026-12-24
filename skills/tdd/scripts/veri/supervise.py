@@ -883,6 +883,14 @@ def retry_command(name, cmd, log):
     return [cmd[0], retry, *cmd[2:]]
 
 
+def retry_limits(name, reason, leaf_env, watch):
+    """The environment and watch of the retry of an attempt killed for `reason`."""
+    if not (reason.startswith("hard timeout") and name.startswith(("verdict-", "verify-"))):
+        return leaf_env, watch
+    doubled = str(2 * int(watch.timeout, 10))
+    return {**leaf_env, "VERI_TIMEOUT": doubled}, watch._replace(timeout=doubled)
+
+
 def main(argv):
     ignored = {sig for sig in TRAPPED if signal.getsignal(sig) is signal.SIG_IGN}
     if signal.SIGINT not in ignored:
@@ -917,10 +925,7 @@ def main(argv):
         mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
         launch = retry_command(name, cmd, log)
-        attempt_env, attempt_watch = leaf_env, watch
-        if reason.startswith("hard timeout") and name.startswith(("verdict-", "verify-")):
-            doubled = str(2 * int(watch.timeout, 10))
-            attempt_env, attempt_watch = {**leaf_env, "VERI_TIMEOUT": doubled}, watch._replace(timeout=doubled)
+        attempt_env, attempt_watch = retry_limits(name, reason, leaf_env, watch)
     if production is not None:
         restore_production_files(production, role, leaf_env, name)
     drop_records(role, leaf_env, name)
