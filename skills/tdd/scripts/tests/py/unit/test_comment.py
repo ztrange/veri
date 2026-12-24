@@ -2705,3 +2705,31 @@ def test_6257_a_queued_comment_takes_the_held_bodies_with_it_and_empties_the_hel
     assert body.startswith("### ✅ Step done\n\nsecond step bravo\n")
     assert 0 <= body.find(held[0]) < body.find(held[1])
     assert (held_file.read_text() if held_file.exists() else "") == ""
+
+
+def test_6257_bailed_pr_posts_its_own_text_alone_and_leaves_the_held_file_for_the_issue(
+        monkeypatch, run_cli, tmp_path):
+    import types
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    posted = []
+    monkeypatch.setattr(github, "gh_api", lambda path, stderr=None: types.SimpleNamespace(
+        returncode=0, stdout=json.dumps([{"number": 12}]), stderr=""))
+    monkeypatch.setattr(github, "gh_issue_comment",
+                        lambda number, body: posted.append((str(number), body)) or "https://x/1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/tdd/7-the-branch\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        json.dumps({"event": "bail", "phase": "verify-green", "classification": "process"}) + "\n")
+    note = tmp_path / "note.txt"
+    note.write_text("the bail question zulu\n")
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    held = json.dumps({"kind": "green", "body": "### 🟢 Green\n\nheld first yankee\n"}) + "\n"
+    held_file.write_text(held)
+
+    code, out, err = run_cli(comment, ["7", "bailed", "--pr", "--note-file", str(note)], cwd=tmp_path)
+
+    assert code == 0, err
+    assert posted == [("12", "### ⛔ Bailed — verify-green (process failure)\n\nthe bail question zulu\n")]
+    assert (held_file.read_text() if held_file.exists() else "") == held

@@ -52,36 +52,43 @@ def held_file():
     return run_dir.run_file(".", "held-comments.jsonl")
 
 
-def held_bodies():
-    held = read_or_empty(held_file())
+def held_bodies(path):
+    held = read_or_empty(path)
     return "".join(f"\n{json.loads(line)['body']}" for line in held.splitlines())
+
+
+def drop_held(path):
+    if path:
+        pathlib.Path(path).unlink(missing_ok=True)
 
 
 def post_and_record(comment, strip_url=False, target=None):
     issue, kind, body = comment
-    body += held_bodies()
+    held = None if target else held_file()
+    if held:
+        body += held_bodies(held)
     top = github_queue.root()
     refusals = []
     if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr, refusals=refusals) == 2:
         if github_queue.blocked(top) or not (github.RATE_LIMIT in refusals or github_queue.down(top)):
             return 2
-        return queue(top, target or issue, kind, body)
+        return queue(top, target or issue, kind, body, held)
     try:
         url = github.gh_issue_comment(target or issue, github.published(body))
     except github.NoAnswer as refused:
         if top is None or not (refused.kind == github.RATE_LIMIT or github_queue.down(top)):
             raise
-        return queue(top, target or issue, kind, body)
-    pathlib.Path(held_file()).unlink(missing_ok=True)
+        return queue(top, target or issue, kind, body, held)
+    drop_held(held)
     if strip_url:
         url = url.rstrip("\n")
     return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={url}"])
 
 
-def queue(top, issue, kind, body):
+def queue(top, issue, kind, body, held=None):
     """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
     key = github_queue.queue_comment(top, issue, kind, body)
-    pathlib.Path(held_file()).unlink(missing_ok=True)
+    drop_held(held)
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
     return event.append_at(event.RunPlace("", {}), "comment-queued", [f"kind={kind}", f"key={key}"])
