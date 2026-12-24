@@ -220,6 +220,18 @@ def _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals):
     return refusals
 
 
+def _exit_code_unless_retrying(run, offset, refusals):
+    if refusals > API_ERROR_RETRIES:
+        event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "bail",
+                      ["cause=killed-external", "classification=system"])
+        run_mirror.state_labels(b"bail", run)
+        error = _results(run, offset)[-1]["result"]
+        github.gh_issue_comment(run, github.published(
+            "### ⛔ Bailed — conductor relaunch (system failure)\n\n%s\n" % error))
+        return 2
+    return None if refusals else 0
+
+
 def main(argv):
     if not argv or not _positive_int(argv[0]):
         print(USAGE, file=sys.stderr)
@@ -254,15 +266,10 @@ def main(argv):
             _clean_up_unstopped_exit(run, mark)
         refusals = _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals)
         if unstopped:
-            if refusals > API_ERROR_RETRIES:
-                event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "bail",
-                              ["cause=killed-external", "classification=system"])
-                run_mirror.state_labels(b"bail", run)
-                error = _results(run, offset)[-1]["result"]
-                github.gh_issue_comment(run, github.published(
-                    "### ⛔ Bailed — conductor relaunch (system failure)\n\n%s\n" % error))
+            code = _exit_code_unless_retrying(run, offset, refusals)
+            if code == 2:
                 return 2
-            if not refusals:
+            if code == 0:
                 break
         offset, appeared = _relaunch(run, knob, asked_growth)
         restarts += 1
