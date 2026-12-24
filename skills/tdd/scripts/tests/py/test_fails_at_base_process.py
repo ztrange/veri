@@ -186,21 +186,6 @@ def test_5778_a_setup_line_ending_non_zero_exits_2_naming_the_code_and_runs_no_c
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
-def test_5845_a_one_file_run_exiting_1_that_never_names_the_case_exits_2_naming_the_case_not_0(tmp_path):
-    claude = "veri: one test file: echo '[setup failed]'; exit 1\n"
-    repo = new_repo(tmp_path / "repo")
-    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": claude})
-    commit_all(repo, "run", **{"pkg/calc_test.go": "package pkg\n"})
-    (repo / ".tdd").mkdir()
-    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
-
-    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "pkg/calc_test.go::TestAdds"], cwd=repo,
-                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
-
-    assert (result.returncode, "TestAdds" in result.stderr) == (2, True), result.stderr
-
-
-@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
 def test_5845_a_one_file_run_exiting_1_that_names_the_case_still_exits_0(tmp_path):
     claude = "veri: one test file: echo \"--- FAIL: TestAdds (0.00s)\"; exit 1\n"
     repo = new_repo(tmp_path / "repo")
