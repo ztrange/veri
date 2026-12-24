@@ -277,14 +277,15 @@ def record_existing(n, wt, ledger):
 
 
 def resuming(n, wt, text, step, stray):
-    """Sub-step 4's mark and comment: the resume event, then the Resuming comment, its note naming the step and the
-    stray work preflight's reset discarded."""
+    """Sub-step 4's mark and comment: the resume event, then, only when preflight's reset discarded stray work, the
+    Resuming comment, its note naming the step and that work."""
     current = fused.checked("4", fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt, stdin=text).strip()
     fused.mark("4", wt, n, current, "resume")
+    if not stray:
+        return
     note = "Resuming at: %s\n" % step if step else "Resuming: every step is checked.\n"
-    if stray:
-        note += ("\nThe reset discarded this stray work, seen by no verifier and now gone: %s\n"
-                 % ", ".join("`%s`" % path for path in stray))
+    note += ("\nThe reset discarded this stray work, seen by no verifier and now gone: %s\n"
+             % ", ".join("`%s`" % path for path in stray))
     with open(os.path.join(wt, NOTE), "w") as f:
         f.write(note)
     fused.checked("4", fused.script("comment.sh"), n, "resuming", "--note-file", NOTE, cwd=wt)
