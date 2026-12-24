@@ -755,3 +755,19 @@ def test_6236_follow_up_prints_the_url_of_the_runs_open_candidates_issue_with_a_
     code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
 
     assert (code, out.strip(), writes) == (0, url, []), err
+
+
+@pytest.mark.parametrize("listed", [
+    [],
+    [{"number": 12, "title": "Refactor candidates left by #42 and more",
+      "url": "https://github.example/acme/widgets/issues/12"}],
+], ids=["no-issue", "longer-title-only"])
+def test_6236_follow_up_with_no_open_issue_of_the_exact_title_exits_3_and_prints_nothing(
+        listed, monkeypatch, github, run_cli):
+    import json
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
+
+    assert (code, out) == (3, ""), err

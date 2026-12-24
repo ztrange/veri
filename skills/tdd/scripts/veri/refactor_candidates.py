@@ -106,7 +106,10 @@ def replace_or_create(title, body, emptied):
 
 def main(argv):
     if argv[:1] == ["--follow-up"]:
-        sys.stdout.write(open_titled(TITLE + argv[1])[0]["url"])
+        found = open_titled(TITLE + argv[1])
+        if not found:
+            return 3
+        sys.stdout.write(found[0]["url"])
         return 0
     if len(argv) != 2 or entry.whole_number(argv[0], 0) is None:
         sys.stderr.write(USAGE)
