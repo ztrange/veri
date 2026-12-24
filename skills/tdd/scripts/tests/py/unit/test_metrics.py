@@ -2262,7 +2262,7 @@ def test_a_sessions_assistant_turn_timestamped_after_the_issues_done_event_is_le
 
     out = render(metrics, capsys)
 
-    assert "Dev session: 1 turns, 2000000 cache tokens read, $" in out
+    assert "Dev session: 1 turns, 2000000 cache tokens read, $3.00\n" in out
 
 
 def test_an_assistant_message_written_as_several_records_sharing_one_message_id_counts_as_one_turn_with_its_usage_counted_once(tmp_path, monkeypatch, capsys, metrics):
