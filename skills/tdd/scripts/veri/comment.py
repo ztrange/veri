@@ -50,8 +50,9 @@ def read_steps(issue):
 def post_and_record(comment, strip_url=False, target=None):
     issue, kind, body = comment
     top = github_queue.root()
-    if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr) == 2:
-        if github_queue.blocked(top) or not github_queue.down(top):
+    refusals = []
+    if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr, refusals=refusals) == 2:
+        if github_queue.blocked(top) or not ("rate-limit" in refusals or github_queue.down(top)):
             return 2
         return queue(top, target or issue, kind, body)
     try:
