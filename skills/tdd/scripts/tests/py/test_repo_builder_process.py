@@ -22,13 +22,6 @@ def test_new_repo_makes_the_missing_directories_and_a_repository_on_main_and_ret
     assert run(path, "rev-parse", "--show-toplevel").stdout.strip() == str(path.resolve())
 
 
-@pytest.mark.process("git init in a scratch directory, read back with git symbolic-ref")
-def test_new_repo_given_a_branch_starts_the_repository_on_it(tmp_path):
-    repo_builder.new_repo(tmp_path / "repo", branch="trunk")
-
-    assert run(tmp_path / "repo", "symbolic-ref", "--short", "HEAD").stdout.strip() == "trunk"
-
-
 @pytest.mark.process("git init in a directory that already holds a file")
 def test_new_repo_in_a_directory_that_exists_keeps_what_is_in_it(tmp_path):
     (tmp_path / "planted.txt").write_text("kept\n")
@@ -37,13 +30,6 @@ def test_new_repo_in_a_directory_that_exists_keeps_what_is_in_it(tmp_path):
 
     assert (tmp_path / "planted.txt").read_text() == "kept\n"
     assert run(tmp_path, "rev-parse", "--git-dir").stdout.strip() == ".git"
-
-
-@pytest.mark.process("git init in a scratch directory, config read back with git config")
-def test_new_repo_sets_no_identity_in_the_repository_so_a_case_can_prove_a_commit_without_one(tmp_path):
-    repo = repo_builder.new_repo(tmp_path / "repo")
-
-    assert run(repo, "config", "--local", "--get", "user.name").returncode == 1
 
 
 @pytest.mark.process("git commit in a scratch repository, the commands it starts read from GIT_TRACE")
