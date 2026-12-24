@@ -91,7 +91,7 @@ def await_verdict(step_run):
     code = fused.wait(wt, n, NAME, VERDICT_DIFF, rejected_step=None if undoable else step)
     rejected = undoable and code == 1
     if rejected:
-        undo_uncommitted(wt, values)
+        undo_whole_leaf(wt, values)
     elif code != 0:
         raise fused.Stop("verify", "wait-leaf.sh %s exit %d" % (VERDICT_DIFF, code), code)
     return rejected
@@ -238,7 +238,7 @@ def verify(step_run, settled):
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), values["leaf"], values["step_base"], LEDGER % n,
                   cwd=wt, ok=(0, 3))
     if has_kind(step, OWED_REFACTOR_MARK) and not committed_since(n, wt, values["step_base"]):
-        undo_uncommitted(wt, values)
+        undo_whole_leaf(wt, values)
         return "undone"
     judged = text_to_judge(step_run)
     if judged is None:
@@ -322,7 +322,7 @@ def drop_leaf_commits(wt, values):
     fused.checked(DEVELOP, "git", "reset", "--hard", values["step_base"], cwd=wt)
 
 
-def undo_uncommitted(wt, values):
+def undo_whole_leaf(wt, values):
     drop_leaf_commits(wt, values)
     fused.checked(DEVELOP, "git", "clean", "-fdq", cwd=wt)
 
