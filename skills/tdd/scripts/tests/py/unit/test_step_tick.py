@@ -47,20 +47,20 @@ class Fake:
 
 @pytest.fixture
 def tick(monkeypatch, run_cli, tmp_path):
-    """tick(answers=None, missing=(), argv=None, ledger=None) runs step-tick for issue 12 from the main tree, the run's
+    """tick(answers=None, missing=(), argv=None, ledger=None, fake_class=Fake) runs step-tick for issue 12 from the main tree, the run's
     worktree at .tdd/wt/12; returns (code, stdout, stderr, fake)."""
     fused = importlib.import_module("veri.fused")
     step_tick = importlib.import_module("veri.step_tick")
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
 
-    def go(answers=None, missing=(), argv=None, ledger=None):
+    def go(answers=None, missing=(), argv=None, ledger=None, fake_class=Fake):
         files = {"preflight": (wt / ".tdd" / "issue-12-preflight", "worktree=%s\nfast_cmd=make unit\n" % wt),
                  "ledger": (wt / ".tdd" / "issue-12.md", ledger or LEDGER % STEP)}
         for key, (path, text) in files.items():
             if key not in missing and not path.exists():
                 path.write_text(text)
-        fake = Fake(answers)
+        fake = fake_class(answers)
         monkeypatch.setattr(fused, "run_script", fake)
         code, out, err = run_cli(step_tick, list(argv if argv is not None else ("12",)), cwd=str(tmp_path))
         return code, out, err, fake
@@ -210,3 +210,25 @@ def test_6287_a_pending_stop_is_asked_for_only_after_the_step_is_mirrored_and_ma
     if outage:
         queued = (tmp_path / ".tdd" / "github-queue").read_text().splitlines()
         assert [(e["type"], e["issue"], e["criterion"]) for e in map(json.loads, queued)] == [("tick", "12", 1)]
+
+
+class TickingFake(Fake):
+    """A Fake whose tick-ledger.sh checks the step off in the ledger."""
+
+    def __call__(self, name, *args, cwd=None, env=None, **kw):
+        if os.path.basename(name) == "tick-ledger.sh":
+            path = os.path.join(cwd, args[0])
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text.replace("- [ ] %s\n" % args[1], "- [x] %s\n" % args[1]))
+        return super().__call__(name, *args, cwd=cwd, env=env, **kw)
+
+
+def test_6287_run_again_after_a_stop_it_writes_no_second_step_done_for_the_step_it_closed(tick):
+    first = tick(answers={("stop-requested.sh", None): (0, "at-ledger\n")}, fake_class=TickingFake)[3]
+    second = tick(fake_class=TickingFake)[3]
+
+    marks = [(c[1], c[3]["VERI_STEP"]) for c in first.calls + second.calls
+             if c[0] == "event.sh" and c[1] == ("step-done",)]
+    assert marks == [(("step-done",), STEP)]
