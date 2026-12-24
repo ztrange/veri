@@ -516,8 +516,9 @@ def test_skill_md_launches_every_leaf_detached_and_waits_for_it_with_wait_leaf_s
     misses = []
     for i in sites:
         leaf = re.search(r"\$S/supervise\.sh ([\w<>-]+)", lines[i])
-        wait = re.match(r"\s*(?:and `)?\$S/wait-leaf\.sh ([\w<>-]+)([^`#]*)", lines[i + 1])
+        wait = re.match(r"\s*(?:and `)?\$S/wait-leaf\.sh ([\w<>-]+)(.*)", lines[i + 1])
         if ("detach-leaf.sh" not in lines[i] or not leaf or not wait
-                or wait[1] != leaf[1] or wait[2].strip()):
+                or wait[1] != leaf[1] or "background" in wait[2]
+                or not re.fullmatch(r"\s*|(?:\s+# |` in the )foreground\b.*", wait[2])):
             misses.append(i + 1)
     assert (len(sites) >= 5, misses) == (True, [])
