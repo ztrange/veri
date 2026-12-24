@@ -306,11 +306,17 @@ def _issue(number):
     return "%s/%s" % (_ISSUES, number)
 
 
+def _sized(path):
+    if re.search(r"[?&]per_page=", path):
+        return path
+    return "%s%sper_page=100" % (path, "&" if "?" in path else "?")
+
+
 def _pages(path):
-    sep = "&" if "?" in path else "?"
+    path = _sized(path)
     page = 1
     while True:
-        yield _gh_api_said("%s%spage=%d" % (path, sep, page))
+        yield _gh_api_said("%s&page=%d" % (path, page))
         page += 1
 
 
@@ -329,10 +335,10 @@ def rest_items(path):
     """The items of every page of the REST list <path>, read with gh's stderr captured and not echoed; NoAnswer whose
     detail is that stderr when a page fails."""
     items = []
-    sep = "&" if "?" in path else "?"
+    path = _sized(path)
     page = 1
     while True:
-        run = gh_api("%s%spage=%d" % (path, sep, page), stderr=subprocess.PIPE)
+        run = gh_api("%s&page=%d" % (path, page), stderr=subprocess.PIPE)
         if run.returncode != 0:
             raise NoAnswer("", run.stderr or "")
         found = json.loads(run.stdout or "[]")

@@ -263,6 +263,41 @@ def test_gh_rest_list_hands_the_pages_fetched_before_a_failing_page_along_with_t
     assert no_answer.value.answer == '[{"number":1},{"number":2}][{"number":3},{"number":4}]'
 
 
+@pytest.mark.parametrize("read", [
+    pytest.param(lambda github: github.gh_rest_list("repos/{owner}/{repo}/pulls"), id="gh_rest_list"),
+    pytest.param(lambda github: github.rest_items("repos/{owner}/{repo}/pulls/3/files"), id="rest_items"),
+    pytest.param(lambda github: github.gh_issue_view(7, "comments"), id="issue_view_comments"),
+    pytest.param(lambda github: github.gh_issue_list("--state", "open", "--search", "x", "--json", "number,comments"),
+                 id="issue_search_with_comments"),
+    pytest.param(lambda github: importlib.import_module("veri.wait_ci").sha_state("o/r", "a" * 40),
+                 id="sha_state_check_runs"),
+])
+def test_every_list_read_asks_for_100_a_page_6310(fake_processes, monkeypatch, tmp_path, github, read):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    asked = []
+
+    def one_item_lists(line, **kwargs):
+        path = line.split()[-1]
+        if path.endswith("/status"):
+            return (0, '{"statuses":[]}', "")
+        asked.append(path)
+        first = re.search(r"[?&]page=1(?!\d)", path)
+        if "/check-runs" in path:
+            runs = [{"name": "unit", "status": "completed", "conclusion": "success"}] if first else []
+            return (0, json.dumps({"total_count": 1, "check_runs": runs}), "")
+        items = [{"number": 7, "title": "t", "html_url": "u", "body": "b", "filename": "f"}] if first else []
+        return (0, json.dumps({"items": items} if path.startswith("search/") else items), "")
+
+    fake_processes.answers({}, default=one_item_lists)
+
+    read(github)
+
+    assert asked
+    assert [path for path in asked if not re.search(r"[?&]per_page=100(&|$)", path)] == []
+
+
 def test_gh_list_answers_the_gh_call_stdout_and_makes_no_gh_api_call_when_it_succeeds(fake_processes, monkeypatch, github):
     monkeypatch.setenv("VERI_GH_DRIVER", "auto")
     path = "repos/{owner}/{repo}/pulls?state=open"
