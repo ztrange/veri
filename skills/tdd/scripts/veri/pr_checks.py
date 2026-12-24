@@ -211,10 +211,11 @@ def branch_checks(branch):
         fused.save_wait(branch.wt, branch.n, NAME, where, {"began": began})
     else:
         began = resumed[1]["began"]
-    code = fused.call(DETACH, "wait", where, cwd=branch.wt)[0]
+    waited = (DETACH, "wait", where, "--total", tunables.get("VERI_BRANCH_CHECKS_TIMEOUT"))
+    code = fused.call(*waited, cwd=branch.wt)[0]
     wait_over(branch, where, code)
     if code not in (0, 1):
-        raise fused.Stop(where, fused.shown(DETACH, "wait", where) + " exit %d" % code, 2)
+        raise fused.Stop(where, fused.shown(*waited) + " exit %d" % code, 2)
     mark(branch, where, "stage-end", "stage=" + where, "status=%d" % code, "secs=%d" % (time.time() - began))
     if code:
         lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()

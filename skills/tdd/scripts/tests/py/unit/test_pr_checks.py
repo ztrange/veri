@@ -672,3 +672,22 @@ def test_6126_a_branch_checks_wait_that_runs_out_exits_3_and_a_second_call_only_
     assert [c[1] for c in first.calls + second.calls
             if c[0] == "event.sh" and c[1][0] == "stage-start"] == [("stage-start", "stage=branch-checks")]
     assert not (checks.wt / ".tdd" / "issue-12-pr-checks-wait").exists()
+
+
+def test_6126_a_branch_checks_wait_past_veri_branch_checks_timeout_default_1800_stops_it_with_exit_2(
+        checks, monkeypatch):
+    monkeypatch.setenv("VERI_BRANCH_CHECKS_TIMEOUT", "70")
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                           ("branch-suite.sh", None): (0, "ci\n"),
+                                           ("detach-command.sh", ("wait", "branch-checks")): (2, "")})
+
+    assert [c[1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:2] == ("wait", "branch-checks")] == [
+        ("wait", "branch-checks", "--total", "70")]
+    assert code == 2, out + err
+    last = out.splitlines()[-1]
+    assert last.startswith("stopped at branch-checks ") and last.endswith(" exit 2"), last
+    monkeypatch.delenv("VERI_BRANCH_CHECKS_TIMEOUT")
+    unset = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                            ("branch-suite.sh", None): (0, "ci\n")})[3]
+    assert [c[1][2:] for c in unset.calls if c[0] == "detach-command.sh" and c[1][:2] == ("wait", "branch-checks")] == [
+        ("--total", "1800")]
