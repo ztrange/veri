@@ -87,3 +87,17 @@ def test_6123_changed_run_keeps_exit_2_of_a_quiet_command_that_refuses_no_path_a
 
     assert ran.returncode == 2, ran.stdout
     assert "cannot load docs/audits/look.spec.ts src/a.test.ts" in ran.stdout, ran.stdout
+
+
+@pytest.mark.process("the changed command run by a real sh over a stub quiet test files command")
+def test_6123_changed_run_keeps_exit_1_of_a_quiet_command_that_prints_the_no_runner_line(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: ./one.sh "$1"\nveri: quiet test files: ./quiet.sh\n')
+    write_stub(tmp_path / "one.sh", 'echo "PASS $1"\n')
+    write_stub(tmp_path / "quiet.sh",
+               'case "$*" in *docs/*) echo "no runner owns docs/audits/look.spec.ts" >&2; exit 1;; esac\n')
+    changed = importlib.import_module("veri.run_line").run_lines(str(tmp_path))[0].decode()
+
+    ran = subprocess.run(["sh", "-c", changed.replace("<those paths>", "docs/audits/look.spec.ts src/a.test.ts")],
+                         cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    assert ran.returncode == 1, ran.stdout
