@@ -3,3 +3,7 @@
 - test-only | Long Function: Extract Function — both `_6140` test bodies are longer than 30 lines
 - test-only | Long Parameter List: Introduce Parameter Object — the first `_6140` test takes six parameters (pytest fixtures and parametrised values)
 - test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py is longer than 400 lines
+### In a cloud-root session, when `rebase()` raises after `git rebase` has rewritten files in a run worktree (for example the `check=True` commit in `renumber_requirement_ids` failing), `rebase-onto-default.sh` still hands every tracked file it rewrote to uid 1000 and gid 1000 after its last rewrite, and the error still reaches the caller as it does today; one medium case, `@pytest.mark.process`, real git, in `skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py`, which fakes only `os.geteuid` and `os.chown` in-process, so it runs for any uid and so in CI ⟦added⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the new raising-rebase `_6140` test in skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py repeats the previous `_6140` test's git identity setup, `git`, `commit`, `tracked`, `written` and `chown` helpers, mtime stamping, fake-cloud-root setup and closing rewritten-versus-handed assertion
+- test-only | Long Function: Extract Function — the new raising-rebase `_6140` test body is longer than 30 lines
+- test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/test_rebase_onto_default_process.py is longer than 400 lines
