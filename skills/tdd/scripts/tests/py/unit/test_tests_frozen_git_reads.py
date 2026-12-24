@@ -291,8 +291,9 @@ def test_rerecord_rebased_rerecords_a_go_case_from_a_git_that_shows_each_path_at
     code, _, err = run_cli(tests_frozen, ["rerecord-rebased", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
                            cwd=tmp_path)
 
-    expected = case_line + frozen_record.helpers_line(
-        CASE_FILE, "TestOne", case_identity.helper_digest(rebased, body)) + "\n"
+    expected = ("case: TestOne\n"
+                "body: pkg/case_test.go\tTestOne\t416fc8a6c28f4b29a12530c18e32ba81b93825c6c80b235936ad29d7bc0aaacc\n"
+                "helpers: pkg/case_test.go\tTestOne\t423cfe0bf7e62a5fdcee3f2b280de2bdfb4db09edb0abc05c8f0b9f574a5db99\n")
     assert (code, record.read_text()) == (0, expected), err
 
 
