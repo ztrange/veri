@@ -160,8 +160,7 @@ def print_outcome(f):
     """The sentences that open the report: wall time, steps done, the outcome, the lane, flakes."""
     print("### 📊 Metrics — issue %s" % f.issue)
     print()
-    print("Wall time for the issue: %s s, from the last `resume`, or the first event of the log when "
-          "there is none, to the mark that ended the run."
+    print("Wall time for the issue: %s s, summed over the run's launches, without the time between them."
           % known(f.issue_wall))
     if f.asleep is not None:
         print("Seconds the machine was not running inside that span: %s s, excluded from it."

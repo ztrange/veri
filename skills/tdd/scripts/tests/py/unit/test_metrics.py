@@ -2716,3 +2716,14 @@ def test_6232_the_report_seconds_the_machine_was_not_running_count_only_time_ins
                         re.MULTILINE)
 
     assert stated == ["100"]
+
+
+def test_6232_the_report_wall_time_sentence_says_it_sums_the_launches_without_the_time_between_them(tmp_path, monkeypatch,
+                                                                                                   capsys, metrics):
+    write_log(tmp_path, [{"ts": ts, "awake": ts, "issue": "108", "event": name}
+                         for ts, name in ((1000, "conductor-start"), (1100, "done"))])
+    monkeypatch.chdir(tmp_path)
+
+    stated = [line for line in render(metrics, capsys).split("\n") if line.startswith("Wall time for the issue: ")]
+
+    assert stated == ["Wall time for the issue: 100 s, summed over the run's launches, without the time between them."]
