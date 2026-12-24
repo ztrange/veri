@@ -31,11 +31,11 @@ exits 0 the same check, `$S/suite-reported.sh revise-diff-<k> 2> .tdd/suite-repo
 before the re-verify with the same exit 2 outcome, its adjudication included, `revise-diff-<k>` in place of `develop-diff` as the prompt's command. After the `develop-diff` leaf's wait exits 0, and after each
 `revise-diff-<k>`, before its verifier, run `$S/diff-leaf-deviation.sh <leaf> <step-base-sha> .tdd/issue-<n>.md`.
 Exit 0 means a deviation was found and recorded as a `diff-leaf-deviation` event; exit 3 means the one-commit
-flow, or no commit for an unchanged criterion. Both go on to the verifier, on a removal step by way of its proof (**The removal step** below). Exit 2 **bails** the run. Never
-reset, squash or repair the leaf's commits, save the re-plan's drop below and, on a removal step, its drop or its restores.
+flow, or no commit for an unchanged criterion. Both go on to the verifier, on a removal step by way of its proof (**The removal step** below), save on an owed-refactor step whose leaf committed nothing, which is undone with no verifier (**The owed-refactor step** below). Exit 2 **bails** the run. Never
+reset, squash or repair the leaf's commits, save the re-plan's drop below, a failed owed-refactor step's drop and, on a removal step, its drop or its restores.
 
 The `develop-diff` leaf's commit, and each `revise-diff-<k>` leaf's, are the step's work: leave
-each as made, and run no `git reset --soft`, squash or re-commit on it. Only two things drop them, whole, with `git reset --hard <step-base-sha>`: a re-plan of an impossible diff step (`Read` `<base directory>/REVISE.md`), and a removal step with no proven deletion or a rejected one. A removal step with some deletions proven keeps the leaf's commits and restores the unproven cases on top of them. After a PASS the
+each as made, and run no `git reset --soft`, squash or re-commit on it. Only three things drop them, whole, with `git reset --hard <step-base-sha>`: a re-plan of an impossible diff step (`Read` `<base directory>/REVISE.md`), a removal step with no proven deletion or a rejected one, and a failed owed-refactor step. A removal step with some deletions proven keeps the leaf's commits and restores the unproven cases on top of them. After a PASS the
 ledger tick is committed as its own commit on top of the leaf's commit, so a step that
 changed something leaves the leaf's commit and then the tick commit, in that order.
 
@@ -54,6 +54,15 @@ whose value cannot be singled out in the source count as unproven and come back 
 restored there. With none proven, with a commit that changed another file, or on the verifier's
 REJECT, the tree is reset to the step base and the step is ticked with nothing deleted: no revise
 and no bail.
+
+**The owed-refactor step.** A step marked `⟦owed-refactor⟧` applies one refactoring the structural
+pass left. It runs `develop-diff` and the blind `diff` verifier as any `⟦diff-checked⟧` step does,
+except that the verifier's `--step` text gives the candidate as
+`$S/refactor-owed.sh step '<candidate>'` prints it: the refactoring's name and files, and none of
+the candidate's remarks. A PASS records the candidate applied (`refactor-owed.sh applied`, with the
+leaf's last commit) before the step is ticked. On a REJECT, or a leaf that commits nothing, the
+step has failed: reset the tree to the step base, record the candidate `step-failed`
+(`refactor-owed.sh not-done`) and tick the step, with no revise and no bail.
 
 **A possible bug.** A `⟦test-quality⟧` step whose strengthened case goes red stays test-only: its
 leaf reverts the case, commits nothing for it, changes no production code and reports
@@ -104,7 +113,7 @@ The verifier's verdict closes the `⟦diff-checked⟧` step:
   Green does, post `### ✅ Step done` by running `$S/comment.sh <n> step-done`, composing none of it, then tick its criterion in the issue body with `tick-issue-criterion.sh` on
   `criterion-finished.sh` exit 0, ticking nothing on exit 3, exactly as a Refactor loop's
   PASS does.
-- **REJECT (exit 1):** save on a removal step, which is undone instead (**The removal step** above), a revise of the `⟦diff-checked⟧` step's `develop-diff` work under
+- **REJECT (exit 1):** save on a removal step or an owed-refactor step, each of which is undone instead (**The removal step** and **The owed-refactor step** above), a revise of the `⟦diff-checked⟧` step's `develop-diff` work under
   `REVISE_BUDGET` — when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`. On a recovered PASS tick as above, on
   budget-exhausted **bail** (`Read` `<base directory>/BAIL.md`).
 - **Malformed / killed-stuck (exit 2):** no verdict on the `⟦diff-checked⟧` step could be
