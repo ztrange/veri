@@ -25,3 +25,4 @@ taken | Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `ve
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `veri/metrics.py` into `journal_fields`, the only function that uses it
 taken | Long Function: Extract Function — `print_outcome` in `veri/metrics_print.py` is over 30 lines; extract the `Lane:` line and the bail and switch lines into their own function
 not-done | transform-rejected | Long Function: Extract Function — `print_outcome` in `veri/metrics_print.py` is over 30 lines; extract the `Lane:` line and the bail and switch lines into their own function
+taken | Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `skills/tdd/scripts/veri/metrics.py` into `journal_fields`, the only function that uses it
