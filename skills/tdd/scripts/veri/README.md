@@ -991,6 +991,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `ci_marks`: the `.tdd/ci-*` marks `wait-ci.sh` keeps for a head, with their file names and contents.
 - `coupling.sh`: the pairs of same-extension code files, one changed in a range, that import or invoke each other, for the pull request body.
 - `issue-worktree.sh`: create or reuse the worktree of an issue's run.
+- `issue_claims`: `issue-worktree.sh`'s asking of origin and GitHub who holds an issue, and its refusals of a claimed one.
 - `stack_cuts`: `issue-worktree.sh`'s cut from the stack branch, origin's or during an outage the local one, and the record of the run's base.
 - `worktree_git`: the git reads `issue-worktree.sh`'s claims and stack cuts both use (refs, origin's URL, the default branch, `git worktree add`, a branch's issue number).
 - `lint-repair.sh`: compose the redacted repair step a red lint gets.
