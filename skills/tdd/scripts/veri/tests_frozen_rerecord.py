@@ -330,6 +330,21 @@ def _refactored_rewrite(run):
         found = case_identity.bodies_of(case_history.text_at(rev, name, quiet=True), case)
         return found[k] if k < len(found) else None
 
+    def rewrite_shown(record, ident, bodies, k):
+        name, at, case = ident
+        digest, head = bodies
+        if kept is None or repaired or head is None or digest == body_digest(head) or (
+                (name, case, body_digest(head)) not in kept[0]
+                and (name, case, body_digest(head + "\n")) not in kept[0]):
+            return None
+        frozen = nth(green + "^", name, case, k)
+        if frozen is None or body_digest(frozen) != digest:
+            return None
+        if _asserted(green, name, frozen) - _asserted("HEAD", at, head):
+            return skip(name, case, record, "an assertion changed")
+        kept[1].append((case, name))
+        return _head_record(name, case, head)
+
     def rewrite(_, record, name, case, digest):
         if (name, case) in exempt:
             return record
@@ -341,15 +356,9 @@ def _refactored_rewrite(run):
             at = os.path.normpath(case_identity.moved_path(name, case, [digest]))
             head = nth("HEAD", at, case, k)
         before = nth(green + "^", name, case, k) if repaired else None
-        if kept is not None and not repaired and head is not None and digest != body_digest(head) and (
-                (name, case, body_digest(head)) in kept[0]
-                or (name, case, body_digest(head + "\n")) in kept[0]):
-            frozen = nth(green + "^", name, case, k)
-            if frozen is not None and body_digest(frozen) == digest:
-                if not _asserted(green, name, frozen) - _asserted("HEAD", at, head):
-                    kept[1].append((case, name))
-                    return _head_record(name, case, head)
-                return skip(name, case, record, "an assertion changed")
+        shown = rewrite_shown(record, (name, at, case), (digest, head), k)
+        if shown is not None:
+            return shown
         if kept is not None and not kept[2]:
             return record
         reason = _refactor_skip_reason(green, (name, at, case), (digest, verified, head, before), recorded_helpers)
