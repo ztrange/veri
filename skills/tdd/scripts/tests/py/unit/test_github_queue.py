@@ -324,6 +324,31 @@ def test_4803_a_rewrite_whose_write_fails_leaves_the_queue_as_it_was(hub, monkey
     assert (hub.root / ".tdd" / "github-queue").read_text() == before
 
 
+def test_6345_replay_files_a_queued_issue_no_open_issue_has_the_exact_title_of_with_its_labels_in_the_create_call(
+        hub, run_cli, monkeypatch):
+    title = "Refactor candidates left by #7"
+    near = [{"number": 70, "title": title + "0", "url": "https://github.com/o/r/issues/70"}]
+    created, labelled_later = [], []
+
+    def create(title, body, *labels):
+        created.append((title, body, sorted(labels)))
+        return "https://github.com/o/r/issues/71\n"
+
+    monkeypatch.setattr(hub.github, "gh_issue_list", lambda *args: json.dumps(near))
+    monkeypatch.setattr(hub.github, "gh_issue_create", create)
+    monkeypatch.setattr(hub.github, "gh_issue_edit", hub.gh_issue_edit)
+    monkeypatch.setattr(hub.github, "gh_issue_add_label", lambda *args: labelled_later.append(args))
+    hub.enqueue({"type": "issue", "title": title, "body": "## skills\n- one row\n",
+                 "labels": ["refactor", "refactor-owed"], "key": "i1"})
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert created == [(title, "## skills\n- one row\n", ["refactor", "refactor-owed"])]
+    assert (labelled_later, hub.edited) == ([], [])
+    assert hub.left() is None
+
+
 def offline_joined_log(tip, joined, own, landed):
     """A fake `git.out` answering close-landed's three log reads: <joined> the `(sha, short, subject, trailer, onto)`
     commit of `<tip>..` outside origin, <own> the authored records of `<onto>..<join>`, <landed> those of
