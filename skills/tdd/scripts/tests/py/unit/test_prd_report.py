@@ -13,6 +13,7 @@ def test_report_with_a_snapshot_states_the_snapshots_age_on_its_first_line(run_c
     prd_report = importlib.import_module("veri.prd_report")
     issue_worktree = importlib.import_module("issue_worktree")
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     fetched = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3, minutes=10)
@@ -44,6 +45,7 @@ def test_report_prints_one_block_per_open_prd_ordered_by_prd_number(run_cli, tmp
     prd_report = importlib.import_module("veri.prd_report")
     issue_worktree = importlib.import_module("issue_worktree")
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
 
@@ -68,6 +70,7 @@ def test_report_solved_line_counts_closed_children_and_those_closed_in_the_last_
     prd_report = importlib.import_module("veri.prd_report")
     issue_worktree = importlib.import_module("issue_worktree")
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -105,6 +108,7 @@ def test_report_left_line_counts_as_solvable_now_the_open_children_the_opt_in_la
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     listed = {"ready-for-agent:mu": [22, 100, 101]}
 
     def solvable(label, priority="priority", repo=None):
@@ -147,6 +151,7 @@ def test_report_left_line_counts_as_waiting_the_open_children_with_an_open_block
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
 
     def issue(number, title, state="OPEN", blocked=()):
@@ -187,6 +192,7 @@ def test_report_left_line_waiting_count_is_the_distinct_open_children_with_an_op
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
 
     def issue(number, title, blocked=()):
@@ -222,6 +228,7 @@ def test_report_left_line_names_a_blocker_shared_by_several_waiting_children_onc
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
 
     def issue(number, title, blocked=()):
@@ -255,6 +262,7 @@ def test_report_left_line_counts_as_held_by_no_lane_the_open_children_with_no_op
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     branches = {"tdd/23": "tdd/23-has-a-branch"}
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: branches.get(n, ""))
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: branches.get(n, ""))
 
     def issue(number, title, label=None):
         return {"number": number, "title": title, "state": "OPEN", "labels": [{"name": label}] if label else [],
@@ -292,6 +300,7 @@ def test_report_eta_line_says_no_rate_yet_only_when_the_holding_lanes_have_fewer
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     now = datetime.datetime.now(datetime.timezone.utc)
 
     def stamp(days):
@@ -336,6 +345,7 @@ def test_report_eta_lower_bound_is_the_left_count_over_the_fastest_rate_so_it_ch
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     now = datetime.datetime.now(datetime.timezone.utc)
 
     def stamp(days):
@@ -376,6 +386,7 @@ def test_report_eta_lower_bound_divides_the_left_count_by_the_highest_lane_rate_
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     now = datetime.datetime.now(datetime.timezone.utc)
     closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -410,6 +421,7 @@ def test_report_eta_upper_bound_divides_the_left_count_by_the_lowest_lane_rate_a
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     now = datetime.datetime.now(datetime.timezone.utc)
     closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -445,6 +457,7 @@ def test_report_eta_upper_bound_uses_the_slowest_lane_at_its_slowest_wall_quarti
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     now = datetime.datetime.now(datetime.timezone.utc)
     closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -482,6 +495,7 @@ def test_report_eta_line_says_no_lane_no_eta_for_a_prd_whose_open_children_no_la
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     now = datetime.datetime.now(datetime.timezone.utc)
     closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -513,6 +527,7 @@ def test_report_eta_upper_bound_is_the_slowest_blockedby_chain_over_the_slowest_
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     now = datetime.datetime.now(datetime.timezone.utc)
     closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -546,6 +561,7 @@ def test_report_eta_range_survives_an_open_child_blocked_by_a_closed_or_uncached
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     now = datetime.datetime.now(datetime.timezone.utc)
     closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -578,6 +594,7 @@ def test_report_prints_owed_stale_for_a_prd_with_no_stored_entry_or_a_differing_
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
 
     def issue(number, title, updated):
         return {"number": number, "title": title, "state": "OPEN", "labels": [], "closedAt": None,
@@ -608,6 +625,7 @@ def test_report_prints_the_stored_owed_answer_for_a_prd_whose_updated_at_matches
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
 
     def issue(number, title, updated):
         return {"number": number, "title": title, "state": "OPEN", "labels": [], "closedAt": None,
@@ -643,6 +661,7 @@ def test_stale_prints_the_numbers_of_the_prds_whose_owed_answer_is_stale_one_per
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
 
     def issue(number, title, updated):
         return {"number": number, "title": title, "state": "OPEN", "labels": [], "closedAt": None,
@@ -748,6 +767,7 @@ def test_an_owed_entry_without_an_answer_from_the_old_format_counts_as_stale_in_
     (tmp_path / ".tdd").mkdir()
     monkeypatch.setattr(solvable_issues, "solvable", lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(issue_worktree, "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     fetched = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     issues = [{"number": 5, "title": "PRD 013: old entry", "state": "OPEN", "labels": [], "closedAt": None,
                "updatedAt": "2026-10-29T21:25:46Z", "body": "", "blockedBy": [], "links": [],
@@ -802,6 +822,7 @@ def test_4021_store_owed_stale_and_report_use_the_main_working_trees_owed_file_f
     monkeypatch.setattr(importlib.import_module("solvable_issues"), "solvable",
                         lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(importlib.import_module("issue_worktree"), "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     main = tmp_path / "main"
     main.mkdir()
     _owed_tree(main, None)
@@ -838,6 +859,7 @@ def test_4021_with_no_owed_file_stale_lists_every_active_prd_and_exits_0_and_rep
     monkeypatch.setattr(importlib.import_module("solvable_issues"), "solvable",
                         lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(importlib.import_module("issue_worktree"), "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     _owed_tree(tmp_path, None)
 
     stale = run_cli(prd_report, ["--stale"], cwd=tmp_path)
@@ -912,6 +934,7 @@ def test_review_a_malformed_owed_file_or_entry_makes_stale_and_report_exit_2_wit
     monkeypatch.setattr(importlib.import_module("solvable_issues"), "solvable",
                         lambda label, priority="priority", repo=None: (0, []))
     monkeypatch.setattr(importlib.import_module("issue_worktree"), "remote_issue_branch", lambda n: "")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
     _owed_tree(tmp_path, owed_text)
     cache = tmp_path / ".tdd" / "report-cache.json"
     snapshot = json.loads(cache.read_text())
