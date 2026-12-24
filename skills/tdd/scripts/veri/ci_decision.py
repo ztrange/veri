@@ -27,6 +27,7 @@ class Options:
     span: int
     total: int
     head_wait: int = 600
+    ci_poll: str = ""
 
 
 @dataclass(frozen=True)
@@ -167,7 +168,7 @@ def _deadline_wait(loop, now, opts):
             return Exit(NO_ANSWER, "", _warn("checks of %s still pending past the deadline recorded for %s"
                                              % (opts.pr, loop.key)))
         return Exit(3)
-    return Exit(3) if now >= loop.slice_end else Sleep(opts.poll)
+    return Exit(3) if now >= loop.slice_end else Sleep(opts.ci_poll or opts.poll)
 
 
 def _deadline_poll(obs, marks, now, loop, opts):
@@ -238,7 +239,7 @@ def decide(obs, marks, now, loop, opts):
         if outcome:
             return done(outcome)
     if mismatched or obs.queued:
-        return done(Exit(3) if now >= loop.slice_end else Sleep(opts.poll))
+        return done(Exit(3) if now >= loop.slice_end else Sleep(opts.ci_poll or opts.poll))
     deadline_effects, outcome, loop = _deadline_poll(obs, marks, now, loop, opts)
     effects.extend(deadline_effects)
     return done(outcome)
