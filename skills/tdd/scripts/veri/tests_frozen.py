@@ -392,7 +392,11 @@ def _take_red_case(files):
 
 def main(argv):
     del _said[:]
-    code = _main(argv)
+    case_history.shown_texts = {}
+    try:
+        code = _main(argv)
+    finally:
+        case_history.shown_texts = None
     if argv[:1] == ["record"] and code in (1, 2):
         _log_refusal(code)
     elif argv[:2] == ["check", "--step"] and code == 1:
