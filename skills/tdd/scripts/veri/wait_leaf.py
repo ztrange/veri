@@ -9,7 +9,6 @@ import tunables
 from pid_file import number_in, supervising
 
 USAGE = "usage: wait-leaf.sh <name> [max-seconds]\n"
-UNLAUNCHED_GRACE = 10
 
 
 def recorded(exit_file):
@@ -82,6 +81,7 @@ def main(argv):
     start = clock() or 0
     if max_seconds is None:
         return unreadable_max(max_text, lambda: answered(name, exit_file, pid_file))
+    unlaunched_grace = 10
     seen = False
     while True:
         seen = seen or os.path.exists(exit_file) or os.path.exists(pid_file)
@@ -91,7 +91,7 @@ def main(argv):
         now = clock()
         if now is not None and now >= start + max_seconds:
             return 3
-        if not seen and now is not None and now >= start + UNLAUNCHED_GRACE:
+        if not seen and now is not None and now >= start + unlaunched_grace:
             sys.stderr.write(f"wait-leaf.sh: no pid or exit file for leaf '{name}' in {os.getcwd()}\n")
             return 3
         subprocess.run(["sleep", poll])
