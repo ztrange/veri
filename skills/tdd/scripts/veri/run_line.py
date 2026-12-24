@@ -54,7 +54,8 @@ import git
 import paths
 
 PYTEST_DIR = paths.PY_TESTS
-OWN = (b'make test TESTS="<those paths>"', b'make test TESTS="<pytest file or node id>"')
+THOSE_PATHS = "<those paths>"
+OWN = (os.fsencode('make test TESTS="%s"' % THOSE_PATHS), b'make test TESTS="<pytest file or node id>"')
 UNDECLARED = b"the test command"
 
 
@@ -120,11 +121,11 @@ def run_lines(root=".", branch_base=""):
                 '[ $r = 0 ] || if printf "%%s\\n" "$o" | grep -qxF "no runner owns $f"; '
                 'then skipped="$skipped $f"; else s=$r; fi; '
                 'done; [ -z "$skipped" ] || echo "skipped, no runner owns:$skipped"; exit ${s:-0}') % command
-        changed = os.fsencode("sh -c %s sh <those paths>" % shlex.quote(loop))
+        changed = os.fsencode("sh -c %s sh %s" % (shlex.quote(loop), THOSE_PATHS))
         single = os.fsencode('sh -c %s sh "<test file>"' % shlex.quote(command))
     quiet = quiet_prefix(root, claude_md)
     if quiet:
-        changed = os.fsencode("%s <those paths>" % shlex.join(quiet))
+        changed = os.fsencode("%s %s" % (shlex.join(quiet), THOSE_PATHS))
     return changed, single
 
 
