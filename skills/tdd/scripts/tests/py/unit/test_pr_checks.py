@@ -742,6 +742,25 @@ def test_6235_the_owed_refactor_stop_names_one_idea_once_by_its_first_row_and_st
            + " || ".join(rows[at][1] for at in (0, 3, 4))), out + err
 
 
+def test_6235_the_owed_refactor_stop_leaves_out_an_idea_recorded_applied_in_other_words_and_names_another(
+        checks, monkeypatch):
+    tracked = "src/a.py\0src/b.py\0src/c.py\0src/e.py\0"
+    git = importlib.import_module("veri.refactor_owed").git
+    monkeypatch.setattr(git, "out", lambda *args, cwd=None, errors=None:
+                        tracked if os.path.realpath(cwd or os.getcwd()) == os.path.realpath(checks.wt) else "")
+    other = "Duplicated Code: `src/c.py` and `src/e.py` — `read_fields` is written twice"
+    (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text(
+        "applied | abc1234 | Duplicated Code: `src/a.py` and `src/b.py` — `parse_header` is written twice"
+        "\trefactor: extract parse_header\n"
+        "not-done | no-progress | Duplicated Code: `a.py` and `b.py` — both hold `parse_header`\n"
+        "not-done | budget-spent | %s\n" % other)
+
+    code, out, err, fake = checks(answers={("git", ("ls-files",)): (0, tracked)})
+
+    assert (code, out.splitlines()[-1]) == (
+        1, "stopped at owed-refactor .tdd/issue-12-refactor-owed.md owes a step for " + other), out + err
+
+
 def test_6234_not_done_rows_of_other_reasons_only_make_no_owed_refactor_stop_and_the_lint_run_starts(checks):
     (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text("".join(
         "not-done | %s | Long Function: `src/%s.py` — too long to read\n" % (reason, reason)

@@ -15,7 +15,7 @@ import run_dir
 import tunables
 from case_reader import class_defines, is_test_file, strip_param_suffix
 from ledger import OWED_REFACTOR_MARK, has_kind
-from refactor_owed import not_done_records, repeats
+from refactor_owed import applied_records, not_done_records, repeats
 from run_step import refactor_kind
 
 NAME = "pr-checks"
@@ -66,10 +66,12 @@ def run(n):
 def owed_refactor(branch, owed):
     owed_reasons = ("transform-rejected", "out-of-bounds", "budget-spent", "no-progress")
     named_at_most = 3
-    records = not_done_records(said(branch.wt, owed, "").splitlines())
+    lines = said(branch.wt, owed, "").splitlines()
+    records = not_done_records(lines)
+    applied = list(applied_records(lines))
     candidates = []
     for reason, _, candidate in records:
-        if reason in owed_reasons and not repeats(candidate, candidates, branch.wt):
+        if reason in owed_reasons and not repeats(candidate, applied + candidates, branch.wt):
             candidates.append(candidate)
     if candidates:
         raise fused.Stop("owed-refactor", "%s owes a step for %s" % (owed, " || ".join(candidates[:named_at_most])), 1)
