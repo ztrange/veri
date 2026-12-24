@@ -399,7 +399,7 @@ def singled_out(wt, case):
     suite = case.partition(NODE_SEPARATOR)[0]
     with open(os.path.join(wt, suite)) as f:
         marks = parametrize_marks(f.read(), suite, case)
-    if len(marks) != 1:
+    if len(marks) != 1 or len(marks[0].args) < 2:
         return False
     values, ids = value_lists(marks[0])
     named = values if ids is None else ids
