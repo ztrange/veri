@@ -312,12 +312,17 @@ def _sized(path):
     return "%s%sper_page=100" % (path, "&" if "?" in path else "?")
 
 
-def _pages(path):
+def _page_paths(path):
     path = _sized(path)
     page = 1
     while True:
-        yield _gh_api_said("%s&page=%d" % (path, page))
+        yield "%s&page=%d" % (path, page)
         page += 1
+
+
+def _pages(path):
+    for paged in _page_paths(path):
+        yield _gh_api_said(paged)
 
 
 def _comments(number):
@@ -335,17 +340,14 @@ def rest_items(path):
     """The items of every page of the REST list <path>, read with gh's stderr captured and not echoed; NoAnswer whose
     detail is that stderr when a page fails."""
     items = []
-    path = _sized(path)
-    page = 1
-    while True:
-        run = gh_api("%s&page=%d" % (path, page), stderr=subprocess.PIPE)
+    for paged in _page_paths(path):
+        run = gh_api(paged, stderr=subprocess.PIPE)
         if run.returncode != 0:
             raise NoAnswer("", run.stderr or "")
         found = json.loads(run.stdout or "[]")
         if not found:
             return items
         items += found
-        page += 1
 
 
 def issue_comments(number):
