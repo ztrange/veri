@@ -349,7 +349,14 @@ def _real_table_audit(tmp_path):
 
 @pytest.mark.tree_audit("every test_*.py under skills/tdd/scripts/tests/py/unit")
 def test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line(tmp_path):
-    assert _real_table_audit(tmp_path) == ([f"{tmp_path / 'test_offender.py'}:4"], [])
+    guard = importlib.import_module("fast_tier_guard")
+    offender = tmp_path / "test_offender.py"
+    offender.write_text("import time\n\ndef test_waits():\n    time.sleep(1)\n")
+
+    planted = guard.offences(tmp_path, {})
+    committed = guard.offences(SCRIPTS / "tests" / "py" / "unit", guard.EXEMPTIONS)
+
+    assert ([line.split(": ")[0] for line in planted], committed) == ([f"{offender}:4"], [])
 
 
 @pytest.mark.tree_audit("every test_*.py under tests/py and tests/py/unit")
