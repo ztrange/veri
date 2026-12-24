@@ -315,3 +315,12 @@ def test_issue_6240_a_chain_of_added_go_files_a_base_file_of_their_package_calls
             "cmd/app/c_first.go": "package main\n\nfunc first() { second() }\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["cmd/app/a_third.go", "cmd/app/b_second.go", "cmd/app/c_first.go"]) == (0, "", "")
+
+
+def test_issue_6240_two_added_go_files_calling_only_each_other_beside_a_base_file_of_their_package_are_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"cmd/app/main.go": "package main\n\nfunc main() {}\n",
+            "cmd/app/alpha.go": "package main\n\nfunc Ping() { Pong() }\n",
+            "cmd/app/beta.go": "package main\n\nfunc Pong() { Ping() }\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["cmd/app/alpha.go", "cmd/app/beta.go"]) == (1, "cmd/app/alpha.go\ncmd/app/beta.go\n", "")
