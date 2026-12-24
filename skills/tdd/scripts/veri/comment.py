@@ -1,5 +1,6 @@
 """comment.sh's computation, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import json
 import os
 import sys
@@ -23,6 +24,8 @@ from run_end import MARKS, handback_may_stand, standing_mark
 USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
          "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
 
+Comment = collections.namedtuple("Comment", "issue kind body")
+
 
 def read_or_empty(path):
     try:
@@ -44,7 +47,8 @@ def read_steps(issue):
         return ledger_steps(f.read())
 
 
-def post_and_record(issue, kind, body, strip_url=False, target=None):
+def post_and_record(comment, strip_url=False, target=None):
+    issue, kind, body = comment
     top = github_queue.root()
     if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr) == 2:
         if github_queue.blocked(top) or not github_queue.down(top):
@@ -106,7 +110,7 @@ def post_done(issue):
         metrics = f"{metrics.rstrip()}\n⚠️ Unverified phases: {pinned}\n"
     if os.path.isfile(run_dir.run_file(".", "stop")):
         metrics = f"{metrics.rstrip()}\nA stop arrived after the last step, so the run finished rather than pausing.\n"
-    return post_and_record(issue, "done", f"### ✅ Done — {pr}\n\n{metrics}")
+    return post_and_record(Comment(issue, "done", f"### ✅ Done — {pr}\n\n{metrics}"))
 
 
 def read_report(path, keys):
@@ -153,7 +157,7 @@ def post_red(issue, note_file=None):
     body = (f"### 🔴 Red\n\nTest: {report['TEST_PATH']} :: {report['TARGET_TEST']}\n\n"
             f"Failing output: {report['FAIL_OUTPUT']}\n\n"
             f"PREDICTED_FAILURE: {report['PREDICTED_FAILURE']}\n\n{verdict}\n")
-    return post_and_record(issue, "red", with_note(body, note_file))
+    return post_and_record(Comment(issue, "red", with_note(body, note_file)))
 
 
 SWITCHED_OFF = "SKIPPED (switched off)"
@@ -177,7 +181,7 @@ def post_verify(issue, kind):
     phase = kind.removeprefix("verify-")
     reason = verdict_reason(phase)
     verdict = verdict_word(phase)
-    return post_and_record(issue, kind, f"### 🔎 {kind} — {verdict}\n\n{reason}")
+    return post_and_record(Comment(issue, kind, f"### 🔎 {kind} — {verdict}\n\n{reason}"))
 
 
 def post_green(issue, note_file=None):
@@ -186,7 +190,7 @@ def post_green(issue, note_file=None):
     if report is None:
         return code
     body = f"### 🟢 Green\n\nImplementation: {report['IMPL_PATH']}\n\nSuite: {report['SUITE']}\n"
-    return post_and_record(issue, "green", with_note(body, note_file))
+    return post_and_record(Comment(issue, "green", with_note(body, note_file)))
 
 
 def post_refactor(issue, note_file=None):
@@ -201,28 +205,31 @@ def post_refactor(issue, note_file=None):
         content = "no refactor warranted\n"
     else:
         content = "".join(f"- {t}\n" for t in transforms)
-    return post_and_record(issue, "refactor", with_note(f"### 🛠️ Refactor\n\n{content}{flagged}", note_file))
+    body = with_note(f"### 🛠️ Refactor\n\n{content}{flagged}", note_file)
+    return post_and_record(Comment(issue, "refactor", body))
 
 
 def post_revised(issue, phase):
     reason = verdict_reason(phase)
     verdict = SWITCHED_OFF if verdict_file(phase) == "skipped" else "PASS"
-    return post_and_record(issue, "verify-revised", f"### 🔎 verify-{phase} (revised) — {verdict}\n\n{reason}")
+    body = f"### 🔎 verify-{phase} (revised) — {verdict}\n\n{reason}"
+    return post_and_record(Comment(issue, "verify-revised", body))
 
 
 def post_revise(issue, phase, attempt):
     """REVISE.md sub-step 2's mirror of attempt <attempt>: the rejection reason verbatim (PRD 038.9)."""
     import tunables
     budget = tunables.get("REVISE_BUDGET", unless_empty=True)
-    return post_and_record(issue, "revise", f"### ♻️ Revise {phase} — attempt {attempt}/{budget}\n\n"
-                           + read_or_empty(run_dir.run_file(".", f"verify-{phase}.reason")))
+    body = (f"### ♻️ Revise {phase} — attempt {attempt}/{budget}\n\n"
+            + read_or_empty(run_dir.run_file(".", f"verify-{phase}.reason")))
+    return post_and_record(Comment(issue, "revise", body))
 
 
 def post_pin(issue):
     """PIN.md's PASS mirror: the step just pinned, the last done one, and why it already holds."""
     done = [r for r in read_steps(issue) if r.state == "done"]
     reason = f"verify-pin — {SWITCHED_OFF}\n" if verdict_file("pin") == "skipped" else verdict_reason("pin")
-    return post_and_record(issue, "pin", f"### 📌 Already satisfied — {done[-1].text}\n\n{reason}")
+    return post_and_record(Comment(issue, "pin", f"### 📌 Already satisfied — {done[-1].text}\n\n{reason}"))
 
 
 def post_retire(issue):
@@ -231,11 +238,12 @@ def post_retire(issue):
     if not retired:
         print(f"comment.sh: the ledger of #{issue} holds no retired step", file=sys.stderr)
         return 2
-    return post_and_record(issue, "retire", f"### 🪦 Retired — {retired[-1].text}\n\n{verdict_reason('pin')}")
+    body = f"### 🪦 Retired — {retired[-1].text}\n\n{verdict_reason('pin')}"
+    return post_and_record(Comment(issue, "retire", body))
 
 
 def post_verify_skipped(issue):
-    return post_and_record(issue, "verify-refactor", "### 🔎 verify-refactor — SKIPPED (nothing landed)")
+    return post_and_record(Comment(issue, "verify-refactor", "### 🔎 verify-refactor — SKIPPED (nothing landed)"))
 
 
 def post_plan(issue):
@@ -249,20 +257,21 @@ def post_plan(issue):
         print("comment.sh: no fast-tier command found", file=sys.stderr)
         return 2
     listed = "".join(f"- {r.text}\n" for r in steps)
-    return post_and_record(issue, "plan", f"### 🗺️ Plan\n\n{listed}\nTest command: {os.fsdecode(command)}\n")
+    body = f"### 🗺️ Plan\n\n{listed}\nTest command: {os.fsdecode(command)}\n"
+    return post_and_record(Comment(issue, "plan", body))
 
 
 def post_verify_plan(issue):
     reason = read_or_empty(run_dir.run_file(".", "verify-plan.reason"))
     verdict = verdict_word("plan")
-    return post_and_record(issue, "verify-plan", f"### 🗺️ verify-plan — {verdict}\n\n{reason}")
+    return post_and_record(Comment(issue, "verify-plan", f"### 🗺️ verify-plan — {verdict}\n\n{reason}"))
 
 
 def post_resuming(issue, note_file=None):
     steps = read_steps(issue)
     pending = next((r.text for r in steps if handed_out(r)), None)
     heading = "### ▶️ Resuming\n" if pending is None else f"### ▶️ Resuming\n\n{pending}\n"
-    return post_and_record(issue, "resuming", with_note(heading, note_file))
+    return post_and_record(Comment(issue, "resuming", with_note(heading, note_file)))
 
 
 def current_branch():
@@ -306,7 +315,7 @@ def post_bailed(issue, note_file, pr=False):
     target = run_pr_number() if pr else None
     if pr and target is None:
         return 2
-    return post_and_record(issue, "bailed", with_note(heading, note_file), target=target)
+    return post_and_record(Comment(issue, "bailed", with_note(heading, note_file)), target=target)
 
 
 def restart_pending():
@@ -329,7 +338,7 @@ def post_stopped(issue, note_file=None):
         body += f"push=rejected sha={before['remote_sha']}\n"
     scripts = paths.resolved_scripts_of(__file__)
     body += f"branch={current_branch()}\nworktree={os.getcwd()}\n{scripts}/run-conductor.sh {issue}\n"
-    return post_and_record(issue, "stopped", with_note(body, note_file))
+    return post_and_record(Comment(issue, "stopped", with_note(body, note_file)))
 
 
 def main(argv):
@@ -365,7 +374,8 @@ def main(argv):
     issue = argv[0]
     done = [r for r in read_steps(issue) if r.state == "done"]
     body = f"### ✅ Step done\n\n{done[-1].text}\n"
-    return post_and_record(issue, "step-done", with_note(body, argv[3] if len(argv) > 3 else None), strip_url=True)
+    body = with_note(body, argv[3] if len(argv) > 3 else None)
+    return post_and_record(Comment(issue, "step-done", body), strip_url=True)
 
 
 if __name__ == "__main__":
