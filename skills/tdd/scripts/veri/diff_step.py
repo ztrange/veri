@@ -4,10 +4,10 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
-from collections import Counter
 from dataclasses import dataclass
 
 import add_ledger_step
+import assertion_change
 import fused
 import fused_step
 import refactor_owed
@@ -16,8 +16,6 @@ import run_dir
 import run_line
 import run_start
 import tunables
-from case_identity import assertion_statements
-from case_reader import cut_cases, is_test_path
 from ledger import OWED_REFACTOR_MARK, STEP_RE, added_file, handed_out, has_kind, read_ledger
 from quality_findings import NODE_SEPARATOR
 
@@ -117,27 +115,6 @@ def committed_since(n, wt, base):
     """The paths a commit since <base> changed, the ledger aside."""
     changed = fused.checked(DEVELOP, "git", "diff", "--name-only", SINCE_RANGE % base, cwd=wt).splitlines()
     return [path for path in changed if path != LEDGER % n]
-
-
-def changed_assertions(wt, base):
-    """True when the test files the commits since <base> touch, taken together, differ in a case's name with its
-    assertion statements, or in the assertion statements of the whole files."""
-    touched = fused.checked(DEVELOP, "git", "diff", "--name-only", "--no-renames", SINCE_RANGE % base,
-                            cwd=wt).splitlines()
-    suites = [path for path in touched if is_test_path(path)]
-    return asserted(wt, base, suites) != asserted(wt, "HEAD", suites)
-
-
-def asserted(wt, rev, suites):
-    """(each case with its assertion statements, every assertion statement) of <suites> at <rev>;
-    a file <rev> does not hold adds nothing."""
-    cases, statements = Counter(), Counter()
-    for path in suites:
-        text = fused.call("git", "show", "%s:%s" % (rev, path), cwd=wt)[1]
-        statements.update(assertion_statements(text))
-        for name, body in cut_cases(text):
-            cases[name, tuple(assertion_statements(body))] += 1
-    return cases, statements
 
 
 def route_possible_bug(n, wt, found):
@@ -262,7 +239,7 @@ def verify(step_run, settled):
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), values["leaf"], values["step_base"], LEDGER % n,
                   cwd=wt, ok=(0, 3))
     if has_kind(step, OWED_REFACTOR_MARK) and (not committed_since(n, wt, values["step_base"])
-                                               or changed_assertions(wt, values["step_base"])):
+                                               or assertion_change.changed_assertions(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
         return "undone"
     judged = text_to_judge(step_run)
