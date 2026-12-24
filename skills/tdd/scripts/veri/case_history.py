@@ -78,8 +78,17 @@ def text_at(rev, path, quiet=False):
     if text is None:
         shown = git.git("show", "%s:%s" % (rev, path), stdout=subprocess.PIPE,
                         stderr=subprocess.DEVNULL if quiet else None)
-        text = texts[rev, path] = shown.stdout.decode(*_DECODING)
+        text = shown.stdout.decode(*_DECODING)
+        if shown.returncode == 0 or _names_a_commit(rev):
+            texts[rev, path] = text
     return text
+
+
+def _names_a_commit(rev):
+    try:
+        return bool(commit_of(rev))
+    except OSError:
+        return False
 
 
 def _kept(texts, rev, path):

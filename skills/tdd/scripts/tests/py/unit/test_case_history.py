@@ -97,6 +97,15 @@ def test_cases_at_raises_oserror_naming_the_command_when_the_revision_cannot_be_
         case_history.cases_at("nope", "t_x.py")
 
 
+def test_cases_at_with_answers_kept_still_raises_oserror_after_a_quiet_text_at_of_an_unreadable_revision_6289(
+        case_history, runs, monkeypatch):
+    monkeypatch.setattr(case_history, "kept_answers", {})
+    runs({("show", "nope:t_x.py"): (128, b"", b"fatal: bad object nope\n")})
+    case_history.text_at("nope", "t_x.py", quiet=True)
+    with pytest.raises(OSError, match=r"^git show nope:t_x\.py failed: fatal: bad object nope$"):
+        case_history.cases_at("nope", "t_x.py")
+
+
 def test_revisions_lists_the_commits_that_touched_the_path_newest_first(case_history, runs):
     runs({("log", "--format=%H", "--", "t_x.py"): (0, b"bbb\naaa\n", b"")})
     assert case_history.revisions("t_x.py") == ["bbb", "aaa"]
