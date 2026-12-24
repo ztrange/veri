@@ -429,6 +429,30 @@ def test_cli_waits_past_10_seconds_for_a_leaf_whose_live_pid_file_appears_5_seco
     assert readings[-1] == 20
 
 
+def test_cli_waits_past_10_seconds_for_a_leaf_whose_empty_exit_file_alone_appears_5_seconds_in_6256(
+        tmp_path, run_cli, wait_leaf, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    exit_file = tmp_path / ".tdd" / "bare.exit"
+    readings = []
+
+    def answer(line, **_):
+        if line == "date +%s":
+            if len(readings) > 600:
+                raise RuntimeError("runaway wait: more than 600 clock readings")
+            readings.append(len(readings))
+            if readings[-1] == 5:
+                exit_file.write_text("")
+            if readings[-1] == 20:
+                exit_file.write_text("1\n")
+            return (0, f"{readings[-1]}\n", "")
+        return (0, "", "")
+
+    fake_processes(answer)
+
+    assert run_cli(wait_leaf, ["bare"], env={"VERI_POLL": "0"}, cwd=tmp_path) == (1, "", "")
+    assert readings[-1] == 20
+
+
 def test_skill_md_launches_every_leaf_detached_and_waits_for_it_with_wait_leaf_sh_in_the_foreground():
     lines = skill_red_and_green(SCRIPTS.parent / "SKILL.md").split("\n")
     sites = [i for i, line in enumerate(lines)
