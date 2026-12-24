@@ -61,7 +61,8 @@ def test_github_origin_is_true_for_a_local_path_when_a_fixture_directory_is_set(
 
 @pytest.mark.parametrize("prs, claim", [([open_pr("Closes #63", "other"), open_pr("Closes #62")], PR),
                                         ([open_pr("Closes #62", url="")], "an open PR"),
-                                        ([open_pr("Closes #63")], ""), ([open_pr("Closes #62", cross=True)], "")])
+                                        ([open_pr("Closes #63")], ""), ([open_pr("Closes #62", cross=True)], ""),
+                                        ([dict(open_pr("Closes #62"), state="CLOSED")], "")])
 def test_claiming_pr_names_the_open_pull_request_of_this_repository_that_closes_the_issue(
         tmp_path, monkeypatch, issue_claims, prs, claim):
     github_answering(tmp_path, monkeypatch, "prs.json", prs)
