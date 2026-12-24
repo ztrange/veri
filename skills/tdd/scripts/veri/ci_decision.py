@@ -105,6 +105,17 @@ class Decision:
     loop: Loop
 
 
+@dataclass(frozen=True)
+class Reading:
+    """What one poll's waits judge: the read of the head, the marks kept for it, the clock and the call's options.
+    A wait maps a Reading and the Loop to the marks to write, the outcome that ends the poll, else None, and the
+    Loop to go on with."""
+    obs: Observation
+    marks: object
+    now: int
+    opts: Options
+
+
 def decimal(text):
     return str(int(text)) if re.fullmatch(r"[0-9]+", text) else None
 
@@ -129,39 +140,53 @@ def _first_sighting(mark, kind, key, now):
     return mark, ()
 
 
-def _queued_wait(key, marks, now, opts):
-    """The marks to write, and the outcome that ends the wait on checks still queued, else None."""
-    first, effects = _first_sighting(marks.queued, "queued", key, now)
+def _queued_wait(reading, loop):
+    """The wait on checks still queued."""
+    now, opts = reading.now, reading.opts
+    first, effects = _first_sighting(reading.marks.queued, "queued", opts.want or reading.obs.head, now)
     try:
         patience = int(opts.queue_wait)
     except ValueError as error:
-        return effects, Crash(error)
+        return effects, Crash(error), loop
     if now - first > patience:
         return effects, Exit(NO_ANSWER, "", _warn("checks of %s never started: queued since %s"
-                                                  % (opts.pr, first)))
-    return effects, None
+                                                  % (opts.pr, first))), loop
+    return effects, None, loop
 
 
-def _mismatch_wait(head, marks, now, opts):
-    """The marks to write, and the outcome that ends the wait on a head still not the expected one, else None."""
-    first, effects = _first_sighting(marks.head, "head", opts.want, now)
+def _mismatch_wait(reading, loop):
+    """The wait on a head still not the expected one."""
+    now, opts = reading.now, reading.opts
+    first, effects = _first_sighting(reading.marks.head, "head", opts.want, now)
     if now - first >= opts.head_wait:
         return effects, Exit(NO_ANSWER, "", _warn("%s still reports head %s, not the expected %s, "
                                                   "%d s after it was first seen differing"
-                                                  % (opts.pr, head, opts.want, now - first)))
-    return effects, None
+                                                  % (opts.pr, reading.obs.head, opts.want, now - first))), loop
+    return effects, None, loop
 
 
-def _no_run_wait(head, marks, now, loop, opts):
-    """The marks to write, the outcome that ends the wait on a head with no CI run, else None, and the Loop that
-    holds the first sighting."""
+def _no_run_wait(reading, loop):
+    """The wait on a head with no CI run; the Loop holds the first sighting."""
+    head, now = reading.obs.head, reading.now
     effects = ()
     if loop.none_head != head:
-        first, effects = _first_sighting(marks.none, "none", head, now)
+        first, effects = _first_sighting(reading.marks.none, "none", head, now)
         loop = replace(loop, none_head=head, first_none=first)
-    if now - loop.first_none >= opts.no_run_wait:
+    if now - loop.first_none >= reading.opts.no_run_wait:
         return effects, Exit(NO_ANSWER, "", _warn("no CI run for %s" % head)), loop
     return effects, None, loop
+
+
+def _open_slice(reading, loop):
+    """Ends no poll: the Loop holds the slice end from here on."""
+    if loop.slice_end is None:
+        loop = replace(loop, slice_end=reading.now + reading.opts.span)
+    return (), None, loop
+
+
+def _slice_wait(reading, loop):
+    """The wait of a poll that holds no deadline."""
+    return (), _slice_outcome(loop, reading.now, reading.opts), loop
 
 
 def _open_deadline(obs, marks, now, opts):
@@ -183,6 +208,10 @@ def _open_deadline(obs, marks, now, opts):
     return effects, None, {"deadline": deadline, "key": key, "inherited": inherited}
 
 
+def _slice_outcome(loop, now, opts):
+    return Exit(3) if now >= loop.slice_end else Sleep(opts.ci_poll or opts.poll)
+
+
 def _deadline_wait(loop, now, opts):
     """The outcome of a poll of pending checks, once the deadline is held."""
     if now >= int(loop.deadline):
@@ -190,18 +219,18 @@ def _deadline_wait(loop, now, opts):
             return Exit(NO_ANSWER, "", _warn("checks of %s still pending past the deadline recorded for %s"
                                              % (opts.pr, loop.key)))
         return Exit(3)
-    return Exit(3) if now >= loop.slice_end else Sleep(opts.ci_poll or opts.poll)
+    return _slice_outcome(loop, now, opts)
 
 
-def _deadline_poll(obs, marks, now, loop, opts):
-    """The marks to write, the outcome of a poll of pending checks, and the Loop that holds the deadline."""
+def _deadline_poll(reading, loop):
+    """The wait on pending checks; the Loop holds the deadline."""
     effects = ()
     if not loop.deadline:
-        effects, outcome, found = _open_deadline(obs, marks, now, opts)
+        effects, outcome, found = _open_deadline(reading.obs, reading.marks, reading.now, reading.opts)
         if outcome:
             return effects, outcome, loop
         loop = replace(loop, **found)
-    return effects, _deadline_wait(loop, now, opts), loop
+    return effects, _deadline_wait(loop, reading.now, reading.opts), loop
 
 
 def decide(obs, marks, now, loop, opts):
@@ -239,25 +268,17 @@ def decide(obs, marks, now, loop, opts):
         return done(Exit(NO_ANSWER, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed))))
     if now is None:
         return Decision(Need("now"), (), loop)
-    if mismatched:
-        head_effects, outcome = _mismatch_wait(head, marks, now, opts)
-        effects.extend(head_effects)
-        if outcome:
-            return done(outcome)
+    waits = [_mismatch_wait] if mismatched else []
     if none and obs.mergeable:
-        none_effects, outcome, loop = _no_run_wait(head, marks, now, loop, opts)
-        effects.extend(none_effects)
-        if outcome:
-            return done(outcome)
-    if loop.slice_end is None:
-        loop = replace(loop, slice_end=now + opts.span)
+        waits.append(_no_run_wait)
+    waits.append(_open_slice)
     if obs.queued and not mismatched:
-        queued_effects, outcome = _queued_wait(opts.want or head, marks, now, opts)
-        effects.extend(queued_effects)
+        waits.append(_queued_wait)
+    waits.append(_slice_wait if mismatched or obs.queued else _deadline_poll)
+    reading = Reading(obs, marks, now, opts)
+    for wait in waits:
+        written, outcome, loop = wait(reading, loop)
+        effects.extend(written)
         if outcome:
-            return done(outcome)
-    if mismatched or obs.queued:
-        return done(Exit(3) if now >= loop.slice_end else Sleep(opts.ci_poll or opts.poll))
-    deadline_effects, outcome, loop = _deadline_poll(obs, marks, now, loop, opts)
-    effects.extend(deadline_effects)
+            break
     return done(outcome)
