@@ -1049,7 +1049,7 @@ def test_main_reads_walls_off_the_awake_clock_and_falls_back_to_the_wall_clock_s
 
     ahead = report("ahead", run([(70000, 4000), (70100, 4100), (70217, 4218)]))
     assert line(ahead, not_running) == "0"
-    assert int(line(ahead, "Wall time for the issue: ")) <= 217
+    assert line(ahead, "Wall time for the issue: ") == "217"
 
     step_slept = report("step_slept", run([(60000, 3000), (70100, 3100), (70150, 3150)], attempts=[
         (60010, 3010, "launch", {"attempt": "1", "name": "develop-red"}),
