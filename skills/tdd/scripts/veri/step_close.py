@@ -153,12 +153,12 @@ def commit(wt, n, step):
     stage_end(wt, n)
 
 
-def stop_check(wt):
+def stop_check(wt, at="6"):
     """The stop ask (CO6), after the mirror: any answer but 3 stops the call, leaving the step mirrored and marked
     step-done."""
     code, said, _ =fused.call(fused.script("stop-requested.sh"), cwd=wt)
     if code != 3:
-        raise fused.Stop("6", "stop-requested.sh exit %d%s" % (code, " " + said.strip() if said.strip() else ""), code)
+        raise fused.Stop(at, "stop-requested.sh exit %d%s" % (code, " " + said.strip() if said.strip() else ""), code)
 
 
 def stage_end(wt, n):
