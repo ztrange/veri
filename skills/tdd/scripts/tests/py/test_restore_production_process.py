@@ -98,16 +98,23 @@ def test_issue_2579_restore_production_names_a_partial_restore_when_clean_fails_
     assert "production" in ran.stderr and "untracked" in ran.stderr
 
 
-@pytest.mark.process("restore-production.sh run outside any git repository in tmp_path")
+@pytest.mark.process("restore-production.sh run against a real git repository in tmp_path with a PATH-first git that fails git checkout")
 def test_issue_2579_restore_production_does_not_claim_a_partial_restore_when_checkout_fails(tmp_path):
-    outside = tmp_path / "not-a-repo"
-    outside.mkdir()
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    git(repo, "init", "-q")
+    (repo / "src" / "prod.py").write_text("VALUE = 1\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    (repo / "src" / "prod.py").write_text("VALUE = 2\n")
+    stub = _git_failing_on(tmp_path, "checkout")
 
-    ran = subprocess.run(["sh", str(SCRIPTS / "restore-production.sh"), "test_new.py"], cwd=outside,
+    ran = subprocess.run(["sh", str(SCRIPTS / "restore-production.sh"), "test_new.py"], cwd=repo,
                          capture_output=True, text=True,
-                         env={**__import__("os").environ, "GIT_CEILING_DIRECTORIES": str(tmp_path)})
+                         env={**os.environ, "PATH": stub + ":" + os.environ["PATH"]})
 
     assert ran.returncode == 2, ran.stderr
+    assert "stubbed checkout failure" in ran.stderr
     assert "partial restore" not in ran.stderr
 
 
