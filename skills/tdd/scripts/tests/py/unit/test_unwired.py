@@ -305,3 +305,13 @@ def test_issue_5914_a_go_file_whose_function_a_caller_calls_by_the_package_name_
             "main.go": "package main\n\nimport x \"example.com/m/a\"\n\nfunc main() { a.F() }\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["a/b.go"]) == (1, "a/b.go\n", "")
+
+
+def test_issue_6240_a_chain_of_added_go_files_a_base_file_of_their_package_calls_into_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"cmd/app/main.go": "package main\n\nfunc main() { first() }\n",
+            "cmd/app/a_third.go": "package main\n\nfunc third() {}\n",
+            "cmd/app/b_second.go": "package main\n\nfunc second() { third() }\n",
+            "cmd/app/c_first.go": "package main\n\nfunc first() { second() }\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["cmd/app/a_third.go", "cmd/app/b_second.go", "cmd/app/c_first.go"]) == (0, "", "")
