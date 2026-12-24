@@ -246,7 +246,7 @@ def _prunable_refs():
         sys.stderr.write("owed-ops.sh: listing origin's refs failed: no answer from origin\n")
         return None
     listing = [line.split("\t", 1) for line in listed.stdout.splitlines()]
-    refs = [ref for _, ref in listing if re.match(r"refs/(veri/(runs|attempts)|heads/veri-runs)/", ref)]
+    refs = [ref for _, ref in listing if re.match(r"refs/veri/(runs|attempts)/|refs/heads/veri-runs/\d+$", ref)]
     stale = _stale_sessions([(sha, ref) for sha, ref in listing if re.match(r"refs/(veri/|heads/veri-)sessions/", ref)])
     if stale is None:
         return None
