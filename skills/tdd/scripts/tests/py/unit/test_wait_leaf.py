@@ -375,7 +375,9 @@ def test_cli_with_its_default_budget_answers_0_1_or_2_as_soon_as_recorded_and_2_
     answers = {}
     for code in ("0", "1", "2"):
         exit_file = tmp_path / ".tdd" / f"long-{code}.exit"
-        readings = stepping_clock(fake_processes, land=(300, exit_file, f"{code}\n"))
+        (tmp_path / ".tdd" / f"long-{code}.pid").write_text("4242\n")
+        readings = stepping_clock(fake_processes, ps=(0, f"bash supervise.sh long-{code} develop-red\n", ""),
+                                  land=(300, exit_file, f"{code}\n"))
         answer = run_cli(wait_leaf, [f"long-{code}"], env={"VERI_POLL": "0"}, cwd=tmp_path)
         answers[code] = (answer, 300 <= readings[-1] - readings[0] <= 310)
 
