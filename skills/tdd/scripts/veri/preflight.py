@@ -29,30 +29,31 @@ from preflight_support import (
 )
 
 USAGE = "usage: preflight.sh <n> <slug>"
+SET_UP_STEP = 3
 
 def handed_back(n, wt, ledger):
     """PREFLIGHT.md step 3's block for a worktree issue-worktree.sh handed back: discard a killed leaf's leftovers,
     rebase onto the default branch and, when that moved the branch, mark it, re-record the frozen tests (RP4) and run
     worktree-setup.sh again."""
-    stray = checked(3, script("resume-clean.sh"), cwd=wt)
+    stray = checked(SET_UP_STEP, script("resume-clean.sh"), cwd=wt)
     CARRIED["stray"] = [line[3:] for line in stray.splitlines() if line.strip()]
     if os.path.exists(run_dir.run_file(wt, "restart-pending")):
         return
     code, out, _ = call(script("rebase-onto-default.sh"), "--graded-only", cwd=wt)
     if code not in (0, 1, 3):
-        raise Stop(3, "rebase-onto-default.sh", code)
+        raise Stop(SET_UP_STEP, "rebase-onto-default.sh", code)
     if code == 1:
         CARRIED["conflict"] = [line.strip() for line in out.splitlines() if line.strip()]
-        CARRIED["pre_rebase_sha"] = checked(3, "git", "rev-parse", "HEAD", cwd=wt).strip()
+        CARRIED["pre_rebase_sha"] = checked(SET_UP_STEP, "git", "rev-parse", "HEAD", cwd=wt).strip()
     if code != 0:
         return
     pre = out.split("\n", 1)[0].strip()
     CARRIED["rebased_from"] = pre
-    head = checked(3, "git", "rev-parse", "HEAD", cwd=wt).strip()
-    checked(3, script("event.sh"), "resume-rebase", "from=" + pre, "rebased=" + head, cwd=wt,
+    head = checked(SET_UP_STEP, "git", "rev-parse", "HEAD", cwd=wt).strip()
+    checked(SET_UP_STEP, script("event.sh"), "resume-rebase", "from=" + pre, "rebased=" + head, cwd=wt,
             env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
-    checked(3, script("tests-frozen.sh"), "rerecord-rebased", ledger, pre, cwd=wt, ok=(0, 3))
-    checked(3, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+    checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-rebased", ledger, pre, cwd=wt, ok=(0, 3))
+    checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
 
 
 def recorded_base(n, wt, main):
@@ -69,7 +70,7 @@ def recorded_base(n, wt, main):
         base = None
     if (base is None or not re.fullmatch(r"[0-9a-f]{7,40}", base)
             or call("git", "merge-base", "--is-ancestor", base, "HEAD", cwd=wt)[0] != 0):
-        raise Stop(3, "branch-base record " + path, 2)
+        raise Stop(SET_UP_STEP, "branch-base record " + path, 2)
     if carried:
         run_pins.write_branch_base(main, n, base)
     return base
@@ -90,20 +91,21 @@ def fresh_base(wt, main):
         elif github_outage.git_operations_down(main):
             ref = git.default_branch(cwd=wt, remote=False)
             if ref is None:
-                raise Stop(3, "branch base: no refs/remotes/origin/HEAD names the local default branch", 2)
+                raise Stop(SET_UP_STEP, "branch base: no refs/remotes/origin/HEAD names the local default branch", 2)
         elif git.default_branch(cwd=wt, remote=False) is not None:
             ref = "origin/HEAD"
         else:
             name = git.default_branch(cwd=wt)
             if name is None:
-                raise Stop(3, "branch base: no refs/remotes/origin/HEAD, and the remote names no default branch", 2)
+                raise Stop(SET_UP_STEP,
+                           "branch base: no refs/remotes/origin/HEAD, and the remote names no default branch", 2)
             ref = "origin/" + name
     except stack_branch.Refused as refused:
-        raise Stop(3, "branch base: " + str(refused), 2) from refused
+        raise Stop(SET_UP_STEP, "branch base: " + str(refused), 2) from refused
     # git merge-base exits 1 when there is no common ancestor, so a 0 always printed one.
     code, out, _ = call("git", "merge-base", "HEAD", ref, cwd=wt)
     if code != 0:
-        raise Stop(3, "git merge-base HEAD %s exit %d" % (ref, code), 2)
+        raise Stop(SET_UP_STEP, "git merge-base HEAD %s exit %d" % (ref, code), 2)
     return out.strip()
 
 
@@ -117,13 +119,13 @@ def refuse_unreachable(wt):
         if blocked:
             sys.stderr.write("preflight.sh: setup-failed: uid 1000 cannot %s %s: %s is owned by uid %d\n"
                              % (need, path, blocked, os.stat(blocked).st_uid))
-            raise Stop(3, "setup-failed", 2)
+            raise Stop(SET_UP_STEP, "setup-failed", 2)
 
 
 def set_up(n, slug, detect):
     """The run's worktree, made ready for its baseline suite: (worktree, fast tier command, issue body file)."""
-    wt = checked(3, script("issue-worktree.sh"), n, slug).strip()
-    checked(3, script("stop-requested.sh"), "--clear", cwd=wt, ok=(0, 3))
+    wt = checked(SET_UP_STEP, script("issue-worktree.sh"), n, slug).strip()
+    checked(SET_UP_STEP, script("stop-requested.sh"), "--clear", cwd=wt, ok=(0, 3))
     marker = run_dir.run_file(wt, "ci-conflict-rebased")
     if os.path.exists(marker):
         os.remove(marker)
@@ -131,13 +133,13 @@ def set_up(n, slug, detect):
     resume = os.path.exists(os.path.join(wt, ledger))
     CARRIED["run"] = "resume" if resume else "fresh"
     if not resume:
-        checked(3, script("unlabel-issue.sh"), n, cwd=wt)
-    checked(3, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+        checked(SET_UP_STEP, script("unlabel-issue.sh"), n, cwd=wt)
+    checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
     refuse_unreachable(wt)
     if os.path.exists(run_dir.run_file(wt, "handed-back")):
         handed_back(n, wt, ledger)
     body_file = issue_body(n, wt)
-    checked(3, script("requirements-preflight.sh"), body_file, *([ledger] if resume else []), cwd=wt)
+    checked(SET_UP_STEP, script("requirements-preflight.sh"), body_file, *([ledger] if resume else []), cwd=wt)
     # The fast command every leaf and verifier is handed is read at the branch base, the merge base of HEAD and
     # origin/HEAD (origin/<stack> on a stacked run) a verifier reads its run lines at, so a CLAUDE.md a leaf committed
     # on a resumed branch never sets it; with no base, detect-test-command.sh refuses (exit 2), never reading the
@@ -149,7 +151,7 @@ def set_up(n, slug, detect):
     else:
         base = fresh_base(wt, main)
         run_pins.write_branch_base(main, n, base)
-    fast = checked(3, detect, "--tier", "fast", "--issue", body_file, "--at", base, wt, cwd=wt).strip()
+    fast = checked(SET_UP_STEP, detect, "--tier", "fast", "--issue", body_file, "--at", base, wt, cwd=wt).strip()
     return wt, fast, body_file
 
 
