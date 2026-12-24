@@ -142,6 +142,12 @@ def run_environment(issue, run_tmp, exports):
     return env
 
 
+def remove_dead_run_directories(parent, leaf):
+    for name in os.listdir(parent):
+        if name == leaf or name.startswith(leaf + "-"):
+            shutil.rmtree(os.path.join(parent, name), ignore_errors=True)
+
+
 def sweep_dead_runs(run_state):
     for name in glob.glob(os.path.join(run_state, "issue-*-tmpdir-skill-commit")):
         try:
@@ -158,9 +164,7 @@ def sweep_dead_runs(run_state):
         except ProcessLookupError:
             parent, leaf = os.path.split(os.path.realpath(directory))
             if parent == os.path.realpath(tempfile.gettempdir()) and leaf.startswith("veri-run-"):
-                for name in os.listdir(parent):
-                    if name == leaf or name.startswith(leaf + "-"):
-                        shutil.rmtree(os.path.join(parent, name), ignore_errors=True)
+                remove_dead_run_directories(parent, leaf)
 
 
 Collectors = collections.namedtuple("Collectors", "unread results records first_turn")
