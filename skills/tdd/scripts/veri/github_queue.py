@@ -29,6 +29,7 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 
 import entry
 import git
@@ -186,7 +187,17 @@ def land(e):
         github.gh_issue_comment(e["issue"], github.published(e["body"]))
         return
     if e["type"] == "issue":
-        github.gh_issue_create(e["title"], e["body"], *e["labels"])
+        found = json.loads(github.gh_issue_list("--state", "open", "--search", e["title"] + " in:title",
+                                                "--json", "number,title"))
+        number = next((str(row["number"]) for row in found if row["title"] == e["title"]), None)
+        if number is None:
+            github.gh_issue_create(e["title"], e["body"], *e["labels"])
+            return
+        with tempfile.TemporaryDirectory() as scratch:
+            body_file = os.path.join(scratch, "body.md")
+            with open(body_file, "w") as handle:
+                handle.write(e["body"])
+            github.gh_issue_edit(number, body_file)
         return
     line = criterion_line(github.gh_issue_view(e["issue"], "body"), int(e["criterion"]))
     if line is None:

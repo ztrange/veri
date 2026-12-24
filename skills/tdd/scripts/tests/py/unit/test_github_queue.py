@@ -349,6 +349,33 @@ def test_6345_replay_files_a_queued_issue_no_open_issue_has_the_exact_title_of_w
     assert hub.left() is None
 
 
+def test_6345_replay_replaces_the_body_of_the_open_issue_with_the_queued_exact_title_and_files_no_second_one(
+        hub, run_cli, monkeypatch):
+    title = "Refactor candidates left by #7"
+    found = [{"number": 70, "title": title + "0", "url": "https://github.com/o/r/issues/70"},
+             {"number": 72, "title": title, "url": "https://github.com/o/r/issues/72"}]
+    created = []
+
+    def create(*args):
+        created.append(args)
+        return "https://github.com/o/r/issues/73\n"
+
+    monkeypatch.setattr(hub.github, "gh_issue_list", lambda *args: json.dumps(found))
+    monkeypatch.setattr(hub.github, "gh_issue_create", create)
+    monkeypatch.setattr(hub.github, "gh_issue_edit", hub.gh_issue_edit)
+    monkeypatch.setattr(hub.github, "gh_issue_add_label", lambda *args: None)
+    hub.enqueue({"type": "issue", "title": title, "body": "## skills\n- one row\n",
+                 "labels": ["refactor", "refactor-owed"], "key": "i1"})
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert created == []
+    assert hub.edited == ["72"]
+    assert hub.bodies["72"] == "## skills\n- one row\n"
+    assert hub.left() is None
+
+
 def offline_joined_log(tip, joined, own, landed):
     """A fake `git.out` answering close-landed's three log reads: <joined> the `(sha, short, subject, trailer, onto)`
     commit of `<tip>..` outside origin, <own> the authored records of `<onto>..<join>`, <landed> those of
