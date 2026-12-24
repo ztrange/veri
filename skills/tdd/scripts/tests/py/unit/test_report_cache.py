@@ -2212,6 +2212,7 @@ def test_refresh_snapshots_the_body_of_a_prd_issue_as_the_rest_search_answers_it
 
 def test_rest_search_listing_maps_labels_to_names_only_and_null_labels_to_empty_issue_4663(fake_processes, monkeypatch):
     import json
+    import re
 
     github = importlib.import_module("veri.github")
     monkeypatch.delenv("VERI_GH_JSON", raising=False)
@@ -2223,14 +2224,15 @@ def test_rest_search_listing_maps_labels_to_names_only_and_null_labels_to_empty_
              dict(base, number=3)]
 
     def gh(line, **kwargs):
-        if line.startswith("gh api search/issues") and "page=1" in line:
+        first_of_100 = re.search(r"[?&]per_page=100(?!\d)", line) and re.search(r"[?&]page=1(?!\d)", line)
+        if line.startswith("gh api search/issues") and first_of_100:
             return (0, json.dumps({"items": items}), "")
         return (0, json.dumps({"items": []}), "")
 
     fake_processes.answers({"gh": gh})
 
     rows = json.loads(github.gh_issue_list(
-        "--state", "all", "--limit", "10", "--json", "number,labels", "--search", "sort:updated-desc"))
+        "--state", "all", "--limit", "10", "--json", "number,labels","--search", "sort:updated-desc"))
 
     assert [(r["number"], r["labels"]) for r in rows] == [(1, [{"name": "bug"}]), (2, []), (3, [])]
 
