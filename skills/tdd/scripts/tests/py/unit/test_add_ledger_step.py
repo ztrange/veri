@@ -1801,3 +1801,18 @@ def test_6094_a_diff_checked_text_before_a_ticked_repair_anchor_with_no_criterio
         expected[mark] = (2, True, before)
 
     assert got == expected
+
+
+def test_6185_main_under_a_live_conductor_that_is_not_an_ancestor_commits_the_added_step(tmp_path, monkeypatch, run_cli, add_ledger_step, fake_processes):
+    monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree: "1")
+    monkeypatch.setattr(add_ledger_step.pid_file, "ancestors", lambda: set())
+    git = fake_processes.answers(dict(PLAN_COMMIT, git=(0, "abc1234\n", "")))
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_bytes(LEDGER)
+
+    code, _, _ = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it ⟦quality-repair⟧"])
+
+    paths = [str(ledger), str(tmp_path / "issue-42-added.md")]
+    commits = [argv for argv in git.argvs if argv[:2] == ["git", "commit"]]
+    assert (code, commits) == (0, [["git", "commit", "-q", "-m", "plan: step added while the conductor is live", "--", *paths]])
+    assert "fix it ⟦quality-repair⟧" in ledger.read_text()
