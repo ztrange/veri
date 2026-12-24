@@ -570,3 +570,14 @@ def test_6126_a_red_branch_checks_command_stops_it_with_exit_1_naming_the_first_
                                       ".tdd/branch-checks.out": said, ".tdd/branch-checks.exit": "2\n"}})
 
     assert (code, out.splitlines()[-1]) == (1, "stopped at branch-checks " + first), out + err
+
+
+def test_6126_a_red_branch_checks_command_with_no_fail_line_stops_it_with_exit_1_naming_the_recorded_exit_code(checks):
+    said = "collected 2 items\n  1 FAIL mid-line\nmake: *** [test] Error 3\n"
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                           ("branch-suite.sh", None): (0, "ci\n"),
+                                           ("detach-command.sh", ("wait", "branch-checks")): (1, "3\n")},
+                                  files={("detach-command.sh", ("wait", "branch-checks")): {
+                                      ".tdd/branch-checks.out": said, ".tdd/branch-checks.exit": "3\n"}})
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at branch-checks exit 3"), out + err
