@@ -592,8 +592,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `launch(name, prompt, *args, env=None)`: runs the leaf through `supervise.sh`; the CompletedProcess with stdout captured.
 
 ## leaf_launch_env
-- `LEAF_ENV_NAMES`, `LEAF_ENV_PREFIXES`, `SET_NAMES`, `WITHHELD_NAMES`: the names and prefixes `leaf_passes` lets in, and the names it never does; `run_leaf` still binds them.
-- `leaf_passes(name, added=())`: whether the allow-list, the names `added` or `launch_spec`'s own names let `name` into a leaf's environment; never a name in `WITHHELD_NAMES`.
+- The allow-list is the module's own: the names and prefixes it lets into a leaf's environment, and the names it never does.
 - `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value, else the content of the file `VERI_OAUTH_TOKEN_FILE` names, when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `conductor_launch` gives it the conductor, `leaf_launchable` its `claude auth status`. The token travels in that owner-only file: `conductor_launch` writes it and deletes it when it exits, `run_leaf` (through `leaf_environment`) and `leaf_launchable` read it here (`redaction` reads it too), and a leaf gets neither `VERI_OAUTH_TOKEN` nor `VERI_OAUTH_TOKEN_FILE`.
 - `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `run_leaf.launch_spec` builds on it, `preflight` gives it the baseline's tiers and `permission_probe` hands it to its probe.
 
