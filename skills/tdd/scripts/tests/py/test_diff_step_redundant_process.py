@@ -1046,3 +1046,48 @@ def test_6105_a_proven_instance_whose_id_two_entries_match_is_put_back_beside_a_
     text, _, changes = left["at_tick"]
     assert ast.unparse(ast.parse(text)) == ast.unparse(ast.parse(head + REDUNDANT + parametrized))
     assert changes == ""
+
+
+@pytest.mark.process("diff-step's git calls in a repository built by repo_builder")
+def test_6105_a_helper_the_leaf_deleted_with_an_unproven_case_is_put_back_and_the_proven_case_stays_deleted(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    proven, proven_kept = SUITE + "::test_adds_once_more", "tests/test_sum.py::test_adds_twice"
+    helper = "\n\ndef two_and_three():\n    return add(2, 3)\n"
+    unproven_redundant = "\n\ndef test_adds_again():\n    assert two_and_three() == 5\n"
+    proven_redundant = "\n\ndef test_adds_once_more():\n    assert add(3, 3) == 6\n"
+    step = ("delete the redundant cases %s, covered by kept %s: both add two numbers; %s, covered by kept %s: "
+            "both add twice; delete only those cases, no production code "
+            "⟦redundant-case⟧ ⟦diff-checked⟧ ⟦criterion 1⟧" % (DELETED, KEPT, proven, proven_kept))
+    report = REPORT + "REMOVED: %s | %s | %s | .tdd/redundant-2.patch\n" % (SUITE, proven, proven_kept)
+    wt, _ = removal_repo(tmp_path, **{SUITE: STAYS + helper + unproven_redundant + proven_redundant})
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % step)
+    repo_builder.commit_all(wt, "plan: one removal step for two cases")
+    launched, left = [], {}
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "mutation-parity.sh":
+            with open(os.path.join(cwd, args[0]), encoding="utf-8") as table:
+                return (1 if DELETED in table.read() else 0), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                (wt / ".tdd" / "develop-diff.out").write_text(report)
+                repo_builder.commit_all(wt, "test: delete the redundant cases (#12)", **{SUITE: STAYS})
+        if script == "step-tick.sh":
+            left["at_tick"] = tree_state(wt)
+        return {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""),
+                "diff-leaf-deviation.sh": (3, "")}.get(script, (0, "")) + ("",)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    text, _, changes = left["at_tick"]
+    assert (text, changes) == (STAYS + helper + unproven_redundant, "")
