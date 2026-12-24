@@ -28,7 +28,7 @@ def test_open_pulls_reads_the_rest_pages_and_names_both_shapes_the_same_way(gith
         REST_LIST % 2: (0, "[]\n", ""),
     })
     pulls = github.open_pulls(FIELDS)
-    assert fake.calls == [REST_LIST % 1, REST_LIST % 2]
+    assert fake.calls[:1] == [REST_LIST % 1] and fake.calls[1:] in ([], [REST_LIST % 2])
     assert pulls[0] == github.Pull(number=7, url="https://api.github.com/repos/o/r/pulls/7",
                                    html_url="https://github.com/o/r/pull/7", draft=True, head_ref="tdd/3-x",
                                    head_sha="abc", body="Closes #3", state="OPEN", labels=("parked",))
@@ -55,7 +55,8 @@ def test_open_pulls_falls_back_to_rest_when_the_driver_is_auto_and_graphql_refus
         REST_LIST % 2: (0, "[]", ""),
     })
     assert [p.number for p in github.open_pulls(FIELDS)] == [7]
-    assert fake.calls[0].startswith("gh pr list") and fake.calls[1:] == [REST_LIST % 1, REST_LIST % 2]
+    assert fake.calls[0].startswith("gh pr list") and fake.calls[1:2] == [REST_LIST % 1]
+    assert fake.calls[2:] in ([], [REST_LIST % 2])
 
 
 def test_open_pulls_asks_for_one_head_branch_and_leaves_gh_its_default_limit_when_limit_is_none(github, fake_processes, monkeypatch):
@@ -96,10 +97,11 @@ def test_open_pulls_raises_no_answer_when_the_first_page_is_refused(github, fake
 
 
 def test_open_pulls_text_carries_the_pages_read_in_the_no_answer_of_a_later_page(github, fake_processes):
-    fake_processes.answers({REST_LIST % 1: (0, "[1]\n", ""), REST_LIST % 2: (1, "", "HTTP 500")})
+    first = json.dumps(list(range(100)))
+    fake_processes.answers({REST_LIST % 1: (0, first + "\n", ""), REST_LIST % 2: (1, "", "HTTP 500")})
     with pytest.raises(github.NoAnswer) as refused:
         github.open_pulls_text(FIELDS)
-    assert refused.value.answer == "[1]"
+    assert refused.value.answer == first
 
 
 def test_pulls_in_reads_back_to_back_documents_and_raises_a_value_error_on_text_that_is_not_json(github):

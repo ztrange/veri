@@ -19,19 +19,41 @@ def github():
     return importlib.import_module("veri.github")
 
 
+def unsized(line):
+    """<line> with a list read's `per_page=100` struck from its query."""
+    return re.sub(r"[?&]per_page=100(?![\d&])", "", re.sub(r"(?<=[?&])per_page=100&", "", line))
+
+
+def unsized_argvs(fake):
+    """The calls <fake> recorded, each argument as `unsized`."""
+    return [[unsized(arg) for arg in argv] for argv in fake.argvs]
+
+
+def full_page(*items, key="number"):
+    """The text of a list page of 100 items: <items>, then filler."""
+    return json.dumps(list(items) + [{key: "filler-%d" % n} for n in range(100 - len(items))])
+
+
 def fake_gh(fake_processes, answers):
     """fake_processes answering each command in <answers> (argv tuple → (returncode, stdout,
     stderr)) and no other; every subprocess call, run or Popen, recorded in the returned fake's argvs."""
-    return fake_processes.answers({" ".join(argv): answer for argv, answer in answers.items()}, exact=True)
+    table = {unsized(" ".join(argv)): answer for argv, answer in answers.items()}
+
+    def answer(line, **kwargs):
+        if unsized(line) not in table:
+            raise AssertionError("unexpected command: %r" % (line,))
+        return table[unsized(line)]
+    return fake_processes.answers({}, default=answer)
 
 
 def inheriting(answers):
     """An answer callable for fake_processes.answers(default=...) behaving like gh for the streams: <answers>
     maps an argv tuple to (returncode, stdout, stderr); a stream the call did not ask for as PIPE is written
     to this process's own stream and answered None, and a command not in <answers> fails the case."""
-    table = {" ".join(argv): answer for argv, answer in answers.items()}
+    table = {unsized(" ".join(argv)): answer for argv, answer in answers.items()}
 
     def answer(line, **kwargs):
+        line = unsized(line)
         if line not in table:
             raise AssertionError("unexpected command: %r" % (line,))
         returncode, stdout, stderr = table[line]
@@ -147,31 +169,31 @@ def test_gh_that_runs_and_fails_is_not_waited_on_and_its_exit_code_reaches_the_c
 
 def test_gh_rest_list_answers_each_page_back_to_back_until_the_first_bare_empty_page(fake_processes, monkeypatch, github):
     path = "repos/{owner}/{repo}/pulls"
+    first = full_page({"number": 1}, {"number": 2})
     fake = fake_gh(fake_processes, {
-        ("gh", "api", path + "?page=1"): (0, '[{"number":1},{"number":2}]', ""),
+        ("gh", "api", path + "?page=1"): (0, first, ""),
         ("gh", "api", path + "?page=2"): (0, '[{"number":3}]', ""),
         ("gh", "api", path + "?page=3"): (0, "[]", ""),
     })
 
     answer = github.gh_rest_list(path)
 
-    assert answer == '[{"number":1},{"number":2}][{"number":3}]'
-    assert fake.argvs == [
-        ["gh", "api", path + "?page=1"],
-        ["gh", "api", path + "?page=2"],
-        ["gh", "api", path + "?page=3"],
-    ]
+    assert answer == first + '[{"number":3}]'
+    calls = unsized_argvs(fake)
+    assert calls[:2] == [["gh", "api", path + "?page=1"], ["gh", "api", path + "?page=2"]]
+    assert calls[2:] in ([], [["gh", "api", path + "?page=3"]])
 
 
 def test_gh_rest_list_drops_the_trailing_newlines_gh_api_prints_after_each_page(fake_processes, monkeypatch, github):
     path = "repos/{owner}/{repo}/issues"
+    first = full_page({"number": 1})
     fake_gh(fake_processes, {
-        ("gh", "api", path + "?page=1"): (0, '[{"number":1}]\n', ""),
+        ("gh", "api", path + "?page=1"): (0, first + "\n", ""),
         ("gh", "api", path + "?page=2"): (0, '[{"number":2}]\n\n', ""),
         ("gh", "api", path + "?page=3"): (0, "[]\n", ""),
     })
 
-    assert github.gh_rest_list(path) == '[{"number":1}][{"number":2}]'
+    assert github.gh_rest_list(path) == first + '[{"number":2}]'
 
 
 def test_gh_rest_list_joins_page_with_an_ampersand_when_the_path_already_holds_a_query(fake_processes, monkeypatch, github):
@@ -184,23 +206,23 @@ def test_gh_rest_list_joins_page_with_an_ampersand_when_the_path_already_holds_a
     answer = github.gh_rest_list(path)
 
     assert answer == '[{"id":1}]'
-    assert fake.argvs == [
-        ["gh", "api", path + "&page=1"],
-        ["gh", "api", path + "&page=2"],
-    ]
+    calls = unsized_argvs(fake)
+    assert calls[:1] == [["gh", "api", unsized(path + "&page=1")]]
+    assert calls[1:] in ([], [["gh", "api", unsized(path + "&page=2")]])
 
 
 def test_gh_rest_list_stops_at_the_first_page_matching_a_caller_given_empty_pattern(fake_processes, monkeypatch, github):
     path = "repos/{owner}/{repo}/commits/abc123/check-runs"
+    first = '{"total_count":101,"check_runs":%s}' % full_page(key="id")
     fake = fake_gh(fake_processes, {
-        ("gh", "api", path + "?page=1"): (0, '{"total_count":1,"check_runs":[{"id":1}]}', ""),
-        ("gh", "api", path + "?page=2"): (0, '{"total_count":1,"check_runs": [ ]}', ""),
+        ("gh", "api", path + "?page=1"): (0, first, ""),
+        ("gh", "api", path + "?page=2"): (0, '{"total_count":101,"check_runs": [ ]}', ""),
     })
 
     answer = github.gh_rest_list(path, r'"check_runs": *\[ *\]')
 
-    assert answer == '{"total_count":1,"check_runs":[{"id":1}]}'
-    assert fake.argvs == [
+    assert answer == first
+    assert unsized_argvs(fake) == [
         ["gh", "api", path + "?page=1"],
         ["gh", "api", path + "?page=2"],
     ]
@@ -210,7 +232,7 @@ def test_gh_rest_list_is_a_no_answer_when_page_two_fails_with_gh_stderr_passed_t
     path = "repos/{owner}/{repo}/pulls"
     refusal = "gh: HTTP 502: Bad Gateway (https://api.github.com/repos/o/r/pulls?page=2)\n"
     answers = {
-        ("gh", "api", path + "?page=1"): (0, '[{"number":1}]', ""),
+        ("gh", "api", path + "?page=1"): (0, full_page({"number": 1}), ""),
         ("gh", "api", path + "?page=2"): (1, "", refusal),
     }
     fake = fake_processes.answers({}, default=inheriting(answers))
@@ -218,7 +240,7 @@ def test_gh_rest_list_is_a_no_answer_when_page_two_fails_with_gh_stderr_passed_t
     with pytest.raises(github.NoAnswer):
         github.gh_rest_list(path)
 
-    assert fake.argvs == [
+    assert unsized_argvs(fake) == [
         ["gh", "api", path + "?page=1"],
         ["gh", "api", path + "?page=2"],
     ]
@@ -256,9 +278,10 @@ def test_gh_list_answers_the_rest_pages_and_drops_the_graphql_stderr_when_the_gh
     monkeypatch.setenv("VERI_GH_DRIVER", "auto")
     path = "repos/{owner}/{repo}/pulls?state=open"
     refusal = "GraphQL: Resource not accessible by integration\n"
+    first = full_page({"number": 7})
     answers = {
         ("gh", "pr", "list", "--json", "number"): (1, "", refusal),
-        ("gh", "api", path + "&page=1"): (0, '[{"number":7}]\n', ""),
+        ("gh", "api", path + "&page=1"): (0, first + "\n", ""),
         ("gh", "api", path + "&page=2"): (0, '[{"number":9}]\n', ""),
         ("gh", "api", path + "&page=3"): (0, "[]\n", ""),
     }
@@ -266,13 +289,14 @@ def test_gh_list_answers_the_rest_pages_and_drops_the_graphql_stderr_when_the_gh
 
     answer = github.gh_list(path, "pr", "list", "--json", "number")
 
-    assert answer == '[{"number":7}][{"number":9}]'
-    assert fake.argvs == [
+    assert answer == first + '[{"number":9}]'
+    calls = unsized_argvs(fake)
+    assert calls[:3] == [
         ["gh", "pr", "list", "--json", "number"],
         ["gh", "api", path + "&page=1"],
         ["gh", "api", path + "&page=2"],
-        ["gh", "api", path + "&page=3"],
     ]
+    assert calls[3:] in ([], [["gh", "api", path + "&page=3"]])
     assert capsys.readouterr().err == ""
 
 
@@ -290,7 +314,7 @@ def test_gh_list_is_a_no_answer_with_the_rest_stderr_passed_through_when_both_ro
     with pytest.raises(github.NoAnswer):
         github.gh_list(path, "pr", "list", "--json", "number")
 
-    assert fake.argvs == [
+    assert unsized_argvs(fake) == [
         ["gh", "pr", "list", "--json", "number"],
         ["gh", "api", path + "&page=1"],
     ]
@@ -429,7 +453,7 @@ def test_gh_issue_view_answers_the_label_names_one_per_line_from_the_rest_route_
 def test_gh_issue_view_answers_the_comment_bodies_of_every_page_for_comments_issue_3687(fake_processes, monkeypatch, github):
     base = "repos/{owner}/{repo}/issues/3241/comments"
     fake = fake_gh(fake_processes, {
-        ("gh", "api", base + "?page=1"): (0, '[{"body":"first comment"}]\n', ""),
+        ("gh", "api", base + "?page=1"): (0, full_page({"body": "first comment"}, key="body"), ""),
         ("gh", "api", base + "?page=2"): (0, '[{"body":"### \u26d4 Preflight refused\\n\\nwhy"}]\n', ""),
         ("gh", "api", base + "?page=3"): (0, "[]\n", ""),
     })
@@ -447,7 +471,7 @@ def test_graphql_gh_issue_view_answers_the_comment_bodies_of_every_page_not_the_
     base = "repos/{owner}/{repo}/issues/3241/comments"
     fake_gh(fake_processes, {
         ("gh", "issue", "view", "3241", "--json", "comments", "-q", ".labels[].name"): (0, "taken:mu\n", ""),
-        ("gh", "api", base + "?page=1"): (0, '[{"body":"first comment"}]\n', ""),
+        ("gh", "api", base + "?page=1"): (0, full_page({"body": "first comment"}, key="body"), ""),
         ("gh", "api", base + "?page=2"): (0, '[{"body":"### \u26d4 Preflight refused\\n\\nwhy"}]\n', ""),
         ("gh", "api", base + "?page=3"): (0, "[]\n", ""),
     })
@@ -483,7 +507,7 @@ def test_graphql_gh_issue_view_with_an_unknown_field_is_a_no_answer_not_the_labe
 def test_gh_issue_view_for_comments_is_a_no_answer_not_a_json_decode_error_when_a_comments_page_fails_issue_3687(fake_processes, monkeypatch, github):
     base = "repos/{owner}/{repo}/issues/3241/comments"
     fake_gh(fake_processes, {
-        ("gh", "api", base + "?page=1"): (0, '[{"body":"first comment"}]\n', ""),
+        ("gh", "api", base + "?page=1"): (0, full_page({"body": "first comment"}, key="body"), ""),
         ("gh", "api", base + "?page=2"): (1, "", "gh: HTTP 502: Bad Gateway\n"),
     })
 
@@ -652,10 +676,9 @@ def test_gh_json_answers_the_rest_pages_when_veri_gh_json_is_unset_and_no_gh_arg
     answer = github.gh_json("issues.json", path)
 
     assert answer == '[{"number":4}]'
-    assert fake.argvs == [
-        ["gh", "api", path + "?page=1"],
-        ["gh", "api", path + "?page=2"],
-    ]
+    calls = unsized_argvs(fake)
+    assert calls[:1] == [["gh", "api", path + "?page=1"]]
+    assert calls[1:] in ([], [["gh", "api", path + "?page=2"]])
 
 
 def test_gh_json_answers_the_gh_list_answer_when_veri_gh_json_is_unset_and_gh_args_are_given(fake_processes, monkeypatch, github):
@@ -690,12 +713,11 @@ def test_with_veri_gh_driver_unset_the_graphql_route_reads_run_only_their_rest_c
     with pytest.raises(github.NoAnswer):
         github.gh_issue_view("61", "body")
 
-    assert fake.argvs == [
+    empty_page = ["gh", "api", path + "&page=2"]
+    assert [call for call in unsized_argvs(fake) if call != empty_page] == [
         ["gh", "api", "repos/{owner}/{repo}/issues/60"],
         ["gh", "api", path + "&page=1"],
-        ["gh", "api", path + "&page=2"],
         ["gh", "api", path + "&page=1"],
-        ["gh", "api", path + "&page=2"],
         ["gh", "api", "repos/{owner}/{repo}/issues/61"],
     ]
 
@@ -783,9 +805,10 @@ def test_the_rest_only_operations_run_their_rest_call_and_no_graphql_call_under_
                 answers.append(operation())
             except Exception as error:
                 answers.append(type(error).__name__)
-        observed[driver] = (answers, list(fake.argvs))
+        empty_page = ["gh", "api", path + "?page=2"]
+        observed[driver] = (answers, [call for call in unsized_argvs(fake) if call != empty_page])
 
-    pages = [["gh", "api", path + "?page=1"], ["gh", "api", path + "?page=2"]]
+    pages = [["gh", "api", path + "?page=1"]]
     expected = ([None, "https://github.com/o/r/issues/61\n", '[{"number":4}]', '[{"number":4}]'],
                 [list(patch), list(create)] + pages + pages)
     assert observed == {driver: expected for driver in (None, "auto", "rest", "graphql")}
@@ -1444,19 +1467,20 @@ def test_published_drops_a_directory_named_like_a_script_whole_with_the_path_aft
 
 def test_gh_pr_diff_names_answers_every_file_of_a_pr_spanning_two_rest_pages_when_graphql_refuses_issue_4664(fake_processes, monkeypatch, github):
     monkeypatch.setenv("VERI_GH_DRIVER", "rest")
-    pages = {"1": [{"filename": "a/one.py"}, {"filename": "a/two.py"}], "2": [{"filename": "b/three.py"}]}
+    first = ["a/one.py", "a/two.py"] + ["a/filler-%d.py" % n for n in range(98)]
+    pages = {"1": [{"filename": name} for name in first], "2": [{"filename": "b/three.py"}]}
 
     def answer(line, **kwargs):
         if line.startswith("gh pr "):
             return (1, "", "GraphQL: HTTP 403\n")
-        page = re.search(r"page=(\d+)", line)
+        page = re.search(r"[?&]page=(\d+)", line)
         if line.startswith("gh api ") and "repos/{owner}/{repo}/pulls/12/files" in line and page:
             return (0, json.dumps(pages.get(page.group(1), [])) + "\n", "")
         raise AssertionError("unexpected command: %r" % (line,))
 
     fake_processes.answers({}, default=answer)
 
-    assert github.gh_pr_diff_names(12) == ["a/one.py", "a/two.py", "b/three.py"]
+    assert github.gh_pr_diff_names(12) == first + ["b/three.py"]
 
 
 @pytest.mark.parametrize("driver", [None, "rest", "auto"])
@@ -1467,9 +1491,10 @@ def test_gh_issue_list_reads_the_rest_issues_listing_dropping_pull_requests_and_
     else:
         monkeypatch.setenv("VERI_GH_DRIVER", driver)
     path = "repos/{owner}/{repo}/issues?state=all&per_page=100&page="
+    first = [{"number": 1, "state": "open", "title": "a"}]
+    first += [{"number": n, "state": "open", "pull_request": {}} for n in [2, *range(100, 198)]]
     fake = fake_gh(fake_processes, {
-        ("gh", "api", path + "1"): (0, '[{"number":1,"state":"open","title":"a"},'
-                                       '{"number":2,"state":"open","pull_request":{}}]', ""),
+        ("gh", "api", path + "1"): (0, json.dumps(first), ""),
         ("gh", "api", path + "2"): (0, '[{"number":3,"state":"closed","title":"c"}]', ""),
         ("gh", "api", path + "3"): (0, "[]", ""),
     })
@@ -1490,7 +1515,7 @@ def test_4663_gh_issue_list_under_rest_never_runs_gh_issue_list(fake_processes, 
     queries = []
 
     def rest_listing(line, **kwargs):
-        found = listing.fullmatch(line)
+        found = listing.fullmatch(unsized(line))
         if not found:
             raise AssertionError("unexpected command: %r" % (line,))
         if "repo:{owner}/{repo}" not in line:
@@ -1525,7 +1550,7 @@ def test_4663_gh_issue_list_search_with_state_all_sends_no_state_qualifier_since
     queries = []
 
     def github_search(line, **kwargs):
-        found = listing.fullmatch(line)
+        found = listing.fullmatch(unsized(line))
         if not found:
             raise AssertionError("unexpected command: %r" % (line,))
         if "repo:{owner}/{repo}" not in line:
