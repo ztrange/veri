@@ -5,6 +5,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import typing
 
 import entry
 import event
@@ -249,10 +250,16 @@ def set_aside_appends(saved):
     return appends, 0
 
 
-def run_rebase(onto, callers, graded_only):
-    if git("rebase", "-q", onto, text=True, stdout=subprocess.DEVNULL).returncode == 0:
+class RebaseRequest(typing.NamedTuple):
+    onto: str
+    callers: bool
+    graded_only: bool
+
+
+def run_rebase(request):
+    if git("rebase", "-q", request.onto, text=True, stdout=subprocess.DEVNULL).returncode == 0:
         return 0
-    return failed_rebase(callers, graded_only)
+    return failed_rebase(request.callers, request.graded_only)
 
 
 def record_rebased(pre, onto):
@@ -271,10 +278,10 @@ def restore_appends(saved, appends, reapplied):
     return keep_appends(saved, appends)
 
 
-def rebase_keeping_appends(saved, appends, onto, callers, graded_only):
+def rebase_keeping_appends(saved, appends, request):
     outcome = 0
     try:
-        outcome = run_rebase(onto, callers, graded_only)
+        outcome = run_rebase(request)
     finally:
         if appends:
             reapplied = git("apply", text=True, input=appends + "\n",
@@ -307,7 +314,7 @@ def rebase(argv):
     appends, refused = set_aside_appends(saved)
     if refused:
         return refused
-    outcome = rebase_keeping_appends(saved, appends, onto, callers, graded_only)
+    outcome = rebase_keeping_appends(saved, appends, RebaseRequest(onto, callers, graded_only))
     if outcome:
         return outcome
     return record_rebased(pre, onto)
