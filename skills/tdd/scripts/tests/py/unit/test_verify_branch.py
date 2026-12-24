@@ -268,7 +268,7 @@ def test_4472_the_branch_rejected_bail_hands_bail_the_verifiers_reason_file_as_i
     assert args[args.index("--note-file") + 1:][:1] == [".tdd/verify-branch.reason"]
 
 
-def test_4472_with_veri_branch_repairs_2_and_one_branch_repair_step_in_the_ledger_a_reject_appends_a_second_repair_step_instead_of_bailing(
+def test_4472_with_veri_branch_repairs_3_and_two_repair_rounds_since_the_branch_base_a_reject_appends_a_repair_step_instead_of_bailing(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     verify_branch = importlib.import_module("veri.verify_branch")
@@ -281,7 +281,7 @@ def test_4472_with_veri_branch_repairs_2_and_one_branch_repair_step_in_the_ledge
     (wt / ".tdd" / "issue-12.md").write_text(
         "- [x] a gear meshes ⟦criterion 1⟧\n"
         "- [ ] fix the branch: z ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧\n")
-    monkeypatch.setenv("VERI_BRANCH_REPAIRS", "2")
+    monkeypatch.setenv("VERI_BRANCH_REPAIRS", "3")
     calls = []
 
     def call(name, *args, **kw):
@@ -290,7 +290,8 @@ def test_4472_with_veri_branch_repairs_2_and_one_branch_repair_step_in_the_ledge
 
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
     monkeypatch.setattr(fused, "call", call)
-    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n" * 2, "")
+                        if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     ledger = (wt / ".tdd" / "issue-12.md").read_text()
     assert (ledger.count("⟦branch-repair⟧"), "bail.sh" in calls) == (2, False)
