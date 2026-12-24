@@ -11,3 +11,4 @@ applied | 95c2b95312e7496ce73445849fe859f696254d65 | Magic Literal: Replace Magi
 taken | Long Parameter List: Introduce Parameter Object — `attempt_once` in `skills/tdd/scripts/veri/supervise.py` takes 8 parameters
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `attempt_once` in `skills/tdd/scripts/veri/supervise.py` takes 8 parameters
 taken | Large Module: Extract Class — `skills/tdd/scripts/veri/supervise.py` is over 400 lines
+not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scripts/veri/supervise.py` is over 400 lines
