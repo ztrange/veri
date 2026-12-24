@@ -2,8 +2,11 @@
 import importlib
 import json
 import os
+import subprocess
 
 import pytest
+
+from repo_builder import commit_all, git, new_repo
 
 STEP = "the prompt says so ⟦diff-checked⟧ ⟦criterion 1⟧"
 QUALITY = "a weak test is strengthened ⟦test-quality⟧ ⟦diff-checked⟧ ⟦criterion 1⟧"
@@ -606,6 +609,37 @@ def test_4760_a_possible_bug_within_the_default_budget_leaves_the_test_quality_r
     assert code == 0, err
     assert "⟦quality-repair⟧" in (diff.wt / ".tdd" / "issue-12.md").read_text()
     assert record.read_bytes() == earlier
+
+
+@pytest.mark.process("git commits of a real repository whose conductor.pid names a real live process")
+def test_6185_a_possible_bug_under_a_live_non_ancestor_conductor_appends_the_quality_repair_step_and_ticks(
+        diff, monkeypatch):
+    monkeypatch.delenv("VERI_QUALITY_REPAIRS", raising=False)
+    run_script = importlib.import_module("veri.fused").run_script
+
+    class RealGit(Fake):
+        def __call__(self, name, *args, **kw):
+            answered = super().__call__(name, *args, **kw)
+            return run_script(name, *args, **kw) if name == "git" else answered
+
+    new_repo(diff.wt)
+    git(diff.wt, "config", "user.name", "veri")
+    git(diff.wt, "config", "user.email", "veri@example.test")
+    base = commit_all(diff.wt, "base", **{".tdd__issue-12.md": LEDGER % QUALITY})
+    conductor = subprocess.Popen(["sleep", "30"])
+    try:
+        importlib.import_module("veri.pid_file").record(str(diff.wt / ".tdd" / "conductor.pid"), conductor.pid)
+        diff(step=QUALITY, fake=RealGit({("wait-leaf.sh", "develop-diff"): (3, "")}))
+        code, out, err, fake = diff(step=QUALITY, fake=RealGit(report="SUITE: ok\n" + POSSIBLE_BUG))
+    finally:
+        conductor.kill()
+        conductor.wait()
+
+    steps = [line for line in git(diff.wt, "show", "HEAD:.tdd/issue-12.md").split("\n") if line.startswith("- [")]
+    assert code == 0, out + err
+    assert ["⟦quality-repair⟧" in line for line in steps] == [False, False, False, True]
+    assert git(diff.wt, "log", "--format=%s", base + "..HEAD").split("\n") == ["plan: quality-repair step"]
+    assert "step-tick.sh" in fake.names()
 
 
 REPAIR = "fix what verify-branch rejected: the file is too big ⟦diff-checked⟧ ⟦branch-repair⟧"
