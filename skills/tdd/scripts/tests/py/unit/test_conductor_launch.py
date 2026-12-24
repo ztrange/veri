@@ -8,6 +8,7 @@ import stat
 import sys
 
 import pytest
+from test_run_conductor_launch_env import fake_the_boundaries
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[3]
 for path in (SCRIPTS, SCRIPTS / "veri"):
@@ -152,6 +153,34 @@ def test_sweep_dead_runs_removes_only_a_dead_runs_directory_and_names_an_unreada
     assert [(tmp_path / name).exists() for name in ("veri-run-11", "veri-run-22")] == [False, True]
     assert capsys.readouterr().err == ("run-conductor: cannot read '%s'; leaving its directory alone\n"
                                        % (tmp_path / "issue-33-tmpdir-skill-commit"))
+
+
+def test_6128_sweep_dead_runs_removes_a_killed_launchers_baseline_tmpdir_with_its_scratch_and_leaves_a_live_runs(
+        launching, tmp_path, monkeypatch, fake_processes):
+    sweep = launching.sweep_dead_runs
+    fake_the_boundaries(launching, tmp_path, monkeypatch, fake_processes)
+    monkeypatch.setattr(launching.tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda path, uid, gid: None)
+    made = []
+    monkeypatch.setattr(launching, "conduct", lambda text, issue, env, start=None: made.extend(
+        pathlib.Path(env[name]) for name in ("TMPDIR", "VERI_BASELINE_TMPDIR")) or 0)
+    for issue, pid in (("7", 11), ("8", 22)):
+        with monkeypatch.context() as killed_outright:
+            killed_outright.setattr(os, "getpid", lambda pid=pid: pid)
+            killed_outright.setattr(launching.shutil, "rmtree", lambda path, **kwargs: None)
+            launching.launch(str(tmp_path), issue, None)
+
+    def kill(pid, sig):
+        if pid == 11:
+            raise ProcessLookupError
+
+    monkeypatch.setattr(os, "kill", kill)
+
+    sweep(str(tmp_path / ".tdd"))
+
+    assert [directory.exists() for directory in made] == [False, False, True, True]
 
 
 def test_prepare_environment_moves_the_oauth_token_into_a_private_file_and_remove_token_file_takes_it_away(
