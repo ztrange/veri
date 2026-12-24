@@ -131,7 +131,13 @@ def _drain(number, mover):
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
     for name, sha, message in tags:
         if not message.strip():
-            message = "%s (#%s)" % (github.gh_issue_view(number, "title").strip(), number)
+            try:
+                message = "%s (#%s)" % (github.gh_issue_view(number, "title").strip(), number)
+            except github.NoAnswer:
+                sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: no answer from GitHub for the issue's "
+                                 "title\n" % (number, name, sha))
+                results.append(False)
+                continue
         if _replay_tag(name, sha, message):
             github.gh_comment_post(number, github.published("%stag %s %s" % (DONE, name, sha)))
         else:

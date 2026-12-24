@@ -957,6 +957,28 @@ def test_drain_6229_replays_an_owed_tag_whose_description_is_followed_by_the_gen
     assert (code, messages) == (0, ["Release v1.2\n\nfixes the thing"])
 
 
+def test_drain_6229_leaves_owed_and_names_a_tag_needing_the_issues_title_github_gives_no_answer_for_and_exits_1(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: tag v1.2 %s" % sha])
+
+    def no_answer(number, field):
+        raise module.github.NoAnswer("", "HTTP 502")
+
+    monkeypatch.setattr(module.github, "gh_issue_view", no_answer)
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "", ""),
+        "git tag": (0, "", ""),
+        "git push origin": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    made = [call for call in fake.calls if call.startswith(("git tag", "git push"))]
+    assert (code, made, seen["writes"], "#77" in err, "tag v1.2 %s" % sha in err) == (1, [], [], True, True)
+
+
 def test_record_5553_with_a_non_numeric_issue_prints_the_usage_line_exits_2_with_no_traceback_and_no_gh_call(
         run_cli, monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
