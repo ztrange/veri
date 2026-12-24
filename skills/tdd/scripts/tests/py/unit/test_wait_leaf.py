@@ -1,5 +1,6 @@
 """In-process cases for veri/wait_leaf.py, the module wait-leaf.sh is a shim over."""
 import importlib
+import re
 
 import pytest
 
@@ -512,6 +513,11 @@ def test_skill_md_launches_every_leaf_detached_and_waits_for_it_with_wait_leaf_s
     lines = skill_red_and_green(SCRIPTS.parent / "SKILL.md").split("\n")
     sites = [i for i, line in enumerate(lines)
              if ("$S/supervise.sh" in line or "$S/verify.sh" in line) and ".tdd/" in line]
-    misses = [i + 1 for i in sites
-              if "detach-leaf.sh" not in lines[i] or "wait-leaf.sh" not in "\n".join(lines[i:i + 7])]
+    misses = []
+    for i in sites:
+        leaf = re.search(r"\$S/supervise\.sh ([\w<>-]+)", lines[i])
+        wait = re.match(r"\s*(?:and `)?\$S/wait-leaf\.sh ([\w<>-]+)([^`#]*)", lines[i + 1])
+        if ("detach-leaf.sh" not in lines[i] or not leaf or not wait
+                or wait[1] != leaf[1] or wait[2].strip()):
+            misses.append(i + 1)
     assert (len(sites) >= 5, misses) == (True, [])
