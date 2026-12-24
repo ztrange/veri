@@ -3219,8 +3219,8 @@ def test_4018_after_a_ci_rerun_event_for_the_head_a_check_run_completed_before_i
         return run_cli(wait_ci, [PR, "60", "60", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)[0]
 
     observed = {
-        "old failure only": waited("old-red", [run("gates", "failure", -600)]) in (0, 1),
-        "old success only": waited("old-green", [run("gates", "success", -600)]) in (0, 1),
+        "old failure only": waited("old-red", [run("gates", "failure", -600)]),
+        "old success only": waited("old-green", [run("gates", "success", -600)]),
         "old failure beside the re-run in progress": waited(
             "old-red-new-running", [run("gates", "failure", -600), run("gates", None, 0, "in_progress")]),
         "old failure beside a green re-run": waited(
@@ -3230,8 +3230,8 @@ def test_4018_after_a_ci_rerun_event_for_the_head_a_check_run_completed_before_i
     }
 
     assert observed == {
-        "old failure only": False,
-        "old success only": False,
+        "old failure only": 3,
+        "old success only": 3,
         "old failure beside the re-run in progress": 3,
         "old failure beside a green re-run": 0,
         "a red re-run": 1,
