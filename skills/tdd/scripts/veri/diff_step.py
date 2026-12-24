@@ -334,13 +334,15 @@ def prove_removal(step_run):
 
 
 def cut_cases_from(wt, suite, cases):
-    """Rewrites <suite> without the functions and methods <cases> names, and any class left with no body, each with
-    its decorators and the blank lines above it."""
+    """Rewrites <suite> without the functions and methods <cases> names, any class left with no body, and the helpers
+    only those used, each with its decorators and the blank lines above it."""
     path = os.path.join(wt, suite)
     with open(path) as f:
         text = f.read()
     lines, cut = text.splitlines(keepends=True), set()
-    for node in named_nodes(ast.parse(text).body, suite, cases):
+    body = ast.parse(text).body
+    named = named_nodes(body, suite, cases)
+    for node in named + orphaned_helpers(body, named):
         first = min(d.lineno for d in [node, *node.decorator_list])
         cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), node.end_lineno))
     rest = "".join(line for index, line in enumerate(lines) if index not in cut)
@@ -349,6 +351,31 @@ def cut_cases_from(wt, suite, cases):
             rest = cut_value(rest, suite, case)
     with open(path, "w") as f:
         f.write(rest)
+
+
+def orphaned_helpers(body, cut):
+    """The definitions of <body> that a node of <cut> names and nothing outside <cut> needs: no node there names it, as
+    a name, a parameter (a fixture request) or a string (`usefixtures`), and it is no autouse fixture."""
+    rest = [node for node in body if node not in cut]
+    orphans = used_names(cut) - used_names(rest) - strings(rest)
+    return [node for node in rest if getattr(node, "name", None) in orphans and not autouse(node)]
+
+
+def used_names(nodes):
+    """The names and the parameters in <nodes>."""
+    found = [part for node in nodes for part in ast.walk(node)]
+    return {part.id for part in found if isinstance(part, ast.Name)} | {
+        part.arg for part in found if isinstance(part, ast.arg)}
+
+
+def strings(nodes):
+    return {part.value for node in nodes for part in ast.walk(node)
+            if isinstance(part, ast.Constant) and isinstance(part.value, str)}
+
+
+def autouse(node):
+    return any(keyword.arg == "autouse" for decorator in node.decorator_list for keyword in
+               getattr(decorator, "keywords", []))
 
 
 def singled_out(wt, case):
