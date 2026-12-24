@@ -152,36 +152,36 @@ def _phases_done(text):
     return bool(ledger.listed_phases(text)) and ledger.next_phase(text) is None
 
 
+def _own_range(step, path):
+    revs = _out("log", "--reverse", "--format=%H", "--", path).split()
+    previous, last_tick, tick = set(), revs[:1], None
+    for rev in revs:
+        matched = ledger.items_at(rev, path)
+        texts = {ledger.unphased(m.group(2)): m.group(1) != " " or _phases_done(m.group(2)) for m in matched}
+        ticked = {text for text, done in texts.items() if done}
+        if step in ticked:
+            pending = any(ledger.unphased(m.group(2)) == step and m.group(2).endswith(ledger.PENDING_MARK)
+                          for m in matched)
+            passed = (later for later in (revs[revs.index(rev) + 1:] if pending else ())
+                      if any(ledger.unphased(m.group(2)) == step and not m.group(2).endswith(ledger.PENDING_MARK)
+                             for m in ledger.items_at(later, path)))
+            return last_tick[0], next(passed, rev)
+        if step in texts:
+            tick = "HEAD"
+        if ticked != previous:
+            last_tick = [rev]
+        previous = ticked
+    return (last_tick[0], tick) if tick else None
+
+
 def step_commits(step, issue):
     """The commits that are `step`'s own: after the latest commit that ticked any ledger line before the one
     that ticked `step`'s line, up to and including that one (HEAD for a step not ticked yet). The committed
     ledger of the step's own issue is the only record of which commit belongs to which step; a ticked line
     carries ledger.PENDING_MARK until its refactor passes, so lines are compared without it."""
     step = ledger.unphased(step)
-    if issue:
-        path = run_dir.ledger(".", issue)
-        revs = _out("log", "--reverse", "--format=%H", "--", path).split()
-        previous, last_tick, tick = set(), revs[:1], None
-        for rev in revs:
-            matched = ledger.items_at(rev, path)
-            texts = {ledger.unphased(m.group(2)): m.group(1) != " " or _phases_done(m.group(2)) for m in matched}
-            ticked = {text for text, done in texts.items() if done}
-            if step in ticked:
-                tick = rev
-                pending = any(ledger.unphased(m.group(2)) == step and m.group(2).endswith(ledger.PENDING_MARK)
-                              for m in matched)
-                for later in revs[revs.index(rev) + 1:] if pending else ():
-                    if any(ledger.unphased(m.group(2)) == step and not m.group(2).endswith(ledger.PENDING_MARK)
-                           for m in ledger.items_at(later, path)):
-                        tick = later
-                        break
-                break
-            if step in texts:
-                tick = "HEAD"
-            if ticked != previous:
-                last_tick = [rev]
-            previous = ticked
-        if tick:
-            return set(_out("rev-list", "%s..%s" % (last_tick[0], tick)).split())
+    own = _own_range(step, run_dir.ledger(".", issue)) if issue else None
+    if own:
+        return set(_out("rev-list", "%s..%s" % own).split())
     raise LookupError("step %s: no committed ledger line of it was found, so which commits are its own is unknown"
                       % step)
