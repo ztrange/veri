@@ -169,7 +169,7 @@ def launch_spec(environ, command, host):
     loaded; `command.own_dir`, when given, is a directory whose project memory files are not loaded either (the
     grader's). `host.seconds` is the hard cap as text: raises ValueError when it is not a whole number;
     UnmergeableSettings for a caller's `--settings` that is not a JSON object (`callers_settings`)."""
-    env = leaf_environment(environ)
+    env = leaf_launch_env.leaf_environment(environ)
     env["GIT_CONFIG_GLOBAL"] = host.git_path
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["FORCE_PROMPT_CACHING_5M"] = "1"

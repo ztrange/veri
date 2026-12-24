@@ -5,7 +5,7 @@ import secrets
 import subprocess
 
 import tunables
-from run_leaf import leaf_environment
+from leaf_launch_env import leaf_environment
 
 PROBE_FILES = ("bash-probe.txt", "write-probe.txt", "shape-probe.txt")
 PROBE_TIMEOUT = 300  # seconds; one haiku turn writing three files takes well under a minute

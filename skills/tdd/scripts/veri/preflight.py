@@ -7,10 +7,10 @@ import sys
 import event
 import git
 import github_outage
+import leaf_launch_env
 import pinned_scripts
 import preflight_support
 import run_dir
-import run_leaf
 import run_pins
 import run_records
 import stack_branch
@@ -203,7 +203,7 @@ def run(argv, wt):
             return ready
         wt, fast, body_file = ready
     got = {}
-    leaf_env = run_leaf.leaf_environment(env)
+    leaf_env = leaf_launch_env.leaf_environment(env)
     if "VERI_BASELINE_TMPDIR" in env:
         leaf_env["TMPDIR"] = env["VERI_BASELINE_TMPDIR"]
     code = event.stage("baseline",
