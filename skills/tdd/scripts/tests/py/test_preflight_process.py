@@ -653,3 +653,53 @@ def test_5336_a_landed_blocker_behind_a_conflicting_sibling_is_in_head_before_th
     assert (wt / "test_blocker.py").is_file()
     assert "bail.sh" not in names
     assert names.index("rebase-onto-default.sh") < names.index("next-unchecked.sh")
+
+
+@pytest.mark.process("git init, commit, clone and push run for real in scratch repositories, then preflight with git, "
+                     "rebase-onto-default.sh and worktree-setup.sh real in a handed-back worktree")
+def test_a_resume_rebase_that_changes_the_setup_line_runs_the_new_command_before_the_baseline_suite_6279(
+        tmp_path, monkeypatch, run_cli):
+    preflight = importlib.import_module("veri.preflight")
+    real = importlib.import_module("veri.preflight_support").run_script
+    identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+                "GIT_COMMITTER_EMAIL": "t@example.com"}
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    other = new_repo(tmp_path / "other")
+    base = commit_all(other, "base", **{"CLAUDE.md": "veri: setup: `echo old >> setup-log`\n",
+                                        ".gitignore": "".join(line + "\n" for line in (*rule, "setup-log"))})
+    origin = tmp_path / "origin.git"
+    git(tmp_path, "clone", "-q", "--bare", str(other), str(origin))
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    git(tmp_path, "clone", "-q", str(origin), str(wt))
+    git(wt, "checkout", "-q", "-b", "tdd/12-x")
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    git(wt, "add", "-f", ".tdd/issue-12.md")
+    git(wt, "commit", "-q", "-m", "ledger")
+    commit_all(other, "a longer setup line",
+               **{"CLAUDE.md": "veri: setup: `echo old >> setup-log && echo new >> setup-log`\n"})
+    git(other, "push", "-q", str(origin), "main")
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "handed-back").write_text("")
+    log, at_baseline = wt / "setup-log", []
+
+    def answer(name, *args, cwd=None, env=None):
+        what = os.path.basename(name)
+        if what in ("git", "rebase-onto-default.sh", "worktree-setup.sh") and cwd == str(wt):
+            return real(name, *args, cwd=cwd, env=env)
+        if what == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if what == "detect-test-command.sh":
+            return 0, {"fast": "make unit\n", "all": "make test\n"}.get(args[1], "make test TESTS=$1\n"), ""
+        if what == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        if what == "detach-command.sh" and args[0] == "start":
+            at_baseline.append(log.read_text())
+        if what == "gh" and args[-1] == ".body":
+            return 0, "BODY\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", answer)
+    code, out, err = run_cli(preflight, ["12", "x"], cwd=str(tmp_path), env={**identity, "VERI_ISSUE": "12"})
+
+    assert (code, at_baseline[:1]) == (0, ["old\nold\nnew\n"]), out + err
