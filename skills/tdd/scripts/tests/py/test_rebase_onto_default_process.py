@@ -1121,7 +1121,7 @@ def test_main_exits_2_naming_the_set_aside_file_and_every_kept_file_when_its_rea
 
     code, _, err = run_cli(rebase_onto_default, [], cwd=clone)
 
-    assert (code, [str(p) in err for p in [saved, *kept]]) == (2, [True, True, True])
+    assert (code, [str(p) in err.split() for p in [saved, *kept]]) == (2, [True, True, True])
 
 
 @pytest.mark.process("git: a real clone behind origin with uncommitted ledger appends and a kept-tdd-appends.diff from an earlier failure, whose re-apply after the rebase git apply fails")
