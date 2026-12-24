@@ -962,7 +962,7 @@ TEST_FILE = "tests/test_a.py"
                  id="another smell"),
     pytest.param(SPLIT_A.replace("Large Module: ", ""), "not-done | transform-rejected | ",
                  MOVE_A.replace("Large Module: ", ""), id="no smell"),
-    pytest.param(SPLIT_A, "not-done | transform-rejected | ", MOVE_A.replace("src/a.py", "src/b.py"),
+    pytest.param(SPLIT_A, "not-done | transform-rejected | ", MOVE_A.replace("`src/a.py`", "`src/a.py` and `src/b.py`"),
                  id="another non-test file"),
     pytest.param(SPLIT_A.replace("src/a.py", TEST_FILE), "not-done | transform-rejected | ",
                  MOVE_A.replace("src/a.py", TEST_FILE), id="no non-test file"),
