@@ -174,8 +174,8 @@ def print_outcome(f):
     if f.flaked:
         print("Suite flakes: %s." % ", ".join(f.flaked))
 
-def print_conductor(f):
-    """The sentences and tables about the conductor's own spending."""
+def print_conductor_spending(f):
+    """The sentences about the conductor's own spending."""
     sessions, turn_rows = f.sessions, f.turn_rows
     if sessions:
         priced = f.conductor_priced
@@ -200,6 +200,10 @@ def print_conductor(f):
               % ("closing accounting with them, which this log carries"
                  if f.conductor_counted else
                  "spending is not in it: this log carries no usage record of the conductor own"))
+
+def print_conductor_tables(f):
+    """The tables of the conductor's spending, per turn, comment family and phase."""
+    turn_rows = f.turn_rows
     if turn_rows:
         if turn_rows.estimated:
             print("The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the "
@@ -219,6 +223,11 @@ def print_conductor(f):
             cost = entry["cost_usd"]
             row([window, "%d" % entry["turns"], UNKNOWN if cost is None else "%.2f" % cost])
         print()  # a line straight after a table would read as one more row of it
+
+def print_conductor(f):
+    """The sentences and tables about the conductor's own spending."""
+    print_conductor_spending(f)
+    print_conductor_tables(f)
 
 def print_reject_outcomes(f):
     """What each phase's REJECTs led to (PRD 035.7a, MD1): one row per phase with a REJECT, the figures `as_json` gives
@@ -244,10 +253,8 @@ def print_stages(f):
     for name, counts in f.stages.items():
         row([name] + ["%d" % counts[key] for key in STAGE_KEYS])
 
-def layout(f):
-    """Print the report for a `Fold`; reads nothing else."""
-    print_outcome(f)
-    print_conductor(f)
+def print_run_notes(f):
+    """The lines on models, unverified phases, switched-off verifiers and operator sessions."""
     if f.models:
         print("Models requested: %s; models that answered: %s."
               % (", ".join("%s %s" % (knob, value or "unset") for knob, value in f.model_knobs.items()),
@@ -259,6 +266,9 @@ def layout(f):
         print("Verifiers switched off: %s" % ", ".join("%s %d" % pair for pair in switched_off))
     for operator_session in f.operator_sessions:
         print("%s session: %d turns, %d cache tokens read, $%.2f" % operator_session)
+
+def print_phase_tables(f):
+    """The tables by phase, model and step, and the adjudications."""
     section(Section("#### By phase", "phase", PHASE_COLUMNS, f.phases))
     print_reject_outcomes(f)
     if f.by_model_shown:
@@ -276,10 +286,9 @@ def layout(f):
         print()
         print("Adjudications: " + ", ".join("%s %d" % (outcome, f.adjudications.get(outcome, 0))
                                          for outcome in ("retry", "bail", "route", "unparsed")))
-    print()
-    print("The figure comparable across runs is turns, the same measurement on any model; dollars "
-          "are not comparable, the same measurement only at the same VERI_MODEL, "
-          "VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.")
+
+def print_refactor_tables(f):
+    """The tables of the refactor passes, the structural pass and the refactor totals."""
     if f.passes:
         table_head("#### By refactor pass", "step", ["pass", "refactor", "stopped", "verdict", "revise", WALL, DOLLARS],
                    ["---:", "---:", "---", "---", "---:", "---:", "---:"])
@@ -305,11 +314,9 @@ def layout(f):
         for label, passed, transforms, nothing, reasons in f.refactor_totals:
             row([label, str(passed), "?" if transforms is None else str(transforms),
                  "?" if nothing is None else str(nothing), ", ".join("%s %d" % item for item in reasons)])
-    tier_section("#### Test-command seconds, by tier", "tier", f.tier_runs)
-    print_stages(f)
-    section(Section("#### Total", "run", COST_COLUMNS, {"total": f.total}, estimate=f.conductor_estimated))
-    print()
-    print("Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.")
+
+def print_green_rejects(f):
+    """The green rejects: their table, and their counts by route and check."""
     if f.green_rejects:
         table_head("#### Green rejects", "step", ["attempt", "route", "check", "reason"],
                    ["---:", "---", "---:", "---"])
@@ -319,6 +326,9 @@ def layout(f):
     print("Green rejects by route: " + (", ".join("%s %d" % item for item in f.green_reject_routes) or "none"))
     if f.green_rejects:
         print("Green rejects by check: " + ", ".join("%s %d" % item for item in f.green_reject_checks))
+
+def print_launch_costs(f):
+    """The launch cost table, by role, and the leaves it leaves out."""
     if f.launch_costs:
         table_head("#### Launch cost, by role", "role", ["model"] + LAUNCH_COLUMNS,
                    ["---"] + ["---:"] * len(LAUNCH_COLUMNS))
@@ -327,12 +337,35 @@ def layout(f):
         if f.launch_cost_missing:
             print()
             print("Leaf usage events without first-turn figures, not in the table: %d" % f.launch_cost_missing)
+
+def print_gradings(f):
+    """The gradings sentence; nothing when there are none."""
     gradings = f.gradings
     if gradings["count"]:
         print()
         print("Gradings: %d, PASS %d, REJECT %d, cost $%.2f, efforts %s"
               % (gradings["count"], gradings["PASS"], gradings["REJECT"], gradings[DOLLARS],
                  ", ".join(sorted(gradings["efforts"])) or UNKNOWN))
+
+def layout(f):
+    """Print the report for a `Fold`; reads nothing else."""
+    print_outcome(f)
+    print_conductor(f)
+    print_run_notes(f)
+    print_phase_tables(f)
+    print()
+    print("The figure comparable across runs is turns, the same measurement on any model; dollars "
+          "are not comparable, the same measurement only at the same VERI_MODEL, "
+          "VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.")
+    print_refactor_tables(f)
+    tier_section("#### Test-command seconds, by tier", "tier", f.tier_runs)
+    print_stages(f)
+    section(Section("#### Total", "run", COST_COLUMNS, {"total": f.total}, estimate=f.conductor_estimated))
+    print()
+    print("Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.")
+    print_green_rejects(f)
+    print_launch_costs(f)
+    print_gradings(f)
 
 def outcome(f):
     """How the run ended, in the word the report's Outcome sentence says it: running, usage-limit, killed, unknown,
