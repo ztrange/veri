@@ -192,3 +192,14 @@ def test_with_a_test_unit_directory_line_in_claude_md_test_files_in_two_director
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "other/y_test.go\npkg/a_test.go\n", "")
+
+
+def test_a_typescript_test_in_another_package_naming_the_stem_in_a_non_resolving_import_and_a_string_is_selected_6168(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/src/api.ts": "export const x = 1\n",
+            "web/src/api/client.ts": "export const client = 1\n",
+            "web/src/v.test.ts": "import { client } from './api/client'\nconst route = 'api'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/v.test.ts\n", "")
