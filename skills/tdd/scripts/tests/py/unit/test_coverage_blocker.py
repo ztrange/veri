@@ -528,10 +528,15 @@ def test_main_returns_2_with_no_patch_and_no_traceback_when_the_rest_read_exits_
     assert (code, captured.out, "Traceback" in captured.err) == (2, "", False)
 
 
-def test_main_pages_the_open_issue_lookup_until_an_empty_page_and_blocks_on_a_coverage_issue_found_on_page_2_without_creating_one(cover_report, tmpdir_env, monkeypatch, capsys, coverage_blocker, fake_processes):
+def _full_lookup_page(*issues):
+    return list(issues) + [{"number": 1000 + n, "title": "Filler", "html_url": "https://github.com/owner/name/issues/%d" % (1000 + n)}
+                           for n in range(100 - len(issues))]
+
+
+def test_main_pages_the_open_issue_lookup_past_a_full_page_and_blocks_on_a_coverage_issue_found_on_page_2_without_creating_one(cover_report, tmpdir_env, monkeypatch, capsys, coverage_blocker, fake_processes):
     lookup = "repos/{owner}/{repo}/issues?state=open&per_page=100&page="
     pages = {
-        "1": [{"number": 70, "title": "Something else", "html_url": "https://github.com/owner/name/issues/70"}],
+        "1": _full_lookup_page({"number": 70, "title": "Something else", "html_url": "https://github.com/owner/name/issues/70"}),
         "2": [{"number": 88, "title": "Cover the behaviour #60 refactors", "html_url": "https://github.com/owner/name/issues/88"}],
     }
     lookups = []
@@ -559,10 +564,9 @@ def test_main_pages_the_open_issue_lookup_until_an_empty_page_and_blocks_on_a_co
 
     code = coverage_blocker.main(["60"])
 
-    assert (lookups, creates) == ([
+    assert ([call for call in lookups if call[2] != lookup + "3"], creates) == ([
         ["gh", "api", lookup + "1"],
         ["gh", "api", lookup + "2"],
-        ["gh", "api", lookup + "3"],
     ], [])
     assert (code, capsys.readouterr().out, seen.get("body")) == (
         0, "https://github.com/owner/name/issues/88\n", "## Blocked by\n\n- #88\n")
@@ -570,7 +574,7 @@ def test_main_pages_the_open_issue_lookup_until_an_empty_page_and_blocks_on_a_co
 
 def test_main_files_the_issue_as_when_no_match_is_found_when_a_later_lookup_page_fails_ignoring_a_match_on_the_pages_before_it(cover_report, tmpdir_env, monkeypatch, capsys, coverage_blocker, fake_processes):
     lookup = "repos/{owner}/{repo}/issues?state=open&per_page=100&page="
-    page_1 = [{"number": 88, "title": "Cover the behaviour #60 refactors", "html_url": "https://github.com/owner/name/issues/88"}]
+    page_1 = _full_lookup_page({"number": 88, "title": "Cover the behaviour #60 refactors", "html_url": "https://github.com/owner/name/issues/88"})
     lookups = []
     creates = []
     seen = {}

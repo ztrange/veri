@@ -223,7 +223,8 @@ def test_next_fetches_the_listing_first_from_the_fixture_or_gh_pages_returning_2
     assert dies(["next", "alpha"], json.JSONDecodeError) == []
 
     monkeypatch.delenv("VERI_GH_JSON")
-    pages.update({listing % 1: (0, '[{"number": 12, "state": "OPEN", "body": ""}]\n', ""),
+    first_page = [{"number": 12, "state": "OPEN", "body": ""}] + [{"number": 1000 + n, "state": "CLOSED", "body": ""} for n in range(99)]
+    pages.update({listing % 1: (0, json.dumps(first_page) + "\n", ""),
                   listing % 2: (0, "[]\n", "")})
     assert run(["next", "alpha"]) == (0, "12\n", "")
     assert requests == [listing % 1, listing % 2]
@@ -807,6 +808,8 @@ def test_next_against_a_gh_that_serves_issues_over_three_pages_and_refuses_repos
             assert path.startswith("repos/{owner}/{repo}/issues"), path
             page = int(path.rsplit("page=", 1)[1])
             chunk = issues[(page - 1) * per_page:page * per_page]
+            if page * per_page < len(issues):
+                chunk += [{"number": 1000 + 100 * page + n, "state": "closed", "body": ""} for n in range(100 - len(chunk))]
             return (0, json.dumps(chunk) + "\n", None)
 
         fake_git(fake_processes, tmp_path, gh_api=gh_api)

@@ -2136,7 +2136,7 @@ def test_refresh_snapshots_every_issue_the_rest_search_answers_issue_4663(
             if "repo:{owner}/{repo}" not in line:
                 return (1, "", "gh: Validation Failed (HTTP 422)")  # gh substitutes only a literal placeholder
             asked = unquote_plus(line)
-            page = int(re.search(r"page=(\d+)", asked).group(1))
+            page = int(re.search(r"[?&]page=(\d+)", asked).group(1))
             listing = "sort=updated" in asked and "order=desc" in asked and "state:all" not in asked
             return (0, json.dumps({"items": items if listing and page == 1 else []}), "")
         return (0, "{}", "")
@@ -2197,7 +2197,7 @@ def test_refresh_snapshots_the_body_of_a_prd_issue_as_the_rest_search_answers_it
             if "repo:{owner}/{repo}" not in line:
                 return (1, "", "gh: Validation Failed (HTTP 422)")  # gh substitutes only a literal placeholder
             asked = unquote_plus(line)
-            page = int(re.search(r"page=(\d+)", asked).group(1))
+            page = int(re.search(r"[?&]page=(\d+)", asked).group(1))
             listing = "sort=updated" in asked and "order=desc" in asked and "state:all" not in asked
             return (0, json.dumps({"items": items if listing and page == 1 else []}), "")
         return (1, "", "HTTP 403: GraphQL refused")
@@ -2256,7 +2256,7 @@ def test_refresh_reads_the_comments_of_a_prd_issue_from_rest_for_its_wall_time_i
     def gh(line, **kwargs):
         if line.startswith("gh api graphql") or line.startswith("gh issue list"):
             return (1, "", "HTTP 403: GraphQL refused")
-        page = re.search(r"page=(\d+)", line)
+        page = re.search(r"[?&]page=(\d+)", line)
         first = page is not None and page.group(1) == "1"
         if line.startswith("gh api search/issues"):
             return (0, json.dumps({"items": [item] if first else []}), "")
@@ -2295,7 +2295,7 @@ def test_refresh_reads_prd_comments_in_created_windows_when_the_one_search_gets_
     def gh(line, **kwargs):
         if line.startswith("gh api graphql") or line.startswith("gh issue list"):
             return (1, "", "HTTP 403: GraphQL refused")
-        page = re.search(r"page=(\d+)", line)
+        page = re.search(r"[?&]page=(\d+)", line)
         first = page is not None and page.group(1) == "1"
         if line.startswith("gh api search/issues"):
             searches.append(line)

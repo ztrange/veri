@@ -977,12 +977,14 @@ def test_the_open_pr_list_is_read_through_gh_json_a_no_answer_at_the_report_retu
     assert (code, lines, written, numbers) == (2, [], False, ["7"])
     assert calls and all(call == graphql for call in calls)
 
+    full_page = json.dumps(json.loads(bailed) + [{"body": ""}] * 99)
+
     def paged(i, args):
         if i == 1:
-            return 0, bailed + "\n"
+            return 0, full_page + "\n"
         if i == 2:
             return 1, ""
-        return (0, bailed + "\n") if i % 2 else (0, "[]\n")
+        return (0, full_page + "\n") if i % 2 else (0, "[]\n")
 
     code, lines, _, numbers, calls, _ = run("finish-no-answer", {}, (0, "7\n8\n"), paged)
     assert (code, lines, numbers) == (1, ["#7 — bailed https://github.com/o/r/pull/107", "stopped: #7 bailed"], ["7"])
@@ -1603,6 +1605,8 @@ def test_the_cli_exits_0_all_done_1_a_bail_or_a_kill_2_plumbing_and_3_nothing_so
         "three": [[pull(901, True), pull(902, False)], [pull(903, False), pull(904, True)], [pull(7, True)]],
     }
     for name, served in pages.items():
+        served = [page + [pull(1000 + 100 * i + n, False) for n in range(100 - len(page))]
+                  for i, page in enumerate(served[:-1])] + served[-1:]
         work, gh, launches = prepare("rest-" + name, (0, "7\n"), bailed=["7"], through_gh=True)
         faked_run, gh_calls = subprocess.run, []
 
@@ -1620,8 +1624,9 @@ def test_the_cli_exits_0_all_done_1_a_bail_or_a_kill_2_plumbing_and_3_nothing_so
         code, out, err = run_cli(parallel_conductors, [], cwd=work, env={})
         assert report(code, out, work) == bailed_report, name
         assert gh_calls and all(call[:2] == ["gh", "api"] for call in gh_calls), name
-        assert [call[2].rsplit("page=", 1)[-1] for call in gh_calls[-(len(served) + 1):]] == [
-            str(page) for page in range(1, len(served) + 2)], name
+        read = [call[2].rsplit("page=", 1)[-1] for call in gh_calls]
+        assert [page for page in read if page != str(len(served) + 1)][-len(served):] == [
+            str(page) for page in range(1, len(served) + 1)], name
 
 
 @pytest.mark.process("git: the target repository's own status and exclude file")

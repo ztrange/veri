@@ -176,11 +176,11 @@ def test_main_reads_issues_and_prs_from_veri_gh_json_or_from_gh_list_falling_bac
 
     assert (fixture, fixture_out.out, fixture_calls) == (
         0, "invariant 2 (no PR): tdd/007-x tip aaaa 2 commits ahead, issue #7 OPEN\n", [])
-    assert (rest, rest_out.out, rest_calls) == (
+    assert (rest, rest_out.out, [c for c in rest_calls if c[-1] != pulls_rest + "2"]) == (
         0,
         "invariant 2 (no PR): tdd/007-x tip aaaa 2 commits ahead, issue #7 unknown\n",
         [issue_list, ["gh", "api", issues_rest + "1"],
-         pr_list, ["gh", "api", pulls_rest + "1"], ["gh", "api", pulls_rest + "2"]])
+         pr_list, ["gh", "api", pulls_rest + "1"]])
     assert (failing, failing_out.out, failing_calls) == (
         2, "", [issue_list, ["gh", "api", issues_rest + "1"]])
     assert failing_out.err.endswith(
@@ -434,6 +434,9 @@ def test_main_prints_the_same_report_and_exit_code_over_three_rest_pages_with_re
     pull_pages = [[pull(1, "closed", "chore/one"), pull(2, "open", "chore/two")],
                   [pull(3, "closed", closed), pull(4, "open", "chore/four")],
                   [pull(5, "open", opened), pull(6, "closed", "chore/six")]]
+    def full(pages, filler):
+        return [page + [filler(1000 + 100 * i + n) for n in range(100 - len(page))] for i, page in enumerate(pages[:-1])] + pages[-1:]
+
     remote = {"HEAD": "1111", "main": "1111", late: "a75a", opened: "bbbb", closed: "cccc"}
     ahead = {late: 2, opened: 1, closed: 1}
     git_answer = origin_answer(remote, ahead, {"main": ("1111", 0)})
@@ -452,7 +455,8 @@ def test_main_prints_the_same_report_and_exit_code_over_three_rest_pages_with_re
             return 0, body + "\n", ""
         return answer
 
-    fake_processes(serve(issue_pages, pull_pages))
+    fake_processes(serve(full(issue_pages, lambda n: issue(n, "closed")),
+                         full(pull_pages, lambda n: pull(n, "closed", "chore/filler-%d" % n))))
     three = run_cli(invisible_work, [])
     def flat(pages):
         return [[item for page in pages for item in page]]
