@@ -2030,3 +2030,45 @@ def test_6162_a_later_growth_relaunch_gets_two_extra_launches_of_its_own_after_a
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert (code, len(launches), out.splitlines()[-1:]) == (0, 5, ["restarts 7 5"]), (out, err)
+
+
+def test_6162_when_the_last_extra_launch_also_ends_on_an_api_error_with_no_turn_done_one_system_killed_external_bail_is_written_to_the_runs_events_log(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    (tmp_path / ".tdd").mkdir()
+    log = tmp_path / ".tdd" / "conductor-7.log"
+    events = tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "events.jsonl"
+    init = {"type": "system", "subtype": "init"}
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    refused = {"type": "result", "subtype": "success", "is_error": True, "num_turns": 1, "terminal_reason": "api_error",
+               "usage": {"input_tokens": 0, "output_tokens": 0},
+               "result": "Authentication error · Claude Code isn't signed in inside this container"}
+    def append(records):
+        with open(log, "a") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in records))
+    append([init, usage(1000), usage(60500)])
+    live_reads = [2, 2, 2, 2]
+    launches = []
+
+    def conductor_alive(run):
+        current = len(launches)
+        if current < len(live_reads) and live_reads[current]:
+            live_reads[current] -= 1
+            return True
+        return False
+
+    def detach_leaf(run):
+        launches.append(run)
+        append([init, refused])
+
+    monkeypatch.setattr(restart_conductor, "conductor_alive", conductor_alive, raising=False)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done" if launches else "stopped", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: None, raising=False)
+    monkeypatch.setattr(restart_conductor, "detach_leaf", detach_leaf, raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    lines = [json.loads(line) for line in events.read_text().splitlines()] if events.exists() else []
+    bails = [(e.get("cause"), e.get("classification")) for e in lines if e.get("event") == "bail"]
+    assert bails == [("killed-external", "system")], (out, err)

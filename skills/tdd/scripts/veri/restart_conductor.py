@@ -240,6 +240,8 @@ def main(argv):
         refusals = refusals + 1 if refused else 0
         if unstopped:
             if refusals > API_ERROR_RETRIES:
+                event.mark_at(event.RunPlace(_run_dir(run), event.context(tunables.environment())), "bail",
+                              ["cause=killed-external", "classification=system"])
                 return 2
             if not refusals:
                 break
