@@ -960,7 +960,7 @@ The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of th
 - `pending(top)`: whether the queue holds an entry.
 - `blocked(top)`: whether the queue's first entry is unreadable, so no replay can get past it; `comment.sh` then posts and queues nothing (exit 2).
 - `queue_comment(top, issue, kind, body, k=None)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker.
-- `replay(top, out=None)`: post the entries in file order, each landed one removed; 0 once empty, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept.
+- `replay(top, out=None, refusals=None)`: post the entries in file order, each landed one removed; 0 once empty, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept and its refusal kind appended to `refusals`.
 
 ## owed_ops
 - `LABEL`: the label an issue holding an undrained owed operation carries, `veri-owed`; `stack_tag` reads the issues it labels.

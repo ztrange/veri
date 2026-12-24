@@ -2593,3 +2593,32 @@ def test_6248_a_comment_refused_for_another_reason_exits_2_queueing_nothing(
     assert _queued(tmp_path) is None
     assert not (tmp_path / ".tdd" / "events.jsonl").exists()
     assert said in err
+
+
+def test_6248_a_comment_behind_a_replay_refused_by_a_rate_limit_is_queued_after_it_with_exit_0(
+        monkeypatch, run_cli, fake_processes, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    monkeypatch.setattr(importlib.import_module("github"), "issue_comments", lambda number: [])
+    monkeypatch.setenv("VERI_GH_REFUSAL_RETRIES", "0")
+    said = "gh: You have exceeded a secondary rate limit (HTTP 403)\n"
+
+    def refused(line, **kwargs):
+        if kwargs.get("stderr") == subprocess.PIPE:
+            return 1, "", said
+        sys.stderr.write(said)
+        return 1, "", ""
+
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7/comments": refused})
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+    _queue_one(tmp_path, "a1")
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert code == 0, err
+    entries = _queued(tmp_path)
+    assert [e["key"] for e in entries][0] == "a1" and len(entries) == 2
+    assert (entries[1]["kind"], out) == ("step-done", "queued %s\n" % entries[1]["key"])
+    assert not (tmp_path / ".tdd" / "github-outage").exists()

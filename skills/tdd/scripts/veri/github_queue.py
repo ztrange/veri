@@ -192,9 +192,10 @@ def land(e):
         raise github.NoAnswer("")
 
 
-def replay(top, out=None):
+def replay(top, out=None, refusals=None):
     """Post the queue's entries in file order, removing each that landed (exit 0 once empty, 3 with no queue); stop at
-    the first that gets no answer, naming it, keeping it and every later one (exit 2)."""
+    the first that gets no answer, naming it, keeping it and every later one (exit 2) and appending its refusal kind to
+    <refusals>."""
     with locked(top):
         lines = lines_of(top)
         if lines is None:
@@ -207,7 +208,9 @@ def replay(top, out=None):
                 return entry.refuse("github-queue.sh: unreadable entry in %s: %s" % (FILE, error))
             try:
                 land(e)
-            except github.NoAnswer:
+            except github.NoAnswer as refused:
+                if refusals is not None:
+                    refusals.append(refused.kind)
                 return entry.refuse("github-queue.sh: no answer replaying %s (%s on #%s); it and the %d after it stay "
                                     "queued" % (e.get("key"), e["type"], e.get("issue"), len(lines) - 1))
             lines = lines[1:]
