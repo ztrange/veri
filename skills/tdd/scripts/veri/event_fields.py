@@ -105,7 +105,8 @@ def done_fields(path, ts, awake):
             launches.append([])
         launches[-1].append(mark)
     launches[-1].append(ending)
-    closings = (next((m for m in launch if m.get("event") in LAUNCH_ENDINGS), launch[-1]) for launch in launches)
+    closings = (next((m for m in launch if m.get("event") in LAUNCH_ENDINGS),
+                     [launch[0], *(m for m in launch if "ts" in m)][-1]) for launch in launches)
     walls, spans = zip(*(launch_times(launch, closing)
                          for launch, closing in zip(launches, closings, strict=True)), strict=True)
     wall = None if None in walls else sum(walls)
