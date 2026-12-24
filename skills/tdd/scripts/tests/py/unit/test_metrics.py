@@ -123,6 +123,17 @@ def test_the_report_carries_a_lane_line_naming_veri_label_or_ready_for_agent_whe
             [line for line in named if line.startswith("Lane: ")]) == (["Lane: ready-for-agent"], ["Lane: lane-x"])
 
 
+def test_a_journal_with_no_bail_or_vish_takeover_prints_no_bail_or_switch_line_and_nothing_new_after_lane_6224(tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_LABEL", raising=False)
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith(("Bail: ", "Switch to vish: "))] == []
+    assert lines[lines.index("Lane: ready-for-agent") + 1].startswith("Cost is every leaf of the run")
+
+
 def test_main_renders_the_report_for_an_issue(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     monkeypatch.chdir(tmp_path)
