@@ -47,13 +47,7 @@ def run(n):
         return 1
     for uncovered in read_half(wt, n).get("uncovered_spec", []):
         raise fused.Stop(SUBSTEP, "uncovered_spec=" + uncovered, 1)
-    # The step's green commit is the last that changed its refactor-pending line's count: a later plan commit that
-    # only inserted a step after it leaves that count alone (#4510). The checkbox's "] " anchors the text, so a
-    # step whose text ends in this one's is not matched.
-    line = "] " + step + PENDING_MARK
-    green_sha = fused.checked(SUBSTEP, "git", "log", "-1", "--format=%H", "-S", line, "--", LEDGER % n, cwd=wt).strip()
-    if not green_sha:
-        raise fused.Stop(SUBSTEP, "no green commit for %s in %s" % (step, LEDGER % n), 2)
+    green_sha = green_commit(wt, n, step)
     fused_step.refresh(here, "refactor-half", {"green_sha": green_sha})
     checks(wt, n, green_sha)
     # Past the checks the push may have landed: an unforeseen error names 6, so the conductor goes on from 6
@@ -63,6 +57,17 @@ def run(n):
         mirror(wt, n, step)
         stop_check(wt)
         return fused.settle(wt, n, NAME, ["next=" + next_stop(wt, n)])
+
+
+def green_commit(wt, n, step):
+    # The step's green commit is the last that changed its refactor-pending line's count: a later plan commit that
+    # only inserted a step after it leaves that count alone (#4510). The checkbox's "] " anchors the text, so a
+    # step whose text ends in this one's is not matched.
+    line = "] " + step + PENDING_MARK
+    green_sha = fused.checked(SUBSTEP, "git", "log", "-1", "--format=%H", "-S", line, "--", LEDGER % n, cwd=wt).strip()
+    if not green_sha:
+        raise fused.Stop(SUBSTEP, "no green commit for %s in %s" % (step, LEDGER % n), 2)
+    return green_sha
 
 
 def record_verdict(here):
