@@ -2632,3 +2632,25 @@ def test_6257_a_posted_comment_begins_with_its_own_text_followed_by_every_held_b
     after_own = posted[0][len(own):]
     assert [after_own.count(body) for body in held] == [1, 1]
     assert after_own.index(held[0]) < after_own.index(held[1])
+
+
+def test_6257_held_bodies_github_accepted_leave_the_held_file_and_the_next_comment_carries_none_of_them(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/7#issuecomment-1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    held_file.write_text(json.dumps({"kind": "green", "body": "### 🟢 Green\n\nheld first yankee\n"}) + "\n")
+
+    first_code, _, first_err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+    left = held_file.read_text() if held_file.exists() else ""
+    second_code, _, second_err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert (first_code, second_code) == (0, 0), first_err + second_err
+    assert "held first yankee" in posted[0]
+    assert left == ""
+    assert "held first yankee" not in posted[1]
