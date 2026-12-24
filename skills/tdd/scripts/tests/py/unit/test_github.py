@@ -361,6 +361,31 @@ def test_a_list_whose_last_page_is_exactly_full_is_read_whole_6310(fake_processe
     assert read(github) == list(range(1, length + 1))
 
 
+@pytest.mark.parametrize("read", [
+    pytest.param(lambda github: github.issue_comments(7), id="issue_comments"),
+    pytest.param(lambda github: github.gh_issue_view(7, "comments"), id="issue_view_comments"),
+    pytest.param(lambda github: github.gh_issue_list("--state", "open", "--search", "x", "--json", "number"),
+                 id="issue_search"),
+    pytest.param(lambda github: github.gh_issue_list("--state", "open"), id="issue_list"),
+])
+def test_a_list_whose_second_page_fails_is_no_answer_not_a_shorter_list_6310(fake_processes, monkeypatch, github, read):
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    first = [{"number": n, "title": "t", "html_url": "u", "body": "b", "state": "open"} for n in range(1, 101)]
+
+    def pages(line, **kwargs):
+        path = line.split()[-1]
+        search = path.startswith("search/")
+        if re.search(r"[?&]page=1(?!\d)", path):
+            return (0, json.dumps({"total_count": 150, "items": first} if search else first), "")
+        return (1, json.dumps({"total_count": 150, "items": []} if search else []), "gh: HTTP 502: Bad Gateway\n")
+
+    fake_processes.answers({}, default=pages)
+
+    with pytest.raises(github.NoAnswer):
+        read(github)
+
+
 def test_gh_list_answers_the_gh_call_stdout_and_makes_no_gh_api_call_when_it_succeeds(fake_processes, monkeypatch, github):
     monkeypatch.setenv("VERI_GH_DRIVER", "auto")
     path = "repos/{owner}/{repo}/pulls?state=open"
