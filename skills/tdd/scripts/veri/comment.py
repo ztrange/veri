@@ -47,8 +47,14 @@ def read_steps(issue):
         return ledger_steps(f.read())
 
 
+def held_bodies():
+    held = read_or_empty(run_dir.run_file(".", "held-comments.jsonl"))
+    return "".join(f"\n{json.loads(line)['body']}" for line in held.splitlines())
+
+
 def post_and_record(comment, strip_url=False, target=None):
     issue, kind, body = comment
+    body += held_bodies()
     top = github_queue.root()
     refusals = []
     if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr, refusals=refusals) == 2:

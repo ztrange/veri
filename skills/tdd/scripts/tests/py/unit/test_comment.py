@@ -2599,3 +2599,36 @@ def test_6248_a_posted_comment_whose_gh_answer_carries_empty_bytes_stderr_exits_
     assert code == 0, err
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["url"]) for e in events] == [("comment", url)]
+
+
+@pytest.mark.parametrize("argv, own", [
+    (["step-done"], "### ✅ Step done\n\nsecond step bravo\n"),
+    (["verify-red"], "### 🔎 verify-red — REJECT\n\nthe reject reason zulu\n"),
+    (["bailed", "--note-file", "note.txt"], "### ⛔ Bailed — verify-green (process failure)\n\nthe bail question zulu\n"),
+], ids=["step-done", "verify-red-reject", "bailed"])
+def test_6257_a_posted_comment_begins_with_its_own_text_followed_by_every_held_body_in_held_order(
+        monkeypatch, run_cli, tmp_path, argv, own):
+    comment = importlib.import_module("veri.comment")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/7#issuecomment-1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+    (tmp_path / ".tdd" / "verdict-red.exit").write_text("1\n")
+    (tmp_path / ".tdd" / "verify-red.reason").write_text("the reject reason zulu\n")
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        json.dumps({"event": "bail", "phase": "verify-green", "classification": "process"}) + "\n")
+    (tmp_path / "note.txt").write_text("the bail question zulu\n")
+    held = ["### 🟢 Green\n\nheld first yankee\n", "### 🔴 Red\n\nheld second alpha\n"]
+    (tmp_path / ".tdd" / "held-comments.jsonl").write_text(
+        "".join(json.dumps({"kind": kind, "body": body}) + "\n" for kind, body in zip(("green", "red"), held, strict=True)))
+
+    code, out, err = run_cli(comment, ["7", *argv], cwd=tmp_path)
+
+    assert code == 0, err
+    assert len(posted) == 1
+    assert posted[0].startswith(own)
+    after_own = posted[0][len(own):]
+    assert [after_own.count(body) for body in held] == [1, 1]
+    assert after_own.index(held[0]) < after_own.index(held[1])
