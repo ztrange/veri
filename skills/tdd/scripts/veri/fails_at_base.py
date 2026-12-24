@@ -120,11 +120,13 @@ def read_marks(ran, case):
     """(name, passed, failed, refusal) from the case's own result lines in <ran>; the refusal is an
     exit code when they show it both ways, else None."""
     name = case.rsplit("::", 1)[-1]
-    suffix = rb"( \(retry #\d+\))? (\((\d+ ?ms|\d+\.\d+[sm])\)|\d+ms)$"
+    suffix = rb"( \(retry #\d+\))? (\((\d+(\.\d+)? ?ms|\d+\.\d+[sm])\)|\d+ms)$"
     plain = re.sub(rb"\x1b\[[\d;]+m", b"", ran.stdout)
     results = {re.sub(suffix, b"", line.strip()) for line in plain.splitlines()}
     passed_mark = "✓ "
-    passed = shows_mark(results, name, (passed_mark, "--- PASS: "), ((passed_mark, " > "), (passed_mark, " › ")))
+    tap_passed = re.compile(rb"ok \d+ - " + re.escape(name.encode()))
+    passed = (shows_mark(results, name, (passed_mark, "✔ ", "--- PASS: "), ((passed_mark, " > "), (passed_mark, " › ")))
+              or any(map(tap_passed.fullmatch, results)))
     failed = shows_mark(results, name, ("✕ ", "× ", "--- FAIL: "), (("× ", " > "), ("✘ ", " › ")))
     refusal = None
     if passed and failed:

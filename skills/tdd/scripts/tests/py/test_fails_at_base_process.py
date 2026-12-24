@@ -444,3 +444,18 @@ def test_6286_a_go_setup_failure_that_never_names_the_case_still_exits_2_with_th
 
     assert (result.returncode, result.stderr) == (
         2, "fails-at-base: the run never showed the result of the case TestAdds, no answer\n")
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+@pytest.mark.parametrize("passed, other", [
+    ("ok 1 - adds two numbers", "not ok 2 - subtracts two numbers"),
+    ("    ok 1 - adds two numbers (0.94186ms)", "not ok 2 - subtracts two numbers"),
+    ("✔ adds two numbers (0.94186ms)", "✖ subtracts two numbers (1.5ms)"),
+    ("  ✔ adds two numbers (0.94186ms)", "✖ subtracts two numbers (1.5ms)"),
+], ids=["tap", "tap-indented", "spec", "spec-indented"])
+def test_6278_a_node_test_passed_line_is_read_as_the_cases_own_result_and_exits_1_though_another_case_failed(
+        tmp_path, passed, other):
+    result = run_printed_case(tmp_path, "a.test.mjs", "adds two numbers",
+                              "echo '%s'\necho '%s'\nexit 1\n" % (passed, other))
+
+    assert result.returncode == 1, result.stderr
