@@ -311,3 +311,48 @@ def test_rerecord_refactored_over_two_suite_repair_steps_shows_the_ledger_at_eac
         CASE_FILE, "TestOne", case_identity.helper_digest(HELPER, body)) + "\n"
     assert repeats_answered == (0, expected)
     assert repeats_failed == repeats_answered, err
+
+
+def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_lists_each_directory_at_a_commit_once_6289(
+        tmp_path, run_cli, tests_frozen, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "pkg").mkdir()
+    cases = ("TestOne", "TestTwo")
+    green = "\n".join("func %s(t *testing.T) {\n\tcheck(t, 1)\n}\n" % case for case in cases)
+    head = green.replace("\tcheck(t, 1)\n", "\tt.Parallel()\n\tcheck(t, 1)\n")
+    (tmp_path / CASE_FILE).write_text(head)
+    (tmp_path / HELPER_FILE).write_text(HELPER)
+    (tmp_path / LEDGER).write_text("- [x] %s\n" % STEP)
+    (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
+    record = tmp_path / frozen_record.record_path(STEP)
+    recorded = "".join(line for case in cases for line in frozen_record.case_lines(
+        CASE_FILE, case, case_identity.bodies_of(green, case)[0]))
+    git = _git(tmp_path, {GREEN: {CASE_FILE: green, HELPER_FILE: HELPER},
+                          HEAD: {CASE_FILE: head, HELPER_FILE: HELPER}})
+
+    def answer(line, listed, **kwargs):
+        if listed is not None and line.startswith("git ls-tree "):
+            args = line.split()
+            directory = ({"HEAD": HEAD}.get(args[3], args[3]), args[-1])
+            if directory in listed:
+                return 128, "", "fatal: %s:%s was already listed\n" % directory
+            listed.add(directory)
+        return git(line, **kwargs)
+
+    def closed(listed):
+        record.write_text(recorded)
+        fake_processes.answers({"git": lambda line, **kwargs: answer(line, listed, **kwargs)})
+        code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
+                               cwd=tmp_path)
+        return (code, record.read_text()), err
+
+    repeats_answered, _ = closed(None)
+    repeats_failed, err = closed(set())
+
+    expected = ""
+    for case in cases:
+        (body,) = case_identity.bodies_of(head, case)
+        expected += "".join(frozen_record.case_lines(CASE_FILE, case, body)) + frozen_record.helpers_line(
+            CASE_FILE, case, case_identity.helper_digest(HELPER, body)) + "\n"
+    assert repeats_answered == (0, expected)
+    assert repeats_failed == repeats_answered, err
