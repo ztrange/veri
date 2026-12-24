@@ -552,3 +552,31 @@ def test_rerecord_earlier_follows_a_moved_js_case_whose_source_escapes_a_quote_i
     bodies = [line.split("\t")[:2] for line in record.read_text().splitlines() if line.startswith("body: ")]
 
     assert (rerecorded, bodies, code, out) == (0, [["body: %s" % moved, 'says "hi"']], 0, "")
+
+
+def test_rerecord_earlier_follows_a_moved_case_when_a_dot_directory_file_holds_the_same_case_6299(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, _ = STEPS
+    moved, copy = "tests/test_moved.py", ".hidden/test_copy.py"
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / SUITE).write_text(PINNED % "1 == 2")
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / SUITE).unlink()
+    (tmp_path / ".hidden").mkdir()
+    for name in (moved, copy):
+        (tmp_path / name).write_text(PINNED % "1 == 2")
+    repo.add("tests", ".hidden")
+    repo.commit("move the case, a copy in a dot directory")
+    record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    held = [line.split("\t")[0] for line in record.read_text().splitlines()
+            if line.startswith("body: ") and "\ttest_pinned_2199\t" in line]
+
+    assert (rerecorded, held) == (0, ["body: %s" % moved])
