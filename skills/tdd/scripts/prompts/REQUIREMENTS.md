@@ -1156,6 +1156,7 @@
 | TQP3 | The prompt says a `weak-assertion` finding's why field names the production bug the case would let through, and that a case with no nameable bug is no finding. (The `weak-assertion` kind and the `FINDING:` line.) | A finding with no bug is taste. |
 | TQP4 | The prompt tells the leaf to list the findings of one kind with the most harmful first: for `weak-assertion`, the case that would let the worst production bug through. | Fixes are taken in order up to a budget, so the order decides what is left unfixed (PRD 060 D2, C2). |
 | TQP5 | The prompt asks that a `redundant` finding's why field open with the kept case that covers it, as `<file>::<case>`, a case of the listed files other than the redundant one. | The deletion is proven against a named kept case (PRD 060 D3; ADR-0030). |
+| TQP6 | The prompt tells the leaf to report no finding whose fix an acceptance criterion of the spec forbids, such as a changed assertion or a deleted case that was there before the run when a criterion says no existing test's assertion changes; a case the run itself added is still reported. | The final review holds the branch to the issue's criteria, so a forbidden fix is built, then rejected and undone (#6084). |
 
 ## skills/tdd/scripts/prompts/_develop-diff-test-quality.md
 

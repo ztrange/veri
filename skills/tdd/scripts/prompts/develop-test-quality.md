@@ -28,9 +28,13 @@ Judge the cases of the files above by the catalogue's **Rules for test code**.
      under test, or computes its expected value with that code.
    - `fixed-wait`: the case sleeps a fixed time, or waits out a window of fixed length, for a
      condition it could wait on directly under a timeout.
-3. Name each case as `<file>::<case>`, the file as listed above and the case as its file
+3. Report no finding whose fix an acceptance criterion of the spec forbids. When a criterion
+   says no existing test's assertion changes, a fix that changes an assertion of, or deletes, a
+   case that was there before the run is forbidden; a case the run itself added is still
+   reported.
+4. Name each case as `<file>::<case>`, the file as listed above and the case as its file
    defines it, and say in one line why it is that kind.
-4. When no case of those files is one of those kinds, report the one line `FINDING: none`.
+5. When there is no finding to report, report the one line `FINDING: none`.
 
 ### Report (last lines of your output)
 
