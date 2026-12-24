@@ -63,6 +63,15 @@ def joined(sections):
     return "\n".join(body for _, body in sections)
 
 
+def pieces(kind, body):
+    """One section as consecutive sections of its kind, each a comment GitHub takes."""
+    text = github.published(body)
+    if park_issue.fits(text):
+        return [(kind, body)]
+    half = len(text) // 2
+    return [*pieces(kind, text[:half]), *pieces(kind, text[half:])]
+
+
 def comments_of(sections):
     """<sections> as comments GitHub takes, in posting order; the first section leads the last one."""
     own, *held = sections
@@ -88,7 +97,7 @@ def keep_held(path, sections=()):
 def post_and_record(comment, strip_url=False, target=None):
     issue, kind, body = comment
     held = None if target else held_file()
-    uncarried = held_sections(held) if held else []
+    uncarried = [piece for section in held_sections(held) for piece in pieces(*section)] if held else []
     *earlier, last = comments_of([(kind, body), *uncarried])
     for part in earlier:
         del uncarried[:len(part)]

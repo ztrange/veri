@@ -2788,3 +2788,27 @@ def test_6257_a_later_comment_getting_no_answer_leaves_held_only_the_texts_no_ac
     assert (code, out) == (2, ""), err
     assert [body.split()[:2] for body in posted] == [["held", "green"]]
     assert [json.loads(line) for line in held_file.read_text().splitlines()] == held[1:]
+
+
+def test_6257_one_held_text_too_long_for_github_goes_out_in_consecutive_pieces_each_within_the_limit(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    park_issue = importlib.import_module("park_issue")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/7#issuecomment-1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+    held = "### 🟢 Green\n\n" + "".join(f"suite output line {n:05d}\n" for n in range(6_000))
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    held_file.write_text(json.dumps({"kind": "green", "body": held}) + "\n")
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert code == 0, err
+    assert [park_issue.fits(body) for body in posted] == [True] * len(posted)
+    own = "### ✅ Step done\n\nsecond step bravo\n"
+    assert posted[-1].startswith(own)
+    assert "".join([*posted[:-1], posted[-1].removeprefix(own).removeprefix("\n")]) == held
+    assert not held_file.exists() or held_file.read_text() == ""
