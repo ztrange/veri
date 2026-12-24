@@ -1,7 +1,11 @@
 """In-process cases for veri/ledger.py, the ledger reader."""
 import errno
 import importlib
+import io
 import os
+import pty
+import socket
+import sys
 
 import pytest
 
@@ -464,3 +468,46 @@ def test_4712_a_deviation_line_is_an_unticked_human_owed_line_of_its_criterion_n
     steps = ledger.ledger_steps("- [ ] " + line + "\n")
 
     assert [(step.state, step.kind, step.criterion) for step in steps] == [("open", "human-owed", "2")]
+
+
+def socket_stdin(data):
+    near, far = socket.socketpair()
+    far.sendall(data)
+    far.shutdown(socket.SHUT_WR)
+    return near.detach(), far.detach()
+
+
+def terminal_stdin(data):
+    far, near = pty.openpty()
+    os.write(far, data + b"\x04")
+    return near, far
+
+
+@pytest.mark.parametrize("open_stdin", [socket_stdin, terminal_stdin])
+@pytest.mark.parametrize("module, argv", [
+    ("criterion_finished", ["1"]),
+    ("next_unchecked", []),
+    ("next_pending_refactor", []),
+    ("ledger_steps", []),
+])
+def test_6249_a_ledger_reader_refuses_a_socket_or_terminal_stdin_without_reading_it(
+    monkeypatch, capfd, module, argv, open_stdin
+):
+    ledger = "- [x] a ⟦criterion 1⟧\n".encode()
+    main = importlib.import_module("veri." + module).main
+    near, far = open_stdin(ledger)
+    try:
+        with io.TextIOWrapper(open(near, "rb", closefd=False)) as stdin:
+            monkeypatch.setattr(sys, "stdin", stdin)
+            code = main(argv)
+        os.set_blocking(near, False)
+        try:
+            unread = os.read(near, 1024)
+        except BlockingIOError:
+            unread = b""
+    finally:
+        os.close(near)
+        os.close(far)
+
+    out, err = capfd.readouterr()
+    assert (code, out, "< .tdd/issue-<n>.md" in err, unread) == (2, "", True, ledger)

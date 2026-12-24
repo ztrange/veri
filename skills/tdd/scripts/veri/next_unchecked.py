@@ -13,6 +13,8 @@ def main(argv):
     if refused is not None:
         return refused
     text = read_ledger_stdin()
+    if text is None:
+        return 2
     for record in ledger_steps(text):
         if handed_out(record):
             sys.stdout.buffer.write((record.text + "\n").encode(errors="surrogateescape"))
