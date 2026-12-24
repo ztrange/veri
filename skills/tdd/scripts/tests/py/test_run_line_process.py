@@ -125,3 +125,19 @@ def test_6123_changed_run_skips_every_path_a_quiet_command_refuses_one_at_a_time
                                          "no runner owns")), ran.stdout
     prefix = run_line.quiet_prefix(str(tmp_path))
     assert shlex.split(changed)[:len(prefix)] == prefix, changed
+
+
+@pytest.mark.process("the changed command run by a real sh over a stub quiet test files command")
+def test_6123_changed_run_exits_1_for_a_failing_suite_beside_a_path_a_quiet_command_refuses_as_unowned(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: ./one.sh "$1"\nveri: quiet test files: ./quiet.sh\n')
+    write_stub(tmp_path / "one.sh", 'echo "PASS $1"\n')
+    write_stub(tmp_path / "quiet.sh",
+               'for f; do case $f in src/*) ;; *) echo "no runner owns $f" >&2; exit 2;; esac; done\n'
+               'for f; do echo "FAIL $f"; done; exit 1\n')
+    changed = importlib.import_module("veri.run_line").run_lines(str(tmp_path))[0].decode()
+
+    ran = subprocess.run(["sh", "-c", changed.replace("<those paths>", "docs/audits/look.spec.ts src/a.test.ts")],
+                         cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    assert ran.returncode == 1, ran.stdout
+    assert "FAIL src/a.test.ts" in ran.stdout.splitlines(), ran.stdout
