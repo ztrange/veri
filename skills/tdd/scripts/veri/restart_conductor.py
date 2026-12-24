@@ -22,6 +22,8 @@ import tunables
 
 USAGE = "usage: restart-conductor.sh <n>"
 LAUNCH_WAIT = 60
+API_ERROR_RETRIES = 2
+API_ERROR_RETRY_WAIT = 60
 
 
 def _positive_int(text):
@@ -115,6 +117,12 @@ def _growth(run, offset=0):
     except FileNotFoundError:
         return None
     return growth.growth(records)
+
+
+def _ended_on_api_error_with_no_turn(run, offset):
+    results = [r for r in _log_records(run, offset) if r.get("type") == "result"]
+    return bool(results) and (results[-1].get("terminal_reason") == "api_error"
+                              and results[-1]["usage"]["output_tokens"] == 0)
 
 
 def _stop_mark(run):
@@ -217,6 +225,7 @@ def main(argv):
         return 3
     restarts = 0
     offset = 0
+    refusals = 0
     while True:
         watched = _watch(run, knob, offset)
         if watched is None:
@@ -227,8 +236,13 @@ def main(argv):
         unstopped = not asked or foreign or run_state(run) != "stopped"
         if asked and unstopped:
             _clean_up_unstopped_exit(run, mark)
+        refused = restarts and _ended_on_api_error_with_no_turn(run, offset)
+        refusals = refusals + 1 if refused else 0
         if unstopped:
-            break
+            if not 1 <= refusals <= API_ERROR_RETRIES:
+                break
+            restart_marker.claim(_run_dir(run), os.getpid())
+            sleep(API_ERROR_RETRY_WAIT)
         offset, appeared = _relaunch(run, knob, asked_growth)
         restarts += 1
         if not appeared:

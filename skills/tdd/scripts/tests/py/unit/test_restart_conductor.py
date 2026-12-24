@@ -1760,3 +1760,51 @@ def test_6183_a_watcher_armed_while_the_pid_file_names_a_still_starting_run_cond
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert (code, out, starting in dead) == (3, "", True), err
+
+
+def test_6162_a_relaunched_conductor_ending_on_an_api_error_with_no_turn_done_is_launched_again_twice_60s_apart_and_the_third_is_watched(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    (tmp_path / ".tdd").mkdir()
+    log = tmp_path / ".tdd" / "conductor-7.log"
+    init = {"type": "system", "subtype": "init"}
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    refused = {"type": "result", "subtype": "success", "is_error": True, "num_turns": 1, "terminal_reason": "api_error",
+               "usage": {"input_tokens": 0, "output_tokens": 0},
+               "result": "Authentication error · Claude Code isn't signed in inside this container"}
+    def append(records):
+        with open(log, "a") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in records))
+    append([init, usage(1000), usage(60500)])
+    live_reads = [2, 2, 2, 4]
+    now = [0]
+    launched_at = []
+    ended_at = {}
+
+    def nap(seconds):
+        now[0] += seconds
+        assert now[0] < 2000, "the watch never left"
+
+    def conductor_alive(run):
+        current = len(launched_at)
+        if live_reads[current]:
+            live_reads[current] -= 1
+            return True
+        ended_at.setdefault(current, now[0])
+        return False
+
+    def detach_leaf(run):
+        launched_at.append(now[0])
+        append([init, refused] if len(launched_at) < 3 else [init, usage(1000), usage(2000)])
+
+    monkeypatch.setattr(restart_conductor, "conductor_alive", conductor_alive, raising=False)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done" if launched_at else "stopped", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: None, raising=False)
+    monkeypatch.setattr(restart_conductor, "detach_leaf", detach_leaf, raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", nap, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    assert (code, len(launched_at), live_reads[3]) == (0, 3, 0), err
+    waits = [launched_at[n] - ended_at[n] for n in (1, 2)]
+    assert all(60 <= wait <= 65 for wait in waits), waits
