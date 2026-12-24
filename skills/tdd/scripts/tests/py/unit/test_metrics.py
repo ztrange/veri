@@ -1775,7 +1775,8 @@ def test_main_names_no_dollar_figure_for_a_conductor_turn_whose_model_the_price_
 
     out = render(metrics, capsys)
 
-    assert re.search(r"Conductor own spending:[^\n]*\$\d", out) is None
+    assert re.findall(r"Conductor own spending:[^\n]*", out) == [
+        "Conductor own spending: unpriced over 1 turns, in 1 sessions (estimate)."]
 
 
 def recorded_opus_5_5_conductor_log():
