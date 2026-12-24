@@ -488,9 +488,11 @@ def test_a_cloud_root_baseline_runs_with_a_tmpdir_owned_by_the_user_that_runs_it
     def run_script(name, *args, cwd=None, env=None):
         base = os.path.basename(name)
         if base == "detach-command.sh":
-            given = os.path.realpath((os.environ if env is None else env).get("TMPDIR", ""))
+            tmpdir = (os.environ if env is None else env).get("TMPDIR", "")
+            given = os.path.realpath(tmpdir)
             run_tmp = os.path.realpath(scratch[0])
-            detached.append((args[0], args[1], given, os.path.isdir(given) and os.stat(given).st_uid == os.getuid(),
+            owned = bool(tmpdir) and os.path.isdir(given) and os.stat(given).st_uid == os.getuid()
+            detached.append((args[0], args[1], given, owned,
                              os.path.commonpath([given, run_tmp]) == run_tmp))
             return (wait_codes[args[1]].pop(0) if args[0] == "wait" else 0), "", ""
         if base == "issue-worktree.sh":
