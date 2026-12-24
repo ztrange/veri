@@ -332,3 +332,13 @@ def test_issue_6240_an_added_go_file_whose_only_caller_is_wired_by_its_stem_alon
             "newpkg/beta.go": "package newpkg\n\nfunc Pong() { alpha() }\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["newpkg/alpha.go", "newpkg/beta.go"]) == (1, "newpkg/beta.go\n", "")
+
+
+def test_issue_6240_an_added_go_file_called_by_an_added_file_of_its_new_package_that_another_package_imports_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"go.mod": "module example.com/m\n\ngo 1.21\n",
+            "main.go": "package main\n\nimport \"example.com/m/shapes\"\n\nfunc main() { shapes.Draw() }\n",
+            "shapes/outline.go": "package shapes\n\nfunc Draw() { fill() }\n",
+            "shapes/paint.go": "package shapes\n\nfunc fill() {}\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["shapes/outline.go", "shapes/paint.go"]) == (0, "", "")
