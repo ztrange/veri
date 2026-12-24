@@ -1,13 +1,14 @@
 ### 📊 Metrics — issue 6257
 
-Wall time for the issue: 11198 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 3 s, excluded from it.
-Steps done: 12 of 16 planned.
-Outcome: the run bailed — grader-safeguard-stop, a process failure.
+Wall time for the issue: 17153 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 5 s, excluded from it.
+Steps done: 19 of 19 planned.
+Outcome: the run bailed — no-verdict, a system failure.
 Lane: ready-for-agent
 Bail: 1798143860 grader-safeguard-stop
+Bail: 1798150279 no-verdict
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $19.87 over 393 turns, in 23 sessions, on opus (estimate).
+Conductor own spending: $28.30 over 597 turns, in 32 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21976 tokens, largest 137491 tokens
 Conductor context: first turn 21976 tokens, largest 73640 tokens
@@ -31,7 +32,16 @@ Conductor context: first turn 21976 tokens, largest 67687 tokens
 Conductor context: first turn 21976 tokens, largest 62681 tokens
 Conductor context: first turn 21976 tokens, largest 77211 tokens
 Conductor context: first turn 21976 tokens, largest 83711 tokens
-Conductor context: first turn 21976 tokens, largest 99880 tokens
+Conductor context: first turn 21976 tokens, largest 103344 tokens
+Conductor context: first turn 21980 tokens, largest 78194 tokens
+Conductor context: first turn 21980 tokens, largest 68151 tokens
+Conductor context: first turn 21980 tokens, largest 87948 tokens
+Conductor context: first turn 21980 tokens, largest 62817 tokens
+Conductor context: first turn 21980 tokens, largest 157013 tokens
+Conductor context: first turn 21980 tokens, largest 120382 tokens
+Conductor context: first turn 21980 tokens, largest 74993 tokens
+Conductor context: first turn 21980 tokens, largest 129093 tokens
+Conductor context: first turn 21980 tokens, largest 115255 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -283,23 +293,145 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 243 | $-0.03 | 79839 |
 | 244 | $0.03 | 82382 |
 | 245 | $0.00 | 83711 |
-| 246 | $0.03 | 21976 |
-| 247 | $0.19 | 27349 |
-| 248 | $0.17 | 31725 |
-| 249 | $0.86 | 58963 |
-| 250 | $0.35 | 67782 |
-| 251 | $0.18 | 70525 |
-| 252 | $0.14 | 71517 |
-| 253 | $0.17 | 73717 |
-| 254 | $0.14 | 74531 |
-| 255 | $0.14 | 75614 |
-| 256 | $0.14 | 76558 |
-| 257 | $0.16 | 77905 |
-| 258 | $0.16 | 79223 |
-| 259 | $0.16 | 80486 |
-| 260 | $0.47 | 92037 |
-| 261 | $0.23 | 95106 |
-| 262 | $0.29 | 99880 |
+| 246 | $-0.13 | 21976 |
+| 247 | $0.02 | 27349 |
+| 248 | $0.01 | 31725 |
+| 249 | $0.70 | 58963 |
+| 250 | $0.18 | 67782 |
+| 251 | $0.02 | 70525 |
+| 252 | $-0.03 | 71517 |
+| 253 | $0.00 | 73717 |
+| 254 | $-0.03 | 74531 |
+| 255 | $-0.02 | 75614 |
+| 256 | $-0.03 | 76558 |
+| 257 | $-0.01 | 77905 |
+| 258 | $-0.01 | 79223 |
+| 259 | $-0.01 | 80486 |
+| 260 | $0.30 | 92037 |
+| 261 | $0.06 | 95106 |
+| 262 | $0.12 | 99880 |
+| 263 | $0.03 | 101290 |
+| 264 | $0.00 | 102117 |
+| 265 | $0.01 | 102814 |
+| 266 | $0.00 | 103344 |
+| 267 | $0.29 | 21980 |
+| 268 | $-0.05 | 26793 |
+| 269 | $-0.10 | 29605 |
+| 270 | $0.54 | 54028 |
+| 271 | $0.01 | 59101 |
+| 272 | $0.23 | 71444 |
+| 273 | $-0.06 | 73504 |
+| 274 | $-0.01 | 77182 |
+| 275 | $-0.09 | 78194 |
+| 276 | $-0.10 | 21980 |
+| 277 | $-0.03 | 24607 |
+| 278 | $0.04 | 29189 |
+| 279 | $0.15 | 37255 |
+| 280 | $0.11 | 43630 |
+| 281 | $0.36 | 57923 |
+| 282 | $0.04 | 60938 |
+| 283 | $0.05 | 64277 |
+| 284 | $-0.02 | 64935 |
+| 285 | $-0.01 | 65898 |
+| 286 | $0.00 | 67159 |
+| 287 | $-0.01 | 68151 |
+| 288 | $-0.17 | 21980 |
+| 289 | $-0.02 | 26955 |
+| 290 | $0.02 | 32879 |
+| 291 | $0.25 | 46569 |
+| 292 | $0.36 | 62773 |
+| 293 | $-0.01 | 66107 |
+| 294 | $0.26 | 78245 |
+| 295 | $0.10 | 84379 |
+| 296 | $0.00 | 86946 |
+| 297 | $-0.04 | 87948 |
+| 298 | $-0.10 | 21980 |
+| 299 | $-0.03 | 24301 |
+| 300 | $0.13 | 32088 |
+| 301 | $0.24 | 43009 |
+| 302 | $-0.03 | 44247 |
+| 303 | $0.00 | 46399 |
+| 304 | $0.12 | 52822 |
+| 305 | $0.10 | 58080 |
+| 306 | $0.06 | 61455 |
+| 307 | $0.00 | 62817 |
+| 308 | $-0.21 | 21980 |
+| 309 | $-0.13 | 24302 |
+| 310 | $0.03 | 32318 |
+| 311 | $0.19 | 44928 |
+| 312 | $-0.10 | 47192 |
+| 313 | $0.66 | 74835 |
+| 314 | $0.40 | 92457 |
+| 315 | $0.33 | 106985 |
+| 316 | $0.29 | 119196 |
+| 317 | $-0.01 | 120899 |
+| 318 | $0.05 | 124481 |
+| 319 | $-0.02 | 125833 |
+| 320 | $0.05 | 129210 |
+| 321 | $0.00 | 130614 |
+| 322 | $0.06 | 133915 |
+| 323 | $0.00 | 135412 |
+| 324 | $0.04 | 137868 |
+| 325 | $0.03 | 139949 |
+| 326 | $0.00 | 140890 |
+| 327 | $0.01 | 142230 |
+| 328 | $0.01 | 143463 |
+| 329 | $0.01 | 144708 |
+| 330 | $0.02 | 146089 |
+| 331 | $0.19 | 153210 |
+| 332 | $0.06 | 155649 |
+| 333 | $0.04 | 157013 |
+| 334 | $-0.16 | 21980 |
+| 335 | $-0.02 | 26815 |
+| 336 | $0.13 | 36405 |
+| 337 | $-0.06 | 39172 |
+| 338 | $0.07 | 46288 |
+| 339 | $-0.05 | 48927 |
+| 340 | $0.27 | 61849 |
+| 341 | $0.23 | 72951 |
+| 342 | $0.12 | 79952 |
+| 343 | $0.01 | 82980 |
+| 344 | $0.39 | 98254 |
+| 345 | $0.04 | 101144 |
+| 346 | $0.09 | 105766 |
+| 347 | $0.02 | 107831 |
+| 348 | $0.12 | 112989 |
+| 349 | $0.07 | 116117 |
+| 350 | $0.04 | 118297 |
+| 351 | $0.02 | 119736 |
+| 352 | $0.01 | 120382 |
+| 353 | $-0.15 | 21980 |
+| 354 | $0.00 | 26843 |
+| 355 | $-0.07 | 29118 |
+| 356 | $0.42 | 47570 |
+| 357 | $0.45 | 65991 |
+| 358 | $0.05 | 70580 |
+| 359 | $-0.02 | 72247 |
+| 360 | $-0.03 | 73767 |
+| 361 | $-0.03 | 74993 |
+| 362 | $-0.21 | 21980 |
+| 363 | $-0.06 | 27079 |
+| 364 | $-0.12 | 29857 |
+| 365 | $0.40 | 49791 |
+| 366 | $-0.09 | 52336 |
+| 367 | $-0.01 | 57715 |
+| 368 | $0.14 | 67352 |
+| 369 | $-0.07 | 69875 |
+| 370 | $0.74 | 99272 |
+| 371 | $-0.04 | 100998 |
+| 372 | $-0.01 | 103706 |
+| 373 | $0.47 | 122304 |
+| 374 | $0.05 | 126081 |
+| 375 | $0.04 | 129093 |
+| 376 | $0.03 | 21980 |
+| 377 | $0.10 | 24311 |
+| 378 | $0.36 | 35066 |
+| 379 | $0.24 | 41178 |
+| 380 | $0.18 | 45091 |
+| 381 | $0.54 | 60669 |
+| 382 | $0.95 | 89461 |
+| 383 | $0.87 | 114087 |
+| 384 | $0.21 | 115255 |
 
 #### Conductor comments, by family
 
@@ -316,20 +448,22 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 🗺️ Plan | 0 | 0 | $0.00 |
 | 🗺️ verify-plan | 0 | 0 | $0.00 |
 | ▶️ Resuming | 0 | 0 | $0.00 |
-| ⛔ Bailed | 0 | 0 | $0.00 |
+| ⛔ Bailed | 1 | 507 | $0.04 |
 | ⏹️ Stopped | 0 | 0 | $0.00 |
-| Total | 2 | 2644 | $0.20 |
+| Total | 3 | 3151 | $0.24 |
 
 #### Conductor by phase (estimated: each turn placed by its timestamp)
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 242 | 17.37 |
+| between | 347 | 25.31 |
 | plan | 6 | 1.59 |
-| untimed | 131 | 0.00 |
+| untimed | 213 | 0.00 |
 | refactor-loop | 11 | 0.83 |
-| preflight | 2 | 0.07 |
+| preflight | 4 | 0.14 |
 | develop-green | 1 | 0.01 |
+| structural | 13 | 0.23 |
+| verify-green | 2 | 0.19 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -337,28 +471,34 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 98 | 87 | 14 | 12 | 13506 | 342539 | 108886 | 0.44 |
-| diff | 2 | 1 | 0 | 0 | 316 | 93 | 29 | 38 | 15239 | 892056 | 119329 | 0.54 |
-| red | 24 | 9 | 2 | 0 | 1620 | 494 | 203 | 314 | 78075 | 4252485 | 759842 | 3.34 |
-| green | 18 | 9 | 0 | 0 | 1338 | 340 | 124 | 210 | 51297 | 2448380 | 471715 | 1.94 |
-| refactor | 10 | 1 | 0 | 0 | 285 | 163 | 55 | 80 | 25196 | 909575 | 371305 | 1.27 |
-| cover | 2 | 0 | 0 | 0 | 54 | 21 | 10 | 18 | 3334 | 162458 | 38260 | 0.15 |
-| structural | 2 | 0 | 0 | 0 | 57 | 28 | 12 | 24 | 4403 | 272634 | 46568 | 0.19 |
+| plan | 4 | 4 | 0 | 0 | 179 | 137 | 26 | 32 | 21296 | 680546 | 248736 | 0.90 |
+| diff | 8 | 4 | 0 | 0 | 1044 | 235 | 89 | 122 | 38036 | 1979855 | 325981 | 1.39 |
+| red | 26 | 10 | 2 | 0 | 1713 | 521 | 217 | 340 | 82114 | 4547849 | 819915 | 3.56 |
+| green | 20 | 10 | 0 | 0 | 1844 | 372 | 140 | 240 | 55938 | 2774229 | 554921 | 2.22 |
+| refactor | 11 | 1 | 0 | 0 | 293 | 169 | 59 | 88 | 26012 | 977308 | 388006 | 1.33 |
+| cover | 6 | 0 | 0 | 0 | 197 | 68 | 32 | 60 | 10723 | 576558 | 122449 | 0.47 |
+| structural | 6 | 0 | 0 | 0 | 253 | 124 | 43 | 84 | 19168 | 1117143 | 165930 | 0.72 |
 | pin | 2 | 2 | 0 | 0 | 45 | 22 | 8 | 14 | 3438 | 127706 | 48632 | 0.17 |
-| prose | 2 | 0 | 0 | 0 | 38 | 33 | 3 | 8 | 5162 | 15394 | 28101 | 0.12 |
+| prose | 14 | 0 | 0 | 0 | 288 | 255 | 15 | 32 | 43087 | 69014 | 189006 | 0.91 |
+| skill-edit | 3 | 0 | 0 | 0 | 101 | 30 | 17 | 26 | 4823 | 344247 | 115238 | 0.37 |
+| trace-rows | 3 | 0 | 0 | 0 | 42 | 35 | 15 | 30 | 4825 | 254606 | 65697 | 0.24 |
+| predicate | 4 | 0 | 0 | 0 | 38 | 27 | 14 | 26 | 3813 | 196108 | 70941 | 0.24 |
+| transform | 3 | 2 | 1 | 0 | 240 | 42 | 20 | 34 | 6706 | 334535 | 64333 | 0.26 |
+| test-quality | 1 | 0 | 0 | 0 | 64 | 62 | 14 | 14 | 10082 | 387235 | 127174 | 0.46 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | red | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| transform | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 25 | 23 | 2 | 0 | 1632 | 489 | 183 | 274 | 74462 | 3337556 | 739316 | 2.93 |
-| developer | claude-sonnet-5-6 | 32 | 0 | 0 | 0 | 1968 | 636 | 227 | 378 | 100850 | 5220580 | 1080626 | 4.23 |
+| verifier | claude-sonnet-5-6 | 39 | 33 | 3 | 0 | 2870 | 704 | 272 | 416 | 107365 | 4894814 | 1188464 | 4.54 |
+| developer | claude-sonnet-5-6 | 51 | 0 | 0 | 0 | 2869 | 987 | 360 | 610 | 155610 | 8209167 | 1669656 | 6.55 |
 | developer | claude-opus-5-6 | 4 | 0 | 0 | 0 | 213 | 123 | 45 | 58 | 19176 | 849697 | 144595 | 0.87 |
 
 #### Rework and waste, by phase
@@ -374,6 +514,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | structural | 0 | 0.00 | 0 | 0.00 |
 | pin | 0 | 0.00 | 0 | 0.00 |
 | prose | 0 | 0.00 | 0 | 0.00 |
+| skill-edit | 0 | 0.00 | 0 | 0.00 |
+| trace-rows | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| transform | 240 | 0.26 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -391,6 +536,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `comment.sh` with kind `red`, `green` or `refactor` posts nothing: it appends the rendered text, as `github.published` gives it, to `.tdd/held-comments.jsonl` in the run's worktree as one line with its `kind` and `body`, writes a `comment-held` event with the `kind`, and exits 0 (production change in `skills/tdd/scripts/veri/comment.py`, the event declared in `skills/tdd/scripts/veri/event_table.py` with the six held kinds and given its row in `skills/tdd/JOURNAL.md`; one small case parametrized over the three kinds in `skills/tdd/scripts/tests/py/unit/test_comment.py`) ⟦criterion 1⟧ | 7 | 2 | 1 | 0 | 0 | 0 | 161 | 64 | 96 | 24931 | 1330477 | 241475 | 1.14 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
 | `comment.sh` with kind `verify-red`, `verify-green` or `verify-refactor` whose verdict is PASS or skipped, `verify-refactor --skipped` included, posts nothing: it holds the rendered text and writes the `comment-held` event as the kinds `red`, `green` and `refactor` do, and exits 0, while a REJECT is still posted at once (one small case parametrized over the kinds and the two verdicts in `skills/tdd/scripts/tests/py/unit/test_comment.py`) ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 88 | 41 | 62 | 14363 | 790418 | 155167 | 0.61 | 705 | unknown | 0/5 | nothing-left |  |  | full |
 | Held text survives a restart of the conductor in the middle of a step: texts held by one `comment.sh` process are still there after `resume-clean.sh` has reset the worktree, and the `step-done` a later `comment.sh` process posts carries them after its own text; this already holds once the steps above are done, so no production change is expected (one medium case, real processes over a real git repository whose `.gitignore` ignores `.tdd/*`, `gh` faked, in the new `skills/tdd/scripts/tests/py/test_held_comments_process.py`) ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 48 | 19 | 26 | 8204 | 435951 | 72446 | 0.31 | 185 | unknown | unknown | unknown |  |  | pin |
+| The `comment.sh` entry in `skills/tdd/SCRIPTS.md` says which kinds and verdicts are held in `.tdd/held-comments.jsonl` with a `comment-held` event and exit 0, that they reach the issue as sections of the next posted comment after its own text, when the file is emptied, that `bailed --pr` carries none, and how a comment over the limit is cut; the header of `skills/tdd/scripts/comment.sh` names the held outcome among its exit 0 cases, and `skills/tdd/PUBLISHED.md` lists `comment-held` among the events that never reach the journal ⟦diff-checked⟧ ⟦criterion 5⟧ | 17 | 3 | 1 | 0 | 0 | 0 | 264 | 109 | 190 | 40948 | 2155882 | 412584 | 1.66 | 435 | unknown | unknown | unknown |  |  | full |
+| Large Module: Move Function — `skills/tdd/scripts/veri/comment.py` is 403 lines; move the held-comment functions (`held_file`, `held_bodies`, and the holding side as later steps add it) into a module of their own; behaviour stays unchanged and no test assertion changes ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 5⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 43 | 16 | 24 | 6788 | 314189 | 57938 | 0.24 | unknown | n/a | n/a | n/a |  |  | full |
+| fix the branch-checks failure of `make test PY_SELECT='-m tree_audit'`: `skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py` — FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_every_module_is_in_exactly_one_group_of_the_index - AssertionError: modules in no group of veri/README.md (`held_comments`) ⟦suite-repair⟧ ⟦criterion 5⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 127 | 48 | 78 | 19578 | 1076181 | 287154 | 1.02 | 1591 | unknown | 0/5 | nothing-left |  |  | full |
+| delete the redundant cases skills/tdd/scripts/tests/py/unit/test_comment.py::test_verify_red_reject_posts_the_reject_heading_then_the_reason_when_the_verdict_exit_is_1, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_6257_a_posted_comment_begins_with_its_own_text_followed_by_every_held_body_in_held_order: its verify-red-reject row asserts one post beginning with the exact REJECT heading and reason; skills/tdd/scripts/tests/py/unit/test_comment.py::test_verify_red_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_6257_a_pass_or_skipped_verify_text_is_held_and_journaled_instead_of_posted: its red-pass row asserts the exact heading and reason, held, with the comment-held event of that kind; skills/tdd/scripts/tests/py/unit/test_comment.py::test_verify_green_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_6257_a_pass_or_skipped_verify_text_is_held_and_journaled_instead_of_posted: its green-pass row asserts the exact heading and reason, held, with the comment-held event of that kind; skills/tdd/scripts/tests/py/unit/test_comment.py::test_verify_refactor_pass_posts_the_pass_heading_then_the_reason_and_appends_a_comment_event, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_6257_a_pass_or_skipped_verify_text_is_held_and_journaled_instead_of_posted: its refactor-pass row asserts the exact heading and reason, held, with the comment-held event of that kind; skills/tdd/scripts/tests/py/unit/test_comment.py::test_verify_refactor_posts_skipped_switched_off_when_the_verdict_file_reads_skipped_and_appends_a_comment_event, covered by kept skills/tdd/scripts/tests/py/unit/test_comment.py::test_6257_a_pass_or_skipped_verify_text_is_held_and_journaled_instead_of_posted: its refactor-skipped row asserts the exact switched-off text and the comment-held event; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 5⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 47 | 22 | 32 | 7734 | 406980 | 74955 | 0.31 | unknown | n/a | n/a | n/a |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -407,6 +556,11 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | One held text that is by itself longer than GitHub accepts goes out in consecutive pieces, each within the limit and together the whole text, so it cannot block every later comment of the run (one small case in `skills/tdd/scripts/tests/py/unit/test_comment.py`) ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 25 | 0.12 |
 | `comment.sh` with kind `red`, `green` or `refactor` posts nothing: it appends the rendered text, as `github.published` gives it, to `.tdd/held-comments.jsonl` in the run's worktree as one line with its `kind` and `body`, writes a `comment-held` event with the `kind`, and exits 0 (production change in `skills/tdd/scripts/veri/comment.py`, the event declared in `skills/tdd/scripts/veri/event_table.py` with the six held kinds and given its row in `skills/tdd/JOURNAL.md`; one small case parametrized over the three kinds in `skills/tdd/scripts/tests/py/unit/test_comment.py`) ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 13 | 0.09 |
 | `comment.sh` with kind `verify-red`, `verify-green` or `verify-refactor` whose verdict is PASS or skipped, `verify-refactor --skipped` included, posts nothing: it holds the rendered text and writes the `comment-held` event as the kinds `red`, `green` and `refactor` do, and exits 0, while a REJECT is still posted at once (one small case parametrized over the kinds and the two verdicts in `skills/tdd/scripts/tests/py/unit/test_comment.py`) ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 30 | 0.12 |
+| fix the branch-checks failure of `make test PY_SELECT='-m tree_audit'`: `skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py` — FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_every_module_is_in_exactly_one_group_of_the_index - AssertionError: modules in no group of veri/README.md (`held_comments`) ⟦suite-repair⟧ ⟦criterion 5⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 8 | 0.06 |
+
+#### Structural pass
+
+Stopped: nothing-structural
 
 #### Refactor totals
 
@@ -421,33 +575,37 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | One held text that is by itself longer than GitHub accepts goes out in consecutive pieces, each within the limit and together the whole text, so it cannot block every later comment of the run (one small case in `skills/tdd/scripts/tests/py/unit/test_comment.py`) ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `comment.sh` with kind `red`, `green` or `refactor` posts nothing: it appends the rendered text, as `github.published` gives it, to `.tdd/held-comments.jsonl` in the run's worktree as one line with its `kind` and `body`, writes a `comment-held` event with the `kind`, and exits 0 (production change in `skills/tdd/scripts/veri/comment.py`, the event declared in `skills/tdd/scripts/veri/event_table.py` with the six held kinds and given its row in `skills/tdd/JOURNAL.md`; one small case parametrized over the three kinds in `skills/tdd/scripts/tests/py/unit/test_comment.py`) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `comment.sh` with kind `verify-red`, `verify-green` or `verify-refactor` whose verdict is PASS or skipped, `verify-refactor --skipped` included, posts nothing: it holds the rendered text and writes the `comment-held` event as the kinds `red`, `green` and `refactor` do, and exits 0, while a REJECT is still posted at once (one small case parametrized over the kinds and the two verdicts in `skills/tdd/scripts/tests/py/unit/test_comment.py`) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 9 | 2 | 8 | nothing-left 9 |
+| fix the branch-checks failure of `make test PY_SELECT='-m tree_audit'`: `skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py` — FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_every_module_is_in_exactly_one_group_of_the_index - AssertionError: modules in no group of veri/README.md (`held_comments`) ⟦suite-repair⟧ ⟦criterion 5⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 11 | ? | ? | nothing-left 10, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 56 | 54 | 49 | 54 | 0 | 68 | 58 | 60 | 0 | 55 | 53 | 0 | 59 | 65 | 0 | 61 | 63 | 0 | 62 | 64 | 0 | 60 | 64 | 0 | 61 | 62 | 76 | 0 | 53 | 59 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 12 | 12 | 13 | 12 | 11 | 13 | 15 | 0 | 15 | 11 | 10 | 11 | 13 | 12 | 15 | 12 | 11 | 0 | 14 | 11 | 11 | 12 | 15 | 0 | 16 | 15 | 15 | 14 | 0 | 13 | 12 | 10 | 10 | 16 | 13 | 0 | 10 | 13 | 16 | 16 | 0 | 13 | 14 | 19 | 18 | 0 | 16 | 17 | 18 | 12 | 11 | 28 | 34 | 31 | 0 | 12 | 13 | 15 | 18 | 0 | 12 |
-| target | 4 | 3 | 3 | 3 | 4 | 0 | 3 | 4 | 4 | 3 | 6 | 4 | 3 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 56 | 54 | 49 | 54 | 0 | 68 | 58 | 60 | 0 | 55 | 53 | 0 | 59 | 65 | 0 | 61 | 63 | 0 | 62 | 64 | 0 | 60 | 64 | 0 | 61 | 62 | 76 | 0 | 53 | 59 | 0 | 52 | 52 | 52 | 50 | 50 | 54 | 52 | 49 | 53 | 0 | 51 | 59 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 12 | 12 | 13 | 12 | 11 | 13 | 15 | 0 | 15 | 11 | 10 | 11 | 13 | 12 | 15 | 12 | 11 | 0 | 14 | 11 | 11 | 12 | 15 | 0 | 16 | 15 | 15 | 14 | 0 | 13 | 12 | 10 | 10 | 16 | 13 | 0 | 10 | 13 | 16 | 16 | 0 | 13 | 14 | 19 | 18 | 0 | 16 | 17 | 18 | 12 | 11 | 28 | 34 | 31 | 0 | 12 | 13 | 15 | 18 | 0 | 12 | 29 | 46 | 43 | 11 | 11 | 11 | 10 | 10 | 10 | 12 | 10 | 11 | 12 | 45 | 4 | 5 | 7 | 6 | 7 | 11 | 48 |
+| target | 4 | 3 | 3 | 3 | 4 | 0 | 3 | 4 | 4 | 3 | 6 | 4 | 3 | 4 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 380 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 25 | 23 | 2 | 0 | 0 | 0 | 1793 |
-| baseline | 24 | 24 | 0 | 0 | 0 | 0 | 1238 |
+| preflight | 34 | 32 | 2 | 0 | 0 | 0 | 2539 |
+| baseline | 33 | 33 | 0 | 0 | 0 | 0 | 1771 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 117 |
-| push | 46 | 46 | 0 | 0 | 0 | 0 | 40 |
+| push | 65 | 65 | 0 | 0 | 0 | 0 | 59 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 22 | 4 | 0 | 0 | 18 | 0 | 40 |
-| refactor-loop | 9 | 9 | 0 | 0 | 0 | 0 | 897 |
+| rebase | 43 | 6 | 0 | 7 | 30 | 0 | 63 |
+| refactor-loop | 10 | 10 | 0 | 0 | 0 | 0 | 960 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 772 |
+| branch-checks | 4 | 3 | 1 | 0 | 0 | 0 | 238 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 834 | 1208 | 337859 | 22418405 | 3305431 | 28.02 (estimate) |
+| total | 1297 | 1894 | 545255 | 36368683 | 5321124 | 41.54 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -457,7 +615,10 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 25 | 291422 | 158712 | 50 |
-| developer | claude-sonnet-5-6 | 34 | 381475 | 224842 | 68 |
+| verifier | claude-sonnet-5-6 | 39 | 486038 | 251294 | 78 |
+| developer | claude-sonnet-5-6 | 53 | 561661 | 343876 | 106 |
 | developer | claude-opus-5-6 | 2 | 34914 | 0 | 4 |
-| grader | claude-sonnet-5-5 | 2 | 27823 | 3108 | 4 |
+| grader | claude-sonnet-5-5 | 14 | 188728 | 56728 | 28 |
+| author | claude-sonnet-5-6 | 3 | 82507 | 6613 | 6 |
+
+Gradings: 6, PASS 3, REJECT 3, cost $0.66, efforts default
