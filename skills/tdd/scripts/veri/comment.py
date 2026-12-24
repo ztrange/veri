@@ -1,6 +1,7 @@
 """comment.sh's computation, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import collections
+import functools
 import json
 import os
 import pathlib
@@ -74,44 +75,55 @@ def comments_of(sections):
     return comments
 
 
-def drop_held(path):
-    if path:
+def keep_held(path, sections=()):
+    """Leave <sections> alone in the held file <path>; with none, remove it."""
+    if not path:
+        return
+    if sections:
+        pathlib.Path(path).write_text("".join(json.dumps({"kind": k, "body": b}) + "\n" for k, b in sections))
+    else:
         pathlib.Path(path).unlink(missing_ok=True)
 
 
 def post_and_record(comment, strip_url=False, target=None):
     issue, kind, body = comment
     held = None if target else held_file()
-    *earlier, last = comments_of([(kind, body), *(held_sections(held) if held else [])])
-    refused = filter(None, (deliver(Comment(issue, part[0][0], joined(part)), strip_url, target) for part in earlier))
-    return next(refused, 0) or deliver(Comment(issue, kind, joined(last)), strip_url, target, held)
+    uncarried = held_sections(held) if held else []
+    *earlier, last = comments_of([(kind, body), *uncarried])
+    for part in earlier:
+        del uncarried[:len(part)]
+        code = deliver(Comment(issue, part[0][0], joined(part)), strip_url, target,
+                       functools.partial(keep_held, held, uncarried))
+        if code != 0:
+            return code
+    return deliver(Comment(issue, kind, joined(last)), strip_url, target, functools.partial(keep_held, held))
 
 
-def deliver(comment, strip_url, target, held=None):
-    """Post one comment or queue it, and journal it; <held> is emptied once either has taken it."""
+def deliver(comment, strip_url, target, taken):
+    """Post one comment or queue it, and journal it; calling <taken> once either has it."""
     issue, kind, body = comment
     top = github_queue.root()
     refusals = []
     if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr, refusals=refusals) == 2:
         if github_queue.blocked(top) or not (github.RATE_LIMIT in refusals or github_queue.down(top)):
             return 2
-        return queue(top, target or issue, kind, body, held)
+        return queue(top, target or issue, kind, body, taken)
     try:
         url = github.gh_issue_comment(target or issue, github.published(body))
     except github.NoAnswer as refused:
         if top is None or not (refused.kind == github.RATE_LIMIT or github_queue.down(top)):
             raise
-        return queue(top, target or issue, kind, body, held)
-    drop_held(held)
+        return queue(top, target or issue, kind, body, taken)
+    taken()
     if strip_url:
         url = url.rstrip("\n")
     return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={url}"])
 
 
-def queue(top, issue, kind, body, held=None):
+def queue(top, issue, kind, body, taken=lambda: None):
     """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
     key = github_queue.queue_comment(top, issue, kind, body)
-    drop_held(held)
+    taken()
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
     return event.append_at(event.RunPlace("", {}), "comment-queued", [f"kind={kind}", f"key={key}"])
