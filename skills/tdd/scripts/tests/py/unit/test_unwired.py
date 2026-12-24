@@ -359,4 +359,12 @@ def test_issue_6240_an_added_root_go_file_a_base_root_file_of_its_package_calls_
     tree = {"go.mod": "module example.com/m\n\ngo 1.21\n",
             "main.go": "package main\n\nfunc main() { Extra() }\n",
             "helper.go": "package main\n\nfunc Extra() {}\n"}
+    answered = unwired.git.out
+
+    def refusing_the_filesystem_root(*args, **kwargs):
+        if args[0] == "ls-tree" and "/" in args:
+            raise unwired.git.GitFailed(args, 128, "fatal: /: '/' is outside repository")
+        return answered(*args, **kwargs)
+
+    monkeypatch.setattr(unwired.git, "out", refusing_the_filesystem_root)
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, ["helper.go"]) == (0, "", "")
