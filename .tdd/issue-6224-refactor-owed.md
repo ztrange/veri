@@ -10,3 +10,9 @@ not-done | transform-rejected | Large Module: Extract Class — split `metrics.p
 - test-only | Large Module: Extract Class — `tests/py/unit/test_metrics.py` is longer than 400 lines
 not-done | transform-rejected | Large Module: Move Function — `metrics.py` is longer than 400 lines; move the `fold` field helpers into their own module
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `fold` and `publish` each take 5 parameters
+### A `bail` or `vish-takeover` event with no `ts` prints no line in that block, while the events beside it that carry a `ts` still print theirs; pinned by a case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` ⟦criterion 3⟧
+- Leaky Scope: Move Statements into Function — move `LANE_EVENTS` in `skills/tdd/scripts/veri/metrics.py` into `journal_fields`, the only function that uses it
+- test-only | Duplicated Code: Extract Function — the new no-`ts` case in `skills/tdd/scripts/tests/py/unit/test_metrics.py` repeats the `chdir`, `delenv("VERI_LABEL")` and render-and-split lines of the other `_6224` cases; share them in one helper
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_metrics.py` (2712 lines) by report section
+not-done | transform-rejected | Large Module: Extract Class — split `metrics.py` (683 lines) along its folding responsibilities
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `fold` and `publish` each take 5 parameters
