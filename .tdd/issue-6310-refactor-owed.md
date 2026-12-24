@@ -14,3 +14,4 @@ not-done | out-of-bounds | Large Module: Extract Class — `github.py` is over 4
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_github.py`, the fake `pages` functions of the three `_6310` list cases (shorter page, exactly full last page, `total_count`) repeat the same path, `per_page` and `page` parsing and slicing lines; one helper that serves a page of `items` for a request line would replace them
 - test-only | Large Module: Move Function — `test_github.py` is over 400 lines
 not-done | out-of-bounds | Large Module: Extract Class — `github.py` is 1173 lines, over the 400-line threshold
+taken | Magic Literal: Replace Magic Literal — `per_page=100` is written out many times in `skills/tdd/scripts/veri/github.py`; the paths that go through `_pages` or `rest_items` (`issue_comments`, the `_ISSUES` listing) could drop it, since `_sized` adds it, and the rest could share one named constant
