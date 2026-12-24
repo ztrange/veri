@@ -13,3 +13,4 @@ not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scri
 - Leaky Scope: Move Statements into Function — `RELATIVE_IMPORT` in `skills/tdd/scripts/veri/affected_suites.py` is a module-level name used only by `reaches`
 - Large Module: Extract Class — `skills/tdd/scripts/veri/affected_suites.py` is 442 lines (over 400); the foreign-repo selection (`RELATIVE_IMPORT`, `reaches`, `foreign` and the helpers only it uses) could move to its own module
 - test-only | Duplicated Code: Extract Function — `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py` repeats the same write tree, fake git, chdir and assert-on-`main` lines across the `_6168` cases, including this cycle's `.mts`/`.cts` case
+taken | Leaky Scope: Move Statements into Function — `RELATIVE_IMPORT` in `skills/tdd/scripts/veri/affected_suites.py` is a module-level name used only by `reaches`
