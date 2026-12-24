@@ -50,9 +50,14 @@ class Request:
     where: str
     anchor: str
     texts: tuple
-    criterion: str | None
-    planned: bool
-    commit: bool
+
+
+@dataclass(frozen=True)
+class Options:
+    criterion: str | None = None
+    planned: bool = False
+    regrade: bool = False
+    commit: bool = True
 
 
 def warn(message):
@@ -181,14 +186,14 @@ def one_per_run_exit(request, lines):
     return None
 
 
-def insert_steps(request, lines):
+def insert_steps(request, options, lines):
     out = []
     inserted_lines = []
     for line in lines:
         if not is_anchor_step(line, request.anchor):
             out.append(line)
             continue
-        inserted = [added_step(text, request.criterion or criterion_of(line), request.planned)
+        inserted = [added_step(text, options.criterion or criterion_of(line), options.planned)
                     for text in request.texts]
         if request.where == "after":
             out.append(line)
@@ -208,9 +213,9 @@ def untagged_diff_checked(lines, anchor, inserted_lines):
                  and not has_mark(line, (BRANCH_REPAIR, SUITE_REPAIR))), None)
 
 
-def follow_up(request, lines, grown):
+def follow_up(request, options, lines, grown):
     path = request.path
-    if request.commit:
+    if options.commit:
         commit_amendment(path)
     issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(path))
     if issue:
@@ -243,7 +248,7 @@ def main(argv):
     return add(path, where, anchor, texts, criterion=criterion, planned=planned)
 
 
-def checked_ledger(request):
+def checked_ledger(request, options):
     refusal = argument_refusal(request, USAGE)
     if refusal:
         return [], refusal
@@ -258,7 +263,7 @@ def checked_ledger(request):
     refusal = multi_tag_refusal(records)
     if refusal:
         return [], PREFIX + refusal
-    refusal = planned_refusal(request.path, lines, request.criterion) if request.planned else None
+    refusal = planned_refusal(request.path, lines, options.criterion) if options.planned else None
     if refusal:
         return [], refusal
     if sum(1 for line in lines if is_anchor_step(line, request.anchor)) != 1:
@@ -266,8 +271,8 @@ def checked_ledger(request):
     return lines, None
 
 
-def insert_checked(request, lines):
-    out, inserted_lines = insert_steps(request, lines)
+def insert_checked(request, options, lines):
+    out, inserted_lines = insert_steps(request, options, lines)
     bare = untagged_diff_checked(lines, request.anchor, inserted_lines)
     if bare:
         return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
@@ -277,16 +282,28 @@ def insert_checked(request, lines):
     grown = "".join(line + "\n" for line in out)
     write_ledger(request.path, grown)
     record_insertions(request.path, inserted_lines, awake)
-    follow_up(request, lines, grown)
+    follow_up(request, options, lines, grown)
     return 0
 
 
-def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False, commit=True):
-    """Insert each of `texts` as a ledger step `where` ("after", "before" or "instead-of") the one step of the
-    ledger at `path` whose line holds `anchor`: what `add-ledger-step.sh` does once its arguments are parsed.
+def add(request, *args, **kwargs):
+    """`add(request, options=Options())`, or the separate parameters of `add_separately` when `request` is a path."""
+    call = add_request if isinstance(request, Request) else add_separately
+    return call(request, *args, **kwargs)
 
-    `criterion` is the criterion number as a string (None: each step inherits the anchor's); `planned` (needs a
-    criterion) inserts steps the spec already lists, unmarked; `regrade` skips the skill-edit unit checks, the
+
+def add_separately(path, where, anchor, texts, *, criterion=None, planned=False, regrade=False, commit=True):
+    request = Request(path, where, anchor, tuple(texts))
+    return add_request(request, Options(criterion, planned, regrade, commit))
+
+
+def add_request(request, options=Options()):
+    """Insert each of `request.texts` as a ledger step `request.where` ("after", "before" or "instead-of") the one
+    step of the ledger at `request.path` whose line holds `request.anchor`: what `add-ledger-step.sh` does once its
+    arguments are parsed.
+
+    `options.criterion` is the criterion number as a string (None: each step inherits the anchor's); `planned` (needs
+    a criterion) inserts steps the spec already lists, unmarked; `regrade` skips the skill-edit unit checks, the
     unit owing a grade, not a criterion; `commit=False` leaves the amendment to the caller's commit.
     Returns 0 inserted; 1 clean negative (an unreadable replaces-case step; a second suite-repair or lint-repair
     step this run);
@@ -295,21 +312,20 @@ def add(path, where, anchor, texts, *, criterion=None, planned=False, regrade=Fa
     `commit` and a conductor is live. Prints refusals and notes to stderr, as the script does; an empty path,
     position or anchor is refused with the usage line (exit 2), as on the command line.
     """
-    request = Request(path, where, anchor, tuple(texts), criterion, planned, commit)
-    lines, refusal = checked_ledger(request)
+    lines, refusal = checked_ledger(request, options)
     if refusal:
         return entry.refuse(refusal)
-    for text in texts:
+    for text in request.texts:
         if has_mark(text, ("replaces-case",)) and replaces_case.parse(text) is None:
             warn(f"{PREFIX}cannot read the case names of step: " + text.replace("\n", " "))
             return 1
-    refusal = None if regrade else skill_edit_refusal(path, texts)
+    refusal = None if options.regrade else skill_edit_refusal(request.path, request.texts)
     if refusal:
         return entry.refuse(refusal)
     code = one_per_run_exit(request, lines)
     if code is not None:
         return code
-    return insert_checked(request, lines)
+    return insert_checked(request, options, lines)
 
 
 if __name__ == "__main__":
