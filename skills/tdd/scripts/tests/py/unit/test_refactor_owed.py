@@ -1035,3 +1035,20 @@ def test_taken_exits_1_when_only_a_middle_one_of_several_unapplied_candidates_is
     code = refactor_owed.main(["taken", str(owed), MOVE_A])
 
     assert (code, owed.read_text()) == (1, before)
+
+
+def test_applied_on_a_not_done_candidate_drops_its_row_alone_so_it_renders_only_as_applied_6234(
+        capsys, tmp_path, refactor_owed):
+    owed = tmp_path / "owed.md"
+    owed.write_text("### S1\n- inline x\n- name the walk once\n"
+                    "not-done | transform-rejected | inline x\nnot-done | budget-spent | name the walk once\n")
+    code = refactor_owed.main(["applied", str(owed), "inline x", "1a9ce1d"])
+    capsys.readouterr()
+
+    rendered = refactor_owed.main(["render", str(owed)])
+
+    candidates = importlib.import_module("veri.refactor_candidates")
+    assert (code, rendered, capsys.readouterr().out, list(candidates.rows(owed.read_text()))) == (
+        0, 0, "## Refactor owed\n\n### Not done\n\n- name the walk once — budget-spent\n"
+              "\n### Applied\n\n- inline x — 1a9ce1d\n",
+        ["- budget-spent | name the walk once"])
