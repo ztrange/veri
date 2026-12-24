@@ -857,3 +857,31 @@ def test_6172_an_unpinned_line_quoting_the_three_ledger_marks_is_appended_with_t
     assert [("[human-owed]" in line, "[criterion k]" in line, "⟂" in line, re.findall("[⟦⟧][^⟦⟧]*⟧?", line))
             for line in repairs] == [
         (True, True, False, ["⟦passes-at-base⟧", "⟦branch-repair⟧", "⟦criterion 1⟧"])]
+
+
+def test_6243_with_veri_branch_repairs_unset_and_one_repair_round_since_the_branch_base_a_reject_appends_its_step_and_does_not_bail(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text("MISSING_TEST: a spring recoils\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear meshes ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    calls = []
+
+    def call(name, *args, **kw):
+        calls.append(name.rsplit("/", 1)[-1])
+        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
+
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", call)
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+                        if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    repairs = (wt / ".tdd" / "issue-12.md").read_text().count("⟦branch-repair⟧")
+    assert (code, "bail.sh" in calls, repairs) == (1, False, 1)
