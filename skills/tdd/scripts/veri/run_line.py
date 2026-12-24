@@ -9,10 +9,11 @@ Interface:
                           working tree that adds the directory gains nothing.
   quiet_prefix(root=".", claude_md=None)
                           the argv prefix `["sh", "-c", <script>, "sh"]` running the command <root>'s CLAUDE.md
-                          declares as `veri: quiet test files: <quiet>` over the paths appended to it (a run exiting 2
-                          is repeated without the paths its output names in a `no runner owns <path>` line, until none
-                          is newly named; the last run gives the exit code and the last line names those skipped; when
-                          every path is skipped so, it exits 2 and the last line says there is no result), or
+                          declares as `veri: quiet test files: <quiet>` over the paths appended to it (the command
+                          says no runner owns a path by exiting 2 and printing the line `no runner owns <path>`; a run
+                          exiting 2 is repeated over the paths not refused so, until none is newly refused; the last run
+                          gives the exit code, so any other refusal is still red, and the last line names those skipped;
+                          when every path is skipped so, it exits 2 and the last line says there is no result), or
                           None when it declares none (never the inferred default) or <root> is veri's own tree. With
                           <claude_md> (bytes, a branch base's CLAUDE.md) that text is read in place of the file.
   base_claude_md(root=".", branch_base="")
@@ -30,10 +31,11 @@ Interface:
                           elsewhere the repo's `veri: one test file:` command run once per path through `sh -c`, `"$1"`
                           being that path, or, when the repo declares none, its fast command once for both, so a
                           leaf never times a broader tier; only a repo declaring neither gets its all-tier command.
-                          In the per-path run, a path exiting 2 whose output holds the line `no runner owns <path>`
-                          does not decide the exit code and is named as skipped on the last line.
-                          When every path is skipped so, it exits 2 and the last line says there is no result.
                           A declared quiet command (quiet_prefix) replaces the changed one, run over all paths at once.
+                          Either declared command says no runner owns a path by exiting 2 and printing the line
+                          `no runner owns <path>`; the `changed` run then reports the path as skipped and takes its exit
+                          code from the files that ran, exiting 2 when none had a runner, any other refusal still red,
+                          and a quiet run is run again over the paths not refused.
                           With <branch_base> (a hex commit name), the `veri: one test file:`, `veri: fast tests:`,
                           `veri: all tests:` and `veri: quiet test files:` lines are read from CLAUDE.md as it stood at
                           that commit, never from the working tree's, and only a line it declares counts: no tier is
