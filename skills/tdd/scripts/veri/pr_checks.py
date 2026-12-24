@@ -51,7 +51,8 @@ def run(n):
     base = branch_base(wt)
     branch = Branch(wt, n, base)
     owed = ".tdd/issue-%s-refactor-owed.md" % n
-    if not refactor_kind(wt, n):
+    steps = said(wt, LEDGER % n).splitlines()
+    if not refactor_kind(wt, n) and not any(has_kind(line, "⟦owed-refactor⟧") for line in steps):
         owed_refactor(branch, owed)
     lint(branch)
     branch_checks(branch)
