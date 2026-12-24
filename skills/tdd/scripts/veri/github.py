@@ -882,6 +882,14 @@ def pr_open(head, base, title, body):
 CHECK_RUN_PAGES = 10
 
 
+def _check_run(raw, sha):
+    status = raw.get("status") if isinstance(raw, dict) else None
+    conclusion = raw.get("conclusion") if isinstance(raw, dict) else None
+    if not isinstance(status, str) or not (conclusion is None or isinstance(conclusion, str)):
+        raise NoAnswer("", "the check runs of %s: a check run without a status or with a garbled conclusion" % sha)
+    return status, conclusion
+
+
 def check_runs(sha):
     """The check runs of commit <sha>, read by sha, as [(status, conclusion)] (conclusion None until completed):
     GitHub's `filter=latest`, so a check re-run counts by its latest attempt only, an older one never listed. Read 100
@@ -902,13 +910,7 @@ def check_runs(sha):
             raise NoAnswer("", "the check runs of %s: %d of them, past the %d this reads"
                            % (sha, count, CHECK_RUN_PAGES * 100))
         total = count if total is None else total
-        for raw in runs:
-            status = raw.get("status") if isinstance(raw, dict) else None
-            conclusion = raw.get("conclusion") if isinstance(raw, dict) else None
-            if not isinstance(status, str) or not (conclusion is None or isinstance(conclusion, str)):
-                raise NoAnswer("", "the check runs of %s: a check run without a status or with a garbled conclusion"
-                               % sha)
-            found.append((status, conclusion))
+        found.extend(_check_run(raw, sha) for raw in runs)
         if len(found) >= total:
             return found
         if not runs:
