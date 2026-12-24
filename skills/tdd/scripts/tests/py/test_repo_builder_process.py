@@ -47,6 +47,15 @@ def test_a_git_commit_in_a_repository_new_repo_made_starts_no_automatic_maintena
     assert [line for line in commit.stderr.splitlines() if "run_command: git maintenance run" in line] == []
 
 
+@pytest.mark.process("git init in a scratch directory, config read back with git config")
+def test_a_repository_new_repo_made_has_automatic_maintenance_off_issue_6229(tmp_path):
+    repo = repo_builder.new_repo(tmp_path / "repo")
+
+    setting = run(repo, "config", "--local", "--get", "maintenance.auto")
+
+    assert (setting.returncode, setting.stdout) == (0, "false\n")
+
+
 @pytest.mark.process("git add and commit in a scratch repository, read back with git log")
 def test_commit_all_writes_each_file_commits_them_under_the_message_and_returns_the_new_head(tmp_path):
     repo = repo_builder.new_repo(tmp_path / "repo")
