@@ -554,6 +554,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `extract-result.sh`: pick the result record out of a leaf's stream log.
 - `harvest-usage.sh`: turn a leaf log's usage into a `usage` event.
 - `leaf_launch_env`: what a leaf's environment holds: the allow-list, the cloud OAuth token and the environment built from them.
+- `leaf_launch_files`: the private git config and CA bundle a leaf is given, and the complaint of an OSError met making or launching it.
 - `leaf-launchable.sh`: probe whether a leaf can launch here.
 - `permission_probe`: probe whether `claude` may run under `bypassPermissions` here (one haiku turn writing probe files), and read the permission settings that decide it.
 - `leaf-model.sh`: resolve the model a leaf runs on.
