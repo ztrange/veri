@@ -395,8 +395,8 @@ def test_record_step_freezes_only_the_red_case_of_each_of_two_prefix_sharing_gua
         tmp_path, run_cli, tests_frozen, committed_once, monkeypatch):
     committed_once({GUARD: "def test_guarded_one():\n    assert True, 'a'\n",
                     GUARD_MORE: "def test_guarded_two():\n    assert True, 'a'\n"})
-    monkeypatch.setattr(tests_frozen, "work_tree_hash", lambda: "tree")
-    monkeypatch.setattr(tests_frozen, "write_pass_marker", lambda step, tree: None)
+    monkeypatch.setattr(tests_frozen.tests_frozen_check_earlier, "work_tree_hash", lambda: "tree")
+    monkeypatch.setattr(tests_frozen.tests_frozen_check_earlier, "write_pass_marker", lambda step, tree: None)
     earlier, current = "step one ⟦guard-subject: %s⟧ ⟦guard-subject: %s⟧" % (GUARD, GUARD_MORE), "step two"
     (tmp_path / GUARD).write_text(
         "def test_guarded_one():\n    assert True, 'b'\n\n\ndef test_red_one_3443():\n    assert 1 == 2\n")

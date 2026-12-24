@@ -75,7 +75,7 @@ def test_restore_step_exits_2_naming_the_error_when_a_changed_recorded_test_cann
         if "w" in mode:
             raise PermissionError(13, "Permission denied", name)
         return open(name, mode, *args, **kwargs)
-    monkeypatch.setattr(tests_frozen, "open", refuse_writes, raising=False)
+    monkeypatch.setattr(tests_frozen.tests_frozen_check, "open", refuse_writes, raising=False)
 
     code, _, err = run_cli(tests_frozen, ["restore", "--step", STEP], cwd=red)
 

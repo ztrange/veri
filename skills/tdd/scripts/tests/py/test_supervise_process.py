@@ -873,7 +873,7 @@ REAL_WORK_TREE_HASH = importlib.import_module("frozen_record").work_tree_hash
 @pytest.fixture(autouse=True)
 def work_tree_hashes_to_tree(monkeypatch):
     """A directory that is no git repository hashes to "tree"; a repository, as it really does."""
-    for name in ("frozen_record", "tests_frozen"):
+    for name in ("frozen_record", "tests_frozen_check_earlier"):
         monkeypatch.setattr(importlib.import_module(name), "work_tree_hash",
                             lambda: REAL_WORK_TREE_HASH() if os.path.isdir(".git") else "tree")
 
