@@ -377,32 +377,34 @@ def rerun_if_cancelled(observation, want):
     return True
 
 
-def read_observation(repo, pr, want, on_limit):
-    """The head of <pr> and its check state, the state None when no read answered; or the exit code ending the wait."""
-    mergeable, draft = None, False
+def attempt_read(read, what, unanswered):
+    """<read>()'s answer, <unanswered> when it got none, or the exit code ending the wait."""
     try:
-        mergeable, head, draft = pr_head(repo, pr, lambda err, is_draft: on_limit(err, want, is_draft))
+        return read()
     except NoAnswer as error:
         if str(error) == "permanent":
-            return unreadable(want or pr)
+            return unreadable(what)
         if str(error) == "slice":
             return 3
-        head = ""
     except Exception:
         print_crash()
-        head = ""
-    state, failed, queued, cancelled = None, "", False, []
+    return unanswered
+
+
+def read_observation(repo, pr, want, on_limit):
+    """The head of <pr> and its check state, the state None when no read answered; or the exit code ending the wait."""
+    found = attempt_read(lambda: pr_head(repo, pr, lambda err, is_draft: on_limit(err, want, is_draft)),
+                         want or pr, (None, "", False))
+    if isinstance(found, int):
+        return found
+    mergeable, head, draft = found
+    checks, cancelled = (None, "", False), []
     if head:
-        try:
-            state, failed, queued = sha_state(
-                repo, head, lambda err: on_limit(err, want or head, draft), cancelled)
-        except NoAnswer as error:
-            if str(error) == "permanent":
-                return unreadable(head)
-            if str(error) == "slice":
-                return 3
-        except Exception:
-            print_crash()
+        checks = attempt_read(
+            lambda: sha_state(repo, head, lambda err: on_limit(err, want or head, draft), cancelled), head, checks)
+        if isinstance(checks, int):
+            return checks
+    state, failed, queued = checks
     return Observation(state, head, failed, queued, mergeable, draft, cancelled=tuple(cancelled))
 
 
