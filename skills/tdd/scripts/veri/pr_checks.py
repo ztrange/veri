@@ -19,6 +19,7 @@ NAME = "pr-checks"
 USAGE = "usage: pr-checks.sh <n>"
 LINT = "lint"
 REMOVAL_CASES = 5
+SEPARATOR = " | "
 LEDGER = run_dir.ledger("", "%s")
 DETACH = fused.script("detach-command.sh")
 
@@ -233,7 +234,7 @@ def owes_fix(record, ledger):
     finding whose <file>::<case> no such step of the ledger names, while VERI_TEST_QUALITY_FIXES exceeds the steps the
     ledger already holds."""
     steps = [line for line in ledger.splitlines() if has_kind(line, "⟦test-quality⟧")]
-    unfixed = [fields[1] for fields in (line.split(" | ", 2) for line in record.splitlines())
+    unfixed = [fields[1] for fields in (line.split(SEPARATOR, 2) for line in record.splitlines())
                if len(fields) == 3 and fields[0] in ("weak-assertion", "implementation-coupled")
                and not any(fields[1] in step for step in steps)]
     return bool(unfixed) and int(tunables.get("VERI_TEST_QUALITY_FIXES", unless_empty=True)) > len(steps)
@@ -244,12 +245,12 @@ def owed_removal(wt, base, record):
     name their kept case, lie in a pytest file and name a case the branch base defines and no freeze record holds,
     passing over one that would put a kept case among them; empty when none does."""
     named, kept = [], []
-    for fields in (line.split(" | ", 3) for line in record.splitlines()):
+    for fields in (line.split(SEPARATOR, 3) for line in record.splitlines()):
         if (len(fields) == 4 and fields[0] == "redundant" and not among(fields[2], named)
                 and fields[1] not in named and not among(fields[1], kept) and removable(wt, base, fields[1])):
             named.append(fields[1])
             kept.append(fields[2])
-    return " | ".join(named[:REMOVAL_CASES])
+    return SEPARATOR.join(named[:REMOVAL_CASES])
 
 
 def among(case, cases):
