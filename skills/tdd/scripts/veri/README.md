@@ -1084,6 +1084,11 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 - `next_tag(tags)`: the `vN.M` after the first of `tags` that is one, `None` when none is. `version_key(tag)`: the sort key of a tag by N, then M.
 - `undrained_tags(repo)`: the names of the tags recorded owed on `repo`'s `veri-owed` issues and not yet answered done.
 
+## issue_claims
+- `remote_issue_branch(issue)`: the first branch on origin matching `<issue>-*`, `""` when there is none, `None` when origin gave no answer. `github_origin(url)`: whether GitHub can be asked about origin's pull requests.
+- `claiming_pr(issue, url)`: the open pull request that closes the issue, `""` when none, `None` when GitHub gave no answer. `joined_claim(issue, url, stack)`: whether a pull request merged into `stack` closes it, `None` when GitHub gave no answer.
+- `held_refusal(branch)`, `outage_held_refusal(held)`, `claim_refusal(claim, lookup, claimed)`, `branch_claim_refusal(issue)`, `pr_claim_refusal(issue, url)`, `join_refusal(branch, url, stack)`: `None` when the run may go on, else the refusal's exit code, the reason on stderr.
+
 ## worktree_git
 - `PREFIX`: the `issue-worktree: ` that leads a refusal. `HEADS`, `ORIGIN_REFS`: the ref prefixes of local branches and of origin's tracked ones.
 - `ref_exists(ref)`: whether `ref` exists. `origin_url()`: origin's URL, `None` when there is no origin.

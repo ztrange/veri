@@ -14,6 +14,7 @@ import event_log
 import git as git_module
 import github
 import github_outage
+import issue_claims
 import paths
 import pinned_scripts
 import run_dir
@@ -277,20 +278,20 @@ def origin_default_cut(path, branch):
 def unclaimed_stack(branch, url, read_stack):
     """(<the stack branch <read_stack> names, or None>, <None when no pull request claims the issue, else the refusal's
     code>)."""
-    if url is not None and (refused := pr_claim_refusal(issue_of(branch), url)) is not None:
+    if url is not None and (refused := issue_claims.pr_claim_refusal(issue_of(branch), url)) is not None:
         return None, refused
     try:
         stack = read_stack()
     except stack_branch.Refused as refused:
         return None, entry.refuse(str(refused), prefix=PREFIX)
-    return stack, join_refusal(branch, url, stack) if stack and url is not None else None
+    return stack, issue_claims.join_refusal(branch, url, stack) if stack and url is not None else None
 
 
 def new_cut(checkout):
     """Cut a new branch for <checkout> once origin's claims allow it: from the stack branch CLAUDE.md names, else the
     default branch."""
     url = origin_url()
-    if url is not None and (refused := branch_claim_refusal(issue_of(checkout.branch))) is not None:
+    if url is not None and (refused := issue_claims.branch_claim_refusal(issue_of(checkout.branch))) is not None:
         return refused
     stack, refused = unclaimed_stack(checkout.branch, url, lambda: stack_branch.named(checkout.root))
     if refused is not None:
@@ -335,9 +336,9 @@ def ordinary_cut(checkout):
         return entry.refuse("%s exist for the issue — cannot pick one for the requested %s"
                             % (", ".join(names), checkout.branch), prefix=PREFIX)
     if github_outage.git_operations_down(checkout.root):
-        refused = outage_held_refusal(names or ([checkout.branch] if on_origin else []))
+        refused = issue_claims.outage_held_refusal(names or ([checkout.branch] if on_origin else []))
         return outage_cut(checkout) if refused is None else refused
-    refused = held_refusal(checkout.branch) if on_origin else None
+    refused = issue_claims.held_refusal(checkout.branch) if on_origin else None
     return new_cut(checkout) if refused is None else refused
 
 
