@@ -36,7 +36,8 @@ def full_page(*items, key="number"):
 
 def fake_gh(fake_processes, answers):
     """fake_processes answering each command in <answers> (argv tuple → (returncode, stdout,
-    stderr)) and no other; every subprocess call, run or Popen, recorded in the returned fake's argvs."""
+    stderr)), a `per_page=100` in either's query disregarded, and no other; every subprocess call, run
+    or Popen, recorded as made in the returned fake's argvs."""
     table = {unsized(" ".join(argv)): answer for argv, answer in answers.items()}
 
     def answer(line, **kwargs):
@@ -49,7 +50,8 @@ def fake_gh(fake_processes, answers):
 def inheriting(answers):
     """An answer callable for fake_processes.answers(default=...) behaving like gh for the streams: <answers>
     maps an argv tuple to (returncode, stdout, stderr); a stream the call did not ask for as PIPE is written
-    to this process's own stream and answered None, and a command not in <answers> fails the case."""
+    to this process's own stream and answered None, and a command not in <answers>, a
+    `per_page=100` in either's query disregarded, fails the case."""
     table = {unsized(" ".join(argv)): answer for argv, answer in answers.items()}
 
     def answer(line, **kwargs):
