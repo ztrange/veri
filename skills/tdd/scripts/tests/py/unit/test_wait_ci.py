@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import re
+import subprocess
 import sys
 
 import pytest
@@ -26,6 +27,36 @@ def ci_wait_bound():
 @pytest.fixture
 def ci_checks():
     return importlib.import_module("veri.ci_checks")
+
+
+def unsized(argv):
+    """<argv> with a check-runs read's `per_page=100` struck from its query."""
+    return [re.sub(r"(/check-runs\?)per_page=100&|(/check-runs\?.*)&per_page=100$", r"\1\2", a)
+            if isinstance(a, str) else a for a in argv]
+
+
+@pytest.fixture
+def fake_processes(fake_processes, monkeypatch):
+    """conftest's fake, answering and recording a check-runs read as `unsized`."""
+    def unsizing(entry):
+        return lambda argv, *rest, **kwargs: entry(unsized(argv), *rest, **kwargs)
+
+    def hide_page_size():
+        for name in ("run", "Popen", "call", "check_call", "check_output"):
+            monkeypatch.setattr(subprocess, name, unsizing(getattr(subprocess, name)))
+
+    def install(*args, **kwargs):
+        calls = fake_processes(*args, **kwargs)
+        hide_page_size()
+        return calls
+
+    def answers(*args, **kwargs):
+        fake = fake_processes.answers(*args, **kwargs)
+        hide_page_size()
+        return fake
+
+    install.answers = answers
+    return install
 
 
 def kept(tdd, deep=False):
@@ -93,12 +124,12 @@ def one_poll(fake_processes, capsys, wait_ci, pull, conclusions, states):
     calls = fake_processes(answer)
     code = wait_ci.main([PR, "60", "120", SHA])
     captured = capsys.readouterr()
-    return code, captured.out, captured.err, calls
+    return code, captured.out, captured.err, [c for c in calls if c != PAGE_2]
 
 
 def test_main_folds_one_poll_of_completed_runs_to_green_red_or_headless(monkeypatch, capsys, wait_ci, fake_processes, tmp_path):
     head = {"mergeable": True, "head": {"sha": SHA}}
-    read_all = [PULL, PAGE_1, PAGE_2, STATUS]
+    read_all = [PULL, PAGE_1, STATUS]
     cases = [
         (head, ["success", "neutral", "skipped"], [], (0, "", "", read_all)),
         (head, ["success"], ["success"], (0, "", "", read_all)),
@@ -128,7 +159,7 @@ def test_main_folds_an_absent_or_null_statuses_or_check_runs_key_as_empty(monkey
     scenarios = [
         {PAGE_1: one_run, PAGE_2: no_runs, STATUS: json.dumps({"state": "x"})},
         {PAGE_1: one_run, PAGE_2: no_runs, STATUS: json.dumps({"state": "x", "statuses": None})},
-        {PAGE_1: json.dumps({"total_count": 1}), PAGE_2: one_run, page_3: no_runs,
+        {PAGE_1: json.dumps({"check_runs": [run] * 100}), PAGE_2: json.dumps({"total_count": 101}), page_3: no_runs,
          STATUS: json.dumps({"state": "x", "statuses": [{"state": "success"}]})},
     ]
 
@@ -194,6 +225,7 @@ def test_main_reads_check_run_pages_to_the_empty_one_and_answers_2_when_gh_or_a_
     page_3 = f"gh api repos/o/r/commits/{SHA}/check-runs?page=3"
     head = json.dumps({"mergeable": True, "head": {"sha": SHA}})
     one_run = json.dumps({"check_runs": [{"status": "completed", "conclusion": "success"}]})
+    full = json.dumps({"check_runs": [{"status": "completed", "conclusion": "success"}] * 100})
     no_runs = json.dumps({"check_runs": []})
     green = json.dumps({"statuses": [{"state": "success"}]})
     gh_err = "gh: error connecting to api.github.com\n"
@@ -203,21 +235,21 @@ def test_main_reads_check_run_pages_to_the_empty_one_and_answers_2_when_gh_or_a_
     def thrice(reads):
         return reads + ["date +%s", "sleep 10"] + reads + ["sleep 20"] + reads + ["date +%s"]
     cases = [
-        ({PULL: head, PAGE_1: one_run, PAGE_2: '{"x": [1], "check_runs":  [  ], "total_count": 1}',
+        ({PULL: head, PAGE_1: full, PAGE_2: '{"x": [1], "check_runs":  [  ], "total_count": 1}',
           page_3: failed, STATUS: green},
          (0, "", "", [PULL, PAGE_1, PAGE_2, STATUS])),
-        ({PULL: head, PAGE_1: one_run, PAGE_2: failed, STATUS: green},
+        ({PULL: head, PAGE_1: full, PAGE_2: failed, STATUS: green},
          (2, "", gh_err * 3 + by_sha, thrice([PULL, PAGE_1, PAGE_2]))),
         ({PULL: head, PAGE_1: no_runs, STATUS: failed},
          (2, "", gh_err * 3 + by_sha, thrice([PULL, PAGE_1, STATUS]))),
         ({PULL: failed},
          (2, "", gh_err * 3 + UNREADABLE, PULL_THRICE)),
         ({PULL: head, PAGE_1: '{"check_runs": [{"status": ', PAGE_2: no_runs, STATUS: green},
-         (2, "", traced + by_sha, thrice([PULL, PAGE_1, PAGE_2, STATUS]))),
+         (2, "", traced + by_sha, thrice([PULL, PAGE_1, STATUS]))),
         ({PULL: head, PAGE_1: one_run, PAGE_2: no_runs, STATUS: '[{"state": "success"}]'},
-         (2, "", traced + by_sha, thrice([PULL, PAGE_1, PAGE_2, STATUS]))),
+         (2, "", traced + by_sha, thrice([PULL, PAGE_1, STATUS]))),
         ({PULL: head, PAGE_1: one_run, PAGE_2: no_runs, STATUS: '{"statuses": [{"context": "ci"}]}'},
-         (2, "", traced + by_sha, thrice([PULL, PAGE_1, PAGE_2, STATUS]))),
+         (2, "", traced + by_sha, thrice([PULL, PAGE_1, STATUS]))),
         ({PULL: '{"mergeable": true, "head": '},
          (2, "", traced + UNREADABLE, PULL_THRICE)),
         ({PULL: json.dumps({"mergeable": True, "head": {}})},
@@ -252,6 +284,8 @@ def test_main_reads_check_run_pages_to_the_empty_one_and_answers_2_when_gh_or_a_
         err = captured.err
         if err.startswith(traced):
             err = traced + err.splitlines(keepends=True)[-1]
+        if bodies.get(PAGE_1) != full:
+            calls = [c for c in calls if c != PAGE_2]
         observed.append((code, captured.out, err, calls))
 
     assert observed == [expected for _, expected in cases]
@@ -514,9 +548,10 @@ def test_main_splits_the_pr_url_at_its_last_pull_and_keys_the_deadline_by_a_head
     code = wait_ci.main([pr, "0", "100"])
     captured = capsys.readouterr()
 
-    assert (code, captured.out, captured.err, calls,
+    empty_page = f"{commits}/check-runs?page=2"
+    assert (code, captured.out, captured.err, [c for c in calls if c != empty_page],
             {p.name: p.read_text() for p in kept(tmp_path / ".tdd")}) == (
-        3, "", "", list(bodies), {f"ci-deadline-{head}": "1100\n"})
+        3, "", "", [c for c in bodies if c != empty_page], {f"ci-deadline-{head}": "1100\n"})
 
 
 PAGE = re.compile(r"gh api repos/o/r/commits/(.+)/check-runs\?page=(\d+)")
@@ -828,6 +863,7 @@ def test_main_reads_the_rest_head_large_documents_and_every_check_run_page_and_n
     paged = [[run("gates-1", "success"), run("gates-2", "neutral")],
              [run("gates-3", "success"), run("gates-4", "skipped")],
              [run("gates-5", "failure")]]
+    full_pages = [page + [run("filler", "success")] * (100 - len(page)) for page in paged[:-1]] + paged[-1:]
     by_sha = "gh: error connecting to api.github.com\n" * 3 + f"wait-ci.sh: could not read the checks of {FULL_SHA}\n"
 
     observed = {
@@ -837,9 +873,9 @@ def test_main_reads_the_rest_head_large_documents_and_every_check_run_page_and_n
         "documents over 256 KiB": waited("large-long", [long_runs], long_statuses),
         "both large documents over 256 KiB": all(size > 262144 for size in sizes["large-long"]),
         "five runs on one page": waited("proxy-one", [[r for page in paged for r in page]]),
-        "the same runs over three pages": waited("proxy-three", paged),
-        "first and only page fails": waited("flaky-1", paged, broken=1),
-        "a later page fails": waited("flaky-2", paged, broken=2),
+        "the same runs over three pages": waited("proxy-three", full_pages),
+        "first and only page fails": waited("flaky-1", full_pages, broken=1),
+        "a later page fails": waited("flaky-2", full_pages, broken=2),
     }
 
     assert observed == {
