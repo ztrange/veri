@@ -1353,5 +1353,5 @@
 
 | ID | Requirement | Why |
 |---|---|---|
-| TQR1 | The fragment tells the leaf to delete only the test case the step names, with any helper only that case used, as one `test:` commit, and to change no production code and no other case. | Fowler's two hats; the step removes one case and nothing else. |
-| TQR2 | The fragment asks for one break of the production code that fails the deleted case, as a patch file under `.tdd/`, and one report line naming the suite, the deleted case, the kept case and that patch, and says the conductor applies the break itself to the tree before the deletion and undoes the deletion when the kept case does not fail. | A script, not the leaf, proves the deletion (PRD 060 D3). |
+| TQR1 | The fragment tells the leaf to delete only the test cases the step names, with any helper only those cases used, all in one `test:` commit, and to change no production code and no other case. | Fowler's two hats; the step removes the named cases and nothing else. |
+| TQR2 | The fragment asks, for each deleted case, for one break of the production code that fails it, as a patch file of its own under `.tdd/`, and one report line naming the suite, the deleted case, the kept case and that patch, and says the conductor applies each break itself to the tree before the deletions and restores a case whose kept case does not fail, the others staying deleted. | A script, not the leaf, proves each deletion, and one unproven case does not cost the others (PRD 060 D3, C4). |
