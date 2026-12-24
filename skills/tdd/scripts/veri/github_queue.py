@@ -231,8 +231,10 @@ def replay(top, out=None, refusals=None):
             except github.NoAnswer as refused:
                 if refusals is not None:
                     refusals.append(refused.kind)
-                return entry.refuse("github-queue.sh: no answer replaying %s (%s on #%s); it and the %d after it stay "
-                                    "queued" % (e.get("key"), e["type"], e.get("issue"), len(lines) - 1))
+                what = ("issue %s" % e["title"] if e["type"] == "issue"
+                        else "%s on #%s" % (e["type"], e.get("issue")))
+                return entry.refuse("github-queue.sh: no answer replaying %s (%s); it and the %d after it stay "
+                                    "queued" % (e.get("key"), what, len(lines) - 1))
             lines = lines[1:]
             rewrite(top, lines)
             print("replayed %s" % e.get("key"), file=out or sys.stdout)
