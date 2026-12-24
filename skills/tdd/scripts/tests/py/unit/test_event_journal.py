@@ -331,7 +331,7 @@ def test_one_journal_write_starts_no_process_and_is_one_os_write_on_an_o_append_
         0, [], [expected], [True])
 
 
-def test_done_records_pr_and_wall_seconds_capped_by_the_awake_span_counted_from_the_last_resume(
+def test_done_records_pr_and_wall_seconds_capped_by_the_awake_span_of_a_run_of_one_launch(
         tmp_path, monkeypatch):
     import importlib
     import json
