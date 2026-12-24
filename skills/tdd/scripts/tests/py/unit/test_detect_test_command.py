@@ -1,5 +1,6 @@
 """In-process cases for veri/detect_test_command.py, the module detect-test-command.sh is a shim over."""
 import importlib
+import re
 
 import pytest
 
@@ -544,7 +545,7 @@ def test_cli_tier_lint_without_a_claude_md_lint_line_exits_3_printing_nothing_wh
 def test_cli_help_prints_a_usage_line_listing_the_lint_tier_4122(run_cli, detect):
     code, out, err = cli(run_cli, detect, "--help")
 
-    assert (code, "--tier fast|all|\"one test file\"|\"quiet test files\"|lint]" in out, err) == (0, True, "")
+    assert (code, bool(re.search(r"--tier [^\]]*\|lint[|\]]", out)), err) == (0, True, "")
 
 
 def test_issue_4335_tier_quiet_test_files_prints_the_command_of_the_claude_md_quiet_line(tmp_path, run_cli, detect):
