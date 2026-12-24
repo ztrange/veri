@@ -153,3 +153,4 @@ taken | Data Clumps: Introduce Parameter Object — `text`, `suite` and `case` t
 applied | 360d2d87c3d6799608431eb8405ac595fe43057e | Data Clumps: Introduce Parameter Object — `text`, `suite` and `case` travel together through `parametrize_marks` and `cut_value`	chore: record the structural pass's taken candidate (#6105)
 taken | Magic Literal: Replace Magic Literal — name the parametrize-id bracket `"["`, written out in `singled_out`, `parametrize_marks` and `cut_value`
 applied | 6391de243667024bcb705972dc770827a2fccf11 | Magic Literal: Replace Magic Literal — name the parametrize-id bracket `"["`, written out in `singled_out`, `parametrize_marks` and `cut_value`	refactor: Replace Magic Literal, name the parametrize-id bracket PARAMS_OPEN (#6105)
+taken | Long Function: Extract Function — `prove_removal` in `skills/tdd/scripts/veri/diff_step.py` is over 30 lines; extract the per-row `mutation-parity.sh` loop and the restore-and-commit loop
