@@ -592,3 +592,14 @@ def test_6126_under_a_local_branch_suite_a_declared_branch_checks_command_is_not
     assert [c[1] for c in fake.calls if c[0] == "event.sh" and "stage=branch-checks" in c[1]] == []
     assert "test-quality.sh" in fake.names()
     assert fake.call("branch-suite.sh")[2] == str(checks.wt)
+
+
+def test_6126_a_branch_suite_with_no_answer_stops_it_with_exit_2_at_branch_checks_starting_no_command(checks):
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                           ("branch-suite.sh", None): (2, "")})
+
+    assert code == 2, out + err
+    last = out.splitlines()[-1]
+    assert last.startswith("stopped at branch-checks ") and "branch-suite.sh" in last and last.endswith(" exit 2"), last
+    assert [c[1] for c in fake.calls if c[0] == "detach-command.sh" and "branch-checks" in c[1]] == []
+    assert [c[1] for c in fake.calls if c[0] == "event.sh" and "stage=branch-checks" in c[1]] == []
