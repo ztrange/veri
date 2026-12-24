@@ -271,3 +271,14 @@ def test_a_typescript_test_with_several_relative_imports_only_one_resolving_to_t
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/use.test.ts\n", "")
+
+
+def test_a_javascript_test_naming_the_stem_only_in_a_require_relative_path_that_misses_the_changed_file_is_not_selected_6168(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/src/api.js": "exports.x = 1\n",
+            "server/src/api.test.js": "const { x } = require('./api')\n",
+            "web/src/v.test.js": "const { client } = require('./api/client')\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.js"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.js\n", "")
