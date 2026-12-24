@@ -453,3 +453,20 @@ def test_6154_a_playwright_passed_list_line_for_the_title_with_no_describe_exits
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert result.returncode == 1, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+@pytest.mark.parametrize("duration", ["345ms", "1.2m"])
+def test_6154_a_playwright_list_line_timed_in_ms_or_minutes_is_read_as_the_cases_result(tmp_path, duration):
+    claude = "veri: one test file: sh \"$1\"\n"
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"walk.spec.ts": "echo '  ✘  1 [project] › dir/walk.spec.ts:239:1 "
+                                               "› reaches the end (%s)'\nexit 1\n" % duration})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "walk.spec.ts::reaches the end"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr
