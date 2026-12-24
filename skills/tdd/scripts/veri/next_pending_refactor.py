@@ -17,7 +17,10 @@ def main(argv):
     refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
-    for record in ledger_steps(read_ledger_stdin()):
+    text = read_ledger_stdin()
+    if text is None:
+        return 2
+    for record in ledger_steps(text):
         if refactor_pending(record):
             sys.stdout.buffer.write((record.text + "\n").encode(errors="surrogateescape"))
             return 0

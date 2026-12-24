@@ -10,6 +10,7 @@ the constants (STEP_RE, ITEM_RE, PHASES_RE, OPEN_STEP, TICKED_STEP, PENDING_MARK
 import os
 import re
 import shutil
+import stat
 import sys
 import tempfile
 from collections import namedtuple
@@ -89,7 +90,14 @@ def read_ledger(path):
 
 
 def read_ledger_stdin():
-    """decode_ledger over all of stdin's bytes."""
+    """decode_ledger over all of stdin's bytes; None, unread and said on stderr, for a socket or a terminal."""
+    try:
+        mode = os.fstat(sys.stdin.fileno()).st_mode
+    except OSError:
+        mode = 0
+    if stat.S_ISSOCK(mode) or sys.stdin.isatty():
+        print("no ledger on stdin: redirect it, < .tdd/issue-<n>.md", file=sys.stderr)
+        return None
     return decode_ledger(sys.stdin.buffer.read())
 
 

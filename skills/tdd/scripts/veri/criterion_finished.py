@@ -14,6 +14,8 @@ def main(argv):
     if sys.stdin is None:
         return 3
     text = ledger.read_ledger_stdin()
+    if text is None:
+        return 2
     steps = ledger.ledger_steps(text)
     refusal = ledger.multi_tag_refusal(steps)
     if refusal:

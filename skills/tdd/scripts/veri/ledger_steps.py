@@ -94,6 +94,8 @@ def main(argv):
     if verb == "has-mark" and (len(argv) < 2 or not argv[1]):
         return entry.refuse(usage=USAGE)
     text = read_ledger_stdin()
+    if text is None:
+        return 2
     if verb == "criterion":
         return criterion(text, int(argv[1]) % 2**64)
     records = ledger_steps(text)

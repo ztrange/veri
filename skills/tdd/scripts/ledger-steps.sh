@@ -10,6 +10,7 @@
 #   next-phase the next unmarked phase of the first unfinished phased step; exit 3 if none
 #   has-mark  exit 0 if a step's trailing markers carry ⟦<name>⟧; exit 3 if none does
 #   criterion the k-th checkbox's text under `## Acceptance criteria`; exit 3 if fewer than k
-# Exit:    0 an answer printed; 2 an unknown verb, or criterion without an integer <k>; 3 nothing qualifies
+# Exit:    0 an answer printed; 2 an unknown verb, criterion without an integer <k>, or
+#          stdin a socket or a terminal, left unread; 3 nothing qualifies
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/ledger_steps.py" "$@"
