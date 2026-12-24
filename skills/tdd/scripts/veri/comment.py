@@ -94,6 +94,13 @@ def keep_held(path, sections=()):
         pathlib.Path(path).unlink(missing_ok=True)
 
 
+def hold(kind, body):
+    """Keep <body> for the next comment the run posts, and journal it."""
+    path = held_file()
+    keep_held(path, [*held_sections(path), (kind, github.published(body))])
+    return event.append_at(event.RunPlace("", {}), "comment-held", [f"kind={kind}"])
+
+
 def post_and_record(comment, strip_url=False, target=None):
     issue, kind, body = comment
     held = None if target else held_file()
@@ -229,7 +236,7 @@ def post_red(issue, note_file=None):
     body = (f"### 🔴 Red\n\nTest: {report['TEST_PATH']} :: {report['TARGET_TEST']}\n\n"
             f"Failing output: {report['FAIL_OUTPUT']}\n\n"
             f"PREDICTED_FAILURE: {report['PREDICTED_FAILURE']}\n\n{verdict}\n")
-    return post_and_record(Comment(issue, "red", with_note(body, note_file)))
+    return hold("red", with_note(body, note_file))
 
 
 SWITCHED_OFF = "SKIPPED (switched off)"
@@ -262,7 +269,7 @@ def post_green(issue, note_file=None):
     if report is None:
         return code
     body = f"### 🟢 Green\n\nImplementation: {report['IMPL_PATH']}\n\nSuite: {report['SUITE']}\n"
-    return post_and_record(Comment(issue, "green", with_note(body, note_file)))
+    return hold("green", with_note(body, note_file))
 
 
 def post_refactor(issue, note_file=None):
@@ -278,7 +285,7 @@ def post_refactor(issue, note_file=None):
     else:
         content = "".join(f"- {t}\n" for t in transforms)
     body = with_note(f"### 🛠️ Refactor\n\n{content}{flagged}", note_file)
-    return post_and_record(Comment(issue, "refactor", body))
+    return hold("refactor", body)
 
 
 def post_revised(issue, phase):

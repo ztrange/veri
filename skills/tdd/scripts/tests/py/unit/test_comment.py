@@ -2812,3 +2812,34 @@ def test_6257_one_held_text_too_long_for_github_goes_out_in_consecutive_pieces_e
     assert posted[-1].startswith(own)
     assert "".join([*posted[:-1], posted[-1].removeprefix(own).removeprefix("\n")]) == held
     assert not held_file.exists() or held_file.read_text() == ""
+
+
+@pytest.mark.parametrize("kind, report, rendered", [
+    ("red", "TEST_PATH: t.py\nTARGET_TEST: test_spin\nFAIL_OUTPUT: boom\nPREDICTED_FAILURE: bang\n",
+     "### 🔴 Red\n\nTest: t.py :: test_spin\n\nFailing output: boom\n\nPREDICTED_FAILURE: bang\n\n"
+     "prediction matched\n"),
+    ("green", "IMPL_PATH: spin.py\nSUITE: GREEN\n", "### 🟢 Green\n\nImplementation: spin.py\n\nSuite: GREEN\n"),
+    ("refactor", "RESULT: nothing left to tidy\n", "### 🛠️ Refactor\n\nno refactor warranted\n"),
+], ids=["red", "green", "refactor"])
+def test_6257_a_red_green_or_refactor_text_is_held_and_journaled_instead_of_posted(
+        monkeypatch, run_cli, tmp_path, kind, report, rendered):
+    comment = importlib.import_module("veri.comment")
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append(body) or "https://github.com/o/r/issues/7#issuecomment-1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / f"develop-{kind}.out").write_text(report)
+    (tmp_path / "note.txt").write_text("see /home/elsewhere/run-conductor.sh\n")
+    held_file = tmp_path / ".tdd" / "held-comments.jsonl"
+    earlier = {"kind": "verify-red", "body": "held before\n"}
+    held_file.write_text(json.dumps(earlier) + "\n")
+
+    code, out, err = run_cli(comment, ["7", kind, "--note-file", "note.txt"], cwd=tmp_path)
+
+    assert code == 0, err
+    assert posted == []
+    assert [json.loads(line) for line in held_file.read_text().splitlines()] == [
+        earlier, {"kind": kind, "body": f"{rendered}\nsee <path>/run-conductor.sh\n"}]
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e["kind"]) for e in events] == [("comment-held", kind)]
