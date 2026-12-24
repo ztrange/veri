@@ -1097,7 +1097,10 @@ Row details of `CLAUDE.md`'s *Commands* table.
   and the call **exits 3**, so a call near its deadline ends inside the 600 s tool cap; when it
   falls at or past the deadline it **exits 2** at once without sleeping, its stderr naming the rate
   limit and the reset time; when the reset cannot be read, the backoff above applies.
-  Tunables: `VERI_POLL` poll interval (default 10 s), `VERI_CI_RETRY_BACKOFF` (`1`, the default,
+  Tunables: `VERI_CI_POLL` seconds between two reads of the checks (default 60; unset or empty, a set `VERI_POLL` is
+  used; a value that is not a non-negative number is an **exit 2** before any read, naming it and its value; a sleep
+  between two reads is cut at the slice end), `VERI_POLL` (default 10 s) where the retries after an unreadable read
+  start, `VERI_CI_RETRY_BACKOFF` (`1`, the default,
   doubles the retry sleep; `0` keeps it flat), `VERI_CI_QUEUE_WAIT` (default 3600 s),
   `VERI_CI_NO_RUN_WAIT` (default 600 s, a non-negative whole number; anything else is an
   **exit 2** naming it), `VERI_CI_HEAD_WAIT` (default 600 s, a non-negative whole number; anything
