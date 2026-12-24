@@ -822,7 +822,7 @@ def test_main_reports_steps_done_of_planned_the_outcome_and_the_issue_wall_summe
     def ran(step, ts, gap=100):
         return conductor(step, ts, "step-start") + conductor(step, ts + gap, "step-done")
 
-    resumed_wall = "Wall time for the issue: 200 s,"
+    resumed_wall = "Wall time for the issue: 270 s,"
     first_event_wall = "Wall time for the issue: 250 s,"
 
     system = report("system", ran("a", 11000) + conductor("b", 11200, "step-start")
@@ -861,9 +861,9 @@ def test_main_reports_steps_done_of_planned_the_outcome_and_the_issue_wall_summe
     assert "Steps done: 2 of 3 planned." in unpinned
 
     rerun = report("rerun", conductor("a", 18200, "step-start")
-                   + conductor("a", 18200, "bail", cause="poisoned-baseline", classification="system")
-                   + conductor("a", 18200, "resume") + conductor("a", 18300, "step-done")
-                   + conductor("a", 18400, "done", pr="https://github.com/ztrange/veri/pull/998"), ["a"])
+                   + conductor("a", 18250, "bail", cause="poisoned-baseline", classification="system")
+                   + conductor("a", 18300, "resume") + conductor("a", 18400, "step-done")
+                   + conductor("a", 18520, "done", pr="https://github.com/ztrange/veri/pull/998"), ["a"])
     assert "Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/998." in rerun
     assert "bail" not in rerun.split("Outcome:")[1].split("\n")[0]
     assert resumed_wall in rerun
