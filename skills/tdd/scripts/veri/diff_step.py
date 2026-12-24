@@ -279,7 +279,7 @@ def naming_refactoring(step_run):
     """The owed-refactor step's text, its candidate as `refactor-owed.sh step` prints it."""
     wt = step_run.wt
     rows = refactor_owed.not_done_records(refactor_owed.owed_lines(os.path.join(wt, OWED % step_run.n)))
-    candidate = next(text for _, _, text in rows if text in step_run.step)
+    candidate = max((text for _, _, text in rows if text in step_run.step), key=len)
     named = fused.checked("verify", fused.script("refactor-owed.sh"), "step", candidate, cwd=wt)
     return step_run.step.replace(candidate, named.rstrip("\n"))
 
