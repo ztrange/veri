@@ -603,3 +603,25 @@ def test_6126_a_branch_suite_with_no_answer_stops_it_with_exit_2_at_branch_check
     assert last.startswith("stopped at branch-checks ") and "branch-suite.sh" in last and last.endswith(" exit 2"), last
     assert [c[1] for c in fake.calls if c[0] == "detach-command.sh" and "branch-checks" in c[1]] == []
     assert [c[1] for c in fake.calls if c[0] == "event.sh" and "stage=branch-checks" in c[1]] == []
+
+
+def test_6126_a_branch_checks_run_writes_its_stage_start_and_end_as_the_conductor_s_events_a_red_one_included(checks):
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                           ("branch-suite.sh", None): (0, "ci\n"),
+                                           ("detach-command.sh", ("wait", "branch-checks")): (1, "1\n")},
+                                  files={("detach-command.sh", ("wait", "branch-checks")): {
+                                      ".tdd/branch-checks.out": "1 failed\n", ".tdd/branch-checks.exit": "1\n"}})
+
+    assert code == 1, out + err
+    marked = [(name, args, env) for name, args, _, env, _ in fake.calls
+              if (name == "event.sh" and "stage=branch-checks" in args)
+              or (name == "detach-command.sh" and args[1] == "branch-checks")]
+    assert [(name, args[0]) for name, args, _ in marked] == [
+        ("event.sh", "stage-start"), ("detach-command.sh", "start"), ("detach-command.sh", "wait"),
+        ("event.sh", "stage-end")]
+    started, ended = marked[0], marked[-1]
+    fields = dict(arg.split("=", 1) for arg in ended[1][1:])
+    assert started[1] == ("stage-start", "stage=branch-checks")
+    assert sorted(fields) == ["secs", "stage", "status"]
+    assert (fields["status"], fields["secs"].isdigit()) == ("1", True), fields
+    assert [(env["VERI_ISSUE"], env["VERI_ACTOR"]) for _, _, env in (started, ended)] == [("12", "conductor")] * 2

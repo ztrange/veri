@@ -5,6 +5,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import glob
 import os
 import sys
+import time
 from dataclasses import dataclass
 
 import frozen_record
@@ -135,11 +136,16 @@ def write_lint_section(branch, text):
     write(branch.wt, ".tdd/issue-%s-lint.md" % branch.n, text)
 
 
+def mark(branch, where, *fields):
+    """`VERI_ISSUE=<n> VERI_ACTOR=conductor event.sh <fields>`."""
+    answered(where, fused.script("event.sh"), *fields, cwd=branch.wt,
+             env=tunables.with_values(VERI_ISSUE=branch.n, VERI_ACTOR="conductor"))
+
+
 def lint_written(branch, command):
     """The recorded exit code, after its `lint` event and its `### Lint` section are written."""
     code = said(branch.wt, ".tdd/lint.exit").strip()
-    answered(LINT, fused.script("event.sh"), LINT, "exit=" + code, cwd=branch.wt,
-             env=tunables.with_values(VERI_ISSUE=branch.n, VERI_ACTOR="conductor"))
+    mark(branch, LINT, LINT, "exit=" + code)
     if code == "0":
         write_lint_section(branch, "### Lint\n\n`%s` passed.\n" % command)
         return code
@@ -191,8 +197,14 @@ def branch_checks(branch):
     where = "branch-checks"
     command = answered(where, DETECT, "--tier", "branch checks", ok=(0, 3), cwd=branch.wt).strip()
     if command and answered(where, fused.script("branch-suite.sh"), cwd=branch.wt).strip() == "ci":
+        mark(branch, where, "stage-start", "stage=" + where)
+        began = time.monotonic()
         answered(where, DETACH, "start", where, "sh", "-c", command, cwd=branch.wt)
-        if answered(where, DETACH, "wait", where, ok=(0, 1), cwd=branch.wt):
+        code, _, _ = fused.call(DETACH, "wait", where, cwd=branch.wt)
+        if code not in (0, 1):
+            raise fused.Stop(where, fused.shown(DETACH, "wait", where) + " exit %d" % code, 2)
+        mark(branch, where, "stage-end", "stage=" + where, "status=%d" % code, "secs=%d" % (time.monotonic() - began))
+        if code:
             lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()
             code = said(branch.wt, ".tdd/branch-checks.exit").strip()
             raise fused.Stop(where, next((line for line in lines if line.startswith("FAIL")), "exit " + code), 1)
