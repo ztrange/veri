@@ -2,6 +2,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import dataclasses
 import difflib
+import functools
 import hashlib
 import os
 import re
@@ -50,6 +51,10 @@ USAGE = tests_frozen_rerecord.USAGE
 REPAIR_MARKS = ("suite-repair", "ci-repair", "fixture-repair")
 
 
+class _NoAnswer(Exception):
+    """No answer could be obtained; the message is the reason."""
+
+
 def _digest(path):
     with open(path, "rb") as handle:
         return hashlib.sha256(handle.read()).hexdigest()
@@ -71,18 +76,29 @@ def _enter_root(record, files):
     return record, files
 
 
-def _refused_outside_repository():
-    if _toplevel() is not None:
-        return False
-    write(sys.stderr, "tests-frozen.sh: not inside a git repository")
-    return True
+def _require_repository():
+    if _toplevel() is None:
+        raise _NoAnswer("not inside a git repository")
 
 
 def differing_tests():
     return case_history.changed_test_files()
 
 
+def _differing():
+    try:
+        return differing_tests()
+    except OSError as error:
+        raise _NoAnswer(error) from error
+
+
 _FIXTURE_FILE = re.compile(r"repairs the fixture '[^']*' in (\S+?),")
+
+
+def _fixture_file(step):
+    """The file whose fixture the fixture-repair step `step` repairs, else None."""
+    fixture = _FIXTURE_FILE.search(step) if carries_mark(trailing_markers(step), "fixture-repair") else None
+    return fixture.group(1) if fixture else None
 
 
 def _guard_subjects(step):
@@ -253,30 +269,23 @@ def _current_bodies(key, held, consumed):
     return moved, text, nows, olds
 
 
-def _entered_ledger(ledger, step):
-    """The lines of the run's ledger `ledger`, the repository root entered; None when no answer could be obtained, the
-    pass marker removed and the reason said on stderr."""
+def _entered_ledger(ledger):
+    """The lines of the run's ledger `ledger`, the repository root entered."""
     root = _toplevel()
     if root is None:
-        remove_pass_marker(step)
-        write(sys.stderr, "tests-frozen.sh: not inside a git repository\n%s" % USAGE)
-        return None
+        raise _NoAnswer("not inside a git repository\n%s" % USAGE)
     given = os.path.realpath(ledger)
     try:
         with open(ledger, encoding="utf-8") as handle:
             lines = handle.read().splitlines()
     except OSError as error:
         os.chdir(root)
-        remove_pass_marker(step)
-        write(sys.stderr, "tests-frozen.sh: %s\n%s" % (error, USAGE))
-        return None
+        raise _NoAnswer("%s\n%s" % (error, USAGE)) from error
     os.chdir(root)
     number = issue()
     run_ledger = run_dir.ledger("", number)
     if number and given != os.path.realpath(run_ledger):
-        remove_pass_marker(step)
-        write(sys.stderr, "tests-frozen.sh: %s is not the run's ledger %s" % (ledger, run_ledger))
-        return None
+        raise _NoAnswer("%s is not the run's ledger %s" % (ledger, run_ledger))
     return lines
 
 
@@ -314,9 +323,9 @@ def _changed_line(step, frozen, owner, nows):
 
 def _judge_earlier(step, latest, helper_digests, spared):
     """The lines naming the changed cases of `latest`, those in `spared` (exempt cases, sanctioned keys) apart, and
-    the helpers digests to re-record; None when no answer could be obtained, the reason said on stderr."""
+    the helpers digests to re-record."""
     exempt, sanctioned = spared
-    fixture = _FIXTURE_FILE.search(step) if carries_mark(trailing_markers(step), "fixture-repair") else None
+    fixture = _fixture_file(step)
     changed = []
     consumed = set()
     releg = {}
@@ -324,13 +333,11 @@ def _judge_earlier(step, latest, helper_digests, spared):
         try:
             current = _current_bodies((name, case), (digests, owner, marked), consumed)
         except UnclosedCase as error:
-            remove_pass_marker(step)
-            write(sys.stderr, "tests-frozen.sh: %s: %s" % (name, error))
-            return None
+            raise _NoAnswer("%s: %s" % (name, error)) from error
         if current is None:
             continue
         moved, text, nows, olds = current
-        if case not in exempt and (name, case) not in sanctioned and not (fixture and name == fixture.group(1)) and (
+        if case not in exempt and (name, case) not in sanctioned and name != fixture and (
                 _bodies_changed(digests, nows, olds)
                 or ((name, case) in helper_digests
                     and _helpers_stale(releg, _HelperRecord(
@@ -371,16 +378,15 @@ def _settle_pass_marker(step, changed):
 
 
 def _check_earlier(ledger, step, exempt=(), sanctioned=()):
-    lines = _entered_ledger(ledger, step)
-    if lines is None:
-        return 2
-    parsed = _parse_replaces(step)
-    exempt = list(exempt) + (parsed[0] if parsed else [])
-    latest, helper_digests = _latest_records(lines, step)
-    judged = _judge_earlier(step, latest, helper_digests, (exempt, sanctioned))
-    if judged is None:
-        return 2
-    changed, releg = judged
+    try:
+        lines = _entered_ledger(ledger)
+        parsed = _parse_replaces(step)
+        exempt = list(exempt) + (parsed[0] if parsed else [])
+        latest, helper_digests = _latest_records(lines, step)
+        changed, releg = _judge_earlier(step, latest, helper_digests, (exempt, sanctioned))
+    except _NoAnswer as error:
+        remove_pass_marker(step)
+        return _no_answer(error)
     for line in changed:
         write(sys.stdout, line)
     if releg and not changed and not _rerecord_helpers(lines, step, releg):
@@ -404,6 +410,17 @@ def write(stream, text):
 def _no_answer(error):
     write(sys.stderr, "tests-frozen.sh: %s" % error)
     return 2
+
+
+def _refusing(mode):
+    """`mode`, returning 2 with the reason said on stderr where it raises _NoAnswer."""
+    @functools.wraps(mode)
+    def answered(*args, **kwargs):
+        try:
+            return mode(*args, **kwargs)
+        except _NoAnswer as error:
+            return _no_answer(error)
+    return answered
 
 
 def _log_refusal(code):
@@ -454,8 +471,7 @@ def main(argv):
 
 
 def _file_case_lines(recorded):
-    """The case lines `record` writes for the file `recorded`; None, the reason said on stderr, when every case
-    recorded for it is gone."""
+    """The case lines `record` writes for the file `recorded`; _NoAnswer when every case recorded for it is gone."""
     name = recorded.name
     try:
         added = _added_cases(name)
@@ -466,9 +482,8 @@ def _file_case_lines(recorded):
     except UnclosedCase as error:
         raise LookupError("%s: %s" % (name, error)) from error
     if recorded.digests() and not kept and not added:
-        write(sys.stderr, "tests-frozen.sh: step %s: every case recorded for %s is gone from HEAD "
-              "with no renamed successor: nothing left to record\n" % (recorded.step, name))
-        return None
+        raise _NoAnswer("step %s: every case recorded for %s is gone from HEAD "
+                        "with no renamed successor: nothing left to record\n" % (recorded.step, name))
     lines = []
     for case, body in added + kept:
         lines += frozen_record.case_lines(name, case, body)
@@ -477,15 +492,10 @@ def _file_case_lines(recorded):
 
 def _enter_step(record_file, files):
     """Enter the repository root: the record path, `files` with the test files that differ from HEAD added, and those
-    of them that are deleted; None when no answer could be obtained, the reason said on stderr."""
+    of them that are deleted."""
     record_file, files = _enter_root(record_file, files)
-    try:
-        differing = differing_tests()
-    except OSError as error:
-        _no_answer(error)
-        return None
     deleted = []
-    for name in differing:
+    for name in _differing():
         if name in files or name in deleted:
             continue
         (files if os.path.exists(name) else deleted).append(name)
@@ -493,7 +503,7 @@ def _enter_step(record_file, files):
 
 
 def _record_lines(record_file, files, deleted, step):
-    """The lines of the record file; None when `_file_case_lines` gives none for a file."""
+    """The lines of the record file."""
     lines = ["%s  %s\n" % (_digest(name), name) for name in files]
     lines += ["deleted  %s\n" % name for name in deleted]
     if step is None:
@@ -501,10 +511,7 @@ def _record_lines(record_file, files, deleted, step):
     if files:
         lines.append(frozen_record.format_line())
     for name in files:
-        case_lines = _file_case_lines(_RecordedFile(record_file, name, step))
-        if case_lines is None:
-            return None
-        lines += case_lines
+        lines += _file_case_lines(_RecordedFile(record_file, name, step))
     return lines
 
 
@@ -516,6 +523,7 @@ def _keep_copies(record_file, files):
             target.write(source.read())
 
 
+@_refusing
 def record(record_file, files, step=None):
     """`record`: freeze `files` (and the steps's cases when `step` is given) in `record_file`; the exit code.
 
@@ -526,21 +534,15 @@ def record(record_file, files, step=None):
     refused = _take_red_case(files)
     if refused is not None:
         return refused
-    if by_step and _refused_outside_repository():
-        return 2
     deleted = []
     if by_step:
-        entered = _enter_step(record_file, files)
-        if entered is None:
-            return 2
-        record_file, files, deleted = entered
+        _require_repository()
+        record_file, files, deleted = _enter_step(record_file, files)
     if not files and not deleted:
         write(sys.stderr, "tests-frozen.sh: record needs at least one test file")
         return 2
     try:
         lines = _record_lines(record_file, files, deleted, step)
-        if lines is None:
-            return 2
         with open(record_file, "w") as handle:
             handle.writelines(lines)
         if by_step:
@@ -550,98 +552,77 @@ def record(record_file, files, step=None):
     return 0
 
 
+@_refusing
 def check(record_file, step=None):
     """`check`: the exit code of comparing `record_file`'s files with the tree (0 intact, 1 changed, 2 no answer),
     naming each changed file on stdout; with `step`, also the test files that differ from HEAD and are not recorded."""
     changed = _changed(record_file, step)
-    if changed is None:
-        return 2
     for name, _ in changed:
         write(sys.stdout, name)
     return 1 if changed else 0
 
 
 def _record_entries(record_file):
-    """The digest entries of `record_file`; None when it is missing or malformed, the reason said on stderr."""
+    """The digest entries of `record_file`; _NoAnswer when it is missing or malformed."""
     try:
         with open(record_file) as handle:
             entries = [entry for entry in map(frozen_record.digest_entry, handle) if entry]
-    except OSError:
-        write(sys.stderr, "tests-frozen.sh: record %s is missing" % record_file)
-        return None
+    except OSError as error:
+        raise _NoAnswer("record %s is missing" % record_file) from error
     if not entries or any(len(entry) != 2 for entry in entries):
-        write(sys.stderr, "tests-frozen.sh: record %s is malformed" % record_file)
-        return None
+        raise _NoAnswer("record %s is malformed" % record_file)
     return entries
 
 
-def _edited_entries(record_file, entries, loose, subjects):
-    """The `entries` whose file no longer matches, `subjects` and an intact `loose` apart, each as (name, expected);
-    None when no answer could be obtained, the reason said on stderr."""
-    changed = []
-    for expected, name in entries:
+@dataclasses.dataclass(frozen=True)
+class _StepRecord:
+    """The digest `entries` of the record file `path`, with what its step lets change: the fixture file `loose` and
+    the guard `subjects`."""
+    path: str
+    entries: list
+    loose: str | None = None
+    subjects: tuple = ()
+
+    def edited(self):
+        """The entries whose file no longer matches, `subjects` and an intact `loose` apart, each as
+        (name, expected)."""
+        return [(name, expected) for expected, name in self.entries if self._is_edited(name, expected)]
+
+    def _is_edited(self, name, expected):
         if expected == "deleted":
-            if os.path.exists(name):
-                changed.append((name, expected))
-            continue
+            return os.path.exists(name)
         try:
-            if (_digest(name) != expected and not (name == loose and _recorded_cases_intact(record_file, loose))
-                    and name not in subjects):
-                changed.append((name, expected))
+            return (_digest(name) != expected and not (name == self.loose and _recorded_cases_intact(self.path, name))
+                    and name not in self.subjects)
         except OSError:
-            changed.append((name, expected))
+            return True
         except UnclosedCase as error:
-            write(sys.stderr, "tests-frozen.sh: %s: %s" % (name, error))
-            return None
-    return changed
+            raise _NoAnswer("%s: %s" % (name, error)) from error
+
+    def unrecorded(self, step):
+        """The differing test files outside the entries that `step` does not exempt, each as (name, None)."""
+        recorded = {name for _, name in self.entries}
+        exempt = {self.loose, *self.subjects}
+        parsed = _parse_replaces(step)
+        if parsed:
+            exempt.add(parsed[1])
+        return [(name, None) for name in _differing()
+                if name not in recorded
+                and (name not in exempt
+                     or (name in self.subjects and not os.path.exists(name)))]
 
 
 def _changed(record_file, step=None):
-    """The files `check` names, each with its record entry (None for a test file outside the record); None when no
-    answer could be obtained, the reason said on stderr. With `step`, it enters the repository root."""
-    by_step = step is not None
-    if by_step and _refused_outside_repository():
-        return None
-    if by_step and not _has_head():
-        write(sys.stderr, "tests-frozen.sh: repository has no HEAD commit")
-        return None
-    if by_step:
-        record_file, _ = _enter_root(record_file, [])
-    entries = _record_entries(record_file)
-    if entries is None:
-        return None
-    fixture = _FIXTURE_FILE.search(step) if by_step and carries_mark(trailing_markers(step), "fixture-repair") else None
-    loose = fixture.group(1) if fixture else None
-    subjects = _guard_subjects(step) if by_step else []
-    changed = _edited_entries(record_file, entries, loose, subjects)
-    if changed is None:
-        return None
-    if by_step:
-        unrecorded = _unrecorded_changes(entries, step, loose, subjects)
-        if unrecorded is None:
-            return None
-        changed = _beyond_earlier_cases(record_file, changed + unrecorded, step)
-    return changed
-
-
-def _unrecorded_changes(entries, step, loose, subjects):
-    """The differing test files outside `entries` that `step` does not exempt, each as (name, None); None when no
-    answer could be obtained, the reason said on stderr."""
-    recorded = {name for _, name in entries}
-    parsed = _parse_replaces(step)
-    exempt = {parsed[1]} if parsed else set()
-    if loose:
-        exempt.add(loose)
-    exempt.update(subjects)
-    try:
-        differing = differing_tests()
-    except OSError as error:
-        _no_answer(error)
-        return None
-    return [(name, None) for name in differing
-            if name not in recorded
-            and (name not in exempt
-                 or (name in subjects and not os.path.exists(name)))]
+    """The files `check` names, each with its record entry (None for a test file outside the record). With `step`, it
+    enters the repository root."""
+    if step is None:
+        return _StepRecord(record_file, _record_entries(record_file)).edited()
+    _require_repository()
+    if not _has_head():
+        raise _NoAnswer("repository has no HEAD commit")
+    record_file, _ = _enter_root(record_file, [])
+    held = _StepRecord(record_file, _record_entries(record_file), _fixture_file(step), tuple(_guard_subjects(step)))
+    return _beyond_earlier_cases(record_file, held.edited() + held.unrecorded(step), step)
 
 
 def _beyond_earlier_cases(record_file, changed, step):
@@ -747,12 +728,12 @@ def _kept_path(record_file, name):
     return os.path.join(record_file + ".content", hashlib.sha256(name.encode()).hexdigest()[:16])
 
 
+@_refusing
 def _over_changed(record_file, step, mode):
     """`mode(record_file, changed)`, the record path made absolute, `changed` what `check --step` would name; 2 where
     `check` gives no answer."""
     record_file = os.path.abspath(record_file)
-    changed = _changed(record_file, step)
-    return 2 if changed is None else mode(record_file, changed)
+    return mode(record_file, _changed(record_file, step))
 
 
 def diff(record_file, step):
