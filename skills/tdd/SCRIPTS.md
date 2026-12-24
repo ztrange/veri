@@ -630,6 +630,10 @@ Row details of `CLAUDE.md`'s *Commands* table.
   journal alone, never to that tree's `.tdd/events.jsonl`, which a target may track and preflight would then find dirty
   (#4866), and with no issue they are written nowhere, while a run worktree's own `.tdd/events.jsonl` gets them as
   before; run where there is no `.tdd/`, it is not marked, and a line it cannot write never changes its exit code.
+  In a cloud-root session, run in a run worktree (`<main>/.tdd/wt/<n>`), it hands the worktree to uid 1000 and group
+  1000 again, as `issue-worktree.sh` does, after its last rewrite of a tracked file, whether it rebased, aborted a
+  conflict, could not re-apply the appends, or only re-applied set-aside appends to a branch already up to date. Outside
+  such a session, or from a main working tree, it changes no owner or mode.
 - `$S/stack-branch.sh [repo-root]` — print the stack branch the target repository names (repo-root defaults to the
   current repository): the branch a line `veri: stack branch: <name>` in its `CLAUDE.md` names, **exit 0**. Only a line
   that starts with that marker, outside a code fence, counts; a mention mid-sentence, indented or under a `>` quote
