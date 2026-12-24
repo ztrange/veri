@@ -807,3 +807,30 @@ def test_6236_follow_up_of_a_run_whose_issue_is_labelled_refactor_exits_3_and_pr
     code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
 
     assert (code, out) == (3, ""), err
+
+
+@pytest.mark.parametrize("refused", ["list", "labels"], ids=["issue-list-refused", "labels-read-refused"])
+def test_6236_follow_up_when_github_refuses_a_read_exits_2_prints_nothing_and_carries_the_refusal(
+        refused, monkeypatch, fake_processes, run_cli):
+    import json
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    refusal = "gh: Resource not accessible by integration (HTTP 403)"
+    listed = {"number": 13, "title": "Refactor candidates left by #42", "url": "https://x/issues/13",
+              "html_url": "https://x/issues/13", "body": "## lib\n- budget-spent | rename helper in lib/util.py\n"}
+
+    def gh(line, **kwargs):
+        search = line.startswith("gh api search/issues")
+        if search or line.startswith("gh issue list"):
+            if refused == "list":
+                return (1, "", refusal)
+            return (0, json.dumps({"items": [listed] if line.split()[2].endswith("&page=1") else []}
+                                  if search else [listed]), "")
+        return (1, "", refusal)
+
+    fake_processes.answers({"gh": gh})
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
+
+    assert (code, out, refusal in err, "usage:" in err) == (2, "", True, False), err
