@@ -19,3 +19,4 @@ not-done | out-of-bounds | Long Parameter List: Introduce Parameter Object — `
 taken | Mysterious Name: Rename Variable — `case_history.shown_texts` now also keeps the shas `commit_of` resolves (keys `(rev, None)`), not only shown texts; a rename also reaches its setter outside this file
 applied | d1f744b3d6e629387d85ada593b03cfb92989dfc | Mysterious Name: Rename Variable — `case_history.shown_texts` now also keeps the shas `commit_of` resolves (keys `(rev, None)`), not only shown texts; a rename also reaches its setter outside this file	refactor: Rename Variable case_history.shown_texts to kept_answers (#6289)
 taken | Leaky Scope: Move Statements into Function — `case_history._commit_or_spelling` is a module-level name used only by `_kept`
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — `case_history._commit_or_spelling` is a module-level name used only by `_kept`
