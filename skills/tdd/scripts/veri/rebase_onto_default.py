@@ -9,6 +9,7 @@ import sys
 import entry
 import event
 import github_outage
+import pinned_scripts
 import run_dir
 import run_pins
 import skill_edit_rows
@@ -139,7 +140,11 @@ def record_branch_base(onto, done, doing=None):
 def main(argv):
     if argv[:1] == ["--resolved"]:
         return resolved(argv[1:])
-    return event.stage("rebase", lambda: rebase(argv), event.RunPlace("", None, True))
+    outcome = event.stage("rebase", lambda: rebase(argv), event.RunPlace("", None, True))
+    tree = run_dir.worktree_root_from_files()
+    if run_dir.main_of_worktree(tree):
+        pinned_scripts.hand_to_leaf_user(tree)
+    return outcome
 
 
 def resolved(args):
