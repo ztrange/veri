@@ -6,6 +6,7 @@ import re
 import sys
 
 SPACE = b" \t\n\v\f\r"
+CLAUDE_MD = "CLAUDE.md"
 
 
 class Answer(Exception):
@@ -55,10 +56,10 @@ def declares(path, pattern):
 
 
 def selects_subset(command, root):
-    if not os.path.isfile(root + "/CLAUDE.md"):
+    if not os.path.isfile(root + "/" + CLAUDE_MD):
         return False
     try:
-        answer_from_file(root + "/CLAUDE.md", b"veri: all tests:")
+        answer_from_file(root + "/" + CLAUDE_MD, b"veri: all tests:")
     except Answer as found:
         return command.startswith(found.command + b" TESTS=")
     return False
@@ -118,8 +119,8 @@ def decide(tier, issue, root, claude_md=None):
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
     declared_only = tier in DECLARED_ONLY or claude_md is not None
-    if tier and claude_md is None and has("CLAUDE.md"):
-        claude_md = read(at("CLAUDE.md"))
+    if tier and claude_md is None and has(CLAUDE_MD):
+        claude_md = read(at(CLAUDE_MD))
     if tier and claude_md is not None:
         suffix = b":" if tier in COLON_MARKED else b" tests:"
         for line in claude_md.split(b"\n"):
@@ -154,7 +155,7 @@ def option(args, flag):
 USAGE = ('usage: detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint] [--issue <body-file>]'
          ' [--at <commit>] [repo-root]')
 # Every file decide() reads at a root, besides the tests/ directory's test_*.py files.
-READ_AT = ("CLAUDE.md", "package.json", "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini", "pyproject.toml",
+READ_AT = (CLAUDE_MD, "package.json", "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini", "pyproject.toml",
            "setup.cfg", "go.mod", "Cargo.toml")
 
 
