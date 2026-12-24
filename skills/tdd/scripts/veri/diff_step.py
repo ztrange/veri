@@ -342,8 +342,11 @@ def cut_cases_from(wt, suite, cases):
     lines, cut = text.splitlines(keepends=True), set()
     body = ast.parse(text).body
     named = named_nodes(body, suite, cases)
-    for node in named + orphaned_helpers(body, named):
-        first = min(d.lineno for d in [node, *node.decorator_list])
+    gone = list(named)
+    while orphans := orphaned_helpers(body, gone):
+        gone += orphans
+    for node in gone:
+        first = min(d.lineno for d in [node, *getattr(node, "decorator_list", [])])
         cut.update(range(len("".join(lines[:first - 1]).rstrip().splitlines()), node.end_lineno))
     rest = "".join(line for index, line in enumerate(lines) if index not in cut)
     for case in cases:
@@ -354,11 +357,23 @@ def cut_cases_from(wt, suite, cases):
 
 
 def orphaned_helpers(body, cut):
-    """The definitions of <body> that a node of <cut> names and nothing outside <cut> needs: no node there names it, as
-    a name, a parameter (a fixture request) or a string (`usefixtures`), and it is no autouse fixture."""
+    """The definitions and module constants of <body> that a node of <cut> names and nothing outside <cut> needs: no
+    other node there names it, as a name, a parameter (a fixture request) or a string (`usefixtures`), and it is no
+    autouse fixture."""
     rest = [node for node in body if node not in cut]
-    orphans = used_names(cut) - used_names(rest) - strings(rest)
-    return [node for node in rest if getattr(node, "name", None) in orphans and not autouse(node)]
+    wanted, found = used_names(cut), []
+    for node in rest:
+        names, others = defined_names(node), [other for other in rest if other is not node]
+        if names and names <= wanted - used_names(others) - strings(others) and not autouse(node):
+            found.append(node)
+    return found
+
+
+def defined_names(node):
+    """The names a module-level definition or plain assignment binds; empty for any other node."""
+    if isinstance(node, ast.Assign) and all(isinstance(target, ast.Name) for target in node.targets):
+        return {target.id for target in node.targets}
+    return {node.name} if hasattr(node, "name") else set()
 
 
 def used_names(nodes):
@@ -374,7 +389,7 @@ def strings(nodes):
 
 
 def autouse(node):
-    return any(keyword.arg == "autouse" for decorator in node.decorator_list for keyword in
+    return any(keyword.arg == "autouse" for decorator in getattr(node, "decorator_list", []) for keyword in
                getattr(decorator, "keywords", []))
 
 
