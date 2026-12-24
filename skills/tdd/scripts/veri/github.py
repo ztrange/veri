@@ -316,12 +316,11 @@ def _ends_list(path, page):
     return len(page) < int(re.search(r"[?&]per_page=(\d+)", _sized(path)).group(1))
 
 
-def _ends_array(path, body):
+def _decoded(body):
     try:
-        page = json.loads(body)
+        return json.loads(body)
     except ValueError:
-        return False
-    return isinstance(page, list) and _ends_list(path, page)
+        return None
 
 
 def _page_paths(path):
@@ -467,7 +466,7 @@ class GraphQLAdapter:
 
 class RestAdapter:
     def list(self, path, empty=_EMPTY_PAGE):
-        answer = ""
+        answer, read = "", 0
         for run in _pages(path):
             if run.returncode != 0:
                 raise NoAnswer(answer, run.stderr or "")
@@ -475,8 +474,13 @@ class RestAdapter:
             if not body or re.search(empty, body):
                 return answer
             answer += body
-            if _ends_array(path, body):
+            page = _decoded(body)
+            if isinstance(page, list) and _ends_list(path, page):
                 return answer
+            if isinstance(page, dict) and "total_count" in page:
+                read += sum(len(value) for value in page.values() if isinstance(value, list))
+                if read >= page["total_count"]:
+                    return answer
 
     def issue_view(self, number, field):
         if field == "comments":
@@ -646,7 +650,8 @@ def _search_issues(args):
     for run in _pages(path):
         if run.returncode != 0:
             raise NoAnswer("", run.stderr or "")
-        items = json.loads(run.stdout)["items"]
+        found = json.loads(run.stdout)
+        items = found["items"]
         for i in items:
             row = {"state": (i.get("state") or "").upper(),
                    "labels": [{"name": label["name"]} for label in i.get("labels") or []],
@@ -659,7 +664,7 @@ def _search_issues(args):
         if limit is not None and len(issues) >= limit:
             issues = issues[:limit]
             break
-        if _ends_list(path, items):
+        if _ends_list(path, items) or len(issues) >= found["total_count"]:
             break
     return json.dumps(issues)
 
