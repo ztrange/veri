@@ -1,4 +1,6 @@
 """Cases for restore-production.sh that start the real entry point and real git."""
+import importlib
+import os
 import shutil
 import subprocess
 
@@ -310,3 +312,31 @@ def test_issue_2579_restore_production_exits_2_touching_nothing_when_git_ls_file
     assert "stubbed ls-files failure" in ran.stderr
     assert (repo / "src" / "prod.py").read_text() == "VALUE = 2\n"
     assert (repo / "test_red.py").read_text() == "def test_red():\n    assert False\n"
+
+
+@pytest.mark.process("restore_production run in-process against a real git repository in tmp_path")
+def test_issue_6179_restore_production_hands_a_reverted_file_to_the_leaf_user_in_a_cloud_root_run(
+        tmp_path, monkeypatch, run_cli):
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    git(repo, "init", "-q")
+    (repo / "app.py").write_text("VALUE = 1\n")
+    (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    (repo / "app.py").write_text("VALUE = 2\n")
+    handed = {}
+
+    def record_owner(path, uid, gid, **kwargs):
+        if os.path.isfile(path):
+            with open(path) as owned:
+                handed[os.path.realpath(path)] = (uid, gid, owned.read())
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", record_owner)
+
+    code, _, err = run_cli(importlib.import_module("veri.restore_production"), ["tests/test_app.py"],
+                           env={"CLAUDE_CODE_REMOTE": "true"}, cwd=repo)
+
+    assert code == 0, err
+    assert handed.get(os.path.realpath(repo / "app.py")) == (1000, 1000, "VALUE = 1\n")

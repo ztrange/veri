@@ -6,6 +6,7 @@ import sys
 
 import entry
 import git
+import pinned_scripts
 import tests_frozen
 
 USAGE = "usage: restore-production.sh <test-path>..."
@@ -58,6 +59,7 @@ def main(argv):
         keep += [f":(exclude,literal){path}" for path in spared_tests()]
     except OSError as error:
         return refuse(f"{error}; nothing was touched")
+    reverted = git.git("diff-index", "-z", "--name-only", "HEAD", "--", ".", *keep, capture_output=True, text=True)
     for args in (["checkout", "HEAD", "--", ".", *keep], ["clean", "-fq", "--", ".", *keep]):
         done = git.git(*args, capture_output=True, text=True)
         if done.returncode:
@@ -65,6 +67,8 @@ def main(argv):
             if args[0] == "clean":
                 message += "\nrestore-production.sh: partial restore: production reverted, untracked files not removed"
             return refuse(message)
+    for path in reverted.stdout.split("\0")[:-1]:
+        pinned_scripts.hand_to_leaf_user(path)
     return 0
 
 
