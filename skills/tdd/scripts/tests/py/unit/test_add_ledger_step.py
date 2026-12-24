@@ -1064,6 +1064,8 @@ def test_main_writes_each_inserted_step_to_the_tracked_added_file_beside_the_led
 def test_main_writes_the_step_added_record_with_an_integer_ts_and_an_awake_reading_2265(tmp_path, monkeypatch, run_cli, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     ledger.write_bytes(LEDGER)
+    monkeypatch.delenv("VERI_AWAKE_CLOCK", raising=False)
+    monkeypatch.setattr("time.clock_gettime", lambda *_: 4242)
 
     code, _, _ = run_cli(add_ledger_step, [str(ledger), "after", "b two", "first"])
 
@@ -1072,7 +1074,7 @@ def test_main_writes_the_step_added_record_with_an_integer_ts_and_an_awake_readi
     record = json.loads((tmp_path / "events.jsonl").read_text().splitlines()[-1])
     assert (record["event"], record["actor"], record["step"]) == ("step-added", "add-ledger-step", inserted[0])
     assert isinstance(record.get("ts"), int)
-    assert "awake" in record
+    assert record["awake"] == 4242
 
 
 def test_stop_reason_and_metrics_read_a_run_log_holding_an_add_ledger_step_insertion_2265(tmp_path, monkeypatch, run_cli, add_ledger_step):
