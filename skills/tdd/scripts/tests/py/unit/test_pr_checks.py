@@ -581,3 +581,14 @@ def test_6126_a_red_branch_checks_command_with_no_fail_line_stops_it_with_exit_1
                                       ".tdd/branch-checks.out": said, ".tdd/branch-checks.exit": "3\n"}})
 
     assert (code, out.splitlines()[-1]) == (1, "stopped at branch-checks exit 3"), out + err
+
+
+def test_6126_under_a_local_branch_suite_a_declared_branch_checks_command_is_not_started_and_writes_no_event(checks):
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                           ("branch-suite.sh", None): (0, "local\n")})
+
+    assert code == 0, out + err
+    assert [c[1] for c in fake.calls if c[0] == "detach-command.sh" and "branch-checks" in c[1]] == []
+    assert [c[1] for c in fake.calls if c[0] == "event.sh" and "stage=branch-checks" in c[1]] == []
+    assert "test-quality.sh" in fake.names()
+    assert fake.call("branch-suite.sh")[2] == str(checks.wt)
