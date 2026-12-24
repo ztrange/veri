@@ -496,6 +496,18 @@ def test_cli_exits_3_silently_at_a_max_of_9_when_the_clock_steps_from_8_past_10_
     assert list(clock) == []
 
 
+def test_cli_with_no_max_exits_3_after_10_seconds_naming_the_leaf_and_folder_when_neither_file_ever_exists_6256(
+        tmp_path, run_cli, wait_leaf, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    readings = stepping_clock(fake_processes)
+
+    code, out, err = run_cli(wait_leaf, ["develop-cover"], env={"VERI_POLL": "0"}, cwd=tmp_path)
+
+    lines = err.splitlines()
+    named = [("develop-cover" in line, str(tmp_path.resolve()) in line) for line in lines]
+    assert (code, out, readings[-1] - readings[0], named) == (3, "", 10, [(True, True)])
+
+
 def test_skill_md_launches_every_leaf_detached_and_waits_for_it_with_wait_leaf_sh_in_the_foreground():
     lines = skill_red_and_green(SCRIPTS.parent / "SKILL.md").split("\n")
     sites = [i for i, line in enumerate(lines)
