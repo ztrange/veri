@@ -386,29 +386,29 @@ def launched_efforts(marks):
 BESIDE = "the run whose .tdd/ holds the journal"
 
 
-def fold(issue, path, ledger, run=BESIDE, cut=False):
-    """Read the journal at `path` (and the ledger and files beside it) into a `Fold`; prints nothing. `run` is the run
-    directory whose end, conductor stream log and pins are read: by default the one whose `.tdd/` holds `path`; None
-    reads the journal alone (the ledger too may be None), whose run has ended only when a mark ends it (else `ended`
-    is None: not known) and whose conductor spend is not known. `cut` reads a standing `metrics-cut` line as the
-    run's `done` (cut_as_done): the markdown report takes it, the JSON figures never do."""
+def fold_sources(path, run):
+    """(run directory or None, the file the conductor's records sit beside or None, pin roots or None), as `fold`
+    takes `run`."""
     if run is BESIDE:
-        run, beside, roots = os.path.dirname(os.path.dirname(os.path.abspath(path))), path, pin_roots()
-    elif run is not None:
-        beside, roots = run_dir.run_file(run, "events.jsonl"), pin_roots(run)
-    else:
-        beside, roots = None, None
-    marks, former = reworded(read_events(path))
-    marks, cut = cut_as_done(marks) if cut else (marks, None)
+        return os.path.dirname(os.path.dirname(os.path.abspath(path))), path, pin_roots()
+    if run is not None:
+        return run, run_dir.run_file(run, "events.jsonl"), pin_roots(run)
+    return None, None, None
+
+
+def tallied(marks):
+    """(models, clocked, the `Tally` that has taken every mark)."""
     clocked = bool(marks) and all("awake" in mark for mark in marks if "ts" in mark)
     models = {(mark.get("step", ""), mark.get("phase", ""), mark.get("attempt", ""), mark.get("actor")):
               mark["model"] for mark in marks if mark.get("event") == "usage" and "model" in mark}
     tally = Tally(models, clocked)
     for line in marks:
         tally.take(line)
-    passes = [{"step": step, "pass": index, "mark": mark, "verdict": spent_by["verdict"],
-               "revise": spent_by["revise"], "wall": spent_by[WALL], "dollars": spent_by[DOLLARS]}
-              for (step, index), (mark, spent_by) in tally.passes.items()]
+    return models, clocked, tally
+
+
+def ending_fields(marks, run, cut):
+    """The `Fold` fields `ended`, `cause` and `ending`; `cut` is the standing cut's mark, or None."""
     if run is None:
         ending = run_end.standing_mark(marks)
         ended, cause = (True, run_end.MARKS[ending["event"]]) if ending else (None, None)
@@ -416,11 +416,25 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
         ended, cause, ending = run_end.run_end(run)
         if cut is not None and not ending:  # the run's own end is read off its events file, which a cut never ends
             ended, cause, ending = True, run_end.MARKS["done"], cut
-    ending = ending or None
+    return {"ended": ended, "cause": cause, "ending": ending or None}
+
+
+def timing_fields(tally, ending, clocked):
     wall_span, awake_span = wall_and_awake_spans(tally.opening, ending, clocked)
+    return {"step_walls": {step: awake_span_or_wall(tally.spent.get(step, {}).get("step-start"),
+                                                    tally.spent.get(step, {}).get("step-done"), clocked)
+                           for step in tally.steps},
+            "issue_wall": awake_span_or_wall(tally.opening, ending, clocked),
+            "asleep": None if awake_span is None or wall_span is None else max(0, wall_span - awake_span)}
+
+
+def progress_fields(tally, ledger):
     planned, full_suite, ledger_done = planned_steps(ledger) if ledger is not None else (None, 0, 0)
-    pinned = (run_pins.skip_verify(issue, *roots) or "") if run is not None else ""
-    conductor = read_conductor(issue, beside, roots, tally)
+    return {"planned": planned, "steps_done": counted(max(len(tally.recovered) + full_suite, ledger_done))}
+
+
+def operator_sessions_of(marks):
+    """(label, turns, cache tokens read, dollars) per dev transcript found."""
     transcripts = tunables.get("VERI_SESSION_TRANSCRIPTS")
     first_event = min((mark["ts"] for mark in marks if "ts" in mark), default=None)
     done_at = max((mark["ts"] for mark in marks if mark.get("event") == "done" and "ts" in mark), default=None)
@@ -429,56 +443,82 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
         found = session_spend(transcripts, command, first_event, done_at) if transcripts else None
         if found:
             operator_sessions.append((label,) + found)
-    green_rejects = [(step, attempt, "none" if route is None else route, check, reason)
-                     for step, attempt, route, check, reason in tally.green_rejects]
-    routes = collections.Counter(route for _step, _attempt, route, _check, _reason in green_rejects)
-    checks = collections.Counter(check for _step, _attempt, _route, check, _reason in green_rejects)
+    return operator_sessions
+
+
+def refactor_fields(tally, ending):
+    passes = [{"step": step, "pass": index, "mark": mark, "verdict": spent_by["verdict"],
+               "revise": spent_by["revise"], "wall": spent_by[WALL], "dollars": spent_by[DOLLARS]}
+              for (step, index), (mark, spent_by) in tally.passes.items()]
     structural = tally.structural
     structural_marked = structural is not None and "stopped" in structural
     if structural is None and ending is not None and ending.get("event") == "done":
         structural = {"stopped": "not marked"}
-    return Fold(issue=issue, marks=marks,
-                step_walls={step: awake_span_or_wall(tally.spent.get(step, {}).get("step-start"),
-                                                     tally.spent.get(step, {}).get("step-done"), clocked)
-                            for step in tally.steps},
-                structural_marked=structural_marked,
-                structural_inconsistency=None if structural is None else structural_inconsistency(structural),
-                refactor_totals=refactor_totals(passes, structural, structural_marked), clocked=clocked, models=models,
-                by_model_shown=bool(models) or any(mark.get("event") == "launch" and "model" in mark for mark in marks),
-                ended=ended, cause=cause, ending=ending,
-                bails=[{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
-                       for mark in marks if mark.get("event") == "bail"],
-                bail_times=[(mark.get("ts"), mark.get("cause")) for mark in marks if mark.get("event") == "bail"],
-                **conductor,
-                operator_sessions=operator_sessions,
-                issue_wall=awake_span_or_wall(tally.opening, ending, clocked),
-                asleep=None if awake_span is None or wall_span is None else max(0, wall_span - awake_span),
-                steps_done=counted(max(len(tally.recovered) + full_suite, ledger_done)), planned=planned,
-                lane=tunables.get("VERI_LABEL", unless_empty=True),
-                flaked=[name for mark in marks if mark.get("event") == "suite-flake"
-                        for name in str(mark.get("files", "")).split(",")],
-                pinned=pinned,
-                model_knobs=dict({knob: tunables.read(knob) for knob in
-                                  ["VERI_MODEL", "VERI_MODEL_DEVELOPER", "VERI_MODEL_VERIFIER", "VERI_MODEL_REVISE",
-                                   "VERI_MODEL_REVISE_GREEN"]},
-                                 VERI_EFFORT_VERIFIER=launched_efforts(marks)),
-                phases=tally.counts, leaves=tally.leaves, by_model=tally.by_model, lost=tally.lost(),
-                steps=tally.steps, step_marks=tally.spent, passes=passes, tier_runs=tally.tier_runs,
-                adjudications=tally.adjudications, switched_off=tally.switched_off,
-                switched_off_by=tally.switched_off_by,
-                conductor_counted=bool(tally.conductor_lines), total=tally.total,
+    return {"passes": passes, "structural": structural, "structural_marked": structural_marked,
+            "structural_inconsistency": None if structural is None else structural_inconsistency(structural),
+            "refactor_totals": refactor_totals(passes, structural, structural_marked)}
+
+
+def green_reject_fields(tally):
+    green_rejects = [(step, attempt, "none" if route is None else route, check, reason)
+                     for step, attempt, route, check, reason in tally.green_rejects]
+    routes = collections.Counter(route for _step, _attempt, route, _check, _reason in green_rejects)
+    checks = collections.Counter(check for _step, _attempt, _route, check, _reason in green_rejects)
+    return {"green_rejects": green_rejects,
+            "green_reject_routes": sorted(routes.items(), key=lambda item: (-item[1], item[0])),
+            "green_reject_checks": sorted(item for item in checks.items() if item[0]) + [("unnamed", checks[""])]}
+
+
+def tally_fields(tally):
+    """The `Fold` fields read straight off the tally."""
+    return {"phases": tally.counts, "leaves": tally.leaves, "by_model": tally.by_model, "lost": tally.lost(),
+            "steps": tally.steps, "step_marks": tally.spent, "tier_runs": tally.tier_runs,
+            "adjudications": tally.adjudications, "switched_off": tally.switched_off,
+            "switched_off_by": tally.switched_off_by, "conductor_counted": bool(tally.conductor_lines),
+            "total": tally.total, "launch_costs": tally.launch_costs,
+            "launch_cost_missing": tally.launch_cost_missing, "gradings": tally.gradings,
+            "first_tries": tally.first_tries()}
+
+
+def journal_fields(marks, models):
+    """The `Fold` fields read off the marks and the models that answered them."""
+    return {"by_model_shown": bool(models) or any(mark.get("event") == "launch" and "model" in mark
+                                                  for mark in marks),
+            "bails": [{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
+                      for mark in marks if mark.get("event") == "bail"],
+            "bail_times": [(mark.get("ts"), mark.get("cause")) for mark in marks if mark.get("event") == "bail"],
+            "flaked": [name for mark in marks if mark.get("event") == "suite-flake"
+                       for name in str(mark.get("files", "")).split(",")],
+            "model_knobs": dict({knob: tunables.read(knob) for knob in
+                                 ["VERI_MODEL", "VERI_MODEL_DEVELOPER", "VERI_MODEL_VERIFIER", "VERI_MODEL_REVISE",
+                                  "VERI_MODEL_REVISE_GREEN"]},
+                                VERI_EFFORT_VERIFIER=launched_efforts(marks)),
+            "revise_green": revise_green_outcomes(marks, models),
+            "runs": runs_of(marks), "stages": stages_of(marks), "reject_outcomes": reject_outcomes(marks)}
+
+
+def fold(issue, path, ledger, run=BESIDE, cut=False):
+    """Read the journal at `path` (and the ledger and files beside it) into a `Fold`; prints nothing. `run` is the run
+    directory whose end, conductor stream log and pins are read: by default the one whose `.tdd/` holds `path`; None
+    reads the journal alone (the ledger too may be None), whose run has ended only when a mark ends it (else `ended`
+    is None: not known) and whose conductor spend is not known. `cut` reads a standing `metrics-cut` line as the
+    run's `done` (cut_as_done): the markdown report takes it, the JSON figures never do."""
+    run, beside, roots = fold_sources(path, run)
+    marks, former = reworded(read_events(path))
+    marks, cut = cut_as_done(marks) if cut else (marks, None)
+    models, clocked, tally = tallied(marks)
+    ends = ending_fields(marks, run, cut)
+    pinned = (run_pins.skip_verify(issue, *roots) or "") if run is not None else ""
+    # read_conductor adds into the tally, so it runs before any field is read off it
+    conductor = read_conductor(issue, beside, roots, tally)
+    return Fold(issue=issue, marks=marks, former=former, clocked=clocked, models=models, pinned=pinned,
+                lane=tunables.get("VERI_LABEL", unless_empty=True), operator_sessions=operator_sessions_of(marks),
                 total_includes_conductor=bool(tally.conductor_lines) or conductor["conductor_some_priced"],
-                structural=structural,
-                green_rejects=green_rejects,
-                green_reject_routes=sorted(routes.items(), key=lambda item: (-item[1], item[0])),
-                green_reject_checks=sorted(item for item in checks.items() if item[0]) + [("unnamed", checks[""])],
-                launch_costs=tally.launch_costs, launch_cost_missing=tally.launch_cost_missing,
-                gradings=tally.gradings, first_tries=tally.first_tries(),
-                revise_green=revise_green_outcomes(marks, models),
-                runs=runs_of(marks), stages=stages_of(marks), reject_outcomes=reject_outcomes(marks),
-                former=former,
                 conductor_by_phase=conductor_by_phase(marks, conductor["turn_rows"].turns)
-                if conductor["sessions"] else None)
+                if conductor["sessions"] else None,
+                **ends, **conductor, **timing_fields(tally, ends["ending"], clocked),
+                **progress_fields(tally, ledger), **refactor_fields(tally, ends["ending"]),
+                **green_reject_fields(tally), **tally_fields(tally), **journal_fields(marks, models))
 
 
 
