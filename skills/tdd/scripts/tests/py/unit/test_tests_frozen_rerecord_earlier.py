@@ -405,7 +405,12 @@ def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_che
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
 
-    assert (rerecorded, code, out) == (0, 0, "")
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    held = [line for line in record.read_text().splitlines() if line.startswith(("case: ", "body: "))]
+    edited = "6a444171afe2c55c32ab4ca2710929656fa6c8b1284992b20e5f327c5bcb9386"
+
+    assert (rerecorded, held, code, out) == (
+        0, ["case: test_renamed_5534", "body: %s\ttest_renamed_5534\t%s" % (SUITE, edited)], 0, "")
 
 
 TWINS_FILE = "tests/dup.test.ts"
