@@ -1,12 +1,12 @@
 ### 📊 Metrics — issue 6168
 
-Wall time for the issue: 77 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
+Wall time for the issue: 2534 s, from the last `resume`, or the first event of the log when there is none, to the mark that ended the run.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 5 of 7 planned.
-Outcome: the run bailed — criterion-already-met, a process failure.
+Steps done: 11 of 11 planned.
+Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $8.49 over 173 turns, in 10 sessions, on opus (estimate).
+Conductor own spending: $14.46 over 202 turns, in 11 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 21950 tokens, largest 92299 tokens
 Conductor context: first turn 21950 tokens, largest 79728 tokens
@@ -17,7 +17,8 @@ Conductor context: first turn 21950 tokens, largest 62008 tokens
 Conductor context: first turn 21950 tokens, largest 84756 tokens
 Conductor context: first turn 21950 tokens, largest 61684 tokens
 Conductor context: first turn 21950 tokens, largest 79605 tokens
-Conductor context: first turn 21950 tokens, largest 75765 tokens
+Conductor context: first turn 21950 tokens, largest 78810 tokens
+Conductor context: first turn 21943 tokens, largest 152937 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -125,15 +126,40 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 99 | $0.36 | 71302 |
 | 100 | $0.11 | 77561 |
 | 101 | $-0.01 | 79605 |
-| 102 | $0.03 | 21950 |
-| 103 | $0.09 | 23958 |
-| 104 | $0.17 | 28487 |
-| 105 | $0.50 | 43893 |
-| 106 | $0.11 | 45530 |
-| 107 | $0.19 | 49564 |
-| 108 | $0.52 | 64495 |
-| 109 | $0.41 | 74776 |
-| 110 | $0.14 | 75765 |
+| 102 | $-0.13 | 21950 |
+| 103 | $-0.07 | 23958 |
+| 104 | $0.00 | 28487 |
+| 105 | $0.34 | 43893 |
+| 106 | $-0.05 | 45530 |
+| 107 | $0.03 | 49564 |
+| 108 | $0.36 | 64495 |
+| 109 | $0.24 | 74776 |
+| 110 | $-0.03 | 75765 |
+| 111 | $-0.01 | 76959 |
+| 112 | $0.01 | 78810 |
+| 113 | $0.52 | 21943 |
+| 114 | $0.15 | 26004 |
+| 115 | $0.10 | 27968 |
+| 116 | $0.14 | 31305 |
+| 117 | $0.60 | 49694 |
+| 118 | $0.13 | 51443 |
+| 119 | $0.31 | 59095 |
+| 120 | $0.20 | 62792 |
+| 121 | $0.52 | 76921 |
+| 122 | $0.27 | 82233 |
+| 123 | $0.22 | 85533 |
+| 124 | $0.41 | 94975 |
+| 125 | $0.54 | 108278 |
+| 126 | $0.38 | 115426 |
+| 127 | $0.42 | 123762 |
+| 128 | $0.26 | 126173 |
+| 129 | $0.26 | 128436 |
+| 130 | $0.59 | 141609 |
+| 131 | $0.28 | 143762 |
+| 132 | $0.26 | 145079 |
+| 133 | $0.28 | 146996 |
+| 134 | $0.28 | 148985 |
+| 135 | $0.34 | 152937 |
 
 #### Conductor comments, by family
 
@@ -158,10 +184,13 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 104 | 7.15 |
+| between | 124 | 11.54 |
 | plan | 2 | 0.65 |
-| untimed | 63 | 0.00 |
+| untimed | 67 | 0.00 |
 | refactor-loop | 4 | 0.69 |
+| revise-diff | 1 | 0.22 |
+| structural | 3 | 1.10 |
+| verify-branch | 1 | 0.26 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -169,18 +198,32 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 47 | 41 | 7 | 8 | 6603 | 127702 | 57376 | 0.22 |
-| red | 9 | 3 | 0 | 0 | 428 | 136 | 62 | 108 | 21607 | 1151008 | 214974 | 0.87 |
-| pin | 2 | 2 | 0 | 0 | 30 | 17 | 8 | 12 | 2685 | 85006 | 40039 | 0.14 |
+| plan | 2 | 2 | 0 | 0 | 81 | 67 | 14 | 16 | 10918 | 247243 | 108136 | 0.40 |
+| red | 14 | 3 | 0 | 0 | 597 | 214 | 95 | 170 | 33921 | 1817099 | 338497 | 1.37 |
+| pin | 7 | 7 | 0 | 0 | 119 | 56 | 28 | 48 | 8889 | 358251 | 123054 | 0.43 |
 | green | 6 | 3 | 0 | 0 | 362 | 108 | 43 | 78 | 16348 | 835560 | 128389 | 0.57 |
 | refactor | 3 | 0 | 0 | 0 | 55 | 49 | 11 | 22 | 7318 | 215560 | 93247 | 0.33 |
+| diff | 4 | 1 | 1 | 0 | 414 | 63 | 24 | 34 | 9596 | 305077 | 92352 | 0.46 |
+| predicate | 1 | 0 | 0 | 0 | 14 | 11 | 4 | 8 | 1814 | 54656 | 13444 | 0.06 |
+| cover | 1 | 0 | 0 | 0 | 31 | 11 | 6 | 12 | 1601 | 118183 | 19745 | 0.08 |
+| structural | 1 | 0 | 0 | 0 | 18 | 12 | 7 | 10 | 1870 | 125169 | 36621 | 0.12 |
+| test-quality | 1 | 0 | 0 | 0 | 19 | 16 | 5 | 6 | 2355 | 37820 | 25540 | 0.09 |
+| branch | 2 | 0 | 2 | 0 | 845 | 88 | 21 | 30 | 14014 | 316286 | 98998 | 0.42 |
+
+#### REJECT outcomes
+
+| phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| diff | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| branch | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 9 | 9 | 0 | 0 | 364 | 136 | 48 | 78 | 21288 | 743436 | 222393 | 0.84 |
-| developer | claude-sonnet-5-6 | 12 | 0 | 0 | 0 | 558 | 215 | 83 | 150 | 33273 | 1671400 | 311632 | 1.28 |
+| verifier | claude-sonnet-5-6 | 19 | 16 | 3 | 0 | 1551 | 322 | 108 | 170 | 51064 | 1598330 | 488147 | 1.89 |
+| developer | claude-sonnet-5-6 | 21 | 0 | 0 | 0 | 809 | 343 | 138 | 248 | 53227 | 2673319 | 530505 | 2.13 |
+| developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 195 | 30 | 12 | 16 | 4353 | 159255 | 59371 | 0.31 |
 
 #### Rework and waste, by phase
 
@@ -191,6 +234,12 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | pin | 0 | 0.00 | 30 | 0.14 |
 | green | 0 | 0.00 | 362 | 0.57 |
 | refactor | 0 | 0.00 | 55 | 0.33 |
+| diff | 414 | 0.46 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| cover | 0 | 0.00 | 0 | 0.00 |
+| structural | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -202,6 +251,12 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | a test importing a changed `.tsx` file by the `.js` path a TypeScript project writes for it (`./App.js` for `App.tsx`) does not resolve in `reaches`, so it is dropped unless it names the stem another way; the plan's `.js` step covers only `.ts` ⟦added⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 80 | 34 | 62 | 12231 | 623979 | 110098 | 0.46 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | In a foreign repo, a test file in another package that imports the changed file by a relative path is still selected whether the path is written with no extension or with the file's own, in package folders whose names hold a hyphen (a small case in `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py`) ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 60 | 27 | 50 | 9327 | 522168 | 127090 | 0.46 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | In a foreign repo, a test file in another package that imports a changed `.ts` file by a relative path ending in the `.js` a TypeScript project writes for it is still selected (a small case in `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py`) ⟦criterion 2⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 17 | 7 | 12 | 2786 | 128450 | 24409 | 0.10 | unknown | unknown | unknown | unknown |  |  | full |
+| In a foreign repo, a test file in another package that imports a changed `.ts` file by a relative path ending in the `.js` a TypeScript project writes for it is still selected (a small case in `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py`) ⟦passes-at-base⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 26 | 13 | 22 | 4043 | 242046 | 46671 | 0.18 | unknown | unknown | unknown | unknown |  |  | pin |
+| The `affected-suites.sh` entry in `skills/tdd/SCRIPTS.md` states that outside veri's own tree a JavaScript or TypeScript test file holding the stem only in relative import paths, none resolving to the changed file, is not selected, and which written forms resolve (no extension, the file's own, `.js` for a `.ts` file) ⟦diff-checked⟧ | 8 | 1 | 1 | 0 | 0 | 0 | 113 | 46 | 70 | 17236 | 640905 | 187702 | 0.81 | 728 | 1/2 | unknown | unknown |  |  | full |
+| fix what verify-branch rejected: UNPINNED: a test with several relative imports, only one of which resolves to the changed file, is still selected (changing `any` to `all` at `affected_suites.py:344` to `:345` breaks no case, and real callers usually have more than one relative import) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 20 | 8 | 16 | 3188 | 135625 | 34426 | 0.13 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a test naming the stem only in a `require(...)` relative path that misses the changed file is not selected (removing `require` from `RELATIVE_IMPORT` breaks no case) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 11 | 22 | 3776 | 196229 | 36804 | 0.15 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a test naming the stem only in an `import './…'` or `import('./…')` path that misses the changed file is not selected (removing `import` from `RELATIVE_IMPORT` breaks no case) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 11 | 20 | 3912 | 177849 | 38944 | 0.15 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a JavaScript or TypeScript test naming a hyphenated stem in a string is still selected (removing the `-` to `_` replacement in `reaches` breaks no case) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 23 | 10 | 18 | 3599 | 187587 | 49693 | 0.18 | unknown | unknown | unknown | unknown |  |  | pin |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -213,6 +268,10 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | a test importing a changed `.tsx` file by the `.js` path a TypeScript project writes for it (`./App.js` for `App.tsx`) does not resolve in `reaches`, so it is dropped unless it names the stem another way; the plan's `.js` step covers only `.ts` ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 18 | 0.10 |
 | In a foreign repo, a test file in another package that imports the changed file by a relative path is still selected whether the path is written with no extension or with the file's own, in package folders whose names hold a hyphen (a small case in `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py`) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 14 | 0.12 |
 
+#### Structural pass
+
+Stopped: nothing-structural
+
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
@@ -220,33 +279,34 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | In a foreign repo, a JavaScript or TypeScript test file that holds the changed file's stem only in relative import paths, none of which resolves to the changed file, is not selected, a path that resolves to nothing counting as one that does not: with `server/src/api.ts` changed, `server/src/api.test.ts` importing './api' is printed alone and `web/src/v1.test.ts` to `v3.test.ts` importing './api/client' are not; `unwired.sh` and `coupling.sh`, which share the stem walk, keep their answers (a small case in `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py`) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | a test importing a changed `.tsx` file by the `.js` path a TypeScript project writes for it (`./App.js` for `App.tsx`) does not resolve in `reaches`, so it is dropped unless it names the stem another way; the plan's `.js` step covers only `.ts` ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | In a foreign repo, a test file in another package that imports the changed file by a relative path is still selected whether the path is written with no extension or with the file's own, in package folders whose names hold a hyphen (a small case in `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py`) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 3 | 0 | 3 | nothing-left 3 |
+| issue | 4 | ? | ? | nothing-left 3, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 11 | 13 | 11 | 15 | 24 | 21 | 0 | 12 | 12 | 10 | 22 | 21 | 0 | 14 | 10 | 21 | 22 | 0 | 11 |
-| target | 3 | 4 | 3 | 2 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| fast | 49 | 54 | 0 | 44 | 51 | 0 | 45 | 47 | 0 |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 11 | 13 | 11 | 15 | 24 | 21 | 0 | 12 | 12 | 10 | 22 | 21 | 0 | 14 | 10 | 21 | 22 | 0 | 11 | 12 | 29 | 43 | 28 | 40 | 16 | 10 | 10 | 10 | 13 |
+| target | 3 | 4 | 3 | 2 | 4 | 5 | 3 | 3 | 3 | 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| fast | 49 | 54 | 0 | 44 | 51 | 0 | 45 | 47 | 0 | 49 | 49 | 47 | 41 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 10 | 10 | 0 | 0 | 0 | 0 | 649 |
-| baseline | 10 | 10 | 0 | 0 | 0 | 0 | 437 |
+| preflight | 11 | 11 | 0 | 0 | 0 | 0 | 740 |
+| baseline | 11 | 11 | 0 | 0 | 0 | 0 | 508 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 45 |
-| push | 16 | 16 | 0 | 0 | 0 | 0 | 18 |
+| push | 21 | 21 | 0 | 0 | 0 | 0 | 28 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 9 | 0 | 0 | 0 | 9 | 0 | 7 |
+| rebase | 12 | 3 | 0 | 0 | 9 | 0 | 22 |
 | refactor-loop | 3 | 3 | 0 | 0 | 0 | 0 | 177 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 101 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 295 | 434 | 113588 | 7394350 | 1049926 | 10.61 (estimate) |
+| total | 437 | 662 | 173959 | 9937723 | 1650784 | 18.79 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -256,5 +316,6 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 9 | 110830 | 52904 | 18 |
-| developer | claude-sonnet-5-6 | 12 | 129316 | 79356 | 24 |
+| verifier | claude-sonnet-5-6 | 19 | 221855 | 112421 | 38 |
+| developer | claude-sonnet-5-6 | 22 | 221095 | 145486 | 44 |
+| developer | claude-opus-5-6 | 1 | 14094 | 0 | 2 |
