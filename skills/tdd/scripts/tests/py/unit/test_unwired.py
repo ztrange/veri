@@ -342,3 +342,13 @@ def test_issue_6240_an_added_go_file_called_by_an_added_file_of_its_new_package_
             "shapes/paint.go": "package shapes\n\nfunc fill() {}\n"}
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
                   ["shapes/outline.go", "shapes/paint.go"]) == (0, "", "")
+
+
+def test_issue_6240_of_two_added_root_go_files_only_the_one_nothing_imports_and_calls_is_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"go.mod": "module example.com/m\n\ngo 1.21\n",
+            "cmd/app/main.go": "package main\n\nimport \"example.com/m\"\n\nfunc main() { m.Draw() }\n",
+            "outline.go": "package m\n\nfunc Draw() {}\n",
+            "spare.go": "package m\n\nfunc Extra() {}\n"}
+    assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree,
+                  ["outline.go", "spare.go"]) == (1, "spare.go\n", "")

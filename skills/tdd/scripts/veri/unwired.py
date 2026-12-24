@@ -108,7 +108,7 @@ def import_path(path):
         except OSError:
             found = None
         if found:
-            rest = os.path.relpath(os.path.dirname(path), directory or ".")
+            rest = os.path.relpath(os.path.dirname(path) or ".", directory or ".")
             return found.group(1).decode() + ("" if rest == "." else "/" + rest)
         if not directory:
             return None
