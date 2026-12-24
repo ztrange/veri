@@ -331,12 +331,22 @@ def cut_cases_from(wt, suite, cases):
 
 def singled_out(wt, case):
     """True when the parametrized <case>'s test has one parametrize decorator, its value list, and any `ids=` one,
-    written out in it."""
+    written out in it, and an entry there gives the case its id."""
     suite = case.partition(NODE_SEPARATOR)[0]
     with open(os.path.join(wt, suite)) as f:
         marks = parametrize_marks(f.read(), suite, case)
-    return len(marks) == 1 and all(hasattr(listed, "elts") for listed in
-                                   [marks[0].args[1], *(k.value for k in marks[0].keywords if k.arg == "ids")])
+    if len(marks) != 1:
+        return False
+    values, ids = value_lists(marks[0])
+    named = values if ids is None else ids
+    instance = case[len(suite + NODE_SEPARATOR):].partition("[")[2][:-1]
+    return (all(hasattr(listed, "elts") for listed in filter(None, (values, ids)))
+            and any(instance_id(entry) == instance for entry in named.elts))
+
+
+def value_lists(mark):
+    """(value list, `ids=` one or None) of the parametrize decorator <mark>."""
+    return mark.args[1], next((keyword.value for keyword in mark.keywords if keyword.arg == "ids"), None)
 
 
 def parametrize_marks(text, suite, case):
@@ -351,9 +361,7 @@ def cut_value(text, suite, case):
     """<text>, <suite>'s source, without the entry that gives the parametrized <case> its id in its test's value
     list, and that entry's `ids=` one."""
     instance = case[len(suite + NODE_SEPARATOR):].partition("[")[2]
-    mark = parametrize_marks(text, suite, case)[0]
-    values = mark.args[1]
-    ids = next((keyword.value for keyword in mark.keywords if keyword.arg == "ids"), None)
+    values, ids = value_lists(parametrize_marks(text, suite, case)[0])
     named = values if ids is None else ids
     kept = [index for index, entry in enumerate(named.elts) if instance_id(entry) != instance[:-1]]
     data = text.encode()
