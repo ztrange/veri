@@ -122,7 +122,7 @@ def revisions(path, since=None):
 
 
 def paths_at(rev, directory):
-    return _once(("paths", rev, directory), lambda: _list_paths(rev, directory))
+    return _once(("paths", _commit_or_spelling(rev), directory), lambda: _list_paths(rev, directory))
 
 
 def _list_paths(rev, directory):
