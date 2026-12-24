@@ -71,21 +71,30 @@ def go_text(path):
 
 
 def package_called(path, sources, base):
-    """Whether <path> is a `.go` file some other `.go` file among <sources>, in its directory, declaring its
-    `package` and already in <base>, references by a symbol <path> declares, as a whole word: Go files of one package
-    compile together and never name each other, so a stem walk cannot see them wired (#5015); files of a package new
-    in the range wire none of each other, or a new unimported package would pass."""
+    """Whether <path> is a `.go` file that a `.go` file among <sources> already in <base>, in its directory, declaring
+    its `package`, reaches: by referencing a symbol <path> declares, as a whole word, directly or through further such
+    files not in <base>. Go files of one package compile together and never name each other, so a stem walk cannot see
+    them wired (#5015); files new in the range that no file in <base> reaches wire none of each other, or a new
+    unimported package would pass."""
     text = go_text(path)
     package = None if text is None else package_of(text)
     if package is None:
         return False
-    symbols = declared(text)
     directory = os.path.dirname(path)
     existing = at_base(base, directory)
-    siblings = [s for s in sources
-                if s.endswith(".go") and os.path.dirname(s) == directory and s in existing]
-    return bool(stem_walk.naming_in(symbols, [(s, t) for s, t in stem_walk.texts(siblings)
-                                              if package_of(t) == package]))
+    siblings = [(s, t) for s, t in stem_walk.texts([s for s in sources
+                                                    if s.endswith(".go") and os.path.dirname(s) == directory])
+                if package_of(t) == package]
+    reached = [(s, t) for s, t in siblings if s in existing]
+    waiting = [(s, t) for s, t in siblings if s not in existing]
+    while True:
+        found = [(s, t) for s, t in waiting if stem_walk.naming_in(declared(t), reached)]
+        if path in (s for s, _ in found):
+            return True
+        if not found:
+            return False
+        reached += found
+        waiting = [w for w in waiting if w not in found]
 
 
 def import_path(path):
@@ -129,7 +138,7 @@ def imported_called(path, sources):
 
 def unnamed(paths, base):
     """The paths among <paths> whose stem no other non-test file git does not ignore holds as a whole word, and no
-    Go file of their package already in <base> references by a symbol they declare."""
+    Go file of their package already in <base> reaches by a symbol they declare."""
     sources = [p for p in stem_walk.tree_files() if not case_reader.is_test_path(p)]
     return [p for p in paths if not stem_walk.naming(stem_walk.stem(p), [s for s in sources if s != p])
             and not package_called(p, sources, base) and not imported_called(p, sources)]
