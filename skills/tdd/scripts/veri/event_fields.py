@@ -3,10 +3,10 @@ import json
 import os
 
 import tunables
+from run_end import MARKS
 
 STOPPED = (b"candidates-done", b"budget-spent", b"nothing-structural")
 REASONS = b", ".join(STOPPED)
-LAUNCH_ENDINGS = ("done", "bail", "stop", "preflight-refused")
 
 
 def structural_pass_refusal(args):
@@ -101,11 +101,11 @@ def launch_sums(marks):
     last_start = max((i for i, m in enumerate(marks) if m.get("event") == "conductor-start"), default=-1)
     for index, mark in enumerate(marks):
         resumed = (index > last_start and mark.get("event") == "resume"
-                   and any(m.get("event") in LAUNCH_ENDINGS for m in launches[-1]))
+                   and any(m.get("event") in MARKS for m in launches[-1]))
         if launches[-1] and (mark.get("event") == "conductor-start" or resumed):
             launches.append([])
         launches[-1].append(mark)
-    closings = (next((m for m in launch if m.get("event") in LAUNCH_ENDINGS),
+    closings = (next((m for m in launch if m.get("event") in MARKS),
                      [launch[0], *(m for m in launch if "ts" in m)][-1]) for launch in launches)
     times = zip(*(launch_times(launch, closing) for launch, closing in zip(launches, closings, strict=True)),
                 strict=True)
