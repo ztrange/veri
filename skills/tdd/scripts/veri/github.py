@@ -26,6 +26,13 @@ from typing import NamedTuple, Optional
 import entry
 import json_documents
 import tunables
+from github_adapters import (
+    EMPTY_PAGE,
+    FallbackAdapter,
+    FixtureAdapter,
+    GraphQLOnlyAdapter,
+    RestOnlyAdapter,
+)
 from redaction import PATH_END, PATH_START, redact, redact_local
 
 PARKED_HEADING = "### ⏸ Parked"
@@ -299,7 +306,6 @@ def gh_api_add_label(path, name):
 
 
 _ISSUES = "repos/{owner}/{repo}/issues"
-_EMPTY_PAGE = r"^\[\]$"
 
 
 def _issue(number):
@@ -420,167 +426,6 @@ def gh_comment_edit(comment_id, body):
     _quiet_write("-X", "PATCH", "%s/comments/%s" % (_ISSUES, comment_id), "-f", "body=%s" % body)
 
 
-def _stdout_or_no_answer(run):
-    if run.returncode != 0:
-        raise NoAnswer("", run.stderr)
-    return run.stdout
-
-
-class GraphQLAdapter:
-    def _run(self, *args):
-        run = _retry_refused(lambda: run_gh(*args, stderr=subprocess.PIPE), "stderr")
-        return _stdout_or_no_answer(run)
-
-    def list(self, *args):
-        return self._run(*args)
-
-    def issue_view(self, number, field):
-        if field == "comments":
-            return _comments(number)
-        queries = {"body": ".body", "labels": ".labels[].name", "state": ".state", "title": ".title"}
-        if field not in queries:
-            raise NoAnswer("")
-        query = queries[field]
-        return self._run("issue", "view", number, "--json", field, "-q", query)
-
-
-class RestAdapter:
-    def list(self, path, empty=_EMPTY_PAGE):
-        answer = ""
-        for run in _pages(path):
-            if run.returncode != 0:
-                raise NoAnswer(answer, run.stderr or "")
-            body = run.stdout.rstrip("\n")
-            if not body or re.search(empty, body):
-                return answer
-            answer += body
-
-    def issue_view(self, number, field):
-        if field == "comments":
-            return _comments(number)
-        rest = _retry_refused(lambda: _gh_api_said(_issue(number)), "stderr")
-        try:
-            issue = json.loads(rest.stdout)
-        except json.JSONDecodeError as error:
-            print("json.decoder.JSONDecodeError: %s" % error, file=sys.stderr)
-            raise NoAnswer("", rest.stderr or "") from error
-        if rest.returncode != 0:
-            raise NoAnswer("", rest.stderr or "")
-        if field == "labels":
-            return "".join(label["name"] + "\n" for label in issue["labels"])
-        if field == "title":
-            return (issue["title"] or "") + "\n"
-        if field == "state":
-            return (issue.get("state") or "") + "\n"
-        if field != "body":
-            raise NoAnswer("")
-        return (issue["body"] or "") + "\n"
-
-    def issue_edit(self, number, body_file):
-        run = run_gh("api", "-X", "PATCH", _issue(number), "-F", "body=@%s" % body_file)
-        if run.returncode != 0:
-            raise NoAnswer("")
-
-    def issue_comment(self, number, body):
-        run = run_gh("api", _issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url",
-                     stderr=subprocess.PIPE)
-        sys.stderr.write(run.stderr or "")
-        return _stdout_or_no_answer(run)
-
-    def issue_create(self, title, body, *labels):
-        run = run_gh("api", _ISSUES, "-f", "title=%s" % title,
-                  "-f", "body=%s" % body,
-                  *[a for label in labels for a in ("-f", "labels[]=%s" % label)], "-q", ".html_url")
-        if run.returncode != 0:
-            raise NoAnswer("")
-        return run.stdout
-
-
-class RestOnlyAdapter:
-    def __init__(self):
-        self.rest = RestAdapter()
-
-    def list(self, path, *args):
-        return self.rest.list(path)
-
-    def rest_list(self, path, empty=_EMPTY_PAGE):
-        return self.rest.list(path, empty)
-
-    def issue_view(self, number, field):
-        return self.rest.issue_view(number, field)
-
-    def issue_edit(self, number, body_file):
-        self.rest.issue_edit(number, body_file)
-
-    def issue_comment(self, number, body):
-        return self.rest.issue_comment(number, body)
-
-    def issue_create(self, title, body, *labels):
-        return self.rest.issue_create(title, body, *labels)
-
-    def json(self, fixture, path, *args):
-        if args:
-            return self.list(path, *args)
-        return self.rest_list(path)
-
-    def page(self, fixture, path, *args):
-        run = gh_api(path)
-        if run.returncode != 0:
-            raise NoAnswer("")
-        return run.stdout
-
-
-class GraphQLOnlyAdapter(RestOnlyAdapter):
-    def __init__(self):
-        super().__init__()
-        self.graphql = GraphQLAdapter()
-
-    def list(self, path, *args):
-        return self.graphql.list(*args)
-
-    def page(self, fixture, path, *args):
-        if not args:
-            return RestOnlyAdapter.page(self, fixture, path)
-        return self.graphql.list(*args)
-
-    def issue_view(self, number, field):
-        return self.graphql.issue_view(number, field)
-
-
-class FallbackAdapter(GraphQLOnlyAdapter):
-    def _fallback(self, graphql, rest):
-        try:
-            return graphql()
-        except NoAnswer:
-            return rest()
-
-    def list(self, path, *args):
-        return self._fallback(lambda: GraphQLOnlyAdapter.list(self, path, *args),
-                              lambda: RestOnlyAdapter.list(self, path))
-
-    def page(self, fixture, path, *args):
-        if not args:
-            return RestOnlyAdapter.page(self, fixture, path)
-        return self._fallback(lambda: GraphQLOnlyAdapter.page(self, fixture, path, *args),
-                              lambda: RestOnlyAdapter.page(self, fixture, path, *args))
-
-    def issue_view(self, number, field):
-        return self._fallback(lambda: GraphQLOnlyAdapter.issue_view(self, number, field),
-                              lambda: RestOnlyAdapter.issue_view(self, number, field))
-
-
-class FixtureAdapter:
-    def __init__(self, directory):
-        self.directory = directory
-
-    def json(self, fixture, path, *args):
-        with open(os.path.join(self.directory, fixture)) as f:
-            return f.read()
-
-    def page(self, fixture, path, *args):
-        return self.json(fixture, path, *args)
-
-
 def _select(operation):
     fixtures = tunables.read("VERI_GH_JSON") or None
     if operation == "json" and fixtures:
@@ -590,13 +435,13 @@ def _select(operation):
         print("VERI_GH_DRIVER is '%s': expected auto, rest or graphql" % driver, file=sys.stderr)
         raise NoAnswer("")
     if driver == "graphql":
-        return GraphQLOnlyAdapter()
+        return GraphQLOnlyAdapter(sys.modules[__name__])
     if driver == "auto":
-        return FallbackAdapter()
-    return RestOnlyAdapter()
+        return FallbackAdapter(sys.modules[__name__])
+    return RestOnlyAdapter(sys.modules[__name__])
 
 
-def gh_rest_list(path, empty=_EMPTY_PAGE):
+def gh_rest_list(path, empty=EMPTY_PAGE):
     return _select("rest_list").rest_list(path, empty)
 
 
