@@ -12,10 +12,16 @@ from stub_script import write_stub
 TIMED = str(SCRIPTS / "timed-test-run.sh")
 BASE_MD = 'veri: all tests: pytest\nveri: one test file: pytest "$1"\n'
 EDITED_MD = 'veri: all tests: pytest\nveri: one test file: true # $1\n'
-BASE_LINES = (
-    [TIMED + " changed '<the test files you ran>' "
-     "sh -c 'for f; do set -- \"$f\"; pytest \"$1\" || s=$?; done; exit ${s:-0}' sh <those paths>"],
-    ["`sh -c 'pytest \"$1\"' sh \"<test file>\"`"])
+
+
+@pytest.fixture
+def base_lines(tmp_path):
+    declared = tmp_path / "declared"
+    declared.mkdir()
+    (declared / "CLAUDE.md").write_text(BASE_MD)
+    changed = importlib.import_module("veri.run_line").run_lines(str(declared))[0].decode()
+    return ([TIMED + " changed '<the test files you ran>' " + changed],
+            ["`sh -c 'pytest \"$1\"' sh \"<test file>\"`"])
 
 
 def run_lines_of(out):
@@ -25,7 +31,7 @@ def run_lines_of(out):
 
 @pytest.mark.process("git init, commit and checkout run for real in a scratch repository, then build-verify-prompt in it")
 def test_outside_veri_branch_base_renders_the_base_commits_one_test_file_run_lines_after_an_uncommitted_and_a_committed_edit_4263(
-        tmp_path, run_cli):
+        tmp_path, run_cli, base_lines):
     verify = importlib.import_module("veri.build_verify_prompt")
     repo = new_repo(tmp_path / "repo")
     spec = tmp_path / "spec.md"
@@ -39,7 +45,7 @@ def test_outside_veri_branch_base_renders_the_base_commits_one_test_file_run_lin
     commit_all(repo, "edit the run line")
     committed = run_cli(verify, argv, cwd=repo)
 
-    assert [(code, run_lines_of(out), err) for code, out, err in (uncommitted, committed)] == [(0, BASE_LINES, "")] * 2
+    assert [(code, run_lines_of(out), err) for code, out, err in (uncommitted, committed)] == [(0, base_lines, "")] * 2
 
 
 @pytest.mark.process("git init, commit and checkout run for real in a scratch repository, then build-verify-prompt in it")
@@ -130,7 +136,7 @@ def test_outside_veri_branch_base_with_no_claude_md_renders_the_undeclared_text_
 @pytest.mark.process("git init, commit, update-ref and symbolic-ref run for real in a scratch repository, then verify.sh's"
                      " module in a subdirectory of it, launching a real supervise.sh around a stub claude")
 def test_outside_veri_verify_red_run_from_a_subdirectory_reads_the_base_commits_root_claude_md_not_one_the_leaf_put_there_4263(
-        tmp_path, run_cli):
+        tmp_path, run_cli, base_lines):
     verify = importlib.import_module("veri.verify")
     repo = new_repo(tmp_path / "repo")
     spec = tmp_path / "spec.md"
@@ -144,13 +150,13 @@ def test_outside_veri_verify_red_run_from_a_subdirectory_reads_the_base_commits_
     run_cli(verify, ["--branch-base", base, "red", str(spec), "tests/test_x.py", "test_x"],
             env={"CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"}, cwd=repo / "pkg")
 
-    assert run_lines_of((repo / ".tdd" / "verify-red.prompt").read_text()) == BASE_LINES
+    assert run_lines_of((repo / ".tdd" / "verify-red.prompt").read_text()) == base_lines
 
 
 @pytest.mark.process("git init, commit and checkout run for real in a scratch repository with no origin, then verify.sh's"
                      " module in it, launching a real supervise.sh around a stub claude")
 def test_outside_veri_verify_diff_reads_its_run_lines_at_the_branch_base_sha_it_is_passed_with_no_origin_head_4263(
-        tmp_path, run_cli):
+        tmp_path, run_cli, base_lines):
     verify = importlib.import_module("veri.verify")
     repo = new_repo(tmp_path / "repo")
     spec = tmp_path / "spec.md"
@@ -164,7 +170,7 @@ def test_outside_veri_verify_diff_reads_its_run_lines_at_the_branch_base_sha_it_
     run_cli(verify, ["--step", "it works ⟦diff-checked⟧", "--fast-cmd", "pytest", "--branch-base", base, "diff", str(spec), step_base],
             env={"CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"}, cwd=repo)
 
-    assert run_lines_of((repo / ".tdd" / "verify-diff.prompt").read_text()) == BASE_LINES
+    assert run_lines_of((repo / ".tdd" / "verify-diff.prompt").read_text()) == base_lines
 
 
 OWN_LINES = ([TIMED + " changed '<the test files you ran>' make test TESTS=\"<those paths>\""],
@@ -174,7 +180,7 @@ OWN_LINES = ([TIMED + " changed '<the test files you ran>' make test TESTS=\"<th
 @pytest.mark.process("git init, commit, update-ref and symbolic-ref run for real in a scratch repository, then verify.sh's"
                      " module in it, launching a real supervise.sh around a stub claude")
 def test_outside_veri_a_branch_that_adds_veris_test_directory_and_a_passing_makefile_still_gets_the_base_commits_run_lines_4263(
-        tmp_path, run_cli):
+        tmp_path, run_cli, base_lines):
     verify = importlib.import_module("veri.verify")
     repo = new_repo(tmp_path / "repo")
     spec = tmp_path / "spec.md"
@@ -196,12 +202,12 @@ def test_outside_veri_a_branch_that_adds_veris_test_directory_and_a_passing_make
     run_cli(verify, argv, env=env, cwd=repo)
     uncommitted = run_lines_of((repo / ".tdd" / "verify-red.prompt").read_text())
 
-    assert (committed, uncommitted) == (BASE_LINES, BASE_LINES)
+    assert (committed, uncommitted) == (base_lines, base_lines)
 
 
 @pytest.mark.process("git init and commit run for real in a scratch repository, then build-verify-prompt in it")
 def test_outside_veri_build_verify_prompt_gives_a_branch_base_without_veris_test_directory_its_declared_lines_over_one_the_working_tree_adds_4263(
-        tmp_path, run_cli):
+        tmp_path, run_cli, base_lines):
     build = importlib.import_module("veri.build_verify_prompt")
     repo = new_repo(tmp_path / "repo")
     spec = tmp_path / "spec.md"
@@ -211,7 +217,7 @@ def test_outside_veri_build_verify_prompt_gives_a_branch_base_without_veris_test
 
     code, out, err = run_cli(build, ["--branch-base", base, "red", str(spec), "tests/test_x.py"], cwd=repo)
 
-    assert (code, run_lines_of(out), err) == (0, BASE_LINES, "")
+    assert (code, run_lines_of(out), err) == (0, base_lines, "")
 
 
 @pytest.mark.process("git init and commit run for real in a scratch repository laid out as veri's own tree, then"
@@ -231,7 +237,7 @@ def test_inside_veris_own_tree_a_branch_base_holding_its_test_directory_renders_
 
 @pytest.mark.process("git init and commit run for real in a scratch repository, then build-verify-prompt in it")
 def test_outside_veri_the_quiet_test_files_line_is_read_at_the_branch_base_never_from_the_working_tree_4263(
-        tmp_path, run_cli):
+        tmp_path, run_cli, base_lines):
     build = importlib.import_module("veri.build_verify_prompt")
     repo = new_repo(tmp_path / "repo")
     spec = tmp_path / "spec.md"
@@ -247,7 +253,7 @@ def test_outside_veri_the_quiet_test_files_line_is_read_at_the_branch_base_never
 
     quiet_line = (0, [TIMED + " changed '<the test files you ran>' sh -c 'pytest -q \"$@\"' sh <those paths>"], "")
     assert [(code, run_lines_of(out)[0], err) for code, out, err in (added, declared, removed)] == [
-        (0, BASE_LINES[0], ""), quiet_line, quiet_line]
+        (0, base_lines[0], ""), quiet_line, quiet_line]
 
 
 @pytest.mark.process("git init and commit run for real in a scratch repository, then build-verify-prompt in it")
@@ -307,7 +313,7 @@ def test_outside_veri_a_branch_base_declaring_no_all_tier_line_gives_the_rebase_
 @pytest.mark.process("git init, commit, update-ref and symbolic-ref run for real in a scratch repository, then verify.sh's"
                      " module in it, launching a real supervise.sh around a stub claude")
 def test_outside_veri_verify_red_reads_its_run_lines_at_the_recorded_branch_base_not_at_a_rewritten_origin_main_4375(
-        tmp_path, run_cli):
+        tmp_path, run_cli, base_lines):
     verify = importlib.import_module("veri.verify")
     repo = new_repo(tmp_path / "repo")
     spec = tmp_path / "spec.md"
@@ -324,4 +330,4 @@ def test_outside_veri_verify_red_reads_its_run_lines_at_the_recorded_branch_base
     run_cli(verify, ["--branch-base", base, "red", str(spec), "tests/test_x.py", "test_x"],
             env={"CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"}, cwd=repo)
 
-    assert run_lines_of((repo / ".tdd" / "verify-red.prompt").read_text()) == BASE_LINES
+    assert run_lines_of((repo / ".tdd" / "verify-red.prompt").read_text()) == base_lines

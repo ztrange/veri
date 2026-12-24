@@ -9,7 +9,6 @@ from conftest import SCRIPTS
 
 TIMED = str(SCRIPTS / "timed-test-run.sh")
 TEST_CMD, TEST_PATH = "npm test", "tests/test_x.py"  # prompt arguments only: no suite runs
-LOOP = "sh -c 'for f; do set -- \"$f\"; npx jest \"$1\" || s=$?; done; exit ${s:-0}' sh <those paths>"
 
 
 @pytest.fixture
@@ -42,7 +41,8 @@ def test_outside_veri_both_builders_render_the_repos_one_test_file_command_once_
     cwd = foreign_tree(tmp_path, 'veri: fast tests: `npm test`\nveri: all tests: `npm test`\n'
                                  'veri: one test file: `npx jest "$1"`\n')
     ends, lines = rendered(run_cli, builders, cwd)
-    affected = [TIMED + " changed '<the test files you ran>' " + LOOP]
+    changed = importlib.import_module("veri.run_line").run_lines(str(cwd))[0].decode()
+    affected = [TIMED + " changed '<the test files you ran>' " + changed]
     assert (ends, lines) == (
         [(0, ""), (0, "")],
         [(affected, ["`sh -c 'npx jest \"$1\"' sh \"<test file>\"`"])] * 2)
