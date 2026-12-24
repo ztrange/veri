@@ -7,6 +7,7 @@ from collections import Counter
 
 import entry
 import git
+import tidy_first
 from candidates import CLASSES, candidate
 from candidates import line as candidate_line
 from case_reader import is_test_path
@@ -243,6 +244,8 @@ def repeats_unapplied(candidate, lines):
         return False
     tracked = git.out("ls-files", "-z").split("\0")
     smell, files, names = idea(candidate, tracked)
+    if smell not in dict(tidy_first.catalogue()):
+        return False
 
     def same(text):
         other_smell, other_files, other_names = idea(text, tracked)

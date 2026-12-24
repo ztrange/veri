@@ -987,6 +987,21 @@ def test_taken_records_a_candidate_whose_earlier_taken_one_is_another_idea_or_no
     assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
 
 
+def test_taken_records_a_candidate_sharing_only_words_that_name_no_smell_with_a_rejected_one_6193(
+        fake_processes, monkeypatch, tmp_path, refactor_owed):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0", "")})
+    earlier = "Cleanup: Rename — tidy `parse` in `src/a.py`"
+    later = "Cleanup: Inline — fold `parse` in `src/a.py`"
+    owed = tmp_path / "owed.md"
+    before = f"### S1\n- {earlier}\n- {later}\ntaken | {earlier}\nnot-done | transform-rejected | {earlier}\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), later])
+
+    assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
+
+
 UNNAMED_A = "Large Module: Extract Class — split the reading half out of `src/a.py`"
 
 
