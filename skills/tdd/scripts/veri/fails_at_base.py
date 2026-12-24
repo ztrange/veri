@@ -171,7 +171,8 @@ def read_file_result(ran, case):
         advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
         return refuse_unshown(name, "" if failed else advice)
     go_build_failed = re.search(rb"^FAIL\t\S+ \[build failed\]$", ran.stdout, re.MULTILINE)
-    return answer(ran.returncode, name, passed, failed or go_build_failed)
+    file_failed = read_marks(ran, case.split("::", 1)[0])[2]
+    return answer(ran.returncode, name, passed, failed or go_build_failed or file_failed)
 
 
 def main(argv):
