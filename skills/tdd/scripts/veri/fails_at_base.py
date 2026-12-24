@@ -163,8 +163,8 @@ def read_file_result(ran, case):
     if refusal:
         return refusal
     if ran.returncode == 0 and not passed:
-        return refuse_unshown(name, "; `veri: one test file:` must print one line per case"
-                                    " (for Vitest, --reporter=verbose)")
+        advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
+        return refuse_unshown(name, "" if failed else advice)
     return answer(ran.returncode, name, passed, failed)
 
 
