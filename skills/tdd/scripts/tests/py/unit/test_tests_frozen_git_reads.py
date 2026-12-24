@@ -131,6 +131,16 @@ def _two_go_cases():
     return cases, green, head
 
 
+def _rerecorded(cases, head):
+    """The record of `cases` as HEAD's case file `head` and HELPER give it."""
+    record = ""
+    for case in cases:
+        (body,) = case_identity.bodies_of(head, case)
+        record += "".join(frozen_record.case_lines(CASE_FILE, case, body)) + frozen_record.helpers_line(
+            CASE_FILE, case, case_identity.helper_digest(HELPER, body)) + "\n"
+    return record
+
+
 def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_shows_each_path_at_a_revision_once_6289(
         tmp_path, run_cli, tests_frozen, fake_processes):
     (tmp_path / ".tdd").mkdir()
@@ -159,11 +169,7 @@ def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_shows_each_p
     code, _, err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"},
                            cwd=tmp_path)
 
-    expected = ""
-    for case in cases:
-        (body,) = case_identity.bodies_of(head, case)
-        expected += "".join(frozen_record.case_lines(CASE_FILE, case, body)) + frozen_record.helpers_line(
-            CASE_FILE, case, case_identity.helper_digest(HELPER, body)) + "\n"
+    expected = _rerecorded(cases, head)
     assert (code, record.read_text()) == (0, expected), err
 
 
@@ -380,10 +386,6 @@ def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_lists_each_d
     repeats_answered, _ = closed(git)
     repeats_failed, err = closed(_listing_each_directory_once(git, {"HEAD": HEAD}, set()))
 
-    expected = ""
-    for case in cases:
-        (body,) = case_identity.bodies_of(head, case)
-        expected += "".join(frozen_record.case_lines(CASE_FILE, case, body)) + frozen_record.helpers_line(
-            CASE_FILE, case, case_identity.helper_digest(HELPER, body)) + "\n"
+    expected = _rerecorded(cases, head)
     assert repeats_answered == (0, expected)
     assert repeats_failed == repeats_answered, err
