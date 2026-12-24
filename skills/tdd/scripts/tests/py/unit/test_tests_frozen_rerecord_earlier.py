@@ -354,9 +354,9 @@ def test_rerecord_earlier_leaves_no_helpers_line_for_a_case_that_calls_no_helper
 
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    held = [line for line in record.read_text().splitlines() if line.startswith("helpers: ")]
+    held = [line for line in record.read_text().splitlines() if line.startswith(("body: ", "helpers: "))]
 
-    assert (rerecorded, held) == (0, [])
+    assert (rerecorded, held) == (0, ["body: %s\ttest_pinned_3052\t" % SUITE + "3a958402a1ad1657cd57dce24295890403c63e887579509604bafe1893cdc00c"])
 
 
 def test_rerecord_earlier_rewrites_the_record_to_the_new_title_when_the_diff_checked_step_renamed_the_case_with_its_body_unchanged_5534(
