@@ -1,6 +1,7 @@
 """resume-start.sh's computation, run in-process: RESUME.md sub-steps 1-4's fixed calls and the owed verify-plan
 launch, made in one call (PRD 038.6)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import os
 import sys
 
@@ -22,6 +23,8 @@ CALLS = ("next-pending-refactor.sh", "ledger-growth.sh", "next-unchecked.sh", "l
          "comment.sh", "suite-red-resume.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-verdict.sh",
          "wait-leaf.sh", "build-develop-prompt.sh", "run-leaf.sh", "extract-result.sh", "rebase-onto-default.sh",
          "push-branch.sh", "tests-frozen.sh", "bail.sh")
+
+Resume = collections.namedtuple("Resume", "n wt settled")
 
 
 def inputs(n):
@@ -65,7 +68,8 @@ def run(n):
     ledger = os.path.relpath(run_dir.ledger(".", n))
     with open(os.path.join(wt, ledger)) as f:
         text = f.read()
-    carried_rebase(n, wt, settled, preflight, text)
+    resume = Resume(n, wt, settled)
+    carried_rebase(resume, preflight, text)
     no_pending_refactor(wt, text)
     if not os.path.exists(os.path.join(wt, added(n))) and grown(wt, ledger, n):
         record_existing(n, wt, ledger)
@@ -78,7 +82,7 @@ def run(n):
             raise fused.Stop("4", "suite-red-resume.sh insert exit %d" % code, 1)
     lines = ["step=" + step, "pr_url=" + pr_url(wt)]
     if values["verify_plan"] == "owed":
-        return verify_plan(n, wt, settled, ledger, lines)
+        return verify_plan(resume, ledger, lines)
     return fused.settle(wt, n, "resume-start", lines + ["verify_plan=skip"])
 
 
@@ -99,12 +103,13 @@ REBASE_NOTE = ".tdd/resume-rebase-note.md"
 REBASE_REASON = ".tdd/verify-rebase.reason"
 
 
-def carried_rebase(n, wt, settled, preflight, text):
+def carried_rebase(resume, preflight, text):
     """The rebase conflict preflight carried (`pre_rebase_sha=`), settled before any sub-step reads the ledger, as the
     Draft PR step settles one: develop-rebase, then `--resolved <onto>` and a blind verify-rebase, a REJECT relaunched
     as revise-rebase while REVISE_BUDGET lasts. A PASS publishes the rebased tip and records it done in REBASED, so a
     later resume skips it; anything else resets to the pre-rebase tip and bails, never leaving the conflict for the
     Draft PR step. An exit-3 wait resumes the same leaf on the next call."""
+    n, wt, settled = resume
     pre = settled.get("pre_rebase_sha")
     if not pre or _read(wt, REBASED % n) == pre:
         return
@@ -126,15 +131,16 @@ def carried_rebase(n, wt, settled, preflight, text):
         prompt = ".tdd/develop-rebase.prompt"
         fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
                       onto, pre, conflicting, cwd=wt, out=prompt)
-        _develop(n, wt, settled, state, "develop-rebase", prompt)
-    cause = _rebase_leaves(n, wt, settled, state)
+        _develop(resume, state, "develop-rebase", prompt)
+    cause = _rebase_leaves(resume, state)
     if cause is None:
         return _rebased(n, wt, state, pre)
-    return _unresolved(n, wt, preflight, state, cause)
+    return _unresolved(resume, preflight, state, cause)
 
 
-def _rebase_leaves(n, wt, settled, state):
+def _rebase_leaves(resume, state):
     """The rebase leaves waited on and relaunched until verify-rebase PASSes (None) or the bail cause is known."""
+    n, wt, settled = resume
     while True:
         leaf = state["leaf"]
         code = fused.wait(wt, n, REBASE_OWNER, leaf)
@@ -158,15 +164,16 @@ def _rebase_leaves(n, wt, settled, state):
             fused.checked("4", fused.script("build-develop-prompt.sh"), "revise", "rebase", SPEC % n, state["step"],
                           settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt,
                           env=tunables.with_values(VERI_ISSUE=n))
-            _develop(n, wt, settled, state, "revise-rebase", prompt)
+            _develop(resume, state, "revise-rebase", prompt)
             continue
         else:
             return "rebase-unresolved" if code == 1 else "no-verdict"
-        _verify(n, wt, settled, state)
+        _verify(resume, state)
 
 
-def _develop(n, wt, settled, state, leaf, prompt):
+def _develop(resume, state, leaf, prompt):
     """Launches the rebase leaf <leaf> on <prompt>, as the Draft PR step launches it, and records the wait."""
+    n, wt, settled = resume
     state["leaf"] = leaf
     fused.launch("4", wt, leaf, "run-leaf.sh", prompt, "--permission-mode", "bypassPermissions",
                  env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/%s.out" % leaf,
@@ -174,8 +181,9 @@ def _develop(n, wt, settled, state, leaf, prompt):
     fused.save_wait(wt, n, REBASE_OWNER, "4", state)
 
 
-def _verify(n, wt, settled, state):
+def _verify(resume, state):
     """Launches verify-rebase on the rebased tip and records the wait."""
+    n, wt, settled = resume
     state["leaf"] = "verdict-rebase"
     pre = settled["pre_rebase_sha"]
     fused.launch("4", wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"],
@@ -197,9 +205,10 @@ def _rebased(n, wt, state, pre):
     os.remove(os.path.join(wt, BASE_KEPT % n))
 
 
-def _unresolved(n, wt, preflight, state, cause):
+def _unresolved(resume, preflight, state, cause):
     """The tip reset to the pre-rebase sha, the branch base re-recorded to the one `--resolved` replaced, and a bail
     under <cause> naming every conflicting file: exit 1 for rebase-unresolved, 2 for no-verdict."""
+    n, wt = resume.n, resume.wt
     pre = fused.read_lines(preflight)["pre_rebase_sha"]
     pr_finish.answered("4", "git", "reset", "--hard", pre, cwd=wt)
     base = _read(wt, BASE_KEPT % n)
@@ -230,9 +239,10 @@ def _read(wt, path):
         return None
 
 
-def verify_plan(n, wt, settled, ledger, lines):
+def verify_plan(resume, ledger, lines):
     """Step 2c's verify-plan, launched as plan-publish.sh launches it; 0 posts the verify-plan comment and settles
     <lines> with verify_plan=PASS."""
+    n, wt, settled = resume
     fused.launch("4", wt, LEAF, "run-verdict.sh", "--branch-base", fused_step.branch_base("4", wt, n), "plan",
                  SPEC % n, ledger,
                  env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
