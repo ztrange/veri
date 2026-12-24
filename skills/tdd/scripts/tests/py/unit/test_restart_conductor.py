@@ -1758,3 +1758,50 @@ def test_6183_a_relaunched_process_that_claims_the_pid_file_and_dies_before_star
 
     message = "no conductor was recorded for run 7 within 60s of its relaunch"
     assert (code, message in err, len(relaunched_at), starting in dead) == (2, True, 1, True), err
+
+
+def test_6183_a_watcher_armed_while_the_pid_file_names_a_still_starting_run_conductor_for_longer_than_the_launch_wait_watches_it_once_started(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    pid_file = importlib.import_module("pid_file")
+    (tmp_path / ".tdd").mkdir()
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(60500)]
+    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
+    pid_path = tmp_path / ".tdd" / "wt" / "7" / ".tdd" / "conductor.pid"
+    pid_path.parent.mkdir(parents=True)
+    starting, launched = 5000, 6000
+    pid_path.write_text(f"{starting}\nstart-A\n")
+    now = [0]
+    dead = set()
+    stops = []
+
+    def nap(seconds):
+        now[0] += seconds
+        assert now[0] < 2000, "the watch never left"
+        if now[0] >= 4 * restart_conductor.LAUNCH_WAIT:
+            dead.update({starting, launched})
+        elif now[0] >= 3 * restart_conductor.LAUNCH_WAIT:
+            pid_path.write_text(f"{launched}\nstart-A\n")
+
+    def kill(pid, sig):
+        if pid in dead:
+            raise ProcessLookupError(pid)
+
+    def ps(field, pid):
+        pid = int(pid)
+        if field == "lstart":
+            return "start-A"
+        if field == "ppid":
+            return {starting: "200", launched: str(starting)}[pid]
+        return {200: "sh -c detached", starting: "python3 run_conductor.py 7", launched: "claude --print"}[pid]
+
+    monkeypatch.setattr(pid_file, "ps_field", ps)
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: stops.append((mode, run)), raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", nap, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    assert (code, out.splitlines()[-1:], stops) == (0, ["restarts 7 0"], [("at-ledger", "7")]), err
