@@ -7,3 +7,6 @@
 - Data Clumps: Introduce Parameter Object — `tier`, `issue` and `root` travel together through `decide()`, `resolved()` and `at_commit()` in `detect_test_command.py`
 - test-only | Duplicated Code: Extract Function — the "no issue" / "with an issue" exit-3 assertion and body setup is repeated between the lint #4122 case and the branch-checks #6126 case in `test_detect_test_command.py`
 - test-only | Large Module: Extract Class — `test_detect_test_command.py` is 635 lines; split its tier cases into their own suite
+### `detect-test-command.sh`'s usage line, in the module and in the shim's header, lists the `"branch checks"` tier ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `test_detect_test_command.py`, the lint (#4122) and branch-checks (#6126) exit-3 cases repeat the same "no issue" / "with an issue" assertion block. It could move into one helper, keeping the expected values literal.
+- test-only | Large Module: Extract Class — `test_detect_test_command.py` is 645 lines, over the 400-line limit, and could be split by tier.
