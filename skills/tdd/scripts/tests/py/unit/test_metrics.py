@@ -2685,3 +2685,21 @@ def test_4012_no_revise_green_by_model_section_when_no_revise_green_leaf_ran(tmp
     monkeypatch.chdir(tmp_path)
 
     assert "Revise-green" not in render(metrics, capsys)
+
+
+def test_6232_the_report_wall_time_is_the_done_marks_wall_seconds_summed_over_the_launches(tmp_path, monkeypatch, capsys,
+                                                                                           metrics):
+    event = importlib.import_module("veri.event")
+    (tmp_path / ".git").mkdir()
+    write_log(tmp_path, [{"ts": ts, "awake": ts, "event": name} for ts, name in (
+        (1000, "conductor-start"), (1600, "step"),
+        (5000, "conductor-start"), (5500, "bail"), (6000, "comment"),
+        (20000, "conductor-start"), (20010, "resume"))])
+    monkeypatch.setattr(event, "awake_reading", lambda: b"20100")
+    event.append_at(event.RunPlace(str(tmp_path), {"issue": "108"}), "done", ["pr=https://x/pull/1"], ts=20100)
+    done = json.loads((tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
+    monkeypatch.chdir(tmp_path)
+
+    stated = re.findall(r"^Wall time for the issue: (\d+) s", render(metrics, capsys), re.MULTILINE)
+
+    assert (done["wall_seconds"], stated) == ("1200", ["1200"])

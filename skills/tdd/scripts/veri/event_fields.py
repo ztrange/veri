@@ -93,9 +93,8 @@ def launch_times(launch, closing):
     return wall, span
 
 
-def done_fields(path, ts, awake):
-    marks = journal_marks(path)
-    ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
+def launch_sums(marks):
+    """(wall seconds, awake seconds) summed over the journal's launches, each None when one cannot be read."""
     launches = [[]]
     last_start = max((i for i, m in enumerate(marks) if m.get("event") == "conductor-start"), default=-1)
     for index, mark in enumerate(marks):
@@ -104,13 +103,16 @@ def done_fields(path, ts, awake):
         if launches[-1] and (mark.get("event") == "conductor-start" or resumed):
             launches.append([])
         launches[-1].append(mark)
-    launches[-1].append(ending)
     closings = (next((m for m in launch if m.get("event") in LAUNCH_ENDINGS),
                      [launch[0], *(m for m in launch if "ts" in m)][-1]) for launch in launches)
     walls, spans = zip(*(launch_times(launch, closing)
                          for launch, closing in zip(launches, closings, strict=True)), strict=True)
-    wall = None if None in walls else sum(walls)
-    span = None if None in spans else sum(spans)
+    return None if None in walls else sum(walls), None if None in spans else sum(spans)
+
+
+def done_fields(path, ts, awake):
+    ending = {"ts": ts, "awake": int(awake) if awake.isdigit() else None}
+    wall, span = launch_sums([*journal_marks(path), ending])
     fields = []
     if wall is not None:
         fields.append(b"wall_seconds=%d" % wall)
