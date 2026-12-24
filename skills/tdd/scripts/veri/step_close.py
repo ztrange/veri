@@ -23,8 +23,8 @@ REFACTOR_HALF = ".tdd/issue-%s-refactor-half"
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_step_close.py fails
 # when one is a script SKILL.md's Refactor loop section does not name (FC19).
 CALLS = ("graded-changed.sh", "tests-frozen.sh", "clear-refactor-pending.sh", "push-branch.sh",
-         "event.sh", "stop-requested.sh", "comment.sh", "criterion-finished.sh", "ledger-steps.sh",
-         "tick-issue-criterion.sh", "next-unchecked.sh", "run-affordable.sh")
+         "event.sh", "comment.sh", "criterion-finished.sh", "ledger-steps.sh",
+         "tick-issue-criterion.sh", "stop-requested.sh", "next-unchecked.sh", "run-affordable.sh")
 
 
 def main(argv):
@@ -63,6 +63,7 @@ def run(n):
     try:
         commit(wt, n, step)
         mirror(wt, n, step)
+        stop_check(wt)
         return fused.settle(wt, n, NAME, ["next=" + next_stop(wt, n)])
     except (fused.Stop, fused.Waiting):
         raise
@@ -140,7 +141,7 @@ def checks(wt, n, green_sha):
 
 def commit(wt, n, step):
     """The tree check (CO4, D10), then the clear, the `chore: refactor verified` commit and its push (CO5), the
-    stage's end, and the stop ask after that push (CO6)."""
+    stage's end."""
     allowed = {LEDGER % n, ".tdd/issue-%s-added.md" % n, ".tdd/issue-%s-refactor-owed.md" % n}
     if set(fused.changed_paths("6", wt)) - allowed:
         raise fused.Stop("6", "tree-check", 1)
@@ -150,13 +151,18 @@ def commit(wt, n, step):
     fused.checked("6", "git", "commit", "-m", subject, cwd=wt)
     fused.checked("6", fused.script("push-branch.sh"), cwd=wt)
     stage_end(wt, n)
-    code, said, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)
+
+
+def stop_check(wt):
+    """The stop ask (CO6), after the mirror: any answer but 3 stops the call, leaving the step mirrored and marked
+    step-done."""
+    code, said, _ =fused.call(fused.script("stop-requested.sh"), cwd=wt)
     if code != 3:
         raise fused.Stop("6", "stop-requested.sh exit %d%s" % (code, " " + said.strip() if said.strip() else ""), code)
 
 
 def stage_end(wt, n):
-    """The refactor-loop stage ends with status 0 once the push exits 0, before its stop check."""
+    """The refactor-loop stage ends with status 0 once the push exits 0, before the mirror and the stop check."""
     try:
         with open(os.path.join(wt, ".tdd", "stage-rl.t")) as f:
             started = int(f.read().strip())
