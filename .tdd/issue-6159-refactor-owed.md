@@ -18,3 +18,4 @@
 - Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/refactor_owed.py`, `IN_STEP` and the unpacked `STRUCTURAL`, `TEST_ONLY` and `OUT_OF_SCOPE` names are read only by `append`; move them into it
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py`, the `test_step_*_6159` cases repeat the run-`step`, then assert-code-and-stdout block; move it into one helper, keeping each expected value literal
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_refactor_owed.py` is over 400 lines; split the cases by verb into separate test files
+taken | Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/refactor_owed.py`, `IN_STEP` and the unpacked `STRUCTURAL`, `TEST_ONLY` and `OUT_OF_SCOPE` names are read only by `append`; move them into it
