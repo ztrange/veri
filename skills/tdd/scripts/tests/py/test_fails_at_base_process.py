@@ -403,3 +403,13 @@ def test_6154_a_playwright_list_line_with_a_retry_suffix_before_the_duration_is_
                               "› reaches the end (retry #1) (10.7s)'\nexit 1\n")
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+@pytest.mark.parametrize("mark, ends, answers", [("\x1b[32m✓", 0, 1), ("\x1b[31m×", 1, 0)], ids=["passed", "failed"])
+def test_6161_a_vitest_result_line_carrying_ansi_colour_codes_is_read_as_the_cases_result(tmp_path, mark, ends, answers):
+    result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers",
+                              "echo ' %s\x1b[39m src/a.test.ts\x1b[2m > \x1b[22madds two numbers\x1b[32m 2\x1b[2mms"
+                              "\x1b[22m\x1b[39m'\nexit %d\n" % (mark, ends))
+
+    assert result.returncode == answers, result.stderr
