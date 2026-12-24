@@ -23,7 +23,7 @@ HELPER = ('func check(t *testing.T, x int) {\n\tif x != 1 {\n\t\tt.Fatal("a")\n\
 DROPPED = HELPER.replace('\t\tt.Fatal("b")\n', "")
 
 
-def _git(root, commits):
+def _fake_git(root, commits):
     """A fake git over `commits` ({sha: {path: text}}), answering a commit by its sha or by HEAD."""
     def answer(line, **_):
         args = line.split()[1:]
@@ -70,7 +70,7 @@ def test_rerecord_refactored_skips_a_go_case_whose_sibling_helper_lost_an_assert
     record.write_text("".join(frozen_record.case_lines(CASE_FILE, "TestOne", body)) + frozen_record.helpers_line(
         CASE_FILE, "TestOne", case_identity.helper_digest(HELPER, body)) + "\n")
     recorded = record.read_bytes()
-    fake_processes.answers({"git": _git(tmp_path, {
+    fake_processes.answers({"git": _fake_git(tmp_path, {
         GREEN: {CASE_FILE: BODY, HELPER_FILE: HELPER},
         HEAD: {CASE_FILE: BODY, HELPER_FILE: DROPPED}})})
 
@@ -90,7 +90,7 @@ def test_rerecord_refactored_given_a_green_sha_naming_no_commit_skips_the_case_a
     (tmp_path / ".tdd/verdict-refactor.exit").write_text("0")
     record, body = _recorded_test_one(tmp_path)
     recorded = record.read_bytes()
-    git = _git(tmp_path, {HEAD: {CASE_FILE: BODY}})
+    git = _fake_git(tmp_path, {HEAD: {CASE_FILE: BODY}})
     unknown = "c" * 40
 
     def refusing(line, **kwargs):
@@ -113,7 +113,7 @@ def test_rerecord_refactored_run_again_judges_green_by_the_text_git_answers_the_
     _ticked_package(tmp_path, BODY, DROPPED)
     record, body = _recorded_test_one(tmp_path)
     commits = {GREEN: {CASE_FILE: BODY, HELPER_FILE: HELPER}, HEAD: {CASE_FILE: BODY, HELPER_FILE: DROPPED}}
-    fake_processes.answers({"git": _git(tmp_path, commits)})
+    fake_processes.answers({"git": _fake_git(tmp_path, commits)})
 
     def skipped():
         err = run_cli(tests_frozen, ["rerecord-refactored", LEDGER, GREEN], env={"VERI_ISSUE": "9"}, cwd=tmp_path)[2]
@@ -152,7 +152,7 @@ def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_shows_each_p
     record = tmp_path / frozen_record.record_path(STEP)
     record.write_text("".join(line for case in cases for line in frozen_record.case_lines(
         CASE_FILE, case, case_identity.bodies_of(green, case)[0])))
-    git = _git(tmp_path, {GREEN: {CASE_FILE: green, HELPER_FILE: HELPER},
+    git = _fake_git(tmp_path, {GREEN: {CASE_FILE: green, HELPER_FILE: HELPER},
                           HEAD: {CASE_FILE: head, HELPER_FILE: HELPER}})
     shown = set()
 
@@ -179,9 +179,9 @@ GONE = "func TestGone(t *testing.T) {\n\tcheck(t, 2)\n}\n"
 
 
 def _git_reading_each_commit_once(root, commits, spellings, log):
-    """_git over `commits` with `spellings` ({spelling: sha}) resolved and `log` answering every git log; a second show
-    of a path at one commit under any spelling, or a second resolving of one spelling, fails."""
-    git, shown, resolved = _git(root, commits), set(), set()
+    """_fake_git over `commits` with `spellings` ({spelling: sha}) resolved and `log` answering every git log; a second
+    show of a path at one commit under any spelling, or a second resolving of one spelling, fails."""
+    git, shown, resolved = _fake_git(root, commits), set(), set()
 
     def answer(line, **kwargs):
         args = line.split()[1:]
@@ -297,7 +297,7 @@ def test_rerecord_refactored_over_two_suite_repair_steps_shows_the_ledger_at_eac
     (body,) = case_identity.bodies_of(BODY, "TestOne")
     record = tmp_path / frozen_record.record_path(one)
     repaired = {CASE_FILE: BODY, HELPER_FILE: HELPER}
-    git = _git(tmp_path, {GREEN: repaired, HEAD: repaired,
+    git = _fake_git(tmp_path, {GREEN: repaired, HEAD: repaired,
                           GREEN + "^": {CASE_FILE: PARALLEL, HELPER_FILE: HELPER}})
     own = {"%s..%s" % (planned, ticked_one): "4" * 40, "%s..%s" % (ticked_one, ticked_two): GREEN}
 
@@ -355,7 +355,7 @@ def test_rerecord_refactored_rerecords_two_go_cases_from_a_git_that_lists_each_d
     record = tmp_path / frozen_record.record_path(STEP)
     recorded = "".join(line for case in cases for line in frozen_record.case_lines(
         CASE_FILE, case, case_identity.bodies_of(green, case)[0]))
-    git = _git(tmp_path, {GREEN: {CASE_FILE: green, HELPER_FILE: HELPER},
+    git = _fake_git(tmp_path, {GREEN: {CASE_FILE: green, HELPER_FILE: HELPER},
                           HEAD: {CASE_FILE: head, HELPER_FILE: HELPER}})
 
     def closed(answer):
