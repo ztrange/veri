@@ -484,7 +484,7 @@ class RestAdapter:
     def issue_comment(self, number, body):
         run = run_gh("api", _issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url",
                      stderr=subprocess.PIPE)
-        sys.stderr.write(run.stderr)
+        sys.stderr.write(run.stderr or "")
         return _stdout_or_no_answer(run)
 
     def issue_create(self, title, body, *labels):
