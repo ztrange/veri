@@ -43,3 +43,4 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_pr_checks.py` is 693 lines; the `branch-checks` cases could move to their own test module
 taken | Magic Literal: Replace Magic Literal — name `"quiet test files"` in `detect_test_command.py`, where it is written in `COLON_MARKED`, `NEVER_FROM_ISSUE` and `decide()`
 applied | 2c80b3869972544306d0801d63078386c6f35109 | Magic Literal: Replace Magic Literal — name `"quiet test files"` in `detect_test_command.py`, where it is written in `COLON_MARKED`, `NEVER_FROM_ISSUE` and `decide()`	chore: record the structural pass's taken candidate (#6126)
+taken | Magic Literal: Replace Magic Literal — name `"package.json"` in `detect_test_command.py`, where it is written in `infer()`, `decide()` and `READ_AT`
