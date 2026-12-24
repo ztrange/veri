@@ -307,7 +307,7 @@ class Fold:
     ending: object              # the mark that ended the run (done, stop or bail event), or None
     bails: list                 # every bail event in log order, as {cause, classification, phase, step}; a key the
                                 # event lacks is None
-    bail_times: list            # (ts, cause) of every bail event in log order
+    bails_and_switches: list    # (label, ts, cause or mode) of every bail and vish-takeover event in log order
     issue_wall: object          # seconds from the opening mark to the ending, or None
     asleep: object              # seconds of that span the machine was not running, or None
     steps_done: object          # steps recovered plus ticked full-suite lines, or the ledger's done steps when
@@ -480,13 +480,17 @@ def tally_fields(tally):
             "first_tries": tally.first_tries()}
 
 
+LANE_EVENTS = {"bail": ("Bail", "cause"), "vish-takeover": ("Switch to vish", "mode")}
+
+
 def journal_fields(marks, models):
     """The `Fold` fields read off the marks and the models that answered them."""
     return {"by_model_shown": bool(models) or any(mark.get("event") == "launch" and "model" in mark
                                                   for mark in marks),
             "bails": [{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
                       for mark in marks if mark.get("event") == "bail"],
-            "bail_times": [(mark.get("ts"), mark.get("cause")) for mark in marks if mark.get("event") == "bail"],
+            "bails_and_switches": [(label, mark.get("ts"), mark.get(key)) for mark in marks
+                                   for event, (label, key) in LANE_EVENTS.items() if mark.get("event") == event],
             "flaked": [name for mark in marks if mark.get("event") == "suite-flake"
                        for name in str(mark.get("files", "")).split(",")],
             "model_knobs": dict({knob: tunables.read(knob) for knob in

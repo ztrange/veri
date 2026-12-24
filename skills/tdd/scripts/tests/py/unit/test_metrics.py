@@ -151,6 +151,22 @@ def test_each_bail_prints_its_ts_and_cause_right_after_lane_in_journal_order_622
     assert [sorted(bail) for bail in bails] == [["cause", "classification", "phase", "step"]] * 2
 
 
+def test_a_vish_takeover_prints_a_switch_line_among_the_bail_lines_after_lane_in_journal_order_6224(tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP + [
+        {"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200},
+        {"event": "vish-takeover", "mode": "fallback", "ts": 1790000300},
+        {"event": "resume", "ts": 1790000350},
+        {"event": "bail", "cause": "revise-exhausted", "classification": "process", "ts": 1790000400}])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_LABEL", raising=False)
+
+    lines = render(metrics, capsys).split("\n")
+
+    at = lines.index("Lane: ready-for-agent") + 1
+    assert lines[at:at + 3] == ["Bail: 1790000200 stuck", "Switch to vish: 1790000300 fallback",
+                                "Bail: 1790000400 revise-exhausted"]
+
+
 def test_main_renders_the_report_for_an_issue(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     monkeypatch.chdir(tmp_path)
