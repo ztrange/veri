@@ -182,6 +182,16 @@ def test_a_bail_or_vish_takeover_with_no_ts_prints_no_line_beside_the_ones_that_
         "Bail: 1790000200 stuck", "Switch to vish: 1790000300 fallback"]
 
 
+def test_a_bail_with_a_ts_and_no_cause_prints_unknown_in_the_causes_place_6224(tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP + [{"event": "bail", "classification": "system", "ts": 1790000200}])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_LABEL", raising=False)
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("Bail: ")] == ["Bail: 1790000200 unknown"]
+
+
 def test_main_renders_the_report_for_an_issue(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     monkeypatch.chdir(tmp_path)
