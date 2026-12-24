@@ -59,6 +59,16 @@ def answered(name, exit_file, pid_file):
     return None
 
 
+def unreadable_max(max_text, answer):
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", max_text):
+        return not_a_number(max_text)
+    code = answer()
+    if code is not None:
+        return code
+    clock()
+    return not_a_number(max_text)
+
+
 def main(argv):
     if not argv or argv[0] == "":
         sys.stderr.write(USAGE)
@@ -71,13 +81,7 @@ def main(argv):
     pid_file = f".tdd/{name}.pid"
     start = clock() or 0
     if max_seconds is None:
-        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", max_text):
-            return not_a_number(max_text)
-        code = answered(name, exit_file, pid_file)
-        if code is not None:
-            return code
-        clock()
-        return not_a_number(max_text)
+        return unreadable_max(max_text, lambda: answered(name, exit_file, pid_file))
     seen = False
     while True:
         seen = seen or os.path.exists(exit_file) or os.path.exists(pid_file)
