@@ -24,7 +24,7 @@ MODULES_RUNNING_GIT_DIRECTLY = {
     "frozen_record": "git rev-parse, write-tree and check-ignore, through subprocess",
     "github": "git ls-remote origin and push --dry-run, through bounded_group",
     "install_links": "git -C <root>, through subprocess",
-    "issue_worktree": "git remote, worktree, show-ref and fetch, through subprocess; its own read of origin/HEAD (PRD 025.14)",
+    "issue_worktree": "git status, worktree list and remove, and fetch, through subprocess",
     "leaf_tree_guard": "its own git helper; git add -A and update-ref",
     "ledger_growth": "git -C <root>, through subprocess",
     "merge_lock": "git rev-parse --path-format=absolute, through subprocess",
