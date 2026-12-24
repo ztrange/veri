@@ -237,14 +237,14 @@ def _deadline_poll(reading, loop):
     return effects, _deadline_wait(loop, reading.now, reading.opts), loop
 
 
-def decide(obs, marks, now, loop, opts):
-    state, head = obs.state, obs.head
+def _early_decision(obs, cleared, loop, opts):
+    """The Decision for a conflicting pull request or a head with no checks, else None."""
+    state = obs.state
     if state in ("none", "skipped") and obs.mergeable is False:
         return Decision(
             Exit(NO_ANSWER, "", _warn("%s conflicts with its base branch; no workflow will start until it is rebased"
                                       % opts.pr)), (), loop)
-    mismatched = bool(opts.want and head != opts.want)
-    cleared = (Remove("head", opts.want),) if opts.want and marks.head is not None else ()
+    mismatched = bool(opts.want and obs.head != opts.want)
     matched = () if mismatched else cleared
     if state == "none" and opts.on_pr == "0" and not mismatched:
         return Decision(Exit(0, "", _warn("%s has no checks and VERI_CI_ON_PR=0 says none will come" % opts.pr)),
@@ -256,6 +256,17 @@ def decide(obs, marks, now, loop, opts):
             return Decision(
                 Exit(0, "", _warn("%s has no checks and no workflow triggers on pull_request; no check will come"
                                   % opts.pr)), cleared, loop)
+    return None
+
+
+def decide(obs, marks, now, loop, opts):
+    state, head = obs.state, obs.head
+    mismatched = bool(opts.want and head != opts.want)
+    cleared = (Remove("head", opts.want),) if opts.want and marks.head is not None else ()
+    matched = () if mismatched else cleared
+    early = _early_decision(obs, cleared, loop, opts)
+    if early:
+        return early
     none = state == "none"
     effects = ([] if none else [Remove("none", head)]) + list(matched)
     if state == "skipped" or mismatched:
