@@ -46,3 +46,4 @@ applied | 2c80b3869972544306d0801d63078386c6f35109 | Magic Literal: Replace Magi
 taken | Magic Literal: Replace Magic Literal — name `"package.json"` in `detect_test_command.py`, where it is written in `infer()`, `decide()` and `READ_AT`
 applied | 242a59c61fd53131131ce47a3ade63a16e63a0cd | Magic Literal: Replace Magic Literal — name `"package.json"` in `detect_test_command.py`, where it is written in `infer()`, `decide()` and `READ_AT`	chore: record the structural pass's taken candidate (#6126)
 taken | Data Clumps: Introduce Parameter Object — `tier`, `issue` and `root` travel together through `decide()`, `resolved()` and `at_commit()` in `detect_test_command.py`
+not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `tier`, `issue` and `root` travel together through `decide()`, `resolved()` and `at_commit()` in `detect_test_command.py`
