@@ -26,7 +26,7 @@ def test_files_one_issue_with_both_labels_and_every_out_of_bounds_and_not_done_r
         return "https://github.com/o/r/issues/77\n"
 
     monkeypatch.setattr(github, "gh_issue_create", create)
-    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append(label))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((number, label)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
     monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
     monkeypatch.setattr(github, "gh_rest_list", lambda *args, **kwargs: "[]")
@@ -42,7 +42,7 @@ def test_files_one_issue_with_both_labels_and_every_out_of_bounds_and_not_done_r
     assert any("rename helper in lib/util.py" in line for line in body.split("\n"))
     assert any("budget-spent" in line and "split parse() in src/parse.py" in line for line in body.split("\n"))
     assert "tidy the fixture" not in body and "extract-function" not in body
-    assert sorted(labelled) == ["refactor", "refactor-owed"]
+    assert sorted(labelled) == [("77", "refactor"), ("77", "refactor-owed")]
 
 
 @pytest.mark.parametrize("argv", [[], ["42"], ["42", "owed.md", "extra"]])
