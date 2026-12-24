@@ -4262,3 +4262,19 @@ def test_main_exits_1_without_a_rerun_when_a_failed_commit_status_sits_beside_a_
     err = capsys.readouterr().err
 
     assert (code, [c for c in calls if c.startswith("gh run rerun")]) == (1, []), err
+
+
+def test_main_sleeps_ver_ci_poll_not_ver_poll_between_two_reads_of_pending_checks_issue_6302(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    calls = fake_processes.answers({
+        "date +%s": [(0, f"{now}\n", "") for now in (0, 0, 40, 80)],
+        "sleep ": (0, "", ""),
+        PULL: (0, json.dumps({"mergeable": True, "head": {"sha": SHA}}), ""),
+        PAGE_1: (0, json.dumps({"check_runs": [{"status": "in_progress", "conclusion": None}]}), ""),
+        PAGE_2: (0, json.dumps({"check_runs": []}), ""),
+        STATUS: (0, json.dumps({"statuses": []}), ""),
+    }, exact=False).calls
+
+    code = run_cli(wait_ci, [PR, "60", "120", SHA], env={"VERI_CI_POLL": "7", "VERI_POLL": "3"}, cwd=tmp_path)[0]
+
+    assert (code, [c for c in calls if c.startswith("sleep ")]) == (3, ["sleep 7", "sleep 7"])
