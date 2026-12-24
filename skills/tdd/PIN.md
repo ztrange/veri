@@ -76,16 +76,19 @@ Every other step takes the verdict as follows:
   $S/tick-ledger.sh .tdd/issue-<n>.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)"
   git add -A && git commit -m "test: pin <STEP summary> (#<n>)"
   ```
-  **Then run `$S/stop-requested.sh`**, immediately after that commit: it is a ledger commit
-  like Green's, so handle its exit 0 and exit 2 as the stop check in `GREEN.md`'s
-  *Green* does after its push (on a stop, `Read` `<base directory>/STOPPING.md`); where
-  Green continues to the Refactor loop, a pin carries on to the mirror below; on exit 3 it carries on too.
-  Then **mirror**: post a `### 📌 Already satisfied — <STEP>` comment carrying the
+  Then **mirror**, immediately after that commit and before any stop is asked for: post a
+  `### 📌 Already satisfied — <STEP>` comment carrying the
   verifier's reason with `$S/comment.sh <n> pin`, ask whether the step's criterion is finished
   (`$S/criterion-finished.sh <k> < .tdd/issue-<n>.md`) and on exit **0** tick it in the
   **issue body** (`$S/tick-issue-criterion.sh <n> "$(gh api repos/{owner}/{repo}/issues/<n> -q .body | $S/ledger-steps.sh criterion <k>)"`) — on exit **3** tick
   nothing — and mark it in the log —
-  `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)" VERI_PHASE=pin $S/event.sh pin`.
+  `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)" VERI_PHASE=pin $S/event.sh pin`,
+  then mark the same step finished:
+  `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)" $S/event.sh step-done`.
+  **Once the pin is mirrored and marked in the log, run `$S/stop-requested.sh`**: the pin
+  commit is a ledger commit like Green's, so handle its exit 0 and exit 2 as the stop check in
+  `GREEN.md`'s *Green* does after its push (on a stop, `Read` `<base directory>/STOPPING.md`);
+  on exit 3 carry on.
   The step is **done** — **no Green and no Refactor**, since there is no new production
   code to write or to tidy. Loop back to the top of **step 3** for the next unchecked
   ledger step.
