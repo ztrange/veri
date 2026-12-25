@@ -1,0 +1,3 @@
+### A replay of several saved comments of one issue reads that issue's comments once, and still skips the one whose key a trusted comment already carries ⟦criterion 4⟧
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_github_queue.py` went from 395 to 431 lines with this step's cases; split it, for example by moving the `close-landed` cases and `offline_joined_log` into their own test module
+- test-only | Duplicated Code: Extract Function — the two `test_6342_*` cases repeat the file's `run_cli(hub.queue, ["replay"], cwd=hub.root)` then `assert code == 0, err` lines, also found in the older `test_4803_replay_*` cases; a shared replay helper would hold them
