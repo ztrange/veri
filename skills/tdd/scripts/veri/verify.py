@@ -235,18 +235,15 @@ def leaf_flags(leaf, leaf_words):
     return flags
 
 
-def tree_refusal(leaf, guard, found, relaunchable):
-    """The exit code for what the leaf changed, or None when the tree is restored and the leaf is to be relaunched."""
+def undo_change(leaf, guard, found):
+    """(exit code, None) when what the leaf changed cannot be undone, else (None, the saved diff's path or None) with
+    the tree restored."""
     if is_unreadable(found, "after", leaf, lambda: "\n%s" % guard.restore_unreadable()):
-        return 2
+        return 2, None
     if isinstance(found, leaf_tree_guard.ConfigChanged):
-        return refuse_modified("the operator's global git config", leaf, [found.path])
+        return refuse_modified("the operator's global git config", leaf, [found.path]), None
     diff = save_diff(leaf, found.before, found.after)
-    if not guard.restore(found):
-        return 2
-    if not relaunchable:
-        return refuse_modified("the repository", leaf, found.paths, diff)
-    return None
+    return (None, diff) if guard.restore(found) else (2, None)
 
 
 def judged_reply(leaf, command, guard, retries):
@@ -263,7 +260,9 @@ def judged_reply(leaf, command, guard, retries):
             return no_answer(role, leaf, said)
         found = guard.changes()
         if found is not None:
-            refused = tree_refusal(leaf, guard, found, relaunches < retries)
+            refused, diff = undo_change(leaf, guard, found)
+            if refused is None and relaunches >= retries:
+                refused = refuse_modified("the repository", leaf, found.paths, diff)
             if refused is not None:
                 return refused
             relaunches += 1
