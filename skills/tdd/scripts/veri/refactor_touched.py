@@ -19,7 +19,7 @@ def resolves_to_commit(rev):
 
 def named_files(candidate, tracked=None):
     if tracked is None:
-        tracked = git.out("ls-files", "-z").split("\0")
+        tracked = git.tracked_files()
     by_base = {}
     for path in tracked:
         by_base.setdefault(os.path.basename(path), []).append(path)

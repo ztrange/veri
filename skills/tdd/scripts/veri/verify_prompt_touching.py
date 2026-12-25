@@ -15,7 +15,7 @@ SKIPPED_DIRS = {".git", ".tdd", ".venv", "node_modules"}
 
 def _tree_files():
     """The files git tracks under the current directory, relative to it, none under a SKIPPED_DIRS directory."""
-    for path in sorted(name for name in git.out("ls-files", "-z").split("\0") if name):
+    for path in sorted(name for name in git.tracked_files() if name):
         if not SKIPPED_DIRS.intersection(path.split("/")[:-1]):
             yield path
 

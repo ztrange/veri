@@ -7,6 +7,8 @@ Interface:
                                 stdout as str, trailing newlines stripped, nothing else;
                                 errors is the decoder's handler for undecodable bytes.
                                 Raises GitFailed on a non-zero exit or a missing git binary.
+  tracked_files(cwd=None)       the tracked files' names, NUL-split, a trailing empty string
+                                included when there is one; raises GitFailed as out does.
   ok(*args, cwd=None)           True on exit 0; False on any failure, a missing binary
                                 included. Never raises.
   default_branch(cwd=None, remote=True)
@@ -90,6 +92,10 @@ def out(*args, cwd=None, errors=None):
     if done.returncode != 0:
         raise GitFailed(args, done.returncode, done.stderr)
     return done.stdout.rstrip("\n")
+
+
+def tracked_files(cwd=None):
+    return out("ls-files", "-z", cwd=cwd).split("\0")
 
 
 def ok(*args, cwd=None):
