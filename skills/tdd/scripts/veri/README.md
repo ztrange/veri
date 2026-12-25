@@ -1069,6 +1069,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `ci_checks`: what a head's checks say, as `wait-ci.sh` reads them.
 - `ci_decision`: what a polled CI state means for `wait-ci.sh`, as a pure `decide()` (values in, a decision out).
 - `ci_marks`: the `.tdd/ci-*` marks `wait-ci.sh` keeps for a head, with their file names and contents.
+- `ci_rate_limit`: how `wait-ci.sh` waits out a rate-limit refusal.
 - `ci_wait_bound`: how long `wait-ci.sh` waits.
 - `coupling.sh`: the pairs of same-extension code files, one changed in a range, that import or invoke each other, for the pull request body.
 - `issue-worktree.sh`: create or reuse the worktree of an issue's run.
@@ -1105,6 +1106,10 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `worktree-setup.sh`: set up a worktree.
 - `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base.
 
+## ci_checks
+- `pr_head(repo, pr, on_limit=None)`: `(mergeable, head, draft)` of the pull request. `sha_state(repo, sha, on_limit=None, cancelled=None)`: the state of a head's checks, its non-passing check names and whether all are queued. Both hand a refused read's stderr to `on_limit`.
+- `RUN`: the run directory `wait-ci.sh` keeps its marks under, `""`, the current one.
+
 ## ci_decision
 - `decide(obs, marks, now, loop, opts)`: the `Decision` on one poll's `Observation`; its outcome is an `Exit`, a `Sleep`, a `Need` or a `Crash`, and its effects are `Record` or `Remove` of a mark.
 - `Loop`: what one wait carries between polls. `Options`: the wait's arguments and tunables.
@@ -1117,6 +1122,11 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `record(run, kind, key, value)`, `remove(run, kind, key)`: write or drop one mark. `fresh_window(run, key)`: drop the deadline, queued, none, head, awaited and limited marks of `key`, so the next wait records a fresh deadline.
 - Kinds: deadline, queued, none, head, reready (the re-readies of the head so far, at most `wait_ci.REREADY_BOUND`), skipped (the first all-skipped sighting of the head) and refused (gh refused the re-run of its cancelled checks).
 - `REFUSED_READ_KINDS`: the kinds kept about refused reads of a head, `awaited` and `limited`, dropped by an answered read and by `fresh_window`.
+
+## ci_wait_bound
+- `capped(value, cap, scope)`, `arith(text, scope)`: a whole-number argument held to a cap, and its value. `wait_total(repo, total, ceiling, span)`: the wait's total seconds, `None` when the `pull_request` workflow cannot be looked up.
+- `SLICE_CAP`, `CEILING`: the default longest slice and whole wait.
+- `warn(message)`: `message` on stderr under `wait-ci.sh:`. `print_crash()`: the current traceback.
 
 ## ci_flake
 - `ANSI`: the pattern of the terminal colour codes a runner's text carries, stripped before a line is read. `runner_text(log)`: the runner's own text of a `gh run view --log-failed` log, gh's job and step prefixes and timestamps removed.

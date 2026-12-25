@@ -5,7 +5,6 @@ import json
 import re
 import subprocess
 import sys
-import time
 from dataclasses import dataclass, replace
 
 import ci_checks
@@ -32,27 +31,14 @@ from ci_decision import (
     retry_sleep,
 )
 from ci_on_pr import WORKFLOW_SUFFIXES, declared, pull_request_trigger, trigger_lines
+from ci_rate_limit import AWAITED, DEADLINE, PERMANENT, SLICE, ResetWindow, epoch, held_off, wait_for_reset
 from ci_wait_bound import CEILING, SLICE_CAP, print_crash, warn
 from github import NoAnswer, gh_api
 
 USAGE = "usage: wait-ci.sh <pr-url> [slice-seconds] [total-seconds] [head-sha] | --fresh-window <head-sha>"
 REREADY_BOUND = 2
 SKIPPED_GRACE = 60
-LIMITED_GAP = 60
-DEADLINE = "deadline"
-AWAITED = "awaited"
-LIMITED = "limited"
 SKIPPED = "skipped"
-PERMANENT = "permanent"
-SLICE = "slice"
-
-
-@dataclass(frozen=True)
-class ResetWindow:
-    total: str
-    bound: dict
-    slice_end: object = None
-    held: str = ""
 
 
 @dataclass(frozen=True)
@@ -61,88 +47,6 @@ class Answered:
     observation: Observation
     loop: Loop
     options: Options
-
-
-def pause(gap, window):
-    """Sleeps <gap> s in place of the caller's backoff (bound["paused"]); a sleep the slice end cuts records when
-    it was to end and raises NoAnswer("slice")."""
-    now = epoch()
-    left = window.slice_end - now
-    time.sleep(max(0, min(gap, left)))
-    if left <= gap:
-        ci_marks.record(RUN, "until", window.held, now + gap)
-        raise NoAnswer(SLICE)
-    window.bound["paused"] = True
-
-
-def hold_past_deadline(reset, limit, key, window):
-    """wait_for_reset's sleep for a <reset> at or past the deadline <limit>: 60 s in place of the caller's backoff
-    (bound["paused"]), or once the deadline has passed until a reset at most an hour away, moving the deadline mark
-    later by the time from the first such refusal to that reset, or 60 s while a reset is less than five minutes
-    past, raising NoAnswer("permanent") for any other."""
-    gap, now = LIMITED_GAP, epoch()
-    since = ci_marks.seconds(RUN, LIMITED, key)
-    if since is None:
-        since = now
-        ci_marks.record(RUN, LIMITED, key, since)
-    if now >= limit:
-        gap = reset - now
-        if 0 < gap <= 3600:
-            ci_marks.record(RUN, DEADLINE, key, limit + reset - since)
-            window.bound["moved"] = True
-        elif -300 < gap <= 0:
-            gap = LIMITED_GAP
-        else:
-            warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
-            raise NoAnswer(PERMANENT)
-        ci_marks.record(RUN, AWAITED, key, reset)
-        window.bound[AWAITED] = reset
-    pause(gap, window)
-
-
-def hold_after_reset(awaited, key, window):
-    """wait_for_reset's sleep once the <awaited> reset is past: 60 s whatever reset is stated, raising
-    NoAnswer("permanent") from five minutes after it."""
-    if epoch() >= awaited + 300:
-        warn("GitHub rate limit reset at %s is past and reads are still refused; CI deadline %s"
-             % (awaited, ci_marks.seconds(RUN, DEADLINE, key)))
-        raise NoAnswer(PERMANENT)
-    limit, since = (ci_marks.seconds(RUN, kind, key) for kind in (DEADLINE, LIMITED))
-    if limit is not None and since is not None and awaited > since:
-        ci_marks.record(RUN, DEADLINE, key, limit + LIMITED_GAP)
-    pause(LIMITED_GAP, window)
-
-
-def wait_for_reset(stderr, key, draft, window):
-    """On a rate-limit refusal in <stderr>, sleeps until GitHub's reset when it falls before the CI deadline
-    (the key's mark, else the one made now and recorded unless a draft); else hold_past_deadline's sleep, and
-    hold_after_reset's once a reset has been waited for or found past, by this call or an earlier one (the key's
-    awaited mark).
-    A sleep the slice end cuts raises NoAnswer("slice"). An unknown reset, or any other refusal, returns for the
-    caller's backoff retry."""
-    if github.refusal_kind(stderr) != github.RATE_LIMIT:
-        return
-    awaited = window.bound.get(AWAITED, ci_marks.seconds(RUN, AWAITED, key))
-    if awaited is not None and epoch() >= awaited:
-        hold_after_reset(awaited, key, window)
-        return
-    reset = github.rate_limit_reset(subprocess.run)
-    if reset is None:
-        return
-    limit = ci_marks.seconds(RUN, DEADLINE, key) if key else None
-    if limit is None:
-        if "limit" not in window.bound:
-            window.bound["limit"] = epoch() + int(window.total)
-        limit = window.bound["limit"]
-        if key and not draft and not ci_marks.exists(RUN, DEADLINE, key):
-            ci_marks.record(RUN, DEADLINE, key, limit)
-    if reset >= limit:
-        hold_past_deadline(reset, limit, key, window)
-        return
-    if window.slice_end is not None and reset > window.slice_end:
-        time.sleep(max(0, window.slice_end - epoch()))
-        raise NoAnswer(SLICE)
-    time.sleep(max(0, reset - epoch()))
 
 
 def no_pull_request_workflow(repo, head):
@@ -178,10 +82,6 @@ def reready(head, count, now, options):
     ci_marks.record(RUN, DEADLINE, options.want or head, now + options.total)
     ci_marks.remove(RUN, SKIPPED, head)
     github.gh_pr_reready(options.pr.rsplit("/", 1)[1])
-
-
-def epoch():
-    return int(subprocess.run(["date", "+%s"], stdout=subprocess.PIPE, text=True).stdout)
 
 
 def before_deadline(key):
@@ -373,16 +273,6 @@ def validated_tunables():
         warn("VERI_CI_POLL '%s' is not a non-negative number" % ci_poll)
         return None
     return (backoff, *knobs)
-
-
-def held_off(key, slice_end):
-    """Sleeps until the time an earlier call for <key> was waiting for when its slice ended; True when <slice_end>
-    comes first."""
-    until = ci_marks.seconds(RUN, "until", key)
-    if until is None:
-        return False
-    time.sleep(max(0, min(until, slice_end) - epoch()))
-    return until >= slice_end
 
 
 def wait_setup(pr, want, slice_arg, total):
