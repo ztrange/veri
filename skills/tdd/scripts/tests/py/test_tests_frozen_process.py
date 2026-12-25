@@ -477,6 +477,74 @@ def test_rerecord_rebased_rerecords_the_helpers_line_of_an_unchanged_case_when_v
         helpers_line((repo / "tests/test_suite.py").read_text())]
 
 
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_journals_each_case_re_recorded_on_the_verify_rebase_pass_and_no_other_6383(
+        tmp_path, run_cli, tests_frozen):
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / ".tdd").mkdir()
+    suite, upstream_suite = repo / "tests/test_suite.py", repo / "tests/test_upstream.py"
+    older = "def check_total():\n    assert f(2, 0, 2) == 4\n"
+    added = "\n\ndef test_sum_6383():\n    assert %s == 3\n\n\ndef test_total_6383():\n    check_total()\n"
+    config = "def test_config_6383():\n    assert config() == %d\n"
+    suite.write_text(older)
+    upstream_suite.write_text(config % 1)
+    (repo / "lib.py").write_text("def f(a, unused, b):\n    return a + b\n")
+    new_repo(repo)
+    git(repo, "add", "tests", "lib.py")
+    git(repo, "commit", "-q", "-m", "base")
+    git(tmp_path, "clone", "-q", "--bare", str(repo), "origin.git")
+    git(repo, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    git(repo, "fetch", "-q", "origin")
+    git(repo, "remote", "set-head", "origin", "main")
+
+    def rev(name):
+        return subprocess.run(["git", "rev-parse", name], cwd=repo, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    earlier, current = "step one pins the sums", "step two adds another"
+    git(repo, "checkout", "-q", "-b", "work")
+    suite.write_text(older + added % "f(1, 0, 2)")
+    upstream_suite.write_text(config % 2)
+    run_cli(tests_frozen, ["record", "--step", earlier, "tests/test_upstream.py", "tests/test_suite.py"], cwd=repo)
+    git(repo, "commit", "-q", "-m", "step one, the config", "tests/test_upstream.py")
+    git(repo, "add", "tests")
+    git(repo, "commit", "-q", "-m", "step one, the sums")
+    ledger = repo / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    text = suite.read_text()
+    record.write_text(record.read_text() + tests_frozen.frozen_record.helpers_line(
+        "tests/test_suite.py", "test_total_6383",
+        tests_frozen._helper_digest(text, dict(tests_frozen.cut_cases(text))["test_total_6383"])) + "\n")
+
+    git(repo, "checkout", "-q", "main")
+    (repo / "lib.py").write_text("def g(a, b):\n    return a + b\n")
+    git(repo, "commit", "-q", "-a", "-m", "upstream replaces f with g")
+    for value in (2, 3):
+        upstream_suite.write_text(config % value)
+        git(repo, "commit", "-q", "-a", "-m", "upstream config %d" % value)
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "checkout", "-q", "work")
+    before = rev("HEAD")
+    git(repo, "rebase", "-q", "origin/main")
+    suite.write_text(older.replace("f(2, 0, 2)", "g(2, 2)") + added % "g(1, 2)")
+    git(repo, "commit", "-q", "-a", "--amend", "--no-edit")
+    journal = repo / ".tdd/events.jsonl"
+    journal.write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": rev("HEAD^{tree}")}) + "\n")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=repo)[0]
+    logged = sorted((e["case"], e["file"], e["commit"], e.get("reason"))
+                    for e in map(json.loads, journal.read_text().splitlines())
+                    if e["event"] == "tests-frozen-rerecorded")
+
+    assert (code, out, checked) == (0, "", 0), err
+    assert logged == [(case, "tests/test_suite.py", rev("HEAD"), "verify-rebase-pass")
+                      for case in ("test_sum_6383", "test_total_6383")]
+
+
 STEPS =["step Z adds an early case","step A adds the cases", "step B adds a later case"]
 CASE = "def test_%s():\n    assert %d\n"
 
