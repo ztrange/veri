@@ -145,7 +145,9 @@ def _take(lock, record, args):
     try:
         with open(os.path.join(staged, "holder"), "w") as f:
             owner = _owner(args)
-            f.write(f"{pid} {socket.gethostname()} {_start_time(pid)}" + (f" {owner}" if owner else "") + "\n")
+            pr = _value(args, "--pr")
+            f.write(f"{pid} {socket.gethostname()} {_start_time(pid)}" + (f" {owner}" if owner else "")
+                    + (f" pr={pr}" if pr else "") + "\n")
         missing = 0
         while True:
             if not _alive(int(pid)):

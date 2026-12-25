@@ -1,6 +1,7 @@
 """take's wait loop in veri/merge_lock.py, with a release --force landing at each point of it."""
 import os
 import shutil
+import socket
 from types import SimpleNamespace
 
 import pytest
@@ -274,3 +275,15 @@ def test_review_take_on_a_merge_lock_that_is_a_regular_file_exits_2_at_veri_merg
     err = capsys.readouterr().err
     assert (code, len(err.splitlines()), str(lock) in err, "regular file" in err, lock.read_text(),
             sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == (2, 1, True, True, "not a directory\n", [])
+
+
+def test_6362_take_with_pr_writes_a_holder_record_whose_last_field_is_pr_equals_it_after_the_owner_token(
+        tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", ""), "git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    monkeypatch.chdir(tmp_path)
+    me = str(os.getpid())
+
+    code = merge_lock.main(["take", "--pid", me, "--owner", "token-a", "--pr", "347"])
+
+    record = (tmp_path / ".tdd" / "merge.lock" / "holder").read_text()
+    assert (code, record) == (0, f"{me} {socket.gethostname()} t token-a pr=347\n")
