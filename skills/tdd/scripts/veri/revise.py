@@ -234,8 +234,8 @@ def checks(ctx, settled):
 
 def revised_red(ctx, settled):
     """Red's sub-step 4, routed on the revise report's AGAINST_UNMODIFIED: PASSES and HOLDS re-verify as a pin (a HOLDS
-    past its empty-diff gate), anything else takes the prediction gate. A ⟦replacement⟧ step's PASSES spends the
-    attempt instead (None)."""
+    past its empty-diff gate), anything else takes the prediction gate. A ⟦replacement⟧ step's PASSES, or HOLDS naming
+    a case no earlier ⟦replacement⟧ step added, spends the attempt instead (None)."""
     n, wt, step, values = ctx
     got = fused.report(CHECKS, wt, ".tdd/revise-red-%d.out" % values["k"], "AGAINST_UNMODIFIED", "COVERING_TESTS",
                        "TEST_PATH", "TARGET_TEST")
@@ -251,6 +251,13 @@ def revised_red(ctx, settled):
         return revise_verdict.verify(ctx, settled, "pin")
     if got["AGAINST_UNMODIFIED"] == "HOLDS":
         ids = red_half.covering(CHECKS, wt, got["COVERING_TESTS"])
+        replacement = ledger.has_kind(step, red_half.REPLACEMENT_MARK)
+        unadded = red_half.unadded_by_replacements(wt, n, ids) if replacement else []
+        if unadded:
+            with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
+                f.write("REASON: a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: %s\n"
+                        % " | ".join(unadded))
+            return None
         if not holds(n, wt, step, ids):
             return None
         return revise_verdict.verify(ctx, settled, "pin", ids)
