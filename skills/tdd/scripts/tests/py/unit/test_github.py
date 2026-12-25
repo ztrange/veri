@@ -269,7 +269,7 @@ def test_gh_rest_list_hands_the_pages_fetched_before_a_failing_page_along_with_t
     pytest.param(lambda github: github.gh_issue_view(7, "comments"), id="issue_view_comments"),
     pytest.param(lambda github: github.gh_issue_list("--state", "open", "--search", "x", "--json", "number,comments"),
                  id="issue_search_with_comments"),
-    pytest.param(lambda github: importlib.import_module("veri.wait_ci").sha_state("o/r", "a" * 40),
+    pytest.param(lambda github: importlib.import_module("veri.ci_checks").sha_state("o/r", "a" * 40),
                  id="sha_state_check_runs"),
 ])
 def test_every_list_read_asks_for_100_a_page_6310(fake_processes, monkeypatch, tmp_path, github, read):
