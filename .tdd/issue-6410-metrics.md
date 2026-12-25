@@ -1,16 +1,16 @@
 ### 📊 Metrics — issue 6410
 
-Wall time for the issue: 3196 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 3216 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 11 of 11 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6415.
 Lane: ready-for-agent
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $7.19 over 90 turns, in 3 sessions, on opus (estimate).
+Conductor own spending: $7.92 over 92 turns, in 3 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22012 tokens, largest 131700 tokens
 Conductor context: first turn 22012 tokens, largest 152917 tokens
-Conductor context: first turn 22012 tokens, largest 111842 tokens
+Conductor context: first turn 22012 tokens, largest 124377 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -74,6 +74,8 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 55 | $0.39 | 95618 |
 | 56 | $0.19 | 97283 |
 | 57 | $0.58 | 111842 |
+| 58 | $0.39 | 119107 |
+| 59 | $0.34 | 124377 |
 
 #### Conductor comments, by family
 
@@ -98,7 +100,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 44 | 4.88 |
+| between | 46 | 5.61 |
 | plan | 3 | 0.70 |
 | untimed | 33 | 0.00 |
 | refactor-loop | 10 | 1.61 |
@@ -208,7 +210,7 @@ Stopped: nothing-structural
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 295 | 434 | 131585 | 7919529 | 1157929 | 10.94 (estimate) |
+| total | 295 | 434 | 131585 | 7919529 | 1157929 | 11.66 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
