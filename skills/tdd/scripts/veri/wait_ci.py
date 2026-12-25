@@ -48,15 +48,32 @@ class ResetWindow:
     slice_end: object = None
 
 
+def pause(key, gap, window):
+    """Sleeps <gap> s in place of the caller's backoff (bound["paused"]); a sleep the slice end cuts records when
+    it was to end and raises NoAnswer("slice")."""
+    now = epoch()
+    left = window.slice_end - now
+    time.sleep(max(0, min(gap, left)))
+    if left <= gap:
+        ci_marks.record(RUN, "until", key, now + gap)
+        raise NoAnswer("slice")
+    window.bound["paused"] = True
+
+
 def wait_for_reset(stderr, key, draft, window):
     """On a rate-limit refusal in <stderr>, sleeps until GitHub's reset when it falls before the CI deadline
     (the key's mark, else the one made now and recorded unless a draft); when it falls at or past it, sleeps 60 s
     in place of the caller's backoff (bound["paused"]), or once the deadline has passed until a reset at most an hour
     away, moving the deadline mark later by the time from the first such refusal to that reset, raising
-    NoAnswer("permanent") for any other.
+    NoAnswer("permanent") for any other. Once that reset has been waited for, by this call or an earlier
+    one (the key's awaited mark), sleeps 60 s whatever reset is stated.
     A sleep the slice end cuts raises NoAnswer("slice"). An unknown reset, or any other refusal, returns for the
     caller's backoff retry."""
     if github.refusal_kind(stderr) != github.RATE_LIMIT:
+        return
+    awaited = window.bound.get("awaited", ci_marks.seconds(RUN, "awaited", key))
+    if awaited is not None and epoch() >= awaited:
+        pause(key, 60, window)
         return
     reset = github.rate_limit_reset(subprocess.run)
     if reset is None:
@@ -80,13 +97,9 @@ def wait_for_reset(stderr, key, draft, window):
                 warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
                 raise NoAnswer("permanent")
             ci_marks.record(RUN, DEADLINE, key, limit + reset - since)
-            window.bound["moved"] = True
-        left = window.slice_end - epoch()
-        time.sleep(max(0, min(gap, left)))
-        if left <= gap:
-            ci_marks.record(RUN, "until", key, now + gap)
-            raise NoAnswer("slice")
-        window.bound["paused"] = True
+            ci_marks.record(RUN, "awaited", key, reset)
+            window.bound.update(moved=True, awaited=reset)
+        pause(key, gap, window)
         return
     if window.slice_end is not None and reset > window.slice_end:
         time.sleep(max(0, window.slice_end - epoch()))
@@ -394,6 +407,8 @@ def poll_checks(repo, options, window, backoff):
                 return code
             continue
         unread = 0
+        window.bound.pop("awaited", None)
+        ci_marks.remove(RUN, "awaited", options.want or observation.head)
         rerun = rerun_if_cancelled(observation, options.want)
         if rerun is None:
             return 2
