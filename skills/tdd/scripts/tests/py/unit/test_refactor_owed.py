@@ -1109,3 +1109,23 @@ def test_taken_exits_1_on_a_fileless_candidate_whose_first_identifier_is_a_rejec
     code = refactor_owed.main(["taken", str(owed), later])
 
     assert (code, owed.read_text()) == (1, before)
+
+
+@pytest.mark.parametrize("earlier, later", [
+    pytest.param(FILELESS, "Long Parameter List: Introduce Parameter Object — `render` in `src/a.py` takes "
+                 "5 parameters; pass a `Comment`", id="only a later identifier shared"),
+    pytest.param("Long Parameter List: Introduce Parameter Object — the writer takes too many parameters",
+                 "Long Parameter List: Introduce Parameter Object — the reader takes too many parameters",
+                 id="neither backticks any"),
+])
+def test_taken_records_a_fileless_candidate_whose_first_identifier_is_not_a_rejected_ones_6400(
+        fake_processes, monkeypatch, tmp_path, refactor_owed, earlier, later):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0", "")})
+    owed = tmp_path / "owed.md"
+    before = f"### S1\n- {earlier}\n- {later}\ntaken | {earlier}\nnot-done | transform-rejected | {earlier}\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), later])
+
+    assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
