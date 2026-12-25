@@ -3709,7 +3709,7 @@ def test_real_kill_teardown_kills_each_leaked_stub_pid_by_its_recorded_pid_and_f
         except ProcessLookupError:
             pass
 
-    monkeypatch.setattr(supervise, "signal_tree", leader_only)
+    monkeypatch.setattr(importlib.import_module("process_tree"), "signal_tree", leader_only)
     clean_env(monkeypatch)
     work = tmp_path / "runaway"
     try:

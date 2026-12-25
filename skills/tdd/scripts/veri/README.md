@@ -565,6 +565,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `supervise.sh`: the watchdog every leaf runs under.
 - `wait-leaf.sh`: wait for a detached leaf's completion file.
 - `leaf_tree_guard`: snapshot the repository before a verifier leaf or a supervised verdict, report what it changed and put it back.
+- `process_tree`: the leaf's process tree; `kill_tree(leaf, kill_poll)` and `end_seen(seen, kill_poll)` end it, `descendant_starts(pid)` and `tree_cpu_seconds(pid)` read it.
 - `production_snapshot`: `ProductionSnapshot()` holds the modified tracked non-test files a red leaf must not change; `restore()` puts them back, yielding each path written.
 
 ## context_limits

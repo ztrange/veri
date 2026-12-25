@@ -98,7 +98,7 @@ def test_cli_refuses_a_develop_green_launch_on_a_step_whose_red_launch_has_no_pa
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
     fake_processes()
-    monkeypatch.setattr(supervise, "captured", lambda *args: subprocess.CompletedProcess(list(args), 128, "", ""))
+    monkeypatch.setattr(importlib.import_module("process_tree"), "captured", lambda *args: subprocess.CompletedProcess(list(args), 128, "", ""))
     clean_env(monkeypatch, VERI_TIMEOUT="900", VERI_STEP="1")
     log = tmp_path / ".tdd" / "events.jsonl"
     launch = b'{"event": "launch", "phase": "red", "step": 1}\n'
@@ -117,7 +117,7 @@ def ps_answering(monkeypatch, supervise, rows):
     def captured(*args):
         assert args[0] == "ps", args
         return subprocess.CompletedProcess(list(args), 0, "".join(f"{row}\n" for row in rows), "")
-    monkeypatch.setattr(supervise, "captured", captured)
+    monkeypatch.setattr(importlib.import_module("process_tree"), "captured", captured)
 
 
 def leaf_launched(monkeypatch, fake_processes, table, on_launch=lambda: None):
@@ -714,7 +714,7 @@ def killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes, 
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "pause", pause)
     monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
-    monkeypatch.setattr(supervise, "same_start", lambda started, pid: alive.get(pid) == started)
+    monkeypatch.setattr(importlib.import_module("process_tree"), "same_start", lambda started, pid: alive.get(pid) == started)
     monkeypatch.setattr(supervise.signal, "signal", lambda sig, handler: handlers.__setitem__(sig, handler))
     monkeypatch.setattr(os, "kill", kill)
     monkeypatch.setattr(os, "killpg", lambda pid, sig: sent.append(("killpg", pid, sig)))

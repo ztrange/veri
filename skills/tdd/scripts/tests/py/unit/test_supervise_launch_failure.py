@@ -1,5 +1,6 @@
 """A signal reaching the supervisor while a leaf launches is held until the leaf exists; one after a launch that
 failed is not (#3771, #4303)."""
+import importlib
 import os
 import subprocess
 
@@ -14,7 +15,7 @@ def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(t
     for key in [k for k in os.environ if k.startswith("VERI_")]:
         monkeypatch.delenv(key)
     monkeypatch.setenv("VERI_TIMEOUT", "900")
-    monkeypatch.setattr(supervise, "captured", lambda *args: subprocess.CompletedProcess(list(args), 128, "", ""))
+    monkeypatch.setattr(importlib.import_module("process_tree"), "captured", lambda *args: subprocess.CompletedProcess(list(args), 128, "", ""))
     killed = trapped_exits(monkeypatch)
     killed_during_launch = []
 
