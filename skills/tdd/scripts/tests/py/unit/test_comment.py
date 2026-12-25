@@ -2976,3 +2976,28 @@ def test_6342_a_step_done_while_the_queue_hold_is_in_the_future_calls_github_not
     assert (entries[1]["kind"], out) == ("step-done", "queued %s\n" % entries[1]["key"])
     events = [json.loads(line) for line in (wt / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"], e["key"]) for e in events] == [("comment-queued", "step-done", entries[1]["key"])]
+
+
+@pytest.mark.parametrize("hold_text", ["999999\n", "soon\n", "", "1000300.5\n", "inf\n", None],
+                         ids=["past", "not-a-number", "empty", "fraction", "inf", "directory"])
+def test_6342_a_step_done_while_the_queue_hold_is_past_or_unreadable_posts_its_comment(
+        monkeypatch, run_cli, tmp_path, hold_text):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    queue = importlib.import_module("veri.github_queue")
+    _offline_step_done(monkeypatch, tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment",
+                        lambda number, body: posted.append(body.split("\n")[0]) or "https://x/1")
+    monkeypatch.setattr(queue, "now", lambda: 1000000.0)
+    hold = tmp_path / ".tdd" / "github-queue-hold"
+    if hold_text is None:
+        hold.mkdir()
+    else:
+        hold.write_text(hold_text)
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert (code, out) == (0, ""), err
+    assert posted == ["### ✅ Step done"]
+    assert _queued(tmp_path) is None

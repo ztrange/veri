@@ -130,7 +130,7 @@ def on_hold(top):
     try:
         with open(os.path.join(top, HOLD_FILE)) as handle:
             return int(handle.read()) > now()
-    except FileNotFoundError:
+    except (OSError, ValueError):
         return False
 
 
