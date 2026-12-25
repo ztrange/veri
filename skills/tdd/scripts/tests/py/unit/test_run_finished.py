@@ -682,3 +682,16 @@ def test_a_finished_run_whose_conductor_pid_names_a_live_conductor_that_is_anoth
     code, out, _ = finish(run_cli, fake_processes, repo, "Closes #4242")
 
     assert (code, out) == (1, "conductor-live 424242\n")
+
+
+def test_a_finished_run_whose_live_conductor_is_an_ancestor_of_the_call_exits_0_and_prints_nothing_6367(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    from conftest import fake_pid_file_ps
+    repo = make_run(tmp_path, [LAUNCH % 1000, DONE])
+    (repo / ".tdd" / "wt" / "4242" / ".tdd" / "conductor.pid").write_text("424242\n")
+    fake_pid_file_ps(monkeypatch)
+    real_kill = os.kill
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None if pid == 424242 else real_kill(pid, sig))
+    monkeypatch.setattr(importlib.import_module("pid_file"), "ancestors", lambda: {os.getpid(), 424242})
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242") == (0, "", "")
