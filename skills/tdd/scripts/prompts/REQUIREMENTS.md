@@ -892,6 +892,7 @@
 | VB7 | Check 2, "Both sides survive", says the branch's own changes (`git diff {{ONTO_SHA}}...{{PRE_REBASE_SHA}}` shows them) and the default branch's changes (`git diff {{PRE_REBASE_SHA}}...{{ONTO_SHA}}` shows them) must both be present in `HEAD`, with their behaviour intact. (Check 2, first sentence.) | A rebase that loses either side's work is not a resolution. |
 | VB8 | Check 2 says a resolution that drops or weakens either side's change is a REJECT even when the suite is green, and the REJECT names the file and the change that was lost. (Check 2, last sentence.) | A green suite can miss a dropped change. |
 | VB9 | The closing paragraph says PASS only if the full test command is green on HEAD, or every failing case its red run names was already failing on `{{PRE_REBASE_SHA}}` (check 1's `pre-existing` exit 0), or every red test file passes alone on `HEAD` (its exit 3), and both the branch's changes and the default branch's changes survived the resolution. (Closing paragraph.) | The verdict needs both checks, and a load flake fails neither. |
+| VB15 | A check tells the verifier to compare each existing test case the resolution edited with its body at `{{PRE_REBASE_SHA}}`, and says an edit that weakens or removes an assertion of an existing case is a REJECT even when the suite is green, the REJECT naming the case. | A PASS lets the run re-record a locked case with no person looking, so the verifier must have judged that edit. |
 
 ## skills/tdd/scripts/prompts/verify-transform.md
 
