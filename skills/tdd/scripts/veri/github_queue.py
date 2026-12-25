@@ -44,6 +44,7 @@ USAGE = "usage: github-queue.sh replay | close-landed <tip-sha>"
 FILE, LOCK = ".tdd/github-queue", ".tdd/github-queue.lock"
 OUTAGE_FILE = ".tdd/github-outage"  # github_outage.FILE; a Conductors module no GitHub one imports
 MARKER = "<!-- veri-queued %s -->"
+ISSUE_ENTRY = "issue"
 SHA = re.compile(r"[0-9a-f]{7,40}")
 JOINED = re.compile(r"https://[^/\s]+/([^/\s]+/[^/\s]+)/pull/(\d+) (\S+)")
 ISSUE_JOINED = re.compile(r"issue#(\d+) (\S+)")
@@ -134,8 +135,8 @@ def queue_tick(top, issue, criterion):
 
 
 def queue_issue(top, title, body, labels):
-    queued = json.dumps({"type": "issue", "title": title, "body": body, "labels": list(labels), "key": key()})
-    same_title = json.dumps({"type": "issue", "title": title})[:-1]
+    queued = json.dumps({"type": ISSUE_ENTRY, "title": title, "body": body, "labels": list(labels), "key": key()})
+    same_title = json.dumps({"type": ISSUE_ENTRY, "title": title})[:-1]
     with locked(top):
         rewrite(top, [line for line in entries_of(top) if not line.startswith(same_title)] + [queued])
 
@@ -169,7 +170,7 @@ def parsed(line):
         kind = e.get("type")
     except (ValueError, AttributeError) as error:
         raise ValueError(str(error)) from None
-    if kind not in ("comment", "tick", "issue"):
+    if kind not in ("comment", "tick", ISSUE_ENTRY):
         raise ValueError("type %r" % kind)
     return e
 
@@ -209,7 +210,7 @@ def land(e):
             return
         github.gh_issue_comment(e["issue"], github.published(e["body"]))
         return
-    if e["type"] == "issue":
+    if e["type"] == ISSUE_ENTRY:
         existing = open_titled(e["title"])
         if not existing:
             github.gh_issue_create(e["title"], e["body"], *e["labels"])
@@ -230,7 +231,7 @@ def land(e):
 def _refused_replay(e, refused, later, refusals):
     if refusals is not None:
         refusals.append(refused.kind)
-    what = "issue %s" % e["title"] if e["type"] == "issue" else "%s on #%s" % (e["type"], e.get("issue"))
+    what = "issue %s" % e["title"] if e["type"] == ISSUE_ENTRY else "%s on #%s" % (e["type"], e.get("issue"))
     return entry.refuse("github-queue.sh: no answer replaying %s (%s); it and the %d after it stay queued"
                         % (e.get("key"), what, later))
 
