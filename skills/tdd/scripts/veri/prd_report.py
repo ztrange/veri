@@ -141,14 +141,13 @@ def _replace_owed(owed, prd, updated, answer):
     return 0
 
 
+def _is_child(other, nnn, issue):
+    title = _prd_number(other["title"])
+    return title == nnn or other["number"] in issue["links"] and not title
+
+
 def _print_solved(snapshot, nnn, issue, now):
-    children = []
-    for other in snapshot["issues"]:
-        if other["state"] != "CLOSED":
-            continue
-        title = _prd_number(other["title"])
-        if title == nnn or other["number"] in issue["links"] and not title:
-            children.append(other)
+    children = [o for o in snapshot["issues"] if o["state"] == "CLOSED" and _is_child(o, nnn, issue)]
     week = now - datetime.timedelta(days=7)
     recent = [c for c in children if _utc(c["closedAt"]) >= week]
     print("solved: %d (%d in the last 7 days)" % (len(children), len(recent)))
@@ -217,7 +216,8 @@ def _print_prd(snapshot, opened, stored, nnn, issue, now):
     open_children = [o for o in opened if _prd_number(o["title"]) == nnn]
     _print_left(nnn, issue, opened, open_children)
     _print_owed(stored, nnn, issue)
-    _print_eta(snapshot, opened, [o for o in open_children if o is not issue], now)
+    eta_children = [o for o in opened if o is not issue and _is_child(o, nnn, issue)]
+    _print_eta(snapshot, opened, eta_children, now)
 
 
 def _print_report():
