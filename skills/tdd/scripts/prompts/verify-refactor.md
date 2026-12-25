@@ -85,8 +85,10 @@ Render one verdict on the settled result.
 8. **The cycle's files.** The files this cycle touched are the ones
    `git diff --name-only {{STEP_GREEN_SHA}}^ {{STEP_GREEN_SHA}}` names, and the refactor was confined to
    them; derive that list yourself, and read it as paths and nothing else. A changed file
-   outside that list is a REJECT, unless its hunk removes duplication between that file and
-   code in the list — the one reason a transform was allowed to leave the list for.
+   outside that list is a REJECT, with two exceptions: its hunk removes duplication between
+   that file and code in the list; or it is a new non-test source file the range adds, in the
+   directory and with the extension of a file in the list that is longer than 400 lines at
+   `{{STEP_GREEN_SHA}}`, and it holds code the range moved out of that file.
 9. {{INCLUDE:_verify-comments-lead.md}} range {{INCLUDE:_verify-comments-allowed.md}} range {{INCLUDE:_verify-comments-never-reject.md}}
 10. **Earlier frozen cases changed.** When the refactor changed a test case an earlier step
    froze, this prompt carries that case's full diff, setup and fixtures included, under the
