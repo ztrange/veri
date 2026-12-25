@@ -56,3 +56,9 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 - Large Module: Extract Class — `skills/tdd/scripts/veri/github_queue.py` is 438 lines; move `close_landed` and its commit-reading helpers into their own module
 - test-only | Duplicated Code: Extract Function — the same 7-line linked-worktree setup appears three times in `test_comment.py` (the `4803` linked-worktree case and both `6342` linked-worktree cases); extract `_linked_worktree(tmp_path)`
 - test-only | Duplicated Code: Extract Function — several `6342` cases in `test_comment.py` repeat the same three `importlib.import_module` lines for `veri.comment`, `github` and `veri.github_queue`
+### While the hold lasts, `comment.sh plan` makes no GitHub call either: it reads the issue body from the captured `.tdd/issue-<n>-spec.md`, so the queued comment still names the `Test command:` the issue gives ⟦criterion 1⟧
+- Large Module: Extract Class — `skills/tdd/scripts/veri/comment.py` is 435 lines, over 400. Split it along a seam other than the report-comment builders, which this run already moved out and then back
+- Long Parameter List: Introduce Parameter Object — `queue(top, issue, kind, body, taken)` in `skills/tdd/scripts/veri/comment.py` takes 5 parameters; pass `issue`, `kind` and `body` as the existing `Comment`
+- test-only | Duplicated Code: Extract Function — the linked-worktree setup (`gitdir`, `commondir`, `wt`, `.git` pointer, ledger) repeats at `skills/tdd/scripts/tests/py/unit/test_comment.py:2074`, `:2932` and `:2962`
+- test-only | Duplicated Code: Extract Function — the `comment`/`github`/`queue` imports plus `_offline_step_done` and the posting fakes repeat across the `test_6342_*` cases from `skills/tdd/scripts/tests/py/unit/test_comment.py:2497` to `:3011`
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_comment.py` is 3028 lines, over 400
