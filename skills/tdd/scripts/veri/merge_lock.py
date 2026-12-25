@@ -173,6 +173,29 @@ def _stage_record(staged, pid, args):
     return pr
 
 
+def _poll_unreadable_record(record, err, missing, wait):
+    """Waits one poll on the holder <record> that <err> left unread and returns the new count of polls that found a
+    lock without one, or None, with the refusal printed, when the take is over. <wait> is (started, limit)."""
+    lock = os.path.dirname(record)
+    started, limit = wait
+    # release unlinks the record before the directory, so a take can read in that gap;
+    # a directory that keeps no record past this many polls is not a release in progress.
+    missing_record_grace = 5
+    no_lock = not os.path.isdir(lock)
+    if no_lock and _clock() - started >= limit:
+        found = "a regular file" if os.path.isfile(lock) else "no lock directory it could take"
+        print(f"merge-lock.sh: {lock} is {found} after VERI_MERGE_LOCK_WAIT={limit} seconds; not taken",
+              file=sys.stderr)
+        return None
+    absent = isinstance(err, FileNotFoundError)
+    missing += absent and not no_lock
+    if no_lock or (absent and missing <= missing_record_grace):
+        _poll_wait()
+        return missing
+    print(f"merge-lock.sh: missing, unreadable or malformed holder record {record}", file=sys.stderr)
+    return None
+
+
 @_usage_guarded
 def _take(lock, record, args):
     if _needs_pid(args, False):
@@ -192,9 +215,6 @@ def _take(lock, record, args):
     try:
         pr = _stage_record(staged, pid, args)
         worktree = _value(args, "--worktree")
-        # release unlinks the record before the directory, so a take can read in that gap;
-        # a directory that keeps no record past this many polls is not a release in progress.
-        missing_record_grace = 5
         missing = 0
         while True:
             if not _alive(int(pid)):
@@ -211,19 +231,10 @@ def _take(lock, record, args):
             try:
                 text, holder = _read_pid(record)
             except (OSError, ValueError, IndexError) as err:
-                no_lock = not os.path.isdir(lock)
-                if no_lock and _clock() - started >= limit:
-                    found = "a regular file" if os.path.isfile(lock) else "no lock directory it could take"
-                    print(f"merge-lock.sh: {lock} is {found} after VERI_MERGE_LOCK_WAIT={limit} seconds; not taken",
-                          file=sys.stderr)
+                missing = _poll_unreadable_record(record, err, missing, (started, limit))
+                if missing is None:
                     return 2
-                absent = isinstance(err, FileNotFoundError)
-                missing += absent and not no_lock
-                if no_lock or (absent and missing <= missing_record_grace):
-                    _poll_wait()
-                    continue
-                print(f"merge-lock.sh: missing, unreadable or malformed holder record {record}", file=sys.stderr)
-                return 2
+                continue
             missing = 0
             if _reused(text, holder):
                 if _gone(holder):
