@@ -995,16 +995,16 @@ The outage file `.tdd/github-outage` of the main working tree, behind `github-ou
 - `pull_requests_down(wt)`: whether the file in the main working tree above worktree <wt> names Pull Requests, so no draft PR can be opened (ON8).
 
 ## github_queue
-The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of the main working tree, behind `github-queue.sh replay` and `github-queue.sh close-landed <tip-sha>`.
+The issue writes a run queues while GitHub is down or refuses them, in `.tdd/github-queue` of the main working tree, behind `github-queue.sh replay` and `github-queue.sh close-landed <tip-sha>`.
 - `root(start=None)`: the main working tree the queue lives in, found from <start>; None when a linked worktree's gitdir cannot be read, so nothing is queued.
 - `incident()`, `down(top)`: whether `github-status.sh`'s default read reports an incident (no answer is none), and whether GitHub is down: `.tdd/github-outage` exists under <top>, else that read reports an incident.
 - `pending(top)`: whether the queue holds an entry.
 - `blocked(top)`: whether the queue's first entry is unreadable, so no replay can get past it; `comment.sh` then posts and queues nothing (exit 2).
 - `queue_comment(top, issue, kind, body, k=None)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker.
-- `queue_issue(top, title, body, labels)`: add one `issue` entry, an issue to file, as the last line, dropping any queued one of the same title, under `.tdd/github-queue.lock`.
+- `queue_issue(top, title, body, labels)`: add one `issue` entry, an issue to file, holding its title, body, labels and a key, as the last line, dropping any queued one of the same title, under `.tdd/github-queue.lock`; `refactor-candidates.sh` calls it on a secondary rate limit.
 - `open_titled(title)`: the open issues titled exactly `title`, each with `number`, `title`, `url` and `body`; `NoAnswer` when GitHub gives none.
 - `replace_body(number, body)`: replace issue <number>'s body with `body`; `NoAnswer` when GitHub gives none.
-- `replay(top, out=None, refusals=None)`: post the entries in file order, each landed one removed; 0 once empty, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept and its refusal kind appended to `refusals`.
+- `replay(top, out=None, refusals=None)`: post the entries in file order, each landed one removed, an `issue` entry replacing the body of the open issue of its exact title and adding its labels, or filing it when none is open; 0 once empty, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept and its refusal kind appended to `refusals`.
 
 ## owed_ops
 - `LABEL`: the label an issue holding an undrained owed operation carries, `veri-owed`; `stack_tag` reads the issues it labels.
