@@ -1706,6 +1706,48 @@ def test_main_makes_no_gh_call_before_the_time_an_earlier_call_cut_at_its_slice_
     assert observed == [([3, 3, 0], []), ([3, 3, 0], [])]
 
 
+def test_main_moves_the_deadline_later_by_the_refused_time_on_reaching_a_reset_past_it_and_waits_for_pending_checks_issue_6239(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    mark = work / ".tdd" / f"ci-deadline-{FULL_SHA}"
+    mark.write_text("6000\n")
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    pending = sha_bodies([[check_run("gates", FULL_SHA, "in_progress", None)]], [], "success")
+    done = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+    clock = {"now": 5700}
+
+    def limited_then_pending(line):
+        if line == f"{COMMITS}/status" and clock["now"] < 7200:
+            return (1, "", "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n")
+        if "/check-runs?" in line:
+            return (0, (pending if clock["now"] < 7300 else done)[line], "")
+
+    def slept(seconds):
+        clock["now"] += int(float(seconds))
+
+    def clocked(inner):
+        def spy(line, **kwargs):
+            if line == "date +%s":
+                return 0, f"{clock['now']}\n", ""
+            if line.startswith("sleep "):
+                slept(line.split()[1])
+            if line == "gh api rate_limit --jq .resources.core.reset":
+                return 0, "7200\n", ""
+            return inner(line, **kwargs)
+        fake_processes(spy)
+
+    monkeypatch.setattr(veri.github.time, "sleep", slept)
+    served(clocked, done, limited_then_pending)
+    codes = [run_cli(wait_ci, [PR, span, "6000", FULL_SHA],
+                     env={"VERI_POLL": "60", "VERI_CI_CEILING": "7200"}, cwd=work)[0]
+             for span in ("200", "7200")]
+
+    assert (codes, mark.read_text().strip()) == ([3, 0], "7500")
+
+
 def test_main_waits_for_the_rate_limit_reset_of_the_check_runs_read_and_of_the_pr_head_read_issue_3746(
         monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
     import veri.github
