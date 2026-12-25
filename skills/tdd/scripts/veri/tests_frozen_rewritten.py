@@ -279,7 +279,7 @@ def rebased_run(pre, upstream, earlier):
               for who, _, records in earlier for body in filter(None, map(body_record, records))}
     named, rerouted = collections.defaultdict(set), set()
     for e in event_log.events(".", "reroute", "verdict"):
-        if e["event"] == "reroute":
+        if e.get("kind") == "supersede-diff":
             named[e.get("step")].update(shlex.split(e.get("case") or ""))
         elif e.get("phase") == "diff" and e.get("verdict") == "PASS":
             rerouted |= named[e.get("step")]
