@@ -1,5 +1,6 @@
 """add-ledger-step.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import glob
 import os
 import re
 import subprocess
@@ -130,12 +131,29 @@ def record_insertions(path, steps, awake):
             f.write(event.line([b"step-added"], context, int(time.time()), awake))
 
 
+def worktree_of(path):
+    return os.path.dirname(os.path.dirname(os.path.abspath(path)))
+
+
+def outside_live_conductor(tree):
+    live = pid_file.recorded_started(tree)
+    return live is not None and int(live) not in pid_file.ancestors()
+
+
+def running_verifier(tree):
+    for name in glob.glob(".tdd/verify-*.pid", root_dir=tree):
+        file = os.path.join(tree, name)
+        pid = pid_file.alive_in(file)
+        if pid and pid_file.start_matches(file, pid):
+            return os.path.basename(name).removesuffix(".pid")
+    return None
+
+
 def commit_amendment(path):
     NOT_DURABLE = (f"{PREFIX}the added step is not durable "
                    "(uncommitted, so a bail's revert would drop it until someone commits it)")
-    tree = os.path.dirname(os.path.dirname(os.path.abspath(path)))
-    live = pid_file.recorded_started(tree)
-    if live is None or int(live) in pid_file.ancestors():
+    tree = worktree_of(path)
+    if not outside_live_conductor(tree):
         print(NOT_DURABLE, file=sys.stderr)
         return
     paths = [os.path.abspath(path), os.path.abspath(added_file(path))]
@@ -154,7 +172,6 @@ def drop_replaced_records(tdd, n, replaced, was_open):
     """Remove each `<stage>-rejected` wait record under <tdd> naming the <replaced> step and, when it <was_open> (the
     exit files are the open step's), each `verdict-<phase>.exit` (#4547): ledger.same_step drops ⟦added⟧, and an exit
     file names no step, so the step put in its place would read either as its own verdict."""
-    import glob
     import json
     for path in glob.glob(os.path.join(tdd, "issue-%s-*-rejected-wait" % n)):
         try:
@@ -276,6 +293,11 @@ def insert_checked(request, options, lines):
     bare = untagged_diff_checked(lines, request.anchor, inserted_lines)
     if bare:
         return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
+    tree = worktree_of(request.path)
+    verifier = running_verifier(tree)
+    if verifier and outside_live_conductor(tree):
+        return entry.refuse(f"{PREFIX}{verifier} is running and would undo the step; "
+                            "run this again when it has ended")
     awake = event.awake_reading()
     if isinstance(awake, int):
         return 2
