@@ -3743,3 +3743,17 @@ def test_the_no_verdict_line_after_the_last_retry_names_only_the_claim_no_answer
     err = capsys.readouterr().err
     assert result == (2, [])
     assert ("VL110" in err, "VL111" in err, "VL112" in err) == (False, False, True), err
+
+
+def test_the_no_verdict_line_after_the_last_retry_names_only_the_open_claim_as_answered_with_two_verdicts_6378(tmp_path, skill_edit, monkeypatch, capsys):
+    skill_edit_step = skill_edit(stubbed=False, trace=False).step
+    answers = ["NOT-CODE VL110", "TRACED VL110 a.py:1\nNOT-CODE VL110\nTRACED VL111 a.py:1\nNOT-CODE VL111"]
+    _fake_trace_leaf(monkeypatch, lambda prompt: answers.pop(0))
+    monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+
+    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
+
+    err = capsys.readouterr().err
+    assert result == (2, [])
+    assert ("answered with two verdicts: VL111" in err, "VL110" in err) == (True, False), err
