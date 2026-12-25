@@ -126,7 +126,7 @@ def carried_rebase(resume, preflight, text):
     state = waited[1] if waited is not None else _start_rebase(resume, preflight, text)
     cause = _rebase_leaves(resume, state)
     if cause is None:
-        return _rebased(n, wt, state, pre)
+        return _rebased(resume, state, pre)
     return _unresolved(resume, preflight, state, cause)
 
 
@@ -203,8 +203,9 @@ def _verify(resume, state):
     fused.save_wait(wt, n, REBASE_OWNER, "4", state)
 
 
-def _rebased(n, wt, state, pre):
+def _rebased(resume, state, pre):
     """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded, then REBASED."""
+    n, wt = resume.n, resume.wt
     fused.checked("4", fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
     head = pr_finish.answered("4", "git", "rev-parse", "HEAD", cwd=wt).strip()
     fused.mark("4", wt, n, state["step"], "resume-rebase", "from=" + pre, "rebased=" + head)
