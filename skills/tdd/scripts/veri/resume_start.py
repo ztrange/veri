@@ -40,12 +40,16 @@ def inputs(n):
         wt = fused.read_lines(lines).get("worktree", "")
         if not os.path.exists(run_dir.ledger(wt, n)):
             missing.append(os.path.relpath(run_dir.ledger(".", n)))
+        record = run_dir.issue_file(wt, n, "-run-start")
         try:
-            values = fused.read_settled(run_dir.issue_file(wt, n, "-run-start"))
+            values = fused.read_settled(record)
         except OSError:
             missing.append(".tdd/issue-%s-run-start" % n)
-        if values is not None and values.get("verify_plan") not in ("owed", "skip"):
-            missing.append(".tdd/issue-%s-run-start verify_plan=owed or skip: run-start.sh on a resume" % n)
+        else:
+            if os.path.getmtime(record) < os.path.getmtime(run_start.preflight_file(n)):
+                missing.append(".tdd/issue-%s-run-start written since the preflight: run-start.sh has to run first" % n)
+            if values.get("verify_plan") not in ("owed", "skip"):
+                missing.append(".tdd/issue-%s-run-start verify_plan=owed or skip: run-start.sh on a resume" % n)
     for name in missing:
         sys.stderr.write("resume-start.sh: no %s\n" % name)
     return None if missing else (lines, values)
