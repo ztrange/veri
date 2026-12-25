@@ -46,9 +46,8 @@ def local_green(argv):
     if code is not None:
         return code
     pid = str(os.getpid())
-    code = common.script("merge-lock.sh", "take", "--pid", pid)
+    code = common.lock_said(common.script("merge-lock.sh", "take", "--pid", pid), "taking")
     if code:
-        common.say("taking the merge lock failed (exit %d)" % code)
         return code
     code, released = _run_then(lambda: _green_tip(clone, stack, red, pid), lambda: common.release(pid))
     return 2 if released else code

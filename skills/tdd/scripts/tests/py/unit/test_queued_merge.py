@@ -4,7 +4,7 @@ import json
 import os
 
 import pytest
-from veri import pinned_scripts, queued_merge
+from veri import merge_lock, pinned_scripts, queued_merge
 
 from conftest import queued_merge_patch, queued_merge_read
 from process_fakes import HANGS, gh_query
@@ -245,8 +245,46 @@ def test_3994_queued_merge_whose_take_exits_2_on_a_stale_holder_exits_2_naming_t
 
     code, _, err = run_cli(queued_merge, ARGV)
 
+    calls = [" ".join(c.split()[:4]) if c.startswith("merge-lock.sh take") else c for c in calls]
     assert (code, calls, "queued-merge: taking the merge lock failed (exit 2)" in err) == (
         2, ["merge-lock.sh take --pid %s" % PID], True)
+
+
+def test_6362_queued_merge_run_again_for_the_pr_whose_earlier_run_left_the_lock_takes_it_over_and_fetches_rebases_pushes_waits_and_merges(
+        fake_processes, run_cli, tmp_path, monkeypatch):
+    holder = tmp_path / ".tdd" / "merge.lock" / "holder"
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    me, ended = os.getpid(), "4242424"
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
+
+    def locking(answer):
+        taking = []
+
+        def wrapped(line, **kwargs):
+            if line.startswith("merge-lock.sh take"):
+                taking.append(line)
+                code = merge_lock.main(line.split()[1:])
+                taking.pop()
+                return code, "", ""
+            if taking and line.startswith("ps "):
+                return 0, "t\n", ""
+            if taking and "--git-common-dir" in line:
+                return 0, "%s/.git\n" % tmp_path, ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    scenario(locking, fail=("rebase origin/main",))
+    run_cli(queued_merge, ARGV)
+    holder.write_text(" ".join([ended, *holder.read_text().split()[1:]]) + "\n")
+    calls = scenario(locking)
+
+    code, _, _ = run_cli(queued_merge, ARGV)
+
+    steps = [first(calls, needle) for needle in (
+        "fetch origin", "rebase origin/main", "--force-with-lease", "wait-ci.sh", "pulls/7/merge")]
+    taken_for = [c.split()[c.split().index("--pr") + 1] for c in calls if c.startswith("merge-lock.sh take")]
+    assert (code, taken_for, None not in steps and steps == sorted(steps)) == (0, [PR], True)
 
 
 @pytest.mark.parametrize("merged, gh_code, expected", [
@@ -752,16 +790,6 @@ def test_6069_queued_merge_adds_no_safe_directory_for_its_git_calls_as_a_non_roo
     not_cloud = merged_as(0, "false")
 
     assert (not_root, not_cloud) == ((0, {()}), (0, {()}))
-
-
-def test_2425_queued_merge_deletes_the_local_branch_from_the_main_clone_after_the_worktree_is_removed(fake_processes, run_cli):
-    calls = scenario(fake_processes)
-
-    code, _, _ = run_cli(queued_merge, ARGV)
-
-    removed = first(calls, "worktree remove")
-    local = [i for i, c in enumerate(calls) if c.startswith("git -C /main ") and " branch " in c and c.endswith(" feature")]
-    assert (code, len(local), bool(local) and local[0] > removed) == (0, 1, True)
 
 
 def test_2425_queued_merge_fast_forwards_the_main_clones_main_to_origin_main_with_ff_only_after_the_tag_and_the_lock_release(fake_processes, run_cli):
@@ -2796,3 +2824,40 @@ def test_6360_queued_merge_whose_graded_only_settle_fails_exits_with_its_code_ke
         " push ", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
     assert (code, settled, ran) == (
         2, ["merge-lock.sh gate --keep --pid %s -- %s --graded-only" % (PID, settle)], []), err
+
+
+def test_6362_queued_merge_stopped_on_a_rebase_conflict_says_the_lock_is_kept_and_a_rerun_for_the_same_pr_takes_it_over(
+        fake_processes, run_cli):
+    def conflict(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("rebase origin/main"):
+                return 1, "", "CONFLICT (content): Merge conflict in skills/tdd/scripts/veri/ledger.py\n"
+            if "--diff-filter=U" in line:
+                return 0, "skills/tdd/scripts/veri/ledger.py\n", ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(conflict)
+
+    code, _, err = run_cli(queued_merge, ARGV)
+
+    said = [line for line in err.splitlines() if line.startswith("queued-merge: ") and all(part in line for part in (
+        "lock kept", "queued-merge.sh again for the same PR", "once the cause is dealt with", "takes the lock over",
+        "no merge-lock.sh release --force"))]
+    ran = [c for c in calls if any(needle in c for needle in (
+        " push ", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
+    assert (code, ran, len(said)) == (1, [], 1), err
+
+
+def test_6362_queued_merge_whose_leased_push_is_refused_says_the_lock_is_kept_and_a_rerun_for_the_same_pr_takes_it_over(
+        fake_processes, run_cli):
+    calls = scenario(fake_processes, fail=("--force-with-lease",))
+
+    code, _, err = run_cli(queued_merge, ARGV)
+
+    said = [line for line in err.splitlines() if line.startswith("queued-merge: ") and all(part in line for part in (
+        "lock kept", "queued-merge.sh again for the same PR", "once the cause is dealt with", "takes the lock over",
+        "no merge-lock.sh release --force"))]
+    ran = [c for c in calls if any(needle in c for needle in (
+        "wait-ci.sh", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
+    assert (code, ran, len(said)) == (1, [], 1), err

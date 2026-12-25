@@ -66,3 +66,15 @@ def test_4373_gate_with_a_lock_whose_holder_record_is_missing_or_empty_exits_2_w
         outcomes[name] = (code, "unreadable holder record" in err and "true not run" in err, lock.is_dir(),
                           [c for c in fake.calls if "true" in c])
     assert outcomes == {n: (2, True, True, []) for n in outcomes}
+
+
+def test_6362_gate_keep_without_an_owner_runs_its_command_under_a_lock_its_pid_took_with_pr_and_no_owner_token(
+        tmp_path, capsys, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    fake = fake_processes.answers({"git rev-parse --path-format=absolute --git-common-dir": (0, f"{tmp_path}/.git\n", ""),
+                                   "ps -o lstart=": (0, "t\n", ""), "true": (0, "", "")})
+    me = str(os.getpid())
+    lock = tmp_path / ".tdd" / "merge.lock"
+    taken = merge_lock.main(["take", "--pid", me, "--pr", "347"])
+    code = merge_lock.main(["gate", "--keep", "--pid", me, "--", "true"])
+    assert (taken, code, len([c for c in fake.calls if "true" in c]), lock.is_dir()) == (0, 0, 1, True)

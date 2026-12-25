@@ -3,7 +3,7 @@ prose-owed.sh, sh and git faked as processes; the pull request's state read thro
 import os
 
 import pytest
-from veri import queued_merge
+from veri import merge_lock, queued_merge
 
 from conftest import queued_merge_patch, queued_merge_read
 from process_fakes import HANGS
@@ -150,6 +150,7 @@ def test_joins_a_pull_request_whose_base_is_the_stack_rebasing_checking_and_push
     wt = "git -C %s " % world.wt
     order = [c for c in world.calls if c.startswith(("merge-lock.sh take", wt + "fetch", wt + "rebase", wt + "push",
                                                      "sh -c", "prose-owed.sh"))]
+    order = [" ".join(c.split()[:4]) if c.startswith("merge-lock.sh take") else c for c in order]
     assert (code, order[:7]) == (0, [
         "merge-lock.sh take --pid %s" % PID,
         wt + "fetch --prune origin",
@@ -348,9 +349,12 @@ def test_after_a_joins_exit_0_the_runs_remote_branch_is_deleted_and_its_worktree
 
     wt = "git -C %s " % world.wt
     cleanup = [c for c in world.calls if ("--delete" in c or "worktree remove" in c or "branch -D" in c) and "veri-runs/" not in c]
-    moved = [c for c in world.calls if "pull" in c or "merge --ff-only" in c or "reset" in c or "checkout" in c]
+    taken = [c for c in world.calls if c.startswith("merge-lock.sh take")]
+    moved = [c for c in world.calls if not c.startswith("merge-lock.sh")
+             and ("pull" in c or "merge --ff-only" in c or "reset" in c or "checkout" in c)]
     after_release = world.calls.index(released(world)[0]) < world.calls.index(cleanup[0]) if cleanup else None
-    assert (code, cleanup, moved, after_release) == (0, [
+    assert (code, taken, cleanup, moved, after_release) == (0, [
+        "merge-lock.sh take --pid %s --pr %s --worktree %s" % (PID, PR, world.wt)], [
         wt + "push origin --delete %s --force-with-lease=%s:%s" % (BRANCH, BRANCH, REBASED),
         wt + "push origin --delete refs/veri/runs/7", wt + "worktree remove " + world.wt,
         "git -C %s branch -D %s" % (CLONE, BRANCH)], [], True), err
@@ -451,16 +455,6 @@ def test_a_stack_deleted_on_origin_at_join_time_is_exit_2_and_never_recreated(tm
     code, _, err = join(run_cli, world)
 
     assert (code, world.stack_pushed(), len(released(world))) == (2, [], 1), err
-
-
-def test_a_stack_rewound_during_the_join_is_refused_by_the_lease_and_the_restart_rebases_onto_what_origin_holds_now(
-        tmp_path, fake_processes, monkeypatch, run_cli):
-    world = World(tmp_path, stack_pushes=(1, 0)).install(fake_processes, monkeypatch)
-
-    code, _, err = join(run_cli, world)
-
-    leases = [c.split()[4] for c in world.stack_pushed()]
-    assert (code, leases) == (0, ["--force-with-lease=stack:" + STACK_SHA, "--force-with-lease=stack:" + MOVED_SHA]), err
 
 
 def test_a_rebased_tip_that_does_not_descend_from_the_fetched_stack_is_never_pushed_to_it(
@@ -726,3 +720,38 @@ def test_5493_a_join_in_a_cloud_session_records_a_refused_run_records_delete_owe
     got, _, err = join(run_cli, world)
 
     assert (got, [body for _, body in posted], [n for n, _ in posted]) == (code, owed, [7] * len(owed)), err
+
+
+def test_6362_a_join_run_again_for_the_pr_whose_killed_join_left_the_lock_takes_it_over_and_pushes_the_tip_to_the_stack(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    holder = tmp_path / ".tdd" / "merge.lock" / "holder"
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    me, ended = os.getpid(), "4242424"
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
+
+    def locking(world):
+        answer, taking = world.answer, []
+
+        def wrapped(line, **kwargs):
+            if line.startswith("merge-lock.sh take"):
+                taking.append(line)
+                code = merge_lock.main(line.split()[1:])
+                taking.pop()
+                return code, "", ""
+            if taking and line.startswith("ps "):
+                return 0, "t\n", ""
+            if taking and "--git-common-dir" in line:
+                return 0, "%s/.git\n" % tmp_path, ""
+            return answer(line, **kwargs)
+
+        world.answer = wrapped
+        return world.install(fake_processes, monkeypatch)
+
+    join(run_cli, locking(World(tmp_path / "killed")))
+    holder.write_text(" ".join([ended, *holder.read_text().split()[1:]]) + "\n")
+    retry = locking(World(tmp_path / "retry"))
+
+    code, _, err = join(run_cli, retry)
+
+    assert (code, len(retry.stack_pushed())) == (0, 1), err

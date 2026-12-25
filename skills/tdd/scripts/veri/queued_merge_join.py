@@ -17,112 +17,132 @@ def _joined(pid, repo, pr, worktree, branch, stack):
     check the rebased tip, push it to <stack> as a compare-and-swap that can only fast-forward what was fetched (leased
     to the fetched stack, the tip descending from it): a push refused because origin's stack moved, or was rewound,
     starts again from the fetch, at most JOIN_ATTEMPTS times; a stack origin no longer has is exit 2. Returns an exit
-    code."""
-    code = checks.unchecked_steps(worktree, branch)
-    if code:
-        return code
-    lease = common.rev(worktree, "HEAD")
-    if not lease:
-        common.say("the worktree's HEAD does not resolve; nothing pushed")
-        return 2
+    code, or raises checks.Stop."""
+    checks.passed(checks.unchecked_steps(worktree, branch))
+    lease = checks.tip(worktree, "nothing pushed")
     for _ in range(JOIN_ATTEMPTS):
-        fetch = git.network("-C", worktree, "fetch", "--prune", "origin")
-        if fetch.returncode:
-            common.say("git fetch origin got no answer (%s); nothing pushed" % fetch.stderr.strip())
-            return 2
-        onto = common.rev(worktree, "refs/remotes/origin/" + stack)
-        if not onto:
-            common.say("origin has no %s branch (deleted?); a join never recreates a stack, only a launch does — "
-                       "nothing pushed" % stack)
-            return 2
-        frozen, said = checks.stack_red(worktree)
-        if frozen == 0:
-            red = (said.split() + ["", ""])[:2]
-            common.say("the stack is frozen: CI's latest answer on origin/%s is red at %s (%s); nothing rebased or "
-                       "pushed, the run kept to join once the stack is green. Next: stack-culprit.sh %s"
-                       % (stack, red[0], red[1], red[0]))
-            return 1
-        if frozen != 3:
-            common.say("stack-red.sh exited %d, so whether the stack is red is not known; nothing rebased or pushed"
-                       % frozen)
-            return 2
-        if common.rev(worktree, "refs/remotes/origin/" + branch) != lease:
-            common.say("origin/%s is not the run's tip %s (a commit the worktree lacks, or none pushed); nothing pushed"
-                       % (branch, lease))
-            return 2
-        # A plain rebase: a join may never lose work. A commit rewound off the stack that the run still carries comes
-        # back; the stack is only rewritten by a slice landing, which keeps every patch (git skips identical ones).
-        before = common.rev(worktree, "HEAD")
-        merges = common.git(worktree, "rev-list", "--merges", "%s..%s" % (onto, before))
-        if merges.returncode:
-            common.say("git rev-list --merges %s..%s failed (exit %d); nothing pushed"
-                       % (onto, before, merges.returncode))
-            return 2
-        if merges.stdout.strip():
-            common.say("the run's history holds a merge commit (%s) and must be linear: a rebase would flatten it; "
-                       "nothing pushed. Rebase the run's branch onto origin/%s so its history is linear, push it, and "
-                       "join again" % (merges.stdout.split()[0], stack))
-            return 2
-        # A run whose cut recorded the stack's sha replays only its own commits (D27): a landing rewrites the stack, and
-        # a plain rebase would replay the landed commits, conflicting where the default branch moved near one.
-        try:
-            base = checks.base_sha(worktree, branch)
-        except checks.Garbled as garbled:
-            common.say(str(garbled))
-            return 2
-        rebase = common.git(worktree, "rebase", *(["--onto", "origin/" + stack, base] if base else ["origin/" + stack]))
-        if rebase.returncode and not common.rebasing(worktree):
-            common.say("git rebase onto origin/%s was refused without a conflict (exit %d); nothing pushed" % (
-                stack, rebase.returncode))
-            return 2
-        if rebase.returncode:
-            common.git(worktree, "rebase", "--abort")
-            common.say("rebasing %s onto origin/%s conflicted (%s); aborted, nothing pushed" % (
-                branch, stack, " ".join((rebase.stdout + rebase.stderr).split())[:400]))
-            return 1
-        differs = checks.content_differs(worktree, before, onto, base)
-        if differs:
-            return checks.put_back(worktree, before, differs)
-        # The checked tip, saved now: it alone is pushed, to the run branch and to the stack.
-        checked = common.rev(worktree, "HEAD")
-        pushed = git.network("-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
-                             "origin", "%s:refs/heads/%s" % (checked, branch))
-        if not pushed.returncode:
-            lease = checked
-            if base:
-                # The run's commits now sit on <onto>, on origin too: the next join replays them from there.
-                with open(run_dir.issue_file(worktree, run_dir.branch_issue(branch), "-base-sha"), "w") as f:
-                    f.write(onto + "\n")
-        if pushed.returncode:
-            common.say("the leased push of %s failed (exit %d): %s; nothing pushed to %s" % (
-                branch, pushed.returncode, pushed.stderr.strip(), stack))
-            return 2
-        code = checks.tip_checks(worktree, stack)
-        if code:
+        code, lease = _attempt(worktree, branch, stack, lease)
+        if code is not None:
             return code
-        changed = checks.changed(worktree, checked)
-        if changed:
-            common.say("the fast tier or prose-owed.sh changed the worktree: %s; nothing pushed to %s"
-                       % (changed, stack))
-            return 2
-        head = checked
-        if not head or common.git(worktree, "merge-base", "--is-ancestor", onto, head).returncode:
-            common.say("the rebased tip %s does not descend from origin/%s at %s; nothing pushed to it"
-                       % (head, stack, onto))
-            return 2
-        # A compare-and-swap that can only fast-forward: the lease is the stack as fetched, and the tip descends from
-        # it.
-        if not git.network("-C", worktree, "push", "--force-with-lease=%s:%s" % (stack, onto), "origin",
-                           "%s:refs/heads/%s" % (head, stack)).returncode:
-            return 0
-        if (git.network("-C", worktree, "fetch", "--prune", "origin").returncode
-                or common.rev(worktree, "refs/remotes/origin/" + stack) == onto):
-            common.say("the push of %s to %s was refused and origin's %s did not move; nothing more pushed"
-                       % (head, stack, stack))
-            return 2
-        common.say("origin's %s moved during the join; starting again from the fetch" % stack)
     common.say("origin's %s moved on each of %d attempts; nothing more pushed" % (stack, JOIN_ATTEMPTS))
     return 2
+
+
+def _attempt(worktree, branch, stack, lease):
+    """One attempt from the fetch on: (exit code, the lease on the run's branch), the code None to start again."""
+    onto = _fetched_stack(worktree, branch, stack, lease)
+    base = _rebased(worktree, branch, stack, onto)
+    # The checked tip, saved now: it alone is pushed, to the run branch and to the stack.
+    checked = common.rev(worktree, "HEAD")
+    failed = _push_branch(worktree, branch, lease, checked)
+    if failed:
+        checks.refuse("%s; nothing pushed to %s" % (failed, stack))
+    if base:
+        # The run's commits now sit on <onto>, on origin too: the next join replays them from there.
+        with open(run_dir.issue_file(worktree, run_dir.branch_issue(branch), "-base-sha"), "w") as f:
+            f.write(onto + "\n")
+    _check_tip(worktree, stack, checked)
+    return _push_stack(worktree, stack, onto, checked), checked
+
+
+def _push_branch(worktree, branch, lease, head):
+    """Push <head> to the run's branch on origin, leased on <lease>: "" pushed, else what failed."""
+    pushed = git.network("-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
+                         "origin", "%s:refs/heads/%s" % (head, branch))
+    if pushed.returncode:
+        return "the leased push of %s failed (exit %d): %s" % (branch, pushed.returncode, pushed.stderr.strip())
+    return ""
+
+
+def _fetched_stack(worktree, branch, stack, lease):
+    """Origin's <stack> sha, fetched now; a stack that cannot be joined ends the join."""
+    fetch = git.network("-C", worktree, "fetch", "--prune", "origin")
+    if fetch.returncode:
+        checks.refuse("git fetch origin got no answer (%s); nothing pushed" % fetch.stderr.strip())
+    onto = common.rev(worktree, "refs/remotes/origin/" + stack)
+    if not onto:
+        checks.refuse("origin has no %s branch (deleted?); a join never recreates a stack, only a launch does — "
+                      "nothing pushed" % stack)
+    frozen, said = checks.stack_red(worktree)
+    if frozen == 0:
+        red = (said.split() + ["", ""])[:2]
+        checks.refuse("the stack is frozen: CI's latest answer on origin/%s is red at %s (%s); nothing rebased or "
+                      "pushed, the run kept to join once the stack is green. Next: stack-culprit.sh %s"
+                      % (stack, red[0], red[1], red[0]), 1)
+    if frozen != 3:
+        checks.refuse("stack-red.sh exited %d, so whether the stack is red is not known; nothing rebased or pushed"
+                      % frozen)
+    if common.rev(worktree, "refs/remotes/origin/" + branch) != lease:
+        checks.refuse("origin/%s is not the run's tip %s (a commit the worktree lacks, or none pushed); nothing "
+                      "pushed" % (branch, lease))
+    return onto
+
+
+def _linear(worktree, stack, onto, before):
+    """0 when <onto>..<before> holds no merge commit, else 2, said."""
+    # A plain rebase: a join may never lose work. A commit rewound off the stack that the run still carries comes
+    # back; the stack is only rewritten by a slice landing, which keeps every patch (git skips identical ones).
+    merges = common.git(worktree, "rev-list", "--merges", "%s..%s" % (onto, before))
+    if merges.returncode:
+        common.say("git rev-list --merges %s..%s failed (exit %d); nothing pushed"
+                   % (onto, before, merges.returncode))
+        return 2
+    if merges.stdout.strip():
+        common.say("the run's history holds a merge commit (%s) and must be linear: a rebase would flatten it; "
+                   "nothing pushed. Rebase the run's branch onto origin/%s so its history is linear, push it, and "
+                   "join again" % (merges.stdout.split()[0], stack))
+        return 2
+    return 0
+
+
+def _rebased(worktree, branch, stack, onto):
+    """Rebase the run onto origin/<stack> and check its content: the recorded base sha or None."""
+    before = common.rev(worktree, "HEAD")
+    checks.passed(_linear(worktree, stack, onto, before))
+    # A run whose cut recorded the stack's sha replays only its own commits (D27): a landing rewrites the stack, and
+    # a plain rebase would replay the landed commits, conflicting where the default branch moved near one.
+    base = checks.base_sha(worktree, branch)
+    rebase = common.git(worktree, "rebase", *(["--onto", "origin/" + stack, base] if base else ["origin/" + stack]))
+    if rebase.returncode and not common.rebasing(worktree):
+        checks.refuse("git rebase onto origin/%s was refused without a conflict (exit %d); nothing pushed" % (
+            stack, rebase.returncode))
+    if rebase.returncode:
+        common.git(worktree, "rebase", "--abort")
+        checks.refuse("rebasing %s onto origin/%s conflicted (%s); aborted, nothing pushed" % (
+            branch, stack, " ".join((rebase.stdout + rebase.stderr).split())[:400]), 1)
+    differs = checks.content_differs(worktree, before, onto, base)
+    if differs:
+        checks.passed(checks.put_back(worktree, before, differs))
+    return base
+
+
+def _check_tip(worktree, stack, checked):
+    """End the join unless the tip checks pass on <checked> and leave the worktree as it was."""
+    checks.passed(checks.tip_checks(worktree, stack))
+    changed = checks.changed(worktree, checked)
+    if changed:
+        checks.refuse("the fast tier or prose-owed.sh changed the worktree: %s; nothing pushed to %s"
+                      % (changed, stack))
+
+
+def _push_stack(worktree, stack, onto, head):
+    """Push <head> to origin's <stack>, leased on <onto>: 0 pushed, 2 refused for good, None when the stack moved."""
+    if not head or common.git(worktree, "merge-base", "--is-ancestor", onto, head).returncode:
+        common.say("the rebased tip %s does not descend from origin/%s at %s; nothing pushed to it"
+                   % (head, stack, onto))
+        return 2
+    # A compare-and-swap that can only fast-forward: the lease is the stack as fetched, and the tip descends from
+    # it.
+    if not git.network("-C", worktree, "push", "--force-with-lease=%s:%s" % (stack, onto), "origin",
+                       "%s:refs/heads/%s" % (head, stack)).returncode:
+        return 0
+    if (git.network("-C", worktree, "fetch", "--prune", "origin").returncode
+            or common.rev(worktree, "refs/remotes/origin/" + stack) == onto):
+        common.say("the push of %s to %s was refused and origin's %s did not move; nothing more pushed"
+                   % (head, stack, stack))
+        return 2
+    common.say("origin's %s moved during the join; starting again from the fetch" % stack)
+    return None
 
 
 def _state(pull):
@@ -142,15 +162,17 @@ def _confirmed(repo, pr, stack, window):
     return 2
 
 
-def join(pid, repo, pr, worktree, branch, stack, window):
-    """Join the run on <branch> to <stack> under the merge lock, released on every exit path."""
-    code = common.script("merge-lock.sh", "take", "--pid", pid)
+def join(run, stack, window):
+    """Join <run> to <stack> under the merge lock, released on every exit path."""
+    pid, repo, pr, worktree, branch = run
+    code = common.take_lock(pid, pr, worktree)
     if code:
-        common.say("taking the merge lock failed (exit %d)" % code)
         return code
     try:
         code = _joined(pid, repo, pr, worktree, branch, stack)
         code = code or _confirmed(repo, pr, stack, window)
+    except checks.Stop as stop:
+        code = stop.code
     finally:
         released = common.release(pid)
     if code:

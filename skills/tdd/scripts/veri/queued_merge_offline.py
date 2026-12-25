@@ -25,15 +25,17 @@ def offline_stack(worktree):
     return stack if stack and record[1].strip() == stack else None
 
 
-def join_offline(pid, pr, worktree, branch, stack, skip=None):
+def join_offline(run, stack, skip=None):
     """The offline join (PRD 033.2a): onto the local <stack> under the merge lock, released on every exit path, with no
     call to GitHub. Returns an exit code."""
-    code = common.script("merge-lock.sh", "take", "--pid", pid)
+    pid, _, pr, worktree, branch = run
+    code = common.take_lock(pid, pr, worktree)
     if code:
-        common.say("taking the merge lock failed (exit %d)" % code)
         return code
     try:
         code = _joined_offline(pr, worktree, branch, stack, skip)
+    except checks.Stop as stop:
+        code = stop.code
     finally:
         released = common.release(pid)
     if code:
@@ -89,16 +91,41 @@ def _local_stack(worktree, stack):
 
 
 def _joined_offline(pr, worktree, branch, stack, skip=None):
-    """The offline join with the lock held: the online join's guards that need no network (an unticked ledger step, the
-    freeze stack-red.sh reads from `.tdd/stack-local-red` (exit 1 while it exits 0, 2 on any exit but 0 and 3), an
-    unresolvable HEAD, a merge commit in the run's history, a rebased tip whose content is not the merge), then the
-    rebase onto the local <stack>, the fast tier, prose-owed.sh and the full suite, the Veri-Joined amend and a
-    fast-forward of the local <stack>. <skip> ("<model-id> <reason>") skips the full suite, recorded as Veri-Suite:
-    skipped. A rebased tip that is the stack's own tip is exit 3 when that tip carries this
-    run's trailer (joined before), else exit 2: amending it would rewrite the stack. Returns an exit code."""
-    code = checks.unchecked_steps(worktree, branch)
-    if code:
-        return code
+    """The offline join with the lock held: _prepared's guards, the rebase onto the local <stack>, the tip checks and
+    the full suite, the Veri-Joined amend and a fast-forward of the local <stack>. <skip> ("<model-id> <reason>") skips
+    the full suite. Returns an exit code, or raises checks.Stop."""
+    before, onto = _prepared(worktree, branch, stack)
+    base = _rebased_offline(worktree, branch, stack)
+    checked = common.rev(worktree, "HEAD")
+    if not checked:
+        return checks.put_back(worktree, before, "git rev-parse HEAD failed on the rebased tip")
+    if checked == onto:
+        return _rejoined(pr, worktree, branch, stack, before, onto)
+    differs = checks.content_differs(worktree, before, onto, base)
+    if differs:
+        return checks.put_back(worktree, before, differs)
+    checks.passed(checks.tip_checks(worktree, stack))
+    suite = _gated(worktree, stack, checked, skip)
+    joined = _amended(worktree, stack, ("Veri-Joined: %s %s" % (pr, branch), "Veri-Joined-Onto: " + onto,
+                                        "Veri-Suite: " + suite))
+    return _moved(worktree, stack, onto, joined)
+
+
+def _prepared(worktree, branch, stack):
+    """The online join's guards that need no network (an unticked ledger step, the freeze stack-red.sh reads from
+    `.tdd/stack-local-red` (exit 1 while it exits 0, 2 on any exit but 0 and 3), an unresolvable HEAD, a merge commit
+    in the run's history), each ending the join: (the run's tip, the local <stack>'s sha)."""
+    checks.passed(checks.unchecked_steps(worktree, branch) or _unfrozen(worktree, stack))
+    before = checks.tip(worktree, "nothing joined")
+    onto, refusal = _local_stack(worktree, stack)
+    if refusal:
+        checks.refuse(refusal + "; nothing joined")
+    checks.passed(_linear(worktree, stack, onto, before))
+    return before, onto
+
+
+def _unfrozen(worktree, stack):
+    """0 when stack-red.sh says the local <stack> is not frozen, 1 when it is, 2 when it gives no answer."""
     frozen, said = checks.stack_red(worktree)
     if frozen == 0:
         common.say("the local %s is frozen: stack-red.sh says %s; nothing joined, the run kept to join once a green "
@@ -109,14 +136,11 @@ def _joined_offline(pr, worktree, branch, stack, skip=None):
         common.say("stack-red.sh exited %d, so whether the local %s is frozen is not known; nothing joined"
                    % (frozen, stack))
         return 2
-    before = common.rev(worktree, "HEAD")
-    if not before:
-        common.say("the worktree's HEAD does not resolve; nothing joined")
-        return 2
-    onto, refusal = _local_stack(worktree, stack)
-    if refusal:
-        common.say(refusal + "; nothing joined")
-        return 2
+    return 0
+
+
+def _linear(worktree, stack, onto, before):
+    """0 when <onto>..<before> holds no merge commit, else 2, said."""
     merges = common.git(worktree, "rev-list", "--merges", "%s..%s" % (onto, before))
     if merges.returncode:
         common.say("git rev-list --merges %s..%s failed (exit %d); nothing joined" % (onto, before, merges.returncode))
@@ -126,54 +150,53 @@ def _joined_offline(pr, worktree, branch, stack, skip=None):
                    " joined. Rebase the run's branch onto the local %s so its history is linear, and join again"
                    % (merges.stdout.split()[0], stack))
         return 2
-    try:
-        base = checks.base_sha(worktree, branch)
-    except checks.Garbled as garbled:
-        common.say(str(garbled))
-        return 2
+    return 0
+
+
+def _rebased_offline(worktree, branch, stack):
+    """Rebase the run onto the local <stack>: the recorded base sha or None."""
+    base = checks.base_sha(worktree, branch)
     rebase = common.git(worktree, "rebase", *(["--onto", stack, base] if base else [stack]))
     if rebase.returncode and not common.rebasing(worktree):
-        common.say("git rebase onto the local %s was refused without a conflict (exit %d); nothing joined" % (
+        checks.refuse("git rebase onto the local %s was refused without a conflict (exit %d); nothing joined" % (
             stack, rebase.returncode))
-        return 2
     if rebase.returncode:
         common.git(worktree, "rebase", "--abort")
-        common.say("rebasing %s onto the local %s conflicted (%s); aborted, nothing joined" % (
-            branch, stack, " ".join((rebase.stdout + rebase.stderr).split())[:400]))
-        return 1
-    checked = common.rev(worktree, "HEAD")
-    if not checked:
-        return checks.put_back(worktree, before, "git rev-parse HEAD failed on the rebased tip")
-    if checked == onto:
-        return _rejoined(pr, worktree, branch, stack, before, onto)
-    differs = checks.content_differs(worktree, before, onto, base)
-    if differs:
-        return checks.put_back(worktree, before, differs)
-    code = checks.tip_checks(worktree, stack)
-    if code:
-        return code
+        checks.refuse("rebasing %s onto the local %s conflicted (%s); aborted, nothing joined" % (
+            branch, stack, " ".join((rebase.stdout + rebase.stderr).split())[:400]), 1)
+    return base
+
+
+def _gated(worktree, stack, checked, skip):
+    """The full suite on <checked>, or its skip: the Veri-Suite value; a red or changed tip ends the join."""
     if skip:
         common.say("the full suite skipped on the rebased tip by --skip-suite %s" % skip)
         code, suite = 0, "skipped " + skip
     else:
         code, suite = _full_gate(worktree, stack)
     if code == 1:
-        return _freeze(worktree, stack, checked, suite)
-    if code:
-        return code
+        code = _freeze(worktree, stack, checked, suite)
+    checks.passed(code)
     changed = checks.changed(worktree, checked)
     if changed:
-        common.say("the fast tier, prose-owed.sh or the full suite changed the worktree: %s; the local %s not moved" % (
-            changed, stack))
-        return 2
-    amend = common.git(worktree, "commit", "--amend", "--no-edit", "--no-verify", "--allow-empty",
-                       "--trailer", "Veri-Joined: %s %s" % (pr, branch), "--trailer", "Veri-Joined-Onto: " + onto,
-                       "--trailer", "Veri-Suite: " + suite)
+        checks.refuse("the fast tier, prose-owed.sh or the full suite changed the worktree: %s; the local %s not "
+                      "moved" % (changed, stack))
+    return suite
+
+
+def _amended(worktree, stack, trailers):
+    """Amend the rebased tip with <trailers>: the amended sha."""
+    flags = [arg for trailer in trailers for arg in ("--trailer", trailer)]
+    amend = common.git(worktree, "commit", "--amend", "--no-edit", "--no-verify", "--allow-empty", *flags)
     joined = common.rev(worktree, "HEAD")
     if amend.returncode or not joined:
-        common.say("amending the rebased tip with its Veri-Joined trailer failed (exit %d): %s; the local %s not "
-                   "moved" % (amend.returncode, " ".join(amend.stderr.split())[:200], stack))
-        return 2
+        checks.refuse("amending the rebased tip with its Veri-Joined trailer failed (exit %d): %s; the local %s not "
+                      "moved" % (amend.returncode, " ".join(amend.stderr.split())[:200], stack))
+    return joined
+
+
+def _moved(worktree, stack, onto, joined):
+    """Fast-forward the local <stack> from <onto> to <joined> and print it: 0, or 2 when it is not moved."""
     # Only a fast-forward moves the local stack: the amended tip must descend from the stack it was rebased onto.
     if common.git(worktree, "merge-base", "--is-ancestor", onto, joined).returncode:
         common.say("the joined tip %s does not descend from the local %s at %s; the local %s not moved" % (

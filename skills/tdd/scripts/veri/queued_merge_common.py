@@ -7,6 +7,7 @@ import sys
 import event
 import github
 import journal_files
+import merge_lock
 import owed_ops
 import paths
 import run_dir
@@ -16,6 +17,7 @@ from github import TimedOut, bounded_group, gh_api
 REFRESH_RETRIES = 10
 SCRIPTS = paths.resolved_scripts_of(__file__)
 NETWORK = "VERI_GIT_NETWORK_TIMEOUT"
+rebasing = merge_lock.rebasing
 
 
 def start(name, *args, scripts=SCRIPTS, cwd=None, capture=False):
@@ -93,11 +95,20 @@ def say(message):
     print("queued-merge: %s" % message, file=sys.stderr)
 
 
-def release(pid, scripts=SCRIPTS, cwd=None):
-    code = script("merge-lock.sh", "release", "--pid", pid, scripts=scripts, cwd=cwd)
+def lock_said(code, doing):
+    """A merge-lock.sh call's exit <code>, a failure said on stderr as <doing> the lock."""
     if code:
-        say("releasing the merge lock failed (exit %d)" % code)
+        say("%s the merge lock failed (exit %d)" % (doing, code))
     return code
+
+
+def take_lock(pid, pr, worktree):
+    """merge-lock.sh take for <pr>'s merge: its exit code, a failure said on stderr."""
+    return lock_said(script("merge-lock.sh", "take", "--pid", pid, "--pr", pr, "--worktree", worktree), "taking")
+
+
+def release(pid, scripts=SCRIPTS, cwd=None):
+    return lock_said(script("merge-lock.sh", "release", "--pid", pid, scripts=scripts, cwd=cwd), "releasing")
 
 
 def rev(worktree, ref):
@@ -159,15 +170,20 @@ def delete_run_records(failed, worktree, branch, runner):
     """Delete origin's refs/veri/runs/<n> for the run behind <branch>, if any, and its branch veri-runs/<n>. A ref
     origin does not hold counts as deleted; a refused delete is recorded owed in a cloud session and returned in the
     owed list, else appends 'run records delete'."""
-    owed = []
     run_issue = run_dir.branch_issue(branch)
     if not run_issue:
-        return owed
+        return []
+    return (_delete_records_ref(failed, worktree, run_issue, runner)
+            + _delete_records_branch(failed, worktree, run_issue, runner))
+
+
+def _delete_records_ref(failed, worktree, run_issue, runner):
+    """delete_run_records' delete of refs/veri/runs/<run_issue>: the owed list."""
+    owed = []
     records = runner(worktree, "push", "origin", "--delete", run_records.ref(run_issue))
-    cloud_session = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
     if not records.returncode or "remote ref does not exist" in (records.stderr or ""):
         pass
-    elif cloud_session:
+    elif os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         operation = "delete " + run_records.ref(run_issue)
         try:
             if owed_ops.record(int(run_issue), operation):
@@ -182,8 +198,14 @@ def delete_run_records(failed, worktree, branch, runner):
     else:
         say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
         failed.append("run records delete")
+    return owed
+
+
+def _delete_records_branch(failed, worktree, run_issue, runner):
+    """delete_run_records' delete of the branch veri-runs/<run_issue>: the owed list."""
+    owed = []
     cloud = run_records.delete_branch(run_issue, worktree, runner)
-    if cloud and cloud_session:
+    if cloud and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         operation = "delete refs/heads/veri-runs/%s" % run_issue
         try:
             code = owed_ops.record(int(run_issue), operation)
@@ -199,16 +221,6 @@ def delete_run_records(failed, worktree, branch, runner):
         else:
             owed.append(operation)
     return owed
-
-
-def rebasing(worktree):
-    """True when <worktree> holds a rebase stopped mid-way (git's rebase-merge or rebase-apply directory exists)."""
-    for name in ("rebase-merge", "rebase-apply"):
-        found = git(worktree, "rev-parse", "--git-path", name)
-        where = found.stdout.strip()
-        if not found.returncode and where and os.path.isdir(os.path.join(worktree, where)):
-            return True
-    return False
 
 
 def main_clone(worktree):
