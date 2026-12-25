@@ -63,7 +63,7 @@ def cases_in(blobs, texts):
             for found in re.finditer(case_pattern(path.rsplit("/", 1)[-1]), texts[blob], re.M)}
 
 
-def pytest_cases(sha):
+def cases_at_commit(sha):
     blobs = listed_test_files(sha)
     if blobs is None:
         return None
@@ -115,7 +115,7 @@ def diff_gate(words, options, usage):
     if deleted is None:
         return entry.refuse("verify: cannot read the test files at %s, %s or HEAD" % (branch, step_base), usage=usage)
     if deleted:
-        search = RenameSearch(step_base, {other for _, other in pytest_cases(step_base)}, tip)
+        search = RenameSearch(step_base, {other for _, other in cases_at_commit(step_base)}, tip)
         changed = [(case, changed_rename(case, search)) for case in deleted]
         pairs = [(case, other) for case, other in changed if other]
         if pairs:
