@@ -313,6 +313,7 @@
 | DS8 | The comment rule says a comment the leaf writes is one of two things only: a contract header (the usage line and the exit-code table, which no code expresses), or a warning where the shell itself is the hazard (bash 3.2, BSD versus GNU flags, `set -u`'s exit status, a `\|\| true` that is load-bearing under `pipefail`). Either must be succinct. (The comment rule paragraph, first two sentences.) | Comments are allowed only where they say something the code cannot. |
 | DS9 | The comment rule says nothing else is written: no rationale, no issue archaeology, no restatement of the next line. (The comment rule paragraph, third sentence.) | Rationale and history in comments rot, and restating the code adds nothing. |
 | DS10 | The comment rule ends by saying rationale goes to a test first (a comment claiming a line is load-bearing is a missing test), to an ADR second, and nowhere third, because blame already holds the issue numbers. (The comment rule paragraph, last sentence.) | A claim that a line matters belongs where it is checked or recorded, not in a comment. |
+| DS11 | The prompt says a new file that only test files use (a stand-in, a fixture builder, a shared helper) goes in a directory named `tests/`, beside the tests that use it, unless the issue names another path for it: veri reads a helper anywhere else as product code. | A helper outside `tests/` was removed with the production files at the base check and reported as code nothing calls, and each bailed a healthy run (#6210). |
 
 ## skills/tdd/scripts/prompts/_leaf-safety.md
 
