@@ -50,9 +50,10 @@ class ResetWindow:
 
 def wait_for_reset(stderr, key, draft, window):
     """On a rate-limit refusal in <stderr>, sleeps until GitHub's reset when it falls before the CI deadline
-    (the key's mark, else the one made now and recorded unless a draft); when it falls at or past it, sleeps 60 s,
-    or raises NoAnswer("permanent") once the deadline has passed. An unknown reset, or any other refusal,
-    returns for the caller's backoff retry."""
+    (the key's mark, else the one made now and recorded unless a draft); when it falls at or past it, sleeps 60 s
+    in place of the caller's backoff (bound["paused"]), or raises NoAnswer("permanent") once the deadline has passed.
+    A sleep the slice end cuts raises NoAnswer("slice"). An unknown reset, or any other refusal, returns for the
+    caller's backoff retry."""
     if github.refusal_kind(stderr) != github.RATE_LIMIT:
         return
     reset = github.rate_limit_reset(subprocess.run)
@@ -69,7 +70,11 @@ def wait_for_reset(stderr, key, draft, window):
         if epoch() >= limit:
             warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
             raise NoAnswer("permanent")
-        time.sleep(60)
+        left = window.slice_end - epoch()
+        time.sleep(max(0, min(60, left)))
+        if left <= 60:
+            raise NoAnswer("slice")
+        window.bound["paused"] = True
         return
     if window.slice_end is not None and reset > window.slice_end:
         time.sleep(max(0, window.slice_end - epoch()))
@@ -355,6 +360,8 @@ def poll_checks(repo, options, window, backoff):
             return observation
         if observation.state is None:
             unread += 1
+            if window.bound.pop("paused", False):
+                continue
             code = retry_unread(observation, unread, options, backoff)
             if code is not None:
                 return code
