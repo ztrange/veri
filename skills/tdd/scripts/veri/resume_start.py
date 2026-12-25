@@ -81,7 +81,7 @@ def run(n):
         record_existing(n, wt, ledger)
     unserved(n, wt, text)
     step = fused.checked("3", fused.script("next-unchecked.sh"), cwd=wt, stdin=text, ok=(0, 3)).strip()
-    resuming(n, wt, text, step, [line[len("stray="):] for line in preflight if line.startswith("stray=")])
+    resuming(resume, text, step, [line[len("stray="):] for line in preflight if line.startswith("stray=")])
     if os.path.exists(os.path.join(wt, SUITE_RED)):
         code = fused.call(fused.script("suite-red-resume.sh"), "insert", ledger, SUITE_RED, cwd=wt)[0]
         if code != 0:
@@ -349,9 +349,10 @@ def record_existing(n, wt, ledger):
                        "chore: record the steps the ledger grew before its record (#%s)" % n, cwd=wt)
 
 
-def resuming(n, wt, text, step, stray):
+def resuming(resume, text, step, stray):
     """Sub-step 4's mark and comment: the resume event, then, only when preflight's reset discarded stray work, the
     Resuming comment, its note naming the step and that work."""
+    n, wt = resume.n, resume.wt
     current = fused.checked(SUBSTEP_4, fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt,
                             stdin=text).strip()
     fused.mark(SUBSTEP_4, wt, n, current, "resume")
