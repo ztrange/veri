@@ -63,3 +63,9 @@ applied | 87b3c55f8adef50a1425a812c380f986ec57f79f | Magic Literal: Replace Magi
 - test-only | Duplicated Code: Extract Function — the repository, origin and remote setup in `_branch_case_rebased_over_a_rename` is repeated in the first `rerecord_rebased` case and in the journalling case
 - test-only | Long Parameter List: Introduce Parameter Object — `_branch_case_rebased_over_a_rename` takes more than 4 parameters
 - test-only | Large Module: Extract Class — `test_tests_frozen_process.py` is longer than 400 lines
+### a case whose body equals the default branch's but whose `helpers:` line is re-recorded on a `verify-rebase` PASS, because the resolution changed a helper it calls, is named in the journal by a `tests-frozen-rerecorded` event, as a re-recorded body is ⟦added⟧ ⟦criterion 5⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_tests_frozen_process.py`, the nested `helpers_line(text)` function and the `git show <before>:tests/test_suite.py` record append now appear in three cases, including this step's; lift them into one module-level helper
+- test-only | Long Function: Extract Function — the body of `test_rerecord_rebased_journals_a_case_with_the_default_branchs_body_whose_helpers_line_it_re_recorded_6383` is longer than 30 lines; move the upstream commit and resolution setup into a helper
+- test-only | Duplicated Code: Extract Function — the `_6383` cases repeat reading `HEAD^{tree}` and writing the `verify-rebase` verdict line to `.tdd/events.jsonl`; move both into one helper
+- test-only | Duplicated Code: Extract Function — the repository and origin setup of `_branch_case_rebased_over_a_rename` is repeated in other cases of the same file; have them share one helper
+- test-only | Large Module: Extract Class — `test_tests_frozen_process.py` is longer than 400 lines; move the `rerecord-rebased` cases and their builder into their own test file
