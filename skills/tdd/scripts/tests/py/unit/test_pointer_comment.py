@@ -293,3 +293,14 @@ def test_6314_a_write_not_after_a_push_keeps_the_last_push_line_of_the_push_that
 
     stated = [line for line in issue.bodies()[0].splitlines() if line.startswith("Last push: ")]
     assert (code, stated) == (0, ["Last push: 2001-02-03T04:05:06+00:00"])
+
+
+def test_6314_a_write_in_a_directory_without_tdd_creates_none_and_returns_0_with_the_comment_written(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    issue = FakeIssue(fake_processes, comments=[HEADING + "\n\nan earlier run state"])
+
+    code = _module().write("7", pushed_at="2001-02-03T04:05:06+00:00")
+
+    written = "Last push: 2001-02-03T04:05:06+00:00" in issue.bodies()[0].splitlines()
+    assert (code, written, len(issue.comments), (tmp_path / ".tdd").exists()) == (0, True, 1, False)
