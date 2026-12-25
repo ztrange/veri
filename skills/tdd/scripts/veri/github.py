@@ -506,9 +506,9 @@ class RestAdapter:
         return (issue["body"] or "") + "\n"
 
     def issue_edit(self, number, body_file):
-        run = run_gh("api", "-X", "PATCH", _issue(number), "-F", "body=@%s" % body_file)
-        if run.returncode != 0:
-            raise NoAnswer("")
+        run = run_gh("api", "-X", "PATCH", _issue(number), "-F", "body=@%s" % body_file, stderr=subprocess.PIPE)
+        sys.stderr.write(run.stderr)
+        _stdout_or_no_answer(run)
 
     def issue_comment(self, number, body):
         run = run_gh("api", _issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url",
@@ -519,10 +519,10 @@ class RestAdapter:
     def issue_create(self, title, body, *labels):
         run = run_gh("api", _ISSUES, "-f", "title=%s" % title,
                   "-f", "body=%s" % body,
-                  *[a for label in labels for a in ("-f", "labels[]=%s" % label)], "-q", ".html_url")
-        if run.returncode != 0:
-            raise NoAnswer("")
-        return run.stdout
+                  *[a for label in labels for a in ("-f", "labels[]=%s" % label)], "-q", ".html_url",
+                  stderr=subprocess.PIPE)
+        sys.stderr.write(run.stderr)
+        return _stdout_or_no_answer(run)
 
 
 class RestOnlyAdapter:
