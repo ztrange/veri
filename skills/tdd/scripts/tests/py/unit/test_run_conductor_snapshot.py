@@ -190,6 +190,7 @@ def test_snapshot_change_fails_closed_naming_the_snapshot_itself_when_the_snapsh
     def unreadable(extracted, snapshot):
         raise PermissionError("snapshot unreadable")
     monkeypatch.setattr(skill_pin.pinned_scripts, "first_change", unreadable)
+    monkeypatch.setattr(importlib.import_module("tree_digest"), "first_change", unreadable)
 
     assert skill_pin.snapshot_change(str(tmp_path / "snap"), "5221", []) == "."
 
