@@ -583,6 +583,46 @@ def test_rerecord_rebased_journals_each_case_re_recorded_on_the_verify_rebase_pa
 
 
 @pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_journals_a_case_with_the_default_branchs_body_whose_helpers_line_it_re_recorded_6383(
+        tmp_path, run_cli, tests_frozen):
+    suite_text = "def check_sum(got):\n    assert got == %s\n\n\ndef test_sum_6383():\n    check_sum(%s)\n"
+    repo, ledger, before, _ = _branch_case_rebased_over_a_rename(
+        tmp_path, run_cli, tests_frozen, older=suite_text.split("\n\n\ndef test_")[0] % "3" + "\n")
+    suite = repo / "tests/test_suite.py"
+    git(repo, "checkout", "-q", "main")
+    suite.write_text(suite_text % ("3", "g(1, 2)"))
+    git(repo, "commit", "-q", "-a", "-m", "upstream adds the same case calling g")
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "checkout", "-q", "work")
+    git(repo, "reset", "-q", "--hard", "origin/main")
+    suite.write_text(suite_text % ("3, got", "g(1, 2)"))
+    git(repo, "commit", "-q", "-a", "-m", "the resolution changes the helper")
+    head, tree = (subprocess.run(["git", "rev-parse", name], cwd=repo, check=True, capture_output=True,
+                                 text=True).stdout.strip() for name in ("HEAD", "HEAD^{tree}"))
+    journal = repo / ".tdd/events.jsonl"
+    journal.write_text(json.dumps({"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": tree}) + "\n")
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    recorded = subprocess.run(["git", "show", before + ":tests/test_suite.py"], cwd=repo, check=True,
+                              capture_output=True, text=True).stdout
+
+    def helpers_line(text):
+        return tests_frozen.frozen_record.helpers_line(
+            "tests/test_suite.py", "test_sum_6383",
+            tests_frozen._helper_digest(text, dict(tests_frozen.cut_cases(text))["test_sum_6383"]))
+
+    record.write_text(record.read_text() + helpers_line(recorded) + "\n")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    logged = [(e["case"], e["file"], e["commit"], e.get("reason"))
+              for e in map(json.loads, journal.read_text().splitlines()) if e["event"] == "tests-frozen-rerecorded"]
+
+    assert (code, out) == (0, ""), err
+    assert [line for line in record.read_text().splitlines() if line.startswith("helpers: ")] == [
+        helpers_line(suite.read_text())]
+    assert logged == [("test_sum_6383", "tests/test_suite.py", head, "verify-rebase-pass")]
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
 def test_rerecord_rebased_rerecords_a_go_case_whose_own_file_helpers_digest_omits_a_sibling_helper_it_calls_6383(
         tmp_path, run_cli, tests_frozen):
     name = "tests/suite_test.go"
