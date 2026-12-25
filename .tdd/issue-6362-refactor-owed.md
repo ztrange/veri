@@ -88,3 +88,4 @@ taken | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` 
 not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
 taken | Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines
 applied | db5a51b1fd94ab25ac26c6cfb0a3511ae9666106 | Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines	refactor: Extract Function _stage_record from _take's holder-record write (#6362)
+taken | Deep Nesting: Extract Function — move the unreadable-record handling inside `_take`'s wait loop (`try` > `while` > `except` > `if` > `if`) into its own function
