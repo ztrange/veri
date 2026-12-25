@@ -58,27 +58,31 @@ def post_and_record(comment, target=None):
     held = None if target else held_file()
     uncarried = [piece for section in held_sections(held) for piece in pieces(*section)] if held else []
     *earlier, last = comments_of([(kind, body), *uncarried])
+    limit = None if kind in ENDING_KINDS else 3
+    send = functools.partial(deliver, journaled_url=journaled_url, target=target, queued=[], limit=limit)
     for part in earlier:
         del uncarried[:len(part)]
-        code = deliver(Comment(issue, part[0][0], joined(part)), journaled_url, target,
-                       functools.partial(keep_held, held, uncarried))
+        code = send(Comment(issue, part[0][0], joined(part)), taken=functools.partial(keep_held, held, uncarried))
         if code != 0:
             return code
-    return deliver(Comment(issue, kind, joined(last)), journaled_url, target, functools.partial(keep_held, held))
+    return send(Comment(issue, kind, joined(last)), taken=functools.partial(keep_held, held))
 
 
-def deliver(comment, journaled_url, target, taken):
-    """Post one comment or queue it, and journal it; calling <taken> once either has it."""
+def deliver(comment, journaled_url, target, taken, queued, limit):
+    """Post one comment or queue it, and journal it; calling <taken> once either has it. Saved entries go first, at most
+    <limit> of them; when some stay, the comment is queued and its kind added to <queued>, which queues the next too."""
     issue, kind, body = comment
     top = github_queue.root()
     refusals = []
+    if queued:
+        return queue(top, target or issue, kind, body, taken)
     if github_queue.pending(top):
-        limit = None if kind in ENDING_KINDS else 3
         replayed = github_queue.replay(top, out=sys.stderr, refusals=refusals, limit=limit)
         if replayed == 2 and (github_queue.blocked(top)
                               or not (github.RATE_LIMIT in refusals or github_queue.down(top))):
             return 2
         if replayed in (1, 2):
+            queued.append(kind)
             return queue(top, target or issue, kind, body, taken)
     try:
         url = github.gh_issue_comment(target or issue, github.published(body))
