@@ -356,6 +356,10 @@ def test_rerecord_rebased_accepts_the_pass_when_head_differs_from_the_judged_tre
     checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", "step two adds another"], cwd=repo)[0]
 
     assert (code, out, checked) == (0, "", 0), err
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    locked = [line for line in record.read_text().splitlines() if line.startswith(("case: ", "body: "))]
+    assert locked == ["case: test_sum_6383", tests_frozen.body_line(
+        "tests/test_suite.py", "test_sum_6383", "def test_sum_6383():\n    assert g(1, 2) == 3")]
 
 
 @pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
