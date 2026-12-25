@@ -14,5 +14,6 @@ def note(method, path, code):
     with contextlib.suppress(OSError):
         os.makedirs(directory, exist_ok=True)
         with open(os.path.join(directory, time.strftime("%Y-%m-%d.jsonl", time.gmtime(now))), "a") as handle:
-            handle.write(json.dumps({"ts": now, "issue": "", "script": os.path.basename(sys.argv[0]), "method": method,
-                                     "path": path, "exit": code}) + "\n")
+            line = {"ts": now, "issue": os.environ.get("VERI_ISSUE", ""), "script": os.path.basename(sys.argv[0]),
+                    "method": method, "path": path, "exit": code}
+            handle.write(json.dumps(line) + "\n")

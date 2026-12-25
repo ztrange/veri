@@ -1862,3 +1862,14 @@ def test_6311_a_line_that_cannot_be_written_under_veri_home_leaves_the_bounded_c
 
     assert (unwritable, tuple(capfd.readouterr()), home.read_text()) == (writable, ("", ""), "")
     assert writable == (1, "answered\n", "refused\n")
+
+
+def test_6311_a_noted_lines_issue_is_veri_issue_also_when_the_state_label_issue_names_another(github, fake_processes, monkeypatch, tmp_path):
+    fake_processes.answers({"gh api rate_limit": (0, "", "")})
+    monkeypatch.setenv("VERI_ISSUE", "41")
+    monkeypatch.setenv("VERI_STATE_LABEL_ISSUE", "57")
+
+    github.bounded(["gh", "api", "rate_limit"], capture_output=True, text=True)
+
+    assert [json.loads(line)["issue"] for path in (tmp_path / "gh-calls").glob("*")
+            for line in path.read_text().splitlines()] == ["41"]
