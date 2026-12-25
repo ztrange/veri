@@ -8,6 +8,31 @@ import queued_merge_common as common
 import run_dir
 
 
+class Stop(Exception):
+    """The join ends here with exit <code>, its reason already said."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+def refuse(message, code=2):
+    """Say <message> and end the join with exit <code>."""
+    common.say(message)
+    raise Stop(code)
+
+
+def passed(code):
+    """End the join with <code>, a check's exit code whose reason is already said, unless it is 0."""
+    if code:
+        raise Stop(code)
+
+
+def tip(worktree, undone):
+    """The sha of <worktree>'s HEAD; one that does not resolve ends the join, <undone> saying what was not done."""
+    return common.rev(worktree, "HEAD") or refuse("the worktree's HEAD does not resolve; " + undone)
+
+
 def unchecked_steps(worktree, branch):
     """0 when the run's committed ledger has no unticked line but its `⟦full-suite⟧` ones, which a stacked run never
     ticks (CI on the stack's tip is that run); 1 naming the first other one; 2 when the ledger cannot be read."""
@@ -65,7 +90,7 @@ def put_back(worktree, before, message):
 
 def base_sha(worktree, branch):
     """The sha the run's cut recorded in `.tdd/issue-<n>-base-sha` (or its last join rewrote there), None when the file
-    is absent: a run cut before it existed rebases as before."""
+    is absent: a run cut before it existed rebases as before. A record that is not one commit sha ends the join."""
     path = run_dir.issue_file(worktree, run_dir.branch_issue(branch), "-base-sha")
     try:
         with open(path) as f:
@@ -73,12 +98,8 @@ def base_sha(worktree, branch):
     except FileNotFoundError:
         return None
     if not re.fullmatch(r"[0-9a-f]{7,40}\n?", text):
-        raise Garbled("%s holds %r, not one commit sha; nothing rebased or pushed" % (path, text[:80]))
+        refuse("%s holds %r, not one commit sha; nothing rebased or pushed" % (path, text[:80]))
     return text.strip()
-
-
-class Garbled(Exception):
-    """The run's recorded base sha is not one commit sha; the message names the file."""
 
 
 def changed(worktree, checked):

@@ -1101,8 +1101,10 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 
 ## queued_merge_checks
 The content and tip checks both of `queued_merge`'s joins share.
+- `Stop`: raised to end a join, its reason already said; `code` is the join's exit code. `refuse(message, code=2)`: says `message` and raises it. `passed(code)`: raises it on a check's exit code other than 0.
+- `tip(worktree, undone)`: the sha of HEAD there; refuses, naming what was `undone`, when it does not resolve.
 - `unchecked_steps(worktree, branch)`: 0 when the run's committed ledger has no unticked line but its `⟦full-suite⟧` ones, 1 naming the first other one, 2 when the ledger cannot be read.
-- `base_sha(worktree, branch)`: the sha the run's cut recorded, `None` when there is no record; raises `Garbled` when the record is not one commit sha.
+- `base_sha(worktree, branch)`: the sha the run's cut recorded, `None` when there is no record; a record that is not one commit sha ends the join through `refuse`.
 - `content_differs(worktree, before, onto, base=None)`: `None` when the rebased HEAD's tree is the merge of `before` with `onto`, else the refusal. `put_back(worktree, before, message)`: refuses with `message`, the branch put back to `before`; exit 2.
 - `tip_checks(worktree, stack)`: the fast tier and `prose-owed.sh` on the rebased tip: 0 green, 1 red or a unit owing a grade, 2 no answer.
 - `changed(worktree, checked)`: `None` when HEAD is still `checked` and nothing is uncommitted, else what changed.
