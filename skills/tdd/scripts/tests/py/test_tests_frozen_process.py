@@ -238,17 +238,20 @@ def test_rerecord_rebased_rerecords_a_branch_only_case_the_rebase_edited_when_ve
 def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen, edited_before_rebase=None,
                                        older="def test_older_case():\n    assert True\n",
                                        added="\n\ndef test_sum_6383():\n    assert %s == 3\n", rebased_older=None,
-                                       older_before_rebase=None):
+                                       older_before_rebase=None, name="tests/test_suite.py", beside=None):
     """A branch-only frozen case calling f(1, 0, 2), rebased onto a main that replaced f with g and amended to call
     g(1, 2): (repo, ledger, pre-rebase sha, owning step).
     `edited_before_rebase` is a call the branch commits into the case after it is recorded.
     `older_before_rebase` is the suite above the case as the branch commits it after the record.
-    `older` is the suite above the case, `rebased_older` what the settled rebase leaves there, and `added` the case."""
+    `older` is the suite above the case, `rebased_older` what the settled rebase leaves there, and `added` the case.
+    `name` is the suite's path, `beside` the {path: text} of other files the base commit holds."""
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
     (repo / ".tdd").mkdir()
-    suite = repo / "tests/test_suite.py"
+    suite = repo / name
     suite.write_text(older)
+    for path, text in (beside or {}).items():
+        (repo / path).write_text(text)
     (repo / "lib.py").write_text("def f(a, unused, b):\n    return a + b\n")
     new_repo(repo)
     git(repo, "add", "tests", "lib.py")
@@ -261,7 +264,7 @@ def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen, edited_b
     earlier, current = "step one pins the sum", "step two adds another"
     git(repo, "checkout", "-q", "-b", "work")
     suite.write_text(older + added % "f(1, 0, 2)")
-    run_cli(tests_frozen, ["record", "--step", earlier, "tests/test_suite.py"], cwd=repo)
+    run_cli(tests_frozen, ["record", "--step", earlier, name], cwd=repo)
     git(repo, "add", "tests")
     git(repo, "commit", "-q", "-m", "step one")
     ledger = repo / ".tdd/ledger.md"
@@ -577,6 +580,38 @@ def test_rerecord_rebased_journals_each_case_re_recorded_on_the_verify_rebase_pa
     assert (code, out, checked) == (0, "", 0), err
     assert logged == [(case, "tests/test_suite.py", rev("HEAD"), "verify-rebase-pass")
                       for case in ("test_sum_6383", "test_total_6383")]
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_rerecords_a_go_case_whose_own_file_helpers_digest_omits_a_sibling_helper_it_calls_6383(
+        tmp_path, run_cli, tests_frozen):
+    name = "tests/suite_test.go"
+    check = "func %s(t *testing.T, x int) {\n\tif x != 3 {\n\t\tt.Fatalf(\"%s %%d\", x)\n\t}\n}\n"
+    older, sibling = check % ("checkOwn", "own"), check % ("checkSibling", "sibling")
+    added = "\nfunc TestSum6383(t *testing.T) {\n\tx := %s\n\tcheckOwn(t, x)\n\tcheckSibling(t, x)\n}\n"
+    repo, ledger, before, _ = _branch_case_rebased_over_a_rename(
+        tmp_path, run_cli, tests_frozen, older=older, added=added, name=name,
+        beside={"tests/helpers_test.go": sibling})
+    tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, check=True, capture_output=True,
+                          text=True).stdout.strip()
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": tree}) + "\n")
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    text = older + added % "f(1, 0, 2)"
+    record.write_text(record.read_text() + tests_frozen.frozen_record.helpers_line(
+        name, "TestSum6383",
+        tests_frozen._helper_digest(text, dict(tests_frozen.cut_cases(text))["TestSum6383"])) + "\n")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", "step two adds another"], cwd=repo)[0]
+
+    assert (code, out, checked) == (0, "", 0), err
+    head = dict(tests_frozen.cut_cases((repo / name).read_text()))["TestSum6383"]
+    lines = record.read_text().splitlines()
+    assert [line for line in lines if line.startswith(("case: ", "body: "))] == [
+        "case: TestSum6383", tests_frozen.body_line(name, "TestSum6383", head)]
+    assert [line.rsplit("\t", 1)[0] for line in lines if line.startswith("helpers: ")] == [
+        "helpers: %s\tTestSum6383" % name]
 
 
 STEPS =["step Z adds an early case","step A adds the cases", "step B adds a later case"]
