@@ -112,7 +112,8 @@ def test_a_repeat_between_two_test_files_is_never_paired(tmp_path, near_duplicat
     commit_all(repo, "test: total", **{"tests__test_calc.py": TOTAL})
     added = commit_all(repo, "test: weight", **{
         "tests__test_calc.py": TOTAL + "\nTAX = 2\n", "tests__test_parcels.py": WEIGHT.lstrip()})
-    assert run_cli(near_duplicates, [added], cwd=repo)[1] == ""
+    between_tests = run_cli(near_duplicates, [added], cwd=repo)
+    assert between_tests == (3, "", "")
 
 
 @pytest.mark.process("git over a scratch repository whose commit added a line repeating nothing")
