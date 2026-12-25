@@ -407,3 +407,38 @@ def test_6362_take_with_pr_and_no_worktree_on_a_dead_holders_lock_naming_this_pr
     err = capsys.readouterr().err
     assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
             (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)
+
+
+def test_6362_take_with_pr_and_worktree_on_a_living_holders_lock_naming_this_pr_and_host_waits_and_at_veri_merge_lock_wait_exits_2_leaving_it(
+        tmp_path, monkeypatch, capsys, fake_processes):
+    me = os.getpid()
+    monkeypatch.setenv("VERI_MERGE_LOCK_WAIT", "100")
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid in (me, 4242424))
+    now = [1000.0]
+    polls = []
+
+    def sleep(_seconds):
+        polls.append(1)
+        if len(polls) > 20:
+            raise _StillPolling
+        now[0] += 30
+
+    monkeypatch.setattr(merge_lock, "_clock", lambda: now[0])
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    (lock / "holder").write_text(left)
+    (tmp_path / ".git").mkdir()
+
+    fake_processes.answers({PS: (0, "t\n", ""), "git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(merge_lock.time, "sleep", sleep)
+    try:
+        code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path)])
+    except _StillPolling:
+        code = "still polling"
+
+    err = capsys.readouterr().err
+    assert (code, bool(polls), len(err.splitlines()),
+            err.startswith(f"merge-lock.sh: lock still held by {left.strip()} after VERI_MERGE_LOCK_WAIT=100 seconds"),
+            sorted(os.listdir(lock)), (lock / "holder").read_text()) == (2, True, 1, True, ["holder"], left)
