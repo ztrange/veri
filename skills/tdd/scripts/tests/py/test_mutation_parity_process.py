@@ -998,3 +998,21 @@ def test_6410_a_covered_row_whose_old_case_is_not_in_its_pytest_suite_file_is_un
     result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "add-subtracts")
 
     assert result[:2] == (1, verdict_line(tmp_path, (old, NODE), "add-subtracts", "unproven")), result
+
+
+@pytest.mark.process("real pytest, for a covered row whose suite file cannot be collected while the kept case's file still runs")
+@pytest.mark.parametrize("suite, patched", [
+    pytest.param("tests/test_absent.py", False, id="suite_file_does_not_exist"),
+    pytest.param("tests/test_sums.py", True, id="patch_makes_suite_file_uncollectable"),
+])
+def test_6410_a_covered_row_whose_pytest_suite_file_cannot_be_collected_exits_2_and_never_reads_unproven(tmp_path, monkeypatch, run_cli, suite, patched):
+    mp = scratch_with(tmp_path, monkeypatch, pytest_files=[("test_sums.py", SUMS_PYTEST)])
+    mutation = "add-subtracts"
+    if patched:
+        mutation = "breaks-suite"
+        (tmp_path / "breaks-suite.patch").write_text("".join(difflib.unified_diff(
+            SUMS_PYTEST.splitlines(True), (SUMS_PYTEST + "def (:\n").splitlines(True), "a/" + suite, "b/" + suite)))
+
+    code, out, err = one_row(tmp_path, run_cli, mp, suite, suite + "::test_adds_two_numbers", "covered", NODE, mutation)
+
+    assert (code, "unproven" in out, suite in err) == (2, False, True), (out, err)
