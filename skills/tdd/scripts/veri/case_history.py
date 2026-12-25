@@ -213,6 +213,10 @@ def commit_of(rev):
     return _once((rev, None), lambda: _out("rev-parse", "--verify", "--quiet", rev + "^{commit}").strip())
 
 
+def tree_of(rev):
+    return _once((rev, "tree"), lambda: _out("rev-parse", "--verify", "--quiet", rev + "^{tree}").strip())
+
+
 def _phases_done(text):
     return bool(ledger.listed_phases(text)) and ledger.next_phase(text) is None
 
