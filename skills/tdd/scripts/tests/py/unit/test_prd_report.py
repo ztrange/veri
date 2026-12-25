@@ -351,10 +351,8 @@ def test_report_eta_lower_bound_is_the_left_count_over_the_fastest_rate_so_it_ch
     two = eta_line(2)
     four = eta_line(4)
 
-    assert len(two) == 1 and len(four) == 1, (two, four)
-    assert "no rate yet" not in two[0] and re.search(r"\d", two[0]), two
-    assert "no rate yet" not in four[0] and re.search(r"\d", four[0]), four
-    assert two[0] != four[0], (two, four)
+    assert two == ["ETA: 0.08 to 0.33 days"]
+    assert four == ["ETA: 0.17 to 0.67 days"]
 
 
 def test_report_eta_lower_bound_divides_the_left_count_by_the_highest_lane_rate_at_its_fastest_wall_quartile(
