@@ -277,3 +277,19 @@ def test_6314_the_push_after_one_that_edited_the_comment_makes_two_gh_calls_the_
         ("GET", "repos/{owner}/{repo}/pulls?state=all&per_page=100&head={owner}:tdd/7-pointer&page=1"),
         ("PATCH", "repos/{owner}/{repo}/issues/comments/100"),
     ]
+
+
+def test_6314_a_write_not_after_a_push_keeps_the_last_push_line_of_the_push_that_remembered_the_comment(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    issue = FakeIssue(fake_processes, comments=[HEADING + "\n\nan earlier run state"])
+    module = _module()
+    times = iter(["2001-02-03T04:05:06+00:00", "2002-03-04T05:06:07+00:00"])
+    monkeypatch.setattr(module, "now", lambda: next(times))
+    module.after_push()
+
+    code = module.main(["7"])
+
+    stated = [line for line in issue.bodies()[0].splitlines() if line.startswith("Last push: ")]
+    assert (code, stated) == (0, ["Last push: 2001-02-03T04:05:06+00:00"])
