@@ -245,23 +245,25 @@ def revised_red(ctx, settled):
         values.update(test_path=got["TEST_PATH"], target_test=got["TARGET_TEST"])  # the leaf moved the case
     if passes_unmodified(got["AGAINST_UNMODIFIED"]):
         if ledger.has_kind(step, red_half.REPLACEMENT_MARK):
-            with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
-                f.write("REASON: a ⟦replacement⟧ step's case passes before the code it asks for exists\n")
-            return None
+            return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
         return revise_verdict.verify(ctx, settled, "pin")
     if got["AGAINST_UNMODIFIED"] == "HOLDS":
         ids = red_half.covering(CHECKS, wt, got["COVERING_TESTS"])
         replacement = ledger.has_kind(step, red_half.REPLACEMENT_MARK)
         unadded = red_half.unadded_by_replacements(wt, n, ids) if replacement else []
         if unadded:
-            with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
-                f.write("REASON: a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: %s\n"
-                        % " | ".join(unadded))
-            return None
+            return spend(wt, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "
+                         + " | ".join(unadded))
         if not holds(n, wt, step, ids):
             return None
         return revise_verdict.verify(ctx, settled, "pin", ids)
     return red_checks(ctx, settled)
+
+
+def spend(wt, reason):
+    """Spend the red attempt as a REJECT does: <reason> in the reason file, and no verifier (None)."""
+    with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
+        f.write("REASON: %s\n" % reason)
 
 
 def written(wt, k):
@@ -292,8 +294,7 @@ def holds(n, wt, step, ids):
                          % (red_half.STEP_START % n, start), 2)
     code, said, _ = fused.call(fused.script("holds-step.sh"), n, start, *ids, cwd=wt)
     if code == 1:
-        with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
-            f.write("REASON: holds-step.sh: a named covering case fails: %s\n" % " ".join(ids))
+        spend(wt, "holds-step.sh: a named covering case fails: %s" % " ".join(ids))
         return False
     if code != 0:
         raise fused.Stop(CHECKS, fused.label("holds-step.sh", n, start, *ids) + " exit %d" % code, 2)
