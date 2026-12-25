@@ -55,3 +55,8 @@
 - Large Module: Extract Class — `skills/tdd/scripts/veri/wait_ci.py` is over 400 lines; move the rate-limit waiting (`ResetWindow`, `pause`, `wait_for_reset`, `held_off`) into its own module
 - test-only | Duplicated Code: Extract Function — the `slept`/`clocked` fake-clock helpers (`date +%s`, `sleep`, `gh api rate_limit`) repeat across the #6239 cases in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py`; share one builder
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is over 400 lines; move the rate-limit cases into their own file
+### An answered read ends the count of refused time: after refusals, then an answer with checks pending, then new refusals that last past the deadline to their reset, the recorded deadline moves only by the time since the first of the new refusals (one small in-process case in `unit/test_wait_ci.py` with a faked clock) ⟦criterion 2⟧
+- Long Function: Extract Function — `wait_for_reset` in `skills/tdd/scripts/veri/wait_ci.py` is longer than 30 lines; extract the past-the-deadline branch and the already-awaited branch into their own functions
+- Large Module: Move Function — `skills/tdd/scripts/veri/wait_ci.py` is longer than 400 lines; move the rate-limit wait (`ResetWindow`, `pause`, `wait_for_reset`, `held_off`) into a module of its own
+- Data Clumps: Introduce Parameter Object — `repo, observation, loop, options` travel together in the signatures of `decide_and_apply` and `act_on`
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py`, the case added this cycle and the deadline-moving cases before it repeat the same `.tdd` and workflow setup and the same `slept` and `clocked` fakes; extract one shared helper
