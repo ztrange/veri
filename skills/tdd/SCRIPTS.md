@@ -473,7 +473,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   after the issue number is exit 2, the usage line on stderr and nothing on stdout.
 - `$S/session-cost.sh` — the `Stop` hook `vdev`'s frontmatter declares: records what the session has spent so far. It
   takes no argument and reads the hook's JSON payload on stdin, using its `session_id`, `transcript_path` and `cwd`.
-  It prices the whole transcript with the function `metrics.session_spend` prices with and appends one JSON line to
+  It prices the whole transcript with the function `metrics_fold.session_spend` prices with and appends one JSON line to
   `$VERI_HOME/sessions/<session_id>.jsonl` (`VERI_HOME` defaulting to `~/.veri`), creating the directory, with the keys
   `event` (`session-cost`), `ts` (epoch seconds), `session` (the session id), `command` (the leading slash command
   of the transcript's first user message), `turns` and `cost_usd` (cumulative over the transcript), `issues` (the
