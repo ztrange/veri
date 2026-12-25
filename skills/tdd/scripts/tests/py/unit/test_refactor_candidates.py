@@ -967,3 +967,45 @@ def test_6345_an_issue_whose_label_add_a_secondary_rate_limit_refused_carries_bo
     code, out, err = run_cli(importlib.import_module("veri.github_queue"), ["replay"], cwd=tmp_path)
     assert code == 0, err
     assert [sorted(issue["labels"]) for issue in issues] == [["refactor", "refactor-owed"]]
+
+
+def test_6345_a_second_refusal_on_a_resume_leaves_one_queued_entry_of_the_title_with_the_newer_body(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    github_queue = importlib.import_module("veri.github_queue")
+    monkeypatch.setattr(github_queue, "incident", lambda: False)
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    said = "gh: You have exceeded a secondary rate limit and have been temporarily blocked (HTTP 403)\n"
+
+    def refused(line, **kwargs):
+        if kwargs.get("stderr") == subprocess.PIPE:
+            return 1, "", said
+        sys.stderr.write(said)
+        return 1, "", ""
+
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues -f ": refused})
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    owed = tmp_path / "owed.md"
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+    queue = tmp_path / ".tdd" / "github-queue"
+
+    def queued():
+        return [json.loads(line) for line in queue.read_text().splitlines()]
+
+    github_queue.queue_comment(str(tmp_path), 42, "note", "before")
+    owed.write_text("- out-of-bounds | rename helper in lib/util.py\n")
+    code, out, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+    assert (code, out) == (3, ""), err
+    github_queue.queue_issue(str(tmp_path), "Refactor candidates left by #420", "another run's\n", ["refactor"])
+    github_queue.queue_tick(str(tmp_path), 42, 1)
+    others = [entry for entry in queued() if entry.get("title") != "Refactor candidates left by #42"]
+    owed.write_text("- out-of-bounds | split parse() in src/parse.py\n")
+
+    code, out, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, out) == (3, ""), err
+    assert [entry["body"] for entry in queued() if entry.get("title") == "Refactor candidates left by #42"] == [
+        "## src\n- out-of-bounds | split parse() in src/parse.py\n"]
+    assert [entry for entry in queued() if entry.get("title") != "Refactor candidates left by #42"] == others
