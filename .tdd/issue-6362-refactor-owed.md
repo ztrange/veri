@@ -86,3 +86,4 @@ taken | Long Function: Extract Function — move `_gate`'s holder-record check a
 applied | 8fe3da9d2cc2866e4b4bc129427bbac34ab990b1 | Long Function: Extract Function — move `_gate`'s holder-record check and refusal message in `skills/tdd/scripts/veri/merge_lock.py` into their own function	refactor: Extract Function _refused_holder from _gate's holder-record check (#6362)
 taken | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
 not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
+taken | Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines
