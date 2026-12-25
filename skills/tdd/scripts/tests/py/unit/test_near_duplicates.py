@@ -203,3 +203,14 @@ def test_6267_a_flat_list_of_calls_differing_only_in_their_names_prints_no_pair_
     added = commit_all(repo, "refactor: split createApi", **{
         "api.ts": "export function createApi(call) {\n  return {\n" + spreads + "  }\n}\n"})
     assert run_cli(near_duplicates, [added], cwd=repo) == (3, "", "")
+
+
+@pytest.mark.process("git over a scratch repository whose commit added a renamed copy of an older block of three differing statements")
+def test_6267_a_renamed_copy_of_three_differing_statements_still_prints_the_pair_added_block_first(
+        tmp_path, near_duplicates, run_cli):
+    older = "total = sum(prices)\nlabel = money.format(total, 2)\nsend(inbox, subject=label)\n"
+    copy = "mass = add(weights)\ntext = kilos.render(mass, 2)\nship(depot, note=text)\n"
+    repo = new_repo(tmp_path / "three-statements")
+    commit_all(repo, "feat: total", **{"src__calc.py": older})
+    added = commit_all(repo, "feat: weight", **{"src__calc.py": older + "\nCARRIER = 'post'\n" + copy})
+    assert run_cli(near_duplicates, [added], cwd=repo) == (0, "src/calc.py:6-8 src/calc.py:1-3\n", "")
