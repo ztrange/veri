@@ -761,6 +761,28 @@ def test_6235_the_owed_refactor_stop_leaves_out_an_idea_recorded_applied_in_othe
         1, "stopped at owed-refactor .tdd/issue-12-refactor-owed.md owes a step for " + other), out + err
 
 
+def test_6400_the_owed_refactor_stop_names_one_candidate_for_three_wordings_of_one_idea_and_still_names_another_smell(
+        checks, monkeypatch):
+    tracked = "skills/tdd/scripts/veri/comment.py\0"
+    git = importlib.import_module("veri.refactor_owed").git
+    monkeypatch.setattr(git, "out", lambda *args, cwd=None, errors=None:
+                        tracked if os.path.realpath(cwd or os.getcwd()) == os.path.realpath(checks.wt) else "")
+    head = "Long Parameter List: Introduce Parameter Object — "
+    where = " in `skills/tdd/scripts/veri/comment.py`"
+    rows = [head + "`queue(top, issue, kind, body, taken)` takes 5 parameters; pass a `Comment`.",
+            head + "`queue`" + where + " takes 5 parameters.",
+            head + "`queue(top, issue, kind, body, taken, head)`" + where + " now takes 6 parameters.",
+            "Mysterious Name: `queue`" + where + " says nothing of what it queues."]
+    (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text(
+        "".join("not-done | transform-rejected | %s\n" % row for row in rows))
+
+    code, out, err, fake = checks()
+
+    assert (code, out.splitlines()[-1]) == (
+        1, "stopped at owed-refactor .tdd/issue-12-refactor-owed.md owes a step for "
+           + " || ".join((rows[0], rows[3]))), out + err
+
+
 def test_6234_not_done_rows_of_other_reasons_only_make_no_owed_refactor_stop_and_the_lint_run_starts(checks):
     (checks.wt / ".tdd" / "issue-12-refactor-owed.md").write_text("".join(
         "not-done | %s | Long Function: `src/%s.py` — too long to read\n" % (reason, reason)
