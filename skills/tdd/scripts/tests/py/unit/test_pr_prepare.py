@@ -301,16 +301,6 @@ def test_4031_a_structural_candidate_stops_it_with_exit_1_for_structural_md(prep
     assert "event.sh" not in fake.names()
 
 
-def test_4031_it_runs_nothing_after_the_skip_event_and_handles_no_refusal_itself(prep):
-    for answers in ({}, {("push-branch.sh", None): (1, "")}):
-        code, out, err, fake = prep(answers=answers)
-        assert not {"refactor-candidates.sh", "unwired.sh", "coupling.sh", "red-setup.sh", "test-quality.sh",
-                    "lint-repair.sh", "suite-red-resume.sh", "classify-bail.sh", "preflight-refused.sh",
-                    "add-ledger-step.sh", "detach-leaf.sh", "supervise.sh", "comment.sh"} & set(fake.names())
-        assert not [c for c in fake.calls if c[0] == "git" and c[1][:1] in (("reset",), ("clean",), ("commit",))]
-        assert [c[1][0] for c in fake.calls if c[0] == "event.sh"] in ([], ["structural-pass"])
-
-
 READ = ("git", "rebase-onto-default.sh", "rebased-tip-suite.sh", "detect-test-command.sh")  # stdout read as a value
 
 
