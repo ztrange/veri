@@ -165,11 +165,13 @@ def _append_section(path, unit, table):
     pinned_scripts.hand_to_leaf_user(path)
 
 
-def _write_list(path, unit, rows):
+def _write_list(incoming):
+    rows, path, unit = incoming
     _append_section(path, unit, TABLE_HEAD + _numbered(rows, _file_ids(path) | {row_id(r) for r in rows}))
 
 
-def _create(unit, path, rows):
+def _create(incoming):
+    unit = incoming.unit
     created, level = [], os.path.dirname(unit)
     while level and not os.path.exists(level):
         created.append(level)
@@ -178,7 +180,7 @@ def _create(unit, path, rows):
     for directory in created:
         pinned_scripts.hand_to_leaf_user(directory)
     open(unit, "w").close()
-    _write_list(path, unit, rows)
+    _write_list(incoming)
     pinned_scripts.hand_to_leaf_user(unit)
 
 
@@ -273,21 +275,23 @@ def apply(issue, unit):
     moved = not claimed(path, unit) and os.path.exists(unit) and _move_table(unit, path)
     rows = [r.replace(REWORD, "", 1) if row_id(r).endswith(REWORD) else r
             for r in unit_rows(issue, unit)]
+    incoming = IncomingRows(rows, path, unit)
     kept = [r for r in rows if row_text(r) != DROPPED]
     if not claimed(path, unit) and os.path.exists(path):
         _write_without_emptied(path, _blanked(requirements.read_lines(path), kept))
     if kept and not os.path.exists(unit_file(unit)):
-        _create(unit, path, kept)
+        _create(incoming._replace(rows=kept))
         return True
     if not claimed(path, unit):
         if kept:
-            _write_list(path, unit, kept)
+            _write_list(incoming._replace(rows=kept))
         return moved
-    _edit_section(path, unit, rows)
+    _edit_section(incoming)
     return moved
 
 
-def _edit_section(path, unit, rows):
+def _edit_section(incoming):
+    rows, path, unit = incoming
     have = listed_ids(path, unit)
     rows = _numbered(rows, _file_ids(path) | {row_id(r) for r in rows})
     lines = requirements.read_lines(path)
