@@ -125,3 +125,4 @@ not-done | no-progress | Deep Nesting: Extract Function — move the land, sleep
 taken | Long Function: Extract Function — `land` in `skills/tdd/scripts/veri/github_queue.py` is over 30 lines; move each entry type's write builder into its own function
 applied | 6297bee17dfd8f71e363c636260a4c060cf7d88d | Long Function: Extract Function — `land` in `skills/tdd/scripts/veri/github_queue.py` is over 30 lines; move each entry type's write builder into its own function	refactor: Extract Function, one write builder per queue entry type (#6342)
 taken | Large Module: Extract Class — `skills/tdd/scripts/veri/github_queue.py` is over 400 lines; move the `close-landed` functions into their own module
+applied | a831b75f9d65d19411a00e6aece397376edc4d98 | Large Module: Extract Class — `skills/tdd/scripts/veri/github_queue.py` is over 400 lines; move the `close-landed` functions into their own module	chore: record the structural pass's taken candidate (#6342)
