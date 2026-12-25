@@ -7,8 +7,10 @@ test file either way (#4846).
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
+import subprocess
 import sys
 
+import detect_test_command
 import entry
 from case_reader import file_defines, is_test_path, strip_param_suffix
 from git import GitFailed, out
@@ -113,6 +115,23 @@ def with_kept(fields):
     return [kind, case, why.replace(SEPARATOR, "/")]
 
 
+def demoted(rows):
+    """The rows' fields, each weak-assertion or implementation-coupled one whose file the repository's
+    `veri: one test file:` command exits non-zero on made a not-runnable one, after all the others."""
+    command = detect_test_command.resolved("one test file", None, ".")
+    passes, runnable, unrunnable = {}, [], []
+    for kind, case, why in rows:
+        path = case.split(NODE_SEPARATOR, 1)[0]
+        if command and kind in ("weak-assertion", "implementation-coupled"):
+            if path not in passes:
+                passes[path] = subprocess.run(["sh", "-c", command, "sh", path]).returncode == 0
+            if not passes[path]:
+                unrunnable.append(["not-runnable", case, f"{kind}: {why}"])
+                continue
+        runnable.append([kind, case, why])
+    return runnable + unrunnable
+
+
 def record(issue, report):
     """(code, text, skipped): the record's text from the findings refusal() accepts, and the refusals of the others,
     so one finding naming a helper does not drop the report (#4534); exit 2 when none survives."""
@@ -128,7 +147,7 @@ def record(issue, report):
         return 2, "; ".join(skipped), []
     kept.sort(key=lambda value: KINDS.index(value.split(SEPARATOR, 1)[0].strip()))
     split = ([field.strip() for field in value.split(SEPARATOR, 2)] for value in kept)
-    rows = (f" {SEPARATOR} ".join(with_kept(fields)) for fields in split)
+    rows = (f" {SEPARATOR} ".join(with_kept(fields)) for fields in demoted(split))
     return 0, "".join(row + "\n" for row in rows), skipped
 
 
