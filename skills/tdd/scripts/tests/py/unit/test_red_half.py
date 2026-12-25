@@ -224,6 +224,17 @@ def test_4026_passes_or_untestable_stops_it_with_exit_1(red, against):
     assert out.splitlines()[-1] == "stopped at 2 AGAINST_UNMODIFIED: " + against
 
 
+def test_6323_a_replacement_steps_passes_is_a_rejected_red_with_a_reason_and_a_rejected_record(red):
+    fused_step = importlib.import_module("veri.fused_step")
+    step = "the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧"
+    code, out, err, fake = red(step=step, fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
+
+    path = red.wt / ".tdd" / "verify-red.reason"
+    reason = path.read_text() if path.exists() else ""
+    record = fused_step.rejected(str(red.wt), "12", "red-half", step)
+    assert (code, len(reason.splitlines()), record is not None, "verdict-red" in fake.launched()) == (1, 1, True, False)
+
+
 HOLDS_TRACKED = "tests/test_b.py\ntests/test_c.py\ntests/b.test.ts\nveri/thing.py\n"
 
 

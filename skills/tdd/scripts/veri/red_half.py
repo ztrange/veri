@@ -56,7 +56,7 @@ def run(n):
     ctx = fused_step.StepRun(n, wt, step, values)
     if at == "develop-red":
         waited(wt, n, "1", "develop-red", step)
-        values.update(red_report(wt))
+        values.update(red_report(ctx))
         at = verify(ctx, settled)
     if at == "verdict-red":
         waited(wt, n, "2", "verdict-red", step)
@@ -193,10 +193,11 @@ def covering(where, wt, line):
         raise fused.Stop(where, str(error), 2) from error
 
 
-def red_report(wt):
+def red_report(ctx):
     """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, PASSES or UNTESTABLE with 1, and
     HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding spaces stays whole (PRD 044.2,
-    #4907)."""
+    #4907). A ⟦replacement⟧ step's PASSES is first left as a rejected Red for revise.sh."""
+    n, wt, step, values = ctx
     got = fused.report("1", wt, ".tdd/develop-red.out", "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED",
                        "COVERING_TESTS")
     for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
@@ -206,6 +207,10 @@ def red_report(wt):
     if against == "HOLDS":
         held = covering("2", wt, got["COVERING_TESTS"])
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
+    if against == "PASSES" and ledger.has_kind(step, "⟦replacement⟧"):
+        with open(os.path.join(wt, ".tdd", "verify-red.reason"), "w") as f:
+            f.write("REASON: a ⟦replacement⟧ step's case passes before the code it asks for exists\n")
+        fused.save_wait(wt, n, NAME + "-rejected", "verdict-red", values, step)
     if against in ("PASSES", "UNTESTABLE"):
         raise fused.Stop("2", "AGAINST_UNMODIFIED: " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
