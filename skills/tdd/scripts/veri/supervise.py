@@ -23,6 +23,7 @@ import pinned_scripts
 import preserve_attempt
 import run_dir
 import run_pins
+import tree_digest
 import tunables
 from extract_result import extract
 from frozen_record import pass_marker_current, work_tree_hash
@@ -602,7 +603,7 @@ def snapshot_change(issue):
         if recorded is None:
             return f"the skill snapshot {snapshot} has no recorded digest " \
                    f"{run_dir.issue_file(main, issue, run_pins.SNAPSHOT_DIGEST)}"
-        changed = pinned_scripts.first_change(pinned_scripts.parse_digest(recorded), snapshot)
+        changed = tree_digest.first_change(tree_digest.parse_digest(recorded), snapshot)
     except (OSError, ValueError, RecursionError) as error:
         return f"the skill snapshot {snapshot} could not be checked: {error}"
     return changed and f"the skill snapshot {changed} changed since extraction"

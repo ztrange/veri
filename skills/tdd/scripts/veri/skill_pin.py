@@ -12,6 +12,7 @@ import pinned_scripts
 import run_dir
 import run_pins
 import run_records
+import tree_digest
 import tunables
 
 Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
@@ -124,7 +125,7 @@ def snapshot_change(snapshot, issue, extracted):
     cannot be read (fail closed); else the digest file's path when that file no longer holds <extracted> (a leaf
     tampered with what supervise.sh trusts); None when nothing changed."""
     try:
-        changed = pinned_scripts.first_change(extracted, snapshot)
+        changed = tree_digest.first_change(extracted, snapshot)
     except OSError:
         changed = snapshot
     if changed is not None:
@@ -133,7 +134,7 @@ def snapshot_change(snapshot, issue, extracted):
         recorded = run_pins.snapshot_digest(issue, event.toplevel())
     except (OSError, ValueError):
         recorded = None
-    if recorded != pinned_scripts.digest_text(extracted):
+    if recorded != tree_digest.digest_text(extracted):
         return os.path.abspath(run_dir.issue_file(event.toplevel(), issue, run_pins.SNAPSHOT_DIGEST))
     return None
 
