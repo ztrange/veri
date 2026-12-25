@@ -18,6 +18,7 @@ VERBS = ("take", "release", "holder", "gate")
 PID_FLAG = "--pid"
 FORCE_FLAG = "--force"
 PR_FIELD = "pr="
+RECORD_NAME = "holder"
 
 
 def _caller_pid(args):
@@ -166,7 +167,7 @@ def _remove_tokens_of(lock, owner):
 
 def _stage_record(staged, pid, args):
     """Writes <pid>'s holder record into <staged> and returns the --pr it names, or None."""
-    with open(os.path.join(staged, "holder"), "w") as f:
+    with open(os.path.join(staged, RECORD_NAME), "w") as f:
         owner = _owner(args)
         pr = _value(args, "--pr")
         f.write(f"{pid} {socket.gethostname()} {_start_time(pid)}" + (f" {owner}" if owner else "")
@@ -257,7 +258,7 @@ def _take(lock, record, args):
                 continue
             missing = 0
             if _reused(text, holder):
-                code = _take_stale_lock(record, text, os.path.join(staged, "holder"), (worktree, pr))
+                code = _take_stale_lock(record, text, os.path.join(staged, RECORD_NAME), (worktree, pr))
                 if code is None:
                     continue
                 return code
@@ -355,7 +356,7 @@ def main(argv):
     common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
                             stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
     lock = os.path.join(os.path.dirname(common), ".tdd", "merge.lock")
-    return _HANDLERS[argv[0]](lock, os.path.join(lock, "holder"), argv[1:])
+    return _HANDLERS[argv[0]](lock, os.path.join(lock, RECORD_NAME), argv[1:])
 
 
 if __name__ == "__main__":
