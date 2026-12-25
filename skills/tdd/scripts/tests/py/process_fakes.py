@@ -24,6 +24,10 @@ fake_processes.answers(table, default=None, exact=False) -> fake
     spaces) reads fake.argvs[-1]: the call is recorded before it is answered. A call no prefix matches fails the case with
     AssertionError("unexpected process: <line>") unless <default> (any of the answers above) answers it.
 
+    `gh api -i [-H 'If-None-Match: <tag>'] <path>`, when no key starting "gh api -i " matches it, is looked up and
+    recorded as `gh api <path>`, and an exit-0 stdout gets a status line and headers, without an ETag, before its body.
+    The legacy form below does the same for a callable <answer>.
+
     One table serves five entry points, each recorded alike:
         subprocess.run           CompletedProcess(argv, code, stdout, stderr)
         subprocess.call          the return code (an int)
@@ -75,6 +79,12 @@ import signal
 import subprocess
 
 HANGS = object()
+HEADED_READ = re.compile(r"gh api -i (?:-H If-None-Match: \S+ )?(\S+)")
+UNTAGGED_HEAD = "HTTP/2.0 200 OK\r\nContent-Type: application/json\r\n\r\n"
+
+
+def line_for(args):
+    return " ".join([os.path.basename(str(args[0]))] + [str(a) for a in args[1:]])
 
 
 def gh_query(query, document):
@@ -183,14 +193,14 @@ class FakeProcesses:
 
 def installer(monkeypatch):
     """The callable the fixture returns: it fakes `subprocess` through <monkeypatch>, and carries `.answers`."""
-    def install(answer=None, seen=None, popens=None, every_entry=False, rests=None):
+    def install(answer=None, seen=None, popens=None, every_entry=False, rests=None, spelled=lambda line: False):
         calls = []
         rests = [] if rests is None else rests
         seen = [] if seen is None else seen
         popens = [] if popens is None else popens
 
         def line_of(args, kwargs=None, rest=()):
-            line = " ".join([os.path.basename(str(args[0]))] + [str(a) for a in args[1:]])
+            line = line_for(args)
             calls.append(line)
             seen.append((list(args), dict(kwargs or {})))
             rests.append(tuple(rest))
@@ -203,10 +213,16 @@ def installer(monkeypatch):
         def answered(args, kwargs, rest=()):
             """What the answer table says <args> did: (returncode, stdout, stderr) in the caller's mode; HANGS for a
             child that never finishes."""
+            written = line_for(args)
+            headed = None if spelled(written) else HEADED_READ.fullmatch(written)
+            if headed:
+                args = [args[0], "api", headed[1]]
             got = answer(line_of(args, kwargs, rest), **kwargs)
             if got is HANGS:
                 return HANGS
             code, out, err = got
+            if headed and not code:
+                out = UNTAGGED_HEAD + out
             encoding = kwargs.get("encoding") or "utf-8"
             text = kwargs.get("text") or kwargs.get("encoding") or kwargs.get("universal_newlines")
 
@@ -292,7 +308,10 @@ def installer(monkeypatch):
 
         seen, popens = [], []
         rests = []
-        calls = install(answer, seen, popens, every_entry=True, rests=rests)
+        def spelled(line):
+            return any(prefix.startswith("gh api -i ") and line.startswith(prefix) for prefix in every)
+
+        calls = install(answer, seen, popens, every_entry=True, rests=rests, spelled=spelled)
         return FakeProcesses(calls, seen, popens, rests)
 
     install.answers = answers
