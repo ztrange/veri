@@ -74,8 +74,16 @@ def _quotes_unescaped(title):
     return re.sub(r"\\([\\'\"`])", r"\1", title)
 
 
-def _spans(text):
-    found = list(_CASE.finditer(text))
+_GO_LITERALS = re.compile(r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|//[^\n]*|/\*(?s:.*?)\*/|(`[^`]*`)""")
+
+
+def _outside_go_raw_strings(text):
+    raw = [m.span(1) for m in _GO_LITERALS.finditer(text) if m.group(1)]
+    return [m for m in _CASE.finditer(text)
+            if not (m.group().lstrip().startswith("func") and any(a < m.start(1) < b for a, b in raw))]
+
+
+def _spans(text, found):
     trailer = re.search(r"^finish\b.*\s*\Z", text, re.M)
     starts = [m.end() - len(m.group().lstrip()) for m in found]
     ends = starts[1:] + [trailer.start() if trailer and found and trailer.start() > found[-1].start() else len(text)]
@@ -83,7 +91,7 @@ def _spans(text):
 
 
 def old_cut_cases_all(text, call_form_only=False):
-    found, starts, ends = _spans(text)
+    found, starts, ends = _spans(text, list(_CASE.finditer(text)))
     return [(m.group(1) or m.group(3), text[start:end].rstrip())
             for m, start, end in zip(found, starts, ends, strict=False)
             if m.group(3) or not call_form_only or text.startswith("func", start)]
@@ -176,7 +184,7 @@ def _literal_call_end(text, opening):
 
 
 def cut_cases(text):
-    found, starts, ends = _spans(text)
+    found, starts, ends = _spans(text, _outside_go_raw_strings(text))
     lines, def_ends = text.splitlines(keepends=True), _def_ends(text)
     cases = []
     for m, start, end in zip(found, starts, ends, strict=False):

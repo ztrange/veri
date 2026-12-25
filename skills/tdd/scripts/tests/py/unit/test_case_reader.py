@@ -510,3 +510,16 @@ def test_cut_cases_6402_returns_every_go_case_after_a_character_that_only_looks_
     cases = case_reader.cut_cases("package p\n\n%s\n\n%s\n" % (first, second))
 
     assert cases == [("TestFirst", first), ("TestSecond", second)]
+
+
+def test_cut_cases_6402_reads_no_go_case_inside_a_backquoted_string_and_keeps_the_real_case_whole():
+    case_reader = importlib.import_module("veri.case_reader")
+    real = ("func TestReal(t *testing.T) {\n"
+            "\ta := `package q\n\nfunc TestMain(m *testing.M)  {}\n`\n"
+            "\tb := `package q\n\nfunc TestMain(m *testing.M) {}\n`\n"
+            "\t_, _ = a, b\n"
+            "}")
+
+    cases = case_reader.cut_cases('package p\n\nimport "testing"\n\n%s\n' % real)
+
+    assert cases == [("TestReal", real)]

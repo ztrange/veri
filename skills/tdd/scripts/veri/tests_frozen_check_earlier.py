@@ -91,6 +91,7 @@ def _current_bodies(key, held, consumed):
         if moved != name:
             nows = [case_identity.as_recorded(b, digests) for b in nows]
             olds = [case_identity.as_recorded(b, digests) for b in olds]
+        nows = nows or olds
         if not nows:
             other = case_identity.renamed_to(name, case, digests[-1], text, consumed)
             if other:
