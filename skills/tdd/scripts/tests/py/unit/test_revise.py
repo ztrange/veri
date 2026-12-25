@@ -471,6 +471,30 @@ def test_6323_a_replacement_steps_revised_holds_naming_an_unadded_case_spends_th
     assert reason.startswith("REASON:") and "tests/test_b.py::test_two" in reason, reason
 
 
+def test_6323_a_replacement_steps_revised_holds_naming_only_earlier_replacement_steps_cases_re_verifies_as_pin_over_them(
+        revise, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    earlier = "the component reads a line ⟦replacement⟧"
+    step = "one thing works ⟦replacement⟧ ⟦criterion 1⟧"
+    _red(revise)
+    _covered(revise)
+    (revise.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] %s\n- [ ] %s\n" % (earlier, step))
+    (revise.wt / ".tdd" / "issue-12-step-start").write_text("step=%s\nsha=%s\n" % (step, STEP_START))
+    added = {"tests/test_b.py": "test_two", "tests/test_c.py": "test_three"}
+    monkeypatch.setattr(case_history, "step_commits", lambda text, issue: {"a1"} if text == earlier else set())
+    monkeypatch.setattr(case_history, "cases_at", lambda rev, path: {added[path]: ""} if rev == "a1" else {})
+    covering = ["tests/test_b.py::test_two", "tests/test_c.py::test_three"]
+    report = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\nOUTCOME: REWRITTEN\n" % " | ".join(covering)
+    code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, "tests/test_b.py\ntests/test_c.py\n")},
+                                            report=report),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert fake.launched() == ["revise-red-1", "verdict-pin"], (code, out, err)
+    words = list(next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")[1])
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", *covering]
+    assert (revise.wt / ".tdd" / "verify-red.reason").read_text() == REASON
+
+
 def _missing_reroute(revise, own_against, added="TARGET_TEST: tests/test_c.py::test_added\nAGAINST_UNMODIFIED: PASSES\n",
                      events=({"kind": "missing", "case": "the widget rounds down"},)):
     """A step whose own Red reported <own_against> and whose `missing` reroute added a case reporting <added>, its
