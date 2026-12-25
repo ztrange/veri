@@ -98,6 +98,10 @@ def _gone(pid):
     return not _alive(pid) or bool(_start_time(str(pid)))
 
 
+def _owner_fields(fields):
+    return [f for f in fields[3:4] if not f.startswith("pr=")]
+
+
 def _needs_pid(args, force_ok):
     if "--pid" in args or (force_ok and "--force" in args):
         return False
@@ -209,7 +213,7 @@ def _release(lock, record, args):
         fields = _read(record).split()
         if fields[0] != pid:
             return 1
-        if [f for f in fields[3:4] if not f.startswith("pr=")] != ([owner] if owner else []):
+        if _owner_fields(fields) != ([owner] if owner else []):
             return 1
     if os.path.isfile(record):
         owner = (_read(record).split()[3:4] or [""])[0]
@@ -247,7 +251,7 @@ def _gate(lock, record, args):
     except OSError:
         text = ""
     fields = text.split()
-    if fields[:1] != value or fields[3:4] != ([owner] if owner else []):
+    if fields[:1] != value or _owner_fields(fields) != ([owner] if owner else []):
         print(f"merge-lock.sh: gate refused: the lock is held by {text.strip() or 'an unreadable holder record'}, "
               f"not --pid {value[0]}" + (f" --owner {owner}" if owner else "") + f"; {command[0]} not run",
               file=sys.stderr)
