@@ -7,3 +7,4 @@
 - Magic Literal: Replace Magic Literal — name the `rebase-lease` file name once and use it in `veri/preflight.py` (`handed_back`), `veri/suite_red_resume.py` (`rebased_tip`) and `veri/push_branch.py` (as `.tdd/rebase-lease`)
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py` (723 lines), for example moving the `Fake` stand-in and the `drive` support into a helper module under `tests/`
 taken | Magic Literal: Replace Magic Literal — name the `rebase-lease` file once (for example in `run_dir.py`) and use it at `veri/preflight.py` `handed_back`, `veri/push_branch.py` `push` and `veri/suite_red_resume.py` `rebased_tip`
+not-done | out-of-bounds | Magic Literal: Replace Magic Literal — name the `rebase-lease` file once (for example in `run_dir.py`) and use it at `veri/preflight.py` `handed_back`, `veri/push_branch.py` `push` and `veri/suite_red_resume.py` `rebased_tip`
