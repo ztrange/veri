@@ -46,17 +46,20 @@ def failed_cases(suite):
     return failed, int(count.group(1)), int(count.group(1)) + int(count.group(2))
 
 
-def pytest(*args):
+def pytest(*args, answers=(0, 1)):
     run = subprocess.run([venv_python(), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], capture_output=True,
                          text=True, stdin=subprocess.DEVNULL,
                          env=no_bytecode_env())
-    if run.returncode not in (0, 1):
+    if run.returncode not in answers:
         raise RuntimeError(f"pytest could not run {' '.join(args)}: exit {run.returncode}")
     return run
 
 
-def failed_nodes(suite):
-    lines = pytest("-rA", suite).stdout.splitlines()
+def failed_nodes(suite, target):
+    run = pytest("-rA", target, answers=(0, 1, 4))
+    if run.returncode == 4:
+        pytest("--collect-only", suite)
+    lines = run.stdout.splitlines()
     failed = {line.split()[1] for line in lines if line.startswith(("FAILED ", "ERROR "))}
     passed = sum(1 for line in lines if line.startswith("PASSED "))
     return failed, passed, passed + len(failed)
@@ -70,8 +73,10 @@ def named(name, failed):
     return any(line == name or line.startswith(name + " (") for line in failed)
 
 
-def suite_results(suite):
-    return failed_nodes(suite) if suite.endswith(".py") else failed_cases(suite)
+def suite_results(suite, old, fate):
+    if not suite.endswith(".py"):
+        return failed_cases(suite)
+    return failed_nodes(suite, old if fate == COVERED else suite)
 
 
 def replacement_fails(fate, kept, failed):
@@ -80,7 +85,7 @@ def replacement_fails(fate, kept, failed):
 
 def unmutated_failures(suite, old, fate, kept):
     try:
-        failed = suite_results(suite)[0]
+        failed = suite_results(suite, old, fate)[0]
     except SuiteDied:
         return [f"suite {suite} did not run to completion"]
     bad = []
@@ -127,7 +132,7 @@ def check(row):
     died = None
     with applied(patch):
         try:
-            failed, passed, total = suite_results(suite)
+            failed, passed, total = suite_results(suite, old, fate)
         except SuiteDied as error:
             died = error
         else:
