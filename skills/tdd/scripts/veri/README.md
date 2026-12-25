@@ -1172,6 +1172,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `skill-edit-guard.sh`: what a skill-edit author may change (`main(argv)`: 2 on a bad base or a missing unit).
 - `skill-edit-step.sh`: run a skill-edit step's author.
 - `skill_edit_trace`: the changed sentences of a unit and the reading of the verify-trace-rows answer.
+- `skill_edit_tracing`: the verify-trace-rows leaf of a skill-edit step, its prompt, launch and the settling of its answers.
 - `stale-rows.sh`: requirements rows gone stale.
 
 ## grade_prose
@@ -1197,6 +1198,14 @@ The grader leaf of `grade_prose`: its prompt, its environment and the reading of
 - `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none; `skill_edit_step` puts it first on its author's PATH.
 - `grader_env(model)`: the environment a grader leaf is launched with (that 3.12+ `python3` first on PATH, `VERI_MODEL` set to `model`, no tools, no project CLAUDE.md); `requirements_preflight` launches its contradiction grader with it.
 - `Grading`: one grading's answer (`code`, `verdict`, `failing`, `lines`, `cost`, `grading_id`, and the property `out`). `graded_ids(text)`, `drop_off_list(lines, allowed)`, `no_verdict(detail)`, `keeps_protocol(reply, wanted)`, `read_block(reply, wanted)`: the reading of a GRADES reply.
+
+## skill_edit_trace
+The trace-answer reading of a skill-edit step, for `skill_edit_step` and `skill_edit_tracing`.
+- `changed_sentences(before, after)`: the sentences of `after` that `before` does not hold.
+- `trace_lines(text)`: the claim-word lines of a trace answer, each verb-first.
+- `trace_misses(rows, sentences, text)`: the claim ids given two verdicts, and those no well-formed line answers.
+- `wanted_claims(rows, sentences)`, `well_formed(words)`: the claim ids asked, and whether a line's words fit the grammar.
+- `UNTRACED`: the claim word for a claim with no code.
 
 ## skill_edit_rows
 The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step` and `requirements_preflight`.

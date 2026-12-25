@@ -3683,7 +3683,7 @@ def test_a_retry_answering_only_the_claim_the_first_answer_left_without_a_line_s
     monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
 
-    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
+    result = skill_edit_step.skill_edit_tracing.traced(skill_edit_step.skill_edit_tracing.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
 
     assert result == (None, [])
 
@@ -3695,7 +3695,7 @@ def test_a_later_line_for_a_claim_an_earlier_answer_settled_is_ignored_when_the_
     monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
 
-    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
+    result = skill_edit_step.skill_edit_tracing.traced(skill_edit_step.skill_edit_tracing.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
 
     assert result == (None, [])
 
@@ -3707,7 +3707,7 @@ def test_a_claim_the_first_answer_gave_two_verdicts_takes_the_line_of_a_retry_an
     monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
 
-    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
+    result = skill_edit_step.skill_edit_tracing.traced(skill_edit_step.skill_edit_tracing.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
 
     assert result == (None, [])
 
@@ -3725,7 +3725,7 @@ def test_a_second_retry_asks_again_only_for_the_claims_no_earlier_answer_settled
     monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "2")
 
-    skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b"), ("VL112", "c")], []))
+    skill_edit_step.skill_edit_tracing.traced(skill_edit_step.skill_edit_tracing.TraceRequest("u", [("VL110", "a"), ("VL111", "b"), ("VL112", "c")], []))
 
     closing = prompts[2].removeprefix(prompts[0])
     assert ("VL110" in closing, "VL111" in closing, "VL112" in closing) == (False, False, True), closing
@@ -3738,7 +3738,7 @@ def test_the_no_verdict_line_after_the_last_retry_names_only_the_claim_no_answer
     monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
 
-    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b"), ("VL112", "c")], []))
+    result = skill_edit_step.skill_edit_tracing.traced(skill_edit_step.skill_edit_tracing.TraceRequest("u", [("VL110", "a"), ("VL111", "b"), ("VL112", "c")], []))
 
     err = capsys.readouterr().err
     assert result == (2, [])
@@ -3752,7 +3752,7 @@ def test_the_no_verdict_line_after_the_last_retry_names_only_the_open_claim_as_a
     monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
 
-    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
+    result = skill_edit_step.skill_edit_tracing.traced(skill_edit_step.skill_edit_tracing.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
 
     err = capsys.readouterr().err
     assert result == (2, [])
@@ -3766,7 +3766,7 @@ def test_an_untraced_row_the_first_answer_settled_is_named_after_a_retry_answeri
     monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
 
-    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
+    result = skill_edit_step.skill_edit_tracing.traced(skill_edit_step.skill_edit_tracing.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
 
     err = capsys.readouterr().err
     assert result == (1, [])
