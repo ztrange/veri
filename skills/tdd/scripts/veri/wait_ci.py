@@ -401,6 +401,18 @@ def conclude(outcome):
     return outcome.code
 
 
+def act_on(repo, observation, loop, options):
+    """Acts on an answered <observation>; returns the loop to go on with and the exit code ending the wait, or None."""
+    rerun = rerun_if_cancelled(observation, options.want)
+    if rerun is None:
+        return loop, 2
+    if rerun:
+        return replace(loop, deadline=""), None
+    decision, now = decide_and_apply(repo, observation, loop, options)
+    loop, restart = reready_stalled(observation, decision, now, options)
+    return loop, None if restart else conclude(decision.outcome)
+
+
 def poll_checks(repo, options, window, backoff):
     """Polls the checks of <options>' pr until one answer ends the wait; returns its exit code."""
     loop = Loop()
@@ -423,17 +435,7 @@ def poll_checks(repo, options, window, backoff):
         unread = 0
         window.bound.pop(AWAITED, None)
         ci_marks.remove(RUN, AWAITED, options.want or observation.head)
-        rerun = rerun_if_cancelled(observation, options.want)
-        if rerun is None:
-            return 2
-        if rerun:
-            loop = replace(loop, deadline="")
-            continue
-        decision, now = decide_and_apply(repo, observation, loop, options)
-        loop, restart = reready_stalled(observation, decision, now, options)
-        if restart:
-            continue
-        code = conclude(decision.outcome)
+        loop, code = act_on(repo, observation, loop, options)
         if code is not None:
             return code
 
