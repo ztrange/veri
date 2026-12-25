@@ -1,9 +1,19 @@
-"""Cases for resume-start.sh (PRD 038.6, #4389) that start a real process: the shim's usage."""
+"""Cases for resume-start.sh (PRD 038.6, #4389) that start a real process: the shim's usage, and the step base a
+carried rebase leaves."""
+import importlib
+import os
 import subprocess
 
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import commit_all, git, new_repo, origin_head_at
+
+LEDGER = ".tdd/issue-12.md"
+STEP = "two docs ⟦diff-checked⟧ ⟦criterion 2⟧"
+PLAN = "# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n- [ ] %s\n" % STEP
+IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_EDITOR": "true"}
 
 
 @pytest.mark.process("resume-start.sh's /bin/sh shim exec'd on the interpreter with no argument")
@@ -12,3 +22,64 @@ def test_4389_the_shim_with_no_argument_prints_its_usage_and_exits_2(tmp_path):
                          capture_output=True, text=True, timeout=60)
 
     assert (ran.returncode, ran.stdout, ran.stderr) == (2, "", "usage: resume-start.sh <n>\n")
+
+
+@pytest.mark.process("resume-start in-process over real git: a scratch repository whose branch the develop-rebase "
+                     "stand-in rebases")
+def test_6371_a_rebase_that_needs_no_repair_commit_leaves_the_diff_checked_step_base_at_the_rebased_tick(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    resume_start = importlib.import_module("veri.resume_start")
+    diff_step = importlib.import_module("veri.diff_step")
+    real = fused.run_script
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12")
+    base = commit_all(wt, "base", **{"shared.txt": "base\n"})
+    git(wt, "checkout", "-q", "-b", "tdd/12-x")
+    (wt / ".tdd").mkdir()
+    (wt / LEDGER).write_text(PLAN)
+    (wt / "shared.txt").write_text("the done step's edit\n")
+    git(wt, "add", "shared.txt")
+    git(wt, "add", "-f", LEDGER)
+    git(wt, "commit", "-q", "-m", "one (#12)")
+    pre = git(wt, "rev-parse", "HEAD")
+    git(wt, "checkout", "-q", "main")
+    onto = commit_all(wt, "a sibling", **{"shared.txt": "a sibling's edit\n"})
+    origin_head_at(wt)
+    git(wt, "checkout", "-q", "tdd/12-x")
+    for name, text in {
+            "preflight": "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n"
+                         "conflict=shared.txt\npre_rebase_sha=%s\n" % (wt, pre),
+            "run-start": "run=resume\nspec=.tdd/issue-12-spec.md\nverify_plan=skip\n",
+            "spec.md": "## Acceptance criteria\n\n- [x] first\n- [ ] second\n",
+            "branch-base": base + "\n"}.items():
+        (wt / ".tdd" / ("issue-12-" + name)).write_text(text)
+
+    def resolve():
+        subprocess.run(["git", "rebase", "-q", onto], cwd=wt, env={**os.environ, **IDENTITY}, capture_output=True,
+                       timeout=60)
+        (wt / "shared.txt").write_text("a sibling's edit\nthe done step's edit\n")
+        git(wt, "add", "shared.txt")
+        git(wt, "-c", "core.editor=true", "rebase", "--continue")
+        (wt / ".tdd" / "develop-rebase.out").write_text("REBASE: RESOLVED\n")
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        what = os.path.basename(name)
+        if what == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if what == "detach-leaf.sh" and args[1] == "develop-rebase":
+            resolve()
+        if what in ("next-pending-refactor.sh", "stop-requested.sh"):
+            return 3, "", ""
+        said = {"extract-result.sh": "REBASE: RESOLVED\n", "gh": "https://github.com/o/r/pull/77\n",
+                "next-unchecked.sh": STEP + "\n", "ledger-steps.sh": STEP + "\n"}
+        return 0, said.get(what, ""), ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(resume_start, ["12"], cwd=str(tmp_path), env=IDENTITY)
+
+    assert code == 0, out + err
+    tick = git(wt, "log", "-1", "--format=%H", "--grep=^one (#12)$")
+    assert (tick != pre, git(wt, "rev-parse", "HEAD~1")) == (True, onto)
+    assert diff_step.step_base("12", str(wt)) == tick
+    assert (wt / LEDGER).read_text() == PLAN
+    assert git(wt, "status", "--porcelain", "--", LEDGER) == ""
