@@ -201,3 +201,18 @@ def test_main_runs_a_row_writing_a_file_s_pipes_as_backslash_pipes_with_plain_pi
 
     assert ([argv[1:4] for argv in probes.argvs], [line.rsplit(" ", 1)[1] for line in out.splitlines()], code) == (
         [["f.txt", "a || b", "b || a"], ["f.txt", "a || b", "a"]], ["red", "survived"], 1)
+
+
+def test_main_keeps_a_new_holding_a_backslash_pipe_when_old_without_one_is_in_a_file_holding_one_elsewhere_6148(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    probes = fake_processes.answers({probe("f.txt", "x = 1", r"x = a\|b"): (0, "", "")},
+                                    default=(2, "", "file not mutated\n"), exact=True)
+    (tmp_path / "f.txt").write_text("x = 1\ngrep 'c\\|d' log\n")
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: f.txt | x = 1 | x = a\\|b\n")
+
+    code, out, _ = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"},
+                           cwd=str(tmp_path))
+
+    assert ([argv[1:4] for argv in probes.argvs], out, code) == (
+        [["f.txt", "x = 1", r"x = a\|b"]], "f.txt | x = 1 | x = a\\|b red\n", 0)
