@@ -629,6 +629,13 @@ def test_6404_the_green_ticks_inner_git_log_call_is_still_named_with_its_exit_co
     assert named and all(line.endswith(" -- .tdd/issue-12.md exit 0") for line in named)
 
 
+def test_6404_a_failing_green_tick_git_log_stops_at_1_with_its_exit_code_and_launches_no_leaf(tidy):
+    code, out, err, fake = tidy(answers={("git", "log"): (128, "")})
+
+    assert (code, out.splitlines()[-1], fake.launched()) == (
+        128, "stopped at 1 git log --format=%x00%H -p --unified=0 HEAD -- .tdd/issue-12.md exit 128", [])
+
+
 # Inner calls the Refactor loop section does not name, each by name with its reason.
 NAMED_ELSEWHERE = {
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
