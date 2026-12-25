@@ -283,7 +283,8 @@ def test_6362_queued_merge_run_again_for_the_pr_whose_earlier_run_left_the_lock_
 
     steps = [first(calls, needle) for needle in (
         "fetch origin", "rebase origin/main", "--force-with-lease", "wait-ci.sh", "pulls/7/merge")]
-    assert (code, None not in steps and steps == sorted(steps)) == (0, True)
+    taken_for = [c.split()[c.split().index("--pr") + 1] for c in calls if c.startswith("merge-lock.sh take")]
+    assert (code, taken_for, None not in steps and steps == sorted(steps)) == (0, [PR], True)
 
 
 @pytest.mark.parametrize("merged, gh_code, expected", [
