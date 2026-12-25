@@ -3,3 +3,6 @@
 not-done | transform-rejected | Large Module: Extract Class — split `github.py` (1122 lines) by moving the bounded process runners (`bounded`, `bounded_group`, `TimedOut`, `_timed_out`) into a module of their own
 ### With a `VERI_HOME` nothing can be written under (it names a regular file), the line is dropped: a `gh` call through `github.bounded` returns the same output and exit code as with a writable home, raises nothing and writes nothing of its own to stdout or stderr ⟦criterion 2⟧
 - test-only | Magic Literal: Replace Magic Literal — the `["gh", "api", "rate_limit"]` input and its `"gh api rate_limit"` fake key are written out in 3 or more places across the `test_6311_*` cases of `skills/tdd/scripts/tests/py/unit/test_github.py`; they could be named once, with expected values left literal
+### A noted line's `issue` is `VERI_ISSUE`'s value when it is set, also when `VERI_STATE_LABEL_ISSUE` names another issue ⟦criterion 1⟧
+- test-only | Magic Literal: Replace Magic Literal — name the "gh-calls" directory once for the #6311 cases in skills/tdd/scripts/tests/py/unit/test_github.py, where it is written out in 3 places
+- test-only | Magic Literal: Replace Magic Literal — name the "gh api rate_limit" command once for the #6311 cases in skills/tdd/scripts/tests/py/unit/test_github.py, where it is written out in 3 or more places
