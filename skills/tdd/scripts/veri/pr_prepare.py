@@ -15,6 +15,7 @@ USAGE = "usage: pr-prepare.sh <n>"
 LEDGER = run_dir.ledger("", "%s")
 REGRADE = "regrade-%s"  # the regrade block's detach-command.sh name
 RUN = "rebased-full-%s"  # the rebased tip's detach-command.sh name: .tdd/rebased-full-<n>.out and .exit
+FAST = "rebased-fast-%s"  # the same for the fast tier's run under ci before the structural pass
 DETACH = fused.script("detach-command.sh")
 SUBJECT = "docs: regrade the prose the branch signed (#%s)"  # the regrade commit's one subject (PRG1)
 
@@ -40,13 +41,13 @@ def run(n):
     else:
         at, values = resumed
     if at == REGRADE % n:
-        values = regraded(wt, n, values)
+        values, at = regraded(wt, n, values)
     if values["rebased"] == "1":
-        if values["rebased_tip_suite"] == "local":
-            code = fused.call(DETACH, "wait", RUN % n, cwd=wt)[0]
-            fused.wait_over(code, RUN % n, fused.wait_record(wt, n, NAME))
+        if at != REGRADE % n:
+            code = fused.call(DETACH, "wait", at, cwd=wt)[0]
+            fused.wait_over(code, at, fused.wait_record(wt, n, NAME))
             if code != 0:
-                raise fused.Stop("1", "detach-command.sh wait %s exit %d" % (RUN % n, code), code)
+                raise fused.Stop("1", "detach-command.sh wait %s exit %d" % (at, code), code)
         push(wt, values["rebased_from"])
     skip(wt, n)
     return fused.settle(wt, n, NAME, ["%s=%s" % (key, values[key]) for key in
@@ -71,7 +72,8 @@ def rebase(wt, n):
 
 def regraded(wt, n, values):
     """The regrade block's wait, its commit (PRG1, PRG2) and, after a rebase, the rebased tip's suite started (RB3-RB4);
-    the block's highest exit 1 or 2 stops it. The local run's wait recorded so a second call only waits again (FC6)."""
+    the block's highest exit 1 or 2 stops it. Returns the values and the detached run to wait on next (the regrade's
+    name when none was started), that run's wait recorded so a second call only waits again (FC6)."""
     code, said, _ = fused.call(DETACH, "wait", REGRADE % n, cwd=wt)
     fused.wait_over(code, REGRADE % n, fused.wait_record(wt, n, NAME))
     if code == 1:
@@ -83,11 +85,13 @@ def regraded(wt, n, values):
     regraded = [line[3:] for line in porcelain(wt) if line not in before and line[:2] in (" M", "M ")
                 and os.path.basename(line[3:]) == "GRADED"]
     commit(wt, n, regraded)
+    at = REGRADE % n
     if values["rebased"] == "1":
-        values["rebased_tip_suite"] = tip_suite(wt, n)
-        if values["rebased_tip_suite"] == "local":
-            fused.save_wait(wt, n, NAME, RUN % n, values)
-    return values
+        values["rebased_tip_suite"], started = tip_suite(wt, n)
+        if started:
+            at = started
+            fused.save_wait(wt, n, NAME, at, values)
+    return values, at
 
 
 def default_branch(wt):
@@ -136,15 +140,21 @@ def porcelain(wt):
 
 
 def tip_suite(wt, n):
-    """The rebased tip's suite (RB4): `rebased-tip-suite.sh`, and under `local` the full command started detached;
-    the caller waits on it."""
+    """The rebased tip's suite (RB4): `rebased-tip-suite.sh`, and the full command started detached under `local`, the
+    fast one under `ci` when a refactor is owed. Returns the mode and the started run's name, or None; the caller waits
+    on it."""
     mode = fused.checked("1", fused.script("rebased-tip-suite.sh"), cwd=wt).strip()
     if mode not in ("ci", "local"):
         raise fused.Stop("1", "rebased-tip-suite.sh printed " + (mode or "nothing"), 2)
     if mode == "local":
-        full = fused.checked("1", fused.script("detect-test-command.sh"), "--tier", "all", cwd=wt).strip()
-        fused.checked("1", DETACH, "start", RUN % n, "sh", "-c", full, cwd=wt)
-    return mode
+        tier, name = "all", RUN % n
+    elif owed_list(wt, n)[1] == 0:
+        tier, name = "fast", FAST % n
+    else:
+        return mode, None
+    command = fused.checked("1", fused.script("detect-test-command.sh"), "--tier", tier, cwd=wt).strip()
+    fused.checked("1", DETACH, "start", name, "sh", "-c", command, cwd=wt)
+    return mode, name
 
 
 def commit(wt, n, regraded):
@@ -165,12 +175,17 @@ def push(wt, pre):
 
 def skip(wt, n):
     """The refactor-owed list (RB7): a candidate stops it with exit 1 for STRUCTURAL.md; none marks the skip."""
-    owed = run_dir.refactor_owed("", n)
-    code = fused.call(fused.script("refactor-owed.sh"), "list", owed, cwd=wt)[0]
+    owed, code = owed_list(wt, n)
     if code != 3:
         raise fused.Stop("1", "refactor-owed.sh list %s exit %d" % (owed, code), code)
     fused.checked("1", fused.script("event.sh"), "structural-pass", "stopped=nothing-structural", cwd=wt,
                   env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
+
+
+def owed_list(wt, n):
+    """The refactor-owed file and `refactor-owed.sh list`'s exit on it."""
+    owed = run_dir.refactor_owed("", n)
+    return owed, fused.call(fused.script("refactor-owed.sh"), "list", owed, cwd=wt)[0]
 
 
 def ledger_text(wt, n):

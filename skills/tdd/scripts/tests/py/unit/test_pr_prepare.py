@@ -510,3 +510,22 @@ def test_4856_a_compound_full_command_on_the_rebased_tip_starts_through_sh_c_so_
 
     starts = [c[1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:2] == ("start", "rebased-full-12")]
     assert starts == [("start", "rebased-full-12", "sh", "-c", "make lint && make test")]
+
+
+def test_6155_under_ci_with_a_candidate_listed_a_green_fast_run_on_the_rebased_tip_precedes_the_push_and_the_pass_stop(
+        prep):
+    code, out, err, fake = prep(fake=Fake(
+        answers={("detect-test-command.sh", ("--tier", "fast")): (0, "make lint && make unit\n"),
+                 ("refactor-owed.sh", "list"): (0, "src/a.py | split f\n")},
+        porcelain=("", "", " M GRADED\n", ""), mode="ci"))
+
+    made = [(c[0], c[1]) for c in fake.calls
+            if c[0] == "push-branch.sh" or (c[0] == "git" and c[1][:1] == ("commit",))
+            or (c[0] == "detach-command.sh" and c[1][1:2] == ("rebased-fast-12",))]
+    assert made == [
+        ("git", ("commit", "-q", "-m", SUBJECT, "--", "GRADED")),
+        ("detach-command.sh", ("start", "rebased-fast-12", "sh", "-c", "make lint && make unit")),
+        ("detach-command.sh", ("wait", "rebased-fast-12")),
+        ("push-branch.sh", ("--rebased-from=" + PRE,))]
+    assert (code, out.splitlines()[-1]) == (
+        1, "stopped at 1 refactor-owed.sh list .tdd/issue-12-refactor-owed.md exit 0")
