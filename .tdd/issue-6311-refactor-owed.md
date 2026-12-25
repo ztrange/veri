@@ -6,3 +6,7 @@ not-done | transform-rejected | Large Module: Extract Class — split `github.py
 ### A noted line's `issue` is `VERI_ISSUE`'s value when it is set, also when `VERI_STATE_LABEL_ISSUE` names another issue ⟦criterion 1⟧
 - test-only | Magic Literal: Replace Magic Literal — name the "gh-calls" directory once for the #6311 cases in skills/tdd/scripts/tests/py/unit/test_github.py, where it is written out in 3 places
 - test-only | Magic Literal: Replace Magic Literal — name the "gh api rate_limit" command once for the #6311 cases in skills/tdd/scripts/tests/py/unit/test_github.py, where it is written out in 3 or more places
+### A noted line's `issue` is `VERI_STATE_LABEL_ISSUE`'s value when `VERI_ISSUE` is unset or empty ⟦criterion 1⟧
+- test-only | Magic Literal: Replace Magic Literal — name the "gh-calls" directory once for the #6311 cases in skills/tdd/scripts/tests/py/unit/test_github.py, where it is written out in 3 or more places
+- test-only | Magic Literal: Replace Magic Literal — name the "gh api rate_limit" command once for the #6311 cases in skills/tdd/scripts/tests/py/unit/test_github.py, where it is written out in 3 or more places
+- test-only | Large Module: Move Function — move the #6311 gh-call log cases out of skills/tdd/scripts/tests/py/unit/test_github.py, which is longer than 400 lines, into a test file of their own
