@@ -47,16 +47,17 @@ class ResetWindow:
     total: str
     bound: dict
     slice_end: object = None
+    held: str = ""
 
 
-def pause(key, gap, window):
+def pause(gap, window):
     """Sleeps <gap> s in place of the caller's backoff (bound["paused"]); a sleep the slice end cuts records when
     it was to end and raises NoAnswer("slice")."""
     now = epoch()
     left = window.slice_end - now
     time.sleep(max(0, min(gap, left)))
     if left <= gap:
-        ci_marks.record(RUN, "until", key, now + gap)
+        ci_marks.record(RUN, "until", window.held, now + gap)
         raise NoAnswer("slice")
     window.bound["paused"] = True
 
@@ -75,7 +76,7 @@ def wait_for_reset(stderr, key, draft, window):
     limited_gap = 60
     awaited = window.bound.get(AWAITED, ci_marks.seconds(RUN, AWAITED, key))
     if awaited is not None and epoch() >= awaited:
-        pause(key, limited_gap, window)
+        pause(limited_gap, window)
         return
     reset = github.rate_limit_reset(subprocess.run)
     if reset is None:
@@ -101,7 +102,7 @@ def wait_for_reset(stderr, key, draft, window):
             ci_marks.record(RUN, DEADLINE, key, limit + reset - since)
             ci_marks.record(RUN, AWAITED, key, reset)
             window.bound.update({"moved": True, AWAITED: reset})
-        pause(key, gap, window)
+        pause(gap, window)
         return
     if window.slice_end is not None and reset > window.slice_end:
         time.sleep(max(0, window.slice_end - epoch()))
@@ -365,7 +366,8 @@ def wait_setup(pr, want, slice_arg, total):
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
     span = ci_wait_bound.capped(slice_arg or str(slice_cap), slice_cap, scope)
     slice_end = epoch() + ci_wait_bound.arith(span, scope)
-    if held_off(want, slice_end):
+    held = pr.rsplit("/", 1)[1]
+    if held_off(held, slice_end):
         return 3
     total = ci_wait_bound.wait_total(repo, total, ceiling, span)
     if total is None:
@@ -373,7 +375,7 @@ def wait_setup(pr, want, slice_arg, total):
     options = wait_options(pr, want, stated, {"no_run_wait": no_run_wait, "head_wait": head_wait,
                                               "span": ci_wait_bound.arith(span, scope),
                                               "total": ci_wait_bound.arith(total, scope)})
-    window = ResetWindow(total, {}, slice_end)
+    window = ResetWindow(total, {}, slice_end, held)
     return repo, options, window, backoff
 
 

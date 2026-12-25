@@ -3,7 +3,8 @@
 Ten kinds, each `ci-<kind>-<sha>` holding a decimal and a newline: `deadline` (when the wait for the head's checks
 ends), `queued` (when its checks were first seen queued), `none` (when it was first seen with no check at all),
 `head` (when the pull request was first seen reporting a head other than the wanted sha), `reready` (how many times
-the pull request was re-readied for the head), `until` (what a call cut at its slice end was waiting for),
+the pull request was re-readied for the head), `until` (what a call cut at its slice end was waiting for,
+under the pull request's number, not a sha),
 `skipped` (when its checks were first seen all skipped), `refused` (gh refused the re-run of its cancelled checks),
 `limited` (when a read was first refused with a rate limit resetting at or past the deadline) and `awaited` (the reset
 past the deadline that refused reads were held off until).
