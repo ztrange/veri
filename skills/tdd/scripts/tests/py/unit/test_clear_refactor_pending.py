@@ -6,7 +6,6 @@ import os
 import resource
 import signal
 import stat
-import sys
 import tempfile
 
 import pytest
@@ -49,7 +48,6 @@ def test_main_writes_what_the_ledger_modules_ledger_clear_pending_returns_and_pa
         matchers.append(matcher)
         return True, f"cleared by the module: {matcher}\n"
 
-    monkeypatch.setattr(sys.modules["ledger"], "ledger_clear_pending", substitute)
     monkeypatch.setattr(importlib.import_module("ledger_writers"), "ledger_clear_pending", substitute)
     led = tmp_path / "issue-42.md"
     led.write_bytes("- [x] collapse to single hyphen ⟂ refactor pending\n".encode())
