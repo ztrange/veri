@@ -81,8 +81,10 @@ def write_metrics(top, issue, journal, run=True):
     target = journal.removesuffix(".jsonl") + ".metrics.json"
     try:
         import metrics
+        import metrics_fold
         import run_dir
-        metrics.publish(target, issue, journal, run_dir.ledger(top, issue), top if run else None)
+        read = metrics_fold.Journal(issue, journal, run_dir.ledger(top, issue), top if run else None)
+        metrics.publish(target, read)
     except Exception as exc:
         sys.stderr.write("event: cannot write metrics file %s: %s\n" % (target, " ".join(str(exc).split())))
 

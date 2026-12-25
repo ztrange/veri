@@ -1412,9 +1412,13 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `answered(where, ...)`: a git call whose failure is a stop with exit 2 (no answer). `gh_answered(where, ..., wt)`: a gh call whose failure is a stop with exit 2. `dirty(where, wt, left=())`: the changed paths but `left`, a failing `git status` exit 2.
 
 ## metrics
-- `publish(target, journal, path=None, ledger=NOT_GIVEN, run=None)`: writes the `metrics.sh --json` object of `journal`, a `metrics_fold.Journal`, to `target`, renamed into place from a temporary file beside it; given a `ledger`, the arguments are the separate `issue`, journal path, `ledger` and `run` in its place. `event` calls it for the published metrics file.
+- `publish(target, journal, path=None, ledger=NOT_GIVEN, run=None)`: writes the `metrics.sh --json` object of `journal`, a `metrics_fold.Journal`, to `target`, renamed into place from a temporary file beside it; given a `ledger`, the arguments are the separate `issue`, journal path, `ledger` and `run` in its place. `event` calls it with a `Journal` for the published metrics file.
 - `rendered(issue)`: `(code, report, stderr)` of the markdown report of the working directory's run.
 - `priced_turns`: re-exported from `metrics_pricing`, which `session_cost` imports from here.
+
+## metrics_fold
+- `Journal`, `fold(journal, path=None, ledger=NOT_GIVEN, run=BESIDE, cut=False)`: which journal is read, and the reading of its figures; `metrics` calls `fold`, and `event` and `metrics` build a `Journal`.
+- `NOT_GIVEN`: the `ledger` default that says a `Journal` was passed; `metrics.publish` tells its two call forms apart by it.
 
 ## metrics_pricing
 - `usage_dollars(usage, prices)`: the dollars one turn's `usage` costs at `prices`; `metrics_sessions` prices each turn with it.

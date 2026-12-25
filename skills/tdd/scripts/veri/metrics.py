@@ -1,6 +1,6 @@
 """metrics.sh's report, rendered in-process, in two stages.
 
-    metrics_fold.fold(issue, events_path, ledger_path) -> Fold    what the report says, as plain data
+    metrics_fold.fold(Journal(issue, events_path, ledger_path)) -> Fold   what the report says, as plain data
     layout(fold)                                                  how it is printed: reads only the Fold
     render(...) is layout(metrics_fold.fold(...)); report() captures it as text, main() is the CLI.
 
@@ -80,7 +80,7 @@ JSON = "--json"
 def render(issue, path, ledger):
     """Print the report of `issue`: the journal at `path` and the ledger at `ledger`, folded then laid out, a standing
     `metrics-cut` line read as the run's end (#4332)."""
-    layout(metrics_fold.fold(issue, path, ledger, cut=True))
+    layout(metrics_fold.fold(metrics_fold.Journal(issue, path, ledger), cut=True))
 
 
 def report(issue, events_path, ledger_path, stream=None):
@@ -142,7 +142,7 @@ def conductor_json(f):
 
 def print_json(issue, path, ledger):
     """Print `as_json` of the journal at `path` as one JSON object, nothing before it is whole."""
-    sys.stdout.write(json.dumps(as_json(metrics_fold.fold(issue, path, ledger)), indent=2) + "\n")
+    sys.stdout.write(json.dumps(as_json(metrics_fold.fold(metrics_fold.Journal(issue, path, ledger))), indent=2) + "\n")
 
 
 def publish(target, journal, path=None, ledger=metrics_fold.NOT_GIVEN, run=None):
