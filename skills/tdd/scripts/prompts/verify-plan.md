@@ -125,9 +125,17 @@ the constraint it leaves out.
 REJECT a plan that plans a test-only change, one satisfiable only by editing a test, as a
 Red/Green step: Green may not edit a test, so the run bails on it. A step whose criterion
 already holds is an already-holding step: an ordinary step whose Red reports either
-`AGAINST_UNMODIFIED: HOLDS` (existing tests already cover it, and no test is written) or
-`AGAINST_UNMODIFIED: PASSES` (one test is added, and it already passes). `⟦diff-checked⟧` is reserved for
-steps that leave no test behind, so it is never offered for a change that adds a case.
+`AGAINST_UNMODIFIED: HOLDS` (existing tests already cover it, no test is written, and the step needs
+no mark) or `AGAINST_UNMODIFIED: PASSES` (one test is added, and it already passes; the step carries
+`⟦passes-at-base⟧` when the code already gives the behaviour before the run). `⟦diff-checked⟧` is
+reserved for steps that leave no test behind, so it is never offered for a change that adds a case.
+
+REJECT a plan holding an unchecked step that adds a case for behaviour the code already gives before
+the run and does not carry `⟦passes-at-base⟧`. The step's own words show it: it calls itself
+already-holding, or its whole outcome is one it says still happens, or happens as today, with no
+production change. This leaves out a step that names existing cases as covering its criterion, a step
+whose behaviour an earlier step of the plan makes hold, and a step marked `⟦diff-checked⟧` or
+`⟦replaces-case⟧`. Your reason names the step and the missing mark.
 
 REJECT a plan holding an unchecked already-holding step that names existing cases as covering its
 criterion, when a named case is not in the repository or does not cover the step's criterion as
