@@ -722,3 +722,54 @@ def test_check_earlier_6402_accepts_an_unchanged_go_file_whose_record_holds_the_
     code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out) == (0, ""), err
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_6402_exits_0_on_a_record_of_an_unchanged_go_file_holding_backquoted_samples(
+        tmp_path, run_cli, tests_frozen):
+    go_name, other_name = "tests/suite_test.go", "tests/test_suite.py"
+    go_source = (
+        'package p\n\nimport "testing"\n\n'
+        "func TestReal(t *testing.T) {\n"
+        "\ta := `package q\n\nfunc TestMain(m *testing.M)  {}\n`\n"
+        "\tb := `package q\n\nfunc TestMain(m *testing.M) {}\n`\n"
+        "\t_, _ = a, b\n}\n")
+    case = "def test_config_6402():\n    assert f() == %d\n"
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / ".tdd").mkdir()
+    other = repo / other_name
+    other.write_text(case % 1)
+    new_repo(repo)
+    git(repo, "add", "tests")
+    git(repo, "commit", "-q", "-m", "base")
+    git(tmp_path, "clone", "-q", "--bare", str(repo), "origin.git")
+    git(repo, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    git(repo, "fetch", "-q", "origin")
+    git(repo, "remote", "set-head", "origin", "main")
+
+    earlier, current = "step one adds the cases", "step two adds another"
+    git(repo, "checkout", "-q", "-b", "work")
+    (repo / go_name).write_text(go_source)
+    other.write_text(case % 2)
+    run_cli(tests_frozen, ["record", "--step", earlier, go_name, other_name], cwd=repo)
+    git(repo, "add", other_name)
+    git(repo, "commit", "-q", "-m", "step one config")
+    git(repo, "add", go_name)
+    git(repo, "commit", "-q", "-m", "step one go")
+    ledger = repo / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    git(repo, "checkout", "-q", "main")
+    for value in (2, 3):
+        other.write_text(case % value)
+        git(repo, "commit", "-q", "-a", "-m", "upstream %d" % value)
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "checkout", "-q", "work")
+    before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True,
+                            text=True).stdout.strip()
+    git(repo, "rebase", "-q", "origin/main")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+
+    assert (code, out) == (0, ""), err
