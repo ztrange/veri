@@ -298,6 +298,21 @@ def _land_paced(e, read, landed):
     return True
 
 
+def _land_line(top, line, read, landed):
+    """Land queue line <line>: its entry (None when unreadable), whether any has landed by now, and the error that
+    kept it from landing, else None. A rate limit's refusal starts the hold."""
+    try:
+        e = parsed(line)
+    except ValueError as error:
+        return None, landed, error
+    try:
+        return e, _land_paced(e, read, landed), None
+    except github.NoAnswer as refused:
+        if refused.kind == github.RATE_LIMIT:
+            hold_queue(top)
+        return e, landed, refused
+
+
 def _refused_replay(e, refused, later, refusals):
     if refusals is not None:
         refusals.append(refused.kind)
@@ -317,16 +332,11 @@ def replay(top, out=None, refusals=None, limit=None):
         lines = [line for line in lines if line.strip()]
         read, landed = {}, False
         for _ in lines[:limit]:
-            try:
-                e = parsed(lines[0])
-            except ValueError as error:
+            e, landed, error = _land_line(top, lines[0], read, landed)
+            if e is None:
                 return entry.refuse("github-queue.sh: unreadable entry in %s: %s" % (FILE, error))
-            try:
-                landed = _land_paced(e, read, landed)
-            except github.NoAnswer as refused:
-                if refused.kind == github.RATE_LIMIT:
-                    hold_queue(top)
-                return _refused_replay(e, refused, len(lines) - 1, refusals)
+            if error:
+                return _refused_replay(e, error, len(lines) - 1, refusals)
             lines = lines[1:]
             rewrite(top, lines)
             print("replayed %s" % e.get("key"), file=out or sys.stdout)
