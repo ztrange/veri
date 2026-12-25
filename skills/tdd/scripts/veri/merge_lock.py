@@ -196,6 +196,25 @@ def _poll_unreadable_record(record, err, missing, wait):
     return None
 
 
+def _take_stale_lock(record, text, staged_record, retry):
+    """Answers the take that found <record>'s holder stale: 0 taken over, 2 refused with the refusal printed, or None
+    when the record changed under it. <retry> is (worktree, pr)."""
+    lock = os.path.dirname(record)
+    holder = int(text.split()[0])
+    worktree, pr = retry
+    if _gone(holder):
+        for dead_owner in text.split()[3:4]:
+            _remove_tokens_of(lock, dead_owner)
+        if (worktree and _left_by(text, pr) and (not _alive(holder) or text.split(" ")[2])
+                and rebasing(worktree) is False):
+            if not _replace_unchanged(lock, record, text, staged_record):
+                return None
+            print(f"merge-lock.sh: took over the lock left by {text.strip()}", file=sys.stderr)
+            return 0
+    print(f"stale lock: {text.strip()}; clear it with merge-lock.sh release --force", file=sys.stderr)
+    return 2
+
+
 @_usage_guarded
 def _take(lock, record, args):
     if _needs_pid(args, False):
@@ -237,17 +256,10 @@ def _take(lock, record, args):
                 continue
             missing = 0
             if _reused(text, holder):
-                if _gone(holder):
-                    for dead_owner in text.split()[3:4]:
-                        _remove_tokens_of(lock, dead_owner)
-                    if (worktree and _left_by(text, pr) and (not _alive(holder) or text.split(" ")[2])
-                            and rebasing(worktree) is False):
-                        if not _replace_unchanged(lock, record, text, os.path.join(staged, "holder")):
-                            continue
-                        print(f"merge-lock.sh: took over the lock left by {text.strip()}", file=sys.stderr)
-                        return 0
-                print(f"stale lock: {text.strip()}; clear it with merge-lock.sh release --force", file=sys.stderr)
-                return 2
+                code = _take_stale_lock(record, text, os.path.join(staged, "holder"), (worktree, pr))
+                if code is None:
+                    continue
+                return code
             if _clock() - started >= limit:
                 print(f"merge-lock.sh: lock still held by {text.strip()} after VERI_MERGE_LOCK_WAIT={limit} seconds; "
                       "not taken",
