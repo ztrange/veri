@@ -4766,10 +4766,10 @@ def test_main_reruns_the_one_actions_run_of_a_cancelled_only_head_other_than_the
     calls = fake_processes(
         lambda line, **_: (0, "%d\n" % next(clock) if line == "date +%s" else bodies.get(line, ""), ""))
 
-    wait_ci.main([PR, "60", "120", "f" * 40])
+    code = wait_ci.main([PR, "60", "120", "f" * 40])
     err = capsys.readouterr().err
 
-    assert [c for c in calls if c.startswith("gh run rerun")] == ["gh run rerun 77 --failed"], err
+    assert (code, [c for c in calls if c.startswith("gh run rerun")]) == (3, ["gh run rerun 77 --failed"]), err
 
 
 def test_main_exits_3_on_a_cancelled_only_head_other_than_the_given_sha_with_no_rerun_left_issue_6121(
