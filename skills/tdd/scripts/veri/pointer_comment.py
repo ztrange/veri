@@ -86,7 +86,7 @@ def write(issue, pushed_at=None):
     0 written; 2 when gh gave no answer, said in one stderr line naming the issue."""
     remembered = run_dir.issue_file(".", issue, "-pointer-comment")
     try:
-        if os.path.exists(remembered):
+        if pushed_at and os.path.exists(remembered):
             with open(remembered) as f:
                 held_id = f.read()
             github.gh_comment_edit(held_id, github.published(render(issue, pushed_at)))
