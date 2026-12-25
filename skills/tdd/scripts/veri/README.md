@@ -1246,6 +1246,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `plan-publish.sh`: SKILL.md step 2's fixed tail once the plan is written, in one call.
 - `run-start.sh`: SKILL.md step 1's fixed calls after preflight, in one call.
 - `resume-start.sh`: RESUME.md sub-steps 1-4's fixed calls and the owed verify-plan launch, in one call.
+- `resume_rebase`: `carried_rebase(resume, preflight, text)`, which settles the rebase conflict preflight carried (develop-rebase, then a blind verify-rebase; the tip published, or reset and a bail), with `SPEC`, `SUBSTEP_4` and `NEXT_PENDING`; `resume_start` imports it.
 - `fused_step`: the step helpers the fused halves share above `fused`.
 - `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage.
 - `seam_contract`: per record-writing stage, the keys the next stage reads that no committed fact holds.
