@@ -916,3 +916,38 @@ def test_rerecord_rebased_accepts_a_rerouted_case_that_verify_diff_rejected_and_
     code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
 
     assert (code in (0, 3), "test_config_6356" in out) == (True, False)
+
+
+def test_rerecord_rebased_re_records_the_helpers_line_of_an_approved_case_at_the_approved_steps_tick_6356(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SUITE: OTHER_5365})
+    helped = "def check_6356(x):\n    assert x == %d\n\n\ndef test_config_6356():\n    check_6356(%d)\n    assert f() == %d\n"
+    recorded, approved = helped % (1, 1, 2), helped % (3, 3, 3) + OWN_6356
+    identity = importlib.import_module("veri.case_identity")
+    helpers = "helpers: %s\ttest_config_6356\t%%s\n" % SUITE
+    old_digest, new_digest = (identity.helper_digest(text, identity.bodies_of(text, "test_config_6356")[0])
+                              for text in (recorded, approved))
+    (repo / SUITE).write_text(recorded)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
+    record = repo / importlib.import_module("veri.frozen_record").record_path(EARLIER)
+    lines = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers: ")]
+    at = next(i for i, line in enumerate(lines) if line.startswith("case: test_config_6356")) + 1
+    record.write_text("".join(lines[:at + 1] + [helpers % old_digest] + lines[at + 1:]))
+    last = "step three adds another"
+    step_one = ("step one", {SUITE: recorded, LEDGER: "- [x] %s\n- [ ] %s\n- [ ] %s\n" % (EARLIER, CURRENT, last)})
+    _commit(repo, fed, *step_one)
+    (repo / SUITE).write_text(approved)
+    run_cli(tests_frozen, ["record", "--step", CURRENT, "--red-case", "test_own_6356", SUITE], cwd=repo)
+    step_two = ("step two", {SUITE: approved, LEDGER: "- [x] %s\n- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT, last)})
+    _commit(repo, fed, *step_two)
+    events = [{"step": CURRENT, "event": "reroute", "kind": "supersede-diff", "case": "test_config_6356"},
+              {"step": CURRENT, "event": "verdict", "phase": "diff", "verdict": "PASS"}]
+    (repo / ".tdd/events.jsonl").write_text("".join(json.dumps(event) + "\n" for event in events))
+    before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})], [step_one, step_two])
+    ledger = repo / LEDGER
+
+    code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", last], cwd=repo)[0]
+
+    assert (code, out, helpers % new_digest in record.read_text(), after) == (0, "", True, 0)
