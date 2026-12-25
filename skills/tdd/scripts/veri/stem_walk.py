@@ -1,6 +1,7 @@
 """The whole-word stem walk: which files of a tree name a path, in any language (PRD 031.4's LG24).
 
 Interface:
+  underscored(text)     <text>, str or bytes, with `-` read as `_`, as the same type.
   stem(path)            the path's basename without its last extension, `-` read as `_`.
   tree_files()          every file git does not ignore (tracked, or untracked and not excluded) that exists in the
                         working tree, outside `.git`, `.tdd`, `.venv` and `node_modules`, in git's order. Raises
@@ -20,8 +21,12 @@ import git
 SKIPPED = frozenset((".git", ".tdd", ".venv", "node_modules"))
 
 
+def underscored(text):
+    return text.replace(b"-", b"_") if isinstance(text, bytes) else text.replace("-", "_")
+
+
 def stem(path):
-    return os.path.splitext(os.path.basename(path))[0].replace("-", "_")
+    return underscored(os.path.splitext(os.path.basename(path))[0])
 
 
 def tree_files():
@@ -35,7 +40,7 @@ def texts(paths):
     for path in paths:
         try:
             with open(path, "rb") as handle:
-                found.append((path, handle.read().replace(b"-", b"_")))
+                found.append((path, underscored(handle.read())))
         except OSError:
             continue
     return found

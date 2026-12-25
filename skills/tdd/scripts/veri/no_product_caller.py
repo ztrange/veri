@@ -3,6 +3,8 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import sys
 
+import stem_walk
+
 USAGE = "usage: no-product-caller.sh <name>.sh"
 PRODUCT_FILES = [
     "skills/tdd/SKILL.md",
@@ -31,7 +33,7 @@ def main(argv):
         return 2
     name = argv[0]
     own = (
-        os.path.join(VERI_DIR, name[:-3].replace("-", "_") + ".py")
+        os.path.join(VERI_DIR, stem_walk.underscored(name[:-3]) + ".py")
         if name.endswith(".sh")
         else None
     )

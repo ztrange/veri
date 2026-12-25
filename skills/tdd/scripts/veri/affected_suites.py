@@ -285,7 +285,7 @@ def suite_of(f, revisions=None):
         name = basename(f, ".py")
         return pytest_files_of(name)
     if match(SCRIPTS + "/*.sh"):
-        return pytest_files_of(basename(f, ".sh").replace("-", "_"))
+        return pytest_files_of(stem_walk.underscored(basename(f, ".sh")))
     if match(".tdd/*"):
         return []
     raise Unplaced(f)
@@ -343,7 +343,7 @@ def reaches(test, source):
         return b"" if found else match[0]
 
     specified = re.compile(rb"""\b(?:from|import|require)\s*\(?\s*(['"])([^'"\n]*)\1""")
-    outside = specified.sub(resolved, read(test)).replace(b"-", b"_")
+    outside = stem_walk.underscored(specified.sub(resolved, read(test)))
     if stem_walk.naming_in([stem_walk.stem(source)], [(test, outside)]):
         return True
     written = target + {".mts": ".mjs", ".cts": ".cjs"}.get(extension, ".js")
