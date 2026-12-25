@@ -344,3 +344,23 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_an
     err = capsys.readouterr().err
     assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
             (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)
+
+
+def test_6362_take_with_pr_and_worktree_on_a_lock_naming_this_pr_and_host_whose_live_pids_start_time_cannot_be_read_exits_2_with_the_stale_lock_line_and_leaves_it(
+        tmp_path, monkeypatch, capsys, fake_processes):
+    me = os.getpid()
+    fake_processes.answers({PS: lambda line, **_: (0, "" if line.endswith(" 4242424") else "t\n", ""),
+                            "git rev-parse": (0, f"{tmp_path}/.git\n", "")})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid in (me, 4242424))
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    (lock / "holder").write_text(left)
+    (tmp_path / ".git").mkdir()
+
+    code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path)])
+
+    err = capsys.readouterr().err
+    assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
+            (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)
