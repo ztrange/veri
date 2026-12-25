@@ -16,3 +16,4 @@ not-done | out-of-bounds | in-step | skills/tdd/scripts/veri/skill_edit_step.py 
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` is 3745 lines; the trace cases could move to their own test file
 not-done | out-of-bounds | in-step | skills/tdd/scripts/veri/skill_edit_step.py | Large Module: Move Function — `skill_edit_step.py` is 499 lines; `_answer_text`, `_trace_misses`, `_trace_prompt`, `_trace` and `_traced` could move to a trace-running module
 taken | Large Module: Move Function — `skills/tdd/scripts/veri/skill_edit_step.py` is 501 lines; move the trace launch and retry code (`_answer_text`, `_trace_prompt`, `_trace`, `_traced`) into a trace module
+not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scripts/veri/skill_edit_step.py` is 501 lines; move the trace launch and retry code (`_answer_text`, `_trace_prompt`, `_trace`, `_traced`) into a trace module
