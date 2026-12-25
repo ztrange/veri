@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import tempfile
+from typing import NamedTuple
 
 import issue_claims
 import run_dir
@@ -210,14 +211,21 @@ def _print_eta(snapshot, opened, open_children, now):
     print("ETA: %.2f to %.2f days" % (len(open_children) / fastest, longest / slowest))
 
 
-def _print_prd(snapshot, opened, stored, nnn, issue, now):
+class _Report(NamedTuple):
+    snapshot: dict
+    opened: list
+    stored: dict
+    now: datetime.datetime
+
+
+def _print_prd(report, nnn, issue):
     print("PRD %s (#%d) — %s" % (nnn, issue["number"], issue["title"]))
-    _print_solved(snapshot, nnn, issue, now)
-    open_children = [o for o in opened if _prd_number(o["title"]) == nnn]
-    _print_left(nnn, issue, opened, open_children)
-    _print_owed(stored, nnn, issue)
-    eta_children = [o for o in opened if o is not issue and _is_child(o, nnn, issue)]
-    _print_eta(snapshot, opened, eta_children, now)
+    _print_solved(report.snapshot, nnn, issue, report.now)
+    open_children = [o for o in report.opened if _prd_number(o["title"]) == nnn]
+    _print_left(nnn, issue, report.opened, open_children)
+    _print_owed(report.stored, nnn, issue)
+    eta_children = [o for o in report.opened if o is not issue and _is_child(o, nnn, issue)]
+    _print_eta(report.snapshot, report.opened, eta_children, report.now)
 
 
 def _print_report():
@@ -230,8 +238,9 @@ def _print_report():
     hours = int((now - _utc(snapshot["fetched_at"])).total_seconds() // 3600)
     print("snapshot age: %d hours" % hours)
     opened = [o for o in snapshot["issues"] if o["state"] == "OPEN"]
+    report = _Report(snapshot, opened, stored, now)
     for nnn, issue in _ordered_heads(opened):
-        _print_prd(snapshot, opened, stored, nnn, issue, now)
+        _print_prd(report, nnn, issue)
     return 0
 
 
