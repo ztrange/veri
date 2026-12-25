@@ -39,20 +39,12 @@ class Unplaced(Exception):
     pass
 
 
-def read(path):
-    try:
-        with open(path, "rb") as f:
-            return f.read()
-    except OSError:
-        return None
-
-
 def suites(pattern):
     return sorted(glob.glob(pattern))
 
 
 def has_line(path, pattern):
-    text = read(path)
+    text = stem_walk.read(path)
     return text is not None and any(pattern.search(line) for line in text.split(b"\n"))
 
 
@@ -112,7 +104,7 @@ def enclosing(lines):
 
 def edited_section(f, revisions):
     code, diff = output("diff", "-U0", revisions, "--", f)
-    text = read(f)
+    text = stem_walk.read(f)
     if code != 0 or text is None:
         return None
     lines = text.decode(errors="replace").split("\n")
@@ -149,7 +141,7 @@ def forms(*lines):
 
 
 def pytest_texts():
-    return [(p, read(p) or b"") for d in PYTEST_DIRS for p in suites(d + "/test_*.py")]
+    return [(p, stem_walk.read(p) or b"") for d in PYTEST_DIRS for p in suites(d + "/test_*.py")]
 
 
 SECTION_CALL = rb"section\("
@@ -202,11 +194,11 @@ def tree_index():
     if cwd not in TREES:
         imports = {}
         for p in suites(VERI_MODULES) + suites(SCRIPTS + "/tests/leg/*.py"):
-            for imported in dict.fromkeys(IMPORT.findall(read(p) or b"")):
+            for imported in dict.fromkeys(IMPORT.findall(stem_walk.read(p) or b"")):
                 imports.setdefault(imported.decode(), []).append(basename(p, ".py"))
         shims = {}
         for p in suites(SCRIPTS + "/*.sh"):
-            for module in dict.fromkeys(SHIM_EXEC.findall(read(p) or b"")):
+            for module in dict.fromkeys(SHIM_EXEC.findall(stem_walk.read(p) or b"")):
                 shims.setdefault(module.decode(), []).append(stem_walk.stem(p))
         TREES[cwd] = (stem_walk.texts(suites(PYTEST_DIRS[0] + "/test_*_process.py")), imports, shims, {})
     return TREES[cwd]
@@ -343,7 +335,7 @@ def reaches(test, source):
         return b"" if found else match[0]
 
     specified = re.compile(rb"""\b(?:from|import|require)\s*\(?\s*(['"])([^'"\n]*)\1""")
-    outside = stem_walk.underscored(specified.sub(resolved, read(test)))
+    outside = stem_walk.underscored(specified.sub(resolved, stem_walk.read(test)))
     if stem_walk.naming_in([stem_walk.stem(source)], [(test, outside)]):
         return True
     written = target + {".mts": ".mjs", ".cts": ".cjs"}.get(extension, ".js")
@@ -371,7 +363,7 @@ def foreign(files):
     if not placed:
         return 3
     placed = sorted(set(placed))
-    if DIRECTORY_UNIT.search(read("CLAUDE.md") or b""):
+    if DIRECTORY_UNIT.search(stem_walk.read("CLAUDE.md") or b""):
         placed = first_per_directory(placed)
     sys.stdout.write("".join(s + "\n" for s in placed))
     return 0
