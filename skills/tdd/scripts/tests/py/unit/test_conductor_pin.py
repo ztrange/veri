@@ -1,6 +1,7 @@
 """In-process cases for veri/conductor_pin.py, the fetch, pin and snapshot stages."""
 import ast
 import concurrent.futures
+import fcntl
 import importlib
 import io
 import json
@@ -356,6 +357,167 @@ def test_snapshot_run_stage_of_a_relaunch_waits_out_the_earlier_launch_and_keeps
         codes = (first.result(5), second)
 
     assert (codes, seen, capsys.readouterr().err) == ((3, 4), [([".veri-snapshot", "SKILL.md"], "second")], "")
+
+
+def test_snapshot_run_stage_of_a_launch_arriving_before_the_first_locks_its_snapshot_waits_for_it_6379(
+        pin, scratch, monkeypatch, capsys):
+    made, release = threading.Event(), threading.Event()
+    seen = {}
+    waits = []
+
+    def extract(base, commit, snapshot):
+        with io.open(os.path.join(snapshot, "SKILL.md"), "w") as skill:
+            skill.write(commit)
+        return 0
+
+    def launch(base, issue, commit, **kwargs):
+        seen[commit] = (sorted(os.listdir(base)), pathlib.Path(base, "SKILL.md").read_text())
+        return 0
+
+    def pause_after_the_first_snapshot_is_made(worktree):
+        snapshot = real_make(worktree)
+        if not made.is_set():
+            made.set()
+            release.wait(5)
+        return snapshot
+
+    def run(commit):
+        try:
+            return pin.snapshot_run_stage("4242", None, {**PINNED, "VERI_SKILL_COMMIT": commit})
+        except OSError as error:
+            return type(error).__name__
+
+    real_make = pin.pinned_scripts.make_snapshot
+    monkeypatch.setattr(pin, "extract", extract)
+    monkeypatch.setattr(pin.conductor_common, "is_registered_worktree", lambda issue: False)
+    monkeypatch.setattr(pin.conductor_launch, "launch", launch)
+    monkeypatch.setattr(pin.pinned_scripts, "make_snapshot", pause_after_the_first_snapshot_is_made)
+    with concurrent.futures.ThreadPoolExecutor(1) as pool:
+        first = pool.submit(run, "first")
+        assert made.wait(5)
+
+        def let_the_first_launch_finish(seconds):
+            waits.append(seconds)
+            assert len(waits) < 100
+            release.set()
+            concurrent.futures.wait([first], 5)
+
+        monkeypatch.setattr(time, "sleep", let_the_first_launch_finish)
+        second = run("second")
+        release.set()
+        codes = (first.result(5), second)
+
+    complete = [".veri-snapshot", "SKILL.md"]
+    assert (codes, seen, capsys.readouterr().err) == (
+        (0, 0), {"first": (complete, "first"), "second": (complete, "second")}, "")
+
+
+@pytest.mark.parametrize("paused", ["before its try at a lock an ended launch held", "after it saw the lock free"])
+def test_snapshot_run_stage_of_two_launches_that_both_see_the_lock_free_leaves_each_its_own_snapshot_6379(
+        pin, scratch, monkeypatch, capsys, paused):
+    arrived, release, second_ended = threading.Event(), threading.Event(), threading.Event()
+    second_thread = threading.current_thread()
+    seen, waits, started, tried = {}, [], [], set()
+
+    def extract(base, commit, snapshot):
+        with io.open(os.path.join(snapshot, "SKILL.md"), "w") as skill:
+            skill.write(commit)
+        return 0
+
+    def launch(base, issue, commit, **kwargs):
+        seen[commit] = (sorted(os.listdir(base)), pathlib.Path(base, "SKILL.md").read_text())
+        if commit == "first":
+            arrived.set()
+            release.wait(5)
+        else:
+            release.set()
+            if "first" in seen:
+                concurrent.futures.wait(started, 5)
+        return 0
+
+    def let_the_other_launch_finish(seconds):
+        waits.append(seconds)
+        assert len(waits) < 100
+        if threading.current_thread() is second_thread:
+            release.set()
+            concurrent.futures.wait(started, 5)
+        else:
+            arrived.set()
+            second_ended.wait(5)
+
+    def run(commit):
+        try:
+            return pin.snapshot_run_stage("4242", None, {**PINNED, "VERI_SKILL_COMMIT": commit})
+        except OSError as error:
+            return type(error).__name__
+
+    def let_the_first_launch_in():
+        if not started:
+            started.append(pool.submit(run, "first"))
+            assert arrived.wait(5)
+
+    def flock(handle, operation):
+        if threading.current_thread() is second_thread:
+            if paused == "before its try at a lock an ended launch held" and not started:
+                os.rmdir(snapshot)
+                let_the_first_launch_in()
+            tried.add(handle)
+        return real_flock(handle, operation)
+
+    def close(handle):
+        real_close(handle)
+        if threading.current_thread() is second_thread and handle in tried:
+            tried.remove(handle)
+            let_the_first_launch_in()
+
+    real_flock, real_close = fcntl.flock, os.close
+    snapshot = pin.pinned_scripts.snapshot_path(pin.run_worktree("4242"))
+    os.mkdir(snapshot)
+    monkeypatch.setattr(pin, "extract", extract)
+    monkeypatch.setattr(pin.conductor_common, "is_registered_worktree", lambda issue: False)
+    monkeypatch.setattr(pin.conductor_launch, "launch", launch)
+    monkeypatch.setattr(time, "sleep", let_the_other_launch_finish)
+    monkeypatch.setattr(fcntl, "flock", flock)
+    monkeypatch.setattr(os, "close", close)
+    with concurrent.futures.ThreadPoolExecutor(1) as pool:
+        second = run("second")
+        second_ended.set()
+        release.set()
+        codes = (started[0].result(5), second)
+
+    complete = [".veri-snapshot", "SKILL.md"]
+    assert (codes, seen, capsys.readouterr().err) == (
+        (0, 0), {"first": (complete, "first"), "second": (complete, "second")}, "")
+
+
+@pytest.mark.parametrize("module, call", [(os, "open"), (fcntl, "flock")])
+def test_hold_snapshot_makes_the_snapshot_again_when_it_is_removed_before_it_is_held_6379(
+        pin, scratch, monkeypatch, module, call):
+    path = pin.pinned_scripts.snapshot_path(pin.run_worktree("4242"))
+    real, removed = getattr(module, call), []
+
+    def remove_then_call(*args):
+        if not removed:
+            removed.append(os.rmdir(path))
+        return real(*args)
+
+    monkeypatch.setattr(module, call, remove_then_call)
+    snapshot, held = pin.hold_snapshot(pin.run_worktree("4242"))
+    kept = os.path.samestat(os.fstat(held), os.lstat(snapshot))
+    os.close(held)
+
+    assert (snapshot, kept, len(removed)) == (path, True, 1)
+
+
+@pytest.mark.parametrize("target", ["elsewhere", "nowhere"])
+def test_hold_snapshot_refuses_a_symlink_at_the_snapshot_path_6379(pin, scratch, target):
+    (scratch / "elsewhere").mkdir()
+    (scratch / "elsewhere" / "kept").write_text("")
+    os.symlink(scratch / target, pin.pinned_scripts.snapshot_path(pin.run_worktree("4242")))
+
+    with pytest.raises(NotADirectoryError):
+        pin.hold_snapshot(pin.run_worktree("4242"))
+    assert os.listdir(scratch / "elsewhere") == ["kept"]
 
 
 def test_conductor_pin_never_imports_run_conductor():

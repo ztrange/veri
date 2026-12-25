@@ -185,12 +185,12 @@ def snapshot_path(worktree):
 
 
 def make_snapshot(worktree):
-    """A new, empty snapshot directory, its name fixed by <worktree>; write_snapshot_marker names the worktree once
-    it is extracted."""
+    """An empty snapshot directory, its name fixed by <worktree>, one already there kept; write_snapshot_marker
+    names the worktree once it is extracted."""
     path = snapshot_path(worktree)
-    if os.path.lexists(path):
-        remove_tree(path)
-    os.mkdir(path, 0o700)
+    if not os.path.lexists(path):
+        os.mkdir(path, 0o700)
+    empty_tree(path)
     hand_to_leaf_user(path)
     return path
 
@@ -219,10 +219,21 @@ def make_read_only(tree):
 def remove_tree(tree):
     """Give the owner back the write bit of every directory under <tree>, then remove it all. Raises OSError,
     touching nothing, unless <tree> itself is a real directory (a symlink to one is refused, never followed)."""
+    empty_tree(tree)
+    os.rmdir(tree)
+
+
+def empty_tree(tree):
+    """remove_tree, <tree> itself left in place."""
     if not stat.S_ISDIR(os.lstat(tree).st_mode):
         raise NotADirectoryError(errno.ENOTDIR, "not a real directory, so not removed", tree)
     writable_directories(tree)
-    shutil.rmtree(tree)
+    with os.scandir(tree) as entries:
+        for entry in list(entries):
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path)
+            else:
+                os.remove(entry.path)
 
 
 def writable_directories(tree):

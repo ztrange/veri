@@ -1,5 +1,6 @@
 """The fetch, pin and snapshot stages: the skill commit a launch pins and the snapshot it launches from."""
 # hazard: run-conductor's python3 may be one it refuses, so nothing here may need more than Python 3.9.
+import contextlib
 import fcntl
 import os
 import subprocess
@@ -135,25 +136,36 @@ def snapshot_run_stage(issue, claim, pinned):
 def hold_snapshot(worktree):
     """(snapshot, held): <worktree>'s new snapshot directory, made once no launch holds the last one, and the
     descriptor whose flock holds it."""
-    while held_elsewhere(pinned_scripts.snapshot_path(worktree)):
-        time.sleep(1)
-    snapshot = pinned_scripts.make_snapshot(worktree)
-    held = os.open(snapshot, os.O_RDONLY)
-    fcntl.flock(held, fcntl.LOCK_EX)
-    return snapshot, held
+    path = pinned_scripts.snapshot_path(worktree)
+    while True:
+        with contextlib.suppress(FileExistsError):
+            os.mkdir(path, 0o700)
+        try:
+            held = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        except FileNotFoundError:
+            continue
+        if not lock_taken(held):
+            os.close(held)
+            time.sleep(1)
+        elif still_at(held, path):
+            return pinned_scripts.make_snapshot(worktree), held
+        else:
+            os.close(held)
 
 
-def held_elsewhere(directory):
-    if not os.path.isdir(directory):
-        return False
-    handle = os.open(directory, os.O_RDONLY)
+def lock_taken(handle):
     try:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        return True
-    finally:
-        os.close(handle)
-    return False
+        return False
+    return True
+
+
+def still_at(handle, path):
+    try:
+        return os.path.samestat(os.fstat(handle), os.lstat(path))
+    except FileNotFoundError:
+        return False
 
 
 def extract(base, commit, snapshot):
