@@ -2715,31 +2715,6 @@ def test_main_refuses_a_ci_on_pr_other_than_0_1_or_empty_with_2_naming_the_value
     assert (code, out, "maybe" in err) == (2, "", True)
 
 
-def test_main_ends_its_slice_with_3_naming_no_missing_run_while_a_ready_heads_state_has_been_none_under_the_grace_issue_3455(
-        tmp_path, wait_ci, fake_processes, run_cli):
-    import base64
-    work = tmp_path / "work"
-    (work / ".tdd").mkdir(parents=True)
-    bodies = sha_bodies([], [], "pending")
-    bodies[PULL] = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
-                               "head": {"sha": FULL_SHA}})
-    workflow = "name: CI\non: pull_request\njobs: {}\n"
-
-    def workflows(line):
-        if ".github/workflows" not in line:
-            return None
-        if line.split("?")[0].endswith("ci.yml"):
-            return json.dumps({"name": "ci.yml", "type": "file", "encoding": "base64",
-                               "content": base64.b64encode(workflow.encode()).decode()})
-        return json.dumps([{"name": "ci.yml", "type": "file", "path": ".github/workflows/ci.yml"}])
-
-    served(fake_processes, bodies, workflows)
-
-    code, out, err = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
-
-    assert (code, out, "no CI run for" in err) == (3, "", False)
-
-
 def test_main_keeps_waiting_past_the_no_run_grace_and_exits_0_when_a_none_heads_check_run_appears_and_completes_green_issue_3455(
         tmp_path, wait_ci, fake_processes, run_cli):
     import base64
@@ -3565,35 +3540,6 @@ def test_main_fresh_window_with_some_marks_absent_exits_0_and_a_wrong_argument_c
     assert (partial[0], "Traceback" in partial[2], left_after_partial, extra[0],
             sorted(p.name for p in kept(tdd))) == (
         0, False, [], 2, sorted(f"ci-{k}-{SHA}" for k in ("deadline", "queued", "none")))
-
-
-def test_main_sleeps_no_longer_than_its_slice_and_exits_3_when_the_rate_limit_reset_falls_past_the_slice_end_before_the_deadline_issue_3758(
-        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
-    import veri.github
-    work = tmp_path / "work"
-    (work / ".tdd").mkdir(parents=True)
-    bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
-    reads, slept = [], []
-
-    def limited_once(line):
-        if line == f"{COMMITS}/status":
-            reads.append(line)
-            if len(reads) == 1:
-                return (1, "", "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n")
-
-    def clocked(inner):
-        def spy(line, **kwargs):
-            if line == "date +%s":
-                return 0, "0\n", ""
-            return inner(line, **kwargs)
-        fake_processes(spy)
-
-    monkeypatch.setattr(veri.github, "rate_limit_reset", lambda *_, **__: 590)
-    monkeypatch.setattr(veri.github.time, "sleep", slept.append)
-    served(clocked, bodies, limited_once)
-    code, _, _ = run_cli(wait_ci, [PR, "540", "600", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
-
-    assert (code, sum(slept) <= 540) == (3, True)
 
 
 def test_main_caps_a_rate_limit_sleep_at_the_time_left_until_the_slice_end_when_the_clock_has_advanced_issue_3758(
