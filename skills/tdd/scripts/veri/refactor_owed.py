@@ -24,14 +24,12 @@ USAGE = ("refactor-owed: usage: refactor-owed.sh append <file> '<STEP>' [<bounds
          "                      refactor-owed.sh step '<candidate>'")
 
 
-STRUCTURAL, _, TEST_ONLY, OUT_OF_SCOPE = CLASSES
 BULLET = "- "
 STEP_HEADING = "### "
 TEST_ONLY_PREFIX = "test-only | "
 OUT_OF_SCOPE_PREFIX = "out-of-scope | "
 OUT_OF_BOUNDS = "out-of-bounds"
 OUT_OF_BOUNDS_PREFIX = f"{OUT_OF_BOUNDS} | "
-IN_STEP = "in-step"
 TEST_ONLY_MARK = BULLET + TEST_ONLY_PREFIX
 APPLIED_MARK = "applied | "
 NOT_DONE_MARK = "not-done | "
@@ -75,6 +73,7 @@ def write(file, text):
 
 
 def append(file, step, bounds):
+    (STRUCTURAL, _, TEST_ONLY, OUT_OF_SCOPE), IN_STEP = CLASSES, "in-step"
     KNOWN_CLASSES = (*CLASSES, "in-step", OUT_OF_BOUNDS, "none")
     structural, test_only, out_of_scope, out_of_bounds = [], [], [], []
     tests_bound = all_tests(bounds)
