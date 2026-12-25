@@ -5,3 +5,11 @@
 - Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
 - test-only | Duplicated Code: Extract Function — share the setup (import, stubs, `.git`/`.tdd` directories, timestamps, `issue()` helper, cache write) that the new `test_6253_…` case repeats from the other ETA cases in `skills/tdd/scripts/tests/py/unit/test_prd_report.py`
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_prd_report.py` (931 lines) by report line
+### An open issue linked from a PRD's body or comments (its number in the PRD issue's cached `links`), without a `PRD <nnn>` title of its own, is counted as one of the PRD's open children in the ETA, per `specs/utility-skills.md` Q3 (a PRD's children are the issues titled or linked for it); the `left:` line stays as it is; pinned by one small in-process case in `skills/tdd/scripts/tests/py/unit/test_prd_report.py` ⟦added⟧ ⟦criterion 1⟧
+- Mysterious Name: Rename Variable — `open_children` in `_print_prd` (`skills/tdd/scripts/veri/prd_report.py`) holds the open issues titled for the PRD, including the PRD's own issue and excluding linked ones, so it isn't the PRD's open children that `eta_children` holds
+- Dead Code: Remove Dead Code — `_print_left` in `skills/tdd/scripts/veri/prd_report.py` never reads its `nnn` or `issue` parameters
+- Long Parameter List: Introduce Parameter Object — `_print_prd` in `skills/tdd/scripts/veri/prd_report.py` takes 6 parameters
+- Data Clumps: Introduce Parameter Object — `stored, nnn, issue` travel together in `_stale` and `_print_owed`
+- Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
+- test-only | Duplicated Code: Extract Function — the three `test_6253_…` cases in `skills/tdd/scripts/tests/py/unit/test_prd_report.py` repeat the same setup (import, stub, `.git`/`.tdd` directories, timestamps, `issue()` helper, cache write), as other ETA cases there also do
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_prd_report.py` (988 lines) by report line
