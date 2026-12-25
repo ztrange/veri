@@ -91,3 +91,8 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 - Mysterious Name: Change Function Declaration — `land` in `skills/tdd/scripts/veri/github_queue.py` does not make the write, it returns the function that does, or None; rename it, for example to `pending_write`
 - test-only | Duplicated Code: Extract Function — the new `test_6342_bailed_pr_while_the_queue_hold_lasts_...` case in `skills/tdd/scripts/tests/py/unit/test_comment.py` repeats the other `test_6342_*` hold cases' imports, GitHub-call recorders, faked `now` and hold-file write; one helper could do that setup, with the assertion lines unchanged
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_comment.py` is 3064 lines, over 400
+### While the hold lasts, `comment.sh bailed --pr` on a detached HEAD, which no pull request can have as its head, exits 2 with one stderr line saying there is no branch, with no GitHub call and nothing queued ⟦criterion 1⟧
+- Long Parameter List: Introduce Parameter Object — `queue` in comment.py takes 6 parameters; pass it one `github_queue.QueuedComment` in place of `issue`, `kind`, `body` and `head`
+- Large Module: Extract Class — comment.py is 444 lines; any split must not repeat the move to comment_reports.py (587cf1ab29), which this run already reversed (d5490f15df)
+- test-only | Duplicated Code: Extract Function — in test_comment.py, the two `test_6342_bailed_pr_*_while_the_queue_hold_lasts_*` cases repeat the same setup (the `github` fakes, `queue.now`, the hold file, the bail event and the note); move it into one helper that takes the HEAD text
+- test-only | Large Module: Extract Class — test_comment.py is 3089 lines; split it by comment kind or behaviour
