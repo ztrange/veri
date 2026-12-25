@@ -1,5 +1,6 @@
 """In-process cases for veri/github.py, veri's GitHub access through gh and its GraphQL→REST fallback."""
 import importlib
+import importlib.util
 import json
 import os
 import pathlib
@@ -134,6 +135,33 @@ def test_gh_api_tagged_reads_with_i_and_answers_ghs_exit_code_and_the_body_alone
 
     assert all(isinstance(a, subprocess.CompletedProcess) for a in answers)
     assert [(a.returncode, a.stdout) for a in answers] == [(0, body), (1, refusal)]
+
+
+def test_gh_api_tagged_second_read_sends_the_etag_and_answers_a_304_with_the_paths_first_answer_from_memory_6315(fake_processes, capsys, github):
+    one, two = "repos/o/r/pulls/3", "repos/o/r/pulls/4"
+    head = 'HTTP/2.0 %s\nContent-Type: application/json\nEtag: %s\n\n'
+    plain = {path: ("gh", "api", "-i", path) for path in (one, two)}
+    tagged = {path: ("gh", "api", "-i", "-H", "If-None-Match: " + tag, path)
+              for path, tag in ((one, 'W/"three"'), (two, 'W/"four"'))}
+    answers = {plain[one]: (0, head % ("200 OK", 'W/"three"') + '{"number":3}', ""),
+               plain[two]: (0, head % ("200 OK", 'W/"four"') + '{"number":4}', ""),
+               tagged[one]: (1, head % ("304 Not Modified", 'W/"three"'), "gh: HTTP 304\n"),
+               tagged[two]: (1, head % ("304 Not Modified", 'W/"four"'), "gh: HTTP 304\n")}
+    gh = inheriting(answers)
+    fake = fake_processes.answers(dict.fromkeys((" ".join(argv) for argv in answers), gh), default=gh)
+    for path in (one, two):
+        github.gh_api_tagged(path)
+
+    second = [github.gh_api_tagged(one), github.gh_api_tagged(two, stderr=subprocess.PIPE)]
+
+    assert fake.argvs[2:] == [list(tagged[one]), list(tagged[two])]
+    assert [(a.returncode, a.stdout, a.stderr or "") for a in second] == [(0, '{"number":3}', ""), (0, '{"number":4}', "")]
+    assert capsys.readouterr().err == ""
+    spec = importlib.util.spec_from_file_location("exp_new_process_github", github.__file__)
+    new_process = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(new_process)
+    new_process.gh_api_tagged(one)
+    assert fake.argvs[-1] == list(plain[one])
 
 
 def test_gh_never_found_on_path_is_polled_every_15s_for_900s_then_every_900s_and_is_a_no_answer_naming_gh_at_3600s_2097(fake_processes, monkeypatch, capsys, github):

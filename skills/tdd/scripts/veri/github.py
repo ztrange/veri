@@ -191,9 +191,23 @@ def gh_api(path, stderr=None):
     return run_gh("api", path, stderr=stderr)
 
 
+_TAGGED = {}
+
+
 def gh_api_tagged(path, stderr=None):
-    run = run_gh("api", "-i", path, stderr=stderr)
-    run.stdout = run.stdout.partition("\n\n")[2]
+    if path not in _TAGGED:
+        run = run_gh("api", "-i", path, stderr=stderr)
+    else:
+        tag, body = _TAGGED[path]
+        run = run_gh("api", "-i", "-H", "If-None-Match: " + tag, path, stderr=subprocess.PIPE)
+        if "HTTP 304" in run.stderr:
+            return subprocess.CompletedProcess(run.args, 0, body)
+        if stderr is None:
+            sys.stderr.write(run.stderr)
+    head, _, run.stdout = run.stdout.partition("\n\n")
+    tag = re.search(r"^Etag: (.+)$", head, re.MULTILINE)
+    if tag:
+        _TAGGED[path] = (tag.group(1), run.stdout)
     return run
 
 
