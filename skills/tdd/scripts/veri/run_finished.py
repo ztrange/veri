@@ -71,7 +71,7 @@ def main(argv):
              if ln.lstrip().startswith((open_line, star_line))]
     unmet += [("human-owed", t) for t in texts
               if is_human_owed(t)]
-    if not unmet and (conductor := pid_file.live_conductor(run_dir)):
+    if not unmet and (conductor := pid_file.live_conductor(run_dir)) and int(conductor) not in pid_file.ancestors():
         unmet = [("conductor-live", conductor)]
     for name, step in unmet:
         print("%s %s" % (name, step))
