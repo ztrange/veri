@@ -441,6 +441,12 @@ def _stdout_or_no_answer(run):
     return run.stdout
 
 
+def _echoed_api(*args):
+    run = run_gh("api", *args, stderr=subprocess.PIPE)
+    sys.stderr.write(run.stderr or "")
+    return _stdout_or_no_answer(run)
+
+
 class GraphQLAdapter:
     def _run(self, *args):
         run = _retry_refused(lambda: run_gh(*args, stderr=subprocess.PIPE), "stderr")
@@ -506,23 +512,15 @@ class RestAdapter:
         return (issue["body"] or "") + "\n"
 
     def issue_edit(self, number, body_file):
-        run = run_gh("api", "-X", "PATCH", _issue(number), "-F", "body=@%s" % body_file, stderr=subprocess.PIPE)
-        sys.stderr.write(run.stderr)
-        _stdout_or_no_answer(run)
+        _echoed_api("-X", "PATCH", _issue(number), "-F", "body=@%s" % body_file)
 
     def issue_comment(self, number, body):
-        run = run_gh("api", _issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url",
-                     stderr=subprocess.PIPE)
-        sys.stderr.write(run.stderr or "")
-        return _stdout_or_no_answer(run)
+        return _echoed_api(_issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url")
 
     def issue_create(self, title, body, *labels):
-        run = run_gh("api", _ISSUES, "-f", "title=%s" % title,
-                  "-f", "body=%s" % body,
-                  *[a for label in labels for a in ("-f", "labels[]=%s" % label)], "-q", ".html_url",
-                  stderr=subprocess.PIPE)
-        sys.stderr.write(run.stderr)
-        return _stdout_or_no_answer(run)
+        return _echoed_api(_ISSUES, "-f", "title=%s" % title,
+                           "-f", "body=%s" % body,
+                           *[a for label in labels for a in ("-f", "labels[]=%s" % label)], "-q", ".html_url")
 
 
 class RestOnlyAdapter:
