@@ -78,3 +78,4 @@ taken | Long Function: Extract Function — move the past-the-deadline branch (`
 applied | 67d0d283116a82dc312e45719df87bb7c0533413 | Long Function: Extract Function — move the past-the-deadline branch (`if reset >= limit:`) of `wait_for_reset` in `wait_ci.py` into its own function	chore: record the structural pass's taken candidate (#6239)
 taken | Long Function: Extract Function — move the unanswered-read handling of `poll_checks` in `wait_ci.py` into its own function
 applied | 52fcc9bf1708b762a1b6e8c7ff3de197b1ed2961 | Long Function: Extract Function — move the unanswered-read handling of `poll_checks` in `wait_ci.py` into its own function	refactor: Extract Function next_answered from poll_checks in wait_ci.py (#6239)
+not-done | no-progress | Large Module: Extract Class — `wait_ci.py` is over 400 lines; the rate-limit waiting (`ResetWindow`, `pause`, `wait_for_reset`, `held_off`) could move to its own module
