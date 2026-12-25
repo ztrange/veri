@@ -6025,3 +6025,32 @@ def test_the_last_killed_stuck_attempt_of_a_verdict_leaves_the_first_attempts_tr
     left = (ran.returncode, (work / "app.py").read_text(), sorted(p.name for p in work.glob("app.py*")),
             subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, capture_output=True, text=True).stdout)
     assert left == (2, "VALUE = 1\n", ["app.py"], head), ran.stderr
+
+
+@pytest.mark.process("supervise.sh and git run for real: a develop-green command edits a tracked file, writes an untracked one and is killed at its timeout with no retry left")
+@pytest.mark.timeout(60)
+def test_the_last_killed_stuck_attempt_of_another_leaf_leaves_the_tree_as_it_left_it_6272(tmp_path):
+    work, hung = tmp_path / "work", tmp_path / "hung"
+    work.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    (work / "app.py").write_text("VALUE = 1\n")
+    (work / ".gitignore").write_text(".tdd/\n")
+    subprocess.run(["git", "add", "."], cwd=work, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base"],
+                   cwd=work, check=True)
+    clock = tmp_path / "awake-clock"
+    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
+    clock.chmod(0o755)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-green", "sh", "-c",
+                          'echo "VALUE = 2" >app.py; echo note >notes.txt; touch "$1"; exec sleep 60', "sh", str(hung)],
+                         cwd=work, capture_output=True, text=True, timeout=40,
+                         env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                              "VERI_POLL": "0.05", "VERI_TIMEOUT": "60", "VERI_HEARTBEAT": "600",
+                              "VERI_AWAKE_CLOCK": str(clock), "VERI_ISSUE": "6272", "VERI_STEP": "1",
+                              "PYTHONDONTWRITEBYTECODE": "1"})
+
+    left = [(work / name).read_text() if (work / name).exists() else None for name in ("app.py", "notes.txt")]
+    assert (ran.returncode, "killed-stuck — hard timeout 60s exceeded" in ran.stderr, left) == (
+        2, True, ["VALUE = 2\n", "note\n"]), ran.stderr
