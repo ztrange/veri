@@ -94,3 +94,4 @@ applied | b06fcf8b0d5175605231ac03f4560680e366b503 | Long Function: Extract Func
 not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/veri/wait_ci.py` is 448 lines, over 400; move the rate-limit wait (`ResetWindow`, `pause`, `wait_for_reset`) into its own module
 taken | Magic Literal: Replace Magic Literal — name the `NoAnswer` reasons `"permanent"` and `"slice"`, each written out 3 times in the code of `wait_ci.py`
 applied | 4d00662b06a43f2b64039b42352aa4ae5e653ce8 | Magic Literal: Replace Magic Literal — name the `NoAnswer` reasons `"permanent"` and `"slice"`, each written out 3 times in the code of `wait_ci.py`	refactor: Replace Magic Literal for the NoAnswer reasons in wait_ci (#6239)
+taken | Long Function: Extract Function — `wait_for_reset` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; extract the branch for an already-awaited reset and the branch for a reset at or past the deadline
