@@ -208,6 +208,8 @@ def gh_api_tagged(path, stderr=None):
     tag = re.search(r"^Etag: (.+)$", head, re.MULTILINE)
     if tag:
         _TAGGED[path] = (tag.group(1), run.stdout)
+    else:
+        _TAGGED.pop(path, None)
     return run
 
 
