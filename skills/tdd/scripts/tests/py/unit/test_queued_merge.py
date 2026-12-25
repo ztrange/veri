@@ -2808,3 +2808,27 @@ def test_6360_queued_merge_whose_rebase_conflicts_only_in_a_file_other_than_grad
     ran = [c for c in calls if any(needle in c for needle in (
         "rebase --abort", "rebase-onto-default.sh", " push ", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
     assert (code, ran) == (1, []), err
+
+
+def test_6360_queued_merge_whose_graded_only_settle_fails_exits_with_its_code_keeping_the_lock(fake_processes, run_cli):
+    def unsettled_conflict(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("rebase origin/main"):
+                return 1, "", "CONFLICT (content): Merge conflict in skills/tdd/GRADED\n"
+            if "--diff-filter=U" in line:
+                return 0, "skills/tdd/GRADED\n", ""
+            if "rebase-onto-default.sh" in line:
+                return 2, "", "rebase-onto-default.sh: could not settle\n"
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(unsettled_conflict)
+
+    code, _, err = run_cli(queued_merge, ARGV)
+
+    settle = os.path.join(queued_merge_read("SCRIPTS"), "rebase-onto-default.sh")
+    settled = [c for c in calls if "rebase-onto-default.sh" in c]
+    ran = [c for c in calls if any(needle in c for needle in (
+        " push ", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
+    assert (code, settled, ran) == (
+        2, ["merge-lock.sh gate --keep --pid %s -- %s --graded-only" % (PID, settle)], []), err
