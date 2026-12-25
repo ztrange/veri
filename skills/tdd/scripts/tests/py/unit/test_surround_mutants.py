@@ -157,3 +157,17 @@ def test_main_refuses_a_mutant_row_still_lacking_three_non_empty_fields_after_it
 
     assert (code, out, probes.calls) == (2, "", [])
     assert "a MUTANT: line needs three non-empty fields" in err
+
+
+def test_main_runs_a_row_whose_old_holds_a_backslash_pipe_that_is_in_the_file_as_written_6148(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    probes = fake_processes.answers({probe("f.txt", r"a \| b", r"a \| c"): (0, "", "")}, exact=True)
+    (tmp_path / "f.txt").write_text("a \\| b\na | b\n")
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: f.txt | a \\| b | a \\| c\n")
+
+    code, out, _ = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"},
+                           cwd=str(tmp_path))
+
+    assert (code, out, [argv[1:4] for argv in probes.argvs]) == (
+        0, "f.txt | a \\| b | a \\| c red\n", [["f.txt", r"a \| b", r"a \| c"]])
