@@ -12,3 +12,4 @@
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py` is 448 lines; the tsconfig alias cases could move to their own test file
 taken | Large Module: Extract Class — move `tsconfig_paths` and `destinations` out of `skills/tdd/scripts/veri/affected_suites.py` (471 lines) into a module for TypeScript import resolution
 not-done | transform-rejected | Large Module: Extract Class — move `tsconfig_paths` and `destinations` out of `skills/tdd/scripts/veri/affected_suites.py` (471 lines) into a module for TypeScript import resolution
+not-done | no-progress | Large Module: Extract Class — move `tsconfig_paths` and `destinations` out of `skills/tdd/scripts/veri/affected_suites.py` (474 lines) into a module for TypeScript import resolution
