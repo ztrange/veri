@@ -25,3 +25,30 @@ def test_the_shim_records_a_finding_with_0_and_refuses_an_undefined_case_with_2(
     assert (recorded, refused) == (
         (0, "weak-assertion | test_alpha.py::test_adds | asserts arithmetic only\n"),
         (2, "weak-assertion | test_alpha.py::test_adds | asserts arithmetic only\n"))
+
+
+@pytest.mark.process("test-quality.sh run as a script, running the declared one-file command")
+def test_record_runs_the_one_file_command_once_per_file_and_records_not_runnable_when_it_fails_6211(tmp_path):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "e2e").mkdir()
+    (tmp_path / "e2e" / "a.spec.ts").write_text(
+        'test("saves the form", async () => {});\n'
+        'test("loads the form", async () => {});\n'
+        'test("shows the form", async () => {});\n')
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: `sh one.sh "$1"`\n')
+    (tmp_path / "one.sh").write_text(
+        'test "$1" = e2e/a.spec.ts || exit 0\n'
+        "test -e ran && exit 0\n"
+        ": > ran\n"
+        "exit 1\n")
+    report = ("FINDING: weak-assertion | e2e/a.spec.ts::saves the form | checks only that a call was made\n"
+              "FINDING: implementation-coupled | e2e/a.spec.ts::loads the form | pins the helper it calls\n"
+              "FINDING: redundant | e2e/a.spec.ts::shows the form | repeats another case\n")
+
+    ran = subprocess.run([str(SCRIPT), "record", "9"], cwd=tmp_path, input=report, capture_output=True,
+                         text=True, env=os.environ)
+
+    assert (ran.returncode, (tmp_path / ".tdd" / "issue-9-test-quality").read_text()) == (0, (
+        "redundant | e2e/a.spec.ts::shows the form | repeats another case\n"
+        "not-runnable | e2e/a.spec.ts::saves the form | weak-assertion: checks only that a call was made\n"
+        "not-runnable | e2e/a.spec.ts::loads the form | implementation-coupled: pins the helper it calls\n"))
