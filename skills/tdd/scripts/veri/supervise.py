@@ -17,6 +17,7 @@ import full_run_lock
 import green_record
 import harvest_usage
 import leaf_timeout
+import leaf_tree_guard
 import paths
 import pinned_scripts
 import preserve_attempt
@@ -910,6 +911,7 @@ def main(argv):
     tolerated(name, "write", pidfile, record, pidfile, os.getpid())
     discard(exitfile)
     production = production_files() if name.startswith(("develop-red", "revise-red")) else None
+    guard = leaf_tree_guard.snapshot() if name.startswith((VERDICT_PREFIX, VERIFY_PREFIX)) else None
     holder = LeafHolder()
     preexec = leaf_dispositions(ignored)
     trap(holder, exitfile, kill_poll, ignored, lambda: drop_records(role, leaf_env, name))
@@ -923,6 +925,8 @@ def main(argv):
         if tries >= int(retries, 10):
             break
         tries += 1
+        if isinstance(guard, leaf_tree_guard.Guard) and isinstance(found := guard.changes(), leaf_tree_guard.Changed):
+            guard.restore(found)
         mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
         launch = retry_command(name, cmd, log)
