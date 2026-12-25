@@ -219,7 +219,8 @@ def _rebased(resume, state, pre):
 
 def _end_step_diff(n, wt, pre):
     """Commits the ledger over a rebase repair, so a next ⟦diff-checked⟧ step's base follows it; not while a refactor
-    is pending or the pre-rebase tip held step work after the ledger's last commit."""
+    is pending. Step work the pre-rebase tip held after the ledger's last commit is taken out in that commit and put
+    back in the next, so it stays in the step's diff."""
     import ledger as ledger_module
     ledger = os.path.relpath(run_dir.ledger(".", n))
     step = fused_step.first_step(wt, n, ledger_module.handed_out)
@@ -229,15 +230,27 @@ def _end_step_diff(n, wt, pre):
         if fused.call(fused.script("next-pending-refactor.sh"), cwd=wt, stdin=f.read())[0] != 3:
             return
 
+    def last_tick(tip):
+        return pr_finish.answered("4", "git", "log", "-1", "--format=%H", tip, "--", ledger, cwd=wt).strip()
+
     def changed(tip):
-        tick = pr_finish.answered("4", "git", "log", "-1", "--format=%H", tip, "--", ledger, cwd=wt).strip()
-        return pr_finish.answered("4", "git", "diff", "--name-only", tick, tip, "--", ":(exclude).tdd", cwd=wt)
-    if changed(pre) or not changed("HEAD"):
+        return pr_finish.answered("4", "git", "diff", "--name-only", last_tick(tip), tip, "--", ":(exclude).tdd",
+                                  cwd=wt).splitlines()
+
+    def commit(subject):
+        pr_finish.answered("4", "git", "commit", "-m", "chore: %s (#%s)" % (subject, n), cwd=wt)
+    attempt = changed(pre)
+    if not set(changed("HEAD")) - set(attempt):
         return
     with open(os.path.join(wt, ledger), "a") as f:
         f.write("\nRebase repair verified.\n")
-    pr_finish.answered("4", "git", "commit", "-m", "chore: end the rebase repair before the next step (#%s)" % n, "--",
-                       ledger, cwd=wt)
+    pr_finish.answered("4", "git", "update-index", "--", ledger, cwd=wt)
+    if attempt:
+        pr_finish.answered("4", "git", "reset", last_tick("HEAD"), "--", *attempt, cwd=wt)
+    commit("end the rebase repair before the next step")
+    if attempt:
+        pr_finish.answered("4", "git", "reset", "HEAD~1", "--", *attempt, cwd=wt)
+        commit("put the step's own work back after the rebase repair")
 
 
 def _unresolved(resume, preflight, state, cause):
