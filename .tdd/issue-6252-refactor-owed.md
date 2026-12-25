@@ -10,3 +10,4 @@
 - Large Module: Extract Class — move `parsed_jsonc`, `tsconfig_paths`, `destinations` and their regex constants out of `skills/tdd/scripts/veri/affected_suites.py` (495 lines) into a module for TypeScript import resolution
 - test-only | Duplicated Code: Extract Function — the `_6252` cases in `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py`, this cycle's included, repeat the same write, `foreign_git`, chdir and run-main lines; a helper taking the tree and returning `(code, out, err)` would keep each expected value literal in its case
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_affected_suites_foreign.py` is 448 lines; the tsconfig alias cases could move to their own test file
+taken | Large Module: Extract Class — move `tsconfig_paths` and `destinations` out of `skills/tdd/scripts/veri/affected_suites.py` (471 lines) into a module for TypeScript import resolution
