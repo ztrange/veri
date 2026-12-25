@@ -5,7 +5,7 @@
 - [x] A `github.bounded` call that starts no `gh` process (another program, or a `gh` that cannot be found and raises FileNotFoundError as today) leaves no `gh-calls` file under `$VERI_HOME`; no production change ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] With a `VERI_HOME` nothing can be written under (it names a regular file), the line is dropped: a `gh` call through `github.bounded` returns the same output and exit code as with a writable home, raises nothing and writes nothing of its own to stdout or stderr ⟦criterion 2⟧
 - [x] A noted line's `issue` is `VERI_ISSUE`'s value when it is set, also when `VERI_STATE_LABEL_ISSUE` names another issue ⟦criterion 1⟧
-- [ ] A noted line's `issue` is `VERI_STATE_LABEL_ISSUE`'s value when `VERI_ISSUE` is unset or empty ⟦criterion 1⟧
+- [x] A noted line's `issue` is `VERI_STATE_LABEL_ISSUE`'s value when `VERI_ISSUE` is unset or empty ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] A noted `gh api` line's `path` is the endpoint argument wherever it stands among the options, and no option's value (a `-f`, `-F` or `--field` field, `--input`, `-H`, `-q` or `--jq`) appears anywhere in the line; the case's endpoint is one no later step rewrites (`rate_limit`) ⟦criterion 1⟧
 - [ ] A noted `gh api` line's `method` is the one its `-X` or `--method` option names, also when the call carries fields ⟦criterion 1⟧
 - [ ] A noted `gh api` line's `method` is `POST` when the call names no method but carries a field or `--input`, as `gh` itself then sends ⟦criterion 1⟧

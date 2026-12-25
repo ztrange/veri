@@ -1873,3 +1873,16 @@ def test_6311_a_noted_lines_issue_is_veri_issue_also_when_the_state_label_issue_
 
     assert [json.loads(line)["issue"] for path in (tmp_path / "gh-calls").glob("*")
             for line in path.read_text().splitlines()] == ["41"]
+
+
+def test_6311_a_noted_lines_issue_is_the_state_label_issue_when_veri_issue_is_unset_or_empty(github, fake_processes, monkeypatch, tmp_path):
+    fake_processes.answers({"gh api rate_limit": (0, "", "")})
+    monkeypatch.setenv("VERI_STATE_LABEL_ISSUE", "57")
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    github.bounded(["gh", "api", "rate_limit"], capture_output=True, text=True)
+    monkeypatch.setenv("VERI_ISSUE", "")
+    github.bounded(["gh", "api", "rate_limit"], capture_output=True, text=True)
+
+    assert [json.loads(line)["issue"] for path in sorted((tmp_path / "gh-calls").glob("*"))
+            for line in path.read_text().splitlines()] == ["57", "57"]

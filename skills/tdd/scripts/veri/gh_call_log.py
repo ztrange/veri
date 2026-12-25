@@ -6,6 +6,7 @@ import sys
 import time
 
 import journal_files
+import tunables
 
 
 def note(method, path, code):
@@ -14,6 +15,7 @@ def note(method, path, code):
     with contextlib.suppress(OSError):
         os.makedirs(directory, exist_ok=True)
         with open(os.path.join(directory, time.strftime("%Y-%m-%d.jsonl", time.gmtime(now))), "a") as handle:
-            line = {"ts": now, "issue": os.environ.get("VERI_ISSUE", ""), "script": os.path.basename(sys.argv[0]),
+            issue = tunables.read("VERI_ISSUE") or tunables.read("VERI_STATE_LABEL_ISSUE")
+            line = {"ts": now, "issue": issue, "script": os.path.basename(sys.argv[0]),
                     "method": method, "path": path, "exit": code}
             handle.write(json.dumps(line) + "\n")
