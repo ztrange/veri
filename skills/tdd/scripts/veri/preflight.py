@@ -4,6 +4,7 @@ import os
 import re
 import sys
 
+import conductor_launch
 import event
 import git
 import github_outage
@@ -204,8 +205,8 @@ def run(argv, wt):
         wt, fast, body_file = ready
     got = {}
     leaf_env = leaf_launch_env.leaf_environment(env)
-    if "VERI_BASELINE_TMPDIR" in env:
-        leaf_env["TMPDIR"] = env["VERI_BASELINE_TMPDIR"]
+    if conductor_launch.BASELINE_TMPDIR in env:
+        leaf_env["TMPDIR"] = env[conductor_launch.BASELINE_TMPDIR]
     code = event.stage("baseline",
                        lambda: stopping(baseline_suite, n, wt, saved, fast, body_file, detect, leaf_env, got),
                        event.RunPlace(wt, event.context(env)))

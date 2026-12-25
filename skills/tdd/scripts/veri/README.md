@@ -1392,6 +1392,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## conductor_launch
 - `launch(base, issue, commit, claim=None, **exports)`: the conductor's launch from `<base>` and what follows its exit.
 - `pinned_tmpdir()`, `restore_carried_timeout(issue)`: the pinned temporary directory, and the restoring of the carried timeout pin.
+- `BASELINE_TMPDIR`: the name of the setting holding the baseline's temporary directory; `preflight` reads it.
 
 ## skill_pin
 - `pin_mode(record, released)`, `skill_snapshot(base, head_rev, record, mode, git=None)`: which skill commit the launch pins, answered as a `Snapshot` tuple.
