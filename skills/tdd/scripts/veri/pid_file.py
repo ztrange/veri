@@ -101,8 +101,8 @@ def _pid_path(path):
     return run_dir.run_file(path, "conductor.pid")
 
 
-def recorded_alive(path):
-    pid = number_in(_pid_path(path))
+def alive_in(file):
+    pid = number_in(file)
     if pid is None or int(pid) == 0:
         return None
     try:
@@ -110,6 +110,10 @@ def recorded_alive(path):
     except (OSError, OverflowError):
         return None
     return pid
+
+
+def recorded_alive(path):
+    return alive_in(_pid_path(path))
 
 
 def ps_field(field, pid):

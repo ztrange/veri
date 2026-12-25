@@ -1823,6 +1823,28 @@ def test_6357_main_under_a_live_conductor_commits_the_added_step_when_the_verify
     assert got == {"answers no signal": kept, "another start time": kept}
 
 
+def test_6357_main_under_a_live_conductor_refuses_with_2_changing_nothing_while_a_verify_pid_files_process_is_live(tmp_path, monkeypatch, run_cli, add_ledger_step, fake_processes):
+    monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree: "1")
+    monkeypatch.setattr(add_ledger_step.pid_file, "ancestors", lambda: set())
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    git = fake_processes.answers(dict(PLAN_COMMIT, git=(0, "abc1234\n", ""), ps=(0, "Fri Dec 25 01:00:00 2026\n", "")))
+    got = {}
+    for phase in ("red", "green"):
+        tdd = tmp_path / phase / ".tdd"
+        tdd.mkdir(parents=True)
+        ledger = tdd / "issue-42.md"
+        ledger.write_bytes(LEDGER)
+        (tdd / f"verify-{phase}.pid").write_text("111\nFri Dec 25 01:00:00 2026\n")
+
+        code, _, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it"])
+
+        got[phase] = (code, ledger.read_bytes(), sorted(os.listdir(tdd)), f"verify-{phase}" in err, "again" in err)
+
+    commits = [argv for argv in git.argvs if argv[:2] in (["git", "add"], ["git", "commit"])]
+    kept = {phase: (2, LEDGER, sorted(["issue-42.md", f"verify-{phase}.pid"]), True, True) for phase in ("red", "green")}
+    assert (got, commits) == (kept, [])
+
+
 def test_6091_add_given_a_request_and_no_options_inserts_marked_added_steps_with_the_anchor_criterion(tmp_path, capsys, add_ledger_step):
     ledger = tmp_path / ".tdd" / "issue-42.md"
     ledger.parent.mkdir()
