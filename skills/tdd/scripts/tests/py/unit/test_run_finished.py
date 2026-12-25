@@ -729,3 +729,17 @@ def test_a_finished_run_whose_conductor_pid_was_reused_by_a_process_with_another
     monkeypatch.setattr(os, "kill", lambda pid, sig: None if pid == 424242 else real_kill(pid, sig))
 
     assert finish(run_cli, fake_processes, repo, "Closes #4242") == (0, "", "")
+
+
+def test_a_done_run_with_an_unchecked_step_and_another_live_conductor_exits_1_printing_no_conductor_live_line_6367(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    from conftest import fake_pid_file_ps
+    repo = make_run(tmp_path, [LAUNCH % 1000, DONE], STEP + "- [ ] second step ⟦criterion 2⟧\n")
+    (repo / ".tdd" / "wt" / "4242" / ".tdd" / "conductor.pid").write_text("424242\n")
+    fake_pid_file_ps(monkeypatch)
+    real_kill = os.kill
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None if pid == 424242 else real_kill(pid, sig))
+
+    code, out, _ = finish(run_cli, fake_processes, repo, "Closes #4242")
+
+    assert (code, out) == (1, "unchecked second step ⟦criterion 2⟧\n")
