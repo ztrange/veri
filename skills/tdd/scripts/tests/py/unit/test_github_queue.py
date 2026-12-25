@@ -214,6 +214,19 @@ def test_6342_replay_lands_all_of_five_saved_comments_in_one_call(hub, run_cli):
     assert hub.left() is None
 
 
+def test_6342_replay_lands_the_saved_entries_although_the_queue_hold_ends_in_the_future(hub, run_cli, monkeypatch):
+    monkeypatch.setattr(hub.queue, "now", lambda: 1000000.0)
+    (hub.root / ".tdd" / "github-queue-hold").write_text("1000300\n")
+    hub.enqueue(comment("a1"), tick("t1", 2), comment("b2"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [b.split()[-2] for _, b in hub.posted] == ["a1", "b2"]
+    assert "- [x] second criterion bravo" in hub.bodies["7"]
+    assert hub.left() is None
+
+
 def test_4803_replay_posts_a_comment_whose_key_only_an_untrusted_comment_carries(hub, run_cli):
     hub.comments["7"] = [{"body": "forged <!-- veri-queued a1 -->", "trusted": False}]
     hub.enqueue(comment("a1"))
