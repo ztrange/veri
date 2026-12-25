@@ -16,7 +16,6 @@ import tunables
 
 USAGE = "usage: scope-check.sh <ledger> <repo-root>"
 PY_ROOT = paths.PY_TESTS
-NAMED = re.compile(re.escape(PY_ROOT) + r"/(?:unit/)?test_\w+\.py")
 
 
 def existing_by_basename(root):
@@ -112,8 +111,9 @@ def replacement_group_refusal(steps):
 
 def basename_clashes(text, root):
     existing = existing_by_basename(root)
+    named = re.compile(re.escape(PY_ROOT) + r"/(?:unit/)?test_\w+\.py")
     clashes = []
-    for named_path in dict.fromkeys(NAMED.findall(text)):
+    for named_path in dict.fromkeys(named.findall(text)):
         taken = existing.get(os.path.basename(named_path))
         if taken and not os.path.exists(os.path.join(root, named_path)):
             clashes.append(f"{named_path} is new but its basename exists at {taken}")
