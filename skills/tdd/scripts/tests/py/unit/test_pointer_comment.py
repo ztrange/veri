@@ -402,3 +402,46 @@ def test_6314_a_post_answered_with_no_json_returns_0_and_the_next_push_edits_tha
 
     stated = [line for body in issue.bodies() for line in body.splitlines() if line.startswith("Last push: ")]
     assert (first, second, stated) == (0, 0, ["Last push: 2002-03-04T05:06:07+00:00"])
+
+
+class FakeIssueWithDeletions(FakeIssue):
+    """FakeIssue whose edit of a comment that is gone fails with HTTP 404, and whose new comments never take an id an
+    earlier one had."""
+
+    next_id = 500
+
+    def new_id(self):
+        self.next_id += 1
+        return self.next_id
+
+    def gh(self, line, **kwargs):
+        argv = [str(a) for a in self.fake.argvs[-1]]
+        edited = re.search(r"/issues/comments/(\d+)", " ".join(argv))
+        if edited and int(edited[1]) not in [c["id"] for c in self.comments]:
+            return 1, "", "gh: Not Found (HTTP 404)\n"
+        answer = super().gh(line, **kwargs)
+        if "POST" not in argv:
+            return answer
+        self.comments[-1]["id"] = self.new_id()
+        return 0, json.dumps(self.comments[-1]), ""
+
+
+@pytest.mark.parametrize("posted_since", [False, True], ids=["deleted", "another-machine-posted-since"])
+def test_6314_a_push_whose_remembered_comment_is_gone_returns_0_with_exactly_one_pointer_comment(
+        tmp_path, monkeypatch, fake_processes, posted_since):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    issue = FakeIssueWithDeletions(fake_processes)
+    module = _module()
+    module.write("7", pushed_at="2001-02-03T04:05:06+00:00")
+    issue.comments.clear()
+    if posted_since:
+        issue.comments.append({"id": issue.new_id(), "body": HEADING + "\n\nLast push: none\n", "user": {"login": LOGIN}})
+    theirs = [c["id"] for c in issue.comments]
+
+    code = module.write("7", pushed_at="2002-03-04T05:06:07+00:00")
+
+    ids = [c["id"] for c in issue.comments]
+    stated = [line for body in issue.bodies() for line in body.splitlines() if line.startswith("Last push: ")]
+    assert (code, len(ids), stated) == (0, 1, ["Last push: 2002-03-04T05:06:07+00:00"])
+    assert ids == theirs or not posted_since
