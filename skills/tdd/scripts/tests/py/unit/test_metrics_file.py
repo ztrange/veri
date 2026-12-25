@@ -230,7 +230,19 @@ def test_publish_takes_a_journal_and_writes_the_object_of_its_figures_to_the_tar
 
     metrics.publish(str(target), read)
 
-    assert target.read_text() == json.dumps(metrics.as_json(metrics_fold.fold(read)), indent=2) + "\n"
+    expected = {
+        "run": {"issue": "42", "outcome": None, "wall_seconds": None, "awake_seconds": None, "bails": []},
+        "runs": [{"index": 1, "ended": None, "cause": None, "wall_seconds": None, "awake_seconds": None,
+                  "sessions": 0, "leaves": 0, "cost_usd": 0.0}],
+        "stages": {},
+        "phases": {},
+        "leaves": {},
+        "steps": [],
+        "conductor": {"cost_usd": None, "turns": None, "sessions": 0, "starts": [], "model": None,
+                      "estimated": False, "priced": False, "by_phase": None},
+        "total": {"turns": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0,
+                  "cache_creation_input_tokens": 0, "cost_usd": 0, "includes_conductor": False}}
+    assert target.read_text() == json.dumps(expected, indent=2) + "\n"
     assert [entry.name for entry in target.parent.iterdir()] == ["42.metrics.json"]
 
 
