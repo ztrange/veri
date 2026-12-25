@@ -11,11 +11,7 @@ import tempfile
 
 import run_dir
 from git import git
-from tree_digest import digest_text as digest_text
-from tree_digest import first_change as first_change
-from tree_digest import parse_digest as parse_digest
 from tree_digest import plain_entry, raise_error
-from tree_digest import snapshot_digest as snapshot_digest
 
 SNAPSHOT_PREFIX = "veri-snapshot-"
 SNAPSHOT_MARKER = ".veri-snapshot"
