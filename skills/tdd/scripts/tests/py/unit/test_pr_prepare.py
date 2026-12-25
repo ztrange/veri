@@ -529,3 +529,21 @@ def test_6155_under_ci_with_a_candidate_listed_a_green_fast_run_on_the_rebased_t
         ("push-branch.sh", ("--rebased-from=" + PRE,))]
     assert (code, out.splitlines()[-1]) == (
         1, "stopped at 1 refactor-owed.sh list .tdd/issue-12-refactor-owed.md exit 0")
+
+
+@pytest.mark.parametrize("mode, rebased, owed, started", [
+    ("ci", False, True, ["regrade-12"]),
+    ("ci", True, False, ["regrade-12"]),
+    ("local", True, True, ["regrade-12", "rebased-full-12"])],
+    ids=["nothing rebased, a candidate listed", "ci, no candidate listed", "local, a candidate listed"])
+def test_6155_no_fast_run_starts_with_nothing_rebased_no_candidate_or_under_local(prep, mode, rebased, owed, started):
+    answers = {}
+    if not rebased:
+        answers[("rebase-onto-default.sh", None)] = (3, "")
+    if owed:
+        answers[("refactor-owed.sh", "list")] = (0, "src/a.py | split f\n")
+
+    code, out, err, fake = prep(fake=Fake(answers, mode=mode))
+
+    assert code == (1 if owed else 0), out + err
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][0] == "start"] == started
