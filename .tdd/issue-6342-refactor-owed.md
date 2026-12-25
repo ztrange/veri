@@ -176,3 +176,4 @@ applied | 0bcfed421b65dcf9b225dec2f9d46c6cfa5b2977 | Large Module: Extract Class
 taken | Magic Literal: Replace Magic Literal — the kind `"bailed"` is written out in `ENDING_KINDS`, twice in `post_bailed` and in `main` in `skills/tdd/scripts/veri/comment.py`
 not-done | transform-rejected | Magic Literal: Replace Magic Literal — the kind `"bailed"` is written out in `ENDING_KINDS`, twice in `post_bailed` and in `main` in `skills/tdd/scripts/veri/comment.py`
 not-done | no-progress | Long Parameter List: Introduce Parameter Object — `queue` in comment.py takes 6 parameters; pass it one `github_queue.QueuedComment` in place of `issue`, `kind`, `body` and `head`
+taken | Large Module: Extract Class — comment.py is 444 lines; any split must not repeat the move to comment_reports.py (587cf1ab29), which this run already reversed (d5490f15df)
