@@ -1,6 +1,6 @@
 """scope-check.sh's plan checks, run in-process: pytest basename collisions, multi-tag steps, untagged full-suite
 and human-owed steps, plain steps naming a row of a unit a later skill-edit step signs, skill-edit units with no
-Requirements heading or no path-shaped unit."""
+Requirements heading or no path-shaped unit, seam,surround steps without their replacement group."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
@@ -91,6 +91,24 @@ def first_naming(texts, pattern):
     return next((text for text in texts if re.search(pattern, text)), None)
 
 
+def replacement_group_refusal(steps):
+    """The refusal for the first seam,surround step not followed, in order and before the next one, by a replacement,
+    a migrate, contract-b and a diff-checked retire-pins step; else None."""
+    texts = [record[-1] for record in steps]
+    seams = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ["seam", "surround"]]
+    wanted = (
+        lambda text: ledger.has_kind(text, "⟦replacement⟧"),
+        lambda text: ledger.listed_phases(text) == ["migrate", "contract-b"],
+        lambda text: ledger.has_kind(text, "⟦retire-pins⟧") and ledger.has_kind(text, "⟦diff-checked⟧"),
+    )
+    for start, end in zip(seams, seams[1:] + [len(texts)], strict=False):
+        group = iter(texts[start + 1:end])
+        if not all(any(map(is_wanted, group)) for is_wanted in wanted):
+            region = texts[start].rpartition(ledger.trailing_markers(texts[start]))[0]
+            return f"region lacks its replacement, migrate and retire-pins steps: {region}"
+    return None
+
+
 def basename_clashes(text, root):
     existing = existing_by_basename(root)
     clashes = []
@@ -117,7 +135,7 @@ def main(argv):
         text = lines.read()
     steps = ledger.ledger_steps(text)
     refusal = (ledger.multi_tag_refusal(steps) or ledger.untagged_refusal(steps)
-               or row_move_refusal(steps, root))
+               or row_move_refusal(steps, root) or replacement_group_refusal(steps))
     if refusal:
         print("scope-check.sh: " + refusal, file=sys.stderr)
         return 1
