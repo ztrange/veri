@@ -427,25 +427,35 @@ def placements(files, revisions):
     return placed, unplaced
 
 
+def unresolved(revisions):
+    for rev in revisions.split("..", 1):
+        if git("rev-parse", "--verify", "--quiet", rev + "^{commit}", stdout=subprocess.DEVNULL).returncode != 0:
+            return rev
+    return None
+
+
+def listed_files(revisions):
+    code, files = changed(revisions)
+    if code == 0 and ".." not in revisions:
+        _, new = untracked()
+        files = "\n".join(f for f in [files, new] if f)
+    return code, files
+
+
 def main(argv):
     if not argv or not argv[0]:
         return entry.refuse(usage=USAGE)
     TREES.clear()
     revisions = argv[0]
-    for rev in revisions.split("..", 1):
-        if git("rev-parse", "--verify", "--quiet", rev + "^{commit}", stdout=subprocess.DEVNULL).returncode != 0:
-            return entry.refuse("affected-suites: cannot resolve revision '%s'" % rev, usage=USAGE)
+    rev = unresolved(revisions)
+    if rev is not None:
+        return entry.refuse("affected-suites: cannot resolve revision '%s'" % rev, usage=USAGE)
 
     base = revisions.split("..", 1)[0]
-    working_tree = ".." not in revisions
-    if not working_tree:
-        revisions = revisions.replace("..", "...", 1)
-    code, files = changed(revisions)
+    revisions = revisions.replace("..", "...", 1)
+    code, files = listed_files(revisions)
     if code != 0:
         return entry.to_contract(code)
-    if working_tree:
-        _, new = untracked()
-        files = "\n".join(f for f in [files, new] if f)
     if not files:
         return 3
 
