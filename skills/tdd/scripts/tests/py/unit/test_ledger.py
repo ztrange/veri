@@ -116,44 +116,44 @@ def test_ledger_tick_ticks_the_first_open_step_whose_whole_line_holds_the_matche
         "- [ ] three\n"
     )
 
-    ledger = importlib.import_module("veri.ledger")
+    writers = importlib.import_module("veri.ledger_writers")
 
-    assert ledger.ledger_tick(text, "two") == (True, text.replace("  - [ ] two", "  - [x] two"))
-    assert ledger.ledger_tick(text, "- [ ] t") == (True, text.replace("  - [ ] two", "  - [x] two"))
-    assert ledger.ledger_tick(text, "[ ]") == (True, text.replace("- [ ] one", "- [x] one"))
-    assert ledger.ledger_tick(text, "") == (True, text.replace("- [ ] one", "- [x] one"))
-    assert ledger.ledger_tick(text, "a*b") == (True, text.replace("- [ ] one", "- [x] one"))
-    assert ledger.ledger_tick(text, "*") == (True, text.replace("- [ ] one", "- [x] one"))
-    assert ledger.ledger_tick(text, "a.b") == (False, text)
-    assert ledger.ledger_tick(text, "done") == (False, text)
-    assert ledger.ledger_tick(text, "shouted") == (False, text)
+    assert writers.ledger_tick(text, "two") == (True, text.replace("  - [ ] two", "  - [x] two"))
+    assert writers.ledger_tick(text, "- [ ] t") == (True, text.replace("  - [ ] two", "  - [x] two"))
+    assert writers.ledger_tick(text, "[ ]") == (True, text.replace("- [ ] one", "- [x] one"))
+    assert writers.ledger_tick(text, "") == (True, text.replace("- [ ] one", "- [x] one"))
+    assert writers.ledger_tick(text, "a*b") == (True, text.replace("- [ ] one", "- [x] one"))
+    assert writers.ledger_tick(text, "*") == (True, text.replace("- [ ] one", "- [x] one"))
+    assert writers.ledger_tick(text, "a.b") == (False, text)
+    assert writers.ledger_tick(text, "done") == (False, text)
+    assert writers.ledger_tick(text, "shouted") == (False, text)
 
 
 def test_ledger_tick_ticks_a_bare_box_with_nothing_after_it():
-    ledger = importlib.import_module("veri.ledger")
+    writers = importlib.import_module("veri.ledger_writers")
 
-    assert ledger.ledger_tick("- [x] a\n- [ ]\n", "") == (True, "- [x] a\n- [x]\n")
+    assert writers.ledger_tick("- [x] a\n- [ ]\n", "") == (True, "- [x] a\n- [x]\n")
 
 
 def test_ledger_tick_copies_every_character_but_the_ticked_box_unchanged():
-    ledger = importlib.import_module("veri.ledger")
+    writers = importlib.import_module("veri.ledger_writers")
 
-    assert ledger.ledger_tick("- [ ] a\n- [ ] b", "b") == (True, "- [ ] a\n- [x] b")
-    assert ledger.ledger_tick("- [ ] a\n\n\n", "a") == (True, "- [x] a\n\n\n")
-    assert ledger.ledger_tick("- [x] a\r\n- [ ] b\r\n", "b") == (True, "- [x] a\r\n- [x] b\r\n")
+    assert writers.ledger_tick("- [ ] a\n- [ ] b", "b") == (True, "- [ ] a\n- [x] b")
+    assert writers.ledger_tick("- [ ] a\n\n\n", "a") == (True, "- [x] a\n\n\n")
+    assert writers.ledger_tick("- [x] a\r\n- [ ] b\r\n", "b") == (True, "- [x] a\r\n- [x] b\r\n")
 
 
 def test_ledger_tick_appends_the_refactor_pending_mark_at_the_line_end_only_when_asked():
     seed = "# Plan for #42\n\n- [ ] add lowercasing\n- [ ] collapse to single hyphen\n- [ ] strip edge hyphens\n"
 
-    ledger = importlib.import_module("veri.ledger")
+    writers = importlib.import_module("veri.ledger_writers")
 
-    assert ledger.ledger_tick(seed, "collapse to single hyphen", pending=True) == (
+    assert writers.ledger_tick(seed, "collapse to single hyphen", pending=True) == (
         True,
         "# Plan for #42\n\n- [ ] add lowercasing\n- [x] collapse to single hyphen ⟂ refactor pending\n- [ ] strip edge hyphens\n",
     )
-    assert ledger.ledger_tick("- [ ] a\r\n", "a", pending=True) == (True, "- [x] a\r ⟂ refactor pending\n")
-    assert ledger.ledger_tick(seed, "collapse to single hyphen") == (
+    assert writers.ledger_tick("- [ ] a\r\n", "a", pending=True) == (True, "- [x] a\r ⟂ refactor pending\n")
+    assert writers.ledger_tick(seed, "collapse to single hyphen") == (
         True,
         "# Plan for #42\n\n- [ ] add lowercasing\n- [x] collapse to single hyphen\n- [ ] strip edge hyphens\n",
     )
@@ -272,8 +272,9 @@ def test_open_step_line_is_the_unticked_checkbox_line_new_step_builds_on():
 
 def test_tick_line_ticks_the_box_of_a_matched_step_line_and_keeps_the_rest():
     ledger = importlib.import_module("veri.ledger")
+    writers = importlib.import_module("veri.ledger_writers")
     for line in ("- [ ] do it ⟂ red done", "  - [ ]", "- [ ] "):
-        assert ledger.tick_line(ledger.STEP_RE.fullmatch(line)) == line.replace("[ ]", "[x]", 1)
+        assert writers.tick_line(ledger.STEP_RE.fullmatch(line)) == line.replace("[ ]", "[x]", 1)
 
 
 def test_retire_mark_and_is_retired_agree_on_the_marks_a_retired_step_carries():
