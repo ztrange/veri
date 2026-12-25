@@ -64,7 +64,7 @@ def deliver(delivery, comment, taken):
     journaled_url, target, limit, queued = delivery
     issue, kind, body = comment
     top = github_queue.root()
-    addressed = comment._replace(issue=target or issue)
+    addressed = github_queue.QueuedComment(target or issue, kind, body)
     refusals = []
     if queued or held_off(top):
         return queue(top, addressed, taken)
@@ -89,10 +89,9 @@ def deliver(delivery, comment, taken):
     return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={journaled_url(url)}"])
 
 
-def queue(top, comment, taken=lambda: None, head=None):
+def queue(top, comment, taken=lambda: None):
     """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
-    queued = github_queue.QueuedComment(comment.issue, comment.kind, comment.body, head=head)
-    key = github_queue.queue_comment(top, queued)
+    key = github_queue.queue_comment(top, comment)
     taken()
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
@@ -287,7 +286,8 @@ def post_bailed(issue, note_file, pr=False):
         if not head_ref().startswith("ref: "):
             print("comment.sh: HEAD is on no branch, so no PR can have it as its head", file=sys.stderr)
             return 2
-        return queue(top, Comment(issue, "bailed", with_note(heading, note_file)), head=current_branch())
+        queued = github_queue.QueuedComment(issue, "bailed", with_note(heading, note_file), head=current_branch())
+        return queue(top, queued)
     target = run_pr_number() if pr else None
     if pr and target is None:
         return 2
