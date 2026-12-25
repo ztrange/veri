@@ -637,6 +637,33 @@ def test_6253_report_eta_counts_an_open_issue_the_prd_links_that_has_no_prd_titl
     assert lines == ["left: solvable now 0, waiting 0 on , held by no lane 2", "ETA: 0.20 to 0.20 days"], out
 
 
+def test_6253_report_eta_says_no_lane_no_eta_for_a_prd_whose_only_open_issue_is_its_own_held_by_a_lane(
+        run_cli, tmp_path, monkeypatch):
+    prd_report = importlib.import_module("veri.prd_report")
+    monkeypatch.setattr(importlib.import_module("issue_claims"), "remote_issue_branch", lambda n: "")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    closed_at = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def issue(number, title, state="OPEN", lane=None, wall=0):
+        return {"number": number, "title": title, "state": state, "labels": [],
+                "closedAt": closed_at if state == "CLOSED" else None,
+                "updatedAt": "2026-11-01T10:00:00Z", "body": "", "blockedBy": [], "links": [],
+                "wallSeconds": wall, "lane": lane}
+
+    issues = [issue(5, "PRD 014: reports", lane="mu")]
+    issues += [issue(20 + i, "PRD 014: done %d" % i, "CLOSED", lane="mu", wall=8640) for i in range(4)]
+    (tmp_path / ".tdd" / "report-cache.json").write_text(json.dumps(
+        {"cache_format": 2, "fetched_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "issues": issues}))
+
+    code, out, _ = run_cli(prd_report, ["--report"], cwd=tmp_path)
+
+    eta = [line for line in out.splitlines() if line.startswith("ETA")]
+    assert code == 0
+    assert eta == ["ETA: no lane: no ETA"], out
+
+
 def test_report_prints_owed_stale_for_a_prd_with_no_stored_entry_or_a_differing_updated_at(
         run_cli, tmp_path, monkeypatch):
     prd_report = importlib.import_module("veri.prd_report")
