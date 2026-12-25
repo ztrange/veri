@@ -119,17 +119,17 @@ def demoted(rows):
     """The rows' fields, each weak-assertion or implementation-coupled one whose file the repository's
     `veri: one test file:` command exits non-zero on made a not-runnable one, after all the others."""
     command = detect_test_command.resolved("one test file", None, ".")
-    passes, runnable, unrunnable = {}, [], []
+    passes, unchanged, not_runnable = {}, [], []
     for kind, case, why in rows:
         path = case.split(NODE_SEPARATOR, 1)[0]
         if command and kind in ("weak-assertion", "implementation-coupled"):
             if path not in passes:
                 passes[path] = subprocess.run(["sh", "-c", command, "sh", path]).returncode == 0
             if not passes[path]:
-                unrunnable.append(["not-runnable", case, f"{kind}: {why}"])
+                not_runnable.append(["not-runnable", case, f"{kind}: {why}"])
                 continue
-        runnable.append([kind, case, why])
-    return runnable + unrunnable
+        unchanged.append([kind, case, why])
+    return unchanged + not_runnable
 
 
 def record(issue, report):
