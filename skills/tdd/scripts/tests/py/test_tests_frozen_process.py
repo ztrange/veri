@@ -422,7 +422,10 @@ def test_rerecord_rebased_rerecords_the_helpers_line_when_the_rebase_changed_a_h
     checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", "step two adds another"], cwd=repo)[0]
 
     assert (code, out, checked) == (0, "", 0), err
-    assert [line for line in record.read_text().splitlines() if line.startswith("helpers: ")] == [
+    lines = record.read_text().splitlines()
+    assert [line for line in lines if line.startswith("body: ")] == [tests_frozen.body_line(
+        "tests/test_suite.py", "test_sum_6383", "def test_sum_6383():\n    check_sum(g(1, 2))")]
+    assert [line for line in lines if line.startswith("helpers: ")] == [
         helpers_line((repo / "tests/test_suite.py").read_text())]
 
 
