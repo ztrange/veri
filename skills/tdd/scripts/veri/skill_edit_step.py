@@ -25,6 +25,7 @@ USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"]
          " [<pin-file>...]")
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TDD_DIR = ".tdd"
+TRACE_LEAF = "verify-trace-rows"
 ADDED_FLAG, CHANGE_FLAG, SCOPE_FLAG = "--added", "--change", "--scope"
 TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
 
@@ -41,7 +42,7 @@ _duplicated_rewords = skill_edit_rows.duplicated_rewords
 
 
 def _answer_text():
-    with open(TDD_DIR + "/verify-trace-rows.log", encoding="utf-8", errors="replace") as f:
+    with open(TDD_DIR + "/" + TRACE_LEAF + ".log", encoding="utf-8", errors="replace") as f:
         return f.read()
 
 
@@ -94,8 +95,7 @@ def _trace_prompt(request):
 
 
 def _trace(request, settled, misses=((), ())):
-    name = "verify-trace-rows"
-    stem = TDD_DIR + "/" + name
+    stem = TDD_DIR + "/" + TRACE_LEAF
     prompt = stem + ".prompt"
     os.makedirs(TDD_DIR, exist_ok=True)
     with open(prompt, "w") as f:
@@ -105,8 +105,8 @@ def _trace(request, settled, misses=((), ())):
             f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
         for claim_id in missing:
             f.write("\n\nYour last answer gave claim %s no line: answer it in exactly one line." % claim_id)
-    fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
-    fused.call(fused.script("wait-leaf.sh"), name)
+    fused.launch("trace", ".", TRACE_LEAF, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
+    fused.call(fused.script("wait-leaf.sh"), TRACE_LEAF)
     lines = skill_edit_trace.trace_lines(_answer_text())
     wanted = skill_edit_trace.wanted_claims(request.rows, request.sentences)
     first = {}
@@ -194,12 +194,12 @@ def _traced(request):
         named = "".join("; %s: %s" % (kind, " ".join(ids))
                         for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences),
                                              strict=True) if ids)
-        print("skill-edit-step.sh: no-verdict: the verify-trace-rows leaf's answer is not one line per claim"
+        print("skill-edit-step.sh: no-verdict: the %s leaf's answer is not one line per claim" % TRACE_LEAF
               + named, file=sys.stderr)
         return 2, []
     untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
     if untraced_rows:
-        print("skill-edit-step.sh: row-untraced: the verify-trace-rows leaf traced no code for a row\n"
+        print("skill-edit-step.sh: row-untraced: the %s leaf traced no code for a row\n" % TRACE_LEAF
               + "\n".join(untraced_rows), file=sys.stderr)
         return 1, []
     return None, answer
