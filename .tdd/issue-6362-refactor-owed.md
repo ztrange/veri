@@ -134,3 +134,4 @@ applied | fef6c63e71f2a2f39fb8e34f6c8ae1cf4134dd5a | Deep Nesting: Extract Funct
 taken | Magic Literal: Replace Magic Literal — `"holder"`, the record's file name, is written out 3 times in `merge_lock.py` (twice in `_take`, once in `main`); name it once
 applied | 40c2f3e0bee80a20871f84878d2235da5bdcff0b | Magic Literal: Replace Magic Literal — `"holder"`, the record's file name, is written out 3 times in `merge_lock.py` (twice in `_take`, once in `main`); name it once	chore: record the structural pass's taken candidate (#6362)
 taken | Data Clumps: Introduce Parameter Object — `lock, record, args` travel together through `_take`, `_release`, `_holder`, `_gate` and `guarded`
+not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `lock, record, args` travel together through `_take`, `_release`, `_holder`, `_gate` and `guarded`
