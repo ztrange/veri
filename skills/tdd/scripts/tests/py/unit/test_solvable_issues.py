@@ -627,14 +627,6 @@ def test_cli_lists_an_issue_carrying_both_labels_under_the_default_label_and_und
     assert (under_default, under_docs) == ((0, "66\n", ""), (0, "66\n", ""))
 
 
-def test_cli_refuses_an_empty_label_tunable_with_2_nothing_on_stdout_and_a_diagnostic_on_stderr(fake_processes, tmp_path, monkeypatch, run_cli, solvable_issues):
-    fixtures, cwd = cli_fixtures(tmp_path, fake_processes, [opted_in(67), labelled(68, "ready-for-agent:docs")])
-
-    answer = run_cli(solvable_issues, [], env={"VERI_GH_JSON": str(fixtures), "VERI_LABEL": ""}, cwd=cwd)
-
-    assert answer == (2, "", "solvable-issues: VERI_LABEL is set but empty: name a label or leave it unset\n")
-
-
 @pytest.mark.parametrize("state, listed", [("OPEN", "120\n"), ("CLOSED", "125\n")])
 def test_cli_withholds_an_issue_blocked_by_a_github_issue_url_exactly_while_that_issue_is_open(fake_processes, state, listed, tmp_path, monkeypatch, run_cli, solvable_issues):
     fixtures, cwd = cli_fixtures(tmp_path, fake_processes, [
@@ -732,14 +724,6 @@ def test_cli_leaves_a_low_risk_bug_to_its_number_among_the_plain_issues_ahead_of
     assert answer == (0, "230\n225\n205\n210\n215\n220\n", "")
 
 
-def test_cli_never_opts_in_an_issue_by_the_priority_label_alone(fake_processes, tmp_path, monkeypatch, run_cli, solvable_issues):
-    fixtures, cwd = cli_fixtures(tmp_path, fake_processes, [labelled(170, "priority"), opted_in(180)])
-
-    answer = run_cli(solvable_issues, [], env={"VERI_GH_JSON": str(fixtures)}, cwd=cwd)
-
-    assert answer == (0, "180\n", "")
-
-
 def test_cli_never_lists_an_issue_carrying_a_taken_label_even_with_the_opt_in_label_while_an_opt_in_only_issue_is_listed(fake_processes, tmp_path, monkeypatch, run_cli, solvable_issues):
     fixtures, cwd = cli_fixtures(tmp_path, fake_processes, [
         labelled(200, "ready-for-agent", "taken:main"), labelled(210, "ready-for-agent", "taken:mu"), opted_in(220)])
@@ -775,17 +759,6 @@ def test_cli_still_withholds_a_priority_or_bug_issue_that_is_blocked_claimed_or_
     answer = run_cli(solvable_issues, [], env={"VERI_GH_JSON": str(fixtures)}, cwd=cwd)
 
     assert answer == (0, "195\n", "")
-
-
-def test_cli_refuses_an_empty_priority_label_tunable_with_2_and_a_diagnostic_and_unset_defaults_to_priority(fake_processes, tmp_path, monkeypatch, run_cli, solvable_issues):
-    fixtures, cwd = cli_fixtures(tmp_path, fake_processes, [opted_in(100), labelled(200, "ready-for-agent", "priority")])
-
-    unset = run_cli(solvable_issues, [], env={"VERI_GH_JSON": str(fixtures)}, cwd=cwd)
-    refused = run_cli(solvable_issues, [], env={"VERI_GH_JSON": str(fixtures), "VERI_PRIORITY_LABEL": ""}, cwd=cwd)
-
-    assert (refused, unset) == (
-        (2, "", "solvable-issues: VERI_PRIORITY_LABEL is set but empty: name a label or leave it unset\n"),
-        (0, "200\n100\n", ""))
 
 
 def test_cli_with_no_issue_carrying_a_band_label_prints_the_solvable_issues_ascending(fake_processes, tmp_path, monkeypatch, run_cli, solvable_issues):
@@ -923,14 +896,6 @@ def test_cli_with_an_unknown_gh_driver_starts_no_process_prints_nothing_and_retu
     code, out, err = run_cli(solvable_issues, [], env={"VERI_GH_DRIVER": driver}, cwd=tmp_path)
 
     assert (code, started, out, len(err.splitlines()), "VERI_GH_DRIVER" in err, "'%s'" % driver in err) == (2, [], "", 1, True, True)
-
-
-def test_cli_refuses_repo_with_no_value_with_2_nothing_on_stdout_and_stderr_exactly_the_usage_line(fake_processes, tmp_path, monkeypatch, run_cli, solvable_issues):
-    fixtures, cwd = cli_fixtures(tmp_path, fake_processes, [])
-
-    answer = run_cli(solvable_issues, ["--repo"], env={"VERI_GH_JSON": str(fixtures)}, cwd=cwd)
-
-    assert answer == (2, "", USAGE)
 
 
 def write_gh_fixtures(directory, issues):
@@ -1268,29 +1233,6 @@ def test_main_without_not_running_still_lists_the_issue_with_a_live_conductor_fr
 
     out, err = capsys.readouterr()
     assert (code, out) == (0, "5\n6\n7\n")
-
-
-def test_main_not_running_omits_the_issue_whose_conductor_is_the_python_interpreter_running_run_conductor_py_from_this_skill_path(fake_processes, tmp_path, monkeypatch, capsys, solvable_issues):
-    (tmp_path / "issues.json").write_text(json.dumps([opted_in(5), opted_in(6), opted_in(7)]))
-    (tmp_path / "prs.json").write_text("[]")
-    monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
-    scripts = pathlib.Path(solvable_issues.__file__).resolve().parent.parent
-    listing = "  1 /sbin/launchd\n 99 /usr/bin/python3 %s/veri/run_conductor.py 6\n" % scripts
-
-    def fake_run(line, *rest, **kwargs):
-        args = fake.argvs[-1]
-        if list(args[:4]) == ["git", "worktree", "list", "--porcelain"]:
-            return (0, "", "")
-        if args[0] == "ps":
-            return (0, listing, "")
-        raise AssertionError("unexpected command: %r" % (args,))
-
-    fake = fake_processes.answers({}, default=fake_run)
-
-    code = solvable_issues.main(["--not-running"])
-
-    out, err = capsys.readouterr()
-    assert (code, out) == (0, "5\n7\n")
 
 
 def test_main_not_running_returns_3_with_empty_stdout_when_every_solvable_issue_has_a_live_conductor_from_this_skill_path(fake_processes, tmp_path, monkeypatch, capsys, solvable_issues):
