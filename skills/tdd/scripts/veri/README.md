@@ -1002,6 +1002,7 @@ The issue writes a run queues while GitHub is down, in `.tdd/github-queue` of th
 - `blocked(top)`: whether the queue's first entry is unreadable, so no replay can get past it; `comment.sh` then posts and queues nothing (exit 2).
 - `queue_comment(top, issue, kind, body, k=None)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker.
 - `queue_issue(top, title, body, labels)`: append one `issue` entry, an issue to file, under `.tdd/github-queue.lock`.
+- `open_titled(title)`: the open issues titled exactly `title`, each with `number`, `title`, `url` and `body`; `NoAnswer` when GitHub gives none.
 - `replace_body(number, body)`: replace issue <number>'s body with `body`; `NoAnswer` when GitHub gives none.
 - `replay(top, out=None, refusals=None)`: post the entries in file order, each landed one removed; 0 once empty, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept and its refusal kind appended to `refusals`.
 

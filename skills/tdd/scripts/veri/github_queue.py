@@ -181,6 +181,13 @@ def blocked(top):
     return False
 
 
+def open_titled(title):
+    """The open issues titled exactly <title>; NoAnswer when GitHub gives none."""
+    found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
+                                            "--json", "number,title,url,body"))
+    return [row for row in found if row["title"] == title]
+
+
 def replace_body(number, body):
     """Replace issue <number>'s body with <body>; NoAnswer when GitHub gives none."""
     with tempfile.TemporaryDirectory() as scratch:
@@ -200,13 +207,11 @@ def land(e):
         github.gh_issue_comment(e["issue"], github.published(e["body"]))
         return
     if e["type"] == "issue":
-        found = json.loads(github.gh_issue_list("--state", "open", "--search", e["title"] + " in:title",
-                                                "--json", "number,title"))
-        number = next((str(row["number"]) for row in found if row["title"] == e["title"]), None)
-        if number is None:
+        existing = open_titled(e["title"])
+        if not existing:
             github.gh_issue_create(e["title"], e["body"], *e["labels"])
             return
-        replace_body(number, e["body"])
+        replace_body(str(existing[0]["number"]), e["body"])
         return
     line = criterion_line(github.gh_issue_view(e["issue"], "body"), int(e["criterion"]))
     if line is None:

@@ -78,16 +78,10 @@ def grouped(run_rows):
     return "\n\n".join("## %s\n%s" % (name, "\n".join(group)) for name, group in modules.items())
 
 
-def open_titled(title):
-    found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
-                                            "--json", "number,title,url,body"))
-    return [row for row in found if row["title"] == title]
-
-
 def replace_or_create(title, body, emptied):
     """The url of issue `title`, replaced (`emptied` with no body) or, if none is open, created, else None."""
     labels = ("refactor", "refactor-owed")
-    existing = open_titled(title)
+    existing = github_queue.open_titled(title)
     try:
         if existing:
             number = str(existing[0]["number"])
@@ -111,7 +105,7 @@ def replace_or_create(title, body, emptied):
 
 
 def follow_up(issue):
-    found = open_titled(TITLE + issue)
+    found = github_queue.open_titled(TITLE + issue)
     lines = (found[0]["body"] or "").split("\n") if found else []
     if not any(line.startswith("- ") and not line.startswith("- %s | " % STEP_FAILED) for line in lines):
         return NOTHING_TO_DO
