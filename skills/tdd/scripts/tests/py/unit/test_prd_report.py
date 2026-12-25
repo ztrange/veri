@@ -387,7 +387,7 @@ def test_report_eta_lower_bound_divides_the_left_count_by_the_highest_lane_rate_
 
     eta = [line for line in out.splitlines() if line.startswith("ETA")]
     assert code == 0
-    assert len(eta) == 1 and eta[0].startswith(("ETA: 0.93 ", "ETA: 0.69 ")), out
+    assert len(eta) == 1 and eta[0].startswith("ETA: 0.69 "), out
 
 
 def test_report_eta_upper_bound_divides_the_left_count_by_the_lowest_lane_rate_at_its_slowest_wall_quartile_after_the_lower_bound(
@@ -420,7 +420,7 @@ def test_report_eta_upper_bound_divides_the_left_count_by_the_lowest_lane_rate_a
 
     eta = [line for line in out.splitlines() if line.startswith("ETA")]
     assert code == 0
-    assert eta in (["ETA: 0.93 to 1.85 days"], ["ETA: 0.69 to 1.39 days"]), out
+    assert eta == ["ETA: 0.69 to 1.39 days"], out
 
 
 def test_report_eta_upper_bound_uses_the_slowest_lane_at_its_slowest_wall_quartile_not_its_maximum_wall(
@@ -456,7 +456,7 @@ def test_report_eta_upper_bound_uses_the_slowest_lane_at_its_slowest_wall_quarti
 
     eta = [line for line in out.splitlines() if line.startswith("ETA")]
     assert code == 0
-    assert eta in (["ETA: 0.93 to 2.31 days"], ["ETA: 0.69 to 1.74 days"]), out
+    assert eta == ["ETA: 0.69 to 1.74 days"], out
 
 
 def test_report_eta_line_says_no_lane_no_eta_for_a_prd_whose_open_children_no_lane_holds(
@@ -549,7 +549,7 @@ def test_report_eta_range_survives_an_open_child_blocked_by_a_closed_or_uncached
 
     eta = [line for line in out.splitlines() if line.startswith("ETA")]
     assert code == 0
-    assert eta in (["ETA: 0.20 to 0.20 days"], ["ETA: 0.10 to 0.10 days"]), out
+    assert eta == ["ETA: 0.10 to 0.10 days"], out
 
 
 def test_6253_report_eta_counts_the_prds_open_children_and_not_its_own_issue_while_left_still_counts_it(
