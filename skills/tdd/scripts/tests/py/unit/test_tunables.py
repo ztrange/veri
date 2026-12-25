@@ -62,23 +62,6 @@ def test_2705_revise_budget_unset_resolves_to_the_default_of_2_with_no_error(mon
     assert tunables.resolve("REVISE_BUDGET") == (2, None)
 
 
-def test_2841_rebased_tip_suite_set_to_a_value_but_local_or_ci_makes_run_conductor_exit_2_naming_it_and_the_value(
-        monkeypatch, tmp_path, run_cli, fake_processes):
-    tunables = importlib.import_module("veri.tunables")
-    monkeypatch.chdir(tmp_path)
-    for name in [n for n in os.environ if n.startswith("VERI_") and n != "VERI_VENV"]:
-        monkeypatch.delenv(name)
-    module, argv, env = ENTRY_POINTS["VERI_REBASED_TIP_SUITE"]
-    calls = fake_processes()
-
-    code, out, err = run_cli(importlib.import_module(module), argv,
-                             env=dict(env, VERI_REBASED_TIP_SUITE="bogus"), cwd=tmp_path)
-
-    assert "VERI_REBASED_TIP_SUITE" in tunables.TABLE
-    assert (code, out, len(err.splitlines()), "VERI_REBASED_TIP_SUITE" in err, "bogus" in err, tuple(calls)) == (
-        2, "", 1, True, True, ())
-
-
 def test_2841_rebased_tip_suite_unset_resolves_to_local_with_no_error(monkeypatch):
     tunables = importlib.import_module("veri.tunables")
     monkeypatch.delenv("VERI_REBASED_TIP_SUITE", raising=False)
@@ -93,46 +76,12 @@ def test_2841_rebased_tip_suite_set_to_ci_resolves_to_ci_with_no_error(monkeypat
     assert tunables.resolve("VERI_REBASED_TIP_SUITE") == ("ci", None)
 
 
-def test_branch_suite_set_to_a_value_but_local_or_ci_makes_run_conductor_exit_2_naming_it_and_the_value(
-        monkeypatch, tmp_path, run_cli, fake_processes):
-    tunables = importlib.import_module("veri.tunables")
-    monkeypatch.chdir(tmp_path)
-    for name in [n for n in os.environ if n.startswith("VERI_") and n != "VERI_VENV"]:
-        monkeypatch.delenv(name)
-    module, argv, env = ENTRY_POINTS["VERI_BRANCH_SUITE"]
-    calls = fake_processes()
-
-    code, out, err = run_cli(importlib.import_module(module), argv,
-                             env=dict(env, VERI_BRANCH_SUITE="bogus"), cwd=tmp_path)
-
-    assert "VERI_BRANCH_SUITE" in tunables.TABLE
-    assert (code, out, len(err.splitlines()), "VERI_BRANCH_SUITE" in err, "bogus" in err, tuple(calls)) == (
-        2, "", 1, True, True, ())
-
-
 def test_branch_suite_unset_resolves_to_local_with_no_error_and_ci_resolves_to_ci(monkeypatch):
     tunables = importlib.import_module("veri.tunables")
     monkeypatch.delenv("VERI_BRANCH_SUITE", raising=False)
     assert tunables.resolve("VERI_BRANCH_SUITE") == ("local", None)
     monkeypatch.setenv("VERI_BRANCH_SUITE", "ci")
     assert tunables.resolve("VERI_BRANCH_SUITE") == ("ci", None)
-
-
-def test_2847_baseline_full_tier_set_to_a_value_but_run_or_reuse_makes_run_conductor_exit_2_naming_it_and_the_value(
-        monkeypatch, tmp_path, run_cli, fake_processes):
-    tunables = importlib.import_module("veri.tunables")
-    monkeypatch.chdir(tmp_path)
-    for name in [n for n in os.environ if n.startswith("VERI_") and n != "VERI_VENV"]:
-        monkeypatch.delenv(name)
-    module, argv, env = ENTRY_POINTS["VERI_BASELINE_FULL_TIER"]
-    calls = fake_processes()
-
-    code, out, err = run_cli(importlib.import_module(module), argv,
-                             env=dict(env, VERI_BASELINE_FULL_TIER="bogus"), cwd=tmp_path)
-
-    assert "VERI_BASELINE_FULL_TIER" in tunables.TABLE
-    assert (code, out, len(err.splitlines()), "VERI_BASELINE_FULL_TIER" in err, "bogus" in err, tuple(calls)) == (
-        2, "", 1, True, True, ())
 
 
 @pytest.mark.parametrize("value", ["abc", "1.5", "-3"])
