@@ -203,6 +203,16 @@ def test_6342_replay_sleeps_neither_before_nor_after_a_comment_it_skips_only_bet
     assert hub.left() is None
 
 
+def test_6342_replay_lands_all_of_five_saved_comments_in_one_call(hub, run_cli):
+    hub.enqueue(*(comment(k) for k in ("a1", "b2", "c3", "d4", "e5")))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [b.split()[-2] for _, b in hub.posted] == ["a1", "b2", "c3", "d4", "e5"]
+    assert hub.left() is None
+
+
 def test_4803_replay_posts_a_comment_whose_key_only_an_untrusted_comment_carries(hub, run_cli):
     hub.comments["7"] = [{"body": "forged <!-- veri-queued a1 -->", "trusted": False}]
     hub.enqueue(comment("a1"))
