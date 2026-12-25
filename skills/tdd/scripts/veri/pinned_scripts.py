@@ -185,11 +185,9 @@ def snapshot_path(worktree):
 
 
 def make_snapshot(worktree):
-    """An empty snapshot directory, its name fixed by <worktree>, one already there kept; write_snapshot_marker
+    """Empty the snapshot directory the caller made at <worktree>'s fixed path and return it; write_snapshot_marker
     names the worktree once it is extracted."""
     path = snapshot_path(worktree)
-    if not os.path.lexists(path):
-        os.mkdir(path, 0o700)
     empty_tree(path)
     hand_to_leaf_user(path)
     return path
