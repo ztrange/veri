@@ -36,3 +36,8 @@ not-done | transform-rejected | Large Module: Extract Class — split `github.py
 - Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`
 - Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; `_method`, `_endpoint` and `_GH_API_VALUE_OPTIONS` could move beside `note` in `gh_call_log.py`
 - test-only | Duplicated Code: Extract Function — the `#6311` cases in `skills/tdd/scripts/tests/py/unit/test_github.py` each read the `gh-calls` files and decode their JSON lines inline; one helper returning the noted lines would serve them all
+### A noted `gh api` line's `method` is `POST` when the call names no method but carries a field or `--input`, as `gh` itself then sends ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `_GH_API_BODY_OPTION` is used only by `_method`, and `_GH_API_VALUE_OPTIONS` only by `_endpoint`, in `skills/tdd/scripts/veri/github.py`
+- Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is over 400 lines; the `gh api` argv reading (`_GH_API_VALUE_OPTIONS`, `_GH_API_BODY_OPTION`, `_method`, `_endpoint`) could move into a module of its own or beside the writer in `gh_call_log`
+- Magic Literal: Replace Magic Literal — `-X` and `--method` are each written in `_GH_API_VALUE_OPTIONS` and twice in `_method` (the membership test and the glued-word regex) in `skills/tdd/scripts/veri/github.py`
+- test-only | Duplicated Code: Extract Function — the `test_6311_*` cases in `skills/tdd/scripts/tests/py/unit/test_github.py` repeat the read of every `gh-calls/*` line (`[json.loads(line)[key] for path in ... for line in path.read_text().splitlines()]`), which one helper taking the key could hold
