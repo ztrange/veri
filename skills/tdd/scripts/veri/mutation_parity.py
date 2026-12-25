@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+from typing import NamedTuple
 
 import detect_test_command
 import tunables
@@ -16,6 +17,14 @@ PROVEN = "proven"
 OWED = "owed"
 UNPROVEN = "unproven"
 COVERED = "covered"
+
+
+class Pair(NamedTuple):
+    suite: str
+    old: str
+    fate: str
+    kept: str
+    patch: str
 
 
 def venv_python():
@@ -74,26 +83,26 @@ def named(name, failed):
     return any(line == name or line.startswith(name + " (") for line in failed)
 
 
-def suite_results(suite, old, fate):
-    if not suite.endswith(".py"):
-        return failed_cases(suite)
-    return failed_nodes(suite, old if fate == COVERED else suite)
+def suite_results(pair):
+    if not pair.suite.endswith(".py"):
+        return failed_cases(pair.suite)
+    return failed_nodes(pair.suite, pair.old if pair.fate == COVERED else pair.suite)
 
 
-def replacement_fails(fate, kept, failed):
-    return node_fails(kept) if fate in ("replaced", COVERED) else named(kept, failed)
+def replacement_fails(pair, failed):
+    return node_fails(pair.kept) if pair.fate in ("replaced", COVERED) else named(pair.kept, failed)
 
 
-def unmutated_failures(suite, old, fate, kept):
+def unmutated_failures(pair):
     try:
-        failed = suite_results(suite, old, fate)[0]
+        failed = suite_results(pair)[0]
     except SuiteDied:
-        return [f"suite {suite} did not run to completion"]
+        return [f"suite {pair.suite} did not run to completion"]
     bad = []
-    if named(old, failed):
-        bad.append(f"old case {old}")
-    if replacement_fails(fate, kept, failed):
-        bad.append(f"replacement {kept}")
+    if named(pair.old, failed):
+        bad.append(f"old case {pair.old}")
+    if replacement_fails(pair, failed):
+        bad.append(f"replacement {pair.kept}")
     return bad
 
 
@@ -124,30 +133,29 @@ def file_level(suite, patch):
     return OWED if passes else PROVEN
 
 
-def check(row):
-    suite, old, fate, kept, patch = row
-    bad = unmutated_failures(suite, old, fate, kept)
+def check(pair):
+    bad = unmutated_failures(pair)
     if bad:
         print(f"already failing unmutated: {', '.join(bad)}", file=sys.stderr)
         return UNPROVEN
     died = None
-    with applied(patch):
+    with applied(pair.patch):
         try:
-            failed, passed, total = suite_results(suite, old, fate)
+            failed, passed, total = suite_results(pair)
         except SuiteDied as error:
             died = error
         else:
-            caught = replacement_fails(fate, kept, failed)
+            caught = replacement_fails(pair, failed)
     if died:
-        if failed_cases(suite)[2] != 1:
+        if failed_cases(pair.suite)[2] != 1:
             raise died
         return OWED
-    if named(old, failed) and (passed > 0 or total == 1 or fate == COVERED):
+    if named(pair.old, failed) and (passed > 0 or total == 1 or pair.fate == COVERED):
         if caught:
             return PROVEN
-        print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
+        print(f"UNPINNED: {pair.old}: no kept case fails when its mutation is applied", file=sys.stderr)
         return UNPROVEN
-    return UNPROVEN if fate == COVERED else file_level(suite, patch)
+    return UNPROVEN if pair.fate == COVERED else file_level(pair.suite, pair.patch)
 
 
 def main(argv):
@@ -158,9 +166,10 @@ def main(argv):
         rows = [line.rstrip("\n").split("\t") for line in table if line.strip()]
     results = []
     for row in rows:
-        result = check(row)
+        pair = Pair(*row)
+        result = check(pair)
         results.append(result)
-        print("\t".join([row[1], row[3], row[4], result]))
+        print("\t".join([pair.old, pair.kept, pair.patch, result]))
     return 0 if all(result == PROVEN for result in results) else 1
 
 
