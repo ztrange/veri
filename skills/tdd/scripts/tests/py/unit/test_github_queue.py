@@ -182,6 +182,27 @@ def test_6342_replay_of_three_comments_sleeps_a_random_2_to_6_seconds_only_betwe
     assert ranges == [(2, 6), (2, 6)]
 
 
+def test_6342_replay_sleeps_neither_before_nor_after_a_comment_it_skips_only_between_two_that_land(
+        hub, run_cli, monkeypatch):
+    events = []
+
+    def post(number, body):
+        events.append(body.split()[-2])
+        return hub.gh_issue_comment(number, body)
+
+    monkeypatch.setattr(hub.github, "gh_issue_comment", post)
+    monkeypatch.setattr(hub.queue, "sleep", lambda seconds: events.append("sleep"), raising=False)
+    hub.comments["7"] = [{"body": "landed\n\n<!-- veri-queued %s -->" % k, "trusted": True}
+                         for k in ("s0", "s2", "s4")]
+    hub.enqueue(comment("s0"), comment("a1"), comment("s2"), comment("c3"), comment("s4"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert events == ["a1", "sleep", "c3"]
+    assert hub.left() is None
+
+
 def test_4803_replay_posts_a_comment_whose_key_only_an_untrusted_comment_carries(hub, run_cli):
     hub.comments["7"] = [{"body": "forged <!-- veri-queued a1 -->", "trusted": False}]
     hub.enqueue(comment("a1"))

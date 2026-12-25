@@ -212,34 +212,41 @@ def replace_body(number, body):
 
 
 def land(e, read):
-    """Make queued entry <e>'s write, reading an issue's comments only when <read> does not hold its trusted bodies
-    yet; NoAnswer when GitHub gives none."""
+    """The write queued entry <e> still needs, as a function to call; None when it needs none. Reads an issue's
+    comments only when <read> does not hold its trusted bodies yet; NoAnswer when GitHub gives none."""
     if e["type"] == "comment":
         marker = MARKER % e["key"]
         if e["issue"] not in read:
             read[e["issue"]] = [c.get("body") or "" for c in github.issue_comments(e["issue"])
                                 if github.trusted_comment(c)]
         if any(marker in body for body in read[e["issue"]]):
-            return
-        github.gh_issue_comment(e["issue"], github.published(e["body"]))
-        read[e["issue"]].append(marker)
-        return
+            return None
+
+        def post():
+            github.gh_issue_comment(e["issue"], github.published(e["body"]))
+            read[e["issue"]].append(marker)
+        return post
     if e["type"] == ISSUE_ENTRY:
-        existing = open_titled(e["title"])
-        if not existing:
-            github.gh_issue_create(e["title"], e["body"], *e["labels"])
-            return
-        number = str(existing[0]["number"])
-        replace_body(number, e["body"])
-        for label in e["labels"]:
-            github.gh_issue_add_label(number, label)
-        return
+        def file_issue():
+            existing = open_titled(e["title"])
+            if not existing:
+                github.gh_issue_create(e["title"], e["body"], *e["labels"])
+                return
+            number = str(existing[0]["number"])
+            replace_body(number, e["body"])
+            for label in e["labels"]:
+                github.gh_issue_add_label(number, label)
+        return file_issue
     line = criterion_line(github.gh_issue_view(e["issue"], "body"), int(e["criterion"]))
     if line is None:
         print("github-queue.sh: dropped tick %s: #%s has no criterion %s any more"
               % (e["key"], e["issue"], e["criterion"]), file=sys.stderr)
-    elif tick_issue_criterion.tick(e["issue"], line) == 2:
-        raise github.NoAnswer("")
+        return None
+
+    def tick():
+        if tick_issue_criterion.tick(e["issue"], line) == 2:
+            raise github.NoAnswer("")
+    return tick
 
 
 def _refused_replay(e, refused, later, refusals):
@@ -259,21 +266,24 @@ def replay(top, out=None, refusals=None):
         if lines is None:
             return 3
         lines = [line for line in lines if line.strip()]
-        read = {}
+        read, landed = {}, False
         while lines:
             try:
                 e = parsed(lines[0])
             except ValueError as error:
                 return entry.refuse("github-queue.sh: unreadable entry in %s: %s" % (FILE, error))
             try:
-                land(e, read)
+                write = land(e, read)
+                if write:
+                    if landed:
+                        sleep(uniform(2, 6))
+                    write()
+                    landed = True
             except github.NoAnswer as refused:
                 return _refused_replay(e, refused, len(lines) - 1, refusals)
             lines = lines[1:]
             rewrite(top, lines)
             print("replayed %s" % e.get("key"), file=out or sys.stdout)
-            if lines:
-                sleep(uniform(2, 6))
         if os.path.exists(os.path.join(top, FILE)):
             rewrite(top, [])
         return 0
