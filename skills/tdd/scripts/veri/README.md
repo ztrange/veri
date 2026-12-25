@@ -699,6 +699,7 @@ The one reader of SMELLS.md's smell table.
 The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`) and Foundations.
 
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
+- `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
 - `exhausted-outcome.sh`: transform a develop-exhausted leaf's outcome.
 - `parse-adjudication.sh`: read the adjudicator's answer.
 - `parse-verdict.sh`: read the verifier's `VERDICT:` line.
@@ -708,6 +709,14 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `verifier_write_ban`: the PreToolUse hook command a verifier leaf's settings carry; blocks a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call (exit 2), lets any other through.
 - `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), lets any other call through.
 - `discarded-exit.sh`: name each added `.py` line of `git diff HEAD` that discards an exit code; verify-green's omission check.
+
+### case_deletions
+
+Imported by `verify` only, so its heading is not a `## <module>` one, which the index keeps for shared modules.
+
+`diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added, 2 when the test files of a commit cannot be read (each with its line written), else `None`. `deleted_cases(branch_base, step_base, tip="HEAD")`: the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `changed_rename(case, search)`: the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` (`step_base`, `taken`, `tip`).
+
+`cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read. `listed_test_files(sha)`: `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)`: `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)`: the `(path, case)` pairs those two hold. `case_pattern(name)`: the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
 
 # Budgets and cost
 

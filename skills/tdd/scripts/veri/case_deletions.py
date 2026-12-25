@@ -5,6 +5,7 @@ import sys
 from typing import NamedTuple
 
 import entry
+import git
 import leaf_tree_guard
 import renamed_case
 from case_reader import is_js_test_file
@@ -42,8 +43,11 @@ def listed_test_files(sha):
 
 def read_blobs(ids):
     """{blob id: text} from one batched read, None when one of them cannot be read."""
-    done = leaf_tree_guard.start(["git", "cat-file", "--batch"], input="".join(i + "\n" for i in ids).encode(),
-                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        done = git.git("cat-file", "--batch", input="".join(i + "\n" for i in ids).encode(),
+                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
     texts, at = {}, 0
     for blob in ids:
         end = done.stdout.find(b"\n", at)
