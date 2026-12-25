@@ -1965,6 +1965,18 @@ def test_4106_plan_fills_the_legacy_slot_with_the_legacy_fragment_for_a_legacy_s
         "legacy": (0, True, False), "plain": (0, False, False), "refactor": (0, False, False)}
 
 
+def test_6323_plan_fills_the_legacy_slot_for_a_ledger_holding_a_seam_surround_step_though_the_spec_has_no_legacy_section(
+        tmp_path, spec, run_cli, build_verify_prompt):
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text("# Plan for #6323\n\n- [ ] wrap parse() in src/parse.py:10-80 through bin/parse "
+                      "⟦phases: seam,surround⟧ ⟦criterion 1⟧\n")
+    fragment = (SCRIPTS / "prompts" / "_verify-plan-legacy.md").read_text().strip()
+
+    code, out, _ = run_cli(build_verify_prompt, ["plan", str(spec), str(ledger)])
+
+    assert (code, fragment in out, "{{LEGACY_PLAN}}" in out) == (0, True, False)
+
+
 def test_4107_surround_renders_verify_surround_md_from_the_pin_phase_s_inputs_alone_and_refuses_any_other_with_exit_2(
         tmp_path, spec, run_cli, build_verify_prompt):
     step = "wrap parse() in src/parse.py:10-80 through bin/parse \u27e6phases: seam,surround\u27e7 \u27e6criterion 1\u27e7"

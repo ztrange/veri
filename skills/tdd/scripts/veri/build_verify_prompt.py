@@ -16,6 +16,9 @@ from ledger import (
     INTERFACE_PHASES,
     carries_mark,
     has_kind,
+    ledger_steps,
+    listed_phases,
+    read_ledger,
     trailing_markers,
 )
 from prompt_template import (
@@ -251,6 +254,9 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         if not os.access(path, os.R_OK):
             entry.write(sys.stderr, f"build-verify-prompt: cannot read '{path}'", before=False, after=False)
             return 2, b""
+    if phase == "plan" and any(listed_phases(step.text) == ["seam", "surround"]
+                               for step in ledger_steps(read_ledger(test_path))):
+        optional["LEGACY_PLAN"] = f"{prompts}/_verify-plan-legacy.md"
     prompts_b = os.fsencode(prompts)
     values = dict.fromkeys(("BUG_REPRODUCTION", "REFACTOR_PLAN", "LEGACY_PLAN", "RED_FAST_CHECK", *GREEN_PARAGRAPHS,
                             "LEDGER"), b"")
