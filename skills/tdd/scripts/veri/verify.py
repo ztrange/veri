@@ -134,11 +134,11 @@ def case_pattern(name):
 
 
 def pytest_cases(sha):
-    listed = leaf_tree_guard.git("ls-tree", "-r", "--name-only", sha)
+    listed = leaf_tree_guard.git("ls-tree", "-r", "-z", "--name-only", sha)
     if listed.returncode != 0:
         return None
     cases = set()
-    for path in listed.stdout.decode().splitlines():
+    for path in listed.stdout.decode().split("\0"):
         pattern = case_pattern(path.rsplit("/", 1)[-1])
         if pattern is None:
             continue

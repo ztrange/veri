@@ -3297,3 +3297,45 @@ def test_6399_verify_sh_diff_exits_2_without_launching_the_leaf_when_the_step_ba
 
     line = "verify: cannot read the test files at %s, %s or HEAD" % (branch_base, step_base)
     assert (code, line in err.splitlines(), started.exists()) == (2, True, False), err
+
+
+@pytest.mark.process("a real git scratch repository holding a test file whose path has a space and a non-ASCII"
+                     " character, and a stub claude that records any start")
+def test_6399_verify_sh_diff_exits_1_naming_a_case_deleted_from_a_test_file_whose_path_has_a_space_and_a_non_ascii_character(
+        run_cli, tmp_path):
+    repo = tmp_path / "repo"
+    new_repo(repo)
+    for key, value in (("user.name", "veri"), ("user.email", "veri@example.test"), ("core.quotePath", "true")):
+        subprocess.run(["git", "-C", str(repo), "config", key, value], check=True)
+
+    def commit(message):
+        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", message], check=True)
+        return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
+                              capture_output=True).stdout.decode().strip()
+
+    (repo / ".gitignore").write_text(".tdd/\n")
+    (repo / "tests").mkdir()
+    suite = repo / "tests" / "test_caf\u00e9 start.py"
+    suite.write_text("def test_keeps():\n    pass\n")
+    branch_base = commit("branch base")
+    suite.write_text("def test_keeps():\n    pass\n\n\ndef test_refuses_start():\n    pass\n")
+    step_base = commit("an earlier step adds test_refuses_start")
+    suite.write_text("def test_keeps():\n    pass\n")
+    commit("this step deletes test_refuses_start")
+    started = tmp_path / "started"
+    claude = tmp_path / "claude-record"
+    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
+    claude.chmod(0o755)
+    (tmp_path / "spec.md").write_text(SPEC)
+    verify = importlib.import_module("veri.verify")
+
+    code, out, err = run_cli(
+        verify, ["--step", "the case names what it asserts ⟦diff-checked⟧", "--fast-cmd", "make unit", "--branch-base",
+                 branch_base, "diff", str(tmp_path / "spec.md"), step_base],
+        env={"HOME": str(tmp_path), "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"},
+        cwd=repo)
+
+    assert (code, out.strip(), started.exists()) == (
+        1, "step deleted test cases an earlier step added: tests/test_caf\u00e9 start.py::test_refuses_start",
+        False), err
