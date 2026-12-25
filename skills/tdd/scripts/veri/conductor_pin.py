@@ -19,6 +19,7 @@ from issue_thread import run_worktree
 from skill_pin import snapshot_change
 
 HELD_REF_LOCK = ("cannot lock ref", "reference already exists")
+SNAPSHOT_WAIT_SECONDS = 60
 
 
 def fetch_stage(base, git_down):
@@ -105,7 +106,13 @@ def snapshot_run_stage(issue, claim, pinned):
     """Launch, <pinned> exported, from a read-only snapshot of its commit, removed afterwards; 2 when the snapshot
     changed during the run."""
     base, commit = pinned["VERI_SKILL_CLONE"], pinned["VERI_SKILL_COMMIT"]
-    snapshot, held = hold_snapshot(run_worktree(issue))
+    holding = hold_snapshot(run_worktree(issue))
+    if holding is None:
+        sys.stderr.write("run-conductor: waited %d seconds for an earlier launch of run %s to finish with its"
+                         " snapshot '%s'\n"
+                         % (SNAPSHOT_WAIT_SECONDS, issue, pinned_scripts.snapshot_path(run_worktree(issue))))
+        return 2
+    snapshot, held = holding
     try:
         status = extract(base, commit, snapshot)
         if status != 0:
@@ -135,8 +142,9 @@ def snapshot_run_stage(issue, claim, pinned):
 
 def hold_snapshot(worktree):
     """(snapshot, held): <worktree>'s new snapshot directory, made once no launch holds the last one, and the
-    descriptor whose flock holds it."""
+    descriptor whose flock holds it; None when another still holds it after SNAPSHOT_WAIT_SECONDS."""
     path = pinned_scripts.snapshot_path(worktree)
+    deadline = time.monotonic() + SNAPSHOT_WAIT_SECONDS
     while True:
         with contextlib.suppress(FileExistsError):
             os.mkdir(path, 0o700)
@@ -146,6 +154,8 @@ def hold_snapshot(worktree):
             continue
         if not lock_taken(held):
             os.close(held)
+            if time.monotonic() >= deadline:
+                return None
             time.sleep(1)
         elif still_at(held, path):
             return pinned_scripts.make_snapshot(worktree), held
