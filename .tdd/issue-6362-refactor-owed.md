@@ -39,3 +39,11 @@
 - test-only | Duplicated Code: Extract Function — the fake clock and counting `sleep` (`now`, `polls`, `_StillPolling`) repeat across the wait-limit cases in `test_merge_lock_take.py`, the new racing case included; make them one helper
 - test-only | Duplicated Code: Extract Function — the refusal cases in `test_merge_lock_take.py` repeat the lock setup, `take` call and stderr read; move those into a helper, keeping each assertion line unchanged
 - test-only | Large Module: Move Function — `test_merge_lock_take.py` is 571 lines, over 400; move the `--pr` takeover cases into their own test file
+### `merge-lock.sh take --pid <pid> --pr <pr> --worktree <worktree>` refuses a dead holder's lock whose record names this PR and this host when git cannot answer in `<worktree>` whether a rebase is stopped (`git -C <worktree> rev-parse` exits non-zero, as for a path that is no worktree): exit 2 with the `stale lock:` line, the lock and its record left as they are, since no answer is no proof; every other caller of `rebasing` keeps the answer it gets today; one small in-process case in `skills/tdd/scripts/tests/py/unit/test_merge_lock_take.py` ⟦added⟧ ⟦criterion 2⟧
+- Long Function: Extract Function — move the stale-holder branch of `merge_lock._take` (remove the dead owner's tokens, try the takeover, print the `stale lock:` line) into its own function
+- Deep Nesting: Replace Nested Conditional with Guard Clauses — flatten the `_reused` / `_gone` / takeover / `_replace_unchanged` nesting inside `_take`'s wait loop
+- Magic Literal: Replace Magic Literal — name the record's `pr=` field prefix once; it is written in `_owner_fields`, `_left_by` and `_take`'s record write
+- Magic Literal: Replace Magic Literal — name the `holder` record filename once; it is written at both `os.path.join(staged, "holder")` sites and in `main`'s `os.path.join(lock, "holder")`
+- test-only | Duplicated Code: Extract Function — share one fake `git` answering `--git-path` queries among the cases in `test_merge_lock_take.py` that repeat it
+- test-only | Duplicated Code: Extract Function — share the leftover-lock setup and the refused-lock assertion tail among the `test_6362_*` refusal cases, moving assertion lines only unchanged
+- test-only | Large Module: Extract Class — move the `--pr` takeover cases out of `test_merge_lock_take.py` (620 lines) into their own file
