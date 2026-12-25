@@ -21,6 +21,7 @@ SPEC = ".tdd/issue-%s-spec.md"
 STEP_START = ".tdd/issue-%s-step-start"
 LEDGER = run_dir.ledger("", "%s")
 RED_REASON = ".tdd/verify-red.reason"
+VERDICT_RED = "verdict-red"
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = ("⟦diff-checked⟧", ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
@@ -59,8 +60,8 @@ def run(n):
         waited(wt, n, "1", "develop-red", step)
         values.update(red_report(ctx))
         at = verify(ctx, settled)
-    if at == "verdict-red":
-        waited(wt, n, "2", "verdict-red", step)
+    if at == VERDICT_RED:
+        waited(wt, n, "2", VERDICT_RED, step)
     return finish(ctx)
 
 
@@ -87,14 +88,14 @@ def verify(ctx, settled):
             f.write("skipped\n")
         return None
     launch_verdict("2", n, wt, settled, step, values)
-    fused.save_wait(wt, n, NAME, "verdict-red", values, step)
-    return "verdict-red"
+    fused.save_wait(wt, n, NAME, VERDICT_RED, values, step)
+    return VERDICT_RED
 
 
 def launch_verdict(where, n, wt, settled, step, values):
     """verdict-red's launch, stopping at <where>: the one set of run-verdict.sh arguments red-half.sh and revise.sh's
     re-verify share (PRD 038.9 RVS13)."""
-    fused.launch(where, wt, "verdict-red", "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
+    fused.launch(where, wt, VERDICT_RED, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
                  "--branch-base", fused_step.branch_base(where, wt, n), "red",
                  SPEC % n, values["test_path"], values["target_test"],
                  env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=RED_REASON,
@@ -211,7 +212,7 @@ def red_report(ctx):
     if against == "PASSES" and ledger.has_kind(step, "⟦replacement⟧"):
         with open(os.path.join(wt, RED_REASON), "w") as f:
             f.write("REASON: a ⟦replacement⟧ step's case passes before the code it asks for exists\n")
-        fused.save_wait(wt, n, NAME + "-rejected", "verdict-red", values, step)
+        fused.save_wait(wt, n, NAME + "-rejected", VERDICT_RED, values, step)
     if against in ("PASSES", "UNTESTABLE"):
         raise fused.Stop("2", "AGAINST_UNMODIFIED: " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
