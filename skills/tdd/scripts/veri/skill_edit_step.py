@@ -46,8 +46,9 @@ def _answer_text():
         return f.read()
 
 
-def _trace_misses(rows, sentences):
-    return skill_edit_trace.trace_misses(rows, sentences, _answer_text())
+def _trace_misses(rows, sentences, settled):
+    misses = skill_edit_trace.trace_misses(rows, sentences, _answer_text())
+    return [[i for i in ids if i not in settled] for ids in misses]
 
 
 def _untrusted_text():
@@ -97,7 +98,7 @@ def _trace(request, settled, misses=((), ())):
     os.makedirs(TDD_DIR, exist_ok=True)
     with open(prompt, "w") as f:
         f.write(_trace_prompt(request))
-        repeated, missing = ([i for i in ids if i not in settled] for ids in misses)
+        repeated, missing = misses
         for claim_id in repeated:
             f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
         for claim_id in missing:
@@ -185,11 +186,11 @@ def _traced(request):
         if answer is not None:
             break
         event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
-        answer = _trace(request, settled, _trace_misses(request.rows, request.sentences))
+        answer = _trace(request, settled, _trace_misses(request.rows, request.sentences, settled))
     if answer is None:
         kinds = ("answered with two verdicts", "no line")
         named = "".join("; %s: %s" % (kind, " ".join(ids))
-                        for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences),
+                        for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences, settled),
                                              strict=True) if ids)
         print("skill-edit-step.sh: no-verdict: the %s leaf's answer is not one line per claim" % TRACE_LEAF
               + named, file=sys.stderr)
