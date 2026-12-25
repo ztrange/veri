@@ -50,7 +50,8 @@ def test_after_a_leafs_exit_the_metrics_file_beside_the_journal_holds_the_json_o
     journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
     published = json.loads((tmp_path / "runs" / "acme-widgets" / "42.metrics.json").read_text())
     assert codes == (0, 0)
-    assert published == metrics.as_json(metrics_fold.fold("42", str(journal), str(clone / ".tdd" / "issue-42.md"), run=str(clone)))
+    assert published == metrics.as_json(metrics_fold.fold(
+        metrics_fold.Journal("42", str(journal), str(clone / ".tdd" / "issue-42.md"), run=str(clone))))
     assert (published["phases"]["red"]["attempts"], published["phases"]["red"]["kills"]) == (1, 1)
 
 
@@ -122,7 +123,7 @@ def test_a_journal_alone_folds_with_every_figure_that_needs_a_missing_file_null_
     alone.parent.mkdir()
     alone.write_bytes((tmp_path / "runs" / "acme-widgets" / "42.jsonl").read_bytes())
 
-    folded = metrics.as_json(metrics_fold.fold("42", str(alone), None, run=None))
+    folded = metrics.as_json(metrics_fold.fold(metrics_fold.Journal("42", str(alone), None, run=None)))
 
     assert folded["phases"]["red"]["attempts"] == 1
     assert (folded["conductor"]["cost_usd"], folded["conductor"]["turns"], folded["conductor"]["model"]) == (None, None, None)
@@ -134,7 +135,8 @@ def test_a_journal_alone_whose_run_left_no_ending_mark_has_an_outcome_of_null(tm
     clone = clone_at(tmp_path)
     leaf_exit(event, clone)
 
-    folded = metrics.as_json(metrics_fold.fold("42", str(tmp_path / "runs" / "acme-widgets" / "42.jsonl"), None, run=None))
+    folded = metrics.as_json(metrics_fold.fold(
+        metrics_fold.Journal("42", str(tmp_path / "runs" / "acme-widgets" / "42.jsonl"), None, run=None)))
 
     assert folded["run"]["outcome"] is None
 

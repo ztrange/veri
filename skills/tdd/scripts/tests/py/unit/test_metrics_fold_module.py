@@ -22,7 +22,7 @@ def test_fold_reads_the_journal_the_ledger_and_the_transcripts_into_a_fold(tmp_p
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
 
-    folded = metrics_fold.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
+    folded = metrics_fold.fold(metrics_fold.Journal("108", ".tdd/events.jsonl", ".tdd/issue-108.md"))
 
     assert isinstance(folded, metrics_fold.Fold)
     assert (folded.issue, folded.cause, folded.steps_done, folded.planned) == ("108", "done", 4, 4)
@@ -33,7 +33,7 @@ def test_fold_reads_the_journal_the_ledger_and_the_transcripts_into_a_fold(tmp_p
 def test_fold_of_a_journal_alone_has_ended_only_when_a_mark_ends_it_and_knows_no_ledger(tmp_path, metrics_fold):
     path = journal(tmp_path, {"ts": 10, "event": "step-start", "step": "one"})
 
-    folded = metrics_fold.fold("7", path, None, run=None)
+    folded = metrics_fold.fold(metrics_fold.Journal("7", path, None, run=None))
 
     assert (folded.ended, folded.cause, folded.ending, folded.issue_wall) == (None, None, None, None)
     assert (folded.planned, folded.steps_done, folded.pinned, folded.sessions) == (None, None, "", [])
@@ -45,8 +45,8 @@ def test_fold_reads_a_standing_cut_as_done_only_when_asked_to(tmp_path, metrics_
     (tmp_path / "run" / ".tdd").mkdir(parents=True)
     (tmp_path / "run" / ".tdd" / "events.jsonl").write_text("")
 
-    kept = metrics_fold.fold("7", path, None, run=str(tmp_path / "run"))
-    cut = metrics_fold.fold("7", path, None, run=str(tmp_path / "run"), cut=True)
+    kept = metrics_fold.fold(metrics_fold.Journal("7", path, None, run=str(tmp_path / "run")))
+    cut = metrics_fold.fold(metrics_fold.Journal("7", path, None, run=str(tmp_path / "run")), cut=True)
 
     assert kept.ending is None
     assert (cut.ended, cut.cause) == (True, "done")

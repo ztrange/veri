@@ -100,7 +100,7 @@ def test_steps_hold_one_entry_per_step_in_the_by_step_order_with_its_text_and_it
 
 @pytest.fixture
 def folded(rich, metrics_fold):
-    return metrics_fold.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
+    return metrics_fold.fold(metrics_fold.Journal("108", ".tdd/events.jsonl", ".tdd/issue-108.md"))
 
 
 def test_conductor_holds_its_cost_turns_session_count_model_and_whether_it_is_estimated_and_priced(rich, capsys, metrics):

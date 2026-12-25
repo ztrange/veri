@@ -22,7 +22,7 @@ def metrics_fold():
 def test_layout_prints_a_green_rejects_row_for_each_row_a_hand_built_fold_carries(tmp_path, monkeypatch, metrics, metrics_fold):
     write_log(tmp_path, [])
     monkeypatch.chdir(tmp_path)
-    empty = metrics_fold.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
+    empty = metrics_fold.fold(metrics_fold.Journal("108", ".tdd/events.jsonl", ".tdd/issue-108.md"))
     built = dataclasses.replace(empty, green_rejects=[("2", "1", "revise", "4", "the test is skipped"),
                                                       ("4", "3", "bail", "", "no assertion")])
 
