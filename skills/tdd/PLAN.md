@@ -94,9 +94,12 @@ criterion of your own and added to the ledger (so to the plan comment), never dr
    keep (a medium case, with a real process), "no production change", and any end-to-end path
    through real processes that must stay covered. A step that can be satisfied only by editing
    a test is planned as a test-only step, never as Red/Green, since Green may not edit a test.
-   A step whose criterion already holds is an already-holding step (its Red reports `HOLDS`
-   or `PASSES`), never `⟦diff-checked⟧`: that mark is reserved for steps that leave no test
-   behind.
+   A step whose criterion already holds is an already-holding step, never `⟦diff-checked⟧`: that
+   mark is reserved for steps that leave no test behind. It either names the existing cases that
+   cover its criterion (its Red reports `HOLDS`) and carries no mark, or adds one case (its Red
+   reports `PASSES`). One that adds a case for behaviour the code already gives before the run
+   carries `⟦passes-at-base⟧` and is planned by `<base directory>/PLAN-MARKS.md`; one whose
+   behaviour an earlier step of the same plan makes hold does not carry it.
 
    An issue whose work changes only tests (extracting a repeated helper, sharing a fixture,
    production untouched) is planned as `⟦diff-checked⟧` steps, whatever its label, refactor-kind or not.
