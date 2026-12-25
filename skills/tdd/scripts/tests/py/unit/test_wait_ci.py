@@ -4002,9 +4002,9 @@ def test_4992_a_draft_prs_head_whose_checks_stay_skipped_inside_its_recorded_dea
     work = ready_pr_checks(fake_processes, tmp_path, {"now": [check_run("gates", FULL_SHA, "completed", "skipped")]},
                            draft=True)
     ci_marks.record(str(work), "deadline", FULL_SHA, 100000)
-    _, calls, _ = call_until_settled(run_cli, wait_ci, work)
+    code, calls, _ = call_until_settled(run_cli, wait_ci, work)
 
-    assert (calls > 1, re_readied) == (True, [])
+    assert (code, calls, re_readied) == (3, 20, [])
 
 
 def test_4992_a_skipped_check_whose_readying_run_appears_on_the_next_read_is_never_re_readied_and_exits_0_on_that_run(
