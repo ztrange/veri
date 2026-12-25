@@ -234,8 +234,8 @@ def _end_step_diff(n, wt, pre):
         return pr_finish.answered("4", "git", "log", "-1", "--format=%H", tip, "--", ledger, cwd=wt).strip()
 
     def changed(tip):
-        return pr_finish.answered("4", "git", "diff", "--name-only", last_tick(tip), tip, "--", ":(exclude).tdd",
-                                  cwd=wt).splitlines()
+        return pr_finish.answered("4", "git", "diff", "--name-only", "--no-renames", last_tick(tip), tip, "--",
+                                  ":(exclude).tdd", cwd=wt).splitlines()
 
     def commit(subject):
         pr_finish.answered("4", "git", "commit", "-m", "chore: %s (#%s)" % (subject, n), cwd=wt)
