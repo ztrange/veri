@@ -12,3 +12,4 @@
 - test-only | Duplicated Code: Extract Function — the two `_6367` cases in `unit/test_run_finished.py` repeat the same setup (`make_run`, writing `conductor.pid` with 424242, `fake_pid_file_ps`, the `os.kill` stand-in); extract one helper that returns the repo
 - test-only | Duplicated Code: Extract Function — the older PR-body cases at the top of `unit/test_run_finished.py` repeat the same ledger, run and `main_tree`/`json_document` setup
 - test-only | Large Module: Extract Class — `unit/test_run_finished.py` is over 400 lines
+taken | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/run_finished.py` is longer than 30 lines; extract the collection of unmet lines (ledger, PR body and live conductor) into its own function
