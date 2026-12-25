@@ -62,8 +62,11 @@ Row details of `CLAUDE.md`'s *Commands* table.
   any tracked production file it changed or deleted from the step's uncommitted state is written back and
   one `production-file-restored` event (`name=`, `file=`) goes to `events.jsonl` per file.
   When an attempt of a `verdict-*` or `verify-*` launch is killed-stuck, the work tree and `HEAD` are put back
-  as they were before the first attempt, both before a retry and after the last attempt. A `HEAD` that cannot
-  be put back ends the supervision with no further retry; when that first state cannot be read, nothing is put back.
+  as they were before the first attempt, both before a retry and after the last attempt. The exception is an
+  attempt that leaves a file git cannot read: the files of the first state get their content back and the attempt's
+  untracked files are removed, but a moved `HEAD` stays moved and files the attempt staged or committed stay.
+  A `HEAD` that cannot be put back ends the supervision with no further retry; when that first state cannot be
+  read, nothing is put back.
   A refused launch exits 2, writes one `launch-refused` event (`name=`, `reason=`) naming the leaf
   and starts no leaf. Causes: a `run-leaf.sh` launch whose prompt file is missing or empty, a
   `run-leaf.sh` launch with no prompt argument, `VERI_STEP` set but empty, an empty `--step`
