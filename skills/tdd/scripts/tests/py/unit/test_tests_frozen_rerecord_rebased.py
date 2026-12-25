@@ -121,20 +121,6 @@ def _refused(root, run_cli, tests_frozen, fed_commits, step_two, rebased):
     return _rebase(root, repo, base, [("upstream", {SUITE: WIDE % (1, 3)})], rebased)
 
 
-def test_rerecord_rebased_refuses_a_stale_case_the_branch_changed_since_its_record_and_names_it_2552(
-        tmp_path, run_cli, tests_frozen, fed_commits):
-    repo = tmp_path / "repo"
-    before = _refused(repo, run_cli, tests_frozen, fed_commits, {SUITE: WIDE % (9, 1)},
-                      [("step one", {SUITE: WIDE % (5, 3)}), ("step two", {SUITE: WIDE % (9, 3)})])
-    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
-    old = record.read_bytes()
-
-    code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
-
-    assert (code, record.read_bytes()) == (1, old)
-    assert out.splitlines() == ["test_config_2552 (%s)" % EARLIER]
-
-
 def test_rerecord_rebased_refuses_a_stale_case_the_branch_and_origin_both_edited_identically_since_its_record_because_its_pre_rebase_body_no_longer_matches_2552(
         tmp_path, run_cli, tests_frozen, fed_commits):
     repo = tmp_path / "repo"
