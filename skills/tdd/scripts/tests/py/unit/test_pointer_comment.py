@@ -319,3 +319,43 @@ def test_6314_a_write_not_after_a_push_keeps_the_second_pushs_time_once_the_comm
 
     stated = [line for line in issue.bodies()[0].splitlines() if line.startswith("Last push: ")]
     assert (code, stated) == (0, ["Last push: 2002-03-04T05:06:07+00:00"])
+
+
+class FakeIssues(FakeIssue):
+    """FakeIssue for several issues: each keeps its own comments, and an edit reaches a comment by its id alone."""
+
+    def __init__(self, fake_processes, comments):
+        super().__init__(fake_processes)
+        self.of = {issue: [{"id": int(issue) * 1000, "body": body, "user": {"login": LOGIN}} for body in bodies]
+                   for issue, bodies in comments.items()}
+
+    def gh(self, line, **kwargs):
+        argv = [str(a) for a in self.fake.argvs[-1]]
+        named = re.search(r"/issues/(\d+)/comments", " ".join(argv))
+        edited = re.search(r"/issues/comments/(\d+)", " ".join(argv))
+        if named and "POST" in argv:
+            body = next(a[len("body="):] for a in argv if a.startswith("body="))
+            held = self.of[named[1]]
+            held.append({"id": int(named[1]) * 1000 + len(held), "body": body, "user": {"login": LOGIN}})
+            return 0, "{}", ""
+        if named:
+            self.comments = self.of[named[1]]
+        elif edited:
+            self.comments = next(held for held in self.of.values() if any(c["id"] == int(edited[1]) for c in held))
+        return super().gh(line, **kwargs)
+
+
+def test_6314_a_push_for_issue_8_after_one_for_issue_7_leaves_7s_comment_as_it_was_and_gives_8_its_own(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    issues = FakeIssues(fake_processes, {"7": [HEADING + "\n\nan earlier run state"], "8": []})
+    module = _module()
+    module.write("7", pushed_at="2001-02-03T04:05:06+00:00")
+    sevens = [c["body"] for c in issues.of["7"]]
+
+    module.write("8", pushed_at="2002-03-04T05:06:07+00:00")
+
+    eights = [c["body"].splitlines() for c in issues.of["8"]]
+    assert ([c["body"] for c in issues.of["7"]],
+            ["Resume: $S/run-conductor.sh 8" in lines for lines in eights]) == (sevens, [True])
