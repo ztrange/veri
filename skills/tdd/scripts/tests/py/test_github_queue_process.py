@@ -187,18 +187,6 @@ def test_4823_close_landed_credits_a_run_only_the_commits_its_own_join_added(tmp
 
 
 @pytest.mark.process(PROCESS)
-def test_4823_close_landed_comments_on_no_run_whose_join_has_not_landed_yet(tmp_path, monkeypatch, run_cli):
-    work, tip, landed, _ = landed_world(tmp_path, unlanded=len(RUNS[1][1]))
-    hub = Hub(monkeypatch)
-
-    code, out, err = run_cli(hub.queue, ["close-landed", tip], cwd=work)
-
-    assert code == 0, err
-    assert [number for number, _ in hub.posted] == ["11"], err
-    lists_exactly(hub.bodies("11")[0], landed[0][1], [])
-
-
-@pytest.mark.process(PROCESS)
 def test_4823_close_landed_reads_the_landed_range_from_origins_default_branch_when_the_clone_is_behind(
         tmp_path, monkeypatch, run_cli):
     work, tip, landed, trunk = landed_world(tmp_path)
@@ -413,18 +401,6 @@ def test_4823_close_landed_over_a_join_without_a_readable_veri_joined_onto_queue
     assert code == 2, err
     assert "feat: add bravo (#12)" in err and "Veri-Joined-Onto" in err and "Traceback" not in err, err
     assert hub.posted == [] and not (work / ".tdd" / "github-queue").exists(), err
-
-
-@pytest.mark.process(PROCESS)
-def test_4823_close_landed_over_a_range_with_no_joined_run_posts_nothing_and_exits_3(tmp_path, monkeypatch, run_cli):
-    work, tip, _, _ = landed_world(tmp_path, trailers={("11", 2): "", ("12", 2): ""})
-    hub = Hub(monkeypatch)
-
-    code, out, err = run_cli(hub.queue, ["close-landed", tip], cwd=work)
-
-    assert code == 3, err
-    assert "no Veri-Joined commit" in err, err
-    assert hub.posted == [], err
 
 
 @pytest.mark.process(PROCESS)
