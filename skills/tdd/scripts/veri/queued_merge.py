@@ -143,6 +143,15 @@ def _only_graded_unmerged(worktree):
     return bool(unmerged) and all(os.path.basename(path) == "GRADED" for path in unmerged)
 
 
+def _rebase(pid, worktree):
+    code = common.rebase(pid, worktree, ("rebase", "origin/main"))
+    if code and _only_graded_unmerged(worktree):
+        common.git(worktree, "rebase", "--abort")
+        code = common.gate(pid, os.path.join(SCRIPTS, "rebase-onto-default.sh"), "--graded-only", keep=True,
+                           cwd=worktree)
+    return code
+
+
 def _to_merge(run):
     """Fetch, rebase, push, wait for CI and check before the merge: (head, None) to merge, ("", (code, outcome)) to
     stop."""
@@ -155,11 +164,7 @@ def _to_merge(run):
     if refusal:
         return "", _refused(*refusal)
     before = common.rev(worktree, "HEAD")
-    code = common.rebase(pid, worktree, ("rebase", "origin/main"))
-    if code and _only_graded_unmerged(worktree):
-        common.git(worktree, "rebase", "--abort")
-        code = common.gate(pid, os.path.join(SCRIPTS, "rebase-onto-default.sh"), "--graded-only", keep=True,
-                           cwd=worktree)
+    code = _rebase(pid, worktree)
     if code:
         return "", (code, LEAVE)
     push = common.network_gate(pid, "git", "-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
