@@ -1,0 +1,1 @@
+- [ ] A handed-back resume whose `rebase-onto-default.sh` exits 0 but prints no pre-rebase sha writes no `.tdd/rebase-lease`, since an empty lease makes `push-branch.sh` refuse every later push of the run as another writer; one unit case in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`; the fix is a guard in `handed_back` of `veri/preflight.py` ⟦added⟧ ⟦criterion 1⟧
