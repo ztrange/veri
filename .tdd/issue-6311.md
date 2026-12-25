@@ -12,7 +12,7 @@
 - [x] A noted `gh api` line's `method` is the one its `-X` or `--method` option names, also when the call carries fields ⟦criterion 1⟧
 - [x] A noted `gh api` line's `method` is the one the call names also when the option and its value are one word (`--method=DELETE`, `-XPATCH`) ⟦added⟧ ⟦criterion 1⟧
 - [x] A noted `gh api` line's `method` is `POST` when the call names no method but carries a field or `--input`, as `gh` itself then sends ⟦criterion 1⟧
-- [ ] A noted `path` is written as its shape, pinned by one parametrized case: the repository (`repos/<owner>/<repo>`, literal or gh's own placeholders) is `repos/{owner}/{repo}`, each number `{n}`, each sha, full or abbreviated, `{sha}`, and each query value `{v}` with its key kept ⟦criterion 1⟧
+- [x] A noted `path` is written as its shape, pinned by one parametrized case: the repository (`repos/<owner>/<repo>`, literal or gh's own placeholders) is `repos/{owner}/{repo}`, each number `{n}`, each sha, full or abbreviated, `{sha}`, and each query value `{v}` with its key kept ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] A noted line of a `gh` command other than `api` has an empty `method` and as its `path` the subcommand words alone (`run rerun`, `pr ready`), none of its arguments ⟦criterion 1⟧
 - [ ] A `gh` process `github.bounded` kills at `VERI_GH_TIMEOUT` is noted too, with `exit` 124 ⟦criterion 1⟧
 - [ ] `gh-calls.sh` refuses a bad argument (`--minutes` with no value, with 0 or with a value that is no whole number, or an unknown argument) with exit 2 and its usage line `usage: gh-calls.sh [--minutes <n>]`; this step adds the script, its module `veri/gh_calls.py`, and the `skills/tdd/SCRIPTS.md` and `skills/tdd/scripts/veri/README.md` entries the repository's audits ask of a new script ⟦criterion 3⟧

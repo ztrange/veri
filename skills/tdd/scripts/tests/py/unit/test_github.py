@@ -1955,3 +1955,23 @@ def test_6311_a_noted_lines_method_is_post_when_no_method_is_named_and_the_call_
 
     assert [json.loads(line)["method"] for path in sorted((tmp_path / "gh-calls").glob("*"))
             for line in path.read_text().splitlines()] == ["POST"] * len(carried)
+
+
+@pytest.mark.parametrize("endpoint, shape", [
+    ("repos/acme/widget/issues/12/comments?per_page=100&page=2",
+     "repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v}"),
+    ("repos/{owner}/{repo}/actions/runs/1234567890/attempts/3",
+     "repos/{owner}/{repo}/actions/runs/{n}/attempts/{n}"),
+    ("repos/acme/widget/commits/9fceb02d0ae598e95dc970b74767f19372d61af8/check-runs?filter=latest",
+     "repos/{owner}/{repo}/commits/{sha}/check-runs?filter={v}"),
+    ("repos/{owner}/{repo}/git/commits/9fceb02", "repos/{owner}/{repo}/git/commits/{sha}"),
+    ("search/issues?q=repo:acme/widget+is:open&sort=created", "search/issues?q={v}&sort={v}"),
+], ids=["literal_repository_number_and_query", "placeholder_repository_and_long_numbers", "full_sha",
+        "abbreviated_sha", "query_values_only"])
+def test_6311_a_noted_lines_path_is_written_as_its_shape(github, fake_processes, tmp_path, endpoint, shape):
+    fake_processes.answers({}, default=(0, "", ""))
+
+    github.bounded(["gh", "api", endpoint], capture_output=True, text=True)
+
+    assert [json.loads(line)["path"] for path in (tmp_path / "gh-calls").glob("*")
+            for line in path.read_text().splitlines()] == [shape]

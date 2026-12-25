@@ -2,11 +2,20 @@
 import contextlib
 import json
 import os
+import re
 import sys
 import time
 
 import journal_files
 import tunables
+
+
+def _shape(endpoint):
+    path, mark, query = endpoint.partition("?")
+    path = re.sub(r"repos/[^/]+/[^/]+", "repos/{owner}/{repo}", path)
+    path = re.sub(r"(?<=/)\d+(?![^/])", "{n}", path)
+    path = re.sub(r"[0-9a-f]{7,}", "{sha}", path)
+    return path + mark + re.sub(r"=[^&]*", "={v}", query)
 
 
 def note(method, path, code):
@@ -17,5 +26,5 @@ def note(method, path, code):
         with open(os.path.join(directory, time.strftime("%Y-%m-%d.jsonl", time.gmtime(now))), "a") as handle:
             issue = tunables.read("VERI_ISSUE") or tunables.read("VERI_STATE_LABEL_ISSUE")
             line = {"ts": now, "issue": issue, "script": os.path.basename(sys.argv[0]),
-                    "method": method, "path": path, "exit": code}
+                    "method": method, "path": _shape(path), "exit": code}
             handle.write(json.dumps(line) + "\n")
