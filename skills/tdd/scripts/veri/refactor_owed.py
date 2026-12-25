@@ -257,7 +257,7 @@ def repeats(candidate, earlier, cwd=None):
     alike = [text for text in earlier if smell_of(text) == smell]
     if not alike or smell not in dict(tidy_first.catalogue()):
         return False
-    tracked = git.out("ls-files", "-z", cwd=cwd).split("\0")
+    tracked = git.tracked_files(cwd=cwd)
     named, files, names = idea(candidate, tracked)
 
     def same(text):
@@ -279,7 +279,7 @@ def step_line(candidate):
     head, dash, _ = candidate.partition(DASH_SEP)
     head = head.removeprefix(OUT_OF_SCOPE_PREFIX).removeprefix(TEST_ONLY_PREFIX)
     spans = re.findall("`([^`]*)`", candidate) if dash else []
-    tracked = git.out("ls-files", "-z").split("\0") if any("/" not in span for span in spans) else []
+    tracked = git.tracked_files() if any("/" not in span for span in spans) else []
     names = {os.path.basename(path) for path in tracked}
     paths = [span for span in spans if re.fullmatch(r"\S*/\S*", span) or span in names]
     where = f"{DASH_SEP}in {', '.join(paths)}" if paths else ""
