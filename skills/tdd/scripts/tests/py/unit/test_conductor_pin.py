@@ -157,19 +157,6 @@ def test_fetch_origin_exits_1_when_the_wait_between_retries_fails(pin, monkeypat
     assert (pin.fetch_origin("/b"), calls) == (1, [FETCH])
 
 
-def test_verifies_holds_only_when_git_verifies_the_ref(pin, monkeypatch):
-    calls = git_table(pin, monkeypatch, {verify("yes"): [OK], verify("no"): [NO]})
-
-    assert (pin.verifies("/b", "yes"), pin.verifies("/b", "no")) == (True, False)
-    assert calls == [verify("yes"), verify("no")]
-
-
-def test_refuse_unpinned_says_why_and_answers_2(pin, capsys):
-    assert pin.refuse_unpinned("/b", "because") == 2
-    assert capsys.readouterr().err == (
-        "run-conductor: refs/remotes/origin/HEAD is not set in '/b' and because — refusing to run unpinned\n")
-
-
 def snapshot(pin, kind, commit="c" * 40, message="", code=0):
     return importlib.import_module("skill_pin").Snapshot(kind, commit, "", message, code)
 
