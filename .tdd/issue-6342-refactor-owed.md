@@ -124,3 +124,4 @@ applied | 9a11aa8795e516758bc4da75d353c3b5ab25109c | Leaky Scope: Move Statement
 not-done | no-progress | Deep Nesting: Extract Function — move the land, sleep and write block of `replay` in `skills/tdd/scripts/veri/github_queue.py` into a helper, so the `sleep` no longer sits more than 3 blocks deep
 taken | Long Function: Extract Function — `land` in `skills/tdd/scripts/veri/github_queue.py` is over 30 lines; move each entry type's write builder into its own function
 applied | 6297bee17dfd8f71e363c636260a4c060cf7d88d | Long Function: Extract Function — `land` in `skills/tdd/scripts/veri/github_queue.py` is over 30 lines; move each entry type's write builder into its own function	refactor: Extract Function, one write builder per queue entry type (#6342)
+taken | Large Module: Extract Class — `skills/tdd/scripts/veri/github_queue.py` is over 400 lines; move the `close-landed` functions into their own module
