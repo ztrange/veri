@@ -101,11 +101,18 @@ def _spans(text, found):
     return found, starts, ends
 
 
-def old_cut_cases_all(text, call_form_only=False):
+def _old_cuts(text):
     found, starts, ends = _spans(text, list(_CASE.finditer(text)))
-    return [(m.group(1) or m.group(3), text[start:end].rstrip())
-            for m, start, end in zip(found, starts, ends, strict=False)
-            if m.group(3) or not call_form_only or text.startswith("func", start)]
+    return [(m, start, (m.group(1) or m.group(3), text[start:end].rstrip()))
+            for m, start, end in zip(found, starts, ends, strict=False)]
+
+
+def old_cut_cases_all(text):
+    return [case for _, _, case in _old_cuts(text)]
+
+
+def old_cut_cases_go_and_js(text):
+    return [case for m, start, case in _old_cuts(text) if m.group(3) or text.startswith("func", start)]
 
 
 class UnclosedCase(LookupError):
