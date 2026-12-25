@@ -19,6 +19,11 @@ def metrics():
     return importlib.import_module("veri.metrics")
 
 
+@pytest.fixture
+def metrics_fold():
+    return importlib.import_module("veri.metrics_fold")
+
+
 def clone_at(root, origin="https://github.com/acme/widgets.git"):
     clone = root / "clone"
     (clone / ".git").mkdir(parents=True)
@@ -37,7 +42,7 @@ def leaf_exit(event, clone, status="0", ts=1700000100):
 
 
 def test_after_a_leafs_exit_the_metrics_file_beside_the_journal_holds_the_json_object_of_the_journal_with_that_line(
-        tmp_path, event, metrics):
+        tmp_path, event, metrics, metrics_fold):
     clone = clone_at(tmp_path)
 
     codes = leaf_exit(event, clone, status="2")
@@ -45,7 +50,7 @@ def test_after_a_leafs_exit_the_metrics_file_beside_the_journal_holds_the_json_o
     journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
     published = json.loads((tmp_path / "runs" / "acme-widgets" / "42.metrics.json").read_text())
     assert codes == (0, 0)
-    assert published == metrics.as_json(metrics.fold("42", str(journal), str(clone / ".tdd" / "issue-42.md"), run=str(clone)))
+    assert published == metrics.as_json(metrics_fold.fold("42", str(journal), str(clone / ".tdd" / "issue-42.md"), run=str(clone)))
     assert (published["phases"]["red"]["attempts"], published["phases"]["red"]["kills"]) == (1, 1)
 
 
@@ -109,7 +114,7 @@ def test_the_file_is_renamed_into_place_from_its_own_directory_so_a_failed_renam
         "42.jsonl", "42.metrics.json"]
 
 
-def test_a_journal_alone_folds_with_every_figure_that_needs_a_missing_file_null_and_no_error(tmp_path, event, metrics):
+def test_a_journal_alone_folds_with_every_figure_that_needs_a_missing_file_null_and_no_error(tmp_path, event, metrics, metrics_fold):
     clone = clone_at(tmp_path)
     leaf_exit(event, clone)
     event.append_at(event.RunPlace(str(clone), dict(LEAF, actor="conductor")), "bail", ["cause=uncovered", "classification=process"], ts=1700000400)
@@ -117,7 +122,7 @@ def test_a_journal_alone_folds_with_every_figure_that_needs_a_missing_file_null_
     alone.parent.mkdir()
     alone.write_bytes((tmp_path / "runs" / "acme-widgets" / "42.jsonl").read_bytes())
 
-    folded = metrics.as_json(metrics.fold("42", str(alone), None, run=None))
+    folded = metrics.as_json(metrics_fold.fold("42", str(alone), None, run=None))
 
     assert folded["phases"]["red"]["attempts"] == 1
     assert (folded["conductor"]["cost_usd"], folded["conductor"]["turns"], folded["conductor"]["model"]) == (None, None, None)
@@ -125,11 +130,11 @@ def test_a_journal_alone_folds_with_every_figure_that_needs_a_missing_file_null_
     assert folded["run"]["bails"] == [{"cause": "uncovered", "classification": "process", "phase": "red", "step": "one"}]
 
 
-def test_a_journal_alone_whose_run_left_no_ending_mark_has_an_outcome_of_null(tmp_path, event, metrics):
+def test_a_journal_alone_whose_run_left_no_ending_mark_has_an_outcome_of_null(tmp_path, event, metrics, metrics_fold):
     clone = clone_at(tmp_path)
     leaf_exit(event, clone)
 
-    folded = metrics.as_json(metrics.fold("42", str(tmp_path / "runs" / "acme-widgets" / "42.jsonl"), None, run=None))
+    folded = metrics.as_json(metrics_fold.fold("42", str(tmp_path / "runs" / "acme-widgets" / "42.jsonl"), None, run=None))
 
     assert folded["run"]["outcome"] is None
 
@@ -184,7 +189,6 @@ def test_a_metrics_file_that_cannot_be_computed_or_written_leaves_the_event_writ
     if failure == "the fold raises":
         def broken(*args, **kwargs):
             raise RuntimeError("fold broke")
-        monkeypatch.setattr(importlib.import_module("metrics"), "fold", broken)
         monkeypatch.setattr(importlib.import_module("metrics_fold"), "fold", broken)
     else:
         unwritable(metrics_file(tmp_path).parent)

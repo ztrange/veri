@@ -1,4 +1,4 @@
-"""The folded value of veri/metrics.py: what the report says, as plain data, read without rendering a page."""
+"""The folded value of veri/metrics_fold.py: what the report says, as plain data, read without rendering a page."""
 import importlib
 import json
 
@@ -12,14 +12,19 @@ def metrics():
 
 
 @pytest.fixture
-def folded(tmp_path, monkeypatch, metrics):
+def metrics_fold():
+    return importlib.import_module("veri.metrics_fold")
+
+
+@pytest.fixture
+def folded(tmp_path, monkeypatch, metrics_fold):
     transcripts = build_rich_root(tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
     monkeypatch.setenv("VERI_MODEL", "opus")
     monkeypatch.setenv("VERI_MODEL_DEVELOPER", "sonnet")
     monkeypatch.setenv("VERI_LABEL", "lane-x")
-    return metrics.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
+    return metrics_fold.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
 
 
 def test_the_phase_table_is_one_row_of_counts_seconds_and_costs_per_phase(folded):

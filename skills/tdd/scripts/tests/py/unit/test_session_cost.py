@@ -9,7 +9,7 @@ import pytest
 def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_line_pricing_the_whole_transcript_as_session_spend_does(
         tmp_path, run_cli):
     session_cost = importlib.import_module("veri.session_cost")
-    metrics = importlib.import_module("veri.metrics")
+    metrics_fold = importlib.import_module("veri.metrics_fold")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
     (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
@@ -45,7 +45,7 @@ def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_lin
     assert {key: line.get(key) for key in ("event", "session", "issues", "repo", "checkpoint")} == {
         "event": "session-cost", "session": "abc-123", "issues": "", "repo": "", "checkpoint": "stop"}
     assert before <= line["ts"] <= after
-    turns, _cache_read, dollars = metrics.session_spend(str(transcripts), "/vdev", None)
+    turns, _cache_read, dollars = metrics_fold.session_spend(str(transcripts), "/vdev", None)
     assert (turns, dollars) == (2, pytest.approx(7.4))
     assert (line["turns"], line["cost_usd"]) == (turns, pytest.approx(dollars))
 
@@ -446,7 +446,7 @@ def test_a_stop_payload_for_a_transcript_whose_run_conductor_call_is_detached_by
 
 def test_a_stop_payload_whose_transcript_cost_equals_the_last_recorded_cost_appends_nothing(tmp_path, run_cli):
     session_cost = importlib.import_module("veri.session_cost")
-    metrics = importlib.import_module("veri.metrics")
+    metrics_fold = importlib.import_module("veri.metrics_fold")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
     (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
@@ -459,7 +459,7 @@ def test_a_stop_payload_whose_transcript_cost_equals_the_last_recorded_cost_appe
     transcripts.mkdir()
     transcript = transcripts / "abc-123.jsonl"
     transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
-    _turns, _cache_read, dollars = metrics.session_spend(str(transcripts), "/vdev", None)
+    _turns, _cache_read, dollars = metrics_fold.session_spend(str(transcripts), "/vdev", None)
     home = tmp_path / "home"
     record = home / "sessions" / "abc-123.jsonl"
     record.parent.mkdir(parents=True)
@@ -477,7 +477,7 @@ def test_a_stop_payload_whose_transcript_cost_equals_the_last_recorded_cost_appe
 def test_a_stop_payload_whose_transcript_cost_differs_from_the_last_recorded_cost_appends_a_second_line(
         tmp_path, run_cli):
     session_cost = importlib.import_module("veri.session_cost")
-    metrics = importlib.import_module("veri.metrics")
+    metrics_fold = importlib.import_module("veri.metrics_fold")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
     (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
@@ -490,7 +490,7 @@ def test_a_stop_payload_whose_transcript_cost_differs_from_the_last_recorded_cos
     transcripts.mkdir()
     transcript = transcripts / "abc-123.jsonl"
     transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
-    _turns, _cache_read, dollars = metrics.session_spend(str(transcripts), "/vdev", None)
+    _turns, _cache_read, dollars = metrics_fold.session_spend(str(transcripts), "/vdev", None)
     home = tmp_path / "home"
     record = home / "sessions" / "abc-123.jsonl"
     record.parent.mkdir(parents=True)
