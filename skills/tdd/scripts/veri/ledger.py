@@ -25,6 +25,7 @@ TICKED_STEP = "- [x]"
 PENDING_MARK = " ⟂ refactor pending"
 ADDED_MARK = "⟦added⟧"
 CRITERION_TAG = "⟦criterion "
+STATE_OPEN = "open"
 SPACE = r"[ \t\n\v\f\r]"
 STEP_RE = re.compile(rf"({SPACE}*-{SPACE})\[([ xX])\]( (.*))?")
 CRITERION_RE = CRITERION_TAG + "([0-9]+)⟧"
@@ -122,7 +123,7 @@ def print_first_step(selects):
 
 def handed_out(record):
     """True when record is an open step or diff-checked step."""
-    return record.state == "open" and record.kind in ("step", "diff-checked")
+    return record.state == STATE_OPEN and record.kind in ("step", "diff-checked")
 
 
 def is_added(step):
@@ -296,7 +297,7 @@ def ledger_steps(text):
             continue
         step = match.group(4) or ""
         phased_done = listed_phases(step) and next_phase(step) is None
-        state = "open" if match.group(2) == " " and not phased_done else "done"
+        state = STATE_OPEN if match.group(2) == " " and not phased_done else "done"
         markers = trailing_markers(step)
         kind = KIND_RE.search(markers)
         criterion = (re.findall(CRITERION_RE, markers) or [""])[-1]
@@ -362,7 +363,7 @@ def untagged_refusal(steps):
     """The refusal for the first open full-suite or human-owed step carrying no criterion tag, or ""."""
     for step in steps:
         owed = has_kind(step.text, "⟦full-suite⟧") or is_human_owed(step.text)
-        if step.state == "open" and owed and not step.criterion:
+        if step.state == STATE_OPEN and owed and not step.criterion:
             return f"step '{step.text}' carries no ⟦criterion k⟧ tag"
     return ""
 
