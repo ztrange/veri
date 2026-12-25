@@ -95,3 +95,4 @@ applied | 538cf3a89b1578d9eae82a8360acbb71033af2c7 | Long Function: Extract Func
 taken | Long Function: Extract Function — split `_take` in `skills/tdd/scripts/veri/merge_lock.py`, for instance by moving the handling of an unreadable holder record into its own function
 applied | c133a76190ca749601c0650f0716a16b93b89767 | Long Function: Extract Function — split `_take` in `skills/tdd/scripts/veri/merge_lock.py`, for instance by moving the handling of an unreadable holder record into its own function	chore: record the structural pass's taken candidate (#6362)
 not-done | no-progress | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the four verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
+taken | Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) and the unreadable-record handling out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`
