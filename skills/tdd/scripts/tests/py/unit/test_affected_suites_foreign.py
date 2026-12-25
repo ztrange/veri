@@ -412,3 +412,15 @@ def test_a_typescript_test_naming_the_stem_only_in_an_alias_its_nearest_tsconfig
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.ts\n", "")
+
+
+def test_a_typescript_test_importing_an_alias_is_resolved_only_by_the_matching_paths_pattern_with_the_longest_prefix_6252(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"web/tsconfig.json": '{"compilerOptions":{"paths":{"*":["../server/src/api.ts"],"@/*":["./src/*"]}}}\n',
+            "server/src/api.ts": "export const x = 1\n",
+            "server/src/api.test.ts": "import { x } from './api'\n",
+            "web/src/alias.test.ts": "import type { Role } from '@/api/types'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.ts\n", "")
