@@ -93,13 +93,13 @@ def _trace_prompt(request):
     return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
-def _trace(unit, rows, sentences, settled, misses=((), ())):
+def _trace(request, settled, misses=((), ())):
     name = "verify-trace-rows"
     stem = TDD_DIR + "/" + name
     prompt = stem + ".prompt"
     os.makedirs(TDD_DIR, exist_ok=True)
     with open(prompt, "w") as f:
-        f.write(_trace_prompt(TraceRequest(unit, rows, sentences)))
+        f.write(_trace_prompt(request))
         repeated, missing = misses
         for claim_id in repeated:
             f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
@@ -108,7 +108,7 @@ def _trace(unit, rows, sentences, settled, misses=((), ())):
     fused.launch("trace", ".", name, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), name)
     lines = skill_edit_trace.trace_lines(_answer_text())
-    wanted = skill_edit_trace.wanted_claims(rows, sentences)
+    wanted = skill_edit_trace.wanted_claims(request.rows, request.sentences)
     first = {}
     for line in lines:
         words = line.split()
@@ -182,12 +182,12 @@ def _traced(request):
     if not request.rows and not request.sentences:
         return None, []
     settled = {}
-    answer = _trace(*request, settled)
+    answer = _trace(request, settled)
     for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
         if answer is not None:
             break
         event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
-        answer = _trace(*request, settled, _trace_misses(request.rows, request.sentences))
+        answer = _trace(request, settled, _trace_misses(request.rows, request.sentences))
     if answer is None:
         kinds = ("answered with two verdicts", "no line")
         named = "".join("; %s: %s" % (kind, " ".join(ids))
