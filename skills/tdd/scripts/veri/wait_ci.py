@@ -43,6 +43,8 @@ DEADLINE = "deadline"
 AWAITED = "awaited"
 LIMITED = "limited"
 SKIPPED = "skipped"
+PERMANENT = "permanent"
+SLICE = "slice"
 
 
 @dataclass(frozen=True)
@@ -61,7 +63,7 @@ def pause(gap, window):
     time.sleep(max(0, min(gap, left)))
     if left <= gap:
         ci_marks.record(RUN, "until", window.held, now + gap)
-        raise NoAnswer("slice")
+        raise NoAnswer(SLICE)
     window.bound["paused"] = True
 
 
@@ -81,7 +83,7 @@ def hold_past_deadline(reset, limit, key, window):
             gap = LIMITED_GAP
         else:
             warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
-            raise NoAnswer("permanent")
+            raise NoAnswer(PERMANENT)
         ci_marks.record(RUN, AWAITED, key, reset)
         window.bound[AWAITED] = reset
     pause(gap, window)
@@ -105,7 +107,7 @@ def wait_for_reset(stderr, key, draft, window):
         if epoch() >= awaited + 300:
             warn("GitHub rate limit reset at %s is past and reads are still refused; CI deadline %s"
                  % (awaited, ci_marks.seconds(RUN, DEADLINE, key)))
-            raise NoAnswer("permanent")
+            raise NoAnswer(PERMANENT)
         limit, since = (ci_marks.seconds(RUN, kind, key) for kind in (DEADLINE, LIMITED))
         if limit is not None and since is not None and awaited > since:
             ci_marks.record(RUN, DEADLINE, key, limit + LIMITED_GAP)
@@ -126,7 +128,7 @@ def wait_for_reset(stderr, key, draft, window):
         return
     if window.slice_end is not None and reset > window.slice_end:
         time.sleep(max(0, window.slice_end - epoch()))
-        raise NoAnswer("slice")
+        raise NoAnswer(SLICE)
     time.sleep(max(0, reset - epoch()))
 
 
@@ -246,9 +248,9 @@ def attempt_read(read, what, unanswered):
     try:
         return read()
     except NoAnswer as error:
-        if str(error) == "permanent":
+        if str(error) == PERMANENT:
             return unreadable(what)
-        if str(error) == "slice":
+        if str(error) == SLICE:
             return 3
     except Exception:
         print_crash()
