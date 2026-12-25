@@ -4,6 +4,7 @@ import os
 import pytest
 
 import pinned_scripts
+import tree_digest
 
 ROOT_IGNORES_WRITE_BITS = pytest.mark.skipif(os.geteuid() == 0, reason="uid 0 writes through missing write bits")
 
@@ -41,12 +42,12 @@ def test_make_read_only_leaves_the_write_bits_of_a_file_a_symlink_in_the_tree_na
 def test_snapshot_digest_changes_with_one_files_content_and_with_the_marker_3964(tmp_path):
     tree = skill_tree(tmp_path / "veri-snapshot-x")
     (tree / ".veri-snapshot").write_text("/one/worktree\n")
-    before = pinned_scripts.snapshot_digest(str(tree))
+    before = tree_digest.snapshot_digest(str(tree))
 
     (tree / ".veri-snapshot").write_text("/another/worktree\n")
-    marker_only = pinned_scripts.snapshot_digest(str(tree))
+    marker_only = tree_digest.snapshot_digest(str(tree))
     (tree / "scripts" / "status.sh").write_text("echo edited\n")
-    edited = pinned_scripts.snapshot_digest(str(tree))
+    edited = tree_digest.snapshot_digest(str(tree))
 
     assert (marker_only == before, edited == marker_only, "scripts/status.sh" in dict(before)) == (False, False, True)
 
@@ -90,11 +91,11 @@ def test_snapshot_digest_changes_with_a_files_executable_bit_3964(tmp_path, flip
     script = tree / "scripts" / "status.sh"
     if flip == "minus-x-on-a-script":
         os.chmod(script, script.stat().st_mode | 0o111)
-    before = pinned_scripts.snapshot_digest(str(tree))
+    before = tree_digest.snapshot_digest(str(tree))
 
     os.chmod(script, script.stat().st_mode ^ 0o111)
 
-    assert pinned_scripts.snapshot_digest(str(tree)) != before
+    assert tree_digest.snapshot_digest(str(tree)) != before
 
 
 @pytest.mark.parametrize("change", ["added", "removed"])
@@ -102,11 +103,11 @@ def test_snapshot_digest_changes_when_an_empty_directory_is_added_or_removed_396
     tree = skill_tree(tmp_path / "veri-snapshot-x")
     if change == "removed":
         (tree / "empty").mkdir()
-    before = pinned_scripts.snapshot_digest(str(tree))
+    before = tree_digest.snapshot_digest(str(tree))
 
     (tree / "empty").mkdir() if change == "added" else (tree / "empty").rmdir()
 
-    assert pinned_scripts.snapshot_digest(str(tree)) != before
+    assert tree_digest.snapshot_digest(str(tree)) != before
 
 
 @pytest.mark.timeout(10)
@@ -116,7 +117,7 @@ def test_a_fifo_in_the_tree_is_refused_without_being_opened_3964(tmp_path, reade
     os.mkfifo(tree / "scripts" / "pipe")
 
     with pytest.raises(OSError):
-        getattr(pinned_scripts, reader)(str(tree))
+        getattr(tree_digest if reader == "snapshot_digest" else pinned_scripts, reader)(str(tree))
 
 
 def test_snapshot_digest_refuses_a_file_with_a_second_hard_link_3964(tmp_path):
@@ -126,7 +127,7 @@ def test_snapshot_digest_refuses_a_file_with_a_second_hard_link_3964(tmp_path):
     os.link(outside, tree / "scripts" / "linked.txt")
 
     with pytest.raises(OSError):
-        pinned_scripts.snapshot_digest(str(tree))
+        tree_digest.snapshot_digest(str(tree))
 
 
 def token_of(digest, path):
@@ -138,7 +139,7 @@ def token_of(digest, path):
 def caught(recorded, tree):
     """Whether first_change reports <tree> changed against <recorded>: a path, or an OSError (fail closed)."""
     try:
-        return pinned_scripts.first_change(recorded, str(tree)) is not None
+        return tree_digest.first_change(recorded, str(tree)) is not None
     except OSError:
         return True
 
@@ -166,7 +167,7 @@ def test_an_edit_hidden_behind_a_name_holding_a_newline_is_still_a_change_3964(t
     (tree / ".veri-snapshot").write_text("/one/worktree\n")
     (tree / "Z").write_text("z\n")
     (tree / "scripts" / "sub").mkdir()
-    before = pinned_scripts.snapshot_digest(str(tree))
+    before = tree_digest.snapshot_digest(str(tree))
 
     attack(tree, before)
 
@@ -175,17 +176,17 @@ def test_an_edit_hidden_behind_a_name_holding_a_newline_is_still_a_change_3964(t
 
 def test_a_recorded_digest_naming_one_path_twice_is_a_change_3964(tmp_path):
     tree = skill_tree(tmp_path / "veri-snapshot-x")
-    recorded = pinned_scripts.snapshot_digest(str(tree))
+    recorded = tree_digest.snapshot_digest(str(tree))
 
     assert caught([("SKILL.md", "0" * 64)] + recorded, tree)
 
 
 def test_the_digest_file_form_reads_back_as_the_same_entries_and_refuses_any_other_text_3964(tmp_path):
-    entries = pinned_scripts.snapshot_digest(str(skill_tree(tmp_path / "veri-snapshot-x")))
+    entries = tree_digest.snapshot_digest(str(skill_tree(tmp_path / "veri-snapshot-x")))
 
     with pytest.raises(ValueError):
-        pinned_scripts.parse_digest("directory scripts\n")
-    assert pinned_scripts.parse_digest(pinned_scripts.digest_text(entries)) == entries
+        tree_digest.parse_digest("directory scripts\n")
+    assert tree_digest.parse_digest(tree_digest.digest_text(entries)) == entries
 
 
 def test_snapshot_digest_refuses_a_name_holding_a_newline_3964(tmp_path):
@@ -193,7 +194,7 @@ def test_snapshot_digest_refuses_a_name_holding_a_newline_3964(tmp_path):
     (tree / "scripts" / "we\nird").write_text("q\n")
 
     with pytest.raises(OSError):
-        pinned_scripts.snapshot_digest(str(tree))
+        tree_digest.snapshot_digest(str(tree))
 
 
 def test_remove_tree_removes_a_tree_holding_a_directory_set_to_mode_000_3963(tmp_path):

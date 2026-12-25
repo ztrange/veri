@@ -8,6 +8,7 @@ import types
 import pytest
 
 import pinned_scripts
+import tree_digest
 from test_run_conductor_process import (
     fake_pin,
     fake_snapshot,
@@ -154,7 +155,7 @@ def test_main_at_exit_catches_an_edited_snapshot_whose_digest_file_a_leaf_rewrot
         os.chmod(script, os.stat(script).st_mode | 0o200)
         with open(script, "a") as handle:
             handle.write("echo edited\n")
-        digest_file(tmp_path).write_text(pinned_scripts.digest_text(pinned_scripts.snapshot_digest(snapshot)))
+        digest_file(tmp_path).write_text(tree_digest.digest_text(tree_digest.snapshot_digest(snapshot)))
 
     assert exit_of(tmp_path, monkeypatch, capfdbinary, edit_and_relabel) == (
         (2, []), [b"run-conductor: the skill snapshot changed during the run\n"],
@@ -189,7 +190,6 @@ def test_snapshot_change_fails_closed_naming_the_snapshot_itself_when_the_snapsh
 
     def unreadable(extracted, snapshot):
         raise PermissionError("snapshot unreadable")
-    monkeypatch.setattr(skill_pin.pinned_scripts, "first_change", unreadable)
     monkeypatch.setattr(importlib.import_module("tree_digest"), "first_change", unreadable)
 
     assert skill_pin.snapshot_change(str(tmp_path / "snap"), "5221", []) == "."

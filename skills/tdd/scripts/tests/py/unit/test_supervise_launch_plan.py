@@ -374,14 +374,14 @@ def test_gate_16_a_step_reference_of_zero_is_no_ci_repair_step_even_when_the_las
 
 def snapshot_serving(tmp_path, monkeypatch, work_tree, issue="7"):
     """A skill snapshot supervise runs from, its digest recorded for run <issue> in the work tree's `.tdd/`."""
-    from veri import pinned_scripts, run_pins
+    from veri import pinned_scripts, run_pins, tree_digest
     snapshot = tmp_path / "veri-snapshot-x"
     (snapshot / "scripts").mkdir(parents=True)
     (snapshot / "SKILL.md").write_text("# skill\n")
     (snapshot / "scripts" / "status.sh").write_text("echo status\n")
     pinned_scripts.write_snapshot_marker(str(snapshot), str(work_tree))
     (work_tree / ".tdd").mkdir(exist_ok=True)
-    run_pins.write_snapshot_digest(str(work_tree), issue, pinned_scripts.digest_text(pinned_scripts.snapshot_digest(str(snapshot))))
+    run_pins.write_snapshot_digest(str(work_tree), issue, tree_digest.digest_text(tree_digest.snapshot_digest(str(snapshot))))
     run_from(snapshot, monkeypatch)
     monkeypatch.setenv("VERI_ISSUE", issue)
     return snapshot
