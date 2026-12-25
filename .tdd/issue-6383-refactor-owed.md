@@ -33,3 +33,4 @@
 - test-only | Duplicated Code: Extract Function — the bare-clone, `remote add`, `fetch` and `set-head` origin setup in `skills/tdd/scripts/tests/py/test_tests_frozen_process.py` is repeated in several cases, including this cycle's
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/test_tests_frozen_process.py` is longer than 400 lines
 taken | Magic Literal: Replace Magic Literal — `"verdict"` is written out in `_rebase_verified` and `rebased_run` in `tests_frozen_rewritten.py`, as both an event name and a field key, three or more times in all
+applied | ec67438e3e8f00e2d118db91ee77cb00bcb27269 | Magic Literal: Replace Magic Literal — `"verdict"` is written out in `_rebase_verified` and `rebased_run` in `tests_frozen_rewritten.py`, as both an event name and a field key, three or more times in all	refactor: Replace Magic Literal — name "verdict" as _VERDICT in tests_frozen_rewritten.py (#6383)
