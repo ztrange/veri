@@ -1191,15 +1191,15 @@ def test_cli_reads_each_issue_s_author_association_under_every_gh_driver_3977(
 
 def test_cli_against_a_gh_that_refuses_graphql_with_the_403_and_answers_rest_under_repos_owner_repo_a_page_at_a_time_prints_the_same_issue_numbers_and_exit_code_with_empty_stderr_across_more_than_one_100_item_page(fake_processes, tmp_path, monkeypatch, run_cli, solvable_issues):
     issues = [labelled(100 + k) for k in range(110)] + [
-        opted_in(70), dict(opted_in(71), body="## Blocked by\n\n#72\n"), labelled(72), opted_in(73),
-        dict(opted_in(74), labels=[{"name": "ready-for-agent"}, {"name": "priority"}])]
+        opted_in(270), dict(opted_in(271), body="## Blocked by\n\n#272\n"), labelled(272), opted_in(273),
+        dict(opted_in(274), labels=[{"name": "ready-for-agent"}, {"name": "priority"}])]
     pulls = [{"number": 1 + k, "state": "OPEN", "body": ""} for k in range(105)] + [
-        {"number": 900, "isCrossRepository": False, "state": "OPEN", "body": "Draft PR opened by a /tdd run.\n\nCloses #73\n"}]
+        {"number": 900, "isCrossRepository": False, "state": "OPEN", "body": "Draft PR opened by a /tdd run.\n\nCloses #273\n"}]
     fake_gh_refusing_graphql_serving_rest(fake_processes, {"issues": issues, "pulls": pulls})
 
     answer = run_cli(solvable_issues, [], env={"VERI_GH_DRIVER": "auto"}, cwd=tmp_path)
 
-    assert answer == (0, "74\n70\n", "")
+    assert answer == (0, "274\n270\n", "")
 
 
 def test_main_not_running_omits_the_issue_with_a_live_conductor_from_this_skill_path_and_keeps_the_rest_in_order(fake_processes, tmp_path, monkeypatch, capsys, solvable_issues):
