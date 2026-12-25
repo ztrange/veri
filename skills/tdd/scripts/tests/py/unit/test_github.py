@@ -1886,3 +1886,17 @@ def test_6311_a_noted_lines_issue_is_the_state_label_issue_when_veri_issue_is_un
 
     assert [json.loads(line)["issue"] for path in sorted((tmp_path / "gh-calls").glob("*"))
             for line in path.read_text().splitlines()] == ["57", "57"]
+
+
+def test_6311_a_noted_lines_path_is_the_endpoint_wherever_it_stands_and_no_option_value_is_written(github, fake_processes, tmp_path):
+    fake_processes.answers({}, default=(0, "", ""))
+    options = [("-H", "x-header: held-h"), ("-q", ".held_q"), ("--jq", ".held_jq"), ("-f", "a=held-f"),
+               ("-F", "b=held-typed"), ("--field", "c=held-field"), ("--input", "held-input.json")]
+    flat = [word for option in options for word in option]
+
+    github.bounded(["gh", "api", *flat, "rate_limit"], capture_output=True, text=True)
+    github.bounded(["gh", "api", "rate_limit", *flat], capture_output=True, text=True)
+
+    written = "".join(path.read_text() for path in sorted((tmp_path / "gh-calls").glob("*")))
+    assert ([json.loads(line)["path"] for line in written.splitlines()],
+            [value for _, value in options if value in written]) == (["rate_limit", "rate_limit"], [])

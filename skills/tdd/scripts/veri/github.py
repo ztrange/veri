@@ -125,6 +125,9 @@ def refusal_retries():
     return wait_seconds("VERI_GH_REFUSAL_RETRIES", 0)
 
 
+_GH_API_VALUE_OPTIONS = ("-X", "-H", "-q", "--jq", "-f", "-F", "--field", "--input")
+
+
 def bounded(argv, run=None, **kwargs):
     """(run or subprocess.run)(argv, **kwargs), killed after VERI_GH_TIMEOUT seconds and then answered as a failed
     call: exit 124, with a line naming the command and the limit on the stream the caller captures (written to ours
@@ -142,8 +145,13 @@ def bounded(argv, run=None, **kwargs):
         except subprocess.TimeoutExpired:
             done = _timed_out(argv, limit, kwargs)
     if argv[:2] == ["gh", "api"]:
-        gh_call_log.note("GET", argv[2], done.returncode)
+        gh_call_log.note("GET", _endpoint(argv), done.returncode)
     return done
+
+
+def _endpoint(argv):
+    return next(word for before, word in zip(argv[1:], argv[2:], strict=False)
+                if not word.startswith("-") and before not in _GH_API_VALUE_OPTIONS)
 
 
 def bounded_group(argv, limit_name="VERI_GH_TIMEOUT", **kwargs):
