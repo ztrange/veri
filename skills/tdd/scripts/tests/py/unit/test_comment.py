@@ -2494,6 +2494,26 @@ def test_6248_the_next_comment_once_github_accepts_posts_two_queued_ones_in_orde
     assert _queued(tmp_path) is None
 
 
+def test_6342_a_step_done_that_finds_three_saved_comments_lands_them_then_posts_its_own(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    _offline_step_done(monkeypatch, tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or "https://x/1")
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    keys = ["a1", "b2", "c3"]
+    for key in keys:
+        _queue_one(tmp_path, key)
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert (code, out) == (0, ""), err
+    assert posted[:-1] == ["earlier\n\n<!-- veri-queued %s -->" % key for key in keys]
+    assert posted[-1].startswith("### ✅ Step done\n\nsecond step bravo\n")
+    assert _queued(tmp_path) is None
+
+
 @pytest.mark.parametrize("argv, event, heading", [
     (["done"], {"event": "done", "pr": "https://github.com/o/r/pull/9"}, "### ✅ Done"),
     (["bailed", "--note-file", "note.txt"],
