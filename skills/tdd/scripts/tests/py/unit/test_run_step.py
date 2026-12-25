@@ -1082,6 +1082,7 @@ def test_4682_a_skill_edit_step_whose_reword_row_states_text_held_under_another_
     monkeypatch.setattr(skill_edit_step.grade_prose, "grade_unit",
                         lambda *a: types.SimpleNamespace(code=0, out=""))
     monkeypatch.setattr(skill_edit_step, "_author", lambda *a: 0)
+    monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "_author", lambda *a: 0)
     detached, ticks = [], []
 
     def boundary(name, *args, cwd=None, env=None, **kw):
