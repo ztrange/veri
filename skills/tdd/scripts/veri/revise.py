@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 
+import diff_step
 import event_log
 import fused
 import fused_step
@@ -308,12 +309,19 @@ def check_earlier(n, wt, step, excepted):
 
 def diff_checks(ctx, settled):
     """The diff phase's sub-step 4 (REVISE.md *The diff phase*): the revise leaf's SUITE: line (exit 2 stops for the
-    conductor's adjudication) and its deviation recorded (0 or 3 go on), then the re-verify."""
+    conductor's adjudication) and its deviation recorded (0 or 3 go on), then the re-verify. A ⟦retire-pins⟧ step
+    with a pin left or another case gone spends the attempt instead (None)."""
     n, wt, step, values = ctx
     leaf = "revise-diff-%d" % values["k"]
     fused.checked(CHECKS, fused.script("suite-reported.sh"), leaf, cwd=wt, err=".tdd/suite-reported.err")
     fused.checked(CHECKS, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
+    if ledger.has_kind(step, "⟦retire-pins⟧"):
+        reason = diff_step.pins_left(wt, values["step_base"])
+        if reason:
+            with open(os.path.join(wt, ".tdd", "verify-diff.reason"), "w") as f:
+                f.write(reason)
+            return None
     return revise_verdict.verify(ctx, settled)
 
 

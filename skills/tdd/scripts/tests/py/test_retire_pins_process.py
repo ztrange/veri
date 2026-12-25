@@ -581,3 +581,77 @@ def test_6323_diff_step_rejects_a_retire_pins_step_that_removed_a_case_whose_nam
     rejected = wt / ".tdd" / "issue-12-diff-step-rejected-wait"
     assert (code, launched, sum(case in text for case in candidates), rejected.exists()) == (
         1, ["develop-diff"], 1, True), (text, out, err)
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+def test_6323_a_revise_leaf_that_leaves_a_pin_or_removes_another_case_spends_its_attempt_with_no_verifier(
+        tmp_path, run_cli, monkeypatch):
+    revise = importlib.import_module("veri.revise")
+    fused = importlib.import_module("veri.fused")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    (wt / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n")
+    (wt / "tests" / "test_old.py").write_text(_case("test_old"))
+    branch_base = commit(SURROUND, " ")
+    (wt / "tests" / "test_pins.py").write_text(_case("test_pins_reader"))
+    step_base = commit(SURROUNDED, "x")
+    (wt / ".tdd" / "issue-12-branch-base").write_text(branch_base + "\n")
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    reason = wt / ".tdd" / "verify-diff.reason"
+    reason.write_text("VERDICT: REJECT\nthe pins are still there\n")
+    (wt / ".tdd" / "issue-12-diff-step-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-diff", "step": RETIRE,
+         "values": {"step_base": step_base, "leaf": "develop-diff"}}))
+
+    run_script = fused.run_script
+    launched, running = [], {"revise-diff-1"}
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "git":
+            return run_script(name, *args, **kw)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+        if base == "wait-leaf.sh":
+            return 3 if args[0] in running else 0, "", ""
+        out = "OUTCOME: REWRITTEN\n" if base == "extract-result.sh" else ""
+        codes = {"stop-requested.sh": 3, "diff-leaf-deviation.sh": 3, "same-reject.sh": 1}
+        return codes.get(base, 0), out, ""
+
+    def leaf_commits(k):
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "--allow-empty", "-m", "revise %d" % k)
+        (wt / ".tdd" / ("revise-diff-%d.out" % k)).write_text("OUTCOME: REWRITTEN\nSUITE: make unit 1 passed\n")
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    monkeypatch.delenv("REVISE_BUDGET", raising=False)
+    monkeypatch.setattr(fused, "run_script", scripts)
+    first, _, first_err = run_cli(revise, ["12", "diff"], cwd=tmp_path)
+    assert (first, launched) == (3, ["revise-diff-1"]), first_err
+
+    leaf_commits(1)
+    running.clear()
+    running.update({"revise-diff-2", "verdict-diff"})
+    code, out, err = run_cli(revise, ["12", "diff"], cwd=tmp_path)
+
+    assert (code, launched, "tests/test_pins.py" in reason.read_text()) == (
+        3, ["revise-diff-1", "revise-diff-2"], True), (reason.read_text(), out, err)
+
+    (wt / "tests" / "test_pins.py").unlink()
+    (wt / "tests" / "test_old.py").unlink()
+    leaf_commits(2)
+    running.discard("revise-diff-2")
+    code, out, err = run_cli(revise, ["12", "diff"], cwd=tmp_path)
+
+    assert (code, launched, "tests/test_old.py::test_old" in reason.read_text()) == (
+        1, ["revise-diff-1", "revise-diff-2"], True), (reason.read_text(), out, err)
