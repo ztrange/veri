@@ -4,7 +4,8 @@
 it, the clock (None until a `Need("now")` asks for it) and what earlier polls of this call carried (`Loop`) to a
 `Decision`: the marks to write or remove,
 then the outcome (`Exit`, `Sleep`, a `Need` to answer first, or a `Crash`) and the `Loop` for the next poll.
-Reading GitHub, the marks and the clock, and sleeping, are wait_ci's, ci_checks's, ci_wait_bound's and ci_marks's."""
+Reading GitHub, the marks and the clock, and sleeping, are wait_ci's, ci_checks's, ci_rate_limit's, ci_wait_bound's
+and ci_marks's."""
 import re
 from collections import namedtuple
 from dataclasses import dataclass, replace

@@ -5,7 +5,6 @@ import json
 import re
 import subprocess
 import sys
-import time
 from dataclasses import dataclass, replace
 
 import ci_checks
@@ -32,45 +31,22 @@ from ci_decision import (
     retry_sleep,
 )
 from ci_on_pr import WORKFLOW_SUFFIXES, declared, pull_request_trigger, trigger_lines
+from ci_rate_limit import AWAITED, DEADLINE, PERMANENT, SLICE, ResetWindow, epoch, held_off, wait_for_reset
 from ci_wait_bound import CEILING, SLICE_CAP, print_crash, warn
 from github import NoAnswer, gh_api
 
 USAGE = "usage: wait-ci.sh <pr-url> [slice-seconds] [total-seconds] [head-sha] | --fresh-window <head-sha>"
 REREADY_BOUND = 2
 SKIPPED_GRACE = 60
-DEADLINE = "deadline"
+SKIPPED = "skipped"
 
 
 @dataclass(frozen=True)
-class ResetWindow:
-    total: str
-    bound: dict
-    slice_end: object = None
-
-
-def wait_for_reset(stderr, key, draft, window):
-    """On a rate-limit refusal in <stderr>, sleeps until GitHub's reset when it falls before the CI deadline
-    (the key's mark, else the one made now and recorded unless a draft); raises NoAnswer("permanent") when it
-    falls at or past it. An unknown reset, or any other refusal, returns for the caller's backoff retry."""
-    if github.refusal_kind(stderr) != github.RATE_LIMIT:
-        return
-    reset = github.rate_limit_reset(subprocess.run)
-    if reset is None:
-        return
-    limit = ci_marks.seconds(RUN, DEADLINE, key) if key else None
-    if limit is None:
-        if "limit" not in window.bound:
-            window.bound["limit"] = epoch() + int(window.total)
-        limit = window.bound["limit"]
-        if key and not draft and not ci_marks.exists(RUN, DEADLINE, key):
-            ci_marks.record(RUN, DEADLINE, key, limit)
-    if reset >= limit:
-        warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
-        raise NoAnswer("permanent")
-    if window.slice_end is not None and reset > window.slice_end:
-        time.sleep(max(0, window.slice_end - epoch()))
-        raise NoAnswer("slice")
-    time.sleep(max(0, reset - epoch()))
+class Answered:
+    repo: str
+    observation: Observation
+    loop: Loop
+    options: Options
 
 
 def no_pull_request_workflow(repo, head):
@@ -104,12 +80,8 @@ def reready(head, count, now, options):
     run it starts a fresh wait: a deadline its total after <now>, and no first skipped-only sighting."""
     ci_marks.record(RUN, "reready", head, count + 1)
     ci_marks.record(RUN, DEADLINE, options.want or head, now + options.total)
-    ci_marks.remove(RUN, "skipped", head)
+    ci_marks.remove(RUN, SKIPPED, head)
     github.gh_pr_reready(options.pr.rsplit("/", 1)[1])
-
-
-def epoch():
-    return int(subprocess.run(["date", "+%s"], stdout=subprocess.PIPE, text=True).stdout)
 
 
 def before_deadline(key):
@@ -189,9 +161,9 @@ def attempt_read(read, what, unanswered):
     try:
         return read()
     except NoAnswer as error:
-        if str(error) == "permanent":
+        if str(error) == PERMANENT:
             return unreadable(what)
-        if str(error) == "slice":
+        if str(error) == SLICE:
             return 3
     except Exception:
         print_crash()
@@ -226,12 +198,12 @@ def reready_stalled(observation, decision, now, options):
         reready(head, re_readied, now, options)
         ci_marks.remove(RUN, "none", head)
         return replace(loop, none_head=None, first_none=None, deadline=""), True
-    if observation.state != "skipped":
-        ci_marks.remove(RUN, "skipped", head)
+    if observation.state != SKIPPED:
+        ci_marks.remove(RUN, SKIPPED, head)
     elif observation.mergeable and not observation.draft and re_readied < REREADY_BOUND and now is not None:
-        first = ci_marks.seconds(RUN, "skipped", head)
+        first = ci_marks.seconds(RUN, SKIPPED, head)
         if first is None:
-            ci_marks.record(RUN, "skipped", head, now)
+            ci_marks.record(RUN, SKIPPED, head, now)
         elif now - first >= SKIPPED_GRACE:
             reready(head, re_readied, now, options)
             loop = replace(loop, deadline="")
@@ -251,18 +223,19 @@ def retry_unread(observation, unread, options, backoff):
     return None
 
 
-def decide_and_apply(repo, observation, loop, options):
-    """Decides on <observation>, reading what the decision needs, and applies its mark effects; returns the decision
-    and the time read for it, None when it needed none."""
+def decide_and_apply(answered):
+    """Decides on <answered>'s observation, reading what the decision needs, and applies its mark effects; returns the
+    decision and the time read for it, None when it needed none."""
+    observation, options = answered.observation, answered.options
     head = observation.head
     marks = ci_marks.load(RUN, options.want or head, head)
     now = None
     while True:
-        decision = decide(observation, marks, now, loop, options)
+        decision = decide(observation, marks, now, answered.loop, options)
         if not isinstance(decision.outcome, Need):
             break
         if decision.outcome.what == "workflow":
-            observation = replace(observation, no_workflow=no_pull_request_workflow(repo, head))
+            observation = replace(observation, no_workflow=no_pull_request_workflow(answered.repo, head))
         else:
             now = epoch()
     for effect in decision.effects:
@@ -303,28 +276,32 @@ def validated_tunables():
 
 
 def wait_setup(pr, want, slice_arg, total):
-    """(repo, options, reset window, backoff) of a wait; None, with a warning, when a tunable or lookup is
-    refused."""
+    """(repo, options, reset window, backoff) of a wait; else its exit code: 2, with a warning, when a tunable or
+    lookup is refused, 3 when the slice ends before an earlier call's wait does."""
     try:
         stated = declared()
     except ValueError as refusal:
         warn(str(refusal))
-        return None
+        return 2
     checked = validated_tunables()
     if checked is None:
-        return None
+        return 2
     backoff, no_run_wait, head_wait, ceiling = checked
     repo =pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
     scope = {}
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
     span = ci_wait_bound.capped(slice_arg or str(slice_cap), slice_cap, scope)
+    slice_end = epoch() + ci_wait_bound.arith(span, scope)
+    held = pr.rsplit("/", 1)[1]
+    if held_off(held, slice_end):
+        return 3
     total = ci_wait_bound.wait_total(repo, total, ceiling, span)
     if total is None:
-        return None
+        return 2
     options = wait_options(pr, want, stated, {"no_run_wait": no_run_wait, "head_wait": head_wait,
                                               "span": ci_wait_bound.arith(span, scope),
                                               "total": ci_wait_bound.arith(total, scope)})
-    window = ResetWindow(total, {}, epoch() + options.span)
+    window = ResetWindow(total, {}, slice_end, held)
     return repo, options, window, backoff
 
 
@@ -340,40 +317,56 @@ def conclude(outcome):
     return outcome.code
 
 
-def poll_checks(repo, options, window, backoff):
-    """Polls the checks of <options>' pr until one answer ends the wait; returns its exit code."""
-    loop = Loop()
+def act_on(answered):
+    """Acts on <answered>'s observation; returns the loop to go on with and the exit code ending the wait, or None."""
+    observation, loop, options = answered.observation, answered.loop, answered.options
+    rerun = rerun_if_cancelled(observation, options.want)
+    if rerun is None:
+        return loop, 2
+    if rerun:
+        return replace(loop, deadline=""), None
+    decision, now = decide_and_apply(answered)
+    loop, restart = reready_stalled(observation, decision, now, options)
+    return loop, None if restart else conclude(decision.outcome)
+
+
+def next_answered(repo, options, window, backoff):
+    """The first answered observation of <options>' pr, unanswered reads waited out; or the exit code ending the
+    wait."""
     unread = 0
     while True:
         observation = read_observation(
             repo, options.pr, options.want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, window))
+        if isinstance(observation, int) or observation.state is not None:
+            return observation
+        unread += 1
+        if window.bound.pop("paused", False):
+            continue
+        code = retry_unread(observation, unread, options, backoff)
+        if code is not None:
+            return code
+
+
+def poll_checks(repo, options, window, backoff):
+    """Polls the checks of <options>' pr until one answer ends the wait; returns its exit code."""
+    loop = Loop()
+    while True:
+        observation = next_answered(repo, options, window, backoff)
         if isinstance(observation, int):
             return observation
-        if observation.state is None:
-            unread += 1
-            code = retry_unread(observation, unread, options, backoff)
-            if code is not None:
-                return code
-            continue
-        unread = 0
-        rerun = rerun_if_cancelled(observation, options.want)
-        if rerun is None:
-            return 2
-        if rerun:
+        if window.bound.pop("moved", False):
             loop = replace(loop, deadline="")
-            continue
-        decision, now = decide_and_apply(repo, observation, loop, options)
-        loop, restart = reready_stalled(observation, decision, now, options)
-        if restart:
-            continue
-        code = conclude(decision.outcome)
+        window.bound.pop(AWAITED, None)
+        for kind in ci_marks.REFUSED_READ_KINDS:
+            ci_marks.remove(RUN, kind, options.want or observation.head)
+        loop, code = act_on(Answered(repo, observation, loop, options))
         if code is not None:
             return code
 
 
 def wait(pr, want, slice_arg, total):
     setup = wait_setup(pr, want, slice_arg, total)
-    return 2 if setup is None else poll_checks(*setup)
+    return setup if isinstance(setup, int) else poll_checks(*setup)
 
 
 if __name__ == "__main__":
