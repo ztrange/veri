@@ -15,7 +15,6 @@
 - test-only | Duplicated Code: Extract Function — share the git init, `app.py`, `.gitignore` and base commit setup among the #6272 cases in `test_supervise_process.py`
 - test-only | Duplicated Code: Extract Function — share the awake-clock stub, verdict stub writing and `supervise.sh` run environment among the #6272 cases in `test_supervise_process.py`
 - test-only | Large Module: Extract Class — split `test_supervise_process.py`, which is far longer than 400 lines
-not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — move the launch gates or the process-tree watchdog out of `supervise.py`, which is longer than 400 lines
 not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Long Parameter List: Introduce Parameter Object — bundle the per-attempt arguments of `supervise.attempt_once`
 taken | Long Function: Extract Function — move the retry loop's guard check and restore in `main` (`skills/tdd/scripts/veri/supervise.py`) into a named helper taking `guard`
 applied | 8dcd96080f42ddf078443921c0b5c1f9aa40c9d0 | Long Function: Extract Function — move the retry loop's guard check and restore in `main` (`skills/tdd/scripts/veri/supervise.py`) into a named helper taking `guard`	refactor: extract put_tree_back from the retry loop (#6272)
@@ -29,3 +28,4 @@ taken | Deep Nesting: Extract Function — move the guard put-back block in `sup
 applied | 56d982ecac5425828af2837e597cd509704ad15d | Deep Nesting: Extract Function — move the guard put-back block in `supervise.main`'s retry loop into a helper that answers False when `HEAD` could not be put back, so the loop breaks on that answer	chore: record the structural pass's taken candidate (#6272)
 applied | 940bb1176f | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — move the production-file snapshot and restore code used by red leaves out of the 962-line `supervise.py` into its own module	refactor: extract the red leaves' production snapshot from supervise (#6272)
 not-done | step-failed | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — split `supervise.py` (968 lines, mostly written before this cycle) by concern, without undoing this run's inlining of the production-file snapshot and restore
+applied | 4dc934ffbd | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — move the launch gates or the process-tree watchdog out of `supervise.py`, which is longer than 400 lines	refactor: move the leaf's process-tree watchdog out of supervise (#6272)
