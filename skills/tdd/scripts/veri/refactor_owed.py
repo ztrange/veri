@@ -74,7 +74,7 @@ def write(file, text):
 
 def append(file, step, bounds):
     (STRUCTURAL, _, TEST_ONLY, OUT_OF_SCOPE), IN_STEP = CLASSES, "in-step"
-    KNOWN_CLASSES = (*CLASSES, "in-step", OUT_OF_BOUNDS, "none")
+    KNOWN_CLASSES = (*CLASSES, IN_STEP, OUT_OF_BOUNDS, "none")
     structural, test_only, out_of_scope, out_of_bounds = [], [], [], []
     tests_bound = all_tests(bounds)
     stream = getattr(sys.stdin, "buffer", None)
