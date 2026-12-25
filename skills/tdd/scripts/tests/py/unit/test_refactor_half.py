@@ -613,6 +613,14 @@ def test_4028_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
     assert "CANDIDATES:" not in out and "VERDICT:" not in out
 
 
+def test_6404_stdout_holds_no_nul_byte_and_none_of_the_ledger_patches_the_green_tick_is_read_from(tidy):
+    code, out, err, fake = tidy()
+
+    patches = [line for line in LEDGER_LOG.splitlines() if line.startswith(("diff ", "---", "+++", "@@", "-", "+"))]
+    assert code == 0
+    assert ("\0" in out, [line for line in patches if line in out.splitlines()]) == (False, [])
+
+
 # Inner calls the Refactor loop section does not name, each by name with its reason.
 NAMED_ELSEWHERE = {
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
