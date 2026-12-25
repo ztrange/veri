@@ -3768,8 +3768,12 @@ def leaf_model_chain(monkeypatch, tmp_path, supervise, run_cli, name, extra=(), 
     run_leaf = importlib.import_module("veri.run_leaf")
     started = []
 
-    def attempt_once(_holder, _name, cmd, log, rcfile, leaf_env, preexec, watch):
-        started.append((cmd, leaf_env))
+    def attempt_once(_holder, launch, *rest):
+        if isinstance(launch, supervise.Launch):
+            started.append((launch.cmd, launch.leaf_env))
+        else:
+            cmd, _log, _rcfile, leaf_env, _preexec, _watch = rest
+            started.append((cmd, leaf_env))
         return "success", "", "0", 0
 
     clean_env(monkeypatch)
