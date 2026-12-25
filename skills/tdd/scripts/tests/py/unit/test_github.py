@@ -164,6 +164,23 @@ def test_gh_api_tagged_second_read_sends_the_etag_and_answers_a_304_with_the_pat
     assert fake.argvs[-1] == list(plain[one])
 
 
+def test_gh_api_tagged_keeps_a_second_reads_200_answer_and_sends_its_etag_on_the_third_6315(fake_processes, github):
+    path = "repos/o/r/pulls/5"
+    head = 'HTTP/2.0 %s\nContent-Type: application/json\nEtag: %s\n\n'
+    plain = ("gh", "api", "-i", path)
+    old_tagged, new_tagged = [("gh", "api", "-i", "-H", "If-None-Match: " + tag, path) for tag in ('W/"old"', 'W/"new"')]
+    answers = {plain: (0, head % ("200 OK", 'W/"old"') + '{"state":"open"}', ""),
+               old_tagged: (0, head % ("200 OK", 'W/"new"') + '{"state":"closed"}', ""),
+               new_tagged: (1, head % ("304 Not Modified", 'W/"new"'), "gh: HTTP 304\n")}
+    gh = inheriting(answers)
+    fake = fake_processes.answers(dict.fromkeys((" ".join(argv) for argv in answers), gh), default=gh)
+
+    reads = [github.gh_api_tagged(path) for _ in range(3)]
+
+    assert fake.argvs == [list(plain), list(old_tagged), list(new_tagged)]
+    assert [(a.returncode, a.stdout) for a in reads[1:]] == [(0, '{"state":"closed"}'), (0, '{"state":"closed"}')]
+
+
 def test_gh_never_found_on_path_is_polled_every_15s_for_900s_then_every_900s_and_is_a_no_answer_naming_gh_at_3600s_2097(fake_processes, monkeypatch, capsys, github):
     _, sleeps = fake_clock(monkeypatch)
     for name in ("VERI_TOOL_RETRY_SLEEP", "VERI_TOOL_FAST_WAIT", "VERI_TOOL_SLOW_SLEEP", "VERI_TOOL_WAIT"):
