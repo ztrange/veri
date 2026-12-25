@@ -1129,3 +1129,23 @@ def test_taken_records_a_fileless_candidate_whose_first_identifier_is_not_a_reje
     code = refactor_owed.main(["taken", str(owed), later])
 
     assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
+
+
+TEST_ONLY_QUEUE = QUEUE.replace("src/a.py", TEST_FILE)
+
+
+@pytest.mark.parametrize("earlier, later", [
+    pytest.param(FILELESS, TEST_ONLY_QUEUE, id="the later names only a test file"),
+    pytest.param(TEST_ONLY_QUEUE, FILELESS, id="the earlier names only a test file"),
+])
+def test_taken_records_a_fileless_and_a_test_only_candidate_of_one_smell_and_identifier_as_two_ideas_6400(
+        fake_processes, monkeypatch, tmp_path, refactor_owed, earlier, later):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0tests/test_a.py\0", "")})
+    owed = tmp_path / "owed.md"
+    before = f"### S1\n- {earlier}\n- {later}\ntaken | {earlier}\nnot-done | transform-rejected | {earlier}\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), later])
+
+    assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
