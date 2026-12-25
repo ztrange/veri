@@ -369,7 +369,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   When another process's conductor is live in the ledger's worktree, the script also commits the
   grown ledger and its `.tdd/issue-<n>-added.md` record in a commit of their own, so a later bail's
   revert keeps the step. Stderr then states whether the added step is **durable** (committed,
-  naming the commit) or **not durable** (uncommitted).
+  naming the commit) or **not durable** (uncommitted). While that conductor is live and not an
+  ancestor of the call, and a `.tdd/verify-<phase>.pid` of that worktree records a running
+  verifier, the call is **exit 2**, nothing inserted: run it again when that verifier has ended.
   `--planned --criterion <k>` inserts steps for a criterion no step serves yet, without `⟦added⟧` — the resume's own scoping, not discovered growth. The refusals are all **exit 2**, with nothing inserted:
   `--planned without --criterion`, a criterion a ledger step already serves (the script says "already serves"),
   no readable spec file beside the ledger (the script says "cannot read the spec file", naming it),
