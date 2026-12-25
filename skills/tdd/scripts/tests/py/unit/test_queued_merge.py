@@ -2034,7 +2034,8 @@ def test_3500_queued_merge_of_an_open_pr_whose_pull_record_carries_no_head_sha_e
     code, _, err = run_cli(queued_merge, ARGV)
 
     moved = [c for c in calls if "rebase" in c or " push " in c]
-    assert (code, bool(err), moved) == (2, True, [])
+    refusal = "could not read the head of %s from GitHub; nothing rebased or pushed" % PR
+    assert (code, refusal in err, moved) == (2, True, [])
 
 
 def test_queued_merge_with_empty_settle_tunables_rereads_an_open_pr_ten_times_each_after_a_three_second_wait(fake_processes, run_cli, monkeypatch):
