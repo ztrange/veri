@@ -652,17 +652,17 @@ def test_4028_every_inner_call_in_the_ordered_list_is_a_script_the_refactor_loop
 
 
 def test_4028_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(tidy):
-    refactor_half = importlib.import_module("veri.refactor_half")
     code, out, err, fake = tidy()
 
-    made = [c[0] for c in fake.calls if c[0] != "git"]
-    made += [os.path.basename(a) for c in fake.calls if c[0] == "detach-leaf.sh" for a in c[1] if a.endswith(".sh")]
+    made = [name for c in fake.calls if c[0] != "git"
+            for name in [c[0]] + [os.path.basename(a) for a in c[1] if c[0] == "detach-leaf.sh" and a.endswith(".sh")]]
     assert code == 0
-    assert set(made) == set(refactor_half.CALLS) | {"baseline-full-tier.sh"}
-    assert made.index("baseline-full-tier.sh") > made.index("wait-leaf.sh")
-    firsts = [made.index(name) for name in refactor_half.CALLS if name not in (
-        "supervise.sh", "run-leaf.sh", "run-verdict.sh")]
-    assert firsts == sorted(firsts)
+    assert made == [
+        "event.sh", "refactor-budget.sh", "refactor-touched.sh", "near-duplicates.sh", "build-develop-prompt.sh",
+        "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh", "wait-leaf.sh",
+        "extract-result.sh", "refactor-triage.sh",
+        "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-verdict.sh", "wait-leaf.sh", "extract-result.sh",
+        "baseline-full-tier.sh", "comment.sh", "comment.sh", "event.sh", "refactor-owed.sh"]
 
 
 def test_it_takes_green_sha_from_git_and_rewrites_a_stale_one_in_green_halfs_record_4342(tidy):
