@@ -234,7 +234,7 @@ def land(e, read):
     if e["type"] == "comment":
         marker = MARKER % e["key"]
         if e.get("head"):
-            pulls = json.loads(github.gh_api(github.head_pulls_path(e["head"])).stdout)
+            pulls = github.rest_items(github.head_pulls_path(e["head"]))
             if not pulls:
                 print("github-queue.sh: dropped comment %s: no pull request has head %s" % (e["key"], e["head"]),
                       file=sys.stderr)
