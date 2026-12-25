@@ -476,17 +476,15 @@ def tally_fields(tally):
             "first_tries": tally.first_tries()}
 
 
-LANE_EVENTS = {"bail": ("Bail", "cause"), "vish-takeover": ("Switch to vish", "mode")}
-
-
 def journal_fields(marks, models):
     """The `Fold` fields read off the marks and the models that answered them."""
+    lane_events = {"bail": ("Bail", "cause"), "vish-takeover": ("Switch to vish", "mode")}
     return {"by_model_shown": bool(models) or any(mark.get("event") == "launch" and "model" in mark
                                                   for mark in marks),
             "bails": [{key: mark.get(key) for key in ("cause", "classification", "phase", "step")}
                       for mark in marks if mark.get("event") == "bail"],
             "bails_and_switches": [(label, mark.get("ts"), mark.get(key)) for mark in marks
-                                   for event, (label, key) in LANE_EVENTS.items()
+                                   for event, (label, key) in lane_events.items()
                                    if mark.get("event") == event and "ts" in mark],
             "flaked": [name for mark in marks if mark.get("event") == "suite-flake"
                        for name in str(mark.get("files", "")).split(",")],
@@ -589,14 +587,12 @@ def rendered(issue):
     return 0, report(issue, ".tdd/events.jsonl", run_dir.ledger(".", issue)), ""
 
 
-JSON_KEYS = {"attempts": "attempts", "PASS": "pass", "REJECT": "reject", "kills": "kills", WALL: "wall_seconds",
-             API: "api_seconds", "retries": "retries", "no-verdict": "no_verdict",
-             **{heading: field for heading, field in COSTS}, "turns": "turns", DOLLARS: "cost_usd"}
-
-
 def json_row(row_counts, columns):
     """A table row's `columns` under their JSON key names."""
-    return {JSON_KEYS[column]: row_counts[column] for column in columns}
+    json_keys = {"attempts": "attempts", "PASS": "pass", "REJECT": "reject", "kills": "kills", WALL: "wall_seconds",
+                 API: "api_seconds", "retries": "retries", "no-verdict": "no_verdict",
+                 **{heading: field for heading, field in COSTS}, "turns": "turns", DOLLARS: "cost_usd"}
+    return {json_keys[column]: row_counts[column] for column in columns}
 
 
 def as_json(f):
