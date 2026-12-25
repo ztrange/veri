@@ -85,7 +85,6 @@ applied | e0219206ac56ee028fc4735a1d31e06c27fa1a15 | Deep Nesting: Replace Neste
 taken | Long Function: Extract Function — move `_gate`'s holder-record check and refusal message in `skills/tdd/scripts/veri/merge_lock.py` into their own function
 applied | 8fe3da9d2cc2866e4b4bc129427bbac34ab990b1 | Long Function: Extract Function — move `_gate`'s holder-record check and refusal message in `skills/tdd/scripts/veri/merge_lock.py` into their own function	refactor: Extract Function _refused_holder from _gate's holder-record check (#6362)
 taken | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
-not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
 taken | Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines
 applied | db5a51b1fd94ab25ac26c6cfb0a3511ae9666106 | Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines	refactor: Extract Function _stage_record from _take's holder-record write (#6362)
 taken | Deep Nesting: Extract Function — move the unreadable-record handling inside `_take`'s wait loop (`try` > `while` > `except` > `if` > `if`) into its own function
@@ -151,3 +150,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name once the
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name once the "origin/main" ref, written in `_before_rebase`, `_before_merge`, `_rebase` and `_locked` of `queued_merge.py`
 not-done | budget-spent | Data Clumps: Introduce Parameter Object — have `_before_rebase` in `queued_merge.py` take the existing `_Run` in place of `repo, pr, worktree, branch`
 not-done | budget-spent | Leaky Scope: Move Statements into Function — `_RERUN_TAKES_OVER` in `skills/tdd/scripts/veri/queued_merge.py` is a module-level name used only by `_to_merge`, so it could become a local there (not applied: it removes no duplication)
+not-done | step-failed | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
