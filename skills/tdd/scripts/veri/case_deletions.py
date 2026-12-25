@@ -34,7 +34,7 @@ def listed_test_files(sha):
     if listed.returncode != 0:
         return None
     blobs = {}
-    for entry_line in filter(None, listed.stdout.decode().split("\0")):
+    for entry_line in filter(None, listed.stdout.decode(errors="surrogateescape").split("\0")):
         about, path = entry_line.split("\t", 1)
         if case_pattern(path.rsplit("/", 1)[-1]):
             blobs[path] = about.split()[2]
