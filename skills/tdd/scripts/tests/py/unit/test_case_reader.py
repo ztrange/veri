@@ -491,3 +491,22 @@ def test_file_defines_5425_finds_a_js_case_named_by_its_source_spelling_unescape
     (tmp_path / "x.test.ts").write_text(source)
 
     assert case_reader.file_defines(str(tmp_path / "x.test.ts"), case) is True
+
+
+@pytest.mark.parametrize("trap, later", [
+    ('s := "a ` b"', "_ = `x`"),
+    ("r := '`'", "_ = `x`"),
+    ("// a ` here", "_ = `x`"),
+    ("// it's here", "_ = 'y'"),
+    ('s := "a /* b"', "/* c */"),
+    ("s := `C:\\`", "_ = `x`"),
+], ids=["backquote-in-string", "backquote-rune", "backquote-in-line-comment", "apostrophe-in-line-comment",
+        "block-comment-opener-in-string", "raw-string-ending-in-backslash"])
+def test_cut_cases_6402_returns_every_go_case_after_a_character_that_only_looks_like_a_delimiter(trap, later):
+    case_reader = importlib.import_module("veri.case_reader")
+    first = "func TestFirst(t *testing.T) {\n\t%s\n}" % trap
+    second = "func TestSecond(t *testing.T) {\n\t%s\n}" % later
+
+    cases = case_reader.cut_cases("package p\n\n%s\n\n%s\n" % (first, second))
+
+    assert cases == [("TestFirst", first), ("TestSecond", second)]
