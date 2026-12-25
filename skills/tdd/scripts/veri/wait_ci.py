@@ -41,6 +41,7 @@ SKIPPED_GRACE = 60
 DEADLINE = "deadline"
 AWAITED = "awaited"
 LIMITED = "limited"
+SKIPPED = "skipped"
 
 
 @dataclass(frozen=True)
@@ -155,7 +156,7 @@ def reready(head, count, now, options):
     run it starts a fresh wait: a deadline its total after <now>, and no first skipped-only sighting."""
     ci_marks.record(RUN, "reready", head, count + 1)
     ci_marks.record(RUN, DEADLINE, options.want or head, now + options.total)
-    ci_marks.remove(RUN, "skipped", head)
+    ci_marks.remove(RUN, SKIPPED, head)
     github.gh_pr_reready(options.pr.rsplit("/", 1)[1])
 
 
@@ -277,12 +278,12 @@ def reready_stalled(observation, decision, now, options):
         reready(head, re_readied, now, options)
         ci_marks.remove(RUN, "none", head)
         return replace(loop, none_head=None, first_none=None, deadline=""), True
-    if observation.state != "skipped":
-        ci_marks.remove(RUN, "skipped", head)
+    if observation.state != SKIPPED:
+        ci_marks.remove(RUN, SKIPPED, head)
     elif observation.mergeable and not observation.draft and re_readied < REREADY_BOUND and now is not None:
-        first = ci_marks.seconds(RUN, "skipped", head)
+        first = ci_marks.seconds(RUN, SKIPPED, head)
         if first is None:
-            ci_marks.record(RUN, "skipped", head, now)
+            ci_marks.record(RUN, SKIPPED, head, now)
         elif now - first >= SKIPPED_GRACE:
             reready(head, re_readied, now, options)
             loop = replace(loop, deadline="")
