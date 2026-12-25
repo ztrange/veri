@@ -359,7 +359,7 @@ def _merge(request):
         return refusal[1]
     if stack:
         return joining.join(pid, repo, pr, worktree, branch, stack, window)
-    code = joining.take_lock(pid, pr, worktree)
+    code = common.take_lock(pid, pr, worktree)
     if code:
         return code
     code, outcome = _locked(run, message, tag, window)

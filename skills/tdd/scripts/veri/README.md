@@ -1113,6 +1113,7 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 - `start(name, *args, scripts=SCRIPTS, cwd=None, capture=False)`: runs the sibling script `name`, the `CompletedProcess`, exit 2 when it cannot be started; `script(name, *args, scripts=SCRIPTS, cwd=None)`: its exit code. `SCRIPTS`: the scripts directory this module runs from.
 - `gate(pid, *cmd, keep=False, cwd=None)`: the exit code of `cmd` under `merge-lock.sh gate`. `network_gate(pid, *cmd, keep=False, limit=NETWORK)`: that gate for a network call, bounded, answering the `CompletedProcess`.
 - `bounded(argv, limit, **kwargs)`: `argv` under `github.bounded_group`, a call that timed out or could not start answering 2. `NETWORK`: `VERI_GIT_NETWORK_TIMEOUT`'s name.
+- `take_lock(pid, pr, worktree)`: takes the merge lock for `pr`'s merge from `worktree`, a failure said; its exit code.
 - `release(pid, scripts=SCRIPTS, cwd=None)`: releases the merge lock, a failure said; its exit code.
 - `git(worktree, *args)`: git there, captured. `network_git(worktree, *args)`: the same, bounded by `NETWORK`.
 - `rebase(pid, worktree, git_args)`: a gated rebase, a phantom "would be overwritten" stop refreshed and continued; its exit code. `rebasing(worktree)`: True when a rebase is stopped mid-way.

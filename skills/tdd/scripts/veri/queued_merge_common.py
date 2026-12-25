@@ -95,6 +95,14 @@ def say(message):
     print("queued-merge: %s" % message, file=sys.stderr)
 
 
+def take_lock(pid, pr, worktree):
+    """merge-lock.sh take for <pr>'s merge: its exit code, a failure said on stderr."""
+    code = script("merge-lock.sh", "take", "--pid", pid, "--pr", pr, "--worktree", worktree)
+    if code:
+        say("taking the merge lock failed (exit %d)" % code)
+    return code
+
+
 def release(pid, scripts=SCRIPTS, cwd=None):
     code = script("merge-lock.sh", "release", "--pid", pid, scripts=scripts, cwd=cwd)
     if code:
