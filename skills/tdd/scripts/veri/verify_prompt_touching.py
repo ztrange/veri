@@ -4,6 +4,7 @@ import re
 
 import case_reader
 import git
+import stem_walk
 import tunables
 from ledger import ledger_steps
 from prompt_template import read as _read
@@ -53,17 +54,13 @@ def _touching_names(path, stems, full_stems):
         return rank, UNREADABLE
 
 
-def _stem(path):
-    return os.path.splitext(os.path.basename(path))[0].replace("-", "_")
-
-
 def touching_cases(ledger):
     """The section naming, under each touching test file, its case names: computed from the ledger and the tree only."""
     files = list(_tree_files())
     words = {word.rstrip(".") for step in ledger_steps(_read(ledger).decode(errors="replace"))
              for word in re.findall(r"[\w./-]+", step.text)}
-    stems = {_stem(path) for path in files if path in words or os.path.basename(path) in words}
-    full_stems = {_stem(path) for path in files if path in words}
+    stems = {stem_walk.stem(path) for path in files if path in words or os.path.basename(path) in words}
+    full_stems = {stem_walk.stem(path) for path in files if path in words}
     candidates = [path for path in files if stems and case_reader.is_test_path(path) and not os.path.islink(path)]
     ranked = sorted(((*_touching_names(path, stems, full_stems), path) for path in candidates),
                     key=lambda found: (found[0], found[2]))
