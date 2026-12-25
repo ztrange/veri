@@ -58,7 +58,7 @@ class FakeIssue:
             return 0, json.dumps(items if page == 1 else []), ""
         if method == "POST" and path.endswith("/comments"):
             self.comments.append({"id": 100 + len(self.comments), "body": body, "user": {"login": LOGIN}})
-            return 0, "{}", ""
+            return 0, json.dumps(self.comments[-1]), ""
         if method == "PATCH" and "/issues/comments/" in path:
             wanted = int(path.rpartition("/")[2])
             for comment in self.comments:
@@ -263,6 +263,27 @@ def test_6314_the_push_after_one_that_edited_the_comment_makes_two_gh_calls_the_
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
     issue = FakeIssue(fake_processes, comments=[HEADING + "\n\nan earlier run state"])
+    _module().after_push()
+    before = len(issue.fake.argvs)
+
+    _module().after_push()
+
+    calls = []
+    for argv in ([str(a) for a in raw] for raw in issue.fake.argvs[before:]):
+        if argv[0] == "gh":
+            calls.append((argv[argv.index("-X") + 1] if "-X" in argv else "GET",
+                          next(a for a in argv[2:] if a == "user" or a.startswith("repos/"))))
+    assert calls == [
+        ("GET", "repos/{owner}/{repo}/pulls?state=all&per_page=100&head={owner}:tdd/7-pointer&page=1"),
+        ("PATCH", "repos/{owner}/{repo}/issues/comments/100"),
+    ]
+
+
+def test_6314_the_push_after_one_that_posted_the_first_comment_makes_two_gh_calls_the_pulls_read_and_that_comments_edit(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    issue = FakeIssue(fake_processes)
     _module().after_push()
     before = len(issue.fake.argvs)
 

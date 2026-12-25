@@ -2,6 +2,7 @@
 place otherwise, saying where the issue's run is."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import datetime
+import json
 import os
 import sys
 
@@ -96,12 +97,13 @@ def write(issue, pushed_at=None):
                 if (c.get("body") or "").startswith(HEADING) and (c.get("user") or {}).get("login") == login]
         body = render(issue, pushed_at or last_push(held[0]["body"] if held else ""))
         if held:
-            github.gh_comment_edit(held[0]["id"], github.published(body))
-            if os.path.isdir(os.path.dirname(remembered)):
-                with open(remembered, "w") as f:
-                    f.write(str(held[0]["id"]))
+            written_id = held[0]["id"]
+            github.gh_comment_edit(written_id, github.published(body))
         else:
-            github.gh_comment_post(issue, github.published(body))
+            written_id = json.loads(github.gh_comment_post(issue, github.published(body))).get("id")
+        if os.path.isdir(os.path.dirname(remembered)):
+            with open(remembered, "w") as f:
+                f.write(str(written_id))
     except github.NoAnswer as failed:
         said = " ".join(failed.detail.split())
         sys.stderr.write("pointer-comment: no answer from gh writing #%s's pointer comment%s\n"
