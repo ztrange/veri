@@ -40,6 +40,7 @@ REREADY_BOUND = 2
 SKIPPED_GRACE = 60
 DEADLINE = "deadline"
 AWAITED = "awaited"
+LIMITED = "limited"
 
 
 @dataclass(frozen=True)
@@ -82,7 +83,7 @@ def wait_for_reset(stderr, key, draft, window):
             warn("GitHub rate limit reset at %s is past and reads are still refused; CI deadline %s"
                  % (awaited, ci_marks.seconds(RUN, DEADLINE, key)))
             raise NoAnswer("permanent")
-        limit, since = (ci_marks.seconds(RUN, kind, key) for kind in (DEADLINE, "limited"))
+        limit, since = (ci_marks.seconds(RUN, kind, key) for kind in (DEADLINE, LIMITED))
         if limit is not None and since is not None and awaited > since:
             ci_marks.record(RUN, DEADLINE, key, limit + limited_gap)
         pause(limited_gap, window)
@@ -99,10 +100,10 @@ def wait_for_reset(stderr, key, draft, window):
             ci_marks.record(RUN, DEADLINE, key, limit)
     if reset >= limit:
         gap, now = limited_gap, epoch()
-        since = ci_marks.seconds(RUN, "limited", key)
+        since = ci_marks.seconds(RUN, LIMITED, key)
         if since is None:
             since = now
-            ci_marks.record(RUN, "limited", key, since)
+            ci_marks.record(RUN, LIMITED, key, since)
         if now >= limit:
             gap = reset - now
             if 0 < gap <= 3600:
