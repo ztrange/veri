@@ -1,19 +1,35 @@
-   A **legacy** run — the spec carries the `## Legacy` section `capture-spec.sh` writes for the
-   `legacy` label, an issue never also labelled `refactor` — wraps code no test covers before
-   anyone refactors it. Its phases run in order **Seam → Surround → Verify**: confirm that a
-   seam drives the region, surround the region with black-box tests driven through that seam,
-   then verify them.
+   **Untested code** ends up replaced, not just pinned, in a run of any kind: a **legacy** run (the
+   spec carries the `## Legacy` section `capture-spec.sh` writes for the `legacy` label, an issue
+   never also labelled `refactor`) or another whose plan holds a `⟦phases: seam,surround⟧` step.
+   Once a region's behaviour is pinned, a new replacement component is created using TDD beside it,
+   the callers move to it, the old code is deleted, and the pins are deleted.
 
-   **Planning.** Each plan step names one **region**, a file and a symbol or line range, and one
-   **seam**, a command or callable outside the region that drives it (an entry-point CLI, an
-   exported function, an HTTP handler), and lists `⟦phases: seam,surround⟧`. The plan verifier
-   rejects a step naming no region, no seam, or a seam inside its own region. The phase list
-   written at plan time is what a resume reads.
+   **Planning.** Each region gets a replacement group of steps, in this order:
+   1. A step that names one **region**, a file and a symbol or line range, and one **seam**, a
+      command or callable outside the region that drives it (an entry-point CLI, an exported
+      function, an HTTP handler), and lists `⟦phases: seam,surround⟧`. Its phases run in order
+      **Seam → Surround → Verify**: confirm that the seam drives the region, surround the region
+      with black-box tests (the **pins**) driven through that seam, then verify them.
+   2. One or more `⟦replacement⟧` Red/Green steps, one per behaviour of the component.
+   3. A `⟦phases: migrate, contract-b⟧` step that moves the callers and deletes the region.
+   4. A `⟦retire-pins⟧ ⟦diff-checked⟧` step, which deletes the pins.
 
-   **Who runs a legacy step.** This file runs it, not `PHASED.md`, although the step lists
-   `⟦phases: …⟧`. A legacy step is never run through a fused call of PRD 027 (#4026–#4029): each of
-   its leaves is launched by the conductor through `supervise.sh` and waited on as *Launching a
-   leaf* sets out.
+   The plan verifier rejects a step naming no region, no seam, or a seam inside its own region. The
+   steps written at plan time are what a resume reads.
+
+   **The component is test-first.** Every case of the replacement component is seen failing before
+   the code that passes it exists, and no step adds a case for code that is already written. On a
+   `⟦replacement⟧` step, a Red reporting `PASSES`, or `HOLDS` naming a case no earlier
+   `⟦replacement⟧` step of the run added, is rejected and revised, and never pinned.
+
+   **Behaviour stays.** The pins stay unchanged and green from Surround until the `⟦retire-pins⟧`
+   step deletes them. A step that changes behaviour comes after its region's whole group. Odd
+   behaviour of the old code is kept in the component and listed in the pull request's body.
+
+   **Who runs a `⟦phases: seam,surround⟧` step.** This file runs it, not `PHASED.md`, although the
+   step lists `⟦phases: …⟧`. Such a step is never run through a fused call of PRD 027
+   (#4026–#4029): each of its leaves is launched by the conductor through `supervise.sh` and waited
+   on as *Launching a leaf* sets out.
 
    **Seam.** For each step whose next phase (`$S/ledger-steps.sh next-phase < .tdd/issue-<n>.md`)
    is `seam`, launch one `develop-seam` leaf through `supervise.sh`, its prompt built by
@@ -66,8 +82,9 @@
      `<base directory>/BAIL.md`); but a verifier killed-stuck after its stuck-retry budget (`.tdd/verify-break.err` carrying `supervise[verify-break]: killed-stuck`, or `supervise[verdict-break]: killed-stuck` when its outer supervisor fired first, its verdict event `cause=verify-timeout` either way), or one that finished with no verdict after its mutation probe outlived its cap (`outlived VERI_MUTATION_PROBE_TIMEOUT` on its stdout; `verify.sh` does not relaunch it and writes `cause=verify-timeout`)
      bails with cause `verify-timeout`, a **process** failure.
 
-   **Surround.** Once every legacy step's seam is confirmed, the run goes on to Surround. For each
-   step whose next phase is `surround`, record `git rev-parse HEAD` as its base sha and launch one
+   **Surround.** Once a `⟦phases: seam,surround⟧` step's seam is confirmed, the run goes on to its
+   Surround: each group's Surround follows its own seam. For each step whose next phase is
+   `surround`, record `git rev-parse HEAD` as its base sha and launch one
    `develop-surround` leaf through `supervise.sh`, its prompt built by
    `$S/build-develop-prompt.sh surround <spec-file> "<STEP>" '<test-cmd>' > .tdd/develop-surround.prompt`
    and the leaf launched as follows; `<k>` is the position, among the ledger's step lines, of the step whose Surround phase is run.
