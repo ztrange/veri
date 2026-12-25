@@ -17,7 +17,6 @@ from github import (
     NoAnswer,
     author_association,
     closed_issues,
-    gh_json,
     gh_json_page,
     joined_issues,
     pulls_in,
@@ -27,8 +26,7 @@ from json_documents import items
 
 USAGE = "usage: solvable-issues.sh [--repo owner/name] [--not-running]"
 PAGE_SIZE = 100
-OLDEST_FIRST = "?state=all&sort=created&direction=asc&per_page=%d" % PAGE_SIZE
-OPEN_PAGE = "?state=open&per_page=%d" % PAGE_SIZE
+OPEN_PAGE = "?state=open&sort=created&direction=asc&per_page=%d" % PAGE_SIZE
 
 
 def in_flight(main_tree, number):
@@ -89,10 +87,27 @@ def carries(issue, label):
 
 
 def open_listing(fixture, path, *args):
-    listing = gh_json_page(fixture, path + OPEN_PAGE, *args)
-    if len(items(listing)) >= PAGE_SIZE:
-        listing = gh_json(fixture, path + OLDEST_FIRST, *args)
-    return listing
+    def read(query):
+        return gh_json_page(fixture, path + OPEN_PAGE + query, *args)
+
+    listing = read("")
+    page = items(listing)
+    if len(page) < PAGE_SIZE:
+        return listing
+    found = {}
+
+    def keep(page):
+        before = len(found)
+        found.update((json.dumps(item.get("number") or item), item) for item in page)
+        return len(found) > before
+
+    last = 1
+    while keep(page):
+        last += 1
+        page = items(read("&page=%d" % last))
+    for number in range(last - 1, 0, -1):
+        keep(items(read("&page=%d" % number)))
+    return json.dumps(list(found.values()))
 
 
 def github_repository(root):
