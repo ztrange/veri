@@ -282,6 +282,7 @@ def test_exit_status_drops_the_skill_commit_record_of_a_run_that_never_passed_pr
 
 def test_handle_verdict_bails_needs_user_quoting_the_last_paragraph_when_no_verdict_was_posted(
         launching, main_tree, monkeypatch):
+    run_state_of(main_tree).parent.mkdir(parents=True)
     marks, labels, comments = [], [], []
     monkeypatch.setattr(launching, "closed", lambda issue: False)
     monkeypatch.setattr(launching, "verdict_posted", lambda issue: False)
@@ -297,6 +298,7 @@ def test_handle_verdict_bails_needs_user_quoting_the_last_paragraph_when_no_verd
 
 def test_handle_verdict_answers_2_and_writes_no_bail_when_the_comments_cannot_be_read(
         launching, main_tree, monkeypatch, capsys):
+    run_state_of(main_tree).parent.mkdir(parents=True)
     marks, labels, comments = [], [], []
     monkeypatch.setattr(launching, "closed", lambda issue: False)
     monkeypatch.setattr(launching, "verdict_posted", lambda issue: None)
@@ -311,6 +313,7 @@ def test_handle_verdict_answers_2_and_writes_no_bail_when_the_comments_cannot_be
 
 def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(
         launching, main_tree, monkeypatch):
+    run_state_of(main_tree).parent.mkdir(parents=True)
     marks = []
     monkeypatch.setattr(launching.harvest_usage, "usage_pairs", lambda record: ["output_tokens=5"])
     monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)))
