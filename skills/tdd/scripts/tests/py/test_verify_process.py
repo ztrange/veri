@@ -3212,3 +3212,47 @@ def test_4730_verify_sh_diff_with_frozen_edit_judges_the_snapshot_tip_so_a_case_
 
     assert (code, out.strip(), started.exists()) == (
         1, "step deleted test cases an earlier step added: tests/test_start.py::test_old_4730", False)
+
+
+@pytest.mark.process("a real git scratch repository with one test file's blob removed from its object store, and a stub"
+                     " claude that records any start")
+def test_6399_verify_sh_diff_exits_2_without_launching_the_leaf_when_one_test_file_of_a_readable_commit_cannot_be_read(
+        run_cli, tmp_path):
+    repo = tmp_path / "repo"
+    new_repo(repo)
+    for key, value in (("user.name", "veri"), ("user.email", "veri@example.test")):
+        subprocess.run(["git", "-C", str(repo), "config", key, value], check=True)
+
+    def git(*argv):
+        return subprocess.run(["git", "-C", str(repo), *argv], check=True, capture_output=True).stdout.decode().strip()
+
+    def commit(message):
+        git("add", "-A")
+        git("commit", "-q", "-m", message)
+        return git("rev-parse", "HEAD")
+
+    (repo / ".gitignore").write_text(".tdd/\n")
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_start.py").write_text("def test_keeps():\n    pass\n")
+    branch_base = commit("branch base")
+    (repo / "tests" / "test_start.py").write_text("def test_keeps():\n    assert True\n")
+    step_base = commit("an earlier step")
+    (repo / "tests" / "test_new.py").write_text("def test_new():\n    pass\n")
+    commit("this step")
+    blob = git("rev-parse", branch_base + ":tests/test_start.py")
+    (repo / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+    started = tmp_path / "started"
+    claude = tmp_path / "claude-record"
+    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
+    claude.chmod(0o755)
+    (tmp_path / "spec.md").write_text(SPEC)
+    verify = importlib.import_module("veri.verify")
+
+    code, _, err = run_cli(
+        verify, ["--step", "the case names what it asserts ⟦diff-checked⟧", "--fast-cmd", "make unit", "--branch-base",
+                 branch_base, "diff", str(tmp_path / "spec.md"), step_base],
+        env={"HOME": str(tmp_path), "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"},
+        cwd=repo)
+
+    line = "verify: cannot read the test files at %s, %s or HEAD" % (branch_base, step_base)
+    assert (code, line in err.splitlines(), started.exists()) == (2, True, False), err
