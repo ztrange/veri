@@ -363,6 +363,29 @@ def test_rerecord_rebased_accepts_the_pass_when_head_differs_from_the_judged_tre
 
 
 @pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_accepts_the_verifiers_own_tree_when_the_repository_tracks_an_ignored_file_6383(
+        tmp_path, run_cli, tests_frozen, monkeypatch):
+    repo, ledger, before, _ = _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen)
+    (repo / ".gitignore").write_text("*.log\n")
+    (repo / "kept.log").write_text("tracked although ignored\n")
+    git(repo, "add", ".gitignore")
+    git(repo, "add", "-f", "kept.log")
+    git(repo, "commit", "-q", "-m", "track a file the ignore rules match")
+    monkeypatch.chdir(repo)
+    judged = importlib.import_module("veri.leaf_tree_guard").snapshot().tree
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": judged}) + "\n")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+
+    assert (code, out) == (0, ""), err
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    locked = [line for line in record.read_text().splitlines() if line.startswith(("case: ", "body: "))]
+    assert locked == ["case: test_sum_6383", tests_frozen.body_line(
+        "tests/test_suite.py", "test_sum_6383", "def test_sum_6383():\n    assert g(1, 2) == 3")]
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
 def test_rerecord_rebased_refuses_the_case_when_the_rebase_pass_carries_no_tree_6383(
         tmp_path, run_cli, tests_frozen):
     repo, ledger, before, earlier = _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen)
