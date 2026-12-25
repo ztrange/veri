@@ -23,3 +23,4 @@ not-done | transform-rejected | skills/tdd/scripts/veri/case_reader.py,skills/td
 - test-only | Long Function: Extract Function — the new `6402` cases in that file are longer than 30 lines; the shared setup helpers above would shorten them
 - test-only | Large Module: Extract Class — `test_tests_frozen_process.py` is 980 lines; move the `6402` Go cases and their helpers to their own test file
 taken | Leaky Scope: Move Statements into Function — move `_GO_LITERALS` in `skills/tdd/scripts/veri/case_reader.py` into `_go_skipped`, its only user
+applied | 8e81d05b1e741b8ad2c17012d4e2d88b3a122c43 | Leaky Scope: Move Statements into Function — move `_GO_LITERALS` in `skills/tdd/scripts/veri/case_reader.py` into `_go_skipped`, its only user	refactor: move the Go literal pattern into _go_skipped (#6402)
