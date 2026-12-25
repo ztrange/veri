@@ -569,3 +569,26 @@ def test_6362_of_two_takes_for_one_pr_on_its_leftover_lock_the_second_run_betwee
     assert (sorted(codes.values(), key=str), [(lock / "holder").read_text()],
             "after VERI_MERGE_LOCK_WAIT=100 seconds" in capsys.readouterr().err, sorted(os.listdir(lock)),
             sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == ([0, 2], winners, True, ["holder"], [])
+
+
+def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_and_host_when_git_cannot_answer_in_the_worktree_exits_2_with_the_stale_lock_line_and_leaves_it(
+        tmp_path, monkeypatch, capsys, fake_processes):
+    def git(line, **_):
+        if " -C " in line:
+            return 128, "", "fatal: not a git repository\n"
+        return 0, f"{tmp_path}/.git\n", ""
+
+    fake_processes.answers({PS: (0, "t\n", ""), "git": git})
+    monkeypatch.chdir(tmp_path)
+    me = os.getpid()
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    (lock / "holder").write_text(left)
+
+    code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path / "no-worktree")])
+
+    err = capsys.readouterr().err
+    assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
+            (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)

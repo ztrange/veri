@@ -102,13 +102,14 @@ def _gone(pid):
 
 
 def rebasing(worktree):
-    """True when <worktree> holds a rebase stopped mid-way (git's rebase-merge or rebase-apply directory exists)."""
+    """True when <worktree> holds a rebase stopped mid-way (git's rebase-merge or rebase-apply directory exists);
+    None, also falsy, when git did not answer."""
     for name in ("rebase-merge", "rebase-apply"):
         found = subprocess.run(["git", "-C", worktree, "rev-parse", "--git-path", name], capture_output=True, text=True)
         where = found.stdout.strip()
         if not found.returncode and where and os.path.isdir(os.path.join(worktree, where)):
             return True
-    return False
+    return None if found.returncode else False
 
 
 def _left_by(text, pr):
@@ -220,7 +221,7 @@ def _take(lock, record, args):
                     for dead_owner in text.split()[3:4]:
                         _remove_tokens_of(lock, dead_owner)
                     if (worktree and _left_by(text, pr) and (not _alive(holder) or text.split(" ")[2])
-                            and not rebasing(worktree)):
+                            and rebasing(worktree) is False):
                         if not _replace_unchanged(lock, record, text, os.path.join(staged, "holder")):
                             continue
                         print(f"merge-lock.sh: took over the lock left by {text.strip()}", file=sys.stderr)
