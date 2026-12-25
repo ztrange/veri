@@ -211,7 +211,10 @@ def land(e):
         if not existing:
             github.gh_issue_create(e["title"], e["body"], *e["labels"])
             return
-        replace_body(str(existing[0]["number"]), e["body"])
+        number = str(existing[0]["number"])
+        replace_body(number, e["body"])
+        for label in e["labels"]:
+            github.gh_issue_add_label(number, label)
         return
     line = criterion_line(github.gh_issue_view(e["issue"], "body"), int(e["criterion"]))
     if line is None:

@@ -925,3 +925,45 @@ def test_6345_a_create_or_edit_refused_by_a_secondary_rate_limit_queues_the_issu
     assert str(tmp_path) not in entry["body"]
     assert sorted(entry["labels"]) == ["refactor", "refactor-owed"]
     assert "queued" in err
+
+
+def test_6345_an_issue_whose_label_add_a_secondary_rate_limit_refused_carries_both_labels_after_the_replay(
+        tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    import re
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    said = "gh: You have exceeded a secondary rate limit and have been temporarily blocked (HTTP 403)\n"
+    issues, blocked = [], [True]
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(
+        [{key: issue[key] for key in ("number", "title", "url", "body")} for issue in issues]))
+
+    def gh(line, **kwargs):
+        if blocked[0] and "/issues/77/labels" in line:
+            if kwargs.get("stderr") == subprocess.PIPE:
+                return 1, "", said
+            sys.stderr.write(said)
+            return 1, "", ""
+        if line.startswith("gh api repos/{owner}/{repo}/issues -f "):
+            issues.append({"number": 77, "title": "Refactor candidates left by #42", "url": "https://x/issues/77",
+                           "body": "", "labels": set(re.findall(r"labels\[\]=(\S+)", line))})
+            return 0, "https://x/issues/77\n", ""
+        if "repos/{owner}/{repo}/issues/77" in line:
+            issues[0]["labels"].update(re.findall(r"labels\[\]=(\S+)", line))
+        return 0, "{}", ""
+
+    fake_processes.answers({"gh": gh})
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    owed = tmp_path / "owed.md"
+    owed.write_text(OWED)
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, out) == (3, ""), err
+    blocked[0] = False
+    code, out, err = run_cli(importlib.import_module("veri.github_queue"), ["replay"], cwd=tmp_path)
+    assert code == 0, err
+    assert [sorted(issue["labels"]) for issue in issues] == [["refactor", "refactor-owed"]]
