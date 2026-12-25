@@ -1930,3 +1930,46 @@ def test_4472_the_argv_verify_branch_launches_run_verdict_with_passes_verifys_ar
     assert "the behavior spec" in leaves[0][1]
 
 
+
+
+def test_deleted_cases_reads_one_listing_per_commit_and_each_distinct_test_blob_once_in_one_batched_read_6399(fake_processes):
+    a_base = "def test_keeps():\n    pass\n"
+    a_step = a_base + "\n\ndef test_dropped_6399():\n    assert 3 == 3\n"
+    b = "def test_other():\n    assert 1 == 1\n"
+    blobs = {"a1" * 20: a_base, "a2" * 20: a_step, "b1" * 20: b, "d1" * 20: "no cases here\n"}
+    trees = {
+        "ba5e001": {"README.md": "d1" * 20, "tests/test_a.py": "a1" * 20, "tests/test_b.py": "b1" * 20},
+        "57e9002": {"README.md": "d1" * 20, "tests/test_a.py": "a2" * 20, "tests/test_b.py": "b1" * 20,
+                    "tests/test_c.py": "b1" * 20},
+        "71b0003": {"README.md": "d1" * 20, "tests/test_a.py": "a1" * 20, "tests/test_b.py": "b1" * 20,
+                    "tests/test_c.py": "b1" * 20},
+    }
+    asked = []
+
+    def listing(line, **_):
+        words = line.split()
+        tree = trees[words[-1]]
+        if "--name-only" in words:
+            return 0, "".join(path + "\0" for path in tree), ""
+        return 0, "".join("100644 blob %s\t%s\0" % (oid, path) for path, oid in tree.items()), ""
+
+    def batch(line, input=b"", **_):
+        out = b""
+        for wanted in input.decode().splitlines():
+            commit, colon, path = wanted.partition(":")
+            oid = trees[commit][path] if colon else wanted
+            asked.append(oid)
+            content = blobs[oid].encode()
+            out += b"%s blob %d\n%s\n" % (oid.encode(), len(content), content)
+        return 0, out, ""
+
+    calls = fake_processes.answers({"git ls-tree": listing, "git cat-file --batch": batch})
+    verify = importlib.import_module("veri.verify")
+
+    deleted = verify.case_deletions.deleted_cases("ba5e001", "57e9002", "71b0003")
+
+    assert deleted == [("tests/test_a.py", "test_dropped_6399")]
+    assert sorted((argv[1], argv[-1]) for argv in calls.argvs if argv[1] == "ls-tree") == [
+        ("ls-tree", "57e9002"), ("ls-tree", "71b0003"), ("ls-tree", "ba5e001")]
+    assert [argv[1] for argv in calls.argvs if argv[1] != "ls-tree"] == ["cat-file"]
+    assert sorted(asked) == ["a1" * 20, "a2" * 20, "b1" * 20]

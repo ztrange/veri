@@ -1,5 +1,6 @@
 """The diff step's search for test cases it deleted, or renamed and changed."""
 import re
+import subprocess
 import sys
 from typing import NamedTuple
 
@@ -27,21 +28,47 @@ def case_pattern(name):
     return None
 
 
-def pytest_cases(sha):
-    listed = leaf_tree_guard.git("ls-tree", "-r", "-z", "--name-only", sha)
+def listed_test_files(sha):
+    """{path: blob id} of the test files at `sha`, None when it cannot be listed."""
+    listed = leaf_tree_guard.git("ls-tree", "-r", "-z", sha)
     if listed.returncode != 0:
         return None
-    cases = set()
-    for path in listed.stdout.decode().split("\0"):
-        pattern = case_pattern(path.rsplit("/", 1)[-1])
-        if pattern is None:
-            continue
-        shown = leaf_tree_guard.git("show", "%s:%s" % (sha, path))
-        if shown.returncode != 0:
+    blobs = {}
+    for entry_line in filter(None, listed.stdout.decode().split("\0")):
+        about, path = entry_line.split("\t", 1)
+        if case_pattern(path.rsplit("/", 1)[-1]):
+            blobs[path] = about.split()[2]
+    return blobs
+
+
+def read_blobs(ids):
+    """{blob id: text} from one batched read, None when one of them cannot be read."""
+    done = leaf_tree_guard.start(["git", "cat-file", "--batch"], input="".join(i + "\n" for i in ids).encode(),
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    texts, at = {}, 0
+    for blob in ids:
+        end = done.stdout.find(b"\n", at)
+        header = done.stdout[at:end].split()
+        if len(header) != 3:
             return None
-        for found in re.finditer(pattern, shown.stdout.decode(), re.M):
-            cases.add((path, found.group(found.lastindex)))
-    return cases
+        size = int(header[2])
+        texts[blob] = done.stdout[end + 1:end + 1 + size].decode()
+        at = end + size + 2
+    return texts
+
+
+def cases_in(blobs, texts):
+    return {(path, found.group(found.lastindex))
+            for path, blob in blobs.items()
+            for found in re.finditer(case_pattern(path.rsplit("/", 1)[-1]), texts[blob], re.M)}
+
+
+def pytest_cases(sha):
+    blobs = listed_test_files(sha)
+    if blobs is None:
+        return None
+    texts = read_blobs(set(blobs.values()))
+    return None if texts is None else cases_in(blobs, texts)
 
 
 class RenameSearch(NamedTuple):
@@ -51,28 +78,27 @@ class RenameSearch(NamedTuple):
 
 
 def deleted_cases(branch_base, step_base, tip="HEAD"):
-    before, middle, after = (pytest_cases(sha) for sha in (branch_base, step_base, tip))
-    if None in (before, middle, after):
+    trees = [listed_test_files(sha) for sha in (branch_base, step_base, tip)]
+    if None in trees:
         return None
+    texts = read_blobs({blob for tree in trees for blob in tree.values()})
+    if texts is None:
+        return None
+    before, middle, after = (cases_in(tree, texts) for tree in trees)
     kept = {case for _, case in after}
-    search = RenameSearch(step_base, {other for _, other in middle}, tip)
+    taken = {other for _, other in middle}
+    _, old, new = trees
     return sorted(case for case in sorted(middle - before)
-                  if case[1] not in kept and not was_renamed(case, search))
-
-
-def rename_of(find, case, search):
-    path, name = case
-    old = leaf_tree_guard.git("show", "%s:%s" % (search.step_base, path))
-    new = leaf_tree_guard.git("show", "%s:%s" % (search.tip, path))
-    return find(name, old.stdout.decode(), new.stdout.decode(), search.taken)
-
-
-def was_renamed(case, search):
-    return rename_of(renamed_case.renamed_to, case, search) is not None
+                  if case[1] not in kept
+                  and renamed_case.renamed_to(case[1], texts[old[case[0]]], texts.get(new.get(case[0]), ""),
+                                              taken) is None)
 
 
 def changed_rename(case, search):
-    return rename_of(renamed_case.renamed_and_changed_to, case, search)
+    path, name = case
+    old = leaf_tree_guard.git("show", "%s:%s" % (search.step_base, path))
+    new = leaf_tree_guard.git("show", "%s:%s" % (search.tip, path))
+    return renamed_case.renamed_and_changed_to(name, old.stdout.decode(), new.stdout.decode(), search.taken)
 
 
 def diff_gate(words, options, usage):
