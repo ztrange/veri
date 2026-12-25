@@ -80,3 +80,4 @@
 - Leaky Scope: Move Statements into Function — `_RERUN_TAKES_OVER` in `skills/tdd/scripts/veri/queued_merge.py` is a module-level name used only by `_to_merge`, so it could become a local there (not applied: it removes no duplication)
 - test-only | Duplicated Code: Extract Function — the two `test_6362_…` cases for the rebase conflict and the refused push in `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` repeat the same `said = [...]` filter and the start of the `ran = [...]` filter, which a shared helper could hold while each assertion stays as it is
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` is about 2,870 lines, over the 400-line limit, and could be split by merge stage
+taken | Deep Nesting: Replace Nested Conditional with Guard Clauses — flatten the unreadable-record branch of `_take`'s wait loop in `skills/tdd/scripts/veri/merge_lock.py`
