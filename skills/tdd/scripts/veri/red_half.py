@@ -20,6 +20,7 @@ SPEC = ".tdd/issue-%s-spec.md"
 # The step's start: the HEAD its Red leaf launched on, holds-step.sh's <step-start-sha> on a HOLDS (PRD 044 D9).
 STEP_START = ".tdd/issue-%s-step-start"
 LEDGER = run_dir.ledger("", "%s")
+RED_REASON = ".tdd/verify-red.reason"
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = ("⟦diff-checked⟧", ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
@@ -69,7 +70,7 @@ def verify(ctx, settled):
     leaf it launched, or None."""
     n, wt, step, values = ctx
     gate = fused.call(fused.script("red-divergence.sh"), ".tdd/red-prediction.md", ".tdd/red-run-output.txt", cwd=wt,
-                      stdin=read(wt, ".tdd/develop-red.out"), out=".tdd/verify-red.reason")[0]
+                      stdin=read(wt, ".tdd/develop-red.out"), out=RED_REASON)[0]
     if gate != 3:
         raise fused.Stop("2", fused.label("red-divergence.sh", ".tdd/red-prediction.md", ".tdd/red-run-output.txt")
                          + " exit %d" % gate, gate)
@@ -96,7 +97,7 @@ def launch_verdict(where, n, wt, settled, step, values):
     fused.launch(where, wt, "verdict-red", "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
                  "--branch-base", fused_step.branch_base(where, wt, n), "red",
                  SPEC % n, values["test_path"], values["target_test"],
-                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-red.reason",
+                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=RED_REASON,
                  err=".tdd/verify-red.err")
 
 
@@ -114,7 +115,7 @@ def finish(ctx):
     revised = values.get("revised")  # revise.sh recorded both on the revised report and posted verify-revised
     if not revised:
         fused.checked("2", fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
-                      values["test_path"], cwd=wt, out=".tdd/verify-red.reason")
+                      values["test_path"], cwd=wt, out=RED_REASON)
         fused.checked("2", fused.script("red-setup.sh"), "record", n, cwd=wt, ok=(0, 2, 3),
                       stdin=read(wt, ".tdd/develop-red.out"))
     tree_check("3", wt)
@@ -208,7 +209,7 @@ def red_report(ctx):
         held = covering("2", wt, got["COVERING_TESTS"])
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
     if against == "PASSES" and ledger.has_kind(step, "⟦replacement⟧"):
-        with open(os.path.join(wt, ".tdd", "verify-red.reason"), "w") as f:
+        with open(os.path.join(wt, RED_REASON), "w") as f:
             f.write("REASON: a ⟦replacement⟧ step's case passes before the code it asks for exists\n")
         fused.save_wait(wt, n, NAME + "-rejected", "verdict-red", values, step)
     if against in ("PASSES", "UNTESTABLE"):
