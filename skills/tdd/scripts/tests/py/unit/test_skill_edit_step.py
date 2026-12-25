@@ -3686,3 +3686,15 @@ def test_a_retry_answering_only_the_claim_the_first_answer_left_without_a_line_s
     result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
 
     assert result == (None, [])
+
+
+def test_a_later_line_for_a_claim_an_earlier_answer_settled_is_ignored_when_the_retry_answers_every_claim_6378(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(stubbed=False, trace=False).step
+    answers = ["NOT-CODE VL110", "UNTRACED VL110 no code paints it\nNOT-CODE VL111"]
+    _fake_trace_leaf(monkeypatch, lambda prompt: answers.pop(0))
+    monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+
+    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
+
+    assert result == (None, [])
