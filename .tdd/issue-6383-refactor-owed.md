@@ -34,3 +34,4 @@
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/test_tests_frozen_process.py` is longer than 400 lines
 taken | Magic Literal: Replace Magic Literal — `"verdict"` is written out in `_rebase_verified` and `rebased_run` in `tests_frozen_rewritten.py`, as both an event name and a field key, three or more times in all
 applied | ec67438e3e8f00e2d118db91ee77cb00bcb27269 | Magic Literal: Replace Magic Literal — `"verdict"` is written out in `_rebase_verified` and `rebased_run` in `tests_frozen_rewritten.py`, as both an event name and a field key, three or more times in all	refactor: Replace Magic Literal — name "verdict" as _VERDICT in tests_frozen_rewritten.py (#6383)
+taken | Magic Literal: Replace Magic Literal — `"HEAD"` is written out three or more times in `tests_frozen_rewritten.py`, including the new use in `_rebase_verified`
