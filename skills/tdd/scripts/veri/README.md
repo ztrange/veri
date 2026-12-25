@@ -935,7 +935,8 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `github-outage.sh`: the dev session's local mode during a GitHub outage: the outage file of held PRs, the merging list and the one detached status wait per main working tree, each verb under one lock; the status read runs in-process through `github_status`.
 - `github-queue.sh`: the issue writes queued while GitHub is down, `.tdd/github-queue` in the main working tree under one lock: `comment.sh` appends comments and step-close ticks, `replay` lands them in file order and stops at the first with no answer; `close-landed <tip-sha>` queues and replays a `### ✅ Landed` comment per issue an offline join landed, each run credited only the commits its own join added, from its `Veri-Joined-Onto` trailer.
 - `issue_thread`: what the conductor reads of an issue's thread and its run's journal after the run: `closed(issue)`, whether the run has a standing end mark; `verdict_posted(issue)`, whether a trusted `### ✅ Done` or `### ⏸ Parked` comment was posted since `last_resume(issue)`, the `ts` of the run's latest `resume` event, each comment dated by `posted_at(comment)`; `run_worktree(issue)`, the run's directory.
-- `held_comments`: the texts `comment.sh` holds back for the next comment the run posts, in `.tdd/held-comments.jsonl`, and their cut into comments GitHub takes; `comment` imports it.
+- `held_comments`: the texts `comment.sh` holds back for the next comment the run posts, in `.tdd/held-comments.jsonl`, and their cut into comments GitHub takes.
+- `comment_reports`: the Red, Green and Refactor texts `comment.sh` renders from the step's leaf reports and holds back; `comment` imports it.
 - `invisible-work.sh`: sweep for work not visible on its issue. A local branch not on origin is skipped only when its tip equals the head sha of a MERGED or CLOSED PR that used its name; otherwise it is reported under invariant 1, a reused name included.
 - `issue-decisions.sh`: the decisions on an issue, oldest first, each marked `owner:` or `judge:`; a stranger's comment and veri's own are never one.
 - `owed-ops.sh`: replay, from a machine with full push rights, the operations a cloud session recorded owed on their issues (`drain`); only trusted comments count.
@@ -961,6 +962,11 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 ## issue_thread
 - `run_worktree(issue)`: the run's directory.
 - `closed(issue)`: whether the run has a standing end mark; `verdict_posted(issue)`: whether a trusted Done or Parked comment was posted since the last resume, `None` when GitHub gave no answer.
+
+## held_comments
+- `held_file()`: the path of the run's held texts; `held_sections(path)`: their `(kind, body)` pairs, none without the file.
+- `hold(kind, body)`: keep `body` for the next comment the run posts, and journal it; `keep_held(path, sections=())`: leave only `sections` held, removing the file when there are none.
+- `joined(sections)`: their bodies as one text; `pieces(kind, body)`: one section as consecutive sections of its kind, each a comment GitHub takes; `comments_of(sections)`: the sections as comments GitHub takes, in posting order, the first one leading the last comment.
 
 ## github
 Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed call raises `NoAnswer(answer, detail="")`.
