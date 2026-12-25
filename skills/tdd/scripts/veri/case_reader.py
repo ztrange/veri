@@ -3,6 +3,7 @@ import ast
 import fnmatch
 import os
 import re
+from typing import NamedTuple
 
 import paths
 from js_tests import CALL
@@ -247,13 +248,19 @@ def js_title_pattern(case):
 _js_title_pattern = js_title_pattern
 
 
-def defined_name(case, text, py_file, go_file):
+class Source(NamedTuple):
+    text: str
+    py_file: bool
+    go_file: bool
+
+
+def defined_name(case, source):
     cut = cut_prefix(case)
-    if go_file and case.startswith("Test"):
-        match = re.search(r"func (%s)\(" % re.escape(case), text)
-    elif py_file and case.startswith("test_"):
+    if source.go_file and case.startswith("Test"):
+        match = re.search(r"func (%s)\(" % re.escape(case), source.text)
+    elif source.py_file and case.startswith("test_"):
         pattern = r"def (%s\w*)\(" % re.escape(cut) if cut else r"def (%s)\(" % re.escape(case)
-        match = re.search(pattern, text)
+        match = re.search(pattern, source.text)
     else:
         return None
     return match.group(1) if match else None
@@ -284,16 +291,16 @@ def _escaped_spellings(case):
     return re.compile(CALL + r"(['\"`])(" + "".join(spelled(char) for char in case) + r")\1")
 
 
-def defines_helper(name, text, py_file, go_file):
+def defines_helper(name, source):
     escaped = re.escape(name)
-    if py_file:
+    if source.py_file:
         pattern = r"^def %s\(" % escaped
-    elif go_file:
+    elif source.go_file:
         pattern = r"^func %s\(" % escaped
     else:
         pattern = (r"^\s*(?:export\s+)?(?:(?:async\s+)?function\s+{0}\("
                    r"|const\s+{0}\s*=\s*(?:async\s+)?(?:function\b|\([^)]*\)\s*=>))").format(escaped)
-    return re.search(pattern, text, re.M) is not None
+    return re.search(pattern, source.text, re.M) is not None
 
 
 def class_defines(text, classes, case):
@@ -326,4 +333,4 @@ def file_defines(path, case, classes=(), any_title=False):
         return py_file and class_defines(text, classes, case)
     titles = live_titles(case, text) if js_file else []
     named = any(case in (title, _quotes_unescaped(title)) for title in titles)
-    return bool(defined_name(case, text, py_file, go_file) or (titles if any_title else named))
+    return bool(defined_name(case, Source(text, py_file, go_file)) or (titles if any_title else named))

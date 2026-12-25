@@ -2,7 +2,7 @@
 import os
 import re
 
-from case_reader import defines_helper, is_go_test_file, is_js_test_file, is_test_file
+from case_reader import Source, defines_helper, is_go_test_file, is_js_test_file, is_test_file
 from report import report_values
 
 SKIPPED = (".git", ".tdd", ".venv", "node_modules")
@@ -32,7 +32,7 @@ def helper_file(name, own_id):
         if own_file is not None and os.path.normpath(path) != own_file:
             continue
         with open(path, encoding="utf-8", errors="replace") as handle:
-            if defines_helper(name, handle.read(), py_file, go_file):
+            if defines_helper(name, Source(handle.read(), py_file, go_file)):
                 return os.path.normpath(path)
     return None
 

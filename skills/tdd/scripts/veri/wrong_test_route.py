@@ -11,6 +11,7 @@ import frozen_record
 import reroute_events
 import tunables
 from case_reader import (
+    Source,
     _js_title_pattern,
     cut_prefix,
     defined_name,
@@ -64,7 +65,7 @@ def _exists(case):
     titles = set()
     for root, name, py_file, go_file, js_file in test_files():
         content = text(os.path.join(root, name))
-        defined = defined_name(case, content, py_file, go_file)
+        defined = defined_name(case, Source(content, py_file, go_file))
         if defined:
             return defined
         found = live_titles(case, content) if js_file else []
