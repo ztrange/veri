@@ -1046,3 +1046,16 @@ def test_6410_a_covered_row_whose_old_pytest_case_already_fails_unmutated_is_unp
 
     assert result == (1, verdict_line(tmp_path, (old, NODE), "add-subtracts", "unproven"),
                       "already failing unmutated: old case " + old + "\n"), result
+
+
+@pytest.mark.process("real pytest, for a covered row whose kept case already fails unmutated")
+def test_6410_a_covered_row_whose_kept_pytest_case_already_fails_unmutated_is_unproven_naming_the_replacement_and_exits_1(tmp_path, monkeypatch, run_cli):
+    mp = scratch_with(tmp_path, monkeypatch,
+                      pytest_files=[("test_sums.py", SUMS_PYTEST), ("test_calc_red.py", CALC_RED_PYTEST)])
+    old = "tests/test_sums.py::test_adds_two_numbers"
+    kept = "tests/test_calc_red.py::test_adds_a_negative"
+
+    result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", kept, "add-subtracts")
+
+    assert result == (1, verdict_line(tmp_path, (old, kept), "add-subtracts", "unproven"),
+                      "already failing unmutated: replacement " + kept + "\n"), result
