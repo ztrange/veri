@@ -1883,6 +1883,48 @@ def test_main_goes_on_by_the_moved_deadline_when_the_same_call_polled_pending_ch
     assert (code, clock["now"] >= 7300) == (0, True)
 
 
+def test_main_moves_the_deadline_later_only_by_the_time_since_the_first_new_refusal_after_an_answered_read_issue_6239(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    mark = work / ".tdd" / f"ci-deadline-{FULL_SHA}"
+    mark.write_text("6000\n")
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+    pending = sha_bodies([[check_run("gates", FULL_SHA, "in_progress", None)]], [], "success")
+    done = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+    clock, refused = {"now": 5000}, []
+
+    def limited_twice_with_pending_between(line):
+        if line == f"{COMMITS}/status" and (clock["now"] < 5100 or 5700 <= clock["now"] < 7200):
+            refused.append(clock["now"])
+            return (1, "", "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n")
+        if "/check-runs?" in line:
+            return (0, (pending if clock["now"] < 7300 else done)[line], "")
+
+    def slept(seconds):
+        clock["now"] += int(float(seconds))
+
+    def clocked(inner):
+        def spy(line, **kwargs):
+            if line == "date +%s":
+                return 0, f"{clock['now']}\n", ""
+            if line.startswith("sleep "):
+                slept(line.split()[1])
+            if line == "gh api rate_limit --jq .resources.core.reset":
+                return 0, "7200\n", ""
+            return inner(line, **kwargs)
+        fake_processes(spy)
+
+    monkeypatch.setattr(veri.github.time, "sleep", slept)
+    served(clocked, done, limited_twice_with_pending_between)
+    code, _, _ = run_cli(wait_ci, [PR, "7200", "6000", FULL_SHA],
+                         env={"VERI_POLL": "60", "VERI_CI_CEILING": "7200"}, cwd=work)
+
+    assert (code, refused[:3], mark.read_text().strip()) == (0, [5000, 5060, 5720], "7480")
+
+
 def test_main_waits_past_the_deadline_and_leaves_no_empty_keyed_mark_when_the_pr_head_read_is_refused_with_no_sha_given_issue_6239(
         monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
     import veri.github
