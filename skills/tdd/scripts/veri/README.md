@@ -773,6 +773,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `baseline-full-tier.sh`: run and record the baseline full tier, and record or answer a green baseline preflight may skip.
 - `branch-suite.sh`: print `ci` or `local`: where the branch's full suite runs.
 - `detect-test-command.sh`: find the project's test commands.
+- `foreign_suites`: the suites `affected-suites.sh` selects outside veri's own tree, by file names and imports.
 - `full-tier-time.sh`: how long the full tier takes, from recorded runs.
 - `green_record`: `timed-test-run.sh`'s record of green runs, one JSON file per worktree under the main working tree's `.tdd/test-records/`, keyed on the worktree's tree, the tier, the command and the venv lock's hash (#4860).
 - `mutation-parity.sh`: check the pairs of recorded mutations.
@@ -789,6 +790,9 @@ Choosing and running the suites of the project veri works on: finding its test c
 ## affected_suites
 - `listing(revisions)`: the suites `affected-suites.sh` prints for `revisions`, as `(exit code, paths)`.
 - `TREE_AUDITS`: the tree-wide audit files `affected-suites.sh` adds because a `.py` changed; `mutation-probe.sh` drops them from its control and mutated runs' `TESTS=`.
+
+## foreign_suites
+- `foreign(files)`: the selection `affected-suites.sh` makes outside veri's own tree: prints the test files covering `files` and returns 0, or 3 when none does.
 
 ## ci_on_pr
 - `runs_on_pull_requests()`: True when `declared` gives `"1"` or, `""`, a workflow of the current directory triggers on `pull_request` or was not read (`pull_request_trigger` gives None); ValueError carrying the refusal on a bad value.
