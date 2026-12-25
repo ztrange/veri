@@ -14,7 +14,7 @@ USAGE = "usage: gh-calls.sh [--minutes <n>]"
 def main(argv):
     if argv and not (len(argv) == 2 and argv[0] == "--minutes" and re.fullmatch("[0-9]*[1-9][0-9]*", argv[1])):
         return entry.refuse(usage=USAGE)
-    minutes = 60
+    minutes = int(argv[1]) if argv else 60
     count = gh_call_log.count_since(time.time() - minutes * 60)
     if not count:
         entry.refuse("no calls noted in the last %d minutes" % minutes)

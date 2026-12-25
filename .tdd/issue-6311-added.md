@@ -5,7 +5,7 @@
 - [x] When `gh api rate_limit` gives no answer, `gh-calls.sh` says in its last line that the account's figure could not be read, and still exits 0; its case has a call noted in the last minute and checks the last line only ⟦criterion 3⟧
 - [x] `gh-calls.sh` with no argument prints first the number of calls noted in the last 60 minutes and exits 0, an older line not counted; its case fakes `gh api rate_limit` and checks the first line and the exit code only ⟦criterion 3⟧
 - [x] `gh-calls.sh` exits 3 when no call was noted in that time, whether there is no `gh-calls` directory or only older lines, saying so on stderr and printing nothing on stdout; its case fakes `gh api rate_limit` ⟦criterion 3⟧
-- [ ] `gh-calls.sh --minutes <n>` counts the calls of the last <n> minutes instead of 60; its case fakes `gh api rate_limit` and checks the first line only ⟦criterion 3⟧
+- [x] `gh-calls.sh --minutes <n>` counts the calls of the last <n> minutes instead of 60; its case fakes `gh api rate_limit` and checks the first line only ⟦criterion 3⟧
 - [ ] `gh-calls.sh` counts the calls of a time that began before midnight UTC from both days' files; its case fakes `gh api rate_limit` and checks the first line only ⟦criterion 3⟧
 - [ ] After the total, `gh-calls.sh` prints a count for each kind of call (method and path, or the subcommand alone), largest first, equal counts in name order; its case fakes `gh api rate_limit` and checks the lines of the kinds only ⟦criterion 3⟧
 - [ ] After the kinds, `gh-calls.sh` prints a count for each script, largest first, equal counts in name order; its case fakes `gh api rate_limit` and checks the lines of the scripts only ⟦criterion 3⟧

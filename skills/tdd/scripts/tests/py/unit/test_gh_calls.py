@@ -95,3 +95,20 @@ def test_6311_with_no_call_noted_in_the_last_60_minutes_it_says_so_on_stderr_pri
     code, out, err = run_cli(importlib.import_module("veri.gh_calls"), [], cwd=tmp_path)
 
     assert (code, out, "call" in err) == (3, "", True), err
+
+
+def test_6311_minutes_n_makes_the_first_line_count_the_calls_noted_in_the_last_n_minutes(
+        tmp_path, run_cli, fake_processes, monkeypatch):
+    core = {"limit": 5000, "used": 1234, "remaining": 3766, "reset": 1767230625}
+    fake_processes.answers({"gh api rate_limit": (0, json.dumps({"resources": {"core": core}, "rate": core}), "")})
+    noted = {"issue": "", "script": "probe.py", "method": "GET", "path": "rate_limit", "exit": 0}
+    (tmp_path / "gh-calls").mkdir()
+    for date, stamps in {"2025-12-31": [1767221400, 1767222900], "2026-01-01": [1767227370]}.items():
+        lines = "".join(json.dumps({"ts": ts, **noted}) + "\n" for ts in stamps)
+        (tmp_path / "gh-calls" / (date + ".jsonl")).write_text(lines)
+    monkeypatch.setattr(time, "time", lambda: 1767227400.0)
+
+    _, out, _ = run_cli(importlib.import_module("veri.gh_calls"), ["--minutes", "90"], cwd=tmp_path)
+
+    first = out.split("\n")[0]
+    assert first.split()[:1] == ["2"], first
