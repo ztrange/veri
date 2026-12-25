@@ -1,0 +1,178 @@
+"""In-process cases for veri/skill_edit_attempts.py, the bounded author attempts of a skill-edit step."""
+import importlib
+import os
+import pathlib
+import types
+
+import pytest
+
+UNIT_TEXT = "The widget is painted a deep blue.\n"
+EDITED_TEXT = "The widget is painted blue.\n"
+LISTING = "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+
+
+@pytest.fixture
+def attempts(tmp_path, monkeypatch):
+    module = importlib.import_module("veri.skill_edit_attempts")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "unit.md").write_text(UNIT_TEXT)
+    (tmp_path / "REQUIREMENTS.md").write_text(LISTING)
+    for name, fresh in (("_attempt", [1]), ("_pins", [()]), ("_change", [None])):
+        monkeypatch.setattr(module, name, fresh)
+    monkeypatch.setattr(module.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setenv("VERI_SKILL_EDIT_BUDGET", "2")
+    return module
+
+
+def _fake_author(attempts, monkeypatch, returncode=0, edit=None):
+    launches = []
+
+    def launch(name, prompt, *args, env=None):
+        launches.append(types.SimpleNamespace(name=name, path=prompt, args=args,
+                                              text=pathlib.Path(prompt).read_text()))
+        if edit is not None:
+            pathlib.Path("unit.md").write_text(edit)
+        return types.SimpleNamespace(returncode=returncode)
+
+    monkeypatch.setattr(attempts.leaf, "launch", launch)
+    return launches
+
+
+def _fake_grades(attempts, monkeypatch, *grades):
+    graded = []
+    answers = list(grades)
+
+    def grade_unit(path, unit):
+        graded.append((path, unit))
+        code, out = answers.pop(0)
+        return types.SimpleNamespace(code=code, out=out)
+
+    monkeypatch.setattr(attempts.grade_prose, "grade_unit", grade_unit)
+    return graded
+
+
+def _fake_trace(attempts, monkeypatch, answer=(None, [])):
+    requests = []
+    monkeypatch.setattr(attempts.skill_edit_tracing, "traced", lambda request: requests.append(request) or answer)
+    return requests
+
+
+def _job(change=None, pins=()):
+    return types.SimpleNamespace(unit="unit.md", pins=list(pins), change=change, rows=[("A1", "The widget is blue.")],
+                                 guard=lambda: (0, ""), scope=[])
+
+
+def _snapshot():
+    return {"unit.md": UNIT_TEXT.encode()}
+
+
+def test_grade_answers_the_code_and_text_of_the_units_grading(attempts, monkeypatch):
+    graded = _fake_grades(attempts, monkeypatch, (1, "A1: FAIL - no\n"))
+
+    assert attempts.grade("REQUIREMENTS.md", "unit.md") == (1, "A1: FAIL - no\n")
+    assert graded == [("REQUIREMENTS.md", "unit.md")]
+
+
+def test_the_untrusted_text_is_the_third_paragraph_of_the_leaf_safety_prompt(attempts):
+    safety = pathlib.Path(attempts.SCRIPTS, "prompts", "_leaf-safety.md").read_text()
+
+    assert attempts._untrusted_text() == safety.split("\n\n")[2].strip() != ""
+
+
+def test_the_author_launches_a_leaf_on_the_unit_its_rows_and_reasons_answers_its_exit_code_and_removes_the_prompt(
+        attempts, monkeypatch):
+    launches = _fake_author(attempts, monkeypatch, returncode=7)
+
+    assert attempts._author("unit.md", "REQUIREMENTS.md", "A1: FAIL - no\n") == 7
+
+    [launched] = launches
+    assert (launched.name, launched.args) == ("author-skill-edit-1", ("--permission-mode", "bypassPermissions"))
+    for part in ("You edit the prose of unit.md ", attempts._untrusted_text(), UNIT_TEXT,
+                 "A1: The widget is blue.", "Grader FAIL reasons:\nA1: FAIL - no\n"):
+        assert part in launched.text, part
+    assert "Change to make:" not in launched.text and "Pin files:" not in launched.text
+    assert not os.path.exists(launched.path)
+
+
+def test_restoring_stray_paths_rewrites_a_held_file_removes_a_new_one_and_leaves_the_run_directory(attempts, tmp_path):
+    (tmp_path / "held.py").write_text("ORIGINAL = 1\n")
+    tree, present = attempts.skill_edit_files.tree()
+    (tmp_path / "held.py").write_text("EDITED = 1\n")
+    (tmp_path / "new.py").write_text("NEW = 1\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "kept.md").write_text("kept\n")
+
+    attempts._restore_stray(tree, present, "held.py\nnew.py\n.tdd/kept.md\n")
+
+    assert (tmp_path / "held.py").read_text() == "ORIGINAL = 1\n"
+    assert not (tmp_path / "new.py").exists()
+    assert (tmp_path / ".tdd" / "kept.md").read_text() == "kept\n"
+
+
+@pytest.mark.parametrize("traced, expected", [
+    ((2, []), (2, None)),
+    ((None, ["UNTRACED S1 none", "UNTRACED S2 none"]), (None, (1, "UNTRACED S1 none\nUNTRACED S2 none\n"))),
+    ((None, []), (None, (0, "graded\n"))),
+], ids=["stopped", "untraced", "traced"])
+def test_regrading_traces_the_changed_sentences_and_grades_only_a_wholly_traced_unit(
+        attempts, monkeypatch, tmp_path, traced, expected):
+    requests = _fake_trace(attempts, monkeypatch, traced)
+    graded = _fake_grades(attempts, monkeypatch, (0, "graded\n"))
+    (tmp_path / "unit.md").write_text(EDITED_TEXT)
+
+    assert attempts._regrade(_job(), _snapshot()) == expected
+
+    [request] = requests
+    assert (request.unit, request.rows) == ("unit.md", _job().rows)
+    assert [s.strip() for s in request.sentences] == [EDITED_TEXT.strip()]
+    assert len(graded) == (1 if traced == (None, []) else 0)
+
+
+def test_the_author_attempts_take_the_change_from_their_job_and_name_it_and_the_pins_to_the_author(
+        attempts, monkeypatch):
+    launches = _fake_author(attempts, monkeypatch, edit=EDITED_TEXT)
+    _fake_trace(attempts, monkeypatch)
+    _fake_grades(attempts, monkeypatch, (0, "graded\n"))
+
+    result = attempts.author_attempts(_job(change="drop deep", pins=["pins.py"]), (0, ""), _snapshot())
+
+    assert result == (0, "graded\n")
+    [launched] = launches
+    assert "\nChange to make: drop deep\n" in launched.text
+    assert "\nPin files: pins.py\n" in launched.text
+
+
+def test_the_author_attempts_launch_no_author_for_a_passing_verdict_with_no_change(attempts, monkeypatch):
+    launches = _fake_author(attempts, monkeypatch)
+
+    assert attempts.author_attempts(_job(), (0, "as graded\n"), _snapshot()) == (0, "as graded\n")
+    assert launches == []
+
+
+def test_the_author_attempts_end_with_exit_2_and_no_text_when_the_author_leaf_fails(attempts, monkeypatch):
+    launches = _fake_author(attempts, monkeypatch, returncode=1)
+
+    assert attempts.author_attempts(_job(), (1, "A1: FAIL - no\n"), _snapshot()) == (2, "")
+    assert len(launches) == 1
+
+
+def test_the_author_attempts_stop_at_the_budget_and_restore_the_unit_after_each_rejected_attempt(
+        attempts, monkeypatch, tmp_path):
+    launches = _fake_author(attempts, monkeypatch, edit=EDITED_TEXT)
+    _fake_trace(attempts, monkeypatch)
+    _fake_grades(attempts, monkeypatch, (1, "first\n"), (1, "second\n"))
+
+    assert attempts.author_attempts(_job(), (1, "A1: FAIL - no\n"), _snapshot()) == (1, "second\n")
+
+    assert [a.name for a in launches] == ["author-skill-edit-1", "author-skill-edit-2"]
+    assert "Grader FAIL reasons:\nfirst\n" in launches[1].text
+    assert (tmp_path / "unit.md").read_text() == UNIT_TEXT
+
+
+def test_the_author_attempts_end_with_the_traces_exit_code_and_restore_the_unit_when_the_trace_stops(
+        attempts, monkeypatch, tmp_path):
+    _fake_author(attempts, monkeypatch, edit=EDITED_TEXT)
+    _fake_trace(attempts, monkeypatch, (1, []))
+
+    assert attempts.author_attempts(_job(), (1, "A1: FAIL - no\n"), _snapshot()) == (1, "")
+    assert (tmp_path / "unit.md").read_text() == UNIT_TEXT
