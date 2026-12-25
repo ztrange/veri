@@ -204,9 +204,13 @@ def test_two_calls_leave_exactly_one_run_state_comment_posted_then_edited_in_pla
 
     first = _module().main(["7"])
     posted = issue.bodies()
+    before = len(issue.fake.argvs)
     second = _module().main(["7"])
 
+    edited = [str(a) for argv in issue.fake.argvs[before:] if "PATCH" in map(str, argv)
+              for a in argv if str(a).startswith("repos/")]
     assert (first, len(posted), second, len(issue.bodies()), len(issue.comments)) == (0, 1, 0, 1, 2)
+    assert edited == ["repos/{owner}/{repo}/issues/comments/101"]
 
 
 def test_the_comment_states_the_branch_the_pr_url_or_none_and_the_resume_command(tmp_path, monkeypatch, fake_processes):
