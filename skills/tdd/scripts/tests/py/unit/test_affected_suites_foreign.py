@@ -317,3 +317,17 @@ def test_a_typescript_test_importing_a_changed_mts_or_cts_file_by_the_mjs_or_cjs
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "web/src/cjs.test.ts\nweb/src/esm.test.ts\n", "")
+
+
+def test_a_typescript_test_whose_tsconfig_paths_alias_resolves_to_the_changed_file_is_selected_6252(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./src/*"],"#api":["./src/api.ts"]}}}\n',
+            "server/src/api.ts": "export const x = 1\n",
+            "server/src/deep/alias.test.ts": "import { x } from '@/api'\n",
+            "server/src/deep/alias_js.test.ts": "import { x } from '@/api.js'\n",
+            "server/src/deep/exact.test.ts": "import { x } from '#api'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
+        0, "server/src/deep/alias.test.ts\nserver/src/deep/alias_js.test.ts\nserver/src/deep/exact.test.ts\n", "")
