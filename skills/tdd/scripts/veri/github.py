@@ -22,6 +22,7 @@ import urllib.parse
 from typing import NamedTuple, Optional
 
 import entry
+import gh_call_log
 import json_documents
 import tunables
 from gh_argv_redaction import redacted_argv
@@ -137,9 +138,12 @@ def bounded(argv, run=None, **kwargs):
             elif isinstance(kwargs.get("input"), bytes):
                 kwargs["input"] = os.fsencode(redact(os.fsdecode(kwargs["input"])))
         try:
-            return (run or subprocess.run)(argv, timeout=limit, **kwargs)
+            done = (run or subprocess.run)(argv, timeout=limit, **kwargs)
         except subprocess.TimeoutExpired:
-            return _timed_out(argv, limit, kwargs)
+            done = _timed_out(argv, limit, kwargs)
+    if argv[:2] == ["gh", "api"]:
+        gh_call_log.note("GET", argv[2], done.returncode)
+    return done
 
 
 def bounded_group(argv, limit_name="VERI_GH_TIMEOUT", **kwargs):

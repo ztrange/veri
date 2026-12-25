@@ -1812,3 +1812,24 @@ def test_4992_gh_pr_reready_whose_ready_gets_no_answer_on_any_route_returns_and_
     github.gh_pr_reready("12")
 
     assert "PR 12 is a draft again and got no answer marking it ready" in capsys.readouterr().err
+
+
+def test_6311_a_gh_api_read_through_bounded_appends_one_line_to_the_utc_days_file_of_veri_home(github, fake_processes, monkeypatch, tmp_path):
+    fake_processes.answers({"gh api rate_limit": (1, "", "")})
+    for name in ("VERI_ISSUE", "VERI_STATE_LABEL_ISSUE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(sys, "argv", ["/opt/veri/scripts/probe.py", "--flag"])
+    try:
+        with monkeypatch.context() as clock:
+            clock.setenv("TZ", "Etc/GMT-14")
+            time.tzset()
+            clock.setattr(time, "time", lambda: 1767225599.75)
+            github.bounded(["gh", "api", "rate_limit"], capture_output=True, text=True)
+    finally:
+        time.tzset()
+
+    written = {path.name: [json.loads(line) for line in path.read_text().splitlines()]
+               for path in (tmp_path / "gh-calls").glob("*")}
+    assert written == {"2025-12-31.jsonl": [
+        {"ts": 1767225599, "issue": "", "script": "probe.py", "method": "GET", "path": "rate_limit", "exit": 1}]}
+    assert type(written["2025-12-31.jsonl"][0]["ts"]) is int
