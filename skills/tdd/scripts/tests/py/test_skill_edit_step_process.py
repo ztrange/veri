@@ -60,8 +60,8 @@ def test_changed_ids_that_already_pass_launch_no_author_and_commit_the_list_and_
     others = [e for e in events if e.get("event") != "grading"]
     assert [ran.returncode, git(repo, "rev-list", "--count", "HEAD"),
             sorted(git(repo, "show", "--name-only", "--format=", "HEAD").splitlines()),
-            owed.stdout, any("author" in json.dumps(e) for e in others)] \
-        == [3, "2", ["GRADED", "REQUIREMENTS.md"], "", True], (ran.stdout, ran.stderr, events)
+            owed.stdout, [e.get("event") for e in others if "author" in json.dumps(e)]] \
+        == [3, "2", ["GRADED", "REQUIREMENTS.md"], "", ["skill-edit-no-author"]], (ran.stdout, ran.stderr, events)
 
 
 ROWS_SH = r"""
