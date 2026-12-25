@@ -292,12 +292,10 @@ def _tick_commit(pre, path, step):
 
 
 def _approval(run, name, case, head):
-    """The tick commit that approves `head`, "" when an approving step has no tick, None when unapproved."""
+    """The tick commit that approves `head`, None when unapproved."""
     for step in run.rerouted.get(case, ()):
         tick = _tick_commit(run.pre, run.ledger, step)
-        if tick is None:
-            return ""
-        if case_history.cases_at(tick, name).get(case) == head:
+        if tick and case_history.cases_at(tick, name).get(case) == head:
             return tick
     return None
 

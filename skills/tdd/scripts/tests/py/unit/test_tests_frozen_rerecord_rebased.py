@@ -51,7 +51,12 @@ def _commit(root, repo, subject, files):
 
 def _rebase(root, repo, base, upstream, rebased):
     """As git checkout main, the `upstream` commits, git push origin main, git checkout work and git rebase
-    origin/main, the branch's commits left as `rebased` states them; returns the pre-rebase head."""
+    origin/main, the branch's commits left as `rebased` states them; returns the pre-rebase head. A ledger on disk is
+    the branch's last commit, before the rebase and after it."""
+    if (root / LEDGER).exists():
+        ledger = ("ledger", {LEDGER: (root / LEDGER).read_text()})
+        _commit(root, repo, *ledger)
+        rebased = [*rebased, ledger]
     before = repo.head
     repo.checkout(base)
     for subject, files in upstream:
@@ -951,3 +956,29 @@ def test_rerecord_rebased_re_records_the_helpers_line_of_an_approved_case_at_the
     after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", last], cwd=repo)[0]
 
     assert (code, out, helpers % new_digest in record.read_text(), after) == (0, "", True, 0)
+
+
+def test_rerecord_rebased_still_refuses_a_rerouted_case_whose_approving_step_no_commit_ticked_6356(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SUITE: CASE_6356 % 1})
+    (repo / SUITE).write_text(CASE_6356 % 2)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
+    open_ledger = "- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT)
+    step_one = ("step one", {SUITE: CASE_6356 % 2, LEDGER: open_ledger})
+    _commit(repo, fed, *step_one)
+    rewritten = CASE_6356 % 3 + OWN_6356
+    (repo / SUITE).write_text(rewritten)
+    run_cli(tests_frozen, ["record", "--step", CURRENT, "--red-case", "test_own_6356", SUITE], cwd=repo)
+    step_two = ("step two", {SUITE: rewritten})
+    _commit(repo, fed, *step_two)
+    events = [{"step": CURRENT, "event": "reroute", "kind": "supersede-diff", "case": "test_config_6356"},
+              {"step": CURRENT, "event": "verdict", "phase": "diff", "verdict": "PASS"}]
+    (repo / ".tdd/events.jsonl").write_text("".join(json.dumps(event) + "\n" for event in events))
+    before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})], [step_one, step_two])
+    record = repo / importlib.import_module("veri.frozen_record").record_path(EARLIER)
+    old = record.read_bytes()
+
+    code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
+
+    assert (code, out, record.read_bytes() == old) == (1, "test_config_6356 (%s)\n" % EARLIER, True)
