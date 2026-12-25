@@ -4,10 +4,14 @@ import subprocess
 import sys
 from typing import NamedTuple
 
+import case_history
 import entry
 import git
 import leaf_tree_guard
+import ledger
 import renamed_case
+import run_dir
+import tests_frozen_rerecord
 from case_reader import is_js_test_file
 from js_tests import CALL
 
@@ -74,6 +78,18 @@ def cases_at_commit(sha):
     return None if texts is None else cases_in(blobs, texts)
 
 
+def surround_added():
+    """The (path, case) pairs the own commits of the ledger's Surround steps added."""
+    issue = tests_frozen_rerecord.issue()
+    added = set()
+    for item in ledger.items_at("HEAD", run_dir.ledger(".", issue)):
+        step = item.group(2)
+        if "surround" in ledger.listed_phases(step):
+            for sha in case_history.step_commits(step, issue):
+                added |= cases_at_commit(sha) - cases_at_commit(sha + "^")
+    return added
+
+
 class RenameSearch(NamedTuple):
     step_base: str
     taken: set
@@ -117,6 +133,8 @@ def diff_gate(words, options, usage):
     deleted = deleted_cases(branch, step_base, tip)
     if deleted is None:
         return entry.refuse("verify: cannot read the test files at %s, %s or HEAD" % (branch, step_base), usage=usage)
+    if ledger.carries_mark(ledger.trailing_markers(options["--step"]), "retire-pins"):
+        deleted = sorted(set(deleted) - surround_added())
     if deleted:
         search = RenameSearch(step_base, {other for _, other in cases_at_commit(step_base)}, tip)
         changed = [(case, changed_rename(case, search)) for case in deleted]

@@ -1,0 +1,74 @@
+"""A ⟦retire-pins⟧ step's deletion, judged on a real repository: which cases Surround added is read from its commits."""
+import importlib
+import subprocess
+
+import pytest
+
+from repo_builder import new_repo
+from stub_script import write_stub
+
+SURROUND = "surround `src/reader.py` `read` through `bin/read` ⟦phases: seam,surround⟧"
+SURROUNDED = SURROUND + " ⟂ seam done ⟂ surround done"
+REPLACEMENT = "the component reads a line ⟦replacement⟧"
+RETIRE = "delete the pins of `read` ⟦retire-pins⟧ ⟦diff-checked⟧"
+
+
+def _case(name):
+    return "def %s():\n    pass\n" % name
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits, and a stub claude that records"
+                     " any start")
+def test_6323_a_retire_pins_step_deleting_exactly_what_surround_added_passes_the_diff_gate_and_check_earlier(
+        tmp_path, run_cli):
+    verify = importlib.import_module("veri.verify")
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    repo = tmp_path / "repo"
+    new_repo(repo, branch="tdd/12-retire")
+    (repo / "tests").mkdir()
+    (repo / ".tdd").mkdir()
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(surround, replacement_box):
+        (repo / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n- [%s] %s\n- [ ] %s\n" % (
+            surround, replacement_box, REPLACEMENT, RETIRE))
+        git("add", "-A")
+        git("commit", "-q", "-m", "c")
+        return git("rev-parse", "HEAD")
+
+    (repo / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n")
+    (repo / "tests" / "test_old.py").write_text(_case("test_old"))
+    branch_base = commit(SURROUND, " ")
+
+    (repo / "tests" / "test_pins.py").write_text(_case("test_pins_reader"))
+    (repo / "tests" / "test_old.py").write_text(_case("test_old") + "\n\n" + _case("test_pin_beside_old"))
+    commit(SURROUNDED, " ")
+
+    (repo / "tests" / "test_component.py").write_text(_case("test_component_reads"))
+    env = {"HOME": str(tmp_path), "VERI_ISSUE": "12"}
+    recorded, _, record_err = run_cli(tests_frozen, ["record", "--step", REPLACEMENT, "tests/test_component.py"],
+                                      env=env, cwd=repo)
+    assert recorded == 0, record_err
+    step_base = commit(SURROUNDED, "x")
+
+    (repo / "tests" / "test_pins.py").unlink()
+    (repo / "tests" / "test_old.py").write_text(_case("test_old"))
+    commit(SURROUNDED, "x")
+
+    started = tmp_path / "started"
+    claude = write_stub(tmp_path / "claude-record",
+                        'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
+    (tmp_path / "spec.md").write_text("the behavior spec\n")
+
+    code, out, err = run_cli(
+        verify, ["--step", RETIRE, "--fast-cmd", "make unit", "--branch-base", branch_base, "diff",
+                 str(tmp_path / "spec.md"), step_base],
+        env={**env, "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"}, cwd=repo)
+    frozen_code, frozen_out, frozen_err = run_cli(
+        tests_frozen, ["check-earlier", ".tdd/issue-12.md", "--step", RETIRE], env=env, cwd=repo)
+
+    assert (code, "deleted test cases" in out, started.exists(), frozen_code, frozen_out) == (
+        0, False, True, 0, ""), (out, err, frozen_err)

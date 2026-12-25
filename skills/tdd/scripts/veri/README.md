@@ -42,7 +42,7 @@ Directions the tree obeys (checked by the same test; every group states what it 
 - Ledger and plan imports only: Foundations; Run state and journal
 - Leaf launch and supervision imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers; Veri's own test runner; Frozen tests and case history
 - Prompts and leaf reports imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; Target suites and tiers; Frozen tests and case history
-- Verdicts and verification imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; Prompts and leaf reports; Target suites and tiers
+- Verdicts and verification imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; Prompts and leaf reports; Target suites and tiers; Frozen tests and case history
 - Veri's own test runner imports only: Foundations; Run state and journal
 - Target suites and tiers imports only: Foundations; Run state and journal; Veri's own test runner
 - Budgets and cost imports only: Foundations; Run state and journal
@@ -707,7 +707,7 @@ The one reader of SMELLS.md's smell table.
 
 # Verdicts and verification
 
-The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`) and Foundations.
+The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`), Frozen tests and case history (which commits are a step's own) and Foundations.
 
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
@@ -725,7 +725,7 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 
 Imported by `verify` only, so its heading is not a `## <module>` one, which the index keeps for shared modules.
 
-`diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added, 2 when the test files of a commit cannot be read (each with its line written), else `None`. `deleted_cases(branch_base, step_base, tip="HEAD")`: the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `changed_rename(case, search)`: the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` (`step_base`, `taken`, `tip`).
+`diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added (a `⟦retire-pins⟧` step may delete the cases its run's Surround commits added), 2 when the test files of a commit cannot be read (each with its line written), else `None`. `deleted_cases(branch_base, step_base, tip="HEAD")`: the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `surround_added()`: the `(path, case)` pairs the own commits of the ledger's Surround steps added. `changed_rename(case, search)`: the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` (`step_base`, `taken`, `tip`).
 
 `cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read. `listed_test_files(sha)`: `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)`: `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)`: the `(path, case)` pairs those two hold. `case_pattern(name)`: the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
 
