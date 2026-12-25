@@ -12,7 +12,7 @@ import ledger
 import renamed_case
 import run_dir
 import tests_frozen_rerecord
-from case_reader import is_js_test_file
+from case_reader import is_js_test_file, is_test_file
 from js_tests import CALL
 
 
@@ -78,16 +78,36 @@ def cases_at_commit(sha):
     return None if texts is None else cases_in(blobs, texts)
 
 
-def surround_added():
-    """The (path, case) pairs the own commits of the ledger's Surround steps added."""
+def surround_commits():
+    """The own commits of the ledger's Surround steps."""
     issue = tests_frozen_rerecord.issue()
-    added = set()
     for item in ledger.items_at("HEAD", run_dir.ledger(".", issue)):
         step = item.group(2)
         if "surround" in ledger.listed_phases(step):
-            for sha in case_history.step_commits(step, issue):
-                added |= cases_at_commit(sha) - cases_at_commit(sha + "^")
+            yield from case_history.step_commits(step, issue)
+
+
+def surround_added():
+    """The (path, case) pairs the Surround commits added."""
+    added = set()
+    for sha in surround_commits():
+        added |= cases_at_commit(sha) - cases_at_commit(sha + "^")
     return added
+
+
+def paths_listed(*command):
+    out = leaf_tree_guard.git(*command).stdout.decode(errors="surrogateescape")
+    return set(filter(None, out.split("\0")))
+
+
+def surround_added_test_files():
+    """The test files the Surround commits added that are still at HEAD."""
+    added = set()
+    for sha in surround_commits():
+        added |= paths_listed("diff-tree", "-r", "-z", "--name-only", "--diff-filter=A",
+                              sha + "^", sha)
+    held = paths_listed("ls-tree", "-r", "-z", "--name-only", "HEAD")
+    return {path for path in added & held if is_test_file(path.rsplit("/", 1)[-1])}
 
 
 class RenameSearch(NamedTuple):

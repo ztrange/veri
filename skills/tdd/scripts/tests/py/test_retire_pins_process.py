@@ -381,3 +381,64 @@ def test_6323_diff_step_rejects_a_retire_pins_step_that_renamed_a_pin_to_a_name_
     rejected = wt / ".tdd" / "issue-12-diff-step-rejected-wait"
     assert (code, launched, "tests/test_pins.py::test_shared_name" in text, "tests/test_old.py" in text,
             rejected.exists()) == (1, ["develop-diff"], True, False, True), (text, out, err)
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+def test_6323_diff_step_rejects_a_retire_pins_step_that_left_an_added_test_file_with_no_case(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    (wt / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n")
+    (wt / "tests" / "test_bare.py").write_text("LINE = 'read'\n")
+    branch_base = commit(SURROUND, " ")
+    (wt / "tests" / "test_pins.py").write_text("LINE = 'read'\n\n\n" + _case("test_pins_reader"))
+    (wt / "tests" / "test_bare.py").write_text("LINE = 'read'\n\n\n" + _case("test_pin_in_bare"))
+    commit(SURROUNDED, "x")
+    (wt / ".tdd" / "issue-12-branch-base").write_text(branch_base + "\n")
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+
+    run_script = fused.run_script
+    launched, running = [], {"develop-diff"}
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "git":
+            return run_script(name, *args, **kw)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+        if base == "wait-leaf.sh":
+            return 3 if args[0] in running else 0, "", ""
+        out = "SUITE: make unit 1 passed\n" if base == "extract-result.sh" else ""
+        return 3 if base in ("stop-requested.sh", "diff-leaf-deviation.sh") else 0, out, ""
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    monkeypatch.setattr(fused, "run_script", scripts)
+    first, _, first_err = run_cli(diff_step, ["12"], cwd=wt)
+    assert (first, launched) == (3, ["develop-diff"]), first_err
+
+    (wt / "tests" / "test_pins.py").write_text("LINE = 'read'\n")
+    (wt / "tests" / "test_bare.py").write_text("LINE = 'read'\n")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "delete every pinned case")
+    (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+    running.clear()
+    running.add("verdict-diff")
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    rejected = wt / ".tdd" / "issue-12-diff-step-rejected-wait"
+    assert (code, launched, "tests/test_pins.py" in text, "tests/test_bare.py" in text,
+            rejected.exists()) == (1, ["develop-diff"], True, False, True), (text, out, err)
