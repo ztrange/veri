@@ -23,14 +23,29 @@ from held_comments import comments_of, held_file, held_sections, hold, joined, k
 from ledger import handed_out, is_retired, ledger_steps
 from report import report_values
 from run_end import MARKS, handback_may_stand, standing_mark
-from step_reports import load_report, missing_file, missing_line, read_or_empty, with_note
 
 USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
          "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
 
 Comment = collections.namedtuple("Comment", "issue kind body")
+Delivery = collections.namedtuple("Delivery", "journaled_url target limit queued")
 VERIFY_REFACTOR = "verify-refactor"
 ENDING_KINDS = ("done", "bailed", "stopped")
+
+
+def read_or_empty(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except FileNotFoundError:
+        return ""
+
+
+def with_note(body, note_file):
+    if note_file:
+        with open(note_file) as f:
+            body += f"\n{f.read()}"
+    return body
 
 
 def read_steps(issue):
@@ -45,7 +60,7 @@ def post_and_record(comment, target=None):
     uncarried = [piece for section in held_sections(held) for piece in pieces(*section)] if held else []
     *earlier, last = comments_of([(kind, body), *uncarried])
     limit = None if kind in ENDING_KINDS else 3
-    send = functools.partial(deliver, journaled_url=journaled_url, target=target, queued=[], limit=limit)
+    send = functools.partial(deliver, Delivery(journaled_url, target, limit, queued=[]))
     for part in earlier:
         del uncarried[:len(part)]
         code = send(Comment(issue, part[0][0], joined(part)), taken=functools.partial(keep_held, held, uncarried))
@@ -54,9 +69,10 @@ def post_and_record(comment, target=None):
     return send(Comment(issue, kind, joined(last)), taken=functools.partial(keep_held, held))
 
 
-def deliver(comment, journaled_url, target, taken, queued, limit):
+def deliver(delivery, comment, taken):
     """Post one comment or queue it, and journal it; calling <taken> once either has it. Saved entries go first, at most
     <limit> of them; when some stay, the comment is queued and its kind added to <queued>, which queues the next too."""
+    journaled_url, target, limit, queued = delivery
     issue, kind, body = comment
     top = github_queue.root()
     refusals = []
@@ -134,6 +150,33 @@ def post_done(issue):
     if os.path.isfile(run_dir.run_file(".", "stop")):
         metrics = f"{metrics.rstrip()}\nA stop arrived after the last step, so the run finished rather than pausing.\n"
     return post_and_record(Comment(issue, "done", f"### ✅ Done — {pr}\n\n{metrics}"))
+
+
+def read_report(path, keys):
+    """{key: value} of each key's last `KEY: value` line; a key with none is absent."""
+    text = read_or_empty(path)
+    found = {key: report_values(text, key, occurrence="last", splitlines=True) for key in keys}
+    return {key: value for key, value in found.items() if value is not None}
+
+
+def missing_line(path, key):
+    print(f"comment.sh: {path} has no {key}: line", file=sys.stderr)
+    return 2
+
+
+def missing_file(path):
+    print(f"comment.sh: {path} is missing", file=sys.stderr)
+    return 2
+
+
+def load_report(path, keys, optional=()):
+    if not os.path.exists(path):
+        return None, missing_file(path)
+    report = read_report(path, keys + optional)
+    for key in keys:
+        if key not in report:
+            return None, missing_line(path, key)
+    return report, 0
 
 
 def post_red(issue, note_file=None):
