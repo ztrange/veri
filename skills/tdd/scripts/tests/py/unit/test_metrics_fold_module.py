@@ -63,11 +63,12 @@ def test_session_spend_prices_the_first_transcript_opened_by_the_command_and_is_
     rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
             {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
              "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
-    (tmp_path / "abc.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    message = {**rows[1]["message"], "usage": {**usage, "cache_read_input_tokens": 900}}
+    later = [rows[0], {**rows[1], "message": message}]
+    for name, transcript in (("xyz", later), ("abc", rows)):
+        (tmp_path / f"{name}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in transcript))
 
-    turns, cache_read, _dollars = metrics_fold.session_spend(str(tmp_path), "/vdev", None)
-
-    assert (turns, cache_read) == (1, 500)
+    assert metrics_fold.session_spend(str(tmp_path), "/vdev", None) == (1, 500, pytest.approx(4.0001))
     assert metrics_fold.session_spend(str(tmp_path), "/vplan", None) is None
 
 
