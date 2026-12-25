@@ -1,0 +1,4 @@
+### `merge-lock.sh take --pid <pid> --pr <pr>` writes a holder record whose last field is `pr=<pr>`, after the pid, host, start time and any owner token; one small in-process case in `skills/tdd/scripts/tests/py/unit/test_merge_lock_take.py` (a take with no `--pr` writes the record it writes today, which committed cases already pin) ⟦criterion 1⟧
+- Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines
+- Deep Nesting: Extract Function — move the unreadable-record handling inside `_take`'s wait loop (`try` > `while` > `except` > `if` > `if`) into its own function
+- Long Function: Extract Function — split the refusal check out of `_gate` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines
