@@ -829,3 +829,90 @@ def test_a_run_alive_interval_of_0_writes_no_run_alive_event_however_long_the_le
     lines = events.read_text().splitlines() if events.exists() else []
     alive = [line for line in lines if '"event":"run-alive"' in line.replace(" ", "")]
     assert (status, len(alive)) == ("success", 0)
+
+
+def a_launch(supervise, tmp_path, **fields):
+    """A Launch of the leaf `exp-leaf` with every file under `tmp_path`; `fields` replace any of them."""
+    return supervise.Launch(**{
+        "name": "exp-leaf", "cmd": ["leaf", "--flag", "a b"], "role": "", "model": "",
+        "leaf_env": {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")},
+        "log": str(tmp_path / "leaf.log"), "rcfile": str(tmp_path / "leaf.rc"),
+        "exitfile": str(tmp_path / "leaf.exit"), "ownerfile": str(tmp_path / "leaf.owner"), "retries": "0",
+        "watch": supervise.Watch(False, "100", "180", "1", 0.0), **fields})
+
+
+def test_attempt_once_given_a_launch_starts_its_command_in_its_environment_over_its_cleared_files_and_answers_from_its_exit_code_file(
+        monkeypatch, tmp_path, supervise, fake_processes):
+    launch = a_launch(supervise, tmp_path)
+    for stale in (launch.log, launch.rcfile, launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]):
+        pathlib.Path(stale).write_text("9\n")
+    found = []
+
+    def starting():
+        found.extend((os.path.exists(launch.rcfile), pathlib.Path(launch.log).read_text(),
+                      os.path.exists(launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"])))
+        pathlib.Path(launch.rcfile).write_text("3\n")
+
+    launched = leaf_launched(monkeypatch, fake_processes, {}, on_launch=starting)
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+
+    def preexec():
+        pass
+
+    status, reason, rc, _a0 = supervise.attempt_once(supervise.LeafHolder(), launch, preexec)
+
+    (argv, kwargs), = [(argv, kwargs) for argv, kwargs in launched.seen if argv[0] == "/bin/sh"]
+    assert argv[3:] == ["sh", launch.log, launch.rcfile, "leaf", "--flag", "a b"]
+    assert (kwargs["env"], kwargs["preexec_fn"]) == (launch.leaf_env, preexec)
+    assert found == [False, "", False]
+    assert (status, reason, rc) == ("failure", "", "3")
+
+
+def test_attempt_once_given_a_launch_kills_at_its_watchs_timeout_and_grace_and_names_the_leaf_by_its_name(
+        monkeypatch, tmp_path, supervise, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", "40")
+    monkeypatch.setenv("VERI_ISSUE", "42")
+    launch = a_launch(supervise, tmp_path, watch=supervise.Watch(False, "100", "180", "7", 2.5))
+    clock, polls, graces = {"t": 1000}, [], []
+
+    def pause(poll):
+        polls.append(poll)
+        clock["t"] += 30
+
+    leaf_launched(monkeypatch, fake_processes, {})
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(supervise, "kill_tree", lambda _leaf, kill_poll: graces.append(kill_poll))
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+
+    status, reason, _rc, _a0 = supervise.attempt_once(supervise.LeafHolder(), launch, None)
+
+    events = (tmp_path / ".tdd" / "events.jsonl").read_text()
+    assert (status, reason) == ("killed-stuck", "hard timeout 100s exceeded")
+    assert (polls, graces) == (["7"] * 4, [2.5])
+    assert '"exp-leaf"' in events
+
+
+@pytest.mark.parametrize("given_on_exit", [True, False], ids=["on_exit", "default"])
+def test_trap_given_a_launch_kills_the_leaf_with_its_watchs_grace_and_writes_2_to_its_exit_file_on_a_signal_not_ignored(
+        monkeypatch, tmp_path, supervise, given_on_exit):
+    launch = a_launch(supervise, tmp_path, watch=supervise.Watch(False, "100", "180", "1", 2.5))
+    holder = supervise.LeafHolder()
+    holder.launching, holder.leaf, holder.seen = False, object(), {31: "started"}
+    calls, handlers = [], {}
+    monkeypatch.setattr(supervise.signal, "signal", lambda sig, handler: handlers.setdefault(sig, handler))
+    monkeypatch.setattr(supervise, "kill_tree", lambda leaf, grace: calls.append(("kill_tree", leaf, grace)))
+    monkeypatch.setattr(supervise, "end_seen", lambda seen, grace: calls.append(("end_seen", seen, grace)))
+    monkeypatch.setattr(supervise.os, "_exit", lambda code: calls.append(("_exit", code)))
+    on_exit = (lambda: calls.append(("on_exit",)),) if given_on_exit else ()
+
+    supervise.trap(holder, launch, {signal.SIGHUP}, *on_exit)
+    handlers[signal.SIGTERM](signal.SIGTERM, None)
+
+    assert set(handlers) == {signal.SIGTERM, signal.SIGINT}
+    assert calls == [("kill_tree", holder.leaf, 2.5), ("end_seen", holder.seen, 2.5),
+                     *([("on_exit",)] if given_on_exit else []), ("_exit", 2)]
+    assert pathlib.Path(launch.exitfile).read_text().strip() == "2"
