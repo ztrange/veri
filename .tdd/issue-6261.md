@@ -1,0 +1,3 @@
+# Plan for #6261 — Splitting a large file during a step is always rejected
+
+- [ ] `skills/tdd/scripts/prompts/verify-refactor.md` accepts, in check 8, the new file of a split, as its Requirements row VF16 is reworded by this issue: a changed file outside the cycle's list is a REJECT with two exceptions, that its hunk removes duplication between that file and code in the list, or that it is a new non-test source file the range adds, in the directory and with the extension of a file in the list that is longer than 400 lines at the step's green commit, and it holds code the range moved out of that file ⟦skill-edit⟧ ⟦criterion 1⟧
