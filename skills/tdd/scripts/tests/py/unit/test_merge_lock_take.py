@@ -9,6 +9,12 @@ import pytest
 from veri import merge_lock
 
 PS = "ps -o lstart="
+HOST = "lanehost"
+
+
+@pytest.fixture(autouse=True)
+def _host_name(monkeypatch):
+    monkeypatch.setattr(socket, "gethostname", lambda: HOST)
 
 
 def _take_via_main(root, monkeypatch, fake_processes, pid, sleep, poll="0"):
@@ -287,7 +293,7 @@ def test_6362_take_with_pr_writes_a_holder_record_whose_last_field_is_pr_equals_
     code = merge_lock.main(["take", "--pid", me, "--owner", "token-a", "--pr", "347"])
 
     record = (tmp_path / ".tdd" / "merge.lock" / "holder").read_text()
-    assert (code, record) == (0, f"{me} {socket.gethostname()} t token-a pr=347\n")
+    assert (code, record) == (0, f"{me} {HOST} t token-a pr=347\n")
 
 
 def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_another_pr_exits_2_with_the_stale_lock_line_and_leaves_it(
@@ -298,7 +304,7 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_another_pr
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t pr=348\n"
+    left = f"4242424 {HOST} t pr=348\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git").mkdir()
 
@@ -317,7 +323,7 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_no_pr_exit
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t\n"
+    left = f"4242424 {HOST} t\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git").mkdir()
 
@@ -336,7 +342,7 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_an
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()}-other t pr=347\n"
+    left = f"4242424 {HOST}-other t pr=347\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git").mkdir()
 
@@ -356,7 +362,7 @@ def test_6362_take_with_pr_and_worktree_on_a_lock_naming_this_pr_and_host_whose_
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid in (me, 4242424))
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    left = f"4242424 {HOST} t pr=347\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git").mkdir()
 
@@ -380,7 +386,7 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_an
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    left = f"4242424 {HOST} t pr=347\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git" / "rebase-merge").mkdir(parents=True)
 
@@ -399,7 +405,7 @@ def test_6362_take_with_pr_and_no_worktree_on_a_dead_holders_lock_naming_this_pr
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    left = f"4242424 {HOST} t pr=347\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git").mkdir()
 
@@ -427,7 +433,7 @@ def test_6362_take_with_pr_and_worktree_on_a_living_holders_lock_naming_this_pr_
     monkeypatch.setattr(merge_lock, "_clock", lambda: now[0])
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    left = f"4242424 {HOST} t pr=347\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git").mkdir()
 
@@ -465,7 +471,7 @@ def test_6362_take_with_pr_and_worktree_takes_over_this_prs_lock_once_its_proces
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me or (pid == 4242424 and holder["alive"]))
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    left = f"4242424 {HOST} t pr=347\n"
     (lock / "holder").write_text(left)
     stopped = tmp_path / ".git" / "rebase-merge"
     stopped.mkdir(parents=True)
@@ -489,7 +495,7 @@ def test_6362_take_with_pr_and_worktree_takes_over_this_prs_lock_once_its_proces
     err = capsys.readouterr().err
     assert (code, len(err.splitlines()), left.strip() in err, sorted(os.listdir(lock)), (lock / "holder").read_text(),
             sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == (
-        0, 1, True, ["holder"], f"{me} {socket.gethostname()} t pr=347\n", [])
+        0, 1, True, ["holder"], f"{me} {HOST} t pr=347\n", [])
 
 
 def test_6362_take_with_pr_and_worktree_on_a_lock_naming_this_pr_and_host_but_no_start_time_whose_pid_is_alive_with_a_readable_one_exits_2_with_the_stale_lock_line_and_leaves_it(
@@ -505,7 +511,7 @@ def test_6362_take_with_pr_and_worktree_on_a_lock_naming_this_pr_and_host_but_no
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid in (me, 4242424))
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()}  pr=347\n"
+    left = f"4242424 {HOST}  pr=347\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git").mkdir()
 
@@ -521,7 +527,7 @@ def test_6362_of_two_takes_for_one_pr_on_its_leftover_lock_the_second_run_betwee
     first, second, ended = os.getpid(), 5555555, 4242424
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    (lock / "holder").write_text(f"{ended} {socket.gethostname()} t pr=347\n")
+    (lock / "holder").write_text(f"{ended} {HOST} t pr=347\n")
     (tmp_path / ".git").mkdir()
     codes = {}
     raced = []
@@ -565,7 +571,7 @@ def test_6362_of_two_takes_for_one_pr_on_its_leftover_lock_the_second_run_betwee
         signal.alarm(0)
         signal.signal(signal.SIGALRM, previous)
 
-    winners = [f"{pid} {socket.gethostname()} t pr=347\n" for pid, code in codes.items() if code == 0]
+    winners = [f"{pid} {HOST} t pr=347\n" for pid, code in codes.items() if code == 0]
     assert (sorted(codes.values(), key=str), [(lock / "holder").read_text()],
             "after VERI_MERGE_LOCK_WAIT=100 seconds" in capsys.readouterr().err, sorted(os.listdir(lock)),
             sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == ([0, 2], winners, True, ["holder"], [])
@@ -584,7 +590,7 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_an
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    left = f"4242424 {HOST} t pr=347\n"
     (lock / "holder").write_text(left)
 
     code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path / "no-worktree")])
@@ -609,7 +615,7 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_an
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    left = f"4242424 {HOST} t pr=347\n"
     (lock / "holder").write_text(left)
     (tmp_path / ".git").mkdir()
 
@@ -625,7 +631,7 @@ def test_6362_take_with_pr_and_worktree_about_to_take_over_this_prs_lock_when_re
     me = os.getpid()
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
-    (lock / "holder").write_text(f"4242424 {socket.gethostname()} t pr=347\n")
+    (lock / "holder").write_text(f"4242424 {HOST} t pr=347\n")
     (tmp_path / ".git").mkdir()
     removed = []
     polls = []
@@ -656,4 +662,4 @@ def test_6362_take_with_pr_and_worktree_about_to_take_over_this_prs_lock_when_re
     record = lock / "holder"
     assert (removed, code, record.read_text() if record.is_file() else None,
             sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == (
-        [1], 0, f"{me} {socket.gethostname()} t pr=347\n", [])
+        [1], 0, f"{me} {HOST} t pr=347\n", [])
