@@ -55,6 +55,14 @@ class ResetWindow:
     held: str = ""
 
 
+@dataclass(frozen=True)
+class Answered:
+    repo: str
+    observation: Observation
+    loop: Loop
+    options: Options
+
+
 def pause(gap, window):
     """Sleeps <gap> s in place of the caller's backoff (bound["paused"]); a sleep the slice end cuts records when
     it was to end and raises NoAnswer("slice")."""
@@ -315,18 +323,19 @@ def retry_unread(observation, unread, options, backoff):
     return None
 
 
-def decide_and_apply(repo, observation, loop, options):
-    """Decides on <observation>, reading what the decision needs, and applies its mark effects; returns the decision
-    and the time read for it, None when it needed none."""
+def decide_and_apply(answered):
+    """Decides on <answered>'s observation, reading what the decision needs, and applies its mark effects; returns the
+    decision and the time read for it, None when it needed none."""
+    observation, options = answered.observation, answered.options
     head = observation.head
     marks = ci_marks.load(RUN, options.want or head, head)
     now = None
     while True:
-        decision = decide(observation, marks, now, loop, options)
+        decision = decide(observation, marks, now, answered.loop, options)
         if not isinstance(decision.outcome, Need):
             break
         if decision.outcome.what == "workflow":
-            observation = replace(observation, no_workflow=no_pull_request_workflow(repo, head))
+            observation = replace(observation, no_workflow=no_pull_request_workflow(answered.repo, head))
         else:
             now = epoch()
     for effect in decision.effects:
@@ -418,14 +427,15 @@ def conclude(outcome):
     return outcome.code
 
 
-def act_on(repo, observation, loop, options):
-    """Acts on an answered <observation>; returns the loop to go on with and the exit code ending the wait, or None."""
+def act_on(answered):
+    """Acts on <answered>'s observation; returns the loop to go on with and the exit code ending the wait, or None."""
+    observation, loop, options = answered.observation, answered.loop, answered.options
     rerun = rerun_if_cancelled(observation, options.want)
     if rerun is None:
         return loop, 2
     if rerun:
         return replace(loop, deadline=""), None
-    decision, now = decide_and_apply(repo, observation, loop, options)
+    decision, now = decide_and_apply(answered)
     loop, restart = reready_stalled(observation, decision, now, options)
     return loop, None if restart else conclude(decision.outcome)
 
@@ -459,7 +469,7 @@ def poll_checks(repo, options, window, backoff):
         window.bound.pop(AWAITED, None)
         for kind in ci_marks.REFUSED_READ_KINDS:
             ci_marks.remove(RUN, kind, options.want or observation.head)
-        loop, code = act_on(repo, observation, loop, options)
+        loop, code = act_on(Answered(repo, observation, loop, options))
         if code is not None:
             return code
 
