@@ -925,8 +925,12 @@ def main(argv):
         if tries >= int(retries, 10):
             break
         tries += 1
-        if isinstance(guard, leaf_tree_guard.Guard) and isinstance(found := guard.changes(), leaf_tree_guard.Changed):
-            guard.restore(found)
+        if isinstance(guard, leaf_tree_guard.Guard):
+            found = guard.changes()
+            if isinstance(found, leaf_tree_guard.Changed):
+                guard.restore(found)
+            elif isinstance(found, leaf_tree_guard.Unreadable):
+                guard.restore_unreadable()
         mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
         launch = retry_command(name, cmd, log)
