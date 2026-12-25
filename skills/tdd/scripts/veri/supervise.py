@@ -893,6 +893,20 @@ def retry_limits(name, reason, leaf_env, watch):
     return {**leaf_env, "VERI_TIMEOUT": doubled}, watch._replace(timeout=doubled)
 
 
+def put_tree_back(name, guard):
+    """Puts back what a killed attempt changed, when `guard` holds a before-state; False when HEAD could not be."""
+    if not isinstance(guard, leaf_tree_guard.Guard):
+        return True
+    found = guard.changes()
+    if isinstance(found, leaf_tree_guard.Changed):
+        if not guard.restore(found):
+            print(f"supervise[{name}]: HEAD could not be put back — not retrying", file=sys.stderr)
+            return False
+    elif isinstance(found, leaf_tree_guard.Unreadable):
+        guard.restore_unreadable()
+    return True
+
+
 def run_attempts(plan, holder, preexec, guard):
     """Attempts the leaf until one is not killed-stuck, the retries are spent or `guard` cannot put HEAD back;
     the last attempt's `attempt_once` answer."""
@@ -905,14 +919,8 @@ def run_attempts(plan, holder, preexec, guard):
         if status != "killed-stuck":
             break
         preserve_killed_attempt(name, tries + 1, leaf_env)
-        if isinstance(guard, leaf_tree_guard.Guard):
-            found = guard.changes()
-            if isinstance(found, leaf_tree_guard.Changed):
-                if not guard.restore(found):
-                    print(f"supervise[{name}]: HEAD could not be put back — not retrying", file=sys.stderr)
-                    break
-            elif isinstance(found, leaf_tree_guard.Unreadable):
-                guard.restore_unreadable()
+        if not put_tree_back(name, guard):
+            break
         if tries >= int(retries, 10):
             break
         tries += 1
