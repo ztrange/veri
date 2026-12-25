@@ -1079,9 +1079,8 @@ def test_4682_a_skill_edit_step_whose_reword_row_states_text_held_under_another_
             "| ID | Requirement | Why |\n|---|---|---|\n| X2<reword> | The widget is blue. | because |\n")
     fake_processes.answers({}, default=lambda line, **_: (0, "abc1234\n", ""))
     monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", lambda *a, **k: 0)
-    monkeypatch.setattr(skill_edit_step.grade_prose, "grade_unit",
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit",
                         lambda *a: types.SimpleNamespace(code=0, out=""))
-    monkeypatch.setattr(skill_edit_step, "_author", lambda *a: 0)
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "_author", lambda *a: 0)
     detached, ticks = [], []
 
