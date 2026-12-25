@@ -101,3 +101,38 @@ def test_a_revise_green_leaf_counts_the_first_green_verdict_of_its_step_after_it
 
     assert metrics_fold.journal_fields(marks, {})["revise_green"] == {
         "not recorded": {"leaves": 1, "PASS": 0, "REJECT": 1}}
+
+
+def test_fold_takes_a_journal_and_reads_its_issue_path_and_ledger(tmp_path, monkeypatch, metrics_fold):
+    transcripts = build_rich_root(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
+
+    folded = metrics_fold.fold(metrics_fold.Journal("108", ".tdd/events.jsonl", ".tdd/issue-108.md"))
+
+    assert (folded.issue, folded.cause, folded.steps_done, folded.planned) == ("108", "done", 4, 4)
+    assert (folded.phases["red"]["attempts"], folded.pinned) == (7, "refactor,green")
+
+
+def test_a_journal_reads_the_run_beside_its_path_unless_its_run_says_otherwise(tmp_path, metrics_fold):
+    (tmp_path / ".tdd").mkdir()
+    path = journal(tmp_path / ".tdd", {"ts": 10, "event": "step-start", "step": "one"})
+
+    beside = metrics_fold.fold(metrics_fold.Journal("7", path, None))
+    alone = metrics_fold.fold(metrics_fold.Journal("7", path, None, run=None))
+
+    assert metrics_fold.Journal("7", path, None).run is metrics_fold.BESIDE
+    assert (beside.ended, alone.ended) == (True, None)
+
+
+def test_fold_of_a_journal_object_reads_a_standing_cut_as_done_only_when_asked_to(tmp_path, metrics_fold):
+    (tmp_path / "run" / ".tdd").mkdir(parents=True)
+    (tmp_path / "run" / ".tdd" / "events.jsonl").write_text("")
+    read = metrics_fold.Journal("7", journal(tmp_path, {"ts": 10, "event": "metrics-cut"}), None,
+                                run=str(tmp_path / "run"))
+
+    kept = metrics_fold.fold(read)
+    cut = metrics_fold.fold(read, cut=True)
+
+    assert kept.ending is None
+    assert (cut.ended, cut.cause) == (True, "done")
