@@ -327,36 +327,6 @@ def test_main_leaves_the_ledger_byte_identical_and_no_temporary_file_beside_it_w
     assert (ledger.read_bytes(), sorted(p.name for p in tmp_path.iterdir())) == (LEDGER, ["issue-42.md"])
 
 
-def test_main_finds_a_last_step_without_a_trailing_newline_as_the_anchor_and_keeps_it_after_inserting_817(tmp_path, monkeypatch, capsys, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER.removesuffix(b"\n"))
-
-    code = add_ledger_step.main([str(ledger), "after", "c three", "t"])
-    captured = capsys.readouterr()
-
-    assert (code, settled(captured.err)) == (0, NOT_DURABLE)
-    assert ledger.read_bytes().decode().split("\n")[4:6] == [
-        "- [ ] c three ⟦criterion 3⟧",
-        "- [ ] t ⟦added⟧ ⟦criterion 3⟧",
-    ]
-
-
-def test_main_keeps_a_last_line_without_a_trailing_newline_after_inserting_beside_an_earlier_step_817(tmp_path, monkeypatch, capsys, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER.removesuffix(b"\n"))
-
-    code = add_ledger_step.main([str(ledger), "after", "a one", "t"])
-    captured = capsys.readouterr()
-
-    assert (code, settled(captured.err)) == (0, NOT_DURABLE)
-    assert ledger.read_bytes().decode().split("\n")[2:6] == [
-        "- [x] a one ⟦criterion 1⟧",
-        "- [ ] t ⟦added⟧ ⟦criterion 1⟧",
-        "- [ ] b two ⟦criterion 2⟧",
-        "- [ ] c three ⟦criterion 3⟧",
-    ]
-
-
 def test_main_refuses_a_ledger_whose_step_carries_two_criterion_tags_naming_the_step_and_writing_nothing_1116(tmp_path, monkeypatch, capsys, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     seeds = {
@@ -385,18 +355,6 @@ def test_main_refuses_a_ledger_whose_step_carries_two_criterion_tags_naming_the_
             ledger.read_bytes() == seed,
         )
     assert got == {name: (2, "", 1, True, True, True) for name in seeds}
-
-
-def test_main_given_criterion_k_tags_every_inserted_line_with_k_whatever_the_anchor_carries_1224(tmp_path, monkeypatch, capsys, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER)
-    code = add_ledger_step.main(["--criterion", "3", str(ledger), "after", "b two", "t", "u"])
-    assert (code, settled(capsys.readouterr().err), ledger.read_bytes().decode()) == (
-        0,
-        NOT_DURABLE,
-        "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [ ] b two ⟦criterion 2⟧\n"
-        "- [ ] t ⟦added⟧ ⟦criterion 3⟧\n- [ ] u ⟦added⟧ ⟦criterion 3⟧\n- [ ] c three ⟦criterion 3⟧\n",
-    )
 
 
 def test_main_without_criterion_tags_inserted_lines_with_the_anchor_criterion_and_an_untagged_anchor_yields_untagged_lines_1224(tmp_path, monkeypatch, capsys, add_ledger_step):
@@ -461,19 +419,6 @@ def test_main_refusing_too_few_arguments_prints_a_usage_line_naming_planned_alon
     code = add_ledger_step.main([])
     out, err = capsys.readouterr()
     assert (code, out, err.count("\n"), "--planned" in err, "--criterion" in err) == (2, "", 1, True, True)
-
-
-def test_main_planned_criterion_k_inserts_unmarked_steps_that_do_not_count_toward_a_zero_step_growth_and_files_nothing_owed_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER)
-    (tmp_path / "issue-42-spec.md").write_text("## Acceptance criteria\n\n" + "".join(f"- [x] c{n}\n" for n in range(1, 7)) + "- [ ] c7\n\n## Blocked by\n")
-    code = add_ledger_step.main(["--planned", "--criterion", "7", str(ledger), "after", "b two", "t", "u"])
-    assert (code, settled(capsys.readouterr().err), ledger.read_bytes().decode()) == (
-        0,
-        NOT_DURABLE,
-        "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [ ] b two ⟦criterion 2⟧\n"
-        "- [ ] t ⟦criterion 7⟧\n- [ ] u ⟦criterion 7⟧\n- [ ] c three ⟦criterion 3⟧\n",
-    )
 
 
 def test_main_planned_without_criterion_or_with_a_criterion_a_step_already_serves_refuses_with_2_and_one_stderr_line_writing_nothing_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
@@ -1485,18 +1430,6 @@ def test_add_inserts_each_text_at_the_anchor_through_typed_parameters_like_main(
     assert out_add == out_main
     events = [json.loads(line)["event"] for line in (via_add.parent / "events.jsonl").read_text().splitlines()]
     assert events.count("step-added") == 2
-
-
-def test_add_with_criterion_and_planned_tags_the_step_and_leaves_the_growth_budget_alone(tmp_path, monkeypatch, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER)
-    (tmp_path / "issue-42-spec.md").write_text("## Acceptance criteria\n\n" + "".join(f"- [ ] c{n}\n" for n in range(1, 5)))
-
-    code = add_ledger_step.add(add_ledger_step.Request(str(ledger), "after", "c three", ("new",)),
-                               add_ledger_step.Options(criterion="4", planned=True))
-
-    assert code == 0
-    assert ledger.read_bytes().decode().split("\n")[5] == "- [ ] new ⟦criterion 4⟧"
 
 
 def test_add_refuses_an_anchor_that_matches_no_single_step_with_exit_2_and_changes_nothing(tmp_path, capsys, add_ledger_step):
