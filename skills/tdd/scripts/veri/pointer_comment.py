@@ -84,13 +84,22 @@ def render(issue, pushed_at):
 def write(issue, pushed_at=None):
     """Post or edit issue <issue>'s pointer comment; <pushed_at> is the push just made, else the comment keeps its own.
     0 written; 2 when gh gave no answer, said in one stderr line naming the issue."""
+    remembered = run_dir.issue_file(".", issue, "-pointer-comment")
     try:
+        if os.path.exists(remembered):
+            with open(remembered) as f:
+                held_id = f.read()
+            github.gh_comment_edit(held_id, github.published(render(issue, pushed_at)))
+            return 0
         login = github.authenticated_login()
         held = [c for c in github.issue_comments(issue)
                 if (c.get("body") or "").startswith(HEADING) and (c.get("user") or {}).get("login") == login]
         body = render(issue, pushed_at or last_push(held[0]["body"] if held else ""))
         if held:
             github.gh_comment_edit(held[0]["id"], github.published(body))
+            if os.path.isdir(os.path.dirname(remembered)):
+                with open(remembered, "w") as f:
+                    f.write(str(held[0]["id"]))
         else:
             github.gh_comment_post(issue, github.published(body))
     except github.NoAnswer as failed:
