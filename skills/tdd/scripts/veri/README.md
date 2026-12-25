@@ -1016,6 +1016,7 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 - `open_titled(title)`: the open issues titled exactly `title`, each with `number`, `title`, `url` and `body`; `NoAnswer` when GitHub gives none.
 - `replace_body(number, body)`: replace issue <number>'s body with `body`; `NoAnswer` when GitHub gives none.
 - `hold_queue(top)`: write `.tdd/github-queue-hold` under <top>, the end of a rate limit's hold, a random 2 to 10 minutes from now, in whole epoch seconds; `comment.sh` calls it when a rate limit refuses its comment.
+- `on_hold(top)`: whether the hold in <top> ends in the future, a missing file holding nothing; `comment.sh` then queues its comment with no GitHub call.
 - `replay(top, out=None, refusals=None, limit=None)`: post the entries in file order, at most `limit` of the oldest, each landed one removed, an `issue` entry replacing the body of the open issue of its exact title and adding its labels, or filing it when none is open; 0 once empty, 1 when `limit` leaves some, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept and its refusal kind appended to `refusals`.
 
 ## owed_ops

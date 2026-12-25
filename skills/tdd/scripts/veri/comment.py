@@ -76,7 +76,7 @@ def deliver(delivery, comment, taken):
     issue, kind, body = comment
     top = github_queue.root()
     refusals = []
-    if queued:
+    if queued or (top is not None and github_queue.on_hold(top)):
         return queue(top, target or issue, kind, body, taken)
     if github_queue.pending(top):
         replayed = github_queue.replay(top, out=sys.stderr, refusals=refusals, limit=limit)

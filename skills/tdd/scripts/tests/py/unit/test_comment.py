@@ -2944,3 +2944,35 @@ def test_6342_a_comment_refused_by_a_rate_limit_in_a_linked_worktree_holds_the_m
     assert hold.exists()
     assert hold.read_text().strip() in ("1000240", "1000241")
     assert not (wt / ".tdd" / "github-queue-hold").exists()
+
+
+def test_6342_a_step_done_while_the_queue_hold_is_in_the_future_calls_github_not_at_all_and_queues_behind_the_saved(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    queue = importlib.import_module("veri.github_queue")
+    _offline_step_done(monkeypatch, tmp_path)
+    calls = []
+    monkeypatch.setattr(github, "gh_issue_comment",
+                        lambda number, body: calls.append("post " + body.split("\n")[0]) or "https://x/1")
+    monkeypatch.setattr(github, "issue_comments", lambda number: calls.append("read %s" % number) or [])
+    monkeypatch.setattr(queue, "now", lambda: 1000000.0)
+    (tmp_path / ".tdd" / "github-queue-hold").write_text("1000300\n")
+    _queue_one(tmp_path, "a1")
+    gitdir = tmp_path / ".git" / "worktrees" / "wt7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    wt = tmp_path / ".tdd" / "wt" / "7"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".git").write_text("gitdir: %s\n" % gitdir)
+    (wt / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=wt)
+
+    assert code == 0, err
+    assert calls == []
+    entries = _queued(tmp_path)
+    assert [e["key"] for e in entries][0] == "a1" and len(entries) == 2
+    assert (entries[1]["kind"], out) == ("step-done", "queued %s\n" % entries[1]["key"])
+    events = [json.loads(line) for line in (wt / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e["kind"], e["key"]) for e in events] == [("comment-queued", "step-done", entries[1]["key"])]

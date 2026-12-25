@@ -125,6 +125,15 @@ def hold_queue(top):
         handle.write("%d\n" % (now() + uniform(120, 600)))
 
 
+def on_hold(top):
+    """Whether a rate limit's hold ends in the future."""
+    try:
+        with open(os.path.join(top, HOLD_FILE)) as handle:
+            return int(handle.read()) > now()
+    except FileNotFoundError:
+        return False
+
+
 def key():
     return secrets.token_hex(8)
 
