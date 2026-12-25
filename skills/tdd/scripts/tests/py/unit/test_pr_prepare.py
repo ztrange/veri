@@ -493,7 +493,9 @@ def test_4390_after_a_rebase_the_regrade_is_committed_before_the_pinned_lease_pu
     assert code == 0, out + err
     made = _calls(fake)
     commit = made.index(("git", ("commit", "-q", "-m", SUBJECT, "--", "GRADED")))
-    assert commit < fake.names().index("push-branch.sh")
+    push = made.index(("push-branch.sh", ("--rebased-from=" + PRE,)))
+    assert commit < push
+    assert made[push - 1] == ("git", ("status", "--porcelain", "--untracked-files=all"))
 
 
 @pytest.mark.parametrize("answers", [{("rebase-onto-default.sh", None): (3, "")},
