@@ -306,9 +306,9 @@ def _approval(run, found):
 
 
 def _rebase_verified(events):
-    """True when the last `verify-rebase` verdict is a PASS on HEAD's tree."""
+    """True when the last `verify-rebase` verdict is a PASS on a tree HEAD differs from only under .tdd/."""
     last = next((e for e in reversed(events) if e.get("event") == "verdict" and e.get("phase") == "rebase"), {})
-    return last.get("verdict") == "PASS" and last.get("tree") == case_history.tree_of("HEAD")
+    return last.get("verdict") == "PASS" and case_history.same_outside_tdd(last.get("tree", ""), "HEAD")
 
 
 def rebased_run(pre, upstream, earlier, ledger_file):
