@@ -4,7 +4,6 @@ import contextlib
 import fnmatch
 import glob
 import io
-import json
 import os
 import re
 import subprocess
@@ -15,6 +14,7 @@ import entry
 import markdown_sections
 import run_line
 import stem_walk
+import ts_imports
 from git import git
 from paths import PY_TESTS
 
@@ -331,45 +331,6 @@ def first_per_directory(paths):
     return sorted(firsts.values())
 
 
-JSON_STRING = rb'("(?:\\.|[^"\\])*")|'
-COMMENT = rb"//[^\n]*|/\*(?s:.*?)\*/"
-TRAILING_COMMA = rb",(?=\s*[}\]])"
-
-
-def parsed_jsonc(text):
-    for dropped in (COMMENT, TRAILING_COMMA):
-        text = re.sub(JSON_STRING + dropped, lambda match: match[1] or b"", text)
-    return json.loads(text)
-
-
-def tsconfig_paths(directory):
-    """The nearest tsconfig.json in or above <directory>: the directory its `paths` targets start from, and `paths`."""
-    while directory and not os.path.isfile(os.path.join(directory, "tsconfig.json")):
-        directory = os.path.dirname(directory)
-    try:
-        options = parsed_jsonc(read(os.path.join(directory, "tsconfig.json")) or b"{}").get("compilerOptions", {})
-    except ValueError:
-        options = {}
-    return os.path.join(directory, options.get("baseUrl", ".")), options.get("paths", {})
-
-
-def destinations(here, specifier):
-    """The paths an import of <specifier> from directory <here> can name; none when it is neither relative nor an
-    alias."""
-    if re.match(r"\.\.?(/|$)", specifier):
-        return [os.path.normpath(os.path.join(here, specifier))]
-    base, paths = tsconfig_paths(here)
-    matches = {}
-    for pattern in paths:
-        match = re.fullmatch(re.escape(pattern).replace(r"\*", "(.*)"), specifier)
-        if match:
-            matches[pattern] = "".join(match.groups())
-    if not matches:
-        return []
-    best = max(matches, key=lambda pattern: ("*" not in pattern, len(pattern.split("*")[0])))
-    return [os.path.normpath(os.path.join(base, t.replace("*", matches[best]))) for t in paths[best]]
-
-
 def reaches(test, source):
     if not re.search(case_reader.JS_EXT, test):
         return True
@@ -377,7 +338,7 @@ def reaches(test, source):
     imported = []
 
     def resolved(match):
-        found = destinations(here, os.fsdecode(match[2]))
+        found = ts_imports.destinations(here, os.fsdecode(match[2]))
         imported.extend(found)
         return b"" if found else match[0]
 

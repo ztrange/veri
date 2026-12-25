@@ -774,6 +774,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `rebased-tip-suite.sh`: print `ci` or `local`: where the rebased tip's suite runs.
 - `rerun-alone.sh`: rerun each target of a red run alone.
 - `stem_walk`: the whole-word stem walk outside veri's own tree: the files git does not ignore, and which of them name a path's stem.
+- `ts_imports`: TypeScript import resolution: the paths an import specifier can name, a `tsconfig.json` `paths` alias included.
 - `suite-flakes.sh`: flaky targets across runs.
 - `surround-mutants.sh`: run a legacy step's mutant table through `mutation-probe.sh`.
 - `timed-test-run.sh`: run a test command, a `changed` one only when its suites name every path `affected-suites.sh` lists against `HEAD`, save its whole output under `.tdd/test-runs/`, print in its place a declared quiet command's own output (its exit 2 named a broken run), a foreign tree's `changed` run's exit code and last 20 lines, or else a bounded report, and journal one `test-run` event.
