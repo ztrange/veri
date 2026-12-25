@@ -1211,6 +1211,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `skill-drift.sh`: block when the skill drifted from the pinned snapshot.
 - `skill-edit-guard.sh`: what a skill-edit author may change (`main(argv)`: 2 on a bad base or a missing unit).
 - `skill_edit_files`: the file snapshots of a skill-edit step.
+- `skill_edit_scope`: whether a skill-edit attempt stayed in the step's scope.
 - `skill-edit-step.sh`: run a skill-edit step's author.
 - `skill_edit_trace`: the changed sentences of a unit and the reading of the verify-trace-rows answer.
 - `skill_edit_tracing`: the verify-trace-rows leaf of a skill-edit step, its prompt, launch and the settling of its answers.
@@ -1239,6 +1240,12 @@ The grader leaf of `grade_prose`: its prompt, its environment and the reading of
 - `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none; `skill_edit_step` puts it first on its author's PATH.
 - `grader_env(model)`: the environment a grader leaf is launched with (that 3.12+ `python3` first on PATH, `VERI_MODEL` set to `model`, no tools, no project CLAUDE.md); `requirements_preflight` launches its contradiction grader with it.
 - `Grading`: one grading's answer (`code`, `verdict`, `failing`, `lines`, `cost`, `grading_id`, and the property `out`). `graded_ids(text)`, `drop_off_list(lines, allowed)`, `no_verdict(detail)`, `keeps_protocol(reply, wanted)`, `read_block(reply, wanted)`: the reading of a GRADES reply.
+
+## skill_edit_files
+The file snapshots of a skill-edit step, for `skill_edit_step` and `skill_edit_scope`.
+- `read_existing(names)`: `{name: bytes}` of the names that exist. `restore(snapshot, *names)`: writes each name back as the snapshot holds it, deleting one it does not hold.
+- `tree()`: `(contents, present)` of the working tree outside `.git` and `TDD_DIR`, the directory name `.tdd`.
+- `unit_text_in(snapshot, unit)`: the unit's text as the snapshot holds its file; empty when the file or heading is missing.
 
 ## skill_edit_trace
 The trace-answer reading of a skill-edit step, for `skill_edit_step` and `skill_edit_tracing`.
