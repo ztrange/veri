@@ -68,7 +68,10 @@ def pause(gap, window):
 
 
 def hold_past_deadline(reset, limit, key, window):
-    """wait_for_reset's sleep for a <reset> at or past the deadline <limit>."""
+    """wait_for_reset's sleep for a <reset> at or past the deadline <limit>: 60 s in place of the caller's backoff
+    (bound["paused"]), or once the deadline has passed until a reset at most an hour away, moving the deadline mark
+    later by the time from the first such refusal to that reset, or 60 s while a reset is less than five minutes
+    past, raising NoAnswer("permanent") for any other."""
     gap, now = LIMITED_GAP, epoch()
     since = ci_marks.seconds(RUN, LIMITED, key)
     if since is None:
@@ -89,29 +92,31 @@ def hold_past_deadline(reset, limit, key, window):
     pause(gap, window)
 
 
+def hold_after_reset(awaited, key, window):
+    """wait_for_reset's sleep once the <awaited> reset is past: 60 s whatever reset is stated, raising
+    NoAnswer("permanent") from five minutes after it."""
+    if epoch() >= awaited + 300:
+        warn("GitHub rate limit reset at %s is past and reads are still refused; CI deadline %s"
+             % (awaited, ci_marks.seconds(RUN, DEADLINE, key)))
+        raise NoAnswer(PERMANENT)
+    limit, since = (ci_marks.seconds(RUN, kind, key) for kind in (DEADLINE, LIMITED))
+    if limit is not None and since is not None and awaited > since:
+        ci_marks.record(RUN, DEADLINE, key, limit + LIMITED_GAP)
+    pause(LIMITED_GAP, window)
+
+
 def wait_for_reset(stderr, key, draft, window):
     """On a rate-limit refusal in <stderr>, sleeps until GitHub's reset when it falls before the CI deadline
-    (the key's mark, else the one made now and recorded unless a draft); when it falls at or past it, sleeps 60 s
-    in place of the caller's backoff (bound["paused"]), or once the deadline has passed until a reset at most an hour
-    away, moving the deadline mark later by the time from the first such refusal to that reset, or 60 s while
-    a reset is less than five minutes past, raising NoAnswer("permanent") for any other.
-    Once that reset has been waited for or found past, by this call or an earlier
-    one (the key's awaited mark), sleeps 60 s whatever reset is stated, and from five minutes after it raises
-    NoAnswer("permanent").
+    (the key's mark, else the one made now and recorded unless a draft); else hold_past_deadline's sleep, and
+    hold_after_reset's once a reset has been waited for or found past, by this call or an earlier one (the key's
+    awaited mark).
     A sleep the slice end cuts raises NoAnswer("slice"). An unknown reset, or any other refusal, returns for the
     caller's backoff retry."""
     if github.refusal_kind(stderr) != github.RATE_LIMIT:
         return
     awaited = window.bound.get(AWAITED, ci_marks.seconds(RUN, AWAITED, key))
     if awaited is not None and epoch() >= awaited:
-        if epoch() >= awaited + 300:
-            warn("GitHub rate limit reset at %s is past and reads are still refused; CI deadline %s"
-                 % (awaited, ci_marks.seconds(RUN, DEADLINE, key)))
-            raise NoAnswer(PERMANENT)
-        limit, since = (ci_marks.seconds(RUN, kind, key) for kind in (DEADLINE, LIMITED))
-        if limit is not None and since is not None and awaited > since:
-            ci_marks.record(RUN, DEADLINE, key, limit + LIMITED_GAP)
-        pause(LIMITED_GAP, window)
+        hold_after_reset(awaited, key, window)
         return
     reset = github.rate_limit_reset(subprocess.run)
     if reset is None:
