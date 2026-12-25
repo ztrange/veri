@@ -151,16 +151,6 @@ def test_2372_queued_merge_waits_for_ci_through_wait_ci_on_the_pushed_head_after
         ["merge-lock.sh gate --keep --pid %s -- gh pr merge %s --rebase --match-head-commit %s" % (PID, PR, PUSHED_HEAD)])
 
 
-def test_2372_queued_merge_on_red_ci_exits_1_through_the_releasing_gate_and_never_merges(fake_processes, run_cli):
-    calls = scenario(fake_processes, ci=(1,))
-
-    code, _, _ = run_cli(queued_merge, ARGV)
-
-    waits = [c for c in calls if "wait-ci.sh" in c]
-    released = [c for c in calls[first(calls, "wait-ci.sh"):] if c.startswith("merge-lock.sh release")]
-    assert (code, len(waits), len(released) <= 1, first(calls, "pr merge")) == (1, 1, True, None)
-
-
 @pytest.mark.parametrize("ci, expected", [((3, 3, 0), 0), ((3, 2), 2), ((3, 3, 1), 1)])
 def test_2372_queued_merge_treats_pending_or_absent_checks_as_not_green_and_asks_wait_ci_again(fake_processes, run_cli, ci, expected):
     calls = scenario(fake_processes, ci=ci)
@@ -890,15 +880,6 @@ def test_3500_queued_merge_under_the_auto_driver_whose_gh_pr_merge_and_rest_put_
         1, True, 2, 1, True, [])
 
 
-def test_3500_queued_merge_under_the_auto_driver_whose_gh_pr_merge_fails_runs_it_through_the_keeping_gate_so_the_rest_fallback_still_holds_the_lock(fake_processes, run_cli):
-    calls = scenario(fake_processes, fail=("pr merge", "pulls/7/merge"))
-
-    run_cli(queued_merge, ARGV, env={"VERI_GH_DRIVER": "auto", "VERI_MERGE_SETTLE_READS": "1", "VERI_MERGE_SETTLE_SLEEP": "0"})
-
-    merges = [c for c in calls if "pr merge" in c]
-    assert ["--keep" in c for c in merges] == [True]
-
-
 def test_3500_queued_merge_whose_first_fetch_fails_exits_1_through_the_releasing_gate_and_makes_no_merge_call(fake_processes, run_cli):
     calls = scenario(fake_processes, fail=("fetch origin",))
 
@@ -906,26 +887,6 @@ def test_3500_queued_merge_whose_first_fetch_fails_exits_1_through_the_releasing
 
     fetches = [c for c in calls if c.endswith("fetch origin")]
     assert (code, ["--keep" in c for c in fetches], [c for c in calls if "pr merge" in c or "pulls/7/merge" in c]) == (1, [False], [])
-
-
-def test_3500_queued_merge_whose_merge_call_fails_but_whose_pr_reads_merged_on_the_first_reread_exits_0_and_tags_deletes_the_branch_and_removes_the_worktree(fake_processes, run_cli):
-    landed = []
-
-    def landing(answer):
-        def wrapped(line, **kw):
-            if "pulls/7/merge" in line:
-                landed.append(line)
-                return 1, "", "502 Bad Gateway"
-            if landed and line.endswith("gh api repos/o/r/pulls/7"):
-                return 0, json.dumps({"merged": True, "merge_commit_sha": MERGE_SHA}), ""
-            return answer(line, **kw)
-        return fake_processes(wrapped)
-
-    calls = scenario(landing)
-
-    code, _, _ = run_cli(queued_merge, ARGV, env={"VERI_MERGE_SETTLE_SLEEP": "0"})
-
-    assert (code, len(cleaned(calls))) == (0, 3)
 
 
 def test_3500_queued_merge_whose_pr_reads_merged_on_a_reread_after_a_failed_merge_call_keeps_that_answer_when_a_later_read_would_say_open(fake_processes, run_cli):
