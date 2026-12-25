@@ -1040,6 +1040,42 @@ def test_cli_withholds_a_blocked_issue_whose_open_blocker_moves_up_to_the_first_
     assert answer == (0, "66\n", "")
 
 
+def fake_gh_api_closing_after_every_call(fake_processes, issues, start):
+    """subprocess.run answering `gh api <path>` from `issues` (and no PRs), then closing the first open issue of the first, middle and last open page in turn, beginning at the `start`th of those, after every issue call; records the numbers it closed and answers git with nothing."""
+    closed = []
+
+    def fake_run(line, *rest, **kwargs):
+        args = list(fake.argvs[-1])
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "", "")
+        if args[:2] != ["gh", "api"] or len(args) != 3:
+            raise AssertionError("unexpected command: %r" % (args,))
+        if args[2].partition("?")[0].endswith("/pulls"):
+            return (0, "[]\n", "")
+        served = rest_page(args[2], [dict(item, state="closed") if item["number"] in closed else item for item in issues])
+        still_open = [item["number"] for item in issues if item["number"] not in closed]
+        starts = range(0, len(still_open), 100)
+        closed.append(still_open[(starts[0], starts[len(starts) // 2], starts[-1])[(start + len(closed)) % 3]])
+        return (0, json.dumps(served) + "\n", "")
+
+    fake = fake_processes.answers({}, default=fake_run)
+    return closed
+
+
+@pytest.mark.parametrize("start", [0, 1, 2], ids=["first", "middle", "last"])
+def test_cli_prints_every_opted_in_issue_that_stays_open_exactly_once_of_250_as_an_issue_closes_after_every_call_on_the_first_middle_and_last_page_in_turn(fake_processes, tmp_path, run_cli, solvable_issues, start):
+    closed = fake_gh_api_closing_after_every_call(fake_processes, [opted_in(n) for n in range(1, 251)], start)
+
+    code, out, err = run_cli(solvable_issues, [], cwd=tmp_path)
+
+    printed = [int(line) for line in out.split()]
+    stayed = [n for n in range(1, 251) if n not in closed]
+    assert (code, err) == (0, "")
+    assert [n for n in printed if n not in closed] == stayed
+    assert len(printed) == len(set(printed))
+    assert len(closed) >= 3
+
+
 def fake_gh_refusing_graphql_serving_rest(fake_processes, listings):
     """subprocess.run failing `gh issue`/`gh pr` with the 403 and answering `gh api repos/{owner}/{repo}/<endpoint>?...` a page at a time from `listings` (endpoint -> items); git answers nothing."""
     def fake_run(line, *rest, **kwargs):
