@@ -13,3 +13,4 @@
 - test-only | Duplicated Code: Extract Function — the older PR-body cases at the top of `unit/test_run_finished.py` repeat the same ledger, run and `main_tree`/`json_document` setup
 - test-only | Large Module: Extract Class — `unit/test_run_finished.py` is over 400 lines
 taken | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/run_finished.py` is longer than 30 lines; extract the collection of unmet lines (ledger, PR body and live conductor) into its own function
+applied | 8e7264a9de1e2ada3807900be48f37f1067d9876 | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/run_finished.py` is longer than 30 lines; extract the collection of unmet lines (ledger, PR body and live conductor) into its own function	refactor: Extract Function unmet_lines from run_finished.main (#6367)
