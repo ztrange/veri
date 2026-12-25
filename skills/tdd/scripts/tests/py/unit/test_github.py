@@ -1943,3 +1943,15 @@ def test_6311_a_noted_lines_method_is_the_one_named_when_the_option_and_its_valu
 
     assert [json.loads(line)["method"] for path in sorted((tmp_path / "gh-calls").glob("*"))
             for line in path.read_text().splitlines()] == ["DELETE", "PATCH"]
+
+
+def test_6311_a_noted_lines_method_is_post_when_no_method_is_named_and_the_call_carries_a_field_or_input(github, fake_processes, tmp_path):
+    fake_processes.answers({}, default=(0, "", ""))
+    carried = [["-f", "a=b"], ["-F", "c=1"], ["--field", "d=e"], ["--raw-field", "f=g"], ["--input", "body.json"],
+               ["-fh=i"], ["-Fj=2"], ["--field=k=l"], ["--raw-field=m=n"], ["--input=body.json"]]
+
+    for words in carried:
+        github.bounded(["gh", "api", "rate_limit", *words], capture_output=True, text=True)
+
+    assert [json.loads(line)["method"] for path in sorted((tmp_path / "gh-calls").glob("*"))
+            for line in path.read_text().splitlines()] == ["POST"] * len(carried)

@@ -127,6 +127,7 @@ def refusal_retries():
 
 _GH_API_VALUE_OPTIONS = ("-X", "--method", "-H", "-q", "--jq", "-f", "-F", "--field", "--input", "--raw-field",
                          "--header", "--hostname", "--cache", "-t", "--template", "-p", "--preview")
+_GH_API_BODY_OPTION = re.compile(r"-[fF].*|--(?:field|raw-field|input)(?:=.*)?")
 
 
 def bounded(argv, run=None, **kwargs):
@@ -157,7 +158,7 @@ def _method(argv):
         glued = re.fullmatch(r"(?:-X|--method=)(.+)", word)
         if glued:
             return glued[1]
-    return "GET"
+    return "POST" if any(_GH_API_BODY_OPTION.fullmatch(word) for word in argv) else "GET"
 
 
 def _endpoint(argv):
