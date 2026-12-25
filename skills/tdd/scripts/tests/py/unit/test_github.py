@@ -1986,3 +1986,14 @@ def test_6311_a_noted_gh_command_other_than_api_has_no_method_and_its_subcommand
     assert [(json.loads(line)["method"], json.loads(line)["path"])
             for path in sorted((tmp_path / "gh-calls").glob("*"))
             for line in path.read_text().splitlines()] == [("", "run rerun"), ("", "pr ready")]
+
+
+def test_6311_a_gh_process_killed_at_veri_gh_timeout_is_noted_with_exit_124(github, fake_processes, monkeypatch, tmp_path):
+    fake_processes.answers({"gh api rate_limit": HANGS})
+    monkeypatch.setenv("VERI_GH_TIMEOUT", "7")
+
+    github.bounded(["gh", "api", "rate_limit"], capture_output=True, text=True)
+
+    assert [(json.loads(line)["path"], json.loads(line)["exit"])
+            for path in (tmp_path / "gh-calls").glob("*")
+            for line in path.read_text().splitlines()] == [("rate_limit", 124)]
