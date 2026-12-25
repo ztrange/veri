@@ -1086,3 +1086,26 @@ def test_taken_records_a_candidate_quoting_another_function_with_the_same_parame
     code = refactor_owed.main(["taken", str(owed), later])
 
     assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
+
+
+FILELESS = ("Long Parameter List: Introduce Parameter Object — `queue(top, issue, kind, body, taken)` "
+            "takes 5 parameters; pass a `Comment`")
+
+
+@pytest.mark.parametrize("earlier, later", [
+    pytest.param(FILELESS, QUEUE, id="the earlier names no file"),
+    pytest.param(QUEUE, FILELESS, id="the later names no file"),
+    pytest.param(FILELESS, "Long Parameter List: Introduce Parameter Object — `queue` takes too many parameters",
+                 id="neither names a file"),
+])
+def test_taken_exits_1_on_a_fileless_candidate_whose_first_identifier_is_a_rejected_ones_6400(
+        fake_processes, monkeypatch, tmp_path, refactor_owed, earlier, later):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0", "")})
+    owed = tmp_path / "owed.md"
+    before = f"### S1\n- {earlier}\n- {later}\ntaken | {earlier}\nnot-done | transform-rejected | {earlier}\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), later])
+
+    assert (code, owed.read_text()) == (1, before)

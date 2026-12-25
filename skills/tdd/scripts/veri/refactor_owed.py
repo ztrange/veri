@@ -250,7 +250,7 @@ def idea(candidate, tracked):
     own = {*named, *map(os.path.basename, named)}
     files = {path for path in named if not is_test_path(path)}
     spans = re.findall("`([^`]*)`", candidate)
-    return files, {re.sub(r"(?<=\w)\(.*", "", span) for span in spans} - own
+    return named, files, [name for span in spans if (name := re.sub(r"(?<=\w)\(.*", "", span)) not in own]
 
 
 def repeats(candidate, earlier, cwd=None):
@@ -259,11 +259,14 @@ def repeats(candidate, earlier, cwd=None):
     if not alike or smell not in dict(tidy_first.catalogue()):
         return False
     tracked = git.out("ls-files", "-z", cwd=cwd).split("\0")
-    files, names = idea(candidate, tracked)
+    named, files, names = idea(candidate, tracked)
 
     def same(text):
-        other_files, other_names = idea(text, tracked)
-        shared = names & other_names or not (names and other_names)
+        other_named, other_files, other_names = idea(text, tracked)
+        if not (named and other_named):
+            test_only = (named and not files) or (other_named and not other_files)
+            return bool(not test_only and names and names[:1] == other_names[:1])
+        shared = set(names) & set(other_names) or not (names and other_names)
         return bool(files and shared) and files == other_files
     return any(map(same, alike))
 
