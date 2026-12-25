@@ -560,3 +560,23 @@ def test_6155_a_fast_run_on_the_rebased_tip_that_is_not_green_stops_it_naming_th
     assert (code, last.startswith("stopped at 1 ")) == (inner, True), out + err
     assert "rebased-fast-12" in last and ".tdd/rebased-fast-12.out" in last, last
     assert not {"push-branch.sh", "event.sh"} & set(fake.names())
+
+
+def test_6155_a_fast_runs_wait_slice_running_out_is_exit_3_and_a_second_call_only_waits_on_it_again_then_pushes(prep):
+    _pid(prep, "111\nTue Nov 17 07:00:00 2026\n")
+    owed = {("refactor-owed.sh", "list"): (0, "src/a.py | split f\n")}
+    code, out, err, fake = prep(fake=Fake(
+        answers={**owed, ("detach-command.sh", ("wait", "rebased-fast-12")): (3, "")}, mode="ci"))
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on rebased-fast-12"), out + err
+    assert json.loads((prep.wt / ".tdd" / "issue-12-pr-prepare-wait").read_text())["at"] == "rebased-fast-12"
+    assert "push-branch.sh" not in fake.names()
+
+    code, out, err, fake = prep(fake=Fake(owed, mode="ci"))
+
+    assert fake.calls[0][:2] == ("detach-command.sh", ("wait", "rebased-fast-12")), out + err
+    assert not {"rebase-onto-default.sh", "grade-prose.sh"} & set(fake.names())
+    assert [c[1] for c in fake.calls if c[0] == "detach-command.sh"] == [("wait", "rebased-fast-12")]
+    assert fake.call("push-branch.sh")[1] == ("--rebased-from=" + PRE,)
+    assert (code, out.splitlines()[-1]) == (
+        1, "stopped at 1 refactor-owed.sh list .tdd/issue-12-refactor-owed.md exit 0")
