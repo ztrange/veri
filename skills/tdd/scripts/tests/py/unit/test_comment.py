@@ -2028,6 +2028,7 @@ def _offline_step_done(monkeypatch, tmp_path, incident=False):
 
     monkeypatch.setattr(github, "gh_issue_comment", no_answer)
     monkeypatch.setattr(queue, "incident", lambda: incident)
+    monkeypatch.setattr(queue, "sleep", lambda seconds: None, raising=False)
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
