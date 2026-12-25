@@ -38,6 +38,7 @@ from github import NoAnswer, gh_api
 USAGE = "usage: wait-ci.sh <pr-url> [slice-seconds] [total-seconds] [head-sha] | --fresh-window <head-sha>"
 REREADY_BOUND = 2
 SKIPPED_GRACE = 60
+LIMITED_GAP = 60
 DEADLINE = "deadline"
 
 
@@ -73,7 +74,7 @@ def wait_for_reset(stderr, key, draft, window):
         return
     awaited = window.bound.get("awaited", ci_marks.seconds(RUN, "awaited", key))
     if awaited is not None and epoch() >= awaited:
-        pause(key, 60, window)
+        pause(key, LIMITED_GAP, window)
         return
     reset = github.rate_limit_reset(subprocess.run)
     if reset is None:
@@ -86,7 +87,7 @@ def wait_for_reset(stderr, key, draft, window):
         if key and not draft and not ci_marks.exists(RUN, DEADLINE, key):
             ci_marks.record(RUN, DEADLINE, key, limit)
     if reset >= limit:
-        gap, now = 60, epoch()
+        gap, now = LIMITED_GAP, epoch()
         since = ci_marks.seconds(RUN, "limited", key)
         if since is None:
             since = now
