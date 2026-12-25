@@ -82,6 +82,10 @@ def git(*args, env=None):
     return start(["git", *args], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 
 
+def nul_fields(output):
+    return output.decode("utf-8", "surrogateescape").split("\0")
+
+
 @contextlib.contextmanager
 def temp_index_env():
     folder = tempfile.mkdtemp()
@@ -94,7 +98,7 @@ def temp_index_env():
 def add_tracked_ignored(env):
     """False when the files the real index tracks although ignored cannot be added to `env`'s index."""
     listed = git("ls-files", "-z", "--cached", "--ignored", "--exclude-standard")
-    names = listed.stdout.decode("utf-8", "surrogateescape").split("\0")[:-1]
+    names = nul_fields(listed.stdout)[:-1]
     return git("update-index", "--add", "--remove", "--", *names, env=env).returncode == 0
 
 
@@ -124,7 +128,7 @@ def restore_tree(tree):
 
 def untracked_paths():
     out = git("ls-files", "--others", "--exclude-standard", "-z")
-    return set(out.stdout.decode("utf-8", "surrogateescape").split("\0")) - {""}
+    return set(nul_fields(out.stdout)) - {""}
 
 
 def head_snapshot():
@@ -137,11 +141,11 @@ def changed_paths(tree_before, head_before):
     tree_after = in_temp_index("write-tree")
     head_after = head_snapshot()
     diff = git("diff-tree", "-r", "-z", "--name-only", "--no-commit-id", tree_before, tree_after)
-    paths = [p for p in diff.stdout.decode("utf-8", "surrogateescape").split("\0") if p] if diff.returncode == 0 else []
+    paths = [p for p in nul_fields(diff.stdout) if p] if diff.returncode == 0 else []
     if paths:
         # -z: git quotes a non-ASCII or odd name otherwise, and os.chmod would get the quoted text (#3087).
         raw = git("diff", "--raw", "-z", "--no-renames", tree_before, tree_after)
-        fields_and_paths = raw.stdout.decode("utf-8", "surrogateescape").split("\0") if raw.returncode == 0 else []
+        fields_and_paths = nul_fields(raw.stdout) if raw.returncode == 0 else []
         for meta, path in zip(fields_and_paths[0::2], fields_and_paths[1::2], strict=False):
             fields = meta[1:].split()
             if len(fields) == 5 and fields[4] == "M" and fields[2] == fields[3] and path in paths \
