@@ -100,7 +100,11 @@ def write(issue, pushed_at=None):
             written_id = held[0]["id"]
             github.gh_comment_edit(written_id, github.published(body))
         else:
-            written_id = json.loads(github.gh_comment_post(issue, github.published(body))).get("id")
+            answer = github.gh_comment_post(issue, github.published(body))
+            try:
+                written_id = json.loads(answer).get("id")
+            except ValueError:
+                return 0
         if os.path.isdir(os.path.dirname(remembered)):
             with open(remembered, "w") as f:
                 f.write(str(written_id))

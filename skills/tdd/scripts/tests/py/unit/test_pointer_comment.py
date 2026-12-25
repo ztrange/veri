@@ -380,3 +380,25 @@ def test_6314_a_push_for_issue_8_after_one_for_issue_7_leaves_7s_comment_as_it_w
     eights = [c["body"].splitlines() for c in issues.of["8"]]
     assert ([c["body"] for c in issues.of["7"]],
             ["Resume: $S/run-conductor.sh 8" in lines for lines in eights]) == (sevens, [True])
+
+
+class FakeIssueGarblingPosts(FakeIssue):
+    """FakeIssue whose answer to a post is not JSON, though the comment is created."""
+
+    def gh(self, line, **kwargs):
+        answer = super().gh(line, **kwargs)
+        return (0, "<html>not JSON</html>", "") if "POST" in [str(a) for a in self.fake.argvs[-1]] else answer
+
+
+def test_6314_a_post_answered_with_no_json_returns_0_and_the_next_push_edits_that_comment_leaving_one(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    issue = FakeIssueGarblingPosts(fake_processes)
+    module = _module()
+
+    first = module.write("7", pushed_at="2001-02-03T04:05:06+00:00")
+    second = module.write("7", pushed_at="2002-03-04T05:06:07+00:00")
+
+    stated = [line for body in issue.bodies() for line in body.splitlines() if line.startswith("Last push: ")]
+    assert (first, second, stated) == (0, 0, ["Last push: 2002-03-04T05:06:07+00:00"])
