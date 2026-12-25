@@ -310,7 +310,8 @@ def test_snapshot_run_stage_exits_2_when_the_snapshot_changed_during_the_run(
 
 def test_snapshot_run_stage_of_a_relaunch_waits_out_the_earlier_launch_and_keeps_its_own_snapshot_6379(
         pin, scratch, monkeypatch, capsys):
-    ended, release = threading.Event(), threading.Event()
+    conductor_ended, removing, release = threading.Event(), threading.Event(), threading.Event()
+    second_thread = threading.current_thread()
     seen, waits = [], []
 
     def extract(base, commit, snapshot):
@@ -320,15 +321,18 @@ def test_snapshot_run_stage_of_a_relaunch_waits_out_the_earlier_launch_and_keeps
 
     def launch(base, issue, commit, **kwargs):
         if commit == "first":
+            conductor_ended.set()
             return 3
+        release.set()
+        concurrent.futures.wait([first], 5)
         seen.append((sorted(os.listdir(base)), pathlib.Path(base, "SKILL.md").read_text()))
         return 4
 
-    def change_after_the_first_conductor(*args):
-        if not ended.is_set():
-            ended.set()
+    def pause_before_the_first_removal(path):
+        if threading.current_thread() is not second_thread and conductor_ended.is_set():
+            removing.set()
             release.wait(5)
-        return real_change(*args)
+        return real_remove(path)
 
     def run(commit):
         try:
@@ -336,14 +340,14 @@ def test_snapshot_run_stage_of_a_relaunch_waits_out_the_earlier_launch_and_keeps
         except OSError as error:
             return type(error).__name__
 
-    real_change = pin.snapshot_change
+    real_remove = pin.pinned_scripts.remove_tree
     monkeypatch.setattr(pin, "extract", extract)
     monkeypatch.setattr(pin.conductor_common, "is_registered_worktree", lambda issue: False)
     monkeypatch.setattr(pin.conductor_launch, "launch", launch)
-    monkeypatch.setattr(pin, "snapshot_change", change_after_the_first_conductor)
+    monkeypatch.setattr(pin.pinned_scripts, "remove_tree", pause_before_the_first_removal)
     with concurrent.futures.ThreadPoolExecutor(1) as pool:
         first = pool.submit(run, "first")
-        assert ended.wait(5)
+        assert removing.wait(5)
 
         def let_the_first_launch_finish(seconds):
             waits.append(seconds)
