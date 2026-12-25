@@ -195,6 +195,14 @@ def test_5053_a_ci_repair_step_under_a_refactor_spec_runs_the_cycle_from_red_hal
     assert (code, stages.names(), out.splitlines()[-1]) == (1, ["red-half.sh"], "seam=green-half code=1 reason=unmodelled next=" + GREEN), out + err
 
 
+def test_6323_a_replacement_step_under_a_refactor_spec_runs_the_cycle_from_red_half_not_the_refactor_kind_seam(step):
+    (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
+
+    code, out, err, stages = step(ledger=LEDGER % "the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧")
+
+    assert (code, stages.names()) == (0, list(STAGES)), out + err
+
+
 def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_section_so_the_cycle_still_runs(step):
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Fix the parser.\n\n## Refactoring notes\n\nNone.\n\n### Refactor\n\nNone.\n")
 
