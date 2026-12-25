@@ -34,17 +34,24 @@ def _attempt(worktree, branch, stack, lease):
     base = _rebased(worktree, branch, stack, onto)
     # The checked tip, saved now: it alone is pushed, to the run branch and to the stack.
     checked = common.rev(worktree, "HEAD")
-    pushed = git.network("-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
-                         "origin", "%s:refs/heads/%s" % (checked, branch))
-    if pushed.returncode:
-        checks.refuse("the leased push of %s failed (exit %d): %s; nothing pushed to %s" % (
-            branch, pushed.returncode, pushed.stderr.strip(), stack))
+    failed = _push_branch(worktree, branch, lease, checked)
+    if failed:
+        checks.refuse("%s; nothing pushed to %s" % (failed, stack))
     if base:
         # The run's commits now sit on <onto>, on origin too: the next join replays them from there.
         with open(run_dir.issue_file(worktree, run_dir.branch_issue(branch), "-base-sha"), "w") as f:
             f.write(onto + "\n")
     _check_tip(worktree, stack, checked)
     return _push_stack(worktree, stack, onto, checked), checked
+
+
+def _push_branch(worktree, branch, lease, head):
+    """Push <head> to the run's branch on origin, leased on <lease>: "" pushed, else what failed."""
+    pushed = git.network("-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
+                         "origin", "%s:refs/heads/%s" % (head, branch))
+    if pushed.returncode:
+        return "the leased push of %s failed (exit %d): %s" % (branch, pushed.returncode, pushed.stderr.strip())
+    return ""
 
 
 def _fetched_stack(worktree, branch, stack, lease):
