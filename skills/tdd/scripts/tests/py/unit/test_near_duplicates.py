@@ -132,12 +132,13 @@ def test_a_block_only_partly_added_is_not_a_run_of_added_lines(tmp_path, near_du
     assert run_cli(near_duplicates, [added], cwd=repo) == (3, "", "")
 
 
-@pytest.mark.process("git over a scratch repository whose commit added 5 lines that all normalise to the same line")
+@pytest.mark.process("git over a scratch repository whose commit added 5 lines alternating between two statement shapes")
 def test_added_lines_overlapping_their_own_shifted_copy_are_not_a_pair(tmp_path, near_duplicates, run_cli):
     repo = new_repo(tmp_path / "self-overlap")
     commit_all(repo, "feat: seed", **{"src__calc.py": "SEED = 1\n"})
-    added = commit_all(repo, "feat: calls", **{"src__calc.py": "SEED = 1\na = f(p)\nb = f(q)\nc = f(r)\nd = f(s)\ne = f(t)\n"})
-    assert run_cli(near_duplicates, [added], cwd=repo) == (3, "", "")
+    added = commit_all(repo, "feat: calls", **{"src__calc.py": "SEED = 1\na = f(p)\nb += q\nc = f(r)\nd += s\ne = f(t)\n"})
+    overlapping = run_cli(near_duplicates, [added], cwd=repo)
+    assert overlapping == (3, "", "")
 
 
 @pytest.mark.process("git over a scratch repository whose commit added a binary, non-UTF-8 file beside a text file holding a copy of an older function")
