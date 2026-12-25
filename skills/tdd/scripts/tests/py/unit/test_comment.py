@@ -2459,6 +2459,42 @@ def test_6248_a_comment_behind_a_replay_refused_by_a_rate_limit_is_queued_after_
     assert not (tmp_path / ".tdd" / "github-outage").exists()
 
 
+@pytest.mark.parametrize("found, write", [
+    ([], "gh api repos/{owner}/{repo}/issues -f "),
+    ([{"number": 72, "title": "Refactor candidates left by #7"}],
+     "gh api -X PATCH repos/{owner}/{repo}/issues/72 "),
+], ids=["create", "edit"])
+def test_6345_a_comment_behind_a_queued_issue_refused_by_a_secondary_rate_limit_is_queued_after_it_with_exit_0(
+        monkeypatch, run_cli, fake_processes, tmp_path, found, write):
+    comment = importlib.import_module("veri.comment")
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_list", lambda *args: json.dumps(found))
+    monkeypatch.setenv("VERI_GH_REFUSAL_RETRIES", "0")
+    said = "gh: You have exceeded a secondary rate limit (HTTP 403)\n"
+
+    def refused(line, **kwargs):
+        if kwargs.get("stderr") == subprocess.PIPE:
+            return 1, "", said
+        sys.stderr.write(said)
+        return 1, "", ""
+
+    fake_processes.answers({write: refused})
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+    (tmp_path / ".tdd" / "github-queue").write_text(json.dumps(
+        {"type": "issue", "title": "Refactor candidates left by #7", "body": "## skills\n- one row\n",
+         "labels": ["refactor", "refactor-owed"], "key": "i1"}) + "\n")
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert code == 0, err
+    entries = _queued(tmp_path)
+    assert [e["type"] for e in entries] == ["issue", "comment"] and entries[0]["key"] == "i1"
+    assert (entries[1]["kind"], out) == ("step-done", "queued %s\n" % entries[1]["key"])
+    assert said in err
+
+
 def test_6248_the_next_comment_once_github_accepts_posts_two_queued_ones_in_order_then_its_own(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
