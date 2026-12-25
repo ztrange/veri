@@ -249,7 +249,8 @@ def idea(candidate, tracked):
     named = named_files(candidate, tracked)
     own = {*named, *map(os.path.basename, named)}
     files = {path for path in named if not is_test_path(path)}
-    return files, set(re.findall("`([^`]*)`", candidate)) - own
+    spans = re.findall("`([^`]*)`", candidate)
+    return files, {re.sub(r"(?<=\w)\(.*", "", span) for span in spans} - own
 
 
 def repeats(candidate, earlier, cwd=None):
