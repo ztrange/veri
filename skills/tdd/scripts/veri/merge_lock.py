@@ -163,6 +163,16 @@ def _remove_tokens_of(lock, owner):
             os.remove(path)
 
 
+def _stage_record(staged, pid, args):
+    """Writes <pid>'s holder record into <staged> and returns the --pr it names, or None."""
+    with open(os.path.join(staged, "holder"), "w") as f:
+        owner = _owner(args)
+        pr = _value(args, "--pr")
+        f.write(f"{pid} {socket.gethostname()} {_start_time(pid)}" + (f" {owner}" if owner else "")
+                + (f" pr={pr}" if pr else "") + "\n")
+    return pr
+
+
 @_usage_guarded
 def _take(lock, record, args):
     if _needs_pid(args, False):
@@ -180,12 +190,8 @@ def _take(lock, record, args):
     os.makedirs(os.path.dirname(lock), exist_ok=True)
     staged = tempfile.mkdtemp(prefix=".merge.lock.", dir=os.path.dirname(lock))
     try:
-        with open(os.path.join(staged, "holder"), "w") as f:
-            owner = _owner(args)
-            pr = _value(args, "--pr")
-            worktree = _value(args, "--worktree")
-            f.write(f"{pid} {socket.gethostname()} {_start_time(pid)}" + (f" {owner}" if owner else "")
-                    + (f" pr={pr}" if pr else "") + "\n")
+        pr = _stage_record(staged, pid, args)
+        worktree = _value(args, "--worktree")
         # release unlinks the record before the directory, so a take can read in that gap;
         # a directory that keeps no record past this many polls is not a release in progress.
         missing_record_grace = 5
