@@ -2736,3 +2736,35 @@ def test_6035_queued_merge_of_exactly_100_commits_over_main_rebase_merges_the_pu
     assert (code, merges) == (
         0, [gate + "gh pr merge %s --rebase --match-head-commit %s" % (PR, PUSHED_HEAD),
             gate + "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=rebase -f sha=%s" % PUSHED_HEAD])
+
+
+def test_6360_queued_merge_settles_a_rebase_conflicting_only_in_graded_files_through_rebase_onto_default_and_merges(
+        fake_processes, run_cli):
+    state, settled_in = {"stopped": False}, []
+
+    def graded_conflict(answer):
+        def wrapped(line, **kwargs):
+            answered = answer(line, **kwargs)
+            if line.endswith("rebase origin/main"):
+                state["stopped"] = True
+                return 1, "", "CONFLICT (content): Merge conflict in skills/tdd/GRADED\n"
+            if "rebase --abort" in line:
+                state["stopped"] = False
+            if "--diff-filter=U" in line:
+                return 0, "skills/tdd/GRADED\n" if state["stopped"] else "", ""
+            if "rebase-onto-default.sh" in line:
+                settled_in.append(kwargs.get("cwd"))
+            return answered
+        return fake_processes(wrapped)
+
+    calls = scenario(graded_conflict)
+
+    code, _, err = run_cli(queued_merge, ARGV, env={"VERI_GH_DRIVER": "graphql"})
+
+    settle = os.path.join(queued_merge_read("SCRIPTS"), "rebase-onto-default.sh")
+    steps = [first(calls, needle) for needle in (
+        "rebase --abort", "rebase-onto-default.sh", "--force-with-lease=feature:%s" % ORIGIN_SHA, "wait-ci.sh",
+        "pr merge")]
+    assert (code, [c for c in calls if "rebase-onto-default.sh" in c], settled_in,
+            None not in steps and steps == sorted(steps), [c for c in calls if "release --force" in c]) == (
+        0, ["merge-lock.sh gate --keep --pid %s -- %s --graded-only" % (PID, settle)], ["/wt"], True, []), err
