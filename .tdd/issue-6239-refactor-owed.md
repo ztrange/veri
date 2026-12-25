@@ -50,3 +50,8 @@
 - Large Module: Extract Class — `skills/tdd/scripts/veri/wait_ci.py` is 448 lines, over 400; move the rate-limit wait (`ResetWindow`, `pause`, `wait_for_reset`) into its own module
 - Magic Literal: Replace Magic Literal — name the `NoAnswer` reasons `"permanent"` and `"slice"`, each written out 3 times in the code of `wait_ci.py`
 - test-only | Duplicated Code: Extract Function — the rate-limit cases in `unit/test_wait_ci.py`, including the two this step added, repeat the same faked clock (`slept`, `clocked` and `spy`); move it into one shared helper
+### The time reads stay refused after that reset moves the recorded deadline too: with the deadline 6000, the first refusal at 5700, the reset 7200 and the first answered read at 7320 the mark reads 7620, so checks then pending are waited for (one small in-process case in `unit/test_wait_ci.py` with a faked clock) ⟦criterion 2⟧
+- Long Function: Extract Function — `wait_for_reset` in `skills/tdd/scripts/veri/wait_ci.py` is over 30 lines; extract the branch for an already-awaited reset and the branch for a reset at or past the deadline
+- Large Module: Extract Class — `skills/tdd/scripts/veri/wait_ci.py` is over 400 lines; move the rate-limit waiting (`ResetWindow`, `pause`, `wait_for_reset`, `held_off`) into its own module
+- test-only | Duplicated Code: Extract Function — the `slept`/`clocked` fake-clock helpers (`date +%s`, `sleep`, `gh api rate_limit`) repeat across the #6239 cases in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py`; share one builder
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is over 400 lines; move the rate-limit cases into their own file
