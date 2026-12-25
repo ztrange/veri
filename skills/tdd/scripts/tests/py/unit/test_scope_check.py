@@ -695,3 +695,17 @@ def test_6323_a_seam_surround_step_without_its_replacement_group_is_refused_with
     assert PARSE_REGION in err
     assert f"{PARSE_REGION} ⟦" not in err
     assert LOAD_REGION not in err
+
+
+def test_6323_a_ledger_of_two_complete_replacement_groups_passes_silently(tmp_path, run_cli, scope_check):
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text(
+        seam_step(PARSE_REGION) + REPLACEMENT_STEP + REPLACEMENT_STEP + MIGRATE_STEP + RETIRE_STEP
+        + "- [ ] report an empty plan as an error ⟦criterion 2⟧\n"
+        + seam_step(LOAD_REGION) + REPLACEMENT_STEP + MIGRATE_STEP + RETIRE_STEP,
+        encoding="utf-8",
+    )
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, err) == (0, "")
