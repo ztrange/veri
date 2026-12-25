@@ -202,7 +202,10 @@ def rate_limit_reset(run=None):
 
 def rate_limit_core():
     done = gh_api("rate_limit")
-    return None if done.returncode else json.loads(done.stdout)["resources"]["core"]
+    try:
+        return None if done.returncode else json.loads(done.stdout)["resources"]["core"]
+    except ValueError:
+        return None
 
 
 def gh_api(path, stderr=None):
