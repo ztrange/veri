@@ -2,6 +2,7 @@
 import base64
 import importlib
 import json
+import os
 import re
 
 
@@ -667,3 +668,17 @@ def test_a_pr_ready_handback_on_a_stale_run_whose_journal_holds_no_bail_exits_1_
     repo = make_run(tmp_path, [LAUNCH % 1000, BAILED_AND_HANDED_BACK[3]])
 
     assert finish(run_cli, fake_processes, repo, "Closes #4242")[:2] == (1, "not-done stale\n")
+
+
+def test_a_finished_run_whose_conductor_pid_names_a_live_conductor_that_is_another_process_exits_1_printing_conductor_live_6367(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    from conftest import fake_pid_file_ps
+    repo = make_run(tmp_path, [LAUNCH % 1000, DONE])
+    (repo / ".tdd" / "wt" / "4242" / ".tdd" / "conductor.pid").write_text("424242\n")
+    fake_pid_file_ps(monkeypatch)
+    real_kill = os.kill
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None if pid == 424242 else real_kill(pid, sig))
+
+    code, out, _ = finish(run_cli, fake_processes, repo, "Closes #4242")
+
+    assert (code, out) == (1, "conductor-live 424242\n")
