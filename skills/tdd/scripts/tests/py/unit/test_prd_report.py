@@ -518,7 +518,7 @@ def test_report_eta_upper_bound_is_the_slowest_blockedby_chain_over_the_slowest_
 
     eta = [line for line in out.splitlines() if line.startswith("ETA")]
     assert code == 0
-    assert len(eta) == 1 and eta[0].endswith("to 0.30 days"), out
+    assert len(eta) == 1 and eta[0] == "ETA: 0.10 to 0.30 days", out
 
 
 def test_report_eta_range_survives_an_open_child_blocked_by_a_closed_or_uncached_issue(
