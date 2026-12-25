@@ -3710,3 +3710,22 @@ def test_a_claim_the_first_answer_gave_two_verdicts_takes_the_line_of_a_retry_an
     result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
 
     assert result == (None, [])
+
+
+def test_a_second_retry_asks_again_only_for_the_claims_no_earlier_answer_settled_6378(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(stubbed=False, trace=False).step
+    answers = ["NOT-CODE VL110", "NOT-CODE VL111", "NOT-CODE VL112"]
+    prompts = []
+
+    def answer(prompt):
+        prompts.append(pathlib.Path(prompt).read_text())
+        return answers.pop(0)
+
+    _fake_trace_leaf(monkeypatch, answer)
+    monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "2")
+
+    skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b"), ("VL112", "c")], []))
+
+    closing = prompts[2].removeprefix(prompts[0])
+    assert ("VL110" in closing, "VL111" in closing, "VL112" in closing) == (False, False, True), closing
