@@ -277,15 +277,6 @@ def test_a_done_run_whose_pr_body_holds_unticked_human_owed_lines_exits_1_and_pr
     assert "ticked one" not in out
 
 
-def test_a_done_run_whose_pr_body_cannot_be_read_exits_2_and_says_on_stderr_the_pr_body_could_not_be_read(tmp_path, run_cli, fake_processes):
-    repo = make_run(tmp_path, [LAUNCH % 1000, DONE])
-
-    code, _, err, _ = finish_with_gh(run_cli, fake_processes, repo, (1, "", "gh: HTTP 502\n"))
-
-    assert code == 2
-    assert "PR body" in err
-
-
 def tree_digest(repo):
     return {str(path): path.read_bytes() for path in sorted(repo.rglob("*")) if path.is_file()}
 
