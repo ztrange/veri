@@ -71,9 +71,16 @@ def preserve(issue, step, leaf, attempt, outcome):
                % (outcome, issue, step, leaf, attempt))
 
 
-def unreadable_gitconfig(unreadable):
-    entry.write(sys.stderr, "verify: cannot read the global git config %s: %s" % (unreadable.path, unreadable.strerror))
-    return 2
+def is_unreadable(state, when, leaf, restore=lambda: ""):
+    """Whether the guard could not read the tree or the global git config, the reason then on stderr."""
+    if isinstance(state, leaf_tree_guard.Unreadable):
+        entry.write(sys.stderr, "verify: could not read the tree %s the %s leaf; its verdict is not accepted%s"
+               % (when, leaf, restore()))
+        return True
+    if isinstance(state, leaf_tree_guard.ConfigUnreadable):
+        entry.write(sys.stderr, "verify: cannot read the global git config %s: %s" % (state.path, state.strerror))
+        return True
+    return False
 
 
 def save_diff(leaf, tree_before, tree_after):
@@ -230,12 +237,8 @@ def leaf_flags(leaf, leaf_words):
 
 def tree_refusal(leaf, guard, found, relaunchable):
     """The exit code for what the leaf changed, or None when the tree is restored and the leaf is to be relaunched."""
-    if isinstance(found, leaf_tree_guard.Unreadable):
-        entry.write(sys.stderr, "verify: could not read the tree after the %s leaf; its verdict is not accepted\n%s"
-              % (leaf, guard.restore_unreadable()))
+    if is_unreadable(found, "after", leaf, lambda: "\n%s" % guard.restore_unreadable()):
         return 2
-    if isinstance(found, leaf_tree_guard.ConfigUnreadable):
-        return unreadable_gitconfig(found)
     if isinstance(found, leaf_tree_guard.ConfigChanged):
         return refuse_modified("the operator's global git config", leaf, [found.path])
     diff = save_diff(leaf, found.before, found.after)
@@ -328,13 +331,8 @@ def main(argv):
     with open(prompt_path, "wb") as prompt:
         prompt.write(built.rstrip(b"\n"))
     guard = leaf_tree_guard.snapshot()
-    if isinstance(guard, leaf_tree_guard.Unreadable):
-        entry.write(
-            sys.stderr, "verify: could not read the tree before the %s leaf; its verdict is not accepted" % leaf
-        )
+    if is_unreadable(guard, "before", leaf):
         return 2
-    if isinstance(guard, leaf_tree_guard.ConfigUnreadable):
-        return unreadable_gitconfig(guard)
     raw_retries = tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True)
     try:
         retries = tunables.tokens(raw_retries)
