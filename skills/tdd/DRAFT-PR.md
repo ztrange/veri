@@ -182,6 +182,16 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    the full test command (`$S/detect-test-command.sh --tier all`'s, via `detach-command.sh`) once on the rebased tip,
    in the same start-then-wait shape as the preflight baseline, and read its exit code from `wait`;
    under `ci` run no full test command on the rebased tip, and go on to the push below.
+   **The fast run before the structural pass.** Under `VERI_REBASED_TIP_SUITE=ci`, after a rebase that moved the branch
+   (however it was resolved) and when `$S/refactor-owed.sh list .tdd/issue-<n>-refactor-owed.md` prints a candidate, the
+   fast tier (`$S/detect-test-command.sh --tier fast`'s command) runs once on the rebased tip, after the regrade commit
+   and before the push and before `<base directory>/STRUCTURAL.md` is read. `pr-prepare.sh` makes this run itself, as
+   `rebased-fast-<n>`; where this sub-step is followed by hand, run it via `detach-command.sh` in the preflight
+   baseline's start-then-wait shape. Green goes on to the push and the structural pass. A red one (`pr-prepare.sh`'s
+   `stopped at 1` line naming `rebased-fast-<n>` and `.tdd/rebased-fast-<n>.out`) starts no predicate, cover or
+   transform leaf: write `<red-file>` and take the `$S/suite-red-resume.sh rebased-tip` path a red full run on the
+   rebased tip takes under `local`, as the next paragraph gives it, the rerun-alone check first. A run that recorded
+   no exit code is no answer, not a red: **bail** with cause `no-verdict` (`Read` `<base directory>/BAIL.md`).
    Under `local`, a red result on the rebased tip does not reset and bail outright: write `<red-file>`
    as for any red full run and run `$S/suite-red-resume.sh rebased-tip .tdd/issue-<n>.md <red-file> <pre-rebase-sha>`.
    Its exit 0 keeps the rebased branch, appends one `⟦suite-repair⟧` step naming every red suite, and the
