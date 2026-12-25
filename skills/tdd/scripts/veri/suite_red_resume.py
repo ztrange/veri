@@ -13,6 +13,7 @@ import event
 import grade_prose
 import prose_owed
 import requirements
+import run_dir
 from case_reader import is_test_path
 from ledger import STEP_RE, has_kind, read_ledger
 
@@ -322,7 +323,7 @@ def rebased_tip(ledger, red_file, sha):
     if code == 1:
         subprocess.run(["git", "reset", "--hard", sha])
     elif code == 0:
-        lease = os.path.join(os.path.dirname(os.path.abspath(ledger)), "rebase-lease")
+        lease = os.path.join(os.path.dirname(os.path.abspath(ledger)), run_dir.REBASE_LEASE)
         with open(lease, "w") as handle:
             handle.write(sha + "\n")
     return code
