@@ -74,3 +74,4 @@ applied | fa1da1f3bb491a475813553f875d4f37617de500 | Long Function: Extract Func
 taken | Long Function: Extract Function — `wait_for_reset` in `skills/tdd/scripts/veri/wait_ci.py` is 36 non-blank body lines; extract its `reset >= limit` block into its own function
 applied | f19670b626886d11765340e82afaf910aa9bf3ae | Long Function: Extract Function — `wait_for_reset` in `skills/tdd/scripts/veri/wait_ci.py` is 36 non-blank body lines; extract its `reset >= limit` block into its own function	chore: record the structural pass's taken candidate (#6239)
 not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/veri/wait_ci.py` is 419 lines; move the rate-limit waiting code (`ResetWindow`, `wait_for_reset`, `held_off`) into its own module
+taken | Long Function: Extract Function — move the past-the-deadline branch (`if reset >= limit:`) of `wait_for_reset` in `wait_ci.py` into its own function
