@@ -2768,3 +2768,23 @@ def test_6360_queued_merge_settles_a_rebase_conflicting_only_in_graded_files_thr
     assert (code, [c for c in calls if "rebase-onto-default.sh" in c], settled_in,
             None not in steps and steps == sorted(steps), [c for c in calls if "release --force" in c]) == (
         0, ["merge-lock.sh gate --keep --pid %s -- %s --graded-only" % (PID, settle)], ["/wt"], True, []), err
+
+
+def test_6360_queued_merge_whose_rebase_conflicts_in_a_graded_file_and_another_stops_with_gits_code_keeping_the_lock(
+        fake_processes, run_cli):
+    def mixed_conflict(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("rebase origin/main"):
+                return 1, "", "CONFLICT (content): Merge conflict in skills/tdd/GRADED\n"
+            if "--diff-filter=U" in line:
+                return 0, "skills/tdd/GRADED\nskills/tdd/SKILL.md\n", ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(mixed_conflict)
+
+    code, _, err = run_cli(queued_merge, ARGV)
+
+    ran = [c for c in calls if any(needle in c for needle in (
+        "rebase --abort", "rebase-onto-default.sh", " push ", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
+    assert (code, ran) == (1, []), err
