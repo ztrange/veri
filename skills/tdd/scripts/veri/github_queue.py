@@ -144,13 +144,15 @@ class QueuedComment:
     kind: str
     body: str
     key: str = None
+    head: str = None
 
 
 def queue_comment(top, comment):
     """Queue <comment>, its body redacted and ending in the marker of its key (default: a random one); the key."""
     k = comment.key or key()
     append(top, {"type": "comment", "issue": str(comment.issue), "kind": comment.kind,
-                 "body": "%s\n\n%s" % (github.published(comment.body).rstrip("\n"), MARKER % k), "key": k})
+                 "body": "%s\n\n%s" % (github.published(comment.body).rstrip("\n"), MARKER % k), "key": k,
+                 "head": comment.head})
     return k
 
 

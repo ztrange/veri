@@ -103,9 +103,9 @@ def deliver(delivery, comment, taken):
     return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={journaled_url(url)}"])
 
 
-def queue(top, issue, kind, body, taken=lambda: None):
+def queue(top, issue, kind, body, taken=lambda: None, head=None):
     """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
-    key = github_queue.queue_comment(top, github_queue.QueuedComment(issue, kind, body))
+    key = github_queue.queue_comment(top, github_queue.QueuedComment(issue, kind, body, head=head))
     taken()
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
@@ -364,6 +364,9 @@ def post_bailed(issue, note_file, pr=False):
         print("comment.sh: no bail event in .tdd/events.jsonl", file=sys.stderr)
         return 2
     heading = f"### ⛔ Bailed — {bail['phase']} ({bail['classification']} failure)\n"
+    top = github_queue.root()
+    if pr and held_off(top):
+        return queue(top, issue, "bailed", with_note(heading, note_file), head=current_branch())
     target = run_pr_number() if pr else None
     if pr and target is None:
         return 2

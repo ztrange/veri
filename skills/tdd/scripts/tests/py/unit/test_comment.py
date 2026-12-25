@@ -3026,3 +3026,39 @@ def test_6342_plan_while_the_queue_hold_lasts_calls_github_not_at_all_and_queues
     [entry] = _queued(tmp_path)
     assert (entry["kind"], out) == ("plan", "queued %s\n" % entry["key"])
     assert "Test command: bin/detected-fast -q" in entry["body"].split("\n")
+
+
+def test_6342_bailed_pr_while_the_queue_hold_lasts_calls_github_not_at_all_and_queues_the_branch_as_head(
+        monkeypatch, run_cli, tmp_path):
+    import types
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    queue = importlib.import_module("veri.github_queue")
+    _offline_step_done(monkeypatch, tmp_path)
+    calls = []
+
+    def gh_api(path, stderr=None):
+        calls.append("api " + path)
+        return types.SimpleNamespace(returncode=0, stdout=json.dumps([{"number": 12}]), stderr="")
+
+    monkeypatch.setattr(github, "gh_api", gh_api)
+    monkeypatch.setattr(github, "gh_issue_comment",
+                        lambda number, body: calls.append("post %s" % number) or "https://x/1")
+    monkeypatch.setattr(github, "issue_comments", lambda number: calls.append("read %s" % number) or [])
+    monkeypatch.setattr(queue, "now", lambda: 1000000.0)
+    (tmp_path / ".tdd" / "github-queue-hold").write_text("1000300\n")
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/tdd/7-the-branch\n")
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        json.dumps({"event": "bail", "phase": "verify-green", "classification": "process"}) + "\n")
+    note = tmp_path / "note.txt"
+    note.write_text("the bail question\n")
+
+    code, out, err = run_cli(comment, ["7", "bailed", "--pr", "--note-file", str(note)], cwd=tmp_path)
+
+    assert code == 0, err
+    assert calls == []
+    [entry] = _queued(tmp_path)
+    assert (entry["kind"], entry.get("head"), out) == ("bailed", "tdd/7-the-branch", "queued %s\n" % entry["key"])
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e.get("kind"), e.get("key")) for e in events[1:]] == [
+        ("comment-queued", "bailed", entry["key"])]
