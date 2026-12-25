@@ -115,7 +115,8 @@ def _trace(request, settled, misses=((), ())):
         if words[1:2] and words[1] in wanted and skill_edit_trace.well_formed(words):
             first.setdefault((words[1], words[0]), line)
     verdicts = collections.Counter(claim_id for claim_id, _ in first)
-    settled.update({claim_id: line for (claim_id, _), line in first.items() if verdicts[claim_id] == 1})
+    settled.update({claim_id: line for (claim_id, _), line in first.items()
+                    if verdicts[claim_id] == 1 and claim_id not in settled})
     if not settled.keys() >= set(wanted):
         return None
     return [line for line in settled.values() if line.split()[0] == skill_edit_trace.UNTRACED]
