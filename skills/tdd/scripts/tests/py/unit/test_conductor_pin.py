@@ -490,6 +490,42 @@ def test_snapshot_run_stage_of_two_launches_that_both_see_the_lock_free_leaves_e
         (0, 0), {"first": (complete, "first"), "second": (complete, "second")}, "")
 
 
+def test_snapshot_run_stage_gives_up_on_an_earlier_launch_that_never_finishes_after_60_seconds_6379(
+        pin, scratch, monkeypatch, capsys):
+    extracting(pin, monkeypatch, 0)
+    launches = launching(pin, monkeypatch, lambda base: 0)
+    path = pin.pinned_scripts.snapshot_path(pin.run_worktree("4242"))
+    os.mkdir(path)
+    pathlib.Path(path, "SKILL.md").write_text("earlier")
+    held = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    fcntl.flock(held, fcntl.LOCK_EX)
+    now = [1000.0]
+
+    class StillWaiting(Exception):
+        pass
+
+    def advance(seconds):
+        now[0] += seconds
+        if now[0] > 1600.0:
+            raise StillWaiting
+
+    monkeypatch.setattr(time, "sleep", advance)
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(time, "time", lambda: now[0])
+    try:
+        status = pin.snapshot_run_stage("4242", None, PINNED)
+    except StillWaiting:
+        status = "still waiting"
+    finally:
+        os.close(held)
+    lines = capsys.readouterr().err.splitlines()
+
+    assert (status, launches, pathlib.Path(path, "SKILL.md").read_text(), len(lines)) == (2, [], "earlier", 1)
+    assert 60 <= now[0] - 1000.0 <= 61
+    assert "waited" in lines[0] and "earlier launch of run 4242 to finish with its snapshot" in lines[0]
+    assert path in lines[0]
+
+
 @pytest.mark.parametrize("module, call", [(os, "open"), (fcntl, "flock")])
 def test_hold_snapshot_makes_the_snapshot_again_when_it_is_removed_before_it_is_held_6379(
         pin, scratch, monkeypatch, module, call):
