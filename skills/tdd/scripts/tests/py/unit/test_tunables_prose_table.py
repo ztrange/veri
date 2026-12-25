@@ -75,3 +75,10 @@ def test_6302_ci_poll_is_a_tunable_defaulting_to_60_that_states_no_refusal_with_
 
     assert (entry and (entry.default, entry.refusal), rows(README.read_text()).get(name)) == (
         ("60", None), ("`60`", "its readers' own words"))
+
+
+def test_6330_reset_growth_conductor_defaults_to_120000_in_the_readme_row_and_in_the_tunables_table():
+    tunables = importlib.import_module("veri.tunables")
+    name = "VERI_RESET_GROWTH_CONDUCTOR"
+
+    assert (rows(README.read_text()).get(name, (None,))[0], tunables.default(name)) == ("`120000`", "120000")
