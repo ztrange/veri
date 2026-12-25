@@ -44,7 +44,7 @@ def fake_gh(fake_processes, answers):
         if unsized(line) not in table:
             raise AssertionError("unexpected command: %r" % (line,))
         return table[unsized(line)]
-    return fake_processes.answers({}, default=answer)
+    return fake_processes.answers(dict.fromkeys(table, answer), default=answer)
 
 
 def inheriting(answers):
@@ -1968,3 +1968,13 @@ def test_6311_a_gh_process_killed_at_veri_gh_timeout_is_noted_with_exit_124(gith
     assert [(json.loads(line)["path"], json.loads(line)["exit"])
             for path in (tmp_path / "gh-calls").glob("*")
             for line in path.read_text().splitlines()] == [("rate_limit", 124)]
+
+
+def test_fake_gh_answers_a_gh_api_i_call_its_table_spells_with_the_answer_as_written_6315(fake_processes):
+    argv = ["gh", "api", "-i", "repos/o/r/pulls"]
+    written = (0, 'HTTP/2.0 200 OK\r\nEtag: W/"abc"\r\n\r\n[{"number": 1}]', "")
+    fake_gh(fake_processes, {tuple(argv): written})
+
+    done = subprocess.run(argv, capture_output=True, text=True)
+
+    assert (done.returncode, done.stdout, done.stderr) == written
