@@ -66,7 +66,10 @@ def load(run, key, head):
 
 
 def record(run, kind, key, value):
-    """Writes <value> and a newline to the mark; an unwritable mark is a warning on stderr, not a failure."""
+    """Writes <value> and a newline to the mark; an unwritable mark is a warning on stderr, not a failure.
+    An empty key writes nothing."""
+    if not key:
+        return
     try:
         with open(path(run, kind, key), "w") as out:
             out.write("%s\n" % value)
