@@ -124,14 +124,16 @@ def changed_rename(case, search):
     return renamed_case.renamed_and_changed_to(name, *texts_across(path, search), search.taken)
 
 
-def same_body_renames(cases, new_paths, search):
-    """The (path, new name) pairs of <cases> that search.tip holds, in one of <new_paths>, under another name, body
-    unchanged."""
+def same_body_renames(cases, new_paths, before, step_base):
+    """The (path, new name) pairs of <cases> that HEAD holds, in one of <new_paths>, under a name that file did not
+    have in <before>, body unchanged."""
+    searches = {target: RenameSearch(step_base, {name for path, name in before if path == target}, "HEAD")
+                for target in new_paths}
     found = []
     for path, name in sorted(cases):
-        old = texts_across(path, search)[0]
-        for target in sorted(new_paths):
-            other = renamed_case.renamed_to(name, old, texts_across(target, search)[1], search.taken)
+        for target, search in sorted(searches.items()):
+            other = renamed_case.renamed_to(name, texts_across(path, search)[0], texts_across(target, search)[1],
+                                            search.taken)
             if other:
                 found.append((target, other))
     return found
