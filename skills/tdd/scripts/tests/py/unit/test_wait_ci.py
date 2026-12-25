@@ -1655,6 +1655,57 @@ def test_main_makes_no_gh_call_until_a_reset_at_most_an_hour_away_then_reports_t
     assert observed == [(0, False, []), (1, True, [])]
 
 
+def test_main_makes_no_gh_call_before_the_time_an_earlier_call_cut_at_its_slice_end_was_waiting_for_issue_6239(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    observed = []
+    for deadline, start, reset, until, slices in ((1600, 1000, 1900, 1060, (30, 20, 540)),
+                                                  (6000, 6000, 9600, 9600, (100, 100, 7200))):
+        work = tmp_path / str(until)
+        (work / ".tdd").mkdir(parents=True)
+        (work / ".tdd" / f"ci-deadline-{FULL_SHA}").write_text(f"{deadline}\n")
+        (work / ".github" / "workflows").mkdir(parents=True)
+        (work / ".github" / "workflows" / "ci.yml").write_text("name: CI\non: [pull_request]\njobs: {}\n")
+        bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+        clock, asked = {"now": start}, []
+
+        def limited_until(line, clock=clock, until=until):
+            if line == f"{COMMITS}/status" and clock["now"] < until:
+                return (1, "", "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n")
+
+        def slept(seconds, clock=clock):
+            clock["now"] += int(float(seconds))
+
+        def clocked(inner, clock=clock, slept=slept, asked=asked, reset=reset):
+            def spy(line, **kwargs):
+                if line == "date +%s":
+                    return 0, f"{clock['now']}\n", ""
+                if line.startswith("sleep "):
+                    slept(line.split()[1])
+                if line.startswith("gh "):
+                    asked.append(clock["now"])
+                if line.startswith("gh run list "):
+                    return 0, "[]", ""
+                if line == "gh api rate_limit --jq .resources.core.reset":
+                    return 0, f"{reset}\n", ""
+                return inner(line, **kwargs)
+            fake_processes(spy)
+
+        monkeypatch.setattr(veri.github.time, "sleep", slept)
+        served(clocked, bodies, limited_until)
+        codes, early = [], set()
+        for call, span in enumerate(slices):
+            asked.clear()
+            code, _, _ = run_cli(wait_ci, [PR, str(span), "", FULL_SHA],
+                                 env={"VERI_POLL": "0", "VERI_CI_CEILING": "7200"}, cwd=work)
+            codes.append(code)
+            if call:
+                early.update(at for at in asked if at < until)
+        observed.append((codes, sorted(early)))
+
+    assert observed == [([3, 3, 0], []), ([3, 3, 0], [])]
+
+
 def test_main_waits_for_the_rate_limit_reset_of_the_check_runs_read_and_of_the_pr_head_read_issue_3746(
         monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
     import veri.github

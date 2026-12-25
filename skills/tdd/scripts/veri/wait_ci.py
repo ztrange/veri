@@ -77,6 +77,7 @@ def wait_for_reset(stderr, key, draft, window):
         left = window.slice_end - epoch()
         time.sleep(max(0, min(gap, left)))
         if left <= gap:
+            ci_marks.record(RUN, "until", key, now + gap)
             raise NoAnswer("slice")
         window.bound["paused"] = True
         return
@@ -315,29 +316,42 @@ def validated_tunables():
     return (backoff, *knobs)
 
 
+def held_off(key, slice_end):
+    """Sleeps until the time an earlier call for <key> was waiting for when its slice ended; True when <slice_end>
+    comes first."""
+    until = ci_marks.seconds(RUN, "until", key)
+    if until is None:
+        return False
+    time.sleep(max(0, min(until, slice_end) - epoch()))
+    return until >= slice_end
+
+
 def wait_setup(pr, want, slice_arg, total):
-    """(repo, options, reset window, backoff) of a wait; None, with a warning, when a tunable or lookup is
-    refused."""
+    """(repo, options, reset window, backoff) of a wait; else its exit code: 2, with a warning, when a tunable or
+    lookup is refused, 3 when the slice ends before an earlier call's wait does."""
     try:
         stated = declared()
     except ValueError as refusal:
         warn(str(refusal))
-        return None
+        return 2
     checked = validated_tunables()
     if checked is None:
-        return None
+        return 2
     backoff, no_run_wait, head_wait, ceiling = checked
     repo =pr.removeprefix("https://github.com/").rsplit("/pull/", 1)[0]
     scope = {}
     slice_cap = SLICE_CAP if ceiling == CEILING else ceiling
     span = ci_wait_bound.capped(slice_arg or str(slice_cap), slice_cap, scope)
+    slice_end = epoch() + ci_wait_bound.arith(span, scope)
+    if held_off(want, slice_end):
+        return 3
     total = ci_wait_bound.wait_total(repo, total, ceiling, span)
     if total is None:
-        return None
+        return 2
     options = wait_options(pr, want, stated, {"no_run_wait": no_run_wait, "head_wait": head_wait,
                                               "span": ci_wait_bound.arith(span, scope),
                                               "total": ci_wait_bound.arith(total, scope)})
-    window = ResetWindow(total, {}, epoch() + options.span)
+    window = ResetWindow(total, {}, slice_end)
     return repo, options, window, backoff
 
 
@@ -388,7 +402,7 @@ def poll_checks(repo, options, window, backoff):
 
 def wait(pr, want, slice_arg, total):
     setup = wait_setup(pr, want, slice_arg, total)
-    return 2 if setup is None else poll_checks(*setup)
+    return setup if isinstance(setup, int) else poll_checks(*setup)
 
 
 if __name__ == "__main__":
