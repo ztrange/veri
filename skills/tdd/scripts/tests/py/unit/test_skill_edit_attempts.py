@@ -161,11 +161,15 @@ def test_the_author_attempts_stop_at_the_budget_and_restore_the_unit_after_each_
     launches = _fake_author(attempts, monkeypatch, edit=EDITED_TEXT)
     _fake_trace(attempts, monkeypatch)
     _fake_grades(attempts, monkeypatch, (1, "first\n"), (1, "second\n"))
+    fake_launch, found = attempts.leaf.launch, []
+    monkeypatch.setattr(attempts.leaf, "launch", lambda *args, **kwargs:
+                        found.append((tmp_path / "unit.md").read_text()) or fake_launch(*args, **kwargs))
 
     assert attempts.author_attempts(_job(), (1, "A1: FAIL - no\n"), _snapshot()) == (1, "second\n")
 
     assert [a.name for a in launches] == ["author-skill-edit-1", "author-skill-edit-2"]
     assert "Grader FAIL reasons:\nfirst\n" in launches[1].text
+    assert found == [UNIT_TEXT] * 2
     assert (tmp_path / "unit.md").read_text() == UNIT_TEXT
 
 
