@@ -8,3 +8,9 @@
 - Long Function: Extract Function — move `_gate`'s holder-record check and refusal message in `skills/tdd/scripts/veri/merge_lock.py` into their own function
 - Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the four verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
 - test-only | Duplicated Code: Extract Function — move the repeated `me` / `lock` / `record` setup lines in `skills/tdd/scripts/tests/py/unit/test_merge_lock_owner.py`, which the new `test_6362_...` case also repeats, into one helper
+### `merge-lock.sh gate --keep --pid <pid> -- <cmd>` with no `--owner` runs its command under a lock whose record that pid wrote with `pr=<pr>` and no owner token: the `pr=` field is never read as an owner; one small in-process case in `skills/tdd/scripts/tests/py/unit/test_merge_lock_gate.py` ⟦criterion 1⟧
+- Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) and the unreadable-record handling out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`
+- Deep Nesting: Replace Nested Conditional with Guard Clauses — flatten the unreadable-record branch of `_take`'s wait loop in `skills/tdd/scripts/veri/merge_lock.py`
+- Long Function: Extract Function — move `_gate`'s holder-record check and refusal message in `skills/tdd/scripts/veri/merge_lock.py` into their own function
+- Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
+- test-only | Duplicated Code: Extract Function — move the chdir, fake-process, `me` and `lock` setup lines that the new `test_6362_...` case repeats from `test_4373_gate_with_a_lock_held_by_another_pid_or_owner_...` in `skills/tdd/scripts/tests/py/unit/test_merge_lock_gate.py` into one helper
