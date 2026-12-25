@@ -228,39 +228,44 @@ def replace_body(number, body):
         github.gh_issue_edit(number, body_file)
 
 
-def pending_write(e, read):
-    """The write queued entry <e> still needs, as a function to call; None when it needs none. Reads an issue's
-    comments only when <read> does not hold its trusted bodies yet; NoAnswer when GitHub gives none."""
-    if e["type"] == "comment":
-        marker = MARKER % e["key"]
-        if e.get("head"):
-            pulls = github.rest_items(github.head_pulls_path(e["head"]))
-            if not pulls:
-                print("github-queue.sh: dropped comment %s: no pull request has head %s" % (e["key"], e["head"]),
-                      file=sys.stderr)
-                return None
-            e["issue"] = pulls[0]["number"]
-        if e["issue"] not in read:
-            read[e["issue"]] = [c.get("body") or "" for c in github.issue_comments(e["issue"])
-                                if github.trusted_comment(c)]
-        if any(marker in body for body in read[e["issue"]]):
+def _comment_write(e, read):
+    """A `comment` entry's write; None when no pull request has its head or a trusted comment carries its key."""
+    marker = MARKER % e["key"]
+    if e.get("head"):
+        pulls = github.rest_items(github.head_pulls_path(e["head"]))
+        if not pulls:
+            print("github-queue.sh: dropped comment %s: no pull request has head %s" % (e["key"], e["head"]),
+                  file=sys.stderr)
             return None
+        e["issue"] = pulls[0]["number"]
+    if e["issue"] not in read:
+        read[e["issue"]] = [c.get("body") or "" for c in github.issue_comments(e["issue"])
+                            if github.trusted_comment(c)]
+    if any(marker in body for body in read[e["issue"]]):
+        return None
 
-        def post():
-            github.gh_issue_comment(e["issue"], github.published(e["body"]))
-            read[e["issue"]].append(marker)
-        return post
-    if e["type"] == ISSUE_ENTRY:
-        def file_issue():
-            existing = open_titled(e["title"])
-            if not existing:
-                github.gh_issue_create(e["title"], e["body"], *e["labels"])
-                return
-            number = str(existing[0]["number"])
-            replace_body(number, e["body"])
-            for label in e["labels"]:
-                github.gh_issue_add_label(number, label)
-        return file_issue
+    def post():
+        github.gh_issue_comment(e["issue"], github.published(e["body"]))
+        read[e["issue"]].append(marker)
+    return post
+
+
+def _issue_write(e):
+    """An `issue` entry's write: file it, or update the open issue with its title."""
+    def file_issue():
+        existing = open_titled(e["title"])
+        if not existing:
+            github.gh_issue_create(e["title"], e["body"], *e["labels"])
+            return
+        number = str(existing[0]["number"])
+        replace_body(number, e["body"])
+        for label in e["labels"]:
+            github.gh_issue_add_label(number, label)
+    return file_issue
+
+
+def _tick_write(e):
+    """A `tick` entry's write; None when the issue has no such criterion any more."""
     line = criterion_line(github.gh_issue_view(e["issue"], "body"), int(e["criterion"]))
     if line is None:
         print("github-queue.sh: dropped tick %s: #%s has no criterion %s any more"
@@ -270,6 +275,16 @@ def pending_write(e, read):
     def tick():
         tick_issue_criterion.tick(e["issue"], line)
     return tick
+
+
+def pending_write(e, read):
+    """The write queued entry <e> still needs, as a function to call; None when it needs none. Reads an issue's
+    comments only when <read> does not hold its trusted bodies yet; NoAnswer when GitHub gives none."""
+    if e["type"] == "comment":
+        return _comment_write(e, read)
+    if e["type"] == ISSUE_ENTRY:
+        return _issue_write(e)
+    return _tick_write(e)
 
 
 def _land_paced(e, read, landed):
