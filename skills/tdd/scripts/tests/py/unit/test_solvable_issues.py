@@ -1029,6 +1029,17 @@ def test_cli_reads_the_open_listing_in_one_request_under_100_open_items_and_the_
         [38, 98, 128] if endpoint == "issues" else [9, 9, 9])
 
 
+def test_cli_withholds_a_blocked_issue_whose_open_blocker_moves_up_to_the_first_page_as_an_issue_closes_after_the_first_call(fake_processes, tmp_path, run_cli, solvable_issues):
+    # #101 opens the second page of 130 read oldest first, #30 read newest first.
+    issues = {n: labelled(n) for n in range(1, 131)}
+    issues.update({64: blocked_by(64, "#101"), 65: blocked_by(65, "#30"), 66: opted_in(66)})
+    fake_gh_api_shifting(fake_processes, {"issues": list(issues.values()), "pulls": []})
+
+    answer = run_cli(solvable_issues, [], cwd=tmp_path)
+
+    assert answer == (0, "66\n", "")
+
+
 def fake_gh_refusing_graphql_serving_rest(fake_processes, listings):
     """subprocess.run failing `gh issue`/`gh pr` with the 403 and answering `gh api repos/{owner}/{repo}/<endpoint>?...` a page at a time from `listings` (endpoint -> items); git answers nothing."""
     def fake_run(line, *rest, **kwargs):
