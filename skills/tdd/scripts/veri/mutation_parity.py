@@ -12,6 +12,7 @@ import tunables
 
 USAGE = "usage: mutation-parity.sh <pairs-table>"
 COUNT_LINE = re.compile(r"^(\d+) passed, (\d+) failed$")
+PROVEN = "proven"
 OWED = "owed"
 UNPROVEN = "unproven"
 COVERED = "covered"
@@ -120,7 +121,7 @@ def file_level(suite, patch):
         return UNPROVEN
     with applied(patch):
         passes = runner_passes(command, suite)
-    return OWED if passes else "proven"
+    return OWED if passes else PROVEN
 
 
 def check(row):
@@ -143,7 +144,7 @@ def check(row):
         return OWED
     if named(old, failed) and (passed > 0 or total == 1 or fate == COVERED):
         if caught:
-            return "proven"
+            return PROVEN
         print(f"UNPINNED: {old}: no kept case fails when its mutation is applied", file=sys.stderr)
         return UNPROVEN
     return UNPROVEN if fate == COVERED else file_level(suite, patch)
@@ -160,7 +161,7 @@ def main(argv):
         result = check(row)
         results.append(result)
         print("\t".join([row[1], row[3], row[4], result]))
-    return 0 if all(result == "proven" for result in results) else 1
+    return 0 if all(result == PROVEN for result in results) else 1
 
 
 if __name__ == "__main__":
