@@ -28,3 +28,7 @@ not-done | transform-rejected | Large Module: Extract Class — split `github.py
 - test-only | Duplicated Code: Extract Function — several `test_6311_*` cases in `skills/tdd/scripts/tests/py/unit/test_github.py`, including the `--method` case added this cycle, repeat the read of the noted lines from the `gh-calls` files; one helper could return the parsed lines, with expected values left literal
 - test-only | Magic Literal: Replace Magic Literal — name the `gh-calls` directory and the `gh api rate_limit` command once for the `test_6311_*` cases in `skills/tdd/scripts/tests/py/unit/test_github.py`
 - test-only | Large Module: Move Function — move the `test_6311_*` gh-call log cases out of `skills/tdd/scripts/tests/py/unit/test_github.py` (1925 lines) into a test file of their own
+### A noted `gh api` line's `method` is the one its `-X` or `--method` option names, also when the call carries fields ⟦criterion 1⟧
+- Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; move `_GH_API_VALUE_OPTIONS`, `_method` and `_endpoint` into `gh_call_log.py`, so `bounded` hands it the argv
+- Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `github.py` is used only by `_endpoint`
+- test-only | Duplicated Code: Extract Function — the `test_6311_*` cases in `skills/tdd/scripts/tests/py/unit/test_github.py` each repeat the comprehension that reads the noted lines from `tmp_path / "gh-calls"`; one helper could return them

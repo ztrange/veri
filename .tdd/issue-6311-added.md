@@ -11,3 +11,4 @@
 - [ ] After the kinds, `gh-calls.sh` prints a count for each script, largest first, equal counts in name order; its case fakes `gh api rate_limit` and checks the lines of the scripts only ⟦criterion 3⟧
 - [x] A noted `gh api` line's `path` is the endpoint argument also when a `--raw-field`, `--header`, `--hostname`, `--cache`, `-t`, `--template`, `-p` or `--preview` option and its value stand before it, and none of those values appears anywhere in the line; the case's endpoint is one no later step rewrites (`rate_limit`) ⟦added⟧ ⟦criterion 1⟧
 - [x] A noted `gh api` line's `path` is the endpoint argument also when `--method <method>` stands before it; the case's endpoint is one no later step rewrites (`rate_limit`) ⟦added⟧ ⟦criterion 1⟧
+- [ ] A noted `gh api` line's `method` is the one the call names also when the option and its value are one word (`--method=DELETE`, `-XPATCH`) ⟦added⟧ ⟦criterion 1⟧
