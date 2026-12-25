@@ -570,3 +570,12 @@ def test_cut_cases_6402_reads_no_python_case_inside_a_triple_quoted_string_and_k
     cases = case_reader.cut_cases(real + "\n")
 
     assert cases == [("test_real", real)]
+
+
+def test_cut_cases_6402_reads_no_python_case_in_a_source_that_defines_no_function_and_still_cuts_a_js_one():
+    case_reader = importlib.import_module("veri.case_reader")
+
+    in_string = case_reader.cut_cases('S = """\ndef test_fake():\n    pass\n"""\n')
+    js = case_reader.cut_cases("test('adds', check)\n")
+
+    assert (in_string, js) == ([], [("adds", "test('adds', check)")])
