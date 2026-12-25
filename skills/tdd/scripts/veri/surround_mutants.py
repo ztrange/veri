@@ -36,6 +36,19 @@ def refuse(message):
     return 2
 
 
+def as_in_file(row):
+    """The row with every `\\|` of <old> and <new> read as `|` when <file> does not hold <old> as written."""
+    file, old, new = row
+    try:
+        with open(file, "rb") as handle:
+            held = handle.read()
+    except OSError:
+        return row
+    if old.encode() in held:
+        return row
+    return file, old.replace(r"\|", "|"), new.replace(r"\|", "|")
+
+
 def probe(row, command):
     """'red', 'survived' or 'no-answer': mutation-probe.sh's answer for one row, its stderr relayed."""
     ran = subprocess.run([os.path.join(paths.scripts_of(__file__), "mutation-probe.sh"), *row, "--", *command],
@@ -66,7 +79,7 @@ def main(argv):
     table = list(dict.fromkeys(table))
     results = []
     for row in table:
-        results.append(probe(row, command))
+        results.append(probe(as_in_file(row), command))
         entry.write(sys.stdout, f"{' | '.join(row)} {results[-1]}", before=False, after=False)
     if "no-answer" in results:
         return 2
