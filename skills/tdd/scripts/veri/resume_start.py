@@ -123,24 +123,29 @@ def carried_rebase(resume, preflight, text):
         with open(kept, "w") as f:
             f.write((_read(wt, BASE_RECORD % n) or "") + "\n")
     waited = fused.load_wait(wt, n, REBASE_OWNER)
-    if waited is not None:
-        state = waited[1]
-    else:
-        step = fused.checked("4", fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt,
-                             stdin=text).strip()
-        done = fused.checked("4", fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=text,
-                             ok=(0, 3)).strip()
-        onto = pr_finish.answered("4", "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
-        state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": "develop-rebase"}
-        conflicting = "\n".join(line[len("conflict="):] for line in preflight if line.startswith("conflict="))
-        prompt = ".tdd/develop-rebase.prompt"
-        fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
-                      onto, pre, conflicting, cwd=wt, out=prompt)
-        _develop(resume, state, "develop-rebase", prompt)
+    state = waited[1] if waited is not None else _start_rebase(resume, preflight, text)
     cause = _rebase_leaves(resume, state)
     if cause is None:
         return _rebased(n, wt, state, pre)
     return _unresolved(resume, preflight, state, cause)
+
+
+def _start_rebase(resume, preflight, text):
+    """Launches develop-rebase on the carried conflict; the state its wait carries."""
+    n, wt, settled = resume
+    pre = settled["pre_rebase_sha"]
+    step = fused.checked("4", fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt,
+                         stdin=text).strip()
+    done = fused.checked("4", fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=text,
+                         ok=(0, 3)).strip()
+    onto = pr_finish.answered("4", "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
+    state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": "develop-rebase"}
+    conflicting = "\n".join(line[len("conflict="):] for line in preflight if line.startswith("conflict="))
+    prompt = ".tdd/develop-rebase.prompt"
+    fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
+                  onto, pre, conflicting, cwd=wt, out=prompt)
+    _develop(resume, state, "develop-rebase", prompt)
+    return state
 
 
 def _rebase_leaves(resume, state):
