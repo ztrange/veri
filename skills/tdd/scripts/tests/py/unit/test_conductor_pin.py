@@ -1,5 +1,6 @@
 """In-process cases for veri/conductor_pin.py, the fetch, pin and snapshot stages."""
 import ast
+import concurrent.futures
 import importlib
 import io
 import json
@@ -8,6 +9,8 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
 import pytest
 
@@ -302,6 +305,57 @@ def test_snapshot_run_stage_exits_2_when_the_snapshot_changed_during_the_run(
     events = [json.loads(line) for line in log.read_text().splitlines()]
     assert [(e["event"], e["path"]) for e in events] == [("snapshot-changed", "stray")]
     assert os.listdir(scratch) == []
+
+
+def test_snapshot_run_stage_of_a_relaunch_waits_out_the_earlier_launch_and_keeps_its_own_snapshot_6379(
+        pin, scratch, monkeypatch, capsys):
+    ended, release = threading.Event(), threading.Event()
+    seen, waits = [], []
+
+    def extract(base, commit, snapshot):
+        with io.open(os.path.join(snapshot, "SKILL.md"), "w") as skill:
+            skill.write(commit)
+        return 0
+
+    def launch(base, issue, commit, **kwargs):
+        if commit == "first":
+            return 3
+        seen.append((sorted(os.listdir(base)), pathlib.Path(base, "SKILL.md").read_text()))
+        return 4
+
+    def change_after_the_first_conductor(*args):
+        if not ended.is_set():
+            ended.set()
+            release.wait(5)
+        return real_change(*args)
+
+    def run(commit):
+        try:
+            return pin.snapshot_run_stage("4242", None, {**PINNED, "VERI_SKILL_COMMIT": commit})
+        except OSError as error:
+            return type(error).__name__
+
+    real_change = pin.snapshot_change
+    monkeypatch.setattr(pin, "extract", extract)
+    monkeypatch.setattr(pin.conductor_common, "is_registered_worktree", lambda issue: False)
+    monkeypatch.setattr(pin.conductor_launch, "launch", launch)
+    monkeypatch.setattr(pin, "snapshot_change", change_after_the_first_conductor)
+    with concurrent.futures.ThreadPoolExecutor(1) as pool:
+        first = pool.submit(run, "first")
+        assert ended.wait(5)
+
+        def let_the_first_launch_finish(seconds):
+            waits.append(seconds)
+            assert len(waits) < 100
+            release.set()
+            concurrent.futures.wait([first], 5)
+
+        monkeypatch.setattr(time, "sleep", let_the_first_launch_finish)
+        second = run("second")
+        release.set()
+        codes = (first.result(5), second)
+
+    assert (codes, seen, capsys.readouterr().err) == ((3, 4), [([".veri-snapshot", "SKILL.md"], "second")], "")
 
 
 def test_conductor_pin_never_imports_run_conductor():
