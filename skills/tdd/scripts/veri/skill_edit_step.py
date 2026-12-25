@@ -100,7 +100,7 @@ def _trace(request, settled, misses=((), ())):
     os.makedirs(TDD_DIR, exist_ok=True)
     with open(prompt, "w") as f:
         f.write(_trace_prompt(request))
-        repeated, missing = misses
+        repeated, missing = ([i for i in ids if i not in settled] for ids in misses)
         for claim_id in repeated:
             f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
         for claim_id in missing:
