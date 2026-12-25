@@ -197,8 +197,12 @@ def _literal_call_end(text, opening):
 
 def cut_cases(text):
     skipped = _go_skipped(text)
-    found, starts, ends = _spans(text, _outside_go_strings_and_comments(text, skipped))
     lines, def_ends = text.splitlines(keepends=True), _def_ends(text)
+    matches = _outside_go_strings_and_comments(text, skipped)
+    if def_ends:
+        matches = [m for m in matches
+                   if text.count("\n", 0, m.end() - len(m.group().lstrip())) + 1 in def_ends]
+    found, starts, ends = _spans(text, matches)
     cases = []
     for m, start, end in zip(found, starts, ends, strict=False):
         body = text[start:end]

@@ -556,3 +556,17 @@ def test_cut_cases_6402_ends_a_go_case_at_its_own_brace_past_a_column_0_brace_in
     cases = case_reader.cut_cases('package p\n\nimport "testing"\n\n%s\n' % real)
 
     assert cases == [("TestReal", real)]
+
+
+def test_cut_cases_6402_reads_no_python_case_inside_a_triple_quoted_string_and_keeps_the_real_case_whole():
+    case_reader = importlib.import_module("veri.case_reader")
+    real = ('def test_real():\n'
+            '    source = """\n'
+            'def test_fake():\n'
+            '    pass\n'
+            '"""\n'
+            '    assert source')
+
+    cases = case_reader.cut_cases(real + "\n")
+
+    assert cases == [("test_real", real)]
