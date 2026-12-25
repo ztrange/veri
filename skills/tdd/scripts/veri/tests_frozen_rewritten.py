@@ -277,6 +277,10 @@ def _rebased_line(run, owner, record, frozen):
         run.refused.append("%s (%s)" % (case, owner))
         return record
     run.stale.append((name, case))
+    if approval is None and run.verified and (name, case) in run.helpers:
+        before = case_history.cases_at(run.pre, name)[case]
+        if _helpers_at(run.pre, name, before) == run.helpers[(name, case)]:
+            approval = "HEAD"
     if approval:
         return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
             name, case, _helpers_at(approval, name, head))
