@@ -82,20 +82,32 @@ def render(issue, pushed_at):
     ]) + "\n"
 
 
+def edit_remembered(issue, pushed_at, remembered):
+    """True when the comment whose id <remembered> holds was edited; False when that edit was answered 404."""
+    with open(remembered) as f:
+        held_id = f.read()
+    try:
+        github.gh_comment_edit(held_id, github.published(render(issue, pushed_at)))
+    except github.NoAnswer as refused:
+        if "HTTP 404" not in refused.detail:
+            raise
+        return False
+    return True
+
+
+def remember(remembered, comment_id):
+    if os.path.isdir(os.path.dirname(remembered)):
+        with open(remembered, "w") as f:
+            f.write(str(comment_id))
+
+
 def write(issue, pushed_at=None):
     """Post or edit issue <issue>'s pointer comment; <pushed_at> is the push just made, else the comment keeps its own.
     0 written; 2 when gh gave no answer, said in one stderr line naming the issue."""
     remembered = run_dir.issue_file(".", issue, "-pointer-comment")
     try:
-        if pushed_at and os.path.exists(remembered):
-            with open(remembered) as f:
-                held_id = f.read()
-            try:
-                github.gh_comment_edit(held_id, github.published(render(issue, pushed_at)))
-                return 0
-            except github.NoAnswer as refused:
-                if "HTTP 404" not in refused.detail:
-                    raise
+        if pushed_at and os.path.exists(remembered) and edit_remembered(issue, pushed_at, remembered):
+            return 0
         login = github.authenticated_login()
         held = [c for c in github.issue_comments(issue)
                 if (c.get("body") or "").startswith(HEADING) and (c.get("user") or {}).get("login") == login]
@@ -109,9 +121,7 @@ def write(issue, pushed_at=None):
                 written_id = json.loads(answer).get("id")
             except ValueError:
                 return 0
-        if os.path.isdir(os.path.dirname(remembered)):
-            with open(remembered, "w") as f:
-                f.write(str(written_id))
+        remember(remembered, written_id)
     except github.NoAnswer as failed:
         said = " ".join(failed.detail.split())
         sys.stderr.write("pointer-comment: no answer from gh writing #%s's pointer comment%s\n"
