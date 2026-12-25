@@ -205,7 +205,8 @@ def _take(lock, record, args):
                 if _gone(holder):
                     for dead_owner in text.split()[3:4]:
                         _remove_tokens_of(lock, dead_owner)
-                    if worktree and _left_by(text, pr) and not rebasing(worktree):
+                    if (worktree and _left_by(text, pr) and (not _alive(holder) or text.split(" ")[2])
+                            and not rebasing(worktree)):
                         os.replace(os.path.join(staged, "holder"), record)
                         print(f"merge-lock.sh: took over the lock left by {text.strip()}", file=sys.stderr)
                         return 0

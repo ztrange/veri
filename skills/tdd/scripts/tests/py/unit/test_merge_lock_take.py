@@ -489,3 +489,27 @@ def test_6362_take_with_pr_and_worktree_takes_over_this_prs_lock_once_its_proces
     assert (code, len(err.splitlines()), left.strip() in err, sorted(os.listdir(lock)), (lock / "holder").read_text(),
             sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == (
         0, 1, True, ["holder"], f"{me} {socket.gethostname()} t pr=347\n", [])
+
+
+def test_6362_take_with_pr_and_worktree_on_a_lock_naming_this_pr_and_host_but_no_start_time_whose_pid_is_alive_with_a_readable_one_exits_2_with_the_stale_lock_line_and_leaves_it(
+        tmp_path, monkeypatch, capsys, fake_processes):
+    def git(line, **_):
+        words = line.split()
+        named = [words[i + 1] for i, word in enumerate(words) if word == "--git-path"]
+        return 0, "".join(f"{tmp_path}/.git/{name}\n" for name in named) or f"{tmp_path}/.git\n", ""
+
+    fake_processes.answers({PS: (0, "t\n", ""), "git": git})
+    monkeypatch.chdir(tmp_path)
+    me = os.getpid()
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid in (me, 4242424))
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    left = f"4242424 {socket.gethostname()}  pr=347\n"
+    (lock / "holder").write_text(left)
+    (tmp_path / ".git").mkdir()
+
+    code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path)])
+
+    err = capsys.readouterr().err
+    assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
+            (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)
