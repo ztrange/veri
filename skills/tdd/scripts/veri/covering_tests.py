@@ -49,11 +49,8 @@ def case_kind(test_id):
     return "js" if case_reader.is_js_test_file(name, root) else None
 
 
-def defines(path, case):
-    """True when the test file at <path> defines <case>, by case_reader.file_defines: a Python `<class>::…::<name>`
-    with its `[param]` cut, a Go `<Test>/<subtest>` by its Test function, a JS `<describe> > … > <title>` by its
-    title, each of its describes a `describe(` title the file opens."""
-    kind = case_kind(path + "::" + case)
+def split_case(kind, case):
+    """<case>, the part of an id after `::`, of a <kind> case_kind names, as (describes, classes, name)."""
     *outer, name = case.split("::")
     describes = []
     if kind == "go":
@@ -61,8 +58,16 @@ def defines(path, case):
     elif kind == "js":
         *describes, name = case.split(" > ")
         outer = []
+    return describes, tuple(outer), case_reader.strip_param_suffix(name)
+
+
+def defines(path, case):
+    """True when the test file at <path> defines <case>, by case_reader.file_defines: a Python `<class>::…::<name>`
+    with its `[param]` cut, a Go `<Test>/<subtest>` by its Test function, a JS `<describe> > … > <title>` by its
+    title, each of its describes a `describe(` title the file opens."""
+    describes, outer, name = split_case(case_kind(path + "::" + case), case)
     try:
-        if not case_reader.file_defines(path, case_reader.strip_param_suffix(name), tuple(outer)):
+        if not case_reader.file_defines(path, name, outer):
             return False
         with open(path, encoding="utf-8", errors="replace") as handle:
             text = handle.read()

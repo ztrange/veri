@@ -65,3 +65,61 @@ def test_6323_a_replacement_steps_holds_naming_cases_no_earlier_replacement_step
     record = fused_step.rejected(str(wt), "12", "red-half", STEP)
     assert ([case for case in covering if case in reason], code, len(reason.splitlines()), record is not None,
             "verdict-red" in launched) == ([covering[0], covering[2]], 1, 1, True, False), (out, err)
+
+
+def _py_class(name):
+    return "class %s:\n    def test_same(self):\n        pass\n\n\n" % name
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("suite, before, added, covering, unadded", [
+    ("tests/b.test.ts", "", "describe('GET /x', () => {\n  it('answers a page', () => {});\n});\n",
+     ["tests/b.test.ts::GET /x > answers a page"], []),
+    ("tests/b_test.go", "package b\n", '\nfunc TestRead(t *testing.T) {\n\tt.Run("two", func(t *testing.T) {})\n}\n',
+     ["tests/b_test.go::TestRead/two"], []),
+    (SUITE, _py_class("TestOld"), _py_class("TestNew"),
+     [SUITE + "::TestNew::test_same", SUITE + "::TestOld::test_same"], [SUITE + "::TestOld::test_same"]),
+], ids=["js", "go", "pytest-class"])
+def test_6323_a_replacement_steps_holds_finds_the_case_behind_each_id_form(
+        tmp_path, monkeypatch, run_cli, suite, before, added, covering, unadded):
+    fused = importlib.import_module("veri.fused")
+    fused_step = importlib.import_module("veri.fused_step")
+    red_half = importlib.import_module("veri.red_half")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / "tests").mkdir()
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                       check=True, stdout=subprocess.DEVNULL)
+
+    def commit(source, mark):
+        (wt / suite).write_text(source)
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (mark, EARLIER, STEP))
+        git("add", "-f", suite, ".tdd/issue-12.md")
+        git("commit", "-q", "-m", "c")
+
+    git("init", "-q", "-b", "main")
+    commit(before, " ")
+    commit(before + added, "x")
+    report = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\n" % " | ".join(covering)
+    for name, text in {"issue-12-branch-base": "abc1234\n", "issue-12-spec.md": "# spec\n", "develop-red.out": "{}\n",
+                       "issue-12-preflight": "worktree=%s\nfast_cmd=make unit\n" % wt}.items():
+        (wt / ".tdd" / name).write_text(text)
+    real = fused.run_script
+    answers = {"extract-result.sh": (0, report), "stop-requested.sh": (3, ""), "red-divergence.sh": (3, ""),
+               "step-cost.sh": (0, "1.00\n"), "step-budget.sh": (0, "12\n120\n")}
+
+    def run_script(name, *args, **kw):
+        if name == "git":
+            return real(name, *args, **kw)
+        return (*answers.get(name.rsplit("/", 1)[-1], (0, "")), "")
+
+    monkeypatch.setattr(fused, "run_script", run_script)
+    code, out, err = run_cli(red_half, ["12"], cwd=str(tmp_path))
+
+    path = wt / ".tdd" / "verify-red.reason"
+    reason = path.read_text() if path.exists() else ""
+    record = fused_step.rejected(str(wt), "12", "red-half", STEP)
+    assert ([test_id for test_id in covering if test_id in reason], code, record is not None) == (
+        unadded, 1, bool(unadded)), (out, err)

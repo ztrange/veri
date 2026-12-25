@@ -210,14 +210,23 @@ def unadded_by_replacements(wt, n, ids):
     """The <ids> naming a case that no commit of an earlier, done ⟦replacement⟧ step of the ledger added."""
     earlier = [record.text for record in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
                if record.state == "done" and ledger.has_kind(record.text, REPLACEMENT_MARK)]
-    named = [(test_id, test_id.partition("::")[0],
-              case_reader.strip_param_suffix(test_id.split("::")[-1])) for test_id in ids]
+    named = []
+    for test_id in ids:
+        path, _, case = test_id.partition("::")
+        named.append((test_id, (path, *covering_tests.split_case(covering_tests.case_kind(test_id), case)[1:])))
     with contextlib.chdir(wt):
-        added = {(path, case)
+        added = {key
                  for step in earlier for sha in case_history.step_commits(step, n)
-                 for _, path, _ in named
-                 for case in set(case_history.cases_at(sha, path)) - set(case_history.cases_at(sha + "~1", path))}
-    return [test_id for test_id, path, case in named if (path, case) not in added]
+                 for _, key in named
+                 if holds(sha, *key) and not holds(sha + "~1", *key)}
+    return [test_id for test_id, key in named if key not in added]
+
+
+def holds(rev, path, classes, name):
+    """True when the test file at <path> defines the case at <rev>, in the class chain <classes> when there is one."""
+    if classes:
+        return case_reader.class_defines(case_history.text_at(rev, path), classes, name)
+    return name in case_history.cases_at(rev, path)
 
 
 def red_report(ctx):
