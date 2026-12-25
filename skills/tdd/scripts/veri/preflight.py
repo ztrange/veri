@@ -51,7 +51,7 @@ def handed_back(n, wt, ledger):
     pre = out.split("\n", 1)[0].strip()
     CARRIED["rebased_from"] = pre
     lease = run_dir.run_file(wt, "rebase-lease")
-    if not os.path.exists(lease):
+    if pre and not os.path.exists(lease):
         with open(lease, "w") as f:
             f.write(pre)
     head = checked(SET_UP_STEP, "git", "rev-parse", "HEAD", cwd=wt).strip()
