@@ -718,3 +718,22 @@ def test_6354_a_run_start_record_older_than_the_preflight_file_is_exit_2_before_
 
     assert (code, fake.calls) == (2, [])
     assert ".tdd/issue-12-run-start" in err and "run-start.sh" in err
+
+
+@pytest.mark.parametrize("record_time", [1001000, 1002000], ids=["equal", "newer"])
+def test_6354_a_run_start_record_as_new_as_the_preflight_file_or_newer_is_used_also_after_an_exit_3(resume, record_time):
+    preflight = resume.wt / ".tdd" / "issue-12-preflight"
+    record = resume.wt / ".tdd" / "issue-12-run-start"
+    preflight.write_text("worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n" % resume.wt)
+    record.write_text("run=resume\nspec=.tdd/issue-12-spec.md\nverify_plan=owed\n")
+    os.utime(preflight, (1001000, 1001000))
+    os.utime(record, (record_time, record_time))
+
+    code, out, err, fake = resume(answers={("wait-leaf.sh", None): (3, "")})
+
+    assert (code, out.splitlines()[-1], "detach-leaf.sh" in fake.names()) == (3, "waiting on verdict-plan", True)
+
+    code, out, err, fake = resume()
+
+    assert [(c[0], c[1][:1]) for c in fake.calls] == [("wait-leaf.sh", ("verdict-plan",)), ("comment.sh", ("12",))]
+    assert (code, out.splitlines()[-1]) == (0, "verify_plan=PASS")
