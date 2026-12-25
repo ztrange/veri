@@ -1,0 +1,3 @@
+### When `.tdd/issue-<n>-run-start`'s modification time is before that of `.tdd/issue-<n>-preflight`, `resume-start.sh` exits 2 before any inner call, and its stderr names `.tdd/issue-<n>-run-start` and says that `run-start.sh` has to run first, for `verify_plan=owed` and `verify_plan=skip` alike; one new small in-process case, parametrized over the two values, in `skills/tdd/scripts/tests/py/unit/test_resume_start.py`, driving `resume_start.main` with every input present and setting both files' times ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_resume_start.py`, which is over 400 lines
+- test-only | Long Parameter List: Introduce Parameter Object — the `resume` fixture's inner `go` takes 6 parameters
