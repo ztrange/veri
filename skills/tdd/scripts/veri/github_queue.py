@@ -49,6 +49,7 @@ FILE, LOCK = ".tdd/github-queue", ".tdd/github-queue.lock"
 HOLD_FILE = ".tdd/github-queue-hold"
 OUTAGE_FILE = ".tdd/github-outage"  # github_outage.FILE; a Conductors module no GitHub one imports
 MARKER = "<!-- veri-queued %s -->"
+COMMENT_ENTRY = "comment"
 ISSUE_ENTRY = "issue"
 SHA = re.compile(r"[0-9a-f]{7,40}")
 
@@ -148,7 +149,7 @@ class QueuedComment:
 def queue_comment(top, comment):
     """Queue <comment>, its body redacted and ending in the marker of its key (default: a random one); the key."""
     k = comment.key or key()
-    append(top, {"type": "comment", "issue": str(comment.issue), "kind": comment.kind,
+    append(top, {"type": COMMENT_ENTRY, "issue": str(comment.issue), "kind": comment.kind,
                  "body": "%s\n\n%s" % (github.published(comment.body).rstrip("\n"), MARKER % k), "key": k,
                  "head": comment.head})
     return k
@@ -197,7 +198,7 @@ def parsed(line):
         kind = e.get("type")
     except (ValueError, AttributeError) as error:
         raise ValueError(str(error)) from None
-    if kind not in ("comment", "tick", ISSUE_ENTRY):
+    if kind not in (COMMENT_ENTRY, "tick", ISSUE_ENTRY):
         raise ValueError("type %r" % kind)
     return e
 
@@ -280,7 +281,7 @@ def _tick_write(e):
 def pending_write(e, read):
     """The write queued entry <e> still needs, as a function to call; None when it needs none. Reads an issue's
     comments only when <read> does not hold its trusted bodies yet; NoAnswer when GitHub gives none."""
-    if e["type"] == "comment":
+    if e["type"] == COMMENT_ENTRY:
         return _comment_write(e, read)
     if e["type"] == ISSUE_ENTRY:
         return _issue_write(e)
