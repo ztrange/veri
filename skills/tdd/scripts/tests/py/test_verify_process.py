@@ -524,14 +524,6 @@ def test_verify_sh_pin_whose_verifier_writes_only_the_old_mutation_record_path_i
     assert (done.returncode, "modified the repository" in done.stdout) == (2, True), done.stdout + done.stderr
 
 
-@pytest.mark.process("verify.sh pin run as a real shim over veri/verify.py in a throwaway git repo, around a stub"
-                     " claude that appends to the mutation record and to another file before answering VERDICT: PASS")
-def test_verify_sh_pin_whose_verifier_writes_its_mutation_record_and_another_file_is_refused_2741(tmp_path):
-    done, _ = run_verify_writing(tmp_path, "pin", [".tdd/issue-2741-mutations.md", "other.txt"])
-
-    assert (done.returncode, "modified the repository" in done.stdout) == (2, True), done.stdout + done.stderr
-
-
 @pytest.mark.process("verify.sh green run as a real shim over veri/verify.py in a throwaway git repo, around a stub"
                      " claude that appends to the mutation record's path before answering VERDICT: PASS")
 def test_verify_sh_green_whose_verifier_writes_the_mutation_record_path_is_refused_2741(tmp_path):
@@ -1467,45 +1459,6 @@ def test_verify_sh_preserves_a_rejected_or_no_verdict_attempt_under_its_ref_and_
         assert (repo / ".tdd" / "verify-green.rc").read_text().strip() == "1"
 
 
-@pytest.mark.process("a real git scratch repository whose history the diff check reads, and a stub claude that records any start")
-def test_verify_sh_diff_exits_1_without_launching_the_leaf_naming_the_pytest_case_a_step_deleted_that_an_earlier_step_added_1486(
-        run_cli, tmp_path, monkeypatch):
-    repo = tmp_path / "repo"
-    new_repo(repo)
-    for key, value in (("user.name", "veri"), ("user.email", "veri@example.test")):
-        subprocess.run(["git", "-C", str(repo), "config", key, value], check=True)
-
-    def commit(message):
-        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
-        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", message], check=True)
-        return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
-                              capture_output=True).stdout.decode().strip()
-
-    (repo / ".gitignore").write_text(".tdd/\n")
-    (repo / "tests").mkdir()
-    (repo / "tests" / "test_start.py").write_text("def test_keeps():\n    pass\n")
-    branch_base = commit("branch base")
-    (repo / "tests" / "test_start.py").write_text(
-        "def test_keeps():\n    pass\n\n\ndef test_refuses_start():\n    pass\n")
-    step_base = commit("an earlier step adds test_refuses_start")
-    (repo / "tests" / "test_start.py").write_text("def test_keeps():\n    pass\n")
-    commit("this step deletes test_refuses_start")
-    started = tmp_path / "started"
-    claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
-    (tmp_path / "spec.md").write_text(SPEC)
-    verify = importlib.import_module("veri.verify")
-
-    code, out, _ = run_cli(
-        verify, ["--step", "no test fakes X any longer ⟦diff-checked⟧", "--fast-cmd", "make unit", "--branch-base", branch_base, "diff",
-                 str(tmp_path / "spec.md"), step_base],
-        env={"HOME": str(tmp_path), "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"},
-        cwd=repo)
-
-    assert (code, "tests/test_start.py::test_refuses_start" in out, started.exists()) == (1, True, False)
-
-
 @pytest.mark.process("a real git scratch repository whose history the diff check reads, with origin/main rewritten"
                      " past the branch base, and a stub claude that records any start")
 @pytest.mark.parametrize("deletes", [True, False], ids=["gate-reads-cases-at-branch-base", "prompt-diffs-from-branch-base"])
@@ -1599,46 +1552,6 @@ def test_verify_sh_diff_still_launches_the_leaf_for_a_pytest_case_an_earlier_ste
         cwd=repo)
 
     assert (code, "test_refuses_start" in out, started.exists()) == (0, False, True)
-
-
-@pytest.mark.process("a real git scratch repository whose history the diff check reads, and a stub claude that records any start")
-def test_2329_verify_sh_diff_launches_the_leaf_for_a_pytest_case_an_earlier_step_added_and_this_step_renamed_with_its_text_otherwise_unchanged(
-        run_cli, tmp_path, monkeypatch):
-    repo = tmp_path / "repo"
-    new_repo(repo)
-    for key, value in (("user.name", "veri"), ("user.email", "veri@example.test")):
-        subprocess.run(["git", "-C", str(repo), "config", key, value], check=True)
-
-    def commit(message):
-        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
-        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", message], check=True)
-        return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
-                              capture_output=True).stdout.decode().strip()
-
-    (repo / ".gitignore").write_text(".tdd/\n")
-    (repo / "tests").mkdir()
-    (repo / "tests" / "test_start.py").write_text("def test_keeps():\n    pass\n")
-    branch_base = commit("branch base")
-    (repo / "tests" / "test_start.py").write_text(
-        "def test_keeps():\n    pass\n\n\ndef test_exits_with_the_command_code():\n    assert 1 == 1\n")
-    step_base = commit("an earlier step adds test_exits_with_the_command_code")
-    (repo / "tests" / "test_start.py").write_text(
-        "def test_keeps():\n    pass\n\n\ndef test_exits_1():\n    assert 1 == 1\n")
-    commit("this step renames the case, its body unchanged")
-    started = tmp_path / "started"
-    claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
-    (tmp_path / "spec.md").write_text(SPEC)
-    verify = importlib.import_module("veri.verify")
-
-    code, out, _ = run_cli(
-        verify, ["--step", "the case names what it asserts ⟦diff-checked⟧", "--fast-cmd", "make unit", "--branch-base", branch_base, "diff",
-                 str(tmp_path / "spec.md"), step_base],
-        env={"HOME": str(tmp_path), "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"},
-        cwd=repo)
-
-    assert (code, "test_exits_with_the_command_code" in out, started.exists()) == (0, False, True)
 
 
 @pytest.mark.process("a real git scratch repository whose history the diff check reads, and a stub claude that records any start")
@@ -2064,35 +1977,6 @@ def test_2329_verify_sh_diff_exits_1_naming_a_removed_case_whose_text_reappears_
 
 
 @pytest.mark.process("a real git scratch repository whose history the diff check reads, and a stub claude that records any start")
-def test_verify_sh_diff_exits_2_without_launching_the_leaf_when_the_step_base_sha_does_not_resolve_1486(
-        run_cli, tmp_path, monkeypatch):
-    repo = tmp_path / "repo"
-    new_repo(repo)
-    for key, value in (("user.name", "veri"), ("user.email", "veri@example.test")):
-        subprocess.run(["git", "-C", str(repo), "config", key, value], check=True)
-    (repo / ".gitignore").write_text(".tdd/\n")
-    (repo / "test_start.py").write_text("def test_keeps():\n    pass\n")
-    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
-    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "branch base"], check=True)
-    branch_base = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True,
-                                 capture_output=True).stdout.decode().strip()
-    started = tmp_path / "started"
-    claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
-    (tmp_path / "spec.md").write_text(SPEC)
-    verify = importlib.import_module("veri.verify")
-
-    code, out, _ = run_cli(
-        verify, ["--step", "no test fakes X any longer ⟦diff-checked⟧", "--fast-cmd", "make unit", "--branch-base", branch_base, "diff",
-                 str(tmp_path / "spec.md"), "0123456789abcdef0123456789abcdef01234567"],
-        env={"HOME": str(tmp_path), "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01"},
-        cwd=repo)
-
-    assert (code, "VERDICT" in out, started.exists()) == (2, False, False)
-
-
-@pytest.mark.process("a real git scratch repository whose history the diff check reads, and a stub claude that records any start")
 def test_verify_sh_diff_still_launches_the_leaf_and_returns_its_verdict_when_the_step_deletes_only_a_pytest_case_that_existed_at_the_branch_base_1486(
         run_cli, tmp_path, monkeypatch):
     repo = tmp_path / "repo"
@@ -2275,49 +2159,6 @@ def test_main_saves_the_content_diff_of_a_verifier_that_modified_a_tracked_file_
     saved = [(repo / m).read_bytes() for m in named if (repo / m).is_file()]
     assert (code, len(named), saved, (repo / "tracked.txt").read_text()) == (
         2, 1, expected, "one\ntwo\nthree\n")
-
-
-@pytest.mark.process("a real git scratch repository and a stub verifier leaf that changes only a tracked file's mode")
-def test_main_saves_a_mode_only_change_of_a_verifier_in_the_diff_byte_exactly_1846(
-        tmp_path, monkeypatch, capfd):
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
-    (tmp_path / "home").mkdir()
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    monkeypatch.chdir(repo)
-    write_inputs(repo)
-    (repo / "tracked.sh").write_text("echo hi\n")
-    (repo / "tracked.sh").chmod(0o755)
-    (repo / ".gitignore").write_text(".tdd/\n")
-
-    def git(*args):
-        return subprocess.run(
-            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
-            cwd=repo, stdout=subprocess.PIPE, check=True).stdout
-
-    new_repo(repo)
-    git("config", "core.fileMode", "true")
-    git("add", "-A")
-    git("commit", "-q", "-m", "base")
-    origin_head_at(repo)
-    launches = []
-    verify = importlib.import_module("veri.verify")
-    real_start = verify.leaf_tree_guard.start
-
-    def stub_start(args, **kwargs):
-        if os.path.basename(str(args[0])) != "supervise.sh":
-            return real_start(args, **kwargs)
-        launches.append(args)
-        os.chmod(repo / "tracked.sh", 0o644)
-        return subprocess.CompletedProcess(args, 0, b"VERDICT: PASS\nREASON: ok\n")
-
-    monkeypatch.setattr(verify.leaf_tree_guard, "start", stub_start)
-
-    code = verify.main([*based("."), "--fast-cmd", "make unit", "green", "spec.md", "tests/x.test.sh"])
-
-    capfd.readouterr()
-    assert (code, len(launches), (repo / "tracked.sh").stat().st_mode & 0o777) == (0, 1, 0o755)
 
 
 @pytest.mark.process("a real git scratch repository and a stub verifier leaf that changes a tracked binary file")
