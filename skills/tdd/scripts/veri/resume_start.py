@@ -20,7 +20,8 @@ SUBSTEP_4 = "4"
 # The $S/ scripts this call makes, a clean resume's in the order each is first made, then those only a carried rebase
 # conflict makes (git and gh aside); unit/test_resume_start.py fails when one is a script RESUME.md and SKILL.md do not
 # name (FC19).
-CALLS = ("next-pending-refactor.sh", "ledger-growth.sh", "next-unchecked.sh", "ledger-steps.sh", "event.sh",
+NEXT_PENDING = "next-pending-refactor.sh"
+CALLS = (NEXT_PENDING, "ledger-growth.sh", "next-unchecked.sh", "ledger-steps.sh", "event.sh",
          "comment.sh", "suite-red-resume.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-verdict.sh",
          "wait-leaf.sh", "build-develop-prompt.sh", "run-leaf.sh", "extract-result.sh", "rebase-onto-default.sh",
          "push-branch.sh", "tests-frozen.sh", "bail.sh")
@@ -96,9 +97,9 @@ def run(n):
 
 def no_pending_refactor(wt, text):
     """Stops at sub-step 2 for a pending refactor."""
-    code = fused.call(fused.script("next-pending-refactor.sh"), cwd=wt, stdin=text)[0]
+    code = fused.call(fused.script(NEXT_PENDING), cwd=wt, stdin=text)[0]
     if code != 3:
-        raise fused.Stop("2", "next-pending-refactor.sh exit %d" % code, code)
+        raise fused.Stop("2", "%s exit %d" % (NEXT_PENDING, code), code)
 
 
 LEAF = "verdict-plan"
@@ -230,7 +231,7 @@ def _end_step_diff(n, wt, pre):
     if step is None or not ledger_module.has_kind(step, "⟦diff-checked⟧"):
         return
     with open(os.path.join(wt, ledger)) as f:
-        if fused.call(fused.script("next-pending-refactor.sh"), cwd=wt, stdin=f.read())[0] != 3:
+        if fused.call(fused.script(NEXT_PENDING), cwd=wt, stdin=f.read())[0] != 3:
             return
 
     def last_tick(tip):
