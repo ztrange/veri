@@ -14,7 +14,7 @@ import ledger
 import run_dir
 import run_pins
 import run_start
-from fused import Stop, call, checked, label, read_settled, script
+from fused import Stop, call, checked, label, quiet, read_settled, script
 from ledger import STEP_RE, added_file, ledger_steps, read_ledger
 from next_pending_refactor import refactor_pending
 
@@ -66,8 +66,9 @@ def open_step(wt, n):
 def green_tick(where, wt, n, rev):
     """The newest ledger commit reachable from <rev> that changes a ledger line: the green tick of the step a refactor
     follows (#4510). None when no commit does."""
-    log = checked(where, "git", "log", "--format=%x00%H", "-p", "--unified=0", rev, "--", run_dir.ledger("", n),
-                  cwd=wt)
+    with quiet():
+        log = checked(where, "git", "log", "--format=%x00%H", "-p", "--unified=0", rev, "--", run_dir.ledger("", n),
+                      cwd=wt)
     for entry in log.split("\0")[1:]:
         sha, _, patch = entry.partition("\n")
         changed = [line for line in patch.splitlines() if line.startswith(("+", "-"))
