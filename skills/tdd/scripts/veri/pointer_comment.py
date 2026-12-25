@@ -1,6 +1,7 @@
 """pointer-comment.sh's logic: the one `### 📍 Run state` comment on an issue, posted when it has none and edited in
 place otherwise, saying where the issue's run is."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import datetime
 import json
 import os
@@ -90,8 +91,9 @@ def write(issue, pushed_at=None):
         if pushed_at and os.path.exists(remembered):
             with open(remembered) as f:
                 held_id = f.read()
-            github.gh_comment_edit(held_id, github.published(render(issue, pushed_at)))
-            return 0
+            with contextlib.suppress(github.NoAnswer):
+                github.gh_comment_edit(held_id, github.published(render(issue, pushed_at)))
+                return 0
         login = github.authenticated_login()
         held = [c for c in github.issue_comments(issue)
                 if (c.get("body") or "").startswith(HEADING) and (c.get("user") or {}).get("login") == login]
