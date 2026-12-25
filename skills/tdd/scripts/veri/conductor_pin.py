@@ -13,6 +13,7 @@ import event
 import pinned_scripts
 import run_pins
 import skill_pin
+import tree_digest
 import tunables
 from git import symref_default
 from issue_thread import run_worktree
@@ -143,8 +144,8 @@ def fill_snapshot(base, commit, issue, snapshot):
         return status if status <= 3 else 2, None
     pinned_scripts.write_snapshot_marker(snapshot, run_worktree(issue))
     pinned_scripts.make_read_only(snapshot)
-    extracted = pinned_scripts.snapshot_digest(snapshot)
-    run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
+    extracted = tree_digest.snapshot_digest(snapshot)
+    run_pins.write_snapshot_digest(event.toplevel(), issue, tree_digest.digest_text(extracted))
     return None, extracted
 
 

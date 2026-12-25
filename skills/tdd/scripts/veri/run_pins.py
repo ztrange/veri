@@ -8,7 +8,7 @@ already read, so they never change. (The hard-timeout pin is owned by leaf_timeo
     issue-<n>-conductor-model     the model the conductor was launched on
     issue-<n>-launch-env          only the VERI_* names veri reads, no credential-shaped name, mode 0600
     issue-<n>-baseline-full-tier  the VERI_BASELINE_FULL_TIER mode the run was launched with
-    issue-<n>-snapshot-digest     the digest of the skill snapshot the launch extracted (pinned_scripts.snapshot_digest)
+    issue-<n>-snapshot-digest     the digest of the skill snapshot the launch extracted (tree_digest.snapshot_digest)
     issue-<n>-branch-base         the run's branch base sha, in the main working tree, written by preflight at the cut
 
 A new pin's suffix is a constant below and joins IGNORED, which derives the `.tdd/.gitignore` seed.
