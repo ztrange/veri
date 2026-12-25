@@ -10,21 +10,20 @@ import renamed_case
 from case_reader import is_js_test_file
 from js_tests import CALL
 
-CASE_PATTERNS = (
-    ("_test.go", r"^func[ \t]+(Test\w+)"),
-)
-JS_CASE_PATTERN = r"^[ \t]*" + CALL + r"([\"'`])(.+?)\1"
-PY_CASE_PATTERN = r"^[ \t]*(?:async[ \t]+)?def[ \t]+(test_\w+)"
-
 
 def case_pattern(name):
-    for suffix, pattern in CASE_PATTERNS:
+    case_patterns = (
+        ("_test.go", r"^func[ \t]+(Test\w+)"),
+    )
+    js_case_pattern = r"^[ \t]*" + CALL + r"([\"'`])(.+?)\1"
+    py_case_pattern = r"^[ \t]*(?:async[ \t]+)?def[ \t]+(test_\w+)"
+    for suffix, pattern in case_patterns:
         if name.endswith(suffix):
             return pattern
     if is_js_test_file(name):
-        return JS_CASE_PATTERN
+        return js_case_pattern
     if name.startswith("test_") and name.endswith(".py"):
-        return PY_CASE_PATTERN
+        return py_case_pattern
     return None
 
 
