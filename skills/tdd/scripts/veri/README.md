@@ -1303,7 +1303,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `cloud-install.sh`: add the `SessionStart` hook that runs `cloud-setup.sh` in a Claude Code cloud session to a project's `.claude/settings.json`.
 - `cloud-setup.sh`: in a Claude Code cloud session, build veri's venv once per lock and put it on the session's PATH.
 - `metrics.sh`: a run's metrics report.
-- `metrics_fold`: a run's journal read into the figures of its metrics report: `Fold` and `fold`.
+- `metrics_fold`: a run's journal read into the figures of its metrics report: `Fold`, `fold` and `session_spend`; `metrics` imports it.
 - `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts`, which `run_conductor` and `conductor_pin` import.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
@@ -1415,10 +1415,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `publish(target, issue, journal, ledger, run)`: writes the `metrics.sh --json` object of the journal at `journal` to `target`, renamed into place from a temporary file beside it; `run` is the run directory whose end, conductor log and pins the fold reads (`None`: the journal alone). `event` calls it for the published metrics file.
 - `rendered(issue)`: `(code, report, stderr)` of the markdown report of the working directory's run.
 - `priced_turns`: re-exported from `metrics_pricing`, which `session_cost` imports from here.
-
-## metrics_fold
-- `fold(issue, path, ledger, run=BESIDE, cut=False)`: the journal at `path` (and the ledger and files beside it) read into a `Fold`, printing nothing; `run` is the run directory whose end, conductor log and pins are read (`BESIDE`: the one whose `.tdd/` holds `path`; `None`: the journal alone), `cut` reads a standing `metrics-cut` line as the run's `done`. `Fold`: the report's figures as plain data.
-- `session_spend(directory, command, since, until=None)`: `priced_turns` of the first transcript in `directory` that opens with `command`, or `None`.
 
 ## metrics_pricing
 - `usage_dollars(usage, prices)`: the dollars one turn's `usage` costs at `prices`; `metrics_sessions` prices each turn with it.
