@@ -18,6 +18,11 @@ def metrics():
     return importlib.import_module("veri.metrics")
 
 
+@pytest.fixture
+def metrics_fold():
+    return importlib.import_module("veri.metrics_fold")
+
+
 @pytest.fixture(autouse=True)
 def no_records_on_origin(monkeypatch):
     """origin carries no refs/veri/runs/<n>: the fallback read answers None and starts no git."""
@@ -94,8 +99,8 @@ def test_steps_hold_one_entry_per_step_in_the_by_step_order_with_its_text_and_it
 
 
 @pytest.fixture
-def folded(rich, metrics):
-    return metrics.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
+def folded(rich, metrics_fold):
+    return metrics_fold.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
 
 
 def test_conductor_holds_its_cost_turns_session_count_model_and_whether_it_is_estimated_and_priced(rich, capsys, metrics):

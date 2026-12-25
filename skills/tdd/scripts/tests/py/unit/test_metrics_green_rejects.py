@@ -14,10 +14,15 @@ def metrics():
     return importlib.import_module("veri.metrics")
 
 
-def test_layout_prints_a_green_rejects_row_for_each_row_a_hand_built_fold_carries(tmp_path, monkeypatch, metrics):
+@pytest.fixture
+def metrics_fold():
+    return importlib.import_module("veri.metrics_fold")
+
+
+def test_layout_prints_a_green_rejects_row_for_each_row_a_hand_built_fold_carries(tmp_path, monkeypatch, metrics, metrics_fold):
     write_log(tmp_path, [])
     monkeypatch.chdir(tmp_path)
-    empty = metrics.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
+    empty = metrics_fold.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
     built = dataclasses.replace(empty, green_rejects=[("2", "1", "revise", "4", "the test is skipped"),
                                                       ("4", "3", "bail", "", "no assertion")])
 
