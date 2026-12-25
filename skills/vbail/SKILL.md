@@ -59,7 +59,7 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
   worktree `.tdd/wt/<n>` (so the ledger path is `.tdd/issue-<n>.md` there), since the script reads the repository
   from the current directory. A revert answer needs no such call;
 - `unwired`: a file nothing names, which only a human can wire, remove or accept. Do not
-  resume it once: a resume without `release-issue.sh` bails `unwired` again. Park it at once
+  resume it: a resume without `release-issue.sh` bails `unwired` again. Park it at once
   (see A second bail: park), the unblock naming the listed files and that a release accepts them;
 - `uncovered`: the run's region lacks the coverage a coverage issue is to supply. It is neither
   resumed, parked (`release-covered.sh` releases only a `bailed` issue, so it stays `bailed`) nor
@@ -71,7 +71,7 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
   bail: park), the question being whether the run may pin the case its reason names, which passed at
   the branch base too, as an already-holding step. On a `Decided:` yes, append the step's ledger
   text, as the bail's reason names it, to `.tdd/wt/<n>/.tdd/issue-<n>-already-met-accepted` and
-  resume the run once (see A first real bail). A question the judge surfaces instead (the run needs
+  resume the run once (see A first real bail, or a later one, for the command and the slot). A question the judge surfaces instead (the run needs
   attention: the case may pin a criterion the run was to build) is parked with `$S/park-issue.sh`,
   with `--question-file` naming the judge's question file, as a decision park is. A bail after that
   resume is parked without a second judgment;
@@ -89,17 +89,18 @@ and `.tdd/wt/<n>/.tdd/events.jsonl`. It returns exactly one of:
 - `veri-bug`: veri's scripts, prompts or skills misbehaved; it names the file and the evidence;
 - `needs-user`: take it to `vdev` or the human.
 
-**`transient`** is resumed without spending the run's one resume (see A first real bail for the
-command and the slot). Before the resume, count the issue's comments carrying
+**`transient`** is resumed without spending one of the run's four resumes (see A first real bail,
+or a later one, for the command and the slot). Before the resume, count the issue's comments carrying
 `transient retry <k>/<max>`, on each bail, never from memory; `<k>` is that count plus one and
-`<max>` is `VERI_TRANSIENT_RETRIES` (default 3). Post one issue comment carrying
+`<max>` is `VERI_TRANSIENT_RETRIES` (default 3). Post one issue comment, the resume comment, carrying
 `transient retry <k>/<max>`, then resume. At most `VERI_TRANSIENT_RETRIES` such resumes per run:
 once the count has reached it, the next `transient` bail is treated as `veri-bug`.
 
 **`veri-bug`** is filed as `vdev` files a veri fault (its *Out of scope*: through `vfile`'s
 `### Veri defects` procedure, whatever the project repo, never a question), with the file and
-evidence the diagnosis named. The run then takes the route of a bail whose one
-resume is spent: it goes to a vish fallback (see A second bail: park); should that fallback
+evidence the diagnosis named. The run is then resumed, as A first real bail, or a later one, says,
+only when the fix has landed or a plan change allowed by Budgets and ledger avoids the bug.
+Otherwise name it `fallback <n>` at once (see A second bail: park); should that fallback
 fail, `vdev` parks it, the unblock naming the filed bug, with `--blocked-by` it when it is an issue.
 
 ## A usage limit, sleep or API outage is not a bail
@@ -115,31 +116,46 @@ worktree's tree to the last commit (`git reset --hard && git clean -fd`). When u
 (or the API answers), re-apply the patch in that worktree with `git apply <file>`, then resume.
 It spends no resume and costs no park.
 
-## A first real bail: resume once
+## A first real bail, or a later one: resume
 
-Except a bail whose only unblock is another issue landing, which is parked at once (see A
-second bail: park), and an `uncovered` bail, which is not resumed, resume the run once with `$S/detach-leaf.sh $S/run-conductor.sh <n>`, run from the target
-repository's main working tree. If the fix it needs
-landed after the commit recorded in `.tdd/issue-<n>-skill-commit`, set `VERI_NEW_SKILL=1`
-on that resume so it re-pins the skill; otherwise resume as it was.
+A real bail that no other route takes is resumed, on the first bail and on later ones, at most 4 times
+per run, unless it repeats an earlier bail of the run. The other routes are those of a decision, of a
+bail whose only unblock is another issue landing, of `unwired`, `uncovered`, `criterion-already-met`
+and `transient`.
 
-The resume takes a slot like any launch. Count the live conductors fresh at that moment, by vdev's *Live conductors and the slot decision* (pid answers `kill -0` and its start time matches the pid file's second line), never from a remembered count. Run the resume only
+A bail repeats an earlier one when an earlier `### ⛔ Bailed` comment of the same run on the issue
+names the same step (the same phase, when neither names a step) and the same reason: the same cause,
+over the same fault. The same cause over a different fault, such as a `branch-rejected` naming another
+finding, is not a repeat. Read the earlier bails from the issue's comments on each bail, never from
+memory. A `transient` bail resumed within `VERI_TRANSIENT_RETRIES` does not count as an earlier one.
+
+Before the resume, apply the fix the bail comment states, as a plan change where it needs one (see
+Budgets and ledger). Each such resume first posts one issue comment carrying `resume <k>/4`, `<k>`
+being the count of such comments of this run plus one, counted on each bail, never from memory.
+
+Resume with `$S/detach-leaf.sh $S/run-conductor.sh <n>`, run from the target repository's main
+working tree. If the fix it needs landed after the commit recorded in `.tdd/issue-<n>-skill-commit`,
+set `VERI_NEW_SKILL=1` on that resume so it re-pins the skill; otherwise resume as it was.
+
+Every resume takes a slot like any launch. Count the live conductors fresh at that moment, by vdev's *Live conductors and the slot decision* (pid answers `kill -0` and its start time matches the pid file's second line), never from a remembered count. Run the resume only
 when that count is fewer than N, an unexpired timed N included, as read from the dev role
 state. Otherwise hold the resume: the next freed slot goes to it ahead of the solvable queue.
 
 ## A second bail: park
 
-If the run has already been resumed once and bails again, `vbail` does not park it. Its report
-names the run `fallback <n>`, with the bail's cause and, when the bail had one, its `system`
+A bail that repeats an earlier one of the run, or that comes after the run's fourth resume, is neither
+resumed nor parked by `vbail`. A second bail that is no repeat is resumed (see A first real bail, or a
+later one). For a bail that repeats or comes after the fourth resume, the report names the run
+`fallback <n>`, with the bail's cause and, when the bail had one, its `system`
 diagnosis (see A `system` bail: diagnose it); `vdev` then hands the run to a vish fallback, which
 finishes it by hand. Only a fallback that fails is parked, and `vdev` parks it, with
 `$S/park-issue.sh <n> <cause> <unblock> [<pr>]`, which labels the issue `parked` and posts one
-issue comment with the cause and what would unblock it. A `veri-bug` bail, whose resume is spent
-once it is filed, takes the same route: `fallback <n>` first, parked by `vdev` only if the
+issue comment with the cause and what would unblock it. A `veri-bug` bail that is not resumed (see A
+`system` bail: diagnose it) takes the same route: `fallback <n>` first, parked by `vdev` only if the
 fallback fails.
 
 A `transient` bail resumed under A `system` bail: diagnose it, within `VERI_TRANSIENT_RETRIES`,
-spends no resume: it is not a second bail and goes to no fallback.
+counts neither as a repeat nor among the four resumes, and goes to no fallback.
 
 Three parks skip the fallback, since vish can neither answer the human's question nor make a
 blocker land: a park whose unblock is a decision passes `vjudge` before it is parked (below), a
@@ -164,17 +180,22 @@ answer; a bail after that resume is parked without a second judgment.
 
 ## Budgets and ledger
 
-Raise a budget or amend the ledger only on the human's word, never on
-your own. The change applies to that one resume and is not kept.
+Raise a budget only on the human's word, never on your own. The raise applies to that one resume and
+is not kept.
 
-To add or replace a step in the committed ledger, on that word, run
+Amend the ledger without asking when the change is the fix the bail comment states: add, reword, split
+or replace steps not yet done. This holds for a `needs-user` bail too. Never change, drop or weaken an
+acceptance criterion of the issue, and never leave one with no step; a fix that would is a decision,
+and passes `vjudge` as A second bail: park says.
+
+To add or replace a step in the committed ledger, run
 `$S/add-ledger-step.sh .tdd/wt/<n>/.tdd/issue-<n>.md after|before|instead-of <anchor-substring> <text>`.
 
-A ledger step amended in place between runs, on that word, is committed with a `plan: rewrite`
-subject. That commit becomes the growth baseline `ledger-growth.sh plan-sha` reads; under a
+A ledger step amended in place between runs is committed with a `plan: rewrite`
+subject that names the issue. That commit becomes the growth baseline `ledger-growth.sh plan-sha` reads; under a
 plain `plan:` subject the reworded step reads as a new line with no `⟦added⟧` record, and the
 resumed run bails `step-added-off-route`. Commit it with
-`git -C .tdd/wt/<n> commit -m 'plan: rewrite — <why>' -- .tdd/issue-<n>.md`.
+`git -C .tdd/wt/<n> commit -m 'plan: rewrite #<n> — <why>' -- .tdd/issue-<n>.md`.
 
 ## What it must not do
 
