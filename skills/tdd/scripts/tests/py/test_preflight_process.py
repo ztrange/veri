@@ -834,3 +834,84 @@ def test_6423_a_resume_that_stops_at_rerecord_rebased_after_its_rebase_leaves_a_
             trace.is_file() and "--force-with-lease=tdd/12-x:" + held in trace.read_text(),
             events.is_file() and "push-rejected" in events.read_text()) == (
                 0, run("rev-parse", "HEAD", cwd=wt).strip(), True, False), out + err
+
+
+@pytest.mark.process("two preflights with git, rebase-onto-default.sh and push-branch.sh real against a bare origin, in a "
+                     "handed-back worktree of a pushed run branch")
+def test_6423_a_resume_that_stops_at_the_second_worktree_setup_after_its_rebase_leaves_a_branch_the_next_resume_publishes(
+        tmp_path, monkeypatch, run_cli):
+    preflight = importlib.import_module("veri.preflight")
+    real = importlib.import_module("veri.preflight_support").run_script
+    identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+                "GIT_COMMITTER_EMAIL": "t@example.com"}
+    env = {**os.environ, **identity}
+
+    def run(*args, cwd):
+        return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=True,
+                              timeout=60).stdout
+
+    origin, other = tmp_path / "origin.git", tmp_path / "other"
+    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    run("clone", "-q", str(origin), str(other), cwd=tmp_path)
+
+    def move_main(name):
+        (other / name).write_text(name + "\n")
+        for args in (["add", "-A"], ["commit", "-q", "-m", name], ["push", "-q", "origin", "HEAD:main"]):
+            run(*args, cwd=other)
+
+    move_main("base.txt")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    run("clone", "-q", str(origin), str(wt), cwd=tmp_path)
+    base = run("rev-parse", "HEAD", cwd=wt).strip()
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".gitignore").write_text("".join(line + "\n" for line in rule))
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n- [ ] two ⟦criterion 2⟧\n")
+    run("checkout", "-q", "-b", "tdd/12-x", cwd=wt)
+    for name, add in (("work.txt", ["add", "-A"]), ("more.txt", ["add", "-f", ".tdd/issue-12.md", "more.txt"])):
+        (wt / name).write_text(name + "\n")
+        run(*add, cwd=wt)
+        run("commit", "-q", "-m", name, cwd=wt)
+    run("push", "-q", "-u", "origin", "tdd/12-x", cwd=wt)
+    held = run("rev-parse", "HEAD", cwd=wt).strip()
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "handed-back").write_text("")
+    trace = tmp_path / "push-trace"
+    # Each resume calls it twice: before the rebase, then after it.
+    setups = [0, 1, 0, 0]
+
+    def answer(name, *args, cwd=None, env=None):
+        what = os.path.basename(name)
+        if what == "push-branch.sh" and cwd == str(wt):
+            return real(name, *args, cwd=cwd, env=dict(env or os.environ, GIT_TRACE=str(trace)))
+        if what in ("git", "rebase-onto-default.sh") and cwd == str(wt):
+            return real(name, *args, cwd=cwd, env=env)
+        if what == "worktree-setup.sh":
+            return setups.pop(0), "", ""
+        if what == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if what == "detect-test-command.sh":
+            return 0, {"fast": "make unit\n", "all": "make test\n"}.get(args[1], "make test TESTS=$1\n"), ""
+        if what == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        if what == "gh" and args[-1] == ".body":
+            return 0, "BODY\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", answer)
+
+    def resume():
+        return run_cli(preflight, ["12", "x"], cwd=str(tmp_path), env={**identity, "VERI_ISSUE": "12"})
+
+    move_main("moved.txt")
+    code, out, err = resume()
+    assert (code, run("rev-parse", "tdd/12-x", cwd=origin).strip(), setups) == (1, held, [0, 0]), out + err
+
+    move_main("moved-again.txt")
+    code, out, err = resume()
+
+    events = wt / ".tdd" / "events.jsonl"
+    assert (code, run("rev-parse", "tdd/12-x", cwd=origin).strip(),
+            trace.is_file() and "--force-with-lease=tdd/12-x:" + held in trace.read_text(),
+            events.is_file() and "push-rejected" in events.read_text()) == (
+                0, run("rev-parse", "HEAD", cwd=wt).strip(), True, False), out + err
