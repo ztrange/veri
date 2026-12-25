@@ -1593,3 +1593,43 @@ def test_main_4110_lists_a_released_refactor_issue_once_its_coverage_issue_close
         listed[state] = (code, capsys.readouterr().out)
 
     assert listed == {"OPEN": (3, ""), "CLOSED": (0, "60\n")}
+
+
+def fake_gh_api_serving(fake_processes, listings):
+    """subprocess.run answering `gh api <path>` a page at a time from `listings` (endpoint -> items); records the gh api paths and answers git with nothing."""
+    requests = []
+
+    def fake_run(line, *rest, **kwargs):
+        args = list(fake.argvs[-1])
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "", "")
+        if args[:2] != ["gh", "api"] or len(args) != 3:
+            raise AssertionError("unexpected command: %r" % (args,))
+        requests.append(args[2])
+        served = rest_page(args[2], listings[args[2].partition("?")[0].rsplit("/", 1)[1]])
+        return (0, json.dumps(served) + "\n", "")
+
+    fake = fake_processes.answers({}, default=bounded(fake_run))
+    return requests
+
+
+@pytest.mark.parametrize("count", [130, 250])
+@pytest.mark.parametrize("endpoint", ["issues", "pulls"])
+def test_cli_reads_100_or_more_open_items_asking_for_open_ones_only_in_at_most_twice_their_pages_plus_one_calls(fake_processes, endpoint, count, tmp_path, run_cli, solvable_issues):
+    issue_count = count if endpoint == "issues" else 10
+    pull_count = count if endpoint == "pulls" else 1
+    pulls = [{"number": n, "isCrossRepository": False, "state": "open", "body": "Closes #5" if n == 1000 + pull_count else "Tidies something."}
+             for n in range(1001, 1001 + pull_count)]
+    requests = fake_gh_api_serving(fake_processes, {"issues": [opted_in(n) for n in range(1, issue_count + 1)], "pulls": pulls})
+
+    answer = run_cli(solvable_issues, [], env={"VERI_GH_DRIVER": "rest"}, cwd=tmp_path)
+
+    assert answer == (0, "".join("%d\n" % n for n in range(1, issue_count + 1) if n != 5), "")
+    asked = {name: [dict(pair.split("=") for pair in path.partition("?")[2].split("&"))
+                    for path in requests if path.partition("?")[0].endswith("/" + name)]
+             for name in ("issues", "pulls")}
+    assert {params["state"] for calls in asked.values() for params in calls} == {"open"}
+    assert ["page" in calls[0] for calls in asked.values()] == [False, False]
+    other = "pulls" if endpoint == "issues" else "issues"
+    assert len(asked[other]) == 1
+    assert len(asked[endpoint]) <= 2 * -(-count // 100) + 1
