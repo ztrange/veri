@@ -49,6 +49,23 @@ def test_6311_when_gh_api_rate_limit_gives_no_answer_the_last_line_says_the_figu
     assert (code, "could not be read" in last) == (0, True), last
 
 
+def test_6311_with_no_argument_the_first_line_counts_the_calls_noted_in_the_last_60_minutes_and_exits_0(
+        tmp_path, run_cli, fake_processes, monkeypatch):
+    core = {"limit": 5000, "used": 1234, "remaining": 3766, "reset": 1767230625}
+    fake_processes.answers({"gh api rate_limit": (0, json.dumps({"resources": {"core": core}, "rate": core}), "")})
+    noted = {"issue": "", "script": "probe.py", "method": "GET", "path": "rate_limit", "exit": 0}
+    (tmp_path / "gh-calls").mkdir()
+    for date, stamps in {"2025-12-31": [1767222000, 1767224700], "2026-01-01": [1767227370]}.items():
+        lines = "".join(json.dumps({"ts": ts, **noted}) + "\n" for ts in stamps)
+        (tmp_path / "gh-calls" / (date + ".jsonl")).write_text(lines)
+    monkeypatch.setattr(time, "time", lambda: 1767227400.0)
+
+    code, out, _ = run_cli(importlib.import_module("veri.gh_calls"), [], cwd=tmp_path)
+
+    first = out.split("\n")[0]
+    assert (code, first.split()[:1]) == (0, ["2"]), first
+
+
 @pytest.mark.parametrize("body", ["", "<html>Bad gateway</html>\n"], ids=["empty", "non_json"])
 def test_6311_when_gh_api_rate_limit_exits_0_without_json_the_last_line_says_the_figure_could_not_be_read_and_exits_0(
         tmp_path, run_cli, fake_processes, monkeypatch, body):

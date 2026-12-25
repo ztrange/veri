@@ -1,5 +1,6 @@
 """The file of the gh calls veri made: one JSON line per call, a file per UTC date under veri's home."""
 import contextlib
+import glob
 import json
 import os
 import re
@@ -18,9 +19,21 @@ def _shape(endpoint):
     return path + mark + re.sub(r"=[^&]*", "={v}", query)
 
 
+def _directory():
+    return os.path.join(journal_files.veri_home(), "gh-calls")
+
+
+def count_since(start):
+    count = 0
+    for name in glob.glob(os.path.join(_directory(), "*.jsonl")):
+        with open(name) as handle:
+            count += sum(json.loads(line)["ts"] >= start for line in handle)
+    return count
+
+
 def note(method, path, code):
     now = int(time.time())
-    directory = os.path.join(journal_files.veri_home(), "gh-calls")
+    directory = _directory()
     with contextlib.suppress(OSError):
         os.makedirs(directory, exist_ok=True)
         with open(os.path.join(directory, time.strftime("%Y-%m-%d.jsonl", time.gmtime(now))), "a") as handle:

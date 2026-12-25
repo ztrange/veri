@@ -1003,6 +1003,11 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `hold(kind, body)`: keep `body` for the next comment the run posts, and journal it; `keep_held(path, sections=())`: leave only `sections` held, removing the file when there are none.
 - `joined(sections)`: their bodies as one text; `pieces(kind, body)`: one section as consecutive sections of its kind, each a comment GitHub takes; `comments_of(sections)`: the sections as comments GitHub takes, in posting order, the first one leading the last comment.
 
+## gh_call_log
+The file of the `gh` calls veri made, under `$VERI_HOME/gh-calls/`; `github` writes it and `gh_calls` reads it.
+- `note(method, path, code)`: append one line for a call; a line that cannot be written is dropped.
+- `count_since(start)`: the number of calls noted at or after `start`, in epoch seconds.
+
 ## github
 Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed call raises `NoAnswer`.
 - `gh_issue_view(number, field)`, `gh_issue_list(*args)`, `gh_rest_list(path, empty)`, `gh_json(fixture, path, *args)`, `gh_json_page(...)`: reads; return text, or parsed pages for the `*_list`/`_json` forms. `gh_rest_list` reads 100 to a page (unless `path` sets `per_page`) and ends the list at a page shorter than asked for, or at the answer's `total_count`; it makes one more call only when the last page is exactly full and the answer carries no `total_count`. A `gh_json_page(...)` call with no gh arguments is a REST read of `path` (`gh api <path>`) under every driver.
