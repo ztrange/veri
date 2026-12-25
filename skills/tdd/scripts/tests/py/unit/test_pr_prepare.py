@@ -173,6 +173,8 @@ def test_4031_no_rebase_regrades_then_goes_to_the_refactor_owed_list_pushing_not
     assert not {"rebased-tip-suite.sh", "push-branch.sh"} & set(fake.names())
     assert [c[1][:2] for c in fake.calls if c[0] == "detach-command.sh"] == [("start", "regrade-12"),
                                                                            ("wait", "regrade-12")]
+    assert _calls(fake)[-2:] == [("refactor-owed.sh", ("list", ".tdd/issue-12-refactor-owed.md")),
+                                 ("event.sh", ("structural-pass", "stopped=nothing-structural"))]
     assert out.endswith("rebased=0\nrebased_from=\nrebased_tip_suite=none\n")
 
 
