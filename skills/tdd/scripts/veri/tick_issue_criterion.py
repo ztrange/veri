@@ -11,6 +11,7 @@ import tunables
 from github import NoAnswer, gh_issue_edit, gh_issue_view
 
 USAGE = "usage: tick-issue-criterion.sh <issue-number> <matcher>"
+NO_ANSWER = 2
 
 
 def _tick_wrapped(text, matcher):
@@ -31,11 +32,11 @@ def _tick_wrapped(text, matcher):
 def main(argv):
     if not argv or not argv[0]:
         print(USAGE, file=sys.stderr)
-        return 2
+        return NO_ANSWER
     try:
         return tick(argv[0], argv[1] if len(argv) > 1 else "")
     except NoAnswer:
-        return 2
+        return NO_ANSWER
 
 
 def tick(n, matcher):
