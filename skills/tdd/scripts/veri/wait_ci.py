@@ -80,6 +80,7 @@ def wait_for_reset(stderr, key, draft, window):
                 warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
                 raise NoAnswer("permanent")
             ci_marks.record(RUN, DEADLINE, key, limit + reset - since)
+            window.bound["moved"] = True
         left = window.slice_end - epoch()
         time.sleep(max(0, min(gap, left)))
         if left <= gap:
@@ -382,6 +383,8 @@ def poll_checks(repo, options, window, backoff):
             repo, options.pr, options.want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, window))
         if isinstance(observation, int):
             return observation
+        if window.bound.pop("moved", False):
+            loop = replace(loop, deadline="")
         if observation.state is None:
             unread += 1
             if window.bound.pop("paused", False):
