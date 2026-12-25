@@ -127,7 +127,8 @@ def imported_called(path, sources):
     exported = [n for n in declared(text) if n[:1].isupper()]
     if target is None or package is None or not exported:
         return False
-    quoted = re.compile(rb'(?:(?<!\w)(?!import\b)(\w+)\s+)?"' + re.escape(stem_walk.underscored(target).encode()) + rb'"')
+    quoted = re.compile(rb'(?:(?<!\w)(?!import\b)(\w+)\s+)?"' + re.escape(stem_walk.underscored(target).encode())
+                        + rb'"')
     names = b"|".join(re.escape(n.encode()) for n in exported)
     for _, body in stem_walk.texts([s for s in sources if s.endswith(GO_SUFFIX) and s != path]):
         for imported in quoted.finditer(body):
