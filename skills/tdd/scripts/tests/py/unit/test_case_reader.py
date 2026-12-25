@@ -525,6 +525,16 @@ def test_cut_cases_6402_reads_no_go_case_inside_a_backquoted_string_and_keeps_th
     assert cases == [("TestReal", real)]
 
 
+def test_cut_cases_6402_returns_the_test_cases_of_a_python_source_that_does_not_parse():
+    case_reader = importlib.import_module("veri.case_reader")
+    first = "def test_first():\n    assert 1 == 1"
+    second = "def test_second():\n    assert 2 == 2"
+
+    cases = case_reader.cut_cases("def helper(:\n    pass\n\n\n%s\n\n\n%s\n" % (first, second))
+
+    assert cases == [("test_first", first), ("test_second", second)]
+
+
 def test_cut_cases_6402_reads_no_go_case_inside_a_block_comment():
     case_reader = importlib.import_module("veri.case_reader")
     first = "func TestFirst(t *testing.T) {\n}"
