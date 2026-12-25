@@ -84,3 +84,4 @@ applied | 07dafe526f04778992c25261542eaad1581e051c | Long Function: Extract Func
 taken | Long Function: Extract Function — move the unanswered-read handling of `poll_checks` (33 body lines) in `skills/tdd/scripts/veri/wait_ci.py` into its own function
 applied | ebb5f65a466a3bf1bc37decc29d0d8e8ca454115 | Long Function: Extract Function — move the unanswered-read handling of `poll_checks` (33 body lines) in `skills/tdd/scripts/veri/wait_ci.py` into its own function	chore: record the structural pass's taken candidate (#6239)
 not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/veri/wait_ci.py` is 438 lines; move the rate-limit waiting (`ResetWindow`, `pause`, `wait_for_reset`, `held_off`) into its own module
+taken | Long Function: Extract Function — move the reset-past-the-deadline branch of `wait_for_reset` in `skills/tdd/scripts/veri/wait_ci.py` (first-refusal mark, one-hour check, deadline move) into its own function
