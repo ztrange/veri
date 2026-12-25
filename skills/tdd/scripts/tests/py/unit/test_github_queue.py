@@ -123,6 +123,31 @@ def test_4803_replay_skips_a_comment_whose_key_a_trusted_comment_already_carries
     assert hub.left() is None
 
 
+def test_6342_replay_of_a_comment_entry_holding_a_head_reads_and_posts_to_that_branchs_pull_request(
+        hub, run_cli, monkeypatch):
+    reads = []
+
+    def read(number):
+        reads.append(str(number))
+        return hub.issue_comments(number)
+
+    def gh_api(path, stderr=None):
+        assert "/pulls?" in path and "head={owner}:tdd/7-a-run" in path, path
+        return subprocess.CompletedProcess([path], 0, json.dumps([{"number": 99}]), "")
+
+    monkeypatch.setattr(hub.github, "issue_comments", read)
+    monkeypatch.setattr(hub.github, "gh_api", gh_api)
+    hub.comments["99"] = [{"body": "landed\n\n<!-- veri-queued a1 -->", "trusted": True}]
+    hub.enqueue({**comment("a1"), "head": "tdd/7-a-run"}, {**comment("b2"), "head": "tdd/7-a-run"})
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [(n, b.split()[-2]) for n, b in hub.posted] == [("99", "b2")]
+    assert set(reads) == {"99"}
+    assert hub.left() is None
+
+
 def test_6342_replay_of_two_entries_with_one_key_posts_the_comment_once_as_the_first_now_carries_it(
         hub, run_cli, monkeypatch):
     def post(number, body):

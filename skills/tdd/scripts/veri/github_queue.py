@@ -233,6 +233,9 @@ def land(e, read):
     comments only when <read> does not hold its trusted bodies yet; NoAnswer when GitHub gives none."""
     if e["type"] == "comment":
         marker = MARKER % e["key"]
+        if e.get("head"):
+            pulls = json.loads(github.gh_api(github.head_pulls_path(e["head"])).stdout)
+            e["issue"] = pulls[0]["number"]
         if e["issue"] not in read:
             read[e["issue"]] = [c.get("body") or "" for c in github.issue_comments(e["issue"])
                                 if github.trusted_comment(c)]
