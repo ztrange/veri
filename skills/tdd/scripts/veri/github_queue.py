@@ -134,7 +134,10 @@ def queue_tick(top, issue, criterion):
 
 
 def queue_issue(top, title, body, labels):
-    append(top, {"type": "issue", "title": title, "body": body, "labels": list(labels), "key": key()})
+    queued = json.dumps({"type": "issue", "title": title, "body": body, "labels": list(labels), "key": key()})
+    same_title = json.dumps({"type": "issue", "title": title})[:-1]
+    with locked(top):
+        rewrite(top, [line for line in entries_of(top) if not line.startswith(same_title)] + [queued])
 
 
 def rewrite(top, lines):
