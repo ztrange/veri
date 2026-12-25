@@ -209,14 +209,18 @@ def replace_body(number, body):
         github.gh_issue_edit(number, body_file)
 
 
-def land(e):
-    """Make queued entry <e>'s write; NoAnswer when GitHub gives none."""
+def land(e, read):
+    """Make queued entry <e>'s write, reading an issue's comments only when <read> does not hold its trusted bodies
+    yet; NoAnswer when GitHub gives none."""
     if e["type"] == "comment":
         marker = MARKER % e["key"]
-        comments = github.issue_comments(e["issue"])
-        if any(github.trusted_comment(c) and marker in (c.get("body") or "") for c in comments):
+        if e["issue"] not in read:
+            read[e["issue"]] = [c.get("body") or "" for c in github.issue_comments(e["issue"])
+                                if github.trusted_comment(c)]
+        if any(marker in body for body in read[e["issue"]]):
             return
         github.gh_issue_comment(e["issue"], github.published(e["body"]))
+        read[e["issue"]].append(marker)
         return
     if e["type"] == ISSUE_ENTRY:
         existing = open_titled(e["title"])
@@ -253,13 +257,14 @@ def replay(top, out=None, refusals=None):
         if lines is None:
             return 3
         lines = [line for line in lines if line.strip()]
+        read = {}
         while lines:
             try:
                 e = parsed(lines[0])
             except ValueError as error:
                 return entry.refuse("github-queue.sh: unreadable entry in %s: %s" % (FILE, error))
             try:
-                land(e)
+                land(e, read)
             except github.NoAnswer as refused:
                 return _refused_replay(e, refused, len(lines) - 1, refusals)
             lines = lines[1:]

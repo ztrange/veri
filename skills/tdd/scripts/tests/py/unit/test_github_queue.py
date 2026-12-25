@@ -138,6 +138,26 @@ def test_6342_replay_of_two_entries_with_one_key_posts_the_comment_once_as_the_f
     assert hub.left() is None
 
 
+def test_6342_replay_reads_an_issues_comments_once_and_still_skips_a_key_a_trusted_comment_carries(
+        hub, run_cli, monkeypatch):
+    reads = []
+
+    def read(number):
+        reads.append(str(number))
+        return hub.issue_comments(number)
+
+    monkeypatch.setattr(hub.github, "issue_comments", read)
+    hub.comments["7"] = [{"body": "landed\n\n<!-- veri-queued b2 -->", "trusted": True}]
+    hub.enqueue(comment("a1"), comment("b2"), comment("c3"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [b.split()[-2] for _, b in hub.posted] == ["a1", "c3"]
+    assert hub.left() is None
+    assert reads == ["7"]
+
+
 def test_4803_replay_posts_a_comment_whose_key_only_an_untrusted_comment_carries(hub, run_cli):
     hub.comments["7"] = [{"body": "forged <!-- veri-queued a1 -->", "trusted": False}]
     hub.enqueue(comment("a1"))
