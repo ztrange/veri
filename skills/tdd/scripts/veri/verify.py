@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from typing import NamedTuple
 
 import build_verify_prompt
 import entry
@@ -150,29 +151,35 @@ def pytest_cases(sha):
     return cases
 
 
+class RenameSearch(NamedTuple):
+    step_base: str
+    taken: set
+    tip: str
+
+
 def deleted_cases(branch_base, step_base, tip="HEAD"):
     before, middle, after = (pytest_cases(sha) for sha in (branch_base, step_base, tip))
     if None in (before, middle, after):
         return None
     kept = {case for _, case in after}
-    taken = {other for _, other in middle}
+    search = RenameSearch(step_base, {other for _, other in middle}, tip)
     return sorted(case for case in sorted(middle - before)
-                  if case[1] not in kept and not was_renamed(case, step_base, taken, tip))
+                  if case[1] not in kept and not was_renamed(case, search))
 
 
-def rename_of(find, case, step_base, taken, tip="HEAD"):
+def rename_of(find, case, search):
     path, name = case
-    old = leaf_tree_guard.git("show", "%s:%s" % (step_base, path))
-    new = leaf_tree_guard.git("show", "%s:%s" % (tip, path))
-    return find(name, old.stdout.decode(), new.stdout.decode(), taken)
+    old = leaf_tree_guard.git("show", "%s:%s" % (search.step_base, path))
+    new = leaf_tree_guard.git("show", "%s:%s" % (search.tip, path))
+    return find(name, old.stdout.decode(), new.stdout.decode(), search.taken)
 
 
-def was_renamed(case, step_base, taken, tip="HEAD"):
-    return rename_of(renamed_case.renamed_to, case, step_base, taken, tip) is not None
+def was_renamed(case, search):
+    return rename_of(renamed_case.renamed_to, case, search) is not None
 
 
-def changed_rename(case, step_base, taken, tip="HEAD"):
-    return rename_of(renamed_case.renamed_and_changed_to, case, step_base, taken, tip)
+def changed_rename(case, search):
+    return rename_of(renamed_case.renamed_and_changed_to, case, search)
 
 
 def added_markers(onto):
@@ -240,8 +247,8 @@ def diff_gate(words, options):
     if deleted is None:
         return entry.refuse("verify: cannot read the test files at %s, %s or HEAD" % (branch, step_base), usage=USAGE)
     if deleted:
-        taken = {other for _, other in pytest_cases(step_base)}
-        changed = [(case, changed_rename(case, step_base, taken, tip)) for case in deleted]
+        search = RenameSearch(step_base, {other for _, other in pytest_cases(step_base)}, tip)
+        changed = [(case, changed_rename(case, search)) for case in deleted]
         pairs = [(case, other) for case, other in changed if other]
         if pairs:
             entry.write(sys.stdout, "step renamed and changed test cases, so the step must be split: "
