@@ -1,6 +1,7 @@
 """red-half.sh's computation, run in-process: a step's Red half on the FAILS path (SKILL.md *Red*, sub-steps 1-3),
 made in one call (PRD 027.4)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import os
 import sys
 
@@ -210,15 +211,11 @@ def unadded_by_replacements(wt, n, ids):
                if record.state == "done" and ledger.has_kind(record.text, "⟦replacement⟧")]
     named = [(test_id, test_id.partition("::")[0],
               case_reader.strip_param_suffix(test_id.split("::")[-1])) for test_id in ids]
-    here = os.getcwd()
-    os.chdir(wt)
-    try:
+    with contextlib.chdir(wt):
         added = {(path, case)
                  for step in earlier for sha in case_history.step_commits(step, n)
                  for _, path, _ in named
                  for case in set(case_history.cases_at(sha, path)) - set(case_history.cases_at(sha + "~1", path))}
-    finally:
-        os.chdir(here)
     return [test_id for test_id, path, case in named if (path, case) not in added]
 
 
