@@ -2856,3 +2856,17 @@ def test_6362_queued_merge_stopped_on_a_rebase_conflict_says_the_lock_is_kept_an
     ran = [c for c in calls if any(needle in c for needle in (
         " push ", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
     assert (code, ran, len(said)) == (1, [], 1), err
+
+
+def test_6362_queued_merge_whose_leased_push_is_refused_says_the_lock_is_kept_and_a_rerun_for_the_same_pr_takes_it_over(
+        fake_processes, run_cli):
+    calls = scenario(fake_processes, fail=("--force-with-lease",))
+
+    code, _, err = run_cli(queued_merge, ARGV)
+
+    said = [line for line in err.splitlines() if line.startswith("queued-merge: ") and all(part in line for part in (
+        "lock kept", "queued-merge.sh again for the same PR", "once the cause is dealt with", "takes the lock over",
+        "no merge-lock.sh release --force"))]
+    ran = [c for c in calls if any(needle in c for needle in (
+        "wait-ci.sh", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
+    assert (code, ran, len(said)) == (1, [], 1), err

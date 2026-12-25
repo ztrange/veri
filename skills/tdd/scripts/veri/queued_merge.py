@@ -30,6 +30,8 @@ SCRIPTS = paths.resolved_scripts_of(__file__)
 RELEASE_FILES = cleanup.RELEASE_FILES
 
 RELEASE, LEAVE = "release", "leave"
+_RERUN_TAKES_OVER = ("lock kept; once the cause is dealt with, running queued-merge.sh again for the same PR takes the "
+                     "lock over, with no merge-lock.sh release --force")
 
 _Run = collections.namedtuple("_Run", "pid repo pr worktree branch")
 _Request = collections.namedtuple("_Request", "pr worktree branch message skip tag")
@@ -166,14 +168,13 @@ def _to_merge(run):
     before = common.rev(worktree, "HEAD")
     code = _rebase(pid, worktree)
     if code:
-        common.say("lock kept; once the cause is dealt with, running queued-merge.sh again for the same PR takes the "
-                   "lock over, with no merge-lock.sh release --force")
+        common.say(_RERUN_TAKES_OVER)
         return "", (code, LEAVE)
     push = common.network_gate(pid, "git", "-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
                                "origin", "HEAD:refs/heads/%s" % branch, keep=True)
-    if isinstance(push, TimedOut):
-        common.say("the leased push was killed at the bound; lock kept, clear it with merge-lock.sh release --force")
     if push.returncode:
+        common.say("the leased push was killed at the bound; lock kept, clear it with merge-lock.sh release --force"
+                   if isinstance(push, TimedOut) else _RERUN_TAKES_OVER)
         return "", (push.returncode, LEAVE)
     head = common.rev(worktree, "HEAD")
     if not head:
