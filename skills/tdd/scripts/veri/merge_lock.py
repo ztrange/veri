@@ -209,7 +209,7 @@ def _release(lock, record, args):
         fields = _read(record).split()
         if fields[0] != pid:
             return 1
-        if fields[3:4] != ([owner] if owner else []):
+        if [f for f in fields[3:4] if not f.startswith("pr=")] != ([owner] if owner else []):
             return 1
     if os.path.isfile(record):
         owner = (_read(record).split()[3:4] or [""])[0]

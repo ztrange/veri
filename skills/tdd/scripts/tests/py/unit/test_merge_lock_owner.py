@@ -325,3 +325,14 @@ def test_4372_take_on_a_holder_whose_start_time_cannot_be_read_removes_no_token_
     merge_lock._take(str(lock), str(lock / "holder"), ["--pid", me, "--owner", "token-c"])
     left = sorted(p.name for p in git_dir.glob("veri-merge-*.token"))
     assert left == ["veri-merge-42.token", "veri-merge-43.token"]
+
+
+def test_6362_release_without_an_owner_frees_a_lock_its_pid_took_with_pr_and_no_owner_token(
+        tmp_path, monkeypatch, fake_processes):
+    fake_processes.answers({PS: (0, "t\n", "")})
+    me = str(os.getpid())
+    lock = str(tmp_path / ".tdd" / "merge.lock")
+    record = os.path.join(lock, "holder")
+    taken = merge_lock._take(lock, record, ["--pid", me, "--pr", "347"])
+    released = merge_lock._release(lock, record, ["--pid", me])
+    assert (taken, released, os.path.isdir(lock)) == (0, 0, False)
