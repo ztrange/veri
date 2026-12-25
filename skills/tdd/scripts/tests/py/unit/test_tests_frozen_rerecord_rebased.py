@@ -456,8 +456,9 @@ def test_rerecord_rebased_drops_the_helpers_line_of_a_recorded_go_case_never_com
 
     code, _, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
 
-    assert (code in (0, 3), "TestGhost" in record.read_text(), "a" * 64 in record.read_text()) == (
-        True, False, False)
+    text = record.read_text()
+    assert (code in (0, 3), "case: TestKept" in text, "TestGhost" in text, "a" * 64 in text) == (
+        True, True, False, False)
 
 
 def test_rerecord_rebased_drops_only_the_never_committed_case_and_still_re_records_the_upstream_only_changed_one_2994(
