@@ -442,6 +442,7 @@ Where a run lives on disk; the module docstring draws the layout. Paths are str 
 - `worktree_root_from_files(start=None)`: the working tree holding `start` (default cwd), a linked worktree's own root included: the first directory up from it with a `.git`, starting no process; `start` itself when none. `record_answer` redacts it as `<repo>` beside the main tree.
 - `main_file(main, name)`: `<main>/.tdd/<name>`. `worktrees(main)`: `<main>/.tdd/wt`. `worktree(main, issue)`: the run of an issue. `main_of_worktree(run)`: the main tree a `<main>/.tdd/wt/<n>` directory sits under, from the layout alone, `None` for any other directory. `branch_issue(name)`: the issue a run's branch `tdd/<n>-<slug>` names, `None` for any other name.
 - `run_file(run, name)`: `<run>/.tdd/<name>`. `issue_file(run, issue, suffix="")`: `<run>/.tdd/issue-<n><suffix>`. `ledger(run, issue)`: the run's ledger. `refactor_owed(run, issue)`: the run's owed refactors.
+- `REBASE_LEASE`: the file name, in a run's `.tdd/`, of the pre-rebase sha a resume or `rebased-tip` leaves for `push_branch`'s leased push.
 
 ## redaction
 - `listed_names()`: the names `VERI_REDACT_VARS` lists, its default when it names none; `run-leaf.sh` warns, naming each, when `VERI_LEAF_ENV` passes one to a leaf.

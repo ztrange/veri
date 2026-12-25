@@ -114,7 +114,7 @@ def push(argv, landed):
     backoff = tunable("VERI_PUSH_BACKOFF", "2")
     if backoff is None:
         return 2
-    lease_file = ".tdd/rebase-lease"
+    lease_file = run_dir.run_file("", run_dir.REBASE_LEASE)
     leased_push = os.path.isfile(lease_file)
     pre = REBASED.fullmatch(argv[0]).group(1) if argv else None
     if leased_push:

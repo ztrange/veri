@@ -25,6 +25,7 @@ class NoMainTree(Exception):
 
 
 _RAISE = object()
+REBASE_LEASE = "rebase-lease"
 
 
 def main_tree(cwd=None, *, missing=_RAISE):

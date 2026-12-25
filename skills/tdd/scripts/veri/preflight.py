@@ -50,7 +50,7 @@ def handed_back(n, wt, ledger):
         return
     pre = out.split("\n", 1)[0].strip()
     CARRIED["rebased_from"] = pre
-    lease = run_dir.run_file(wt, "rebase-lease")
+    lease = run_dir.run_file(wt, run_dir.REBASE_LEASE)
     if pre and not os.path.exists(lease):
         with open(lease, "w") as f:
             f.write(pre)
