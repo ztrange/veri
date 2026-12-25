@@ -471,7 +471,7 @@ def test_a_rejected_author_attempts_edits_to_the_unit_are_reset_before_the_next_
     for name in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
         monkeypatch.setenv(name, "t@t")
     skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    monkeypatch.setattr(skill_edit_step, "_trace", lambda *a, **k: [], raising=False)
+    monkeypatch.setattr(skill_edit_step.skill_edit_tracing, "_trace", lambda *a, **k: [], raising=False)
     seen = []
 
     def author(unit, path, reasons):
@@ -507,7 +507,7 @@ def test_each_author_attempts_leaf_is_named_author_skill_edit_k_for_its_attempt_
     for name in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
         monkeypatch.setenv(name, "t@t")
     skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    monkeypatch.setattr(skill_edit_step, "_trace", lambda *a, **k: [], raising=False)
+    monkeypatch.setattr(skill_edit_step.skill_edit_tracing, "_trace", lambda *a, **k: [], raising=False)
     real_run = subprocess.run
     names = []
 
@@ -1003,7 +1003,7 @@ def test_a_grader_that_keeps_rejecting_relaunches_the_author_three_times_by_defa
     for name in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
         monkeypatch.setenv(name, "t@t")
     skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    monkeypatch.setattr(skill_edit_step, "_trace", lambda *a, **k: [], raising=False)
+    monkeypatch.setattr(skill_edit_step.skill_edit_tracing, "_trace", lambda *a, **k: [], raising=False)
     launches = []
 
     def author(unit, path, reasons):
@@ -1039,7 +1039,7 @@ def test_a_grader_that_keeps_rejecting_relaunches_the_author_exactly_veri_skill_
     for name in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
         monkeypatch.setenv(name, "t@t")
     skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    monkeypatch.setattr(skill_edit_step, "_trace", lambda *a, **k: [], raising=False)
+    monkeypatch.setattr(skill_edit_step.skill_edit_tracing, "_trace", lambda *a, **k: [], raising=False)
     launches = []
 
     def author(unit, path, reasons):
@@ -1074,7 +1074,7 @@ def test_a_relaunched_author_prompt_carries_the_fail_reasons_of_the_latest_gradi
     for name in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
         monkeypatch.setenv(name, "t@t")
     skill_edit_step = importlib.import_module("veri.skill_edit_step")
-    monkeypatch.setattr(skill_edit_step, "_trace", lambda *a, **k: [], raising=False)
+    monkeypatch.setattr(skill_edit_step.skill_edit_tracing, "_trace", lambda *a, **k: [], raising=False)
     gradings = []
     seen = []
 

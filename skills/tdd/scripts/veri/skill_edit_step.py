@@ -1,6 +1,5 @@
 """skill-edit-step.sh's entry point, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import collections
 import os
 import re
 import subprocess
@@ -9,7 +8,6 @@ import tempfile
 import types
 
 import event
-import fused
 import grade_prose
 import graded_file
 import grader_leaf
@@ -18,6 +16,7 @@ import requirements
 import skill_edit_guard
 import skill_edit_rows
 import skill_edit_trace
+import skill_edit_tracing
 import tunables
 from paths import SCRIPTS
 
@@ -25,9 +24,7 @@ USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"]
          " [<pin-file>...]")
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
 TDD_DIR = ".tdd"
-TRACE_LEAF = "verify-trace-rows"
 ADDED_FLAG, CHANGE_FLAG, SCOPE_FLAG = "--added", "--change", "--scope"
-TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
 
 
 _attempt = [1]
@@ -39,16 +36,6 @@ unit_rows = skill_edit_rows.unit_rows
 malformed_row = skill_edit_rows.malformed_row
 _unknown_heading = skill_edit_rows.unknown_heading
 _duplicated_rewords = skill_edit_rows.duplicated_rewords
-
-
-def _answer_text():
-    with open(TDD_DIR + "/" + TRACE_LEAF + ".log", encoding="utf-8", errors="replace") as f:
-        return f.read()
-
-
-def _trace_misses(rows, sentences, settled):
-    misses = skill_edit_trace.trace_misses(rows, sentences, _answer_text())
-    return [[i for i in ids if i not in settled] for ids in misses]
 
 
 def _untrusted_text():
@@ -83,41 +70,6 @@ def _unit_text_in(snapshot, unit):
         return grade_prose.unit_text(unit, lambda f: snapshot.get(f, b"").decode("utf-8", "surrogateescape"))
     except ValueError:
         return ""
-
-
-def _trace_prompt(request):
-    claims = list(request.rows) + [("S%d" % k, s) for k, s in enumerate(request.sentences, 1)]
-    with open(os.path.join(SCRIPTS, "prompts", "trace-rows.md")) as f:
-        template = f.read().replace("{{UNIT}}", request.unit)
-    return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
-
-
-def _trace(request, settled, misses=((), ())):
-    stem = TDD_DIR + "/" + TRACE_LEAF
-    prompt = stem + ".prompt"
-    os.makedirs(TDD_DIR, exist_ok=True)
-    with open(prompt, "w") as f:
-        f.write(_trace_prompt(request))
-        repeated, missing = misses
-        for claim_id in repeated:
-            f.write("\n\nYour last answer gave claim %s more than one line: answer it in exactly one line." % claim_id)
-        for claim_id in missing:
-            f.write("\n\nYour last answer gave claim %s no line: answer it in exactly one line." % claim_id)
-    fused.launch("trace", ".", TRACE_LEAF, "run-leaf.sh", prompt, env=None, out=stem + ".out", err=stem + ".err")
-    fused.call(fused.script("wait-leaf.sh"), TRACE_LEAF)
-    lines = skill_edit_trace.trace_lines(_answer_text())
-    wanted = skill_edit_trace.wanted_claims(request.rows, request.sentences)
-    first = {}
-    for line in lines:
-        words = line.split()
-        if words[1:2] and words[1] in wanted and skill_edit_trace.well_formed(words):
-            first.setdefault((words[1], words[0]), line)
-    verdicts = collections.Counter(claim_id for claim_id, _ in first)
-    settled.update({claim_id: line for (claim_id, _), line in first.items()
-                    if verdicts[claim_id] == 1 and claim_id not in settled})
-    if not settled.keys() >= set(wanted):
-        return None
-    return [line for line in settled.values() if line.split()[0] == skill_edit_trace.UNTRACED]
 
 
 def _grade(path, unit):
@@ -175,34 +127,6 @@ def _tree():
     return tree, present
 
 
-def _traced(request):
-    """(None, the UNTRACED sentence lines) when the trace lets the step go on, else (the exit code that ends it,
-    [])."""
-    if not request.rows and not request.sentences:
-        return None, []
-    settled = {}
-    answer = _trace(request, settled)
-    for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
-        if answer is not None:
-            break
-        event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
-        answer = _trace(request, settled, _trace_misses(request.rows, request.sentences, settled))
-    if answer is None:
-        kinds = ("answered with two verdicts", "no line")
-        named = "".join("; %s: %s" % (kind, " ".join(ids))
-                        for kind, ids in zip(kinds, _trace_misses(request.rows, request.sentences, settled),
-                                             strict=True) if ids)
-        print("skill-edit-step.sh: no-verdict: the %s leaf's answer is not one line per claim" % TRACE_LEAF
-              + named, file=sys.stderr)
-        return 2, []
-    untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
-    if untraced_rows:
-        print("skill-edit-step.sh: row-untraced: the %s leaf traced no code for a row\n" % TRACE_LEAF
-              + "\n".join(untraced_rows), file=sys.stderr)
-        return 1, []
-    return None, answer
-
-
 def _restore_stray(tree, present, named):
     _restore(tree, *[n for n in named.splitlines()
                      if n in tree or (os.path.normpath(n) not in present
@@ -215,7 +139,7 @@ def _regrade(job, snapshot):
     file = skill_edit_rows.unit_file(job.unit)
     sentences = skill_edit_trace.changed_sentences(_unit_text_in(snapshot, job.unit),
                                                   _unit_text_in(_read_existing([file]), job.unit))
-    stop, untraced = _traced(TraceRequest(job.unit, job.rows, sentences))
+    stop, untraced = skill_edit_tracing.traced(skill_edit_tracing.TraceRequest(job.unit, job.rows, sentences))
     if stop:
         return stop, None
     if untraced:
@@ -404,7 +328,8 @@ def _before_author(issue, unit, flags, undo):
             return 2, None
         return 3, None
     if os.path.getsize(skill_edit_rows.unit_file(unit)):
-        stop = _traced(TraceRequest(unit, rows, []))[0] if added is not None and change is None else None
+        request = skill_edit_tracing.TraceRequest(unit, rows, [])
+        stop = skill_edit_tracing.traced(request)[0] if added is not None and change is None else None
         if stop:
             undo()
             return stop, None
