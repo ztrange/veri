@@ -120,6 +120,18 @@ def changed_rename(case, search):
     return renamed_case.renamed_and_changed_to(name, old.stdout.decode(), new.stdout.decode(), search.taken)
 
 
+def same_body_renames(cases, search):
+    """The (path, new name) pairs of <cases> that search.tip holds under another name, body unchanged."""
+    found = []
+    for path, name in sorted(cases):
+        old = leaf_tree_guard.git("show", "%s:%s" % (search.step_base, path))
+        new = leaf_tree_guard.git("show", "%s:%s" % (search.tip, path))
+        other = renamed_case.renamed_to(name, old.stdout.decode(), new.stdout.decode(), search.taken)
+        if other:
+            found.append((path, other))
+    return found
+
+
 def diff_gate(words, options, usage):
     """The exit code when the diff step deleted or renamed-and-changed an earlier test case, else None."""
     if leaf_tree_guard.git("rev-parse", "--git-dir").returncode:

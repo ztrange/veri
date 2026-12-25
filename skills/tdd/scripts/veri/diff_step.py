@@ -257,8 +257,11 @@ def reject_pins_left(step_run):
     with contextlib.chdir(step_run.wt):
         added, held = case_deletions.surround_added(), case_deletions.cases_at_commit("HEAD")
         names = {name for _, name in added}
-        new = held - case_deletions.cases_at_commit(step_run.values["step_base"])
-        left = sorted((added & held) | {case for case in new if case[1] in names})
+        base = step_run.values["step_base"]
+        before = case_deletions.cases_at_commit(base)
+        search = case_deletions.RenameSearch(base, {name for _, name in before}, "HEAD")
+        renamed = case_deletions.same_body_renames(added - held, search)
+        left = sorted((added & held) | {case for case in held - before if case[1] in names} | set(renamed))
     if left:
         reject(step_run, "verify", "REJECT: cases the run's Surround commits added are still at HEAD: %s\n"
                % ", ".join("%s::%s" % case for case in left))
