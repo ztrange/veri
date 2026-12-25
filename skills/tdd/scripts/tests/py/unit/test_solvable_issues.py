@@ -1089,6 +1089,50 @@ def test_cli_prints_every_opted_in_issue_that_stays_open_exactly_once_of_250_as_
     assert len(closed) >= 3
 
 
+def bounded(call, limit=20):
+    """`call`, failing the case on the call after the `limit`th."""
+    calls = []
+
+    def counted(*args, **kwargs):
+        calls.append(args)
+        if len(calls) > limit:
+            raise AssertionError("the listing read does not end")
+        return call(*args, **kwargs)
+
+    return counted
+
+
+@pytest.mark.parametrize("route", ["fixtures", "graphql"])
+def test_cli_ends_and_prints_each_issue_once_when_a_route_answers_a_list_of_130_whole_whatever_page_is_asked_for(fake_processes, route, tmp_path, monkeypatch, run_cli, solvable_issues):
+    count = 130 if route == "fixtures" else 10
+    issues = [opted_in(n) for n in range(1, count + 1)]
+    pulls = [{"number": n, "isCrossRepository": False, "state": "OPEN", "body": "Closes #5" if n == 1130 else "Tidies something."}
+             for n in range(1001, 1131)]
+    if route == "fixtures":
+        fixtures, cwd = cli_fixtures(tmp_path, fake_processes, issues)
+        (fixtures / "prs.json").write_text(json.dumps(pulls))
+        adapter = importlib.import_module("github").FixtureAdapter
+        monkeypatch.setattr(adapter, "json", bounded(adapter.json))
+        env = {"VERI_GH_JSON": str(fixtures)}
+    else:
+        def fake_run(line, *rest, **kwargs):
+            args = list(fake.argvs[-1])
+            if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+                return (0, "", "")
+            if args[:3] == ["gh", "pr", "list"]:
+                return (0, json.dumps(pulls), "")
+            if args[:2] == ["gh", "api"] and "/issues?" in args[2]:
+                return (0, json.dumps(rest_page(args[2], [dict(issue, state="open") for issue in issues])), "")
+            raise AssertionError("unexpected command: %r" % (args,))
+
+        fake = fake_processes.answers({}, default=bounded(fake_run))
+        cwd, env = tmp_path, {"VERI_GH_DRIVER": "graphql"}
+
+    answer = run_cli(solvable_issues, [], env=env, cwd=cwd)
+
+    assert answer == (0, "".join("%d\n" % n for n in range(1, count + 1) if n != 5), "")
+
+
 def fake_gh_refusing_graphql_serving_rest(fake_processes, listings):
     """subprocess.run failing `gh issue`/`gh pr` with the 403 and answering `gh api repos/{owner}/{repo}/<endpoint>?...` a page at a time from `listings` (endpoint -> items); git answers nothing."""
     def fake_run(line, *rest, **kwargs):
