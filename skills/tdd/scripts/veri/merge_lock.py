@@ -143,11 +143,6 @@ def _poll_wait():
     time.sleep(float(tunables.get("VERI_MERGE_LOCK_POLL")))
 
 
-# release unlinks the record before the directory, so a take can read in that gap;
-# a directory that keeps no record past this many polls is not a release in progress.
-_MISSING_RECORD_GRACE = 5
-
-
 def _token_files(lock):
     git_dir = os.path.join(os.path.dirname(os.path.dirname(lock)), ".git")
     return glob.glob(os.path.join(git_dir, "veri-merge-*.token"))
@@ -183,6 +178,9 @@ def _take(lock, record, args):
             worktree = _value(args, "--worktree")
             f.write(f"{pid} {socket.gethostname()} {_start_time(pid)}" + (f" {owner}" if owner else "")
                     + (f" pr={pr}" if pr else "") + "\n")
+        # release unlinks the record before the directory, so a take can read in that gap;
+        # a directory that keeps no record past this many polls is not a release in progress.
+        missing_record_grace = 5
         missing = 0
         while True:
             if not _alive(int(pid)):
@@ -209,7 +207,7 @@ def _take(lock, record, args):
                     continue
                 if isinstance(err, FileNotFoundError):
                     missing += 1
-                    if missing <= _MISSING_RECORD_GRACE:
+                    if missing <= missing_record_grace:
                         _poll_wait()
                         continue
                 print(f"merge-lock.sh: missing, unreadable or malformed holder record {record}", file=sys.stderr)
