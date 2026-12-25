@@ -47,6 +47,7 @@ USAGE = verify_flags.usage("build-verify-prompt.sh",
                            " [--branch-base <sha>] [--step-green <sha>]")
 GREEN_PARAGRAPHS = {"REPLACES_CASE": "replaces-case", "SUITE_REPAIR": "suite-repair",
                     "CI_REPAIR": "ci-repair", "FIXTURE_REPAIR": "fixture-repair"}
+LEGACY_SLOT = "LEGACY_PLAN"
 
 
 ROW_ID = r"[A-Z][A-Za-z]*\d+"
@@ -217,7 +218,7 @@ def _optional_fragments(step_arg, phase, fast_cmd, spec):
     if phase == "plan" and has_heading(spec_text, b"Refactor"):
         optional["REFACTOR_PLAN"] = f"{prompts}/_verify-plan-refactor.md"
     if phase == "plan" and has_heading(spec_text, b"Legacy"):
-        optional["LEGACY_PLAN"] = f"{prompts}/_verify-plan-legacy.md"
+        optional[LEGACY_SLOT] = f"{prompts}/_verify-plan-legacy.md"
     for placeholder, mark in GREEN_PARAGRAPHS.items():
         marked = is_replaces_case_step(step_arg) if mark == "replaces-case" else has_kind(step_arg, f"⟦{mark}⟧")
         if phase == "green" and marked:
@@ -230,7 +231,7 @@ def _optional_fragments(step_arg, phase, fast_cmd, spec):
 def _ledger_fragments(ledger):
     """The prompt fragment each optional slot takes from the plan's ledger."""
     if any(listed_phases(step.text) == ["seam", "surround"] for step in ledger_steps(read_ledger(ledger))):
-        return {"LEGACY_PLAN": f"{HERE}/prompts/_verify-plan-legacy.md"}
+        return {LEGACY_SLOT: f"{HERE}/prompts/_verify-plan-legacy.md"}
     return {}
 
 
@@ -271,7 +272,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
     if phase == "plan":
         optional.update(_ledger_fragments(test_path))
     prompts_b = os.fsencode(prompts)
-    values = dict.fromkeys(("BUG_REPRODUCTION", "REFACTOR_PLAN", "LEGACY_PLAN", "RED_FAST_CHECK", *GREEN_PARAGRAPHS,
+    values = dict.fromkeys(("BUG_REPRODUCTION", "REFACTOR_PLAN", LEGACY_SLOT, "RED_FAST_CHECK", *GREEN_PARAGRAPHS,
                             "LEDGER"), b"")
     try:
         template = expand_includes(_read(paths[0]), prompts_b)
