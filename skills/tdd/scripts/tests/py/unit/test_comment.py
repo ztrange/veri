@@ -2889,3 +2889,28 @@ def test_6257_a_pass_or_skipped_verify_text_is_held_and_journaled_instead_of_pos
         earlier, {"kind": argv[0], "body": rendered}]
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"]) for e in events] == [("comment-held", argv[0])]
+
+
+@pytest.mark.parametrize("saved", [False, True], ids=["comment", "replayed-entry"])
+def test_6342_no_answer_that_is_not_a_rate_limit_while_github_is_down_leaves_no_queue_hold(
+        monkeypatch, run_cli, tmp_path, saved):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    _offline_step_done(monkeypatch, tmp_path, incident=True)
+    refused = []
+
+    def bad_gateway(number, body):
+        refused.append(body.split("\n")[0])
+        raise github.NoAnswer("", "gh: HTTP 502: Bad Gateway")
+
+    monkeypatch.setattr(github, "gh_issue_comment", bad_gateway)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    if saved:
+        _queue_one(tmp_path, "a1")
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert code == 0, err
+    assert refused == ["earlier" if saved else "### ✅ Step done"]
+    assert len(_queued(tmp_path)) == 1 + saved
+    assert not (tmp_path / ".tdd" / "github-queue-hold").exists()
