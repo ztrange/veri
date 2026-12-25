@@ -764,11 +764,14 @@ def test_rerecord_rebased_re_records_an_earlier_case_a_later_supersede_diff_rewr
     before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})],
                      [("step one", {SUITE: CASE_6356 % 2}), ("step two", {SUITE: rewritten})])
     ledger = repo / LEDGER
+    record = repo / importlib.import_module("veri.frozen_record").record_path(EARLIER)
+    head = "62ffcffd939a39908daa14cc613af9f14b2f4db239479d81c9d90fee9fce23a7"
 
     code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
     after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", last], cwd=repo)[0]
 
-    assert (code, out, after) == (0, "", 0)
+    assert (code, out, after, "body: %s\ttest_config_6356\t%s\n" % (SUITE, head) in record.read_text()) == (
+        0, "", 0, True)
 
 
 def test_rerecord_rebased_still_refuses_a_rerouted_case_whose_only_verify_diff_verdict_is_a_reject_6356(
