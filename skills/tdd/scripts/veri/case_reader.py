@@ -77,10 +77,22 @@ def _quotes_unescaped(title):
 _GO_LITERALS = re.compile(r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|//[^\n]*|(/\*(?s:.*?)\*/|`[^`]*`)""")
 
 
-def _outside_go_strings_and_comments(text):
-    skipped = [m.span(1) for m in _GO_LITERALS.finditer(text) if m.group(1)]
+def _go_skipped(text):
+    return [m.span(1) for m in _GO_LITERALS.finditer(text) if m.group(1)]
+
+
+def _within(spans, index):
+    return any(a < index < b for a, b in spans)
+
+
+def _outside_go_strings_and_comments(text, skipped):
     return [m for m in _CASE.finditer(text)
-            if not (m.group().lstrip().startswith("func") and any(a < m.start(1) < b for a, b in skipped))]
+            if not (m.group().lstrip().startswith("func") and _within(skipped, m.start(1)))]
+
+
+def brace_cut_go(body):
+    """A Go <body> ended at its first column-0 brace, string or not, as records before #6402 hold it."""
+    return "".join(body.partition("\n}")[:2])
 
 
 def _spans(text, found):
@@ -184,7 +196,8 @@ def _literal_call_end(text, opening):
 
 
 def cut_cases(text):
-    found, starts, ends = _spans(text, _outside_go_strings_and_comments(text))
+    skipped = _go_skipped(text)
+    found, starts, ends = _spans(text, _outside_go_strings_and_comments(text, skipped))
     lines, def_ends = text.splitlines(keepends=True), _def_ends(text)
     cases = []
     for m, start, end in zip(found, starts, ends, strict=False):
@@ -198,7 +211,8 @@ def cut_cases(text):
         elif m.group(3):
             raise UnclosedCase("the call of case %s never closes" % _unescaped(m.group(3)))
         else:
-            body = "".join(body.partition("\n}")[:2])
+            ends_at = (b.end() for b in re.finditer("\n}", body) if not _within(skipped, start + b.start()))
+            body = body[:next(ends_at, len(body))]
             body = _DECORATORS.sub("", body.rstrip()).rstrip()
         cases.append((m.group(1) or _unescaped(m.group(3)), body))
     return cases

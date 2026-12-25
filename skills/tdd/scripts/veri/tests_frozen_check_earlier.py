@@ -10,7 +10,7 @@ import run_dir
 import run_pins
 import tests_frozen_rerecord
 import tests_frozen_shared
-from case_reader import UnclosedCase, cut_cases, old_cut_cases_all
+from case_reader import UnclosedCase, brace_cut_go, cut_cases, old_cut_cases_all
 from frozen_record import (
     body_digest,
     body_record,
@@ -38,9 +38,17 @@ def _accepted_per_digest(digests, nows, olds):
     When the counts differ (a step recorded only the twin it edited), a digest is accepted against any twin."""
     def accepted(*bodies):
         return {body_digest(body) for body in bodies if body is not None}
+    cuts = [brace_cut_go(old) for old in olds]
     if len(digests) == len(nows):
-        return [accepted(now, olds[i] if i < len(olds) else None) for i, now in enumerate(nows)]
-    return [accepted(*nows, *olds)] * len(digests)
+        return [accepted(now, *olds[i:i + 1], *cuts[i:i + 1]) for i, now in enumerate(nows)]
+    return [accepted(*nows, *olds, *cuts)] * len(digests)
+
+
+def _helper_callers(digests, nows, olds):
+    """The bodies a helpers digest may be read from: the case's own, and its earlier cut when `digests` hold that."""
+    cuts = [brace_cut_go(old) for old in olds]
+    held = set(digests) <= {body_digest(cut) for cut in cuts}
+    return ["\n".join(nows)] + (["\n".join(cuts)] if held else [])
 
 
 @dataclasses.dataclass(frozen=True)
@@ -176,8 +184,9 @@ def _judge_earlier(step, latest, helper_digests, spared):
         if case not in exempt and (name, case) not in sanctioned and name != fixture and (
                 _bodies_changed(digests, nows, olds)
                 or ((name, case) in helper_digests
-                    and _helpers_stale(releg, _HelperRecord(
-                        name, case, helper_digests[(name, case)], text, "\n".join(nows), moved)))):
+                    and all(_helpers_stale(releg, _HelperRecord(
+                        name, case, helper_digests[(name, case)], text, body, moved))
+                        for body in _helper_callers(digests, nows, olds)))):
             line = _changed_line(step, FrozenCase(name, case, digests, text, helper_digests), owner, nows)
             if line is not None:
                 changed.append(line)

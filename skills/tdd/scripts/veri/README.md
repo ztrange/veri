@@ -97,6 +97,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `code_chars(text, start)`: yields `(index, character)` for each character from `start` outside a JS string, template literal, regex literal or comment (the newline ending a `//` comment is yielded); stops at a `/*` that never closes.
 - `CASE_HEAD`: the compiled pattern of a case's head line (a Python `test*` def, a Go `Test*` func, a JS `it(`/`test(` call with its title), indented or not; `case_identity` ends a helper at the first one after its own lines.
 - `old_cut_cases_all(text, call_form_only=False)`: the earlier cutter, kept for comparing old and new records.
+- `brace_cut_go(body)`: a Go body ended at its first column-0 brace, as records before #6402 hold it.
 - `class_defines(text, classes, case)`: whether the class chain `classes` (empty for a top-level def) of the Python source `text` defines `case`; False on a source that does not parse.
 - `defined_name(case, text, py_file, go_file)`: the def a case name resolves to, `None` if none. `defines_helper(name, text, py_file, go_file)`: bool.
 - `live_titles(case, text)`: the titles in `text` that match a JS case, as their source spells them, ignoring comments (`//` and `/* */`) and any comment opener inside a string literal; a title also matches when undoing only its backslashes before `\`, `'`, `"` or `` ` `` gives `case` (#5425). `js_title_pattern(case)`: the pattern of the first kind of match.
