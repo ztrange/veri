@@ -207,6 +207,33 @@ def _step_block(step_arg):
             b"criteria belong to other steps of the plan.\n\n")
 
 
+def _optional_fragments(step_arg, phase, fast_cmd, spec):
+    """The prompt fragment each optional slot takes from the phase, the step and the spec."""
+    prompts = f"{HERE}/prompts"
+    optional = {}
+    spec_text = spec_text_of(spec)
+    if has_heading(spec_text, b"Bug"):
+        optional["BUG_REPRODUCTION"] = f"{prompts}/_verify-red-bug.md"
+    if phase == "plan" and has_heading(spec_text, b"Refactor"):
+        optional["REFACTOR_PLAN"] = f"{prompts}/_verify-plan-refactor.md"
+    if phase == "plan" and has_heading(spec_text, b"Legacy"):
+        optional["LEGACY_PLAN"] = f"{prompts}/_verify-plan-legacy.md"
+    for placeholder, mark in GREEN_PARAGRAPHS.items():
+        marked = is_replaces_case_step(step_arg) if mark == "replaces-case" else has_kind(step_arg, f"⟦{mark}⟧")
+        if phase == "green" and marked:
+            optional[placeholder] = f"{prompts}/_verify-green-{mark}.md"
+    if phase == "red" and fast_cmd:
+        optional["RED_FAST_CHECK"] = f"{prompts}/_verify-red-fast.md"
+    return optional
+
+
+def _ledger_fragments(ledger):
+    """The prompt fragment each optional slot takes from the plan's ledger."""
+    if any(listed_phases(step.text) == ["seam", "surround"] for step in ledger_steps(read_ledger(ledger))):
+        return {"LEGACY_PLAN": f"{HERE}/prompts/_verify-plan-legacy.md"}
+    return {}
+
+
 def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", supersede_base="",
           root=".", step_green="", frozen_edit="", test_ids=()):
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
@@ -231,22 +258,9 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         return _refused("build-verify-prompt: refactor needs --step-green <sha>, the step's green tick")
     prompts = f"{HERE}/prompts"
     spec = spec_arg
-    optional = {}
-    spec_text = spec_text_of(spec)
-    if has_heading(spec_text, b"Bug"):
-        optional["BUG_REPRODUCTION"] = f"{prompts}/_verify-red-bug.md"
-    if phase == "plan" and has_heading(spec_text, b"Refactor"):
-        optional["REFACTOR_PLAN"] = f"{prompts}/_verify-plan-refactor.md"
-    if phase == "plan" and has_heading(spec_text, b"Legacy"):
-        optional["LEGACY_PLAN"] = f"{prompts}/_verify-plan-legacy.md"
+    optional = _optional_fragments(step_arg, phase, fast_cmd, spec)
     trailing = trailing_markers(step_arg)
-    for placeholder, mark in GREEN_PARAGRAPHS.items():
-        marked = is_replaces_case_step(step_arg) if mark == "replaces-case" else has_kind(step_arg, f"⟦{mark}⟧")
-        if phase == "green" and marked:
-            optional[placeholder] = f"{prompts}/_verify-green-{mark}.md"
-    if phase == "red" and fast_cmd:
-        optional["RED_FAST_CHECK"] = f"{prompts}/_verify-red-fast.md"
-    paths = [f"{prompts}/verify-{phase}.md", f"{prompts}/_shared.md", spec, *optional.values()]
+    paths =[f"{prompts}/verify-{phase}.md", f"{prompts}/_shared.md", spec, *optional.values()]
     if phase == "plan":
         optional["LEDGER"] = test_path
         paths.append(test_path)
@@ -254,9 +268,8 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         if not os.access(path, os.R_OK):
             entry.write(sys.stderr, f"build-verify-prompt: cannot read '{path}'", before=False, after=False)
             return 2, b""
-    if phase == "plan" and any(listed_phases(step.text) == ["seam", "surround"]
-                               for step in ledger_steps(read_ledger(test_path))):
-        optional["LEGACY_PLAN"] = f"{prompts}/_verify-plan-legacy.md"
+    if phase == "plan":
+        optional.update(_ledger_fragments(test_path))
     prompts_b = os.fsencode(prompts)
     values = dict.fromkeys(("BUG_REPRODUCTION", "REFACTOR_PLAN", "LEGACY_PLAN", "RED_FAST_CHECK", *GREEN_PARAGRAPHS,
                             "LEDGER"), b"")
