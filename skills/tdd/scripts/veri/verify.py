@@ -292,6 +292,81 @@ def red_gate(words, options):
 PHASE_GATES = {"diff": diff_gate, "rebase": rebase_gate, "red": red_gate}
 
 
+def leaf_flags(leaf, leaf_words):
+    """The verifier leaf's CLI flags, or None once the reason they are refused is on stderr."""
+    effort = tunables.get("VERI_EFFORT_VERIFIER")
+    flags = leaf_args(leaf_words)
+    if effort and not tunables.parses("VERI_EFFORT_VERIFIER", effort):
+        entry.write(sys.stderr, "verify: VERI_EFFORT_VERIFIER is %r, not one of low, medium, high, xhigh or max"
+               " — the CLI would ignore it and run at its default effort" % effort)
+        return None
+    if effort and any(flag == "--effort" or flag.startswith("--effort=") for flag in flags):
+        entry.write(sys.stderr, "verify: VERIFY_LEAF_ARGS carries its own --effort and VERI_EFFORT_VERIFIER is '%s'"
+               " — which one the leaf would run at is flag order; unset one of them" % effort)
+        return None
+    flags = flags + (["--effort", effort] if effort else [])
+    if leaf_words:
+        model = resolve(leaf)
+        if (model and not is_echo_flag(model) and "--model" in flags
+                and (env_value("VERI_MODEL_VERIFIER") or env_value("VERI_MODEL"))):
+            entry.write(sys.stderr, "verify: VERIFY_LEAF_ARGS carries its own --model and a role model"
+                   " variable resolved '%s' — which one the leaf would run on is flag order;"
+                   " unset one of them" % model)
+            return None
+    return flags
+
+
+def tree_refusal(leaf, guard, found, relaunchable):
+    """The exit code for what the leaf changed, or None when the tree is restored and the leaf is to be relaunched."""
+    if isinstance(found, leaf_tree_guard.Unreadable):
+        entry.write(sys.stderr, "verify: could not read the tree after the %s leaf; its verdict is not accepted\n%s"
+              % (leaf, guard.restore_unreadable()))
+        return 2
+    if isinstance(found, leaf_tree_guard.ConfigUnreadable):
+        return unreadable_gitconfig(found)
+    if isinstance(found, leaf_tree_guard.ConfigChanged):
+        return refuse_modified("the operator's global git config", leaf, [found.path])
+    diff = save_diff(leaf, found.before, found.after)
+    if not guard.restore(found):
+        return 2
+    if not relaunchable:
+        return refuse_modified("the repository", leaf, found.paths, diff)
+    return None
+
+
+def judged_reply(leaf, command, guard, retries):
+    """Launches the leaf until its reply stands: an exit code when none does, else
+    (role, stdout, code, reason, no_verdict, probe_timed_out)."""
+    role = {**os.environ, **leaf_role(leaf)}
+    relaunches = 0
+    while True:
+        launched = leaf_tree_guard.start(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        said = (launched.stderr or b"").decode("utf-8", "replace")
+        if said:
+            entry.write(sys.stderr, said.removesuffix("\n"))
+        if launched.returncode == 2:
+            return no_answer(role, leaf, said)
+        found = guard.changes()
+        if found is not None:
+            refused = tree_refusal(leaf, guard, found, relaunches < retries)
+            if refused is not None:
+                return refused
+            relaunches += 1
+            mark(role, "relaunch", "cause=tree-change")
+            continue
+        code, reason, err = parse(without_checks(launched.stdout) if leaf == "verify-green" else launched.stdout)
+        if err:
+            entry.write(sys.stderr, err.removesuffix("\n"))
+        no_verdict = code == 2 and "no VERDICT: line found" in err
+        probe_timed_out = no_verdict and b"outlived VERI_MUTATION_PROBE_TIMEOUT" in launched.stdout
+        if not no_verdict or probe_timed_out or relaunches >= retries:
+            return role, launched.stdout, code, reason, no_verdict, probe_timed_out
+        relaunches += 1
+        marked = mark(role, "relaunch", "cause=no-verdict")
+        if marked:
+            return marked
+
+
 def main(argv):
     options = dict.fromkeys(VALUE_FLAGS, "")
     words = list(argv)
@@ -311,26 +386,9 @@ def main(argv):
         return entry.refuse("verify: %s needs --branch-base <sha> as 7-40 lowercase hex characters, got '%s'"
                             % (words[0], options["--branch-base"]), usage=USAGE)
     leaf = "verify-" + words[0]
-    leaf_words = os.environ.get("VERIFY_LEAF_ARGS")
-    effort = tunables.get("VERI_EFFORT_VERIFIER")
-    flags = leaf_args(leaf_words)
-    if effort and not tunables.parses("VERI_EFFORT_VERIFIER", effort):
-        entry.write(sys.stderr, "verify: VERI_EFFORT_VERIFIER is %r, not one of low, medium, high, xhigh or max"
-               " — the CLI would ignore it and run at its default effort" % effort)
+    flags = leaf_flags(leaf, os.environ.get("VERIFY_LEAF_ARGS"))
+    if flags is None:
         return 2
-    if effort and any(flag == "--effort" or flag.startswith("--effort=") for flag in flags):
-        entry.write(sys.stderr, "verify: VERIFY_LEAF_ARGS carries its own --effort and VERI_EFFORT_VERIFIER is '%s'"
-               " — which one the leaf would run at is flag order; unset one of them" % effort)
-        return 2
-    flags = flags + (["--effort", effort] if effort else [])
-    if leaf_words:
-        model = resolve(leaf)
-        if (model and not is_echo_flag(model) and "--model" in flags
-                and (env_value("VERI_MODEL_VERIFIER") or env_value("VERI_MODEL"))):
-            entry.write(sys.stderr, "verify: VERIFY_LEAF_ARGS carries its own --model and a role model"
-                   " variable resolved '%s' — which one the leaf would run on is flag order;"
-                   " unset one of them" % model)
-            return 2
     if not all(words[:2 if words[0] == "branch" else 3]):
         return entry.to_contract(build_verify_prompt.refuse())
     words, test_ids = pin_ids(words)
@@ -372,54 +430,18 @@ def main(argv):
         entry.write(sys.stderr, "verify: VERI_NO_VERDICT_RETRIES must be a non-negative integer,"
                " got '%s'" % raw_retries)
         return 2
-    role = {**os.environ, **leaf_role(leaf)}
-    relaunches = 0
-    while True:
-        launched = leaf_tree_guard.start(
-            [sibling("supervise.sh"), leaf,
-             sibling("run-leaf.sh"), prompt_path, *flags],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        said = (launched.stderr or b"").decode("utf-8", "replace")
-        if said:
-            entry.write(sys.stderr, said.removesuffix("\n"))
-        if launched.returncode == 2:
-            return no_answer(role, leaf, said)
-        found = guard.changes()
-        if isinstance(found, leaf_tree_guard.Unreadable):
-            entry.write(sys.stderr, "verify: could not read the tree after the %s leaf; its verdict is not accepted\n%s"
-                  % (leaf, guard.restore_unreadable()))
-            return 2
-        if isinstance(found, leaf_tree_guard.Changed):
-            diff = save_diff(leaf, found.before, found.after)
-            if not guard.restore(found):
-                return 2
-            if relaunches >= retries:
-                return refuse_modified("the repository", leaf, found.paths, diff)
-            relaunches += 1
-            mark(role, "relaunch", "cause=tree-change")
-            continue
-        if isinstance(found, leaf_tree_guard.ConfigUnreadable):
-            return unreadable_gitconfig(found)
-        if isinstance(found, leaf_tree_guard.ConfigChanged):
-            return refuse_modified("the operator's global git config", leaf, [found.path])
-        code, reason, err = parse(without_checks(launched.stdout) if words[0] == "green" else launched.stdout)
-        if err:
-            entry.write(sys.stderr, err.removesuffix("\n"))
-        no_verdict = code == 2 and "no VERDICT: line found" in err
-        probe_timed_out = no_verdict and b"outlived VERI_MUTATION_PROBE_TIMEOUT" in launched.stdout
-        if not no_verdict or probe_timed_out or relaunches >= retries:
-            break
-        relaunches += 1
-        marked = mark(role, "relaunch", "cause=no-verdict")
-        if marked:
-            return marked
+    command = [sibling("supervise.sh"), leaf, sibling("run-leaf.sh"), prompt_path, *flags]
+    reply = judged_reply(leaf, command, guard, retries)
+    if isinstance(reply, int):
+        return reply
+    role, out, code, reason, no_verdict, probe_timed_out = reply
     if code == 0 and words[0] == "green" and options["--step"]:
         surviving = survivors(options["--step"])
         if surviving[0]:
             code, reason = surviving
     word = {0: "PASS", 1: "REJECT"}.get(code, "malformed")
     cause = ["cause=verify-timeout"] if probe_timed_out else ["cause=no-verdict"] if no_verdict else []
-    check = named_check(launched.stdout) if words[0] == "green" else []
+    check = named_check(out) if words[0] == "green" else []
     judged = ["tree=" + guard.tree] if guard.tree else []
     marked = mark(role, "verdict", "verdict=" + word, "reason=" + reason.split("\n", 1)[0], *cause, *check, *judged,
                   "name=" + leaf)
