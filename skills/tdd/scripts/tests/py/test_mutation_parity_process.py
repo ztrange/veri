@@ -1059,3 +1059,14 @@ def test_6410_a_covered_row_whose_kept_pytest_case_already_fails_unmutated_is_un
 
     assert result == (1, verdict_line(tmp_path, (old, kept), "add-subtracts", "unproven"),
                       "already failing unmutated: replacement " + kept + "\n"), result
+
+
+@pytest.mark.process("real pytest, for a covered row whose old case fails under the patch while its kept case still passes")
+def test_6410_a_covered_row_whose_kept_pytest_case_still_passes_under_the_patch_prints_the_unpinned_line_and_exits_1(tmp_path, monkeypatch, run_cli):
+    mp = scratch_with(tmp_path, monkeypatch, pytest_files=[("test_sums.py", SUMS_PYTEST)])
+    old = "tests/test_sums.py::test_adds_two_numbers"
+
+    result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "kept-stays-green")
+
+    assert result == (1, verdict_line(tmp_path, (old, NODE), "kept-stays-green", "unproven"),
+                      "UNPINNED: " + old + ": no kept case fails when its mutation is applied\n"), result
