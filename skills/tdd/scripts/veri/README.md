@@ -1114,8 +1114,9 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 
 ## ci_marks
 - `load(run, key, head)`: the `Marks` a poll of `head` reads. `seconds(run, kind, key)`: a mark's number, None when absent or not one; `exists(run, kind, key)`.
-- `record(run, kind, key, value)`, `remove(run, kind, key)`: write or drop one mark. `fresh_window(run, key)`: drop the deadline, queued, none and head marks of `key`, so the next wait records a fresh deadline.
+- `record(run, kind, key, value)`, `remove(run, kind, key)`: write or drop one mark. `fresh_window(run, key)`: drop the deadline, queued, none, head, awaited and limited marks of `key`, so the next wait records a fresh deadline.
 - Kinds: deadline, queued, none, head, reready (the re-readies of the head so far, at most `wait_ci.REREADY_BOUND`), skipped (the first all-skipped sighting of the head) and refused (gh refused the re-run of its cancelled checks).
+- `REFUSED_READ_KINDS`: the kinds kept about refused reads of a head, `awaited` and `limited`, dropped by an answered read and by `fresh_window`.
 
 ## ci_flake
 - `ANSI`: the pattern of the terminal colour codes a runner's text carries, stripped before a line is read. `runner_text(log)`: the runner's own text of a `gh run view --log-failed` log, gh's job and step prefixes and timestamps removed.

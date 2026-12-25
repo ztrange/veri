@@ -8,7 +8,7 @@ under the pull request's number, not a sha),
 `skipped` (when its checks were first seen all skipped), `refused` (gh refused the re-run of its cancelled checks),
 `limited` (when a read was first refused with a rate limit resetting at or past the deadline) and `awaited` (the reset
 past the deadline that refused reads were held off until).
-`fresh_window` drops the first four.
+`fresh_window` drops the first four, `limited` and `awaited`.
 `run` is the directory holding the `.tdd/`; "" is the current directory, whose paths read `.tdd/ci-…`."""
 import os
 import sys
@@ -17,6 +17,7 @@ from dataclasses import dataclass
 import run_dir
 
 KINDS = ("deadline", "queued", "none", "head")
+REFUSED_READ_KINDS = ("awaited", "limited")
 
 
 @dataclass(frozen=True)
@@ -88,5 +89,5 @@ def remove(run, kind, key):
 
 def fresh_window(run, key):
     """Drops every mark of <key>, so the next wait records a fresh deadline."""
-    for kind in KINDS:
+    for kind in KINDS + REFUSED_READ_KINDS:
         remove(run, kind, key)

@@ -439,7 +439,7 @@ def poll_checks(repo, options, window, backoff):
             continue
         unread = 0
         window.bound.pop(AWAITED, None)
-        for kind in (AWAITED, LIMITED):
+        for kind in ci_marks.REFUSED_READ_KINDS:
             ci_marks.remove(RUN, kind, options.want or observation.head)
         loop, code = act_on(repo, observation, loop, options)
         if code is not None:

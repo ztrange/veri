@@ -2130,6 +2130,47 @@ def test_main_keeps_the_reset_already_past_at_the_first_refusal_after_the_deadli
     assert observed == [(2, True, True, True)] * 2
 
 
+def test_main_fresh_window_drops_the_waited_for_reset_so_the_next_wait_asks_again_a_minute_after_a_refusal_issue_6239(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    (work / ".tdd" / f"ci-deadline-{FULL_SHA}").write_text("6000\n")
+    bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+    clock, asked, stated = {"now": 6030}, [], {"reset": 7200, "answered_from": 99999}
+
+    def limited_until(line):
+        if line == f"{COMMITS}/status":
+            asked.append(clock["now"])
+            if clock["now"] < stated["answered_from"]:
+                return (1, "", "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n")
+
+    def slept(seconds):
+        clock["now"] += int(float(seconds))
+
+    def clocked(inner):
+        def spy(line, **kwargs):
+            if line == "date +%s":
+                return 0, f"{clock['now']}\n", ""
+            if line.startswith("sleep "):
+                slept(line.split()[1])
+            if line == "gh api rate_limit --jq .resources.core.reset":
+                return 0, f"{stated['reset']}\n", ""
+            return inner(line, **kwargs)
+        fake_processes(spy)
+
+    monkeypatch.setattr(veri.github.time, "sleep", slept)
+    served(clocked, bodies, limited_until)
+    env = {"VERI_POLL": "0", "VERI_CI_CEILING": "7200"}
+    earlier, _, _ = run_cli(wait_ci, [PR, "7200", "6000", FULL_SHA], env=env, cwd=work)
+    run_cli(wait_ci, ["--fresh-window", FULL_SHA], cwd=work)
+    clock["now"], stated["reset"], stated["answered_from"] = 7600, 10800, 7660
+    asked.clear()
+    code, _, _ = run_cli(wait_ci, [PR, "7200", "600", FULL_SHA], env=env, cwd=work)
+
+    assert (earlier, code, asked) == (2, 0, [7600, 7660])
+
+
 def test_main_waits_for_the_rate_limit_reset_of_the_check_runs_read_and_of_the_pr_head_read_issue_3746(
         monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
     import veri.github
