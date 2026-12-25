@@ -66,7 +66,6 @@ class Tally:
         self.switched_off = 0
         self.switched_off_by = {}
         self.adjudications = {}
-        self.opening = None
         self.structural = None
         self.launched = {}
         self.green_rejects = []
@@ -158,8 +157,6 @@ class Tally:
             self.first_verdicts.setdefault((phase, step), line["verdict"])
         if event == "revise" and phase:
             self.revise_cycles[phase] += 1
-        if self.opening is None or event == "resume":
-            self.opening = line
         if event == "structural-pass":
             self.structural = line
         if event in ("step-start", "step-done") and step:
