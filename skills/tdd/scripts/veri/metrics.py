@@ -32,6 +32,7 @@ import re
 import sys
 import tempfile
 
+import metrics_fold
 import run_dir
 import run_end
 import run_pins
@@ -41,7 +42,6 @@ from event_fields import launch_sums
 from event_log import read_events
 from journal_files import write_whole
 from ledger import decode_ledger, ledger_steps
-import metrics_fold
 from metrics_pricing import priced_turns
 from metrics_print import API as API
 from metrics_print import BUDGETS as BUDGETS
