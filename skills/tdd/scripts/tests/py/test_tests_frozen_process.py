@@ -1,4 +1,5 @@
 """Cases for veri/tests_frozen.py that run git in a real repository under tmp_path."""
+import hashlib
 import importlib
 import json
 import subprocess
@@ -683,3 +684,41 @@ def _plan_repo(repo, monkeypatch):
 def _names(repo, tests_frozen, step):
     record = (repo / tests_frozen.record_path(step)).read_text()
     return sorted(line[6:] for line in record.splitlines() if line.startswith("case: "))
+
+
+@pytest.mark.process("a real git repository under tmp_path holding a committed Go test file")
+def test_check_earlier_6402_accepts_an_unchanged_go_file_whose_record_holds_the_samples_as_cases(
+        tmp_path, run_cli, tests_frozen):
+    name = "tests/suite_test.go"
+    source = (
+        'package p\n\nimport "testing"\n\n'
+        "func TestReal(t *testing.T) {\n"
+        "\ta := `package q\n\nfunc TestMain(m *testing.M)  {}\n`\n"
+        "\tb := `package q\n\nfunc TestMain(m *testing.M) {}\n`\n"
+        "\t_, _ = a, b\n}\n\n"
+        "func TestShape(t *testing.T) {\n"
+        "\twant := `type T struct {\n\tN int\n}\n`\n"
+        '\tif got := shape(); got != want {\n\t\tt.Fatalf("shape %q", got)\n\t}\n}\n')
+    recorded = [
+        ("TestReal", "func TestReal(t *testing.T) {\n\ta := `package q"),
+        ("TestMain", "func TestMain(m *testing.M)  {}\n`\n\tb := `package q"),
+        ("TestMain", "func TestMain(m *testing.M) {}\n`\n\t_, _ = a, b\n}"),
+        ("TestShape", "func TestShape(t *testing.T) {\n\twant := `type T struct {\n\tN int\n}"),
+    ]
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / name).write_text(source)
+    new_repo(tmp_path)
+    git(tmp_path, "add", "tests")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    earlier, current = "step one adds the cases", "step two adds another"
+    (tmp_path / tests_frozen.record_path(earlier)).write_text(
+        "%s  %s\nformat: 2\n" % (hashlib.sha256(source.encode()).hexdigest(), name)
+        + "".join("case: %s\nbody: %s\t%s\t%s\n" % (case, name, case, hashlib.sha256(body.encode()).hexdigest())
+                  for case, body in recorded))
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out) == (0, ""), err
