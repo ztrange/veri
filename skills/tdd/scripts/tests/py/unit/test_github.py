@@ -1933,3 +1933,13 @@ def test_6311_a_noted_lines_method_is_the_one_the_x_or_method_option_names_also_
 
     assert [json.loads(line)["method"] for path in sorted((tmp_path / "gh-calls").glob("*"))
             for line in path.read_text().splitlines()] == ["PATCH", "DELETE"]
+
+
+def test_6311_a_noted_lines_method_is_the_one_named_when_the_option_and_its_value_are_one_word(github, fake_processes, tmp_path):
+    fake_processes.answers({}, default=(0, "", ""))
+
+    github.bounded(["gh", "api", "rate_limit", "--method=DELETE"], capture_output=True, text=True)
+    github.bounded(["gh", "api", "-XPATCH", "rate_limit"], capture_output=True, text=True)
+
+    assert [json.loads(line)["method"] for path in sorted((tmp_path / "gh-calls").glob("*"))
+            for line in path.read_text().splitlines()] == ["DELETE", "PATCH"]

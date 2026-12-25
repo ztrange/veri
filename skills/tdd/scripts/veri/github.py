@@ -151,7 +151,13 @@ def bounded(argv, run=None, **kwargs):
 
 
 def _method(argv):
-    return next((word for before, word in zip(argv, argv[1:], strict=False) if before in ("-X", "--method")), "GET")
+    for before, word in zip(argv, argv[1:], strict=False):
+        if before in ("-X", "--method"):
+            return word
+        glued = re.fullmatch(r"(?:-X|--method=)(.+)", word)
+        if glued:
+            return glued[1]
+    return "GET"
 
 
 def _endpoint(argv):
