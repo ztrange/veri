@@ -4,6 +4,7 @@ import contextlib
 import fnmatch
 import glob
 import io
+import json
 import os
 import re
 import subprocess
@@ -330,18 +331,48 @@ def first_per_directory(paths):
     return sorted(firsts.values())
 
 
+def tsconfig_paths(directory):
+    """The nearest tsconfig.json in or above <directory>: the directory its `paths` targets start from, and `paths`."""
+    while directory and not os.path.isfile(os.path.join(directory, "tsconfig.json")):
+        directory = os.path.dirname(directory)
+    try:
+        options = json.loads(read(os.path.join(directory, "tsconfig.json")) or b"{}").get("compilerOptions", {})
+    except ValueError:
+        options = {}
+    return os.path.join(directory, options.get("baseUrl", ".")), options.get("paths", {})
+
+
+def destinations(here, specifier):
+    """The paths an import of <specifier> from directory <here> can name; none when it is neither relative nor an
+    alias."""
+    if re.match(r"\.\.?(/|$)", specifier):
+        return [os.path.normpath(os.path.join(here, specifier))]
+    base, paths = tsconfig_paths(here)
+    found = []
+    for pattern, targets in paths.items():
+        match = re.fullmatch(re.escape(pattern).replace(r"\*", "(.*)"), specifier)
+        if match:
+            found += [os.path.normpath(os.path.join(base, t.replace("*", "".join(match.groups())))) for t in targets]
+    return found
+
+
 def reaches(test, source):
     if not re.search(case_reader.JS_EXT, test):
         return True
-    text = read(test)
-    relative_import = re.compile(rb"""\b(?:from|import|require)\s*\(?\s*(['"])(\.\.?(?:/[^'"\n]*)?)\1""")
-    outside = relative_import.sub(b"", text).replace(b"-", b"_")
+    here, (target, extension) = os.path.dirname(test), os.path.splitext(source)
+    imported = []
+
+    def resolved(match):
+        found = destinations(here, os.fsdecode(match[2]))
+        imported.extend(found)
+        return b"" if found else match[0]
+
+    specified = re.compile(rb"""\b(?:from|import|require)\s*\(?\s*(['"])([^'"\n]*)\1""")
+    outside = specified.sub(resolved, read(test)).replace(b"-", b"_")
     if stem_walk.naming_in([stem_walk.stem(source)], [(test, outside)]):
         return True
-    here, (target, extension) = os.path.dirname(test), os.path.splitext(source)
     written = target + {".mts": ".mjs", ".cts": ".cjs"}.get(extension, ".js")
-    return any(os.path.normpath(os.path.join(here, os.fsdecode(path))) in (target, written, source)
-               for _, path in relative_import.findall(text))
+    return any(path in (target, written, source) for path in imported)
 
 
 def foreign(files):

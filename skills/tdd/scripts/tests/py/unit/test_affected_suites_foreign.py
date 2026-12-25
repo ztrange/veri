@@ -399,3 +399,16 @@ def test_a_typescript_test_importing_the_stem_by_a_non_relative_path_under_an_un
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/alias.test.ts\n", "")
+
+
+def test_a_typescript_test_naming_the_stem_only_in_an_alias_its_nearest_tsconfig_resolves_elsewhere_is_not_selected_6252(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"tsconfig.json": '{"compilerOptions":{"paths":{"@/api/types":["./server/src/api.ts"]}}}\n',
+            "web/tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}\n',
+            "server/src/api.ts": "export const x = 1\n",
+            "server/src/api.test.ts": "import { x } from './api'\n",
+            "web/src/alias.test.ts": "import type { Role } from '@/api/types'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.ts\n", "")
