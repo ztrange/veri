@@ -359,7 +359,7 @@ def _merge(request):
         return refusal[1]
     if stack:
         return joining.join(pid, repo, pr, worktree, branch, stack, window)
-    code = common.script("merge-lock.sh", "take", "--pid", pid)
+    code = common.script("merge-lock.sh", "take", "--pid", pid, "--pr", pr, "--worktree", worktree)
     if code:
         common.say("taking the merge lock failed (exit %d)" % code)
         return code

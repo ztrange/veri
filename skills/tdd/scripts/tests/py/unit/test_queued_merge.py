@@ -4,7 +4,7 @@ import json
 import os
 
 import pytest
-from veri import pinned_scripts, queued_merge
+from veri import merge_lock, pinned_scripts, queued_merge
 
 from conftest import queued_merge_patch, queued_merge_read
 from process_fakes import HANGS, gh_query
@@ -248,6 +248,42 @@ def test_3994_queued_merge_whose_take_exits_2_on_a_stale_holder_exits_2_naming_t
     calls = [" ".join(c.split()[:4]) if c.startswith("merge-lock.sh take") else c for c in calls]
     assert (code, calls, "queued-merge: taking the merge lock failed (exit 2)" in err) == (
         2, ["merge-lock.sh take --pid %s" % PID], True)
+
+
+def test_6362_queued_merge_run_again_for_the_pr_whose_earlier_run_left_the_lock_takes_it_over_and_fetches_rebases_pushes_waits_and_merges(
+        fake_processes, run_cli, tmp_path, monkeypatch):
+    holder = tmp_path / ".tdd" / "merge.lock" / "holder"
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    me, ended = os.getpid(), "4242424"
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
+
+    def locking(answer):
+        taking = []
+
+        def wrapped(line, **kwargs):
+            if line.startswith("merge-lock.sh take"):
+                taking.append(line)
+                code = merge_lock.main(line.split()[1:])
+                taking.pop()
+                return code, "", ""
+            if taking and line.startswith("ps "):
+                return 0, "t\n", ""
+            if taking and "--git-common-dir" in line:
+                return 0, "%s/.git\n" % tmp_path, ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    scenario(locking, fail=("rebase origin/main",))
+    run_cli(queued_merge, ARGV)
+    holder.write_text(" ".join([ended, *holder.read_text().split()[1:]]) + "\n")
+    calls = scenario(locking)
+
+    code, _, _ = run_cli(queued_merge, ARGV)
+
+    steps = [first(calls, needle) for needle in (
+        "fetch origin", "rebase origin/main", "--force-with-lease", "wait-ci.sh", "pulls/7/merge")]
+    assert (code, None not in steps and steps == sorted(steps)) == (0, True)
 
 
 @pytest.mark.parametrize("merged, gh_code, expected", [
