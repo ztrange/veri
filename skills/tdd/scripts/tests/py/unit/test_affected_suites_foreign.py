@@ -345,3 +345,14 @@ def test_a_typescript_test_naming_the_stem_in_a_comment_or_a_string_beside_an_al
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "web/src/comment.test.ts\nweb/src/string.test.ts\n", "")
+
+
+def test_a_typescript_test_whose_alias_resolves_to_the_changed_file_only_by_its_second_paths_target_is_selected_6252(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"server/tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./generated/*","./src/*"]}}}\n',
+            "server/src/api.ts": "export const x = 1\n",
+            "server/src/deep/alias.test.ts": "import { x } from '@/api'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/deep/alias.test.ts\n", "")
