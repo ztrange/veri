@@ -133,6 +133,10 @@ def queue_tick(top, issue, criterion):
     return k
 
 
+def queue_issue(top, title, body, labels):
+    append(top, {"type": "issue", "title": title, "body": body, "labels": list(labels), "key": key()})
+
+
 def rewrite(top, lines):
     """Replace the queue with <lines> by renaming a temporary file; no lines removes it."""
     path = os.path.join(top, FILE)
