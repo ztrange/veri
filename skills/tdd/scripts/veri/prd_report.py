@@ -227,8 +227,8 @@ class _Report(NamedTuple):
 def _print_prd(report, nnn, issue):
     print("PRD %s (#%d) — %s" % (nnn, issue["number"], issue["title"]))
     _print_solved(report.snapshot, nnn, issue, report.now)
-    open_children = [o for o in report.opened if _prd_number(o["title"]) == nnn]
-    _print_left(report.opened, open_children)
+    titled_open = [o for o in report.opened if _prd_number(o["title"]) == nnn]
+    _print_left(report.opened, titled_open)
     _print_owed(_OwedPrd(report.stored, nnn, issue))
     eta_children = [o for o in report.opened if o is not issue and _is_child(o, nnn, issue)]
     _print_eta(report.snapshot, report.opened, eta_children, report.now)
