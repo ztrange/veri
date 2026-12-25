@@ -65,3 +65,6 @@
 - Long Parameter List: Introduce Parameter Object — `join` and `_joined` in `queued_merge_join.py` take more than 4 parameters
 - test-only | Duplicated Code: Extract Function — the `locking` wrapper, which answers `merge-lock.sh take` with `merge_lock.main`, and the holder-rewrite setup are repeated between the `test_6362_*` cases in `test_queued_merge.py` and `test_queued_merge_join.py`; share one helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_queued_merge_join.py` is longer than 400 lines
+### `queued-merge.sh`'s offline join to a stack hands `merge-lock.sh take` the PR argument it was given and its worktree in the same way, so a lock left by a killed offline join of the same PR is taken over by its retry; one small in-process case in `skills/tdd/scripts/tests/py/unit/test_queued_merge_offline.py` ⟦criterion 1⟧
+- Duplicated Code: Extract Function — the take, try/finally release, then return-on-code sequence is repeated in `queued_merge_join.join` and `queued_merge_offline.join_offline`; left because this step applies only duplication removal against code this cycle wrote, and only the take line of that sequence is this cycle's
+- test-only | Large Module: Extract Class — `test_queued_merge_offline.py` is 762 lines
