@@ -123,6 +123,19 @@ def test_gh_missing_from_path_twice_sleeps_the_veri_tool_retry_sleep_value_befor
     assert sleeps == [2, 2]
 
 
+def test_gh_api_tagged_reads_with_i_and_answers_ghs_exit_code_and_the_body_alone_6315(fake_processes, github):
+    found, gone = "repos/o/r/pulls/1", "repos/o/r/pulls/2"
+    body, refusal = '{\n  "number": 1\n}\n', '{"message":"Not Found"}'
+    head = 'HTTP/2.0 %s\nContent-Type: application/json\nEtag: W/"abc"\n\n'
+    fake_gh(fake_processes, {("gh", "api", "-i", found): (0, head % "200 OK" + body, ""),
+                             ("gh", "api", "-i", gone): (1, head % "404 Not Found" + refusal, "gh: Not Found (HTTP 404)\n")})
+
+    answers = [github.gh_api_tagged(path, stderr=subprocess.PIPE) for path in (found, gone)]
+
+    assert all(isinstance(a, subprocess.CompletedProcess) for a in answers)
+    assert [(a.returncode, a.stdout) for a in answers] == [(0, body), (1, refusal)]
+
+
 def test_gh_never_found_on_path_is_polled_every_15s_for_900s_then_every_900s_and_is_a_no_answer_naming_gh_at_3600s_2097(fake_processes, monkeypatch, capsys, github):
     _, sleeps = fake_clock(monkeypatch)
     for name in ("VERI_TOOL_RETRY_SLEEP", "VERI_TOOL_FAST_WAIT", "VERI_TOOL_SLOW_SLEEP", "VERI_TOOL_WAIT"):

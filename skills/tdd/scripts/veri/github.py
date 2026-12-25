@@ -191,6 +191,12 @@ def gh_api(path, stderr=None):
     return run_gh("api", path, stderr=stderr)
 
 
+def gh_api_tagged(path, stderr=None):
+    run = run_gh("api", "-i", path, stderr=stderr)
+    run.stdout = run.stdout.partition("\n\n")[2]
+    return run
+
+
 def gh_run_rerun_failed(run_id):
     """`gh run rerun <run_id> --failed`: re-runs a CI run's failed jobs; the CompletedProcess, stderr captured."""
     return run_gh("run", "rerun", run_id, "--failed", stderr=subprocess.PIPE)
