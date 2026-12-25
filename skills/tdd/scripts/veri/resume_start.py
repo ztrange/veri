@@ -15,6 +15,7 @@ import tunables
 
 USAGE = "usage: resume-start.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
+SUBSTEP_4 = "4"
 
 # The $S/ scripts this call makes, a clean resume's in the order each is first made, then those only a carried rebase
 # conflict makes (git and gh aside); unit/test_resume_start.py fails when one is a script RESUME.md and SKILL.md do not
@@ -84,7 +85,7 @@ def run(n):
     if os.path.exists(os.path.join(wt, SUITE_RED)):
         code = fused.call(fused.script("suite-red-resume.sh"), "insert", ledger, SUITE_RED, cwd=wt)[0]
         if code != 0:
-            raise fused.Stop("4", "suite-red-resume.sh insert exit %d" % code, 1)
+            raise fused.Stop(SUBSTEP_4, "suite-red-resume.sh insert exit %d" % code, 1)
     lines = ["step=" + step, "pr_url=" + pr_url(wt)]
     if values["verify_plan"] == "owed":
         return verify_plan(resume, ledger, lines)
@@ -134,15 +135,15 @@ def _start_rebase(resume, preflight, text):
     """Launches develop-rebase on the carried conflict; the state its wait carries."""
     n, wt, settled = resume
     pre = settled["pre_rebase_sha"]
-    step = fused.checked("4", fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt,
+    step = fused.checked(SUBSTEP_4, fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt,
                          stdin=text).strip()
-    done = fused.checked("4", fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=text,
+    done = fused.checked(SUBSTEP_4, fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=text,
                          ok=(0, 3)).strip()
-    onto = pr_finish.answered("4", "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
+    onto = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
     state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": "develop-rebase"}
     conflicting = "\n".join(line[len("conflict="):] for line in preflight if line.startswith("conflict="))
     prompt = ".tdd/develop-rebase.prompt"
-    fused.checked("4", fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
+    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
                   onto, pre, conflicting, cwd=wt, out=prompt)
     _develop(resume, state, "develop-rebase", prompt)
     return state
@@ -155,7 +156,7 @@ def _rebase_leaves(resume, state):
         leaf = state["leaf"]
         code = fused.wait(wt, n, REBASE_OWNER, leaf)
         if leaf == "develop-rebase":
-            verdict = fused.report("4", wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
+            verdict = fused.report(SUBSTEP_4, wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
             resolved = code == 0 and verdict.partition(" — ")[0] == "RESOLVED"
             if not resolved:
                 return "rebase-unresolved"
@@ -171,8 +172,8 @@ def _rebase_leaves(resume, state):
         elif code == 1 and state["rejected"] < int(tunables.get("REVISE_BUDGET")):
             state["rejected"] += 1
             prompt = ".tdd/revise-rebase.prompt"
-            fused.checked("4", fused.script("build-develop-prompt.sh"), "revise", "rebase", SPEC % n, state["step"],
-                          settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt,
+            fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "revise", "rebase", SPEC % n,
+                          state["step"], settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt,
                           env=tunables.with_values(VERI_ISSUE=n))
             _develop(resume, state, "revise-rebase", prompt)
             continue
@@ -185,10 +186,10 @@ def _develop(resume, state, leaf, prompt):
     """Launches the rebase leaf <leaf> on <prompt>, as the Draft PR step launches it, and records the wait."""
     n, wt, settled = resume
     state["leaf"] = leaf
-    fused.launch("4", wt, leaf, "run-leaf.sh", prompt, "--permission-mode", "bypassPermissions",
+    fused.launch(SUBSTEP_4, wt, leaf, "run-leaf.sh", prompt, "--permission-mode", "bypassPermissions",
                  env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/%s.out" % leaf,
                  err=".tdd/%s.err" % leaf)
-    fused.save_wait(wt, n, REBASE_OWNER, "4", state)
+    fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
 
 
 def _verify(resume, state):
@@ -196,22 +197,22 @@ def _verify(resume, state):
     n, wt, settled = resume
     state["leaf"] = "verdict-rebase"
     pre = settled["pre_rebase_sha"]
-    fused.launch("4", wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"],
+    fused.launch(SUBSTEP_4, wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"],
                  *(["--step", state["done"]] if state.get("done") else []), "rebase", SPEC % n, state["onto"], pre,
                  env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=REBASE_REASON,
                  err=".tdd/verify-rebase.err")
-    fused.save_wait(wt, n, REBASE_OWNER, "4", state)
+    fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
 
 
 def _rebased(resume, state, pre):
     """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded, then REBASED."""
     n, wt = resume.n, resume.wt
     _end_step_diff(n, wt, pre)
-    fused.checked("4", fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
-    head = pr_finish.answered("4", "git", "rev-parse", "HEAD", cwd=wt).strip()
-    fused.mark("4", wt, n, state["step"], "resume-rebase", "from=" + pre, "rebased=" + head)
-    fused.checked("4", fused.script("tests-frozen.sh"), "rerecord-rebased", os.path.relpath(run_dir.ledger(".", n)),
-                  pre, cwd=wt, ok=(0, 3))
+    fused.checked(SUBSTEP_4, fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
+    head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
+    fused.mark(SUBSTEP_4, wt, n, state["step"], "resume-rebase", "from=" + pre, "rebased=" + head)
+    fused.checked(SUBSTEP_4, fused.script("tests-frozen.sh"), "rerecord-rebased",
+                  os.path.relpath(run_dir.ledger(".", n)), pre, cwd=wt, ok=(0, 3))
     with open(os.path.join(wt, REBASED % n), "w") as f:
         f.write(pre + "\n")
     os.remove(os.path.join(wt, BASE_KEPT % n))
@@ -231,25 +232,25 @@ def _end_step_diff(n, wt, pre):
             return
 
     def last_tick(tip):
-        return pr_finish.answered("4", "git", "log", "-1", "--format=%H", tip, "--", ledger, cwd=wt).strip()
+        return pr_finish.answered(SUBSTEP_4, "git", "log", "-1", "--format=%H", tip, "--", ledger, cwd=wt).strip()
 
     def changed(tip):
-        return pr_finish.answered("4", "git", "diff", "--name-only", "--no-renames", last_tick(tip), tip, "--",
+        return pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", "--no-renames", last_tick(tip), tip, "--",
                                   ":(exclude).tdd", cwd=wt).splitlines()
 
     def commit(subject):
-        pr_finish.answered("4", "git", "commit", "-m", "chore: %s (#%s)" % (subject, n), cwd=wt)
+        pr_finish.answered(SUBSTEP_4, "git", "commit", "-m", "chore: %s (#%s)" % (subject, n), cwd=wt)
     attempt = changed(pre)
     if not set(changed("HEAD")) - set(attempt):
         return
     with open(os.path.join(wt, ledger), "a") as f:
         f.write("\nRebase repair verified.\n")
-    pr_finish.answered("4", "git", "update-index", "--", ledger, cwd=wt)
+    pr_finish.answered(SUBSTEP_4, "git", "update-index", "--", ledger, cwd=wt)
     if attempt:
-        pr_finish.answered("4", "git", "reset", last_tick("HEAD"), "--", *attempt, cwd=wt)
+        pr_finish.answered(SUBSTEP_4, "git", "reset", last_tick("HEAD"), "--", *attempt, cwd=wt)
     commit("end the rebase repair before the next step")
     if attempt:
-        pr_finish.answered("4", "git", "reset", "HEAD~1", "--", *attempt, cwd=wt)
+        pr_finish.answered(SUBSTEP_4, "git", "reset", "HEAD~1", "--", *attempt, cwd=wt)
         commit("put the step's own work back after the rebase repair")
 
 
@@ -258,7 +259,7 @@ def _unresolved(resume, preflight, state, cause):
     under <cause> naming every conflicting file: exit 1 for rebase-unresolved, 2 for no-verdict."""
     n, wt = resume.n, resume.wt
     pre = fused.read_lines(preflight)["pre_rebase_sha"]
-    pr_finish.answered("4", "git", "reset", "--hard", pre, cwd=wt)
+    pr_finish.answered(SUBSTEP_4, "git", "reset", "--hard", pre, cwd=wt)
     base = _read(wt, BASE_KEPT % n)
     failed = ""
     if base and (state.get("replaced") or base != _read(wt, BASE_RECORD % n)):
@@ -276,7 +277,7 @@ def _unresolved(resume, preflight, state, cause):
                 "Conflicting files:\n\n%s%s" % (state["onto"], cause, pre, "".join("- `%s`\n" % p for p in files),
                                                   failed))
     fused.call(fused.script("bail.sh"), n, cause, "rebase", "--note-file", REBASE_NOTE, cwd=wt)
-    raise fused.Stop("4", "bailed " + cause, 1 if cause == "rebase-unresolved" else 2)
+    raise fused.Stop(SUBSTEP_4, "bailed " + cause, 1 if cause == "rebase-unresolved" else 2)
 
 
 def _read(wt, path):
@@ -291,19 +292,19 @@ def verify_plan(resume, ledger, lines):
     """Step 2c's verify-plan, launched as plan-publish.sh launches it; 0 posts the verify-plan comment and settles
     <lines> with verify_plan=PASS."""
     n, wt, settled = resume
-    fused.launch("4", wt, LEAF, "run-verdict.sh", "--branch-base", fused_step.branch_base("4", wt, n), "plan",
-                 SPEC % n, ledger,
+    fused.launch(SUBSTEP_4, wt, LEAF, "run-verdict.sh", "--branch-base", fused_step.branch_base(SUBSTEP_4, wt, n),
+                 "plan", SPEC % n, ledger,
                  env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
                  out=".tdd/verify-plan.reason", err=".tdd/verify-plan.err")
-    fused.save_wait(wt, n, OWNER, "4", lines)
+    fused.save_wait(wt, n, OWNER, SUBSTEP_4, lines)
     return verdict(n, wt, lines)
 
 
 def verdict(n, wt, lines):
     code = fused.wait(wt, n, OWNER, LEAF)
     if code != 0:
-        raise fused.Stop("4", "wait-leaf.sh %s exit %d" % (LEAF, code), code)
-    fused.checked("4", fused.script("comment.sh"), n, "verify-plan", cwd=wt)
+        raise fused.Stop(SUBSTEP_4, "wait-leaf.sh %s exit %d" % (LEAF, code), code)
+    fused.checked(SUBSTEP_4, fused.script("comment.sh"), n, "verify-plan", cwd=wt)
     return fused.settle(wt, n, "resume-start", lines + ["verify_plan=PASS"])
 
 
@@ -351,8 +352,9 @@ def record_existing(n, wt, ledger):
 def resuming(n, wt, text, step, stray):
     """Sub-step 4's mark and comment: the resume event, then, only when preflight's reset discarded stray work, the
     Resuming comment, its note naming the step and that work."""
-    current = fused.checked("4", fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt, stdin=text).strip()
-    fused.mark("4", wt, n, current, "resume")
+    current = fused.checked(SUBSTEP_4, fused.script("ledger-steps.sh"), "current-or-last-done", cwd=wt,
+                            stdin=text).strip()
+    fused.mark(SUBSTEP_4, wt, n, current, "resume")
     if not stray:
         return
     note = "Resuming at: %s\n" % step if step else "Resuming: every step is checked.\n"
@@ -360,7 +362,7 @@ def resuming(n, wt, text, step, stray):
              % ", ".join("`%s`" % path for path in stray))
     with open(os.path.join(wt, NOTE), "w") as f:
         f.write(note)
-    fused.checked("4", fused.script("comment.sh"), n, "resuming", "--note-file", NOTE, cwd=wt)
+    fused.checked(SUBSTEP_4, fused.script("comment.sh"), n, "resuming", "--note-file", NOTE, cwd=wt)
 
 
 def unserved(n, wt, text):
@@ -381,11 +383,11 @@ def unserved(n, wt, text):
 
 def pr_url(wt):
     """The open PR the branch already has, read off the branch, never remembered."""
-    branch = pr_finish.answered("4", "git", "branch", "--show-current", cwd=wt).strip()
-    url = pr_finish.gh_answered("4", "api", github.head_pulls_path(branch), "-q", github.FIRST_PULL_URL,
+    branch = pr_finish.answered(SUBSTEP_4, "git", "branch", "--show-current", cwd=wt).strip()
+    url = pr_finish.gh_answered(SUBSTEP_4, "api", github.head_pulls_path(branch), "-q", github.FIRST_PULL_URL,
                                 wt=wt).strip()
     if not url:
-        raise fused.Stop("4", "no open PR for " + branch, 1)
+        raise fused.Stop(SUBSTEP_4, "no open PR for " + branch, 1)
     return url
 
 
