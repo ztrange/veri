@@ -1,8 +1,10 @@
 """take's wait loop in veri/merge_lock.py, with a release --force landing at each point of it."""
+import fcntl
 import os
 import shutil
 import signal
 import socket
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -531,6 +533,8 @@ def test_6362_of_two_takes_for_one_pr_on_its_leftover_lock_the_second_run_betwee
     (tmp_path / ".git").mkdir()
     codes = {}
     raced = []
+    second_blocked_or_done = threading.Event()
+    real_flock, real_replace = fcntl.flock, os.replace
     now = [1000.0]
     polls = []
 
@@ -549,10 +553,30 @@ def test_6362_of_two_takes_for_one_pr_on_its_leftover_lock_the_second_run_betwee
     def git(line, **_):
         words = line.split()
         named = [words[i + 1] for i, word in enumerate(words) if word == "--git-path"]
-        if named and not raced:
-            raced.append(1)
-            take(second)
         return 0, "".join(f"{tmp_path}/.git/{name}\n" for name in named) or f"{tmp_path}/.git\n", ""
+
+    def run_second():
+        try:
+            take(second)
+        finally:
+            second_blocked_or_done.set()
+
+    other = threading.Thread(target=run_second, daemon=True)
+
+    def flock(fd, operation):
+        if threading.current_thread() is other:
+            try:
+                return real_flock(fd, operation | fcntl.LOCK_NB)
+            except BlockingIOError:
+                second_blocked_or_done.set()
+        return real_flock(fd, operation)
+
+    def replace(src, dst):
+        if str(dst) == str(lock / "holder") and not raced:
+            raced.append(1)
+            other.start()
+            second_blocked_or_done.wait()
+        real_replace(src, dst)
 
     def hung(*_):
         raise TimeoutError("a take blocked")
@@ -563,10 +587,13 @@ def test_6362_of_two_takes_for_one_pr_on_its_leftover_lock_the_second_run_betwee
     monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid in (first, second))
     monkeypatch.setattr(merge_lock, "_clock", lambda: now[0])
     monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=sleep))
+    monkeypatch.setattr(merge_lock.fcntl, "flock", flock)
+    monkeypatch.setattr(merge_lock.os, "replace", replace)
     previous = signal.signal(signal.SIGALRM, hung)
     signal.alarm(5)
     try:
         take(first)
+        other.join()
     finally:
         signal.alarm(0)
         signal.signal(signal.SIGALRM, previous)
