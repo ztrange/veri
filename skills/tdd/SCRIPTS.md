@@ -914,7 +914,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   extension) as a whole word, `-` and `_` counted alike, the walk skipping `.git`, `.tdd`, `.venv` and `node_modules`,
   except that a JavaScript or TypeScript test file (`.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`) holding the stem only
   in relative import paths (a quoted `./…` or `../…` after `from`, `import` or `require`), none resolving to the changed
-  file from the test file's directory, is not selected, a path resolving with no extension, with the file's own, or with
+  file from the test file's directory, is not selected (an import path matched by the `paths` of the nearest `tsconfig.json`, in or above that directory, counts like a relative one, taken from its `baseUrl` when it has one and else from its own directory; a stem in an import no pattern matches, or under a missing or unparseable `tsconfig.json`, still selects the test), a path resolving with no extension, with the file's own, or with
   the extension TypeScript writes in its place: `.mjs` for a `.mts` file, `.cjs` for a `.cts` file and `.js` for every other (`./api.js` for `api.ts`, and for `api.jsx` or `api.json` too) (#6168); a `.tdd/` path selects nothing. It never widens: a changed file no test names adds nothing, named on one stderr line
   `affected-suites: no test names <paths>; no test file covers them, so the full suite at the PR runs them` (veri's own
   tree: `no rule places <paths>; …`, the same tail). **Exit 0** always prints at least one suite; **exit 3** means
