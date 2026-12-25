@@ -184,8 +184,9 @@ def _confirmed(repo, pr, stack, window):
     return 2
 
 
-def join(pid, repo, pr, worktree, branch, stack, window):
-    """Join the run on <branch> to <stack> under the merge lock, released on every exit path."""
+def join(run, stack, window):
+    """Join <run> to <stack> under the merge lock, released on every exit path."""
+    pid, repo, pr, worktree, branch = run
     code = common.take_lock(pid, pr, worktree)
     if code:
         return code

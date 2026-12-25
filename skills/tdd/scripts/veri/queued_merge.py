@@ -318,7 +318,7 @@ def _offline_join(run, skip):
         return 2
     if not stack:
         return None
-    return offline.join_offline(run.pid, run.pr, run.worktree, run.branch, stack, skip)
+    return offline.join_offline(run, stack, skip)
 
 
 def _ended_before_the_lock(run, skip, tag):
@@ -358,7 +358,7 @@ def _merge(request):
         common.say(refusal[0])
         return refusal[1]
     if stack:
-        return joining.join(pid, repo, pr, worktree, branch, stack, window)
+        return joining.join(run, stack, window)
     code = common.take_lock(pid, pr, worktree)
     if code:
         return code
