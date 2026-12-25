@@ -26,6 +26,7 @@ CALLS = ("next-pending-refactor.sh", "ledger-growth.sh", "next-unchecked.sh", "l
          "push-branch.sh", "tests-frozen.sh", "bail.sh")
 
 Resume = collections.namedtuple("Resume", "n wt settled")
+LedgerFile = collections.namedtuple("LedgerFile", "n wt path")
 
 
 def inputs(n):
@@ -77,8 +78,9 @@ def run(n):
     resume = Resume(n, wt, settled)
     carried_rebase(resume, preflight, text)
     no_pending_refactor(wt, text)
-    if not os.path.exists(os.path.join(wt, added(n))) and grown(wt, ledger, n):
-        record_existing(n, wt, ledger)
+    ledger_file = LedgerFile(n, wt, ledger)
+    if not os.path.exists(os.path.join(wt, added(n))) and grown(ledger_file):
+        record_existing(ledger_file)
     unserved(n, wt, text)
     step = fused.checked("3", fused.script("next-unchecked.sh"), cwd=wt, stdin=text, ok=(0, 3)).strip()
     resuming(resume, text, step, [line[len("stray="):] for line in preflight if line.startswith("stray=")])
@@ -326,9 +328,10 @@ def added(n):
     return os.path.relpath(run_dir.issue_file(".", n, "-added.md"))
 
 
-def grown(wt, ledger, n):
+def grown(ledger_file):
     """Whether the ledger holds step lines its newest plan commit did not."""
     import ledger as ledger_module
+    n, wt, ledger = ledger_file
     log = quiet("1", "log", "-E", "--grep=^plan: (scope|rewrite)", "--format=%H %s", wt=wt)
     sha = fused.checked("1", fused.script("ledger-growth.sh"), "plan-sha", str(n), cwd=wt, stdin=log).strip()
 
@@ -339,10 +342,11 @@ def grown(wt, ledger, n):
         return any(step not in planned for step in texts(f.read()))
 
 
-def record_existing(n, wt, ledger):
+def record_existing(ledger_file):
     """Sub-step 1's record of the steps the ledger grew before records existed, committed alone. Made only once
     sub-step 2 found no pending refactor: a commit between a step's green commit and its refactor would stop the
     refactor half (`subject chore: …`) and put the record in verify-refactor's diff."""
+    n, wt, ledger = ledger_file
     fused.checked("1", fused.script("ledger-growth.sh"), "record-existing", ledger, cwd=wt)
     pr_finish.answered("1", "git", "add", added(n), cwd=wt)
     pr_finish.answered("1", "git", "commit", "-m",
