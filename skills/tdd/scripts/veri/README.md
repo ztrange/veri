@@ -1413,11 +1413,9 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics
 - `publish(target, journal)`: writes the `metrics.sh --json` object of `journal`, a `metrics_fold.Journal`, to `target`, renamed into place from a temporary file beside it. `event` calls it with a `Journal` for the published metrics file.
+- `Journal`: re-exported from `metrics_fold`, which `event` builds for `publish`.
 - `rendered(issue)`: `(code, report, stderr)` of the markdown report of the working directory's run.
 - `priced_turns`: re-exported from `metrics_pricing`, which `session_cost` imports from here.
-
-## metrics_fold
-- `Journal`, `fold(journal, cut=False)`: which journal is read, and the reading of its figures; `metrics` calls `fold` and builds a `Journal`, and re-exports it for `event`.
 
 ## metrics_pricing
 - `usage_dollars(usage, prices)`: the dollars one turn's `usage` costs at `prices`; `metrics_sessions` prices each turn with it.
