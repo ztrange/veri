@@ -18,10 +18,10 @@ applied | f159b9417cb95d198c607f5c4ebd45f85fb9ad50 | Long Parameter List: Introd
 taken | Data Clumps: Introduce Parameter Object — `stored, nnn, issue` travel together in `_stale` and `_print_owed`
 applied | b98bf1b17baf35930efebd0d916c940f32fc750c | Data Clumps: Introduce Parameter Object — `stored, nnn, issue` travel together in `_stale` and `_print_owed`	refactor: Introduce Parameter Object _OwedPrd for _stale and _print_owed (#6253)
 taken | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
-not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
 taken | Dead Code: Remove Dead Code — `_print_left` never reads its `nnn` or `issue` parameters
 applied | 13ba7e4d2e4764fa13b2a367376eb48b4f6ac3bb | Dead Code: Remove Dead Code — `_print_left` never reads its `nnn` or `issue` parameters	refactor: Remove Dead Code, _print_left's unread nnn and issue parameters (#6253)
 taken | Mysterious Name: Rename Variable — `open_children` in `_print_prd` (`skills/tdd/scripts/veri/prd_report.py`) holds the open issues titled for the PRD, including the PRD's own issue and excluding linked ones, so it isn't the PRD's open children that `eta_children` holds
 applied | 7f5a5bd88f994c9e39e9ded3ffbfa9bd71775932 | Mysterious Name: Rename Variable — `open_children` in `_print_prd` (`skills/tdd/scripts/veri/prd_report.py`) holds the open issues titled for the PRD, including the PRD's own issue and excluding linked ones, so it isn't the PRD's open children that `eta_children` holds	refactor: Rename Variable, _print_prd's open_children to titled_open (#6253)
 taken | Dead Code: Remove Dead Code — `_print_left` in `skills/tdd/scripts/veri/prd_report.py` never reads its `nnn` or `issue` parameters
 applied | dec94858c96318202d5d7b81126acbc2c34e0c33 | Dead Code: Remove Dead Code — `_print_left` in `skills/tdd/scripts/veri/prd_report.py` never reads its `nnn` or `issue` parameters	chore: record the structural pass's taken candidate (#6253)
+not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
