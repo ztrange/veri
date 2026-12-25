@@ -444,6 +444,39 @@ def test_rerecord_rebased_refuses_a_case_whose_helper_the_branch_weakened_before
     assert record.read_bytes() == recorded
 
 
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_rerecords_the_helpers_line_of_an_unchanged_case_when_verify_rebase_passed_6383(
+        tmp_path, run_cli, tests_frozen):
+    older = "def test_older_case():\n    assert True\n\n\ndef check_sum():\n    assert f(1, 0, 2) == 3\n"
+    repo, ledger, before, _ = _branch_case_rebased_over_a_rename(
+        tmp_path, run_cli, tests_frozen, older=older, added="\n\ndef test_sum_6383():\n    check_sum()%.0s\n",
+        rebased_older=older.replace("f(1, 0, 2)", "g(1, 2)"))
+    tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, check=True, capture_output=True,
+                          text=True).stdout.strip()
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": tree}) + "\n")
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+
+    def helpers_line(text):
+        return tests_frozen.frozen_record.helpers_line(
+            "tests/test_suite.py", "test_sum_6383",
+            tests_frozen._helper_digest(text, dict(tests_frozen.cut_cases(text))["test_sum_6383"]))
+
+    recorded = subprocess.run(["git", "show", before + ":tests/test_suite.py"], cwd=repo, check=True,
+                              capture_output=True, text=True).stdout
+    record.write_text(record.read_text() + helpers_line(recorded) + "\n")
+    bodies = [line for line in record.read_text().splitlines() if line.startswith("body: ")]
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", "step two adds another"], cwd=repo)[0]
+
+    assert (code, out, checked) == (0, "", 0), err
+    lines = record.read_text().splitlines()
+    assert [line for line in lines if line.startswith("body: ")] == bodies
+    assert [line for line in lines if line.startswith("helpers: ")] == [
+        helpers_line((repo / "tests/test_suite.py").read_text())]
+
+
 STEPS =["step Z adds an early case","step A adds the cases", "step B adds a later case"]
 CASE = "def test_%s():\n    assert %d\n"
 
