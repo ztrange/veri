@@ -5137,6 +5137,9 @@ def test_an_empty_veri_tool_idle_leaves_a_heartbeat_only_leaf_alive_until_the_60
         monkeypatch, tmp_path, supervise):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_TOOL_IDLE", "")
+    monkeypatch.setenv("VERI_TIMEOUT", "100000")
+    fake_git_only(monkeypatch, tmp_path)
+    plan = supervise.launch_plan(["develop-red", "leaf"])
     clock = {"t": 1000}
     kills = []
 
@@ -5163,12 +5166,12 @@ def test_an_empty_veri_tool_idle_leaves_a_heartbeat_only_leaf_alive_until_the_60
     monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
     monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
     env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
-    watch = supervise.Watch(True, "100000", "180", "1", 0.0)
 
     status, reason, _rc, _a0 = supervise.attempt_once(
-        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc", env, None, watch)
+        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc", env, None, plan.watch)
 
-    assert (status, "VERI_TOOL_IDLE" in reason, [1570 < k <= 1630 for k in kills]) == ("killed-stuck", True, [True]), (status, reason, kills)
+    assert (status, plan.watch.tool_idle, "VERI_TOOL_IDLE window 600s" in reason, [1570 < k <= 1630 for k in kills]) == (
+        "killed-stuck", "600", True, [True]), (status, reason, kills)
 
 
 def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_keep_gaining_cpu_is_not_killed_stuck_past_veri_tool_idle_and_veri_heartbeat_2566(
