@@ -15,3 +15,4 @@
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_prd_report.py` (988 lines) by report line
 taken | Long Parameter List: Introduce Parameter Object — `_print_prd` in `skills/tdd/scripts/veri/prd_report.py` takes 6 parameters
 applied | f159b9417cb95d198c607f5c4ebd45f85fb9ad50 | Long Parameter List: Introduce Parameter Object — `_print_prd` in `skills/tdd/scripts/veri/prd_report.py` takes 6 parameters	refactor: pass _print_prd its report-wide inputs as one _Report (#6253)
+taken | Data Clumps: Introduce Parameter Object — `stored, nnn, issue` travel together in `_stale` and `_print_owed`
