@@ -3050,3 +3050,29 @@ def test_6342_bailed_pr_on_a_detached_head_while_the_queue_hold_lasts_exits_2_qu
     assert code == 2, (out, err)
     assert err.count("\n") == 1 and "branch" in err
     assert (out, calls, _queued(tmp_path)) == ("", [], None)
+
+
+def test_6283_bailed_pr_refused_by_a_rate_limit_is_queued_under_the_pull_requests_number(
+        monkeypatch, run_cli, tmp_path):
+    import types
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    _offline_step_done(monkeypatch, tmp_path)
+
+    def rate_limited(number, body):
+        raise github.NoAnswer("", "API rate limit exceeded")
+
+    monkeypatch.setattr(github, "gh_api", lambda path, stderr=None: types.SimpleNamespace(
+        returncode=0, stdout=json.dumps([{"number": 12}]), stderr=""))
+    monkeypatch.setattr(github, "gh_issue_comment", rate_limited)
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/tdd/7-the-branch\n")
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        json.dumps({"event": "bail", "phase": "verify-green", "classification": "process"}) + "\n")
+    note = tmp_path / "note.txt"
+    note.write_text("the bail question\n")
+
+    code, out, err = run_cli(comment, ["7", "bailed", "--pr", "--note-file", str(note)], cwd=tmp_path)
+
+    assert code == 0, err
+    [entry] = _queued(tmp_path)
+    assert entry["issue"] == "12"
