@@ -1040,6 +1040,19 @@ def test_cli_withholds_a_blocked_issue_whose_open_blocker_moves_up_to_the_first_
     assert answer == (0, "66\n", "")
 
 
+@pytest.mark.parametrize("count", [130, 250])
+def test_cli_withholds_the_issues_claimed_by_open_prs_that_move_up_a_page_as_a_pr_closes_after_the_first_call(fake_processes, tmp_path, run_cli, solvable_issues, count):
+    # PR 1101 opens the second page read oldest first, PR 1000+count-100 read newest first.
+    claims = {1101: "Closes #5", 1000 + count - 100: "Closes #6"}
+    pulls = [{"number": n, "isCrossRepository": False, "state": "open", "body": claims.get(n, "Tidies something.")}
+             for n in range(1001, 1001 + count)]
+    fake_gh_api_shifting(fake_processes, {"issues": [opted_in(n) for n in range(1, 11)], "pulls": pulls})
+
+    answer = run_cli(solvable_issues, [], cwd=tmp_path)
+
+    assert answer == (0, "1\n2\n3\n4\n7\n8\n9\n10\n", "")
+
+
 def fake_gh_api_closing_after_every_call(fake_processes, issues, start):
     """subprocess.run answering `gh api <path>` from `issues` (and no PRs), then closing the first open issue of the first, middle and last open page in turn, beginning at the `start`th of those, after every issue call; records the numbers it closed and answers git with nothing."""
     closed = []
