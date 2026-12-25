@@ -893,32 +893,15 @@ def retry_limits(name, reason, leaf_env, watch):
     return {**leaf_env, "VERI_TIMEOUT": doubled}, watch._replace(timeout=doubled)
 
 
-def main(argv):
-    ignored = {sig for sig in TRAPPED if signal.getsignal(sig) is signal.SIG_IGN}
-    if signal.SIGINT not in ignored:
-        signal.signal(signal.SIGINT, signal.SIG_DFL)
-    plan = launch_plan(argv)
-    if isinstance(plan, Refusal):
-        return plan.perform()
-    name, cmd, role, model, leaf_env, log, rcfile, exitfile, ownerfile, retries, watch = plan
-    watched, kill_poll = watch.watched, watch.kill_poll
-    if watched and not name.startswith("conductor-"):
-        started = ps_field("lstart", os.getpid())
-        owner = f"{os.getpid()} {name}\n{started}" if started else f"{os.getpid()} {name}"
-        tolerated(name, "write", ownerfile, write_line, ownerfile, owner)
-    mark(role, leaf_env, "launch", *launch_fields(name, cmd, model))
-    pidfile = run_dir.run_file("", f"{name}.pid")
-    tolerated(name, "write", pidfile, record, pidfile, os.getpid())
-    discard(exitfile)
-    production = production_files() if name.startswith(("develop-red", "revise-red")) else None
-    guard = leaf_tree_guard.snapshot() if name.startswith((VERDICT_PREFIX, VERIFY_PREFIX)) else None
-    holder = LeafHolder()
-    preexec = leaf_dispositions(ignored)
-    trap(holder, exitfile, kill_poll, ignored, lambda: drop_records(role, leaf_env, name))
+def run_attempts(plan, holder, preexec, guard):
+    """Attempts the leaf until one is not killed-stuck, the retries are spent or `guard` cannot put HEAD back;
+    the last attempt's `attempt_once` answer."""
+    name, role, leaf_env, retries = plan.name, plan.role, plan.leaf_env, plan.retries
     tries = 0
-    launch, attempt_env, attempt_watch = cmd, leaf_env, watch
+    launch, attempt_env, attempt_watch = plan.cmd, leaf_env, plan.watch
     while True:
-        status, reason, rc, a0 = attempt_once(holder, name, launch, log, rcfile, attempt_env, preexec, attempt_watch)
+        status, reason, rc, a0 = attempt_once(holder, name, launch, plan.log, plan.rcfile, attempt_env, preexec,
+                                              attempt_watch)
         if status != "killed-stuck":
             break
         preserve_killed_attempt(name, tries + 1, leaf_env)
@@ -935,16 +918,20 @@ def main(argv):
         tries += 1
         mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
-        launch = retry_command(name, cmd, log)
-        attempt_env, attempt_watch = retry_limits(name, reason, leaf_env, watch)
-    if production is not None:
-        restore_production_files(production, role, leaf_env, name)
-    drop_records(role, leaf_env, name)
-    ec = {"success": 0, "failure": 1, "killed-stuck": 2, "killed-external": 2}[status]
+        launch = retry_command(name, plan.cmd, plan.log)
+        attempt_env, attempt_watch = retry_limits(name, reason, leaf_env, plan.watch)
+    return status, reason, rc, a0
+
+
+def report_exit(plan, outcome):
+    """Says how the leaf ended (stderr, events, its log on stdout, `.exit`) and returns the exit code."""
+    name, role, leaf_env = plan.name, plan.role, plan.leaf_env
+    status, reason, rc, a0 = outcome
+    ec ={"success": 0, "failure": 1, "killed-stuck": 2, "killed-external": 2}[status]
     if rc == "2":
         ec = 2
     secs = awake_seconds() - a0
-    if watched:
+    if plan.watch.watched:
         sys.stderr.flush()
         harvest_usage.harvest(name, leaf_env)
     print(f"supervise[{name}]: {status}" + (f" — {reason}" if reason else ""), file=sys.stderr)
@@ -953,15 +940,43 @@ def main(argv):
         verify_timeout(name, leaf_env, reason)
     mark(role, leaf_env, "exit", f"status={ec}", *([f"cause={reason}"] if reason else []), f"secs={secs}",
          f"name={name}")
-    data = read_log(name, log) or b""
+    data = read_log(name, plan.log) or b""
     try:
         sys.stdout.buffer.write(data)
         sys.stdout.flush()
     except BrokenPipeError:
         entry.silence_stdout()
-    if number_in(exitfile) is None:
-        write_line(exitfile, ec)
+    if number_in(plan.exitfile) is None:
+        write_line(plan.exitfile, ec)
     return ec
+
+
+def main(argv):
+    ignored = {sig for sig in TRAPPED if signal.getsignal(sig) is signal.SIG_IGN}
+    if signal.SIGINT not in ignored:
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+    plan = launch_plan(argv)
+    if isinstance(plan, Refusal):
+        return plan.perform()
+    name, role, leaf_env = plan.name, plan.role, plan.leaf_env
+    if plan.watch.watched and not name.startswith("conductor-"):
+        started = ps_field("lstart", os.getpid())
+        owner = f"{os.getpid()} {name}\n{started}" if started else f"{os.getpid()} {name}"
+        tolerated(name, "write", plan.ownerfile, write_line, plan.ownerfile, owner)
+    mark(role, leaf_env, "launch", *launch_fields(name, plan.cmd, plan.model))
+    pidfile = run_dir.run_file("", f"{name}.pid")
+    tolerated(name, "write", pidfile, record, pidfile, os.getpid())
+    discard(plan.exitfile)
+    production = production_files() if name.startswith(("develop-red", "revise-red")) else None
+    guard = leaf_tree_guard.snapshot() if name.startswith((VERDICT_PREFIX, VERIFY_PREFIX)) else None
+    holder = LeafHolder()
+    preexec = leaf_dispositions(ignored)
+    trap(holder, plan.exitfile, plan.watch.kill_poll, ignored, lambda: drop_records(role, leaf_env, name))
+    outcome = run_attempts(plan, holder, preexec, guard)
+    if production is not None:
+        restore_production_files(production, role, leaf_env, name)
+    drop_records(role, leaf_env, name)
+    return report_exit(plan, outcome)
 
 
 if __name__ == "__main__":
