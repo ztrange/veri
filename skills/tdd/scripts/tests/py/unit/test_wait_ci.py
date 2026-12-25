@@ -2164,11 +2164,13 @@ def test_main_fresh_window_drops_the_waited_for_reset_so_the_next_wait_asks_agai
     env = {"VERI_POLL": "0", "VERI_CI_CEILING": "7200"}
     earlier, _, _ = run_cli(wait_ci, [PR, "7200", "6000", FULL_SHA], env=env, cwd=work)
     run_cli(wait_ci, ["--fresh-window", FULL_SHA], cwd=work)
-    clock["now"], stated["reset"], stated["answered_from"] = 7600, 10800, 7660
+    clock["now"], stated["reset"], stated["answered_from"] = 7600, 10800, 10800
     asked.clear()
     code, _, _ = run_cli(wait_ci, [PR, "7200", "600", FULL_SHA], env=env, cwd=work)
 
-    assert (earlier, code, asked) == (2, 0, [7600, 7660])
+    deadline = (work / ".tdd" / f"ci-deadline-{FULL_SHA}").read_text().strip()
+
+    assert (earlier, code, asked, deadline) == (2, 0, [*range(7600, 8201, 60), 10800], "11400")
 
 
 def test_main_waits_for_the_rate_limit_reset_of_the_check_runs_read_and_of_the_pr_head_read_issue_3746(
