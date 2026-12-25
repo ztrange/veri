@@ -7,6 +7,7 @@ import sys
 import event
 import github
 import journal_files
+import merge_lock
 import owed_ops
 import paths
 import run_dir
@@ -16,6 +17,7 @@ from github import TimedOut, bounded_group, gh_api
 REFRESH_RETRIES = 10
 SCRIPTS = paths.resolved_scripts_of(__file__)
 NETWORK = "VERI_GIT_NETWORK_TIMEOUT"
+rebasing = merge_lock.rebasing
 
 
 def start(name, *args, scripts=SCRIPTS, cwd=None, capture=False):
@@ -199,16 +201,6 @@ def delete_run_records(failed, worktree, branch, runner):
         else:
             owed.append(operation)
     return owed
-
-
-def rebasing(worktree):
-    """True when <worktree> holds a rebase stopped mid-way (git's rebase-merge or rebase-apply directory exists)."""
-    for name in ("rebase-merge", "rebase-apply"):
-        found = git(worktree, "rev-parse", "--git-path", name)
-        where = found.stdout.strip()
-        if not found.returncode and where and os.path.isdir(os.path.join(worktree, where)):
-            return True
-    return False
 
 
 def main_clone(worktree):

@@ -442,3 +442,50 @@ def test_6362_take_with_pr_and_worktree_on_a_living_holders_lock_naming_this_pr_
     assert (code, bool(polls), len(err.splitlines()),
             err.startswith(f"merge-lock.sh: lock still held by {left.strip()} after VERI_MERGE_LOCK_WAIT=100 seconds"),
             sorted(os.listdir(lock)), (lock / "holder").read_text()) == (2, True, 1, True, ["holder"], left)
+
+
+@pytest.mark.parametrize("ended", ["pid-dead", "pid-alive-under-another-start-time"])
+def test_6362_take_with_pr_and_worktree_takes_over_this_prs_lock_once_its_process_has_ended_and_no_rebase_is_stopped_as_read_after_the_wait(
+        tmp_path, monkeypatch, capsys, fake_processes, ended):
+    me = os.getpid()
+    holder = {"alive": True, "start": "t"}
+
+    def ps(line, **_):
+        return 0, (holder["start"] if line.endswith(" 4242424") else "t") + "\n", ""
+
+    def git(line, **_):
+        words = line.split()
+        named = [words[i + 1] for i, word in enumerate(words) if word == "--git-path"]
+        return 0, "".join(f"{tmp_path}/.git/{name}\n" for name in named) or f"{tmp_path}/.git\n", ""
+
+    fake_processes.answers({PS: ps, "git": git})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_MERGE_LOCK_POLL", "0")
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me or (pid == 4242424 and holder["alive"]))
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    (lock / "holder").write_text(left)
+    stopped = tmp_path / ".git" / "rebase-merge"
+    stopped.mkdir(parents=True)
+    polls = []
+
+    def sleep(_seconds):
+        polls.append(1)
+        if len(polls) > 5:
+            raise _StillPolling
+        if ended == "pid-dead":
+            holder["alive"] = False
+        else:
+            holder["start"] = "u"
+        if stopped.is_dir():
+            stopped.rmdir()
+
+    monkeypatch.setattr(merge_lock.time, "sleep", sleep)
+
+    code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path)])
+
+    err = capsys.readouterr().err
+    assert (code, len(err.splitlines()), left.strip() in err, sorted(os.listdir(lock)), (lock / "holder").read_text(),
+            sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == (
+        0, 1, True, ["holder"], f"{me} {socket.gethostname()} t pr=347\n", [])

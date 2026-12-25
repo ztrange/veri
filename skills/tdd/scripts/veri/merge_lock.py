@@ -98,6 +98,22 @@ def _gone(pid):
     return not _alive(pid) or bool(_start_time(str(pid)))
 
 
+def rebasing(worktree):
+    """True when <worktree> holds a rebase stopped mid-way (git's rebase-merge or rebase-apply directory exists)."""
+    for name in ("rebase-merge", "rebase-apply"):
+        found = subprocess.run(["git", "-C", worktree, "rev-parse", "--git-path", name], capture_output=True, text=True)
+        where = found.stdout.strip()
+        if not found.returncode and where and os.path.isdir(os.path.join(worktree, where)):
+            return True
+    return False
+
+
+def _left_by(text, pr):
+    """Whether the record <text> was written on this host by a take for <pr>."""
+    fields = text.split()
+    return fields[1:2] == [socket.gethostname()] and f"pr={pr}" in fields
+
+
 def _owner_fields(fields):
     return [f for f in fields[3:4] if not f.startswith("pr=")]
 
@@ -150,6 +166,7 @@ def _take(lock, record, args):
         with open(os.path.join(staged, "holder"), "w") as f:
             owner = _owner(args)
             pr = _value(args, "--pr")
+            worktree = _value(args, "--worktree")
             f.write(f"{pid} {socket.gethostname()} {_start_time(pid)}" + (f" {owner}" if owner else "")
                     + (f" pr={pr}" if pr else "") + "\n")
         missing = 0
@@ -188,6 +205,10 @@ def _take(lock, record, args):
                 if _gone(holder):
                     for dead_owner in text.split()[3:4]:
                         _remove_tokens_of(lock, dead_owner)
+                    if worktree and _left_by(text, pr) and not rebasing(worktree):
+                        os.replace(os.path.join(staged, "holder"), record)
+                        print(f"merge-lock.sh: took over the lock left by {text.strip()}", file=sys.stderr)
+                        return 0
                 print(f"stale lock: {text.strip()}; clear it with merge-lock.sh release --force", file=sys.stderr)
                 return 2
             if _clock() - started >= limit:
