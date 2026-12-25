@@ -18,6 +18,17 @@ def _git_ok(cmd, **kw):
     return subprocess.CompletedProcess(cmd, 0, "abc1234\n", "")
 
 
+def _fake_trace_leaf(monkeypatch, answer):
+    fused = importlib.import_module("veri.fused")
+
+    def launch(where, wt, name, command, *args, env, out, err, clear=()):
+        pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
+            {"type": "result", "subtype": "success", "is_error": False, "result": answer(args[0])}) + "\n")
+
+    monkeypatch.setattr(fused, "launch", launch)
+    monkeypatch.setattr(fused, "call", lambda *a, **k: (0, "", ""))
+
+
 @pytest.fixture
 def skill_edit(tmp_path, monkeypatch):
     """A factory: chdir into tmp_path, write the tree (unit.md, REQUIREMENTS.md, issue.md: `unit`, `listing`,
@@ -42,20 +53,17 @@ def skill_edit(tmp_path, monkeypatch):
         case = types.SimpleNamespace(step=skill_edit_step, graded=[], launched=[], events=[], commands=[],
                                      untraced=[{}])
         if trace:
-            fused = importlib.import_module("veri.fused")
             launches = []
 
-            def launch(where, wt, name, command, *args, env, out, err, clear=()):
-                claims = re.findall(r"^CLAIM (\S+)", pathlib.Path(args[0]).read_text(), re.M)
+            def every_claim(prompt):
+                claims = re.findall(r"^CLAIM (\S+)", pathlib.Path(prompt).read_text(), re.M)
                 said = case.untraced[min(len(launches), len(case.untraced) - 1)]
                 launches.append(claims)
                 lines = ["UNTRACED %s %s" % (c, said[c]) if c in said else "TRACED %s skills/widget.py:1" % c
                          for c in claims]
-                pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
-                    {"type": "result", "subtype": "success", "is_error": False, "result": "\n".join(lines)}) + "\n")
+                return "\n".join(lines)
 
-            monkeypatch.setattr(fused, "launch", launch)
-            monkeypatch.setattr(fused, "call", lambda *a, **k: (0, "", ""))
+            _fake_trace_leaf(monkeypatch, every_claim)
         if not stubbed:
             return case
         if isinstance(grade, list):
@@ -3670,15 +3678,8 @@ def test_a_step_listing_a_held_row_as_dropped_with_no_reword_mark_exits_0_commit
 
 def test_a_retry_answering_only_the_claim_the_first_answer_left_without_a_line_settles_the_trace_6378(tmp_path, skill_edit, monkeypatch):
     skill_edit_step = skill_edit(stubbed=False, trace=False).step
-    fused = importlib.import_module("veri.fused")
     answers = ["NOT-CODE VL110", "NOT-CODE VL111"]
-
-    def launch(where, wt, name, command, *args, env, out, err, clear=()):
-        pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
-            {"type": "result", "subtype": "success", "is_error": False, "result": answers.pop(0)}) + "\n")
-
-    monkeypatch.setattr(fused, "launch", launch)
-    monkeypatch.setattr(fused, "call", lambda *a, **k: (0, "", ""))
+    _fake_trace_leaf(monkeypatch, lambda prompt: answers.pop(0))
     monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
 
