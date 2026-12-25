@@ -124,3 +124,4 @@ applied | f33830c89e7d5df1b911c994bb56dab3a7d85cd2 | Long Function: Extract Func
 taken | Deep Nesting: Replace Nested Conditional with Guard Clauses — flatten the `_reused` / `_gone` / takeover / `_replace_unchanged` nesting inside `_take`'s wait loop
 applied | 6550b9e427c561ae009492cb68e82ca38847cf30 | Deep Nesting: Replace Nested Conditional with Guard Clauses — flatten the `_reused` / `_gone` / takeover / `_replace_unchanged` nesting inside `_take`'s wait loop	chore: record the structural pass's taken candidate (#6362)
 taken | Magic Literal: Replace Magic Literal — name the record's `pr=` field prefix once; it is written in `_owner_fields`, `_left_by` and `_take`'s record write
+applied | 781c5b5b9eb28737f6014cb2d6fd4e53ef8aee62 | Magic Literal: Replace Magic Literal — name the record's `pr=` field prefix once; it is written in `_owner_fields`, `_left_by` and `_take`'s record write	chore: record the structural pass's taken candidate (#6362)
