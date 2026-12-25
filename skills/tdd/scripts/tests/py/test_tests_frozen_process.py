@@ -307,7 +307,26 @@ def test_rerecord_rebased_refuses_the_case_when_a_reject_follows_a_pass_on_the_r
     assert record.read_bytes() == recorded
 
 
-STEPS = ["step Z adds an early case", "step A adds the cases", "step B adds a later case"]
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_refuses_the_case_when_verify_rebase_passed_another_tree_6383(
+        tmp_path, run_cli, tests_frozen):
+    repo, ledger, before, earlier = _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen)
+    judged = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, check=True, capture_output=True,
+                            text=True).stdout.strip()
+    (repo / "lib.py").write_text("def g(a, b):\n    return b + a\n")
+    git(repo, "commit", "-q", "-a", "-m", "changed after the verdict")
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": judged}) + "\n")
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    recorded = record.read_bytes()
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+
+    assert (code, out.splitlines()) == (1, ["test_sum_6383 (%s)" % earlier]), err
+    assert record.read_bytes() == recorded
+
+
+STEPS =["step Z adds an early case", "step A adds the cases", "step B adds a later case"]
 CASE = "def test_%s():\n    assert %d\n"
 
 
