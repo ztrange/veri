@@ -74,7 +74,8 @@ def test_an_older_copy_in_a_file_the_commit_did_not_touch_is_not_reported(tmp_pa
     repo = new_repo(tmp_path / "untouched")
     commit_all(repo, "feat: total", **{"src__calc.py": TOTAL})
     added = commit_all(repo, "feat: weight", **{"src__parcels.py": WEIGHT.lstrip()})
-    assert run_cli(near_duplicates, [added], cwd=repo)[1] == ""
+    untouched_copy = run_cli(near_duplicates, [added], cwd=repo)
+    assert untouched_copy == (3, "", "")
 
 
 @pytest.mark.process("git over a scratch repository whose commit added an unrelated line to a file already holding two copies")
