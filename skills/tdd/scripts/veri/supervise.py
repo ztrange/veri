@@ -412,13 +412,7 @@ def lock_waiting(marker):
     return bool(started) and same_start(started, pid)
 
 
-def attempt_once(holder, launch, *rest):
-    if isinstance(launch, Launch):
-        (preexec,) = rest
-    else:
-        cmd, log, rcfile, leaf_env, preexec, watch = rest
-        launch = Launch(name=launch, cmd=cmd, role="", model="", leaf_env=leaf_env, log=log, rcfile=rcfile,
-                        exitfile="", ownerfile="", retries="", watch=watch)
+def attempt_once(holder, launch, preexec):
     name, cmd, log, rcfile = launch.name, launch.cmd, launch.log, launch.rcfile
     leaf_env, watch = launch.leaf_env, launch.watch
     watched, timeout, heartbeat, poll, kill_poll, _ = watch
@@ -511,15 +505,10 @@ def attempt_once(holder, launch, *rest):
     return status, reason, rc, a0
 
 
-def trap(holder, launch, *rest, on_exit=lambda: None):
+def trap(holder, launch, ignored, on_exit=lambda: None):
     """Signals end supervise with exit 2, after killing the leaf and running `on_exit`, which drops the leaf's test
     records (#4860): `os._exit` skips the drop `main` makes after a leaf's exit."""
-    if isinstance(launch, Launch):
-        ignored, on_exit = (*rest, on_exit)[:2]
-        exitfile, kill_poll = launch.exitfile, launch.watch.kill_poll
-    else:
-        exitfile = launch
-        kill_poll, ignored, on_exit = (*rest, on_exit)[:3]
+    exitfile, kill_poll = launch.exitfile, launch.watch.kill_poll
 
     def on_signal(signum, _frame):
         if holder.launching:
