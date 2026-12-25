@@ -10,7 +10,6 @@ import event
 import graded_file
 import ledger
 import paths
-import red_half
 import requirements
 import tunables
 
@@ -97,7 +96,7 @@ def replacement_group_refusal(steps):
     texts = [record[-1] for record in steps]
     seams = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ["seam", "surround"]]
     wanted = (
-        lambda text: ledger.has_kind(text, red_half.REPLACEMENT_MARK),
+        lambda text: ledger.has_kind(text, ledger.REPLACEMENT_MARK),
         lambda text: ledger.listed_phases(text) == ["migrate", "contract-b"],
         lambda text: ledger.has_kind(text, "⟦retire-pins⟧") and ledger.has_kind(text, "⟦diff-checked⟧"),
     )

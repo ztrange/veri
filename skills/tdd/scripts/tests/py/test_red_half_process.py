@@ -4,6 +4,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 EARLIER = "the component reads a line ⟦replacement⟧"
 ORDINARY = "the old reader is pinned"
 STEP = "the component reads two lines ⟦replacement⟧"
@@ -31,7 +33,7 @@ def test_6323_a_replacement_steps_holds_naming_cases_no_earlier_replacement_step
         git("add", "-f", SUITE, ".tdd/issue-12.md")
         git("commit", "-q", "-m", "c")
 
-    git("init", "-q", "-b", "main")
+    new_repo(wt)
     commit(["test_old"], [])
     commit(["test_old", "test_built"], [EARLIER])
     commit(["test_old", "test_built", "test_pin"], [EARLIER, ORDINARY])
@@ -99,7 +101,7 @@ def test_6323_a_replacement_steps_holds_finds_the_case_behind_each_id_form(
         git("add", "-f", suite, ".tdd/issue-12.md")
         git("commit", "-q", "-m", "c")
 
-    git("init", "-q", "-b", "main")
+    new_repo(wt)
     commit(before, " ")
     commit(before + added, "x")
     report = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\n" % " | ".join(covering)
@@ -147,7 +149,7 @@ def test_6323_a_replacement_steps_holds_naming_only_cases_earlier_replacement_st
         git("add", "-f", SUITE, ".tdd/issue-12.md")
         git("commit", "-q", "-m", "c")
 
-    git("init", "-q", "-b", "main")
+    new_repo(wt)
     commit(["test_old"], [])
     commit(["test_old", "test_built"], [EARLIER])
     commit(["test_old", "test_built", "test_skips"], [EARLIER, second])

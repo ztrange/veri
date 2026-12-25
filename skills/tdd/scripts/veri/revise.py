@@ -244,12 +244,12 @@ def revised_red(ctx, settled):
     elif all(got[key] and got[key] != "NONE" for key in ("TEST_PATH", "TARGET_TEST")):
         values.update(test_path=got["TEST_PATH"], target_test=got["TARGET_TEST"])  # the leaf moved the case
     if passes_unmodified(got["AGAINST_UNMODIFIED"]):
-        if ledger.has_kind(step, red_half.REPLACEMENT_MARK):
+        if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
             return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
         return revise_verdict.verify(ctx, settled, "pin")
     if got["AGAINST_UNMODIFIED"] == "HOLDS":
         ids = red_half.covering(CHECKS, wt, got["COVERING_TESTS"])
-        replacement = ledger.has_kind(step, red_half.REPLACEMENT_MARK)
+        replacement = ledger.has_kind(step, ledger.REPLACEMENT_MARK)
         unadded = red_half.unadded_by_replacements(wt, n, ids) if replacement else []
         if unadded:
             return spend(wt, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "

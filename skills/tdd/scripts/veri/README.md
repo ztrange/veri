@@ -541,6 +541,7 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 - Resolving a reference: `step_at(steps, reference, *, text_matches=same_text, by_index=False)` is the `Step` a step number or a step's text names, `None` for "no such step". By default digits are a 1-based position (`"01"` is step 1, never looked up as text); `by_index=True` takes only a step's own `number` string and then falls back to text; `text_matches(reference, text)` is the text rule (equal, the first match wins). `supervise` (equal text, and prefix text for `⟦ci-repair⟧`) and `preserve_attempt` (`by_index`, text or text without its criterion tag) call it.
 - Building and checking: `mark(phase, state)` (the ` ⟂ <phase> <state>` a phase appends to its step), `new_step(text, criterion)`, `open_step_line(text)`, `retire_mark(reason)`, `multi_tag_refusal(steps)` (`""` if fine), `untagged_refusal(steps)` (`""` if fine), `ledger_path(run_dir, issue)` (a delegate of `run_dir.ledger`; only `later_owner` calls it, deleted once PR #3792 lands), `added_file(path)` (the sibling `-added.md` path of a ledger file).
 - Constants: `STEP_RE`, `ITEM_RE`, `KIND_RE`, `CRITERION_RE`, `CRITERION_TAG`, `ADDED_MARK`, `PENDING_MARK`, `OPEN_STEP`, `TICKED_STEP`, `OWED_REFACTOR_MARK` (the ⟦owed-refactor⟧ step kind: diff_step and pr_checks read it), `GO_RED_MARK`, `GO_RED_PROBE_RE` (a ⟦go-red⟧ step's probe: go_red_step and tick_ledger read it), `INTERFACE_PHASES` (the phases of an interface change: `expand`, `cover-new`, `migrate`, `contract-a`, `contract-b`). The constant `STATE_OPEN` is the `state` of an unfinished step, used inside `ledger` only.
+- `REPLACEMENT_MARK`: `⟦replacement⟧`, the mark of a step whose case must fail before its code exists; red-half's, `revise.sh`'s and `scope-check.sh`'s.
 
 ## ledger_writers
 The writers of a step, over `ledger`'s grammar; each takes a ledger text and writes no file.
@@ -1391,7 +1392,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## red_half
 - `refused(step)`: the step kinds of `REFUSED` a step is, whose Red is not red-half's (RH1), ⟦go-red⟧ by `ledger.is_go_red`, each stopping `run-step.sh` before any stage on `seam=none`.
 - `launch_verdict(where, n, wt, settled, step, values)`: verdict-red's launch, the one set of `run-verdict.sh` arguments red-half.sh, `revise.sh`'s re-verify and `reroute.sh`'s verify-red share (PRD 038.9 RVS13, PRD 038.10 RRT10).
-- `REPLACEMENT_MARK`: `⟦replacement⟧`, the mark of a step whose case must fail before its code exists; red-half's and `revise.sh`'s.
 - `RED_REASON`: `.tdd/verify-red.reason`, a rejected Red's reason file; red-half's and `revise.sh`'s.
 - `unadded_by_replacements(wt, n, ids)`: the `ids` naming a case that no commit of an earlier, done `⟦replacement⟧` step added; red-half's HOLDS report and `revise.sh`'s revised HOLDS share it.
 - `STEP_START`: `.tdd/issue-%s-step-start`, the step and the HEAD develop-red launched on, written once the launch went out, so a refused one leaves it as it was (#5044). `step_start(wt, n, step)`: its sha when it names `step`, else empty: `revise.sh`'s holds-step.sh `<step-start-sha>` (PRD 044 D9).
