@@ -58,3 +58,7 @@ not-done | transform-rejected | Large Module: Extract Class — split `github.py
 ### `gh-calls.sh` with no argument prints first the number of calls noted in the last 60 minutes and exits 0, an older line not counted; its case fakes `gh api rate_limit` and checks the first line and the exit code only ⟦criterion 3⟧
 - Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` into `main`, its only user
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_gh_calls.py`, move the repeated `noted` record, `gh-calls` mkdir and `write_text` setup of the reset-time, no-answer and non-JSON cases into one helper
+### `gh-calls.sh` exits 3 when no call was noted in that time, whether there is no `gh-calls` directory or only older lines, saying so on stderr and printing nothing on stdout; its case fakes `gh api rate_limit` ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — `skills/tdd/scripts/veri/gh_calls.py` writes out `"%Y-%m-%dT%H:%M:%SZ"`, also written out in other `veri/` modules; use one shared `ISO_UTC` constant (left because it is not duplication against code this step wrote)
+- Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` into `main`, its only user
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_gh_calls.py`, move the repeated `gh api rate_limit` fake and the noted-line setup (`noted`, `mkdir`, `write_text`) into helpers, keeping expected values literal
