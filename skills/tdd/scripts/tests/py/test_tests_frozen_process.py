@@ -231,16 +231,17 @@ def test_rerecord_rebased_rerecords_a_branch_only_case_the_rebase_edited_when_ve
     assert (code, out, checked) == (0, "", 0), err
 
 
-def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen, edited_before_rebase=None):
+def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen, edited_before_rebase=None,
+                                       older="def test_older_case():\n    assert True\n",
+                                       added="\n\ndef test_sum_6383():\n    assert %s == 3\n", rebased_older=None):
     """A branch-only frozen case calling f(1, 0, 2), rebased onto a main that replaced f with g and amended to call
     g(1, 2): (repo, ledger, pre-rebase sha, owning step).
-    `edited_before_rebase` is a call the branch commits into the case after it is recorded."""
+    `edited_before_rebase` is a call the branch commits into the case after it is recorded.
+    `older` is the suite above the case, `rebased_older` what the settled rebase leaves there, and `added` the case."""
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
     (repo / ".tdd").mkdir()
     suite = repo / "tests/test_suite.py"
-    older = "def test_older_case():\n    assert True\n"
-    added = "\n\ndef test_sum_6383():\n    assert %s == 3\n"
     suite.write_text(older)
     (repo / "lib.py").write_text("def f(a, unused, b):\n    return a + b\n")
     new_repo(repo)
@@ -272,7 +273,7 @@ def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen, edited_b
     before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True,
                             text=True).stdout.strip()
     git(repo, "rebase", "-q", "origin/main")
-    suite.write_text(older + added % "g(1, 2)")
+    suite.write_text((rebased_older or older) + added % "g(1, 2)")
     git(repo, "commit", "-q", "-a", "--amend", "--no-edit")
     return repo, ledger, before, earlier
 
@@ -380,6 +381,36 @@ def test_rerecord_rebased_refuses_a_case_the_branch_edited_before_the_rebase_alt
 
     assert (code, out.splitlines()) == (1, ["test_sum_6383 (%s)" % earlier]), err
     assert record.read_bytes() == recorded
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_rerecords_the_helpers_line_when_the_rebase_changed_a_helper_assertion_6383(
+        tmp_path, run_cli, tests_frozen):
+    older = "def test_older_case():\n    assert True\n\n\ndef check_sum(got):\n    assert got == 3\n"
+    repo, ledger, before, _ = _branch_case_rebased_over_a_rename(
+        tmp_path, run_cli, tests_frozen, older=older, added="\n\ndef test_sum_6383():\n    check_sum(%s)\n",
+        rebased_older=older.replace("got == 3", "got == 3, got"))
+    tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, check=True, capture_output=True,
+                          text=True).stdout.strip()
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": tree}) + "\n")
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+
+    def helpers_line(text):
+        return tests_frozen.frozen_record.helpers_line(
+            "tests/test_suite.py", "test_sum_6383",
+            tests_frozen._helper_digest(text, dict(tests_frozen.cut_cases(text))["test_sum_6383"]))
+
+    recorded = subprocess.run(["git", "show", before + ":tests/test_suite.py"], cwd=repo, check=True,
+                              capture_output=True, text=True).stdout
+    record.write_text(record.read_text() + helpers_line(recorded) + "\n")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", "step two adds another"], cwd=repo)[0]
+
+    assert (code, out, checked) == (0, "", 0), err
+    assert [line for line in record.read_text().splitlines() if line.startswith("helpers: ")] == [
+        helpers_line((repo / "tests/test_suite.py").read_text())]
 
 
 STEPS =["step Z adds an early case","step A adds the cases", "step B adds a later case"]
