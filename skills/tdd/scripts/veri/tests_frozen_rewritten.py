@@ -235,7 +235,7 @@ def _helpers_at(rev, name, body):
 
 
 _RebasedRun = collections.namedtuple(
-    "_RebasedRun", "pre upstream ledger earlier owners helpers approved refused missing stale")
+    "_RebasedRun", "pre upstream ledger earlier owners helpers approved verified refused missing stale")
 
 
 def _rebased_helpers_line(run, record, key, head):
@@ -273,7 +273,7 @@ def _rebased_line(run, owner, record, frozen):
     approval = _approval(run, _HeadCase(name, case, head))
     if approval is None and (
             body_digest(case_history.cases_at(run.pre, name).get(case, "")) != digest
-            or head != case_history.cases_at(run.upstream, name).get(case)):
+            or not (run.verified or head == case_history.cases_at(run.upstream, name).get(case))):
         run.refused.append("%s (%s)" % (case, owner))
         return record
     run.stale.append((name, case))
@@ -305,17 +305,25 @@ def _approval(run, found):
     return None
 
 
+def _rebase_verified(events):
+    """True when the last `verify-rebase` verdict is a PASS on HEAD's tree."""
+    last = next((e for e in reversed(events) if e.get("event") == "verdict" and e.get("phase") == "rebase"), {})
+    return last.get("verdict") == "PASS" and last.get("tree") == case_history.tree_of("HEAD")
+
+
 def rebased_run(pre, upstream, earlier, ledger_file):
     owners = {(body[0], body[1]): who
               for who, _, records in earlier for body in filter(None, map(body_record, records))}
     named, approved = collections.defaultdict(set), collections.defaultdict(set)
-    for e in event_log.events(".", "reroute", "verdict"):
+    events = event_log.events(".", "reroute", "verdict")
+    for e in events:
         if e.get("kind") == "supersede-diff":
             named[e.get("step")].update(shlex.split(e.get("case") or ""))
         elif e.get("phase") == "diff" and e.get("verdict") == "PASS":
             for case in named[e.get("step")]:
                 approved[case].add(e.get("step"))
-    return _RebasedRun(pre, upstream, ledger_file, earlier, owners, helpers_recorded_in(earlier), approved, [], [], [])
+    return _RebasedRun(pre, upstream, ledger_file, earlier, owners, helpers_recorded_in(earlier), approved,
+                       _rebase_verified(events), [], [], [])
 
 
 def rebased_rewrite(run):

@@ -1,5 +1,6 @@
 """Cases for veri/tests_frozen.py that run git in a real repository under tmp_path."""
 import importlib
+import json
 import subprocess
 
 import pytest
@@ -178,6 +179,56 @@ def test_rerecord_rebased_keeps_every_non_body_line_of_the_record_and_rewrites_o
     assert any(line.startswith("case: ") for line in old)
     assert [line for line in new if line.startswith("body: ")] == [tests_frozen.body_line(
         "tests/test_suite.py", "test_config_2552", dict(tests_frozen.cut_cases(suite.read_text()))["test_config_2552"])]
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_rerecords_a_branch_only_case_the_rebase_edited_when_verify_rebase_passed_its_tree_6383(
+        tmp_path, run_cli, tests_frozen):
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / ".tdd").mkdir()
+    suite = repo / "tests/test_suite.py"
+    older = "def test_older_case():\n    assert True\n"
+    added = "\n\ndef test_sum_6383():\n    assert %s == 3\n"
+    suite.write_text(older)
+    (repo / "lib.py").write_text("def f(a, unused, b):\n    return a + b\n")
+    new_repo(repo)
+    git(repo, "add", "tests", "lib.py")
+    git(repo, "commit", "-q", "-m", "base")
+    git(tmp_path, "clone", "-q", "--bare", str(repo), "origin.git")
+    git(repo, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    git(repo, "fetch", "-q", "origin")
+    git(repo, "remote", "set-head", "origin", "main")
+
+    def rev(name):
+        return subprocess.run(["git", "rev-parse", name], cwd=repo, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    earlier, current = "step one pins the sum", "step two adds another"
+    git(repo, "checkout", "-q", "-b", "work")
+    suite.write_text(older + added % "f(1, 0, 2)")
+    run_cli(tests_frozen, ["record", "--step", earlier, "tests/test_suite.py"], cwd=repo)
+    git(repo, "add", "tests")
+    git(repo, "commit", "-q", "-m", "step one")
+    ledger = repo / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    git(repo, "checkout", "-q", "main")
+    (repo / "lib.py").write_text("def g(a, b):\n    return a + b\n")
+    git(repo, "commit", "-q", "-a", "-m", "upstream replaces f with g")
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "checkout", "-q", "work")
+    before = rev("HEAD")
+    git(repo, "rebase", "-q", "origin/main")
+    suite.write_text(older + added % "g(1, 2)")
+    git(repo, "commit", "-q", "-a", "--amend", "--no-edit")
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": rev("HEAD^{tree}")}) + "\n")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=repo)[0]
+
+    assert (code, out, checked) == (0, "", 0), err
 
 
 STEPS = ["step Z adds an early case", "step A adds the cases", "step B adds a later case"]
