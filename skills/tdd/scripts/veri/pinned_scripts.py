@@ -176,11 +176,15 @@ def give_leaf_group(path, bits):
     add_bits(path, bits)
 
 
+def snapshot_path(worktree):
+    name = SNAPSHOT_PREFIX + hashlib.sha256(os.path.realpath(worktree).encode()).hexdigest()[:16]
+    return os.path.join(tempfile.gettempdir(), name)
+
+
 def make_snapshot(worktree):
     """A new, empty snapshot directory, its name fixed by <worktree>; write_snapshot_marker names the worktree once
     it is extracted."""
-    name = SNAPSHOT_PREFIX + hashlib.sha256(os.path.realpath(worktree).encode()).hexdigest()[:16]
-    path = os.path.join(tempfile.gettempdir(), name)
+    path = snapshot_path(worktree)
     if os.path.lexists(path):
         remove_tree(path)
     os.mkdir(path, 0o700)

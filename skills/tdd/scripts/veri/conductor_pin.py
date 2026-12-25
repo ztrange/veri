@@ -1,8 +1,10 @@
 """The fetch, pin and snapshot stages: the skill commit a launch pins and the snapshot it launches from."""
 # hazard: run-conductor's python3 may be one it refuses, so nothing here may need more than Python 3.9.
+import fcntl
 import os
 import subprocess
 import sys
+import time
 
 import conductor_common
 import conductor_launch
@@ -98,7 +100,7 @@ def snapshot_run_stage(issue, claim, pinned):
     """Launch, <pinned> exported, from a read-only snapshot of its commit, removed afterwards; 2 when the snapshot
     changed during the run."""
     base, commit = pinned["VERI_SKILL_CLONE"], pinned["VERI_SKILL_COMMIT"]
-    snapshot = pinned_scripts.make_snapshot(run_worktree(issue))
+    snapshot, held = hold_snapshot(run_worktree(issue))
     try:
         status = extract(base, commit, snapshot)
         if status != 0:
@@ -126,6 +128,31 @@ def snapshot_run_stage(issue, claim, pinned):
                                           conductor_common.is_registered_worktree(issue))
         finally:
             pinned_scripts.remove_tree(snapshot)
+            os.close(held)
+
+
+def hold_snapshot(worktree):
+    """(snapshot, held): <worktree>'s new snapshot directory, made once no launch holds the last one, and the
+    descriptor whose flock holds it."""
+    while held_elsewhere(pinned_scripts.snapshot_path(worktree)):
+        time.sleep(1)
+    snapshot = pinned_scripts.make_snapshot(worktree)
+    held = os.open(snapshot, os.O_RDONLY)
+    fcntl.flock(held, fcntl.LOCK_EX)
+    return snapshot, held
+
+
+def held_elsewhere(directory):
+    if not os.path.isdir(directory):
+        return False
+    handle = os.open(directory, os.O_RDONLY)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    finally:
+        os.close(handle)
+    return False
 
 
 def extract(base, commit, snapshot):
