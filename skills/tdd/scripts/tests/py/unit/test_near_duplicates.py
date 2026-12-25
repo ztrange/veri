@@ -191,3 +191,15 @@ def test_6149_a_copy_added_beside_reindented_repeats_is_the_only_pair_printed(tm
     step = commit_all(repo, "feat: step", **{"store.ts": old})
     commit_all(repo, "refactor: Extract Function conditional", **{"store.ts": new})
     assert run_cli(near_duplicates, [step], cwd=repo) == (0, "store.ts:30-33 store.ts:1-4\n", "")
+
+
+@pytest.mark.process("git over a scratch repository whose commit replaced api.ts with a flat list of six spreads of different builders")
+def test_6267_a_flat_list_of_calls_differing_only_in_their_names_prints_no_pair_and_exits_3(
+        tmp_path, near_duplicates, run_cli):
+    builders = ("session", "lead", "report", "people", "admin", "conversation")
+    spreads = "".join(f"    ...{name}Api(call),\n" for name in builders)
+    repo = new_repo(tmp_path / "flat-list")
+    commit_all(repo, "feat: api", **{"api.ts": "export const api = {}\n"})
+    added = commit_all(repo, "refactor: split createApi", **{
+        "api.ts": "export function createApi(call) {\n  return {\n" + spreads + "  }\n}\n"})
+    assert run_cli(near_duplicates, [added], cwd=repo) == (3, "", "")

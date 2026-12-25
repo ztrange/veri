@@ -71,6 +71,8 @@ def pairs(files):
                     length = run_length(lines, i, others, j)
                     if length < MINIMUM or (other_path == path and i < j + length and j < i + length):
                         continue
+                    if len({entry_text for _, entry_text, _ in lines[i:i + length]}) == 1:
+                        continue
                     found.append(f"{path}:{lines[i][0]}-{lines[i + length - 1][0]} "
                                  f"{other_path}:{others[j][0]}-{others[j + length - 1][0]}")
     return found
