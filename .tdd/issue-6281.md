@@ -2,5 +2,5 @@
 
 - [x] Move Statements into Function: in `skills/tdd/scripts/veri/refactor_owed.py` the bindings of `STRUCTURAL`, `TEST_ONLY`, `OUT_OF_SCOPE` (unpacked from `CLASSES`) and `IN_STEP` leave module level and are bound inside `append`, their only reader, keeping their names and values; the pattern also matches an indented line that starts with a bare name, so inside `append` the unpacking opens with a parenthesis, e.g. `(STRUCTURAL, _, TEST_ONLY, OUT_OF_SCOPE), IN_STEP = CLASSES, "in-step"`; `KNOWN_CLASSES` is left as it is and no test file changes. Predicate: `! grep -nE '^[A-Za-z_, ]*\b(STRUCTURAL|TEST_ONLY|OUT_OF_SCOPE|IN_STEP)\b[A-Za-z_, ]*=' skills/tdd/scripts/veri/refactor_owed.py` ⟦criterion 1⟧
 - [x] Replace Magic Literal: `KNOWN_CLASSES` in `append` of `skills/tdd/scripts/veri/refactor_owed.py` reads `IN_STEP` in place of its own `"in-step"`, so the literal is written once, at the binding of `IN_STEP`; no test file changes. Predicate: `test "$(grep -c '"in-step"' skills/tdd/scripts/veri/refactor_owed.py)" = 1` ⟦criterion 2⟧
-- [ ] No test's assertion changes: the branch's diff touches no file under `skills/tdd/scripts/tests/` ⟦diff-checked⟧ ⟦criterion 3⟧
+- [x] No test's assertion changes: the branch's diff touches no file under `skills/tdd/scripts/tests/` ⟦diff-checked⟧ ⟦criterion 3⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
