@@ -2240,7 +2240,7 @@ def test_queue_returns_the_exit_code_of_the_comment_queued_event_write_when_it_f
     written = []
     monkeypatch.setattr(comment.event, "append_at", lambda place, name, fields: written.append((name, fields)) or 2)
 
-    code = comment.queue(str(tmp_path), "7", "step-done", "### ✅ Step done\n")
+    code = comment.queue(str(tmp_path), comment.Comment("7", "step-done", "### ✅ Step done\n"))
 
     assert code == 2
     assert written == [("comment-queued", ["kind=step-done", "key=k1"])]

@@ -64,9 +64,10 @@ def deliver(delivery, comment, taken):
     journaled_url, target, limit, queued = delivery
     issue, kind, body = comment
     top = github_queue.root()
+    addressed = comment._replace(issue=target or issue)
     refusals = []
     if queued or held_off(top):
-        return queue(top, target or issue, kind, body, taken)
+        return queue(top, addressed, taken)
     if github_queue.pending(top):
         replayed = github_queue.replay(top, out=sys.stderr, refusals=refusals, limit=limit)
         if replayed == 2 and (github_queue.blocked(top)
@@ -74,13 +75,13 @@ def deliver(delivery, comment, taken):
             return 2
         if replayed in (1, 2):
             queued.append(kind)
-            return queue(top, target or issue, kind, body, taken)
+            return queue(top, addressed, taken)
     try:
         url = github.gh_issue_comment(target or issue, github.published(body))
     except github.NoAnswer as refused:
         if top is None or not (refused.kind == github.RATE_LIMIT or github_queue.down(top)):
             raise
-        code = queue(top, target or issue, kind, body, taken)
+        code = queue(top, addressed, taken)
         if refused.kind == github.RATE_LIMIT:
             github_queue.hold_queue(top)
         return code
@@ -88,13 +89,14 @@ def deliver(delivery, comment, taken):
     return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={journaled_url(url)}"])
 
 
-def queue(top, issue, kind, body, taken=lambda: None, head=None):
+def queue(top, comment, taken=lambda: None, head=None):
     """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
-    key = github_queue.queue_comment(top, github_queue.QueuedComment(issue, kind, body, head=head))
+    queued = github_queue.QueuedComment(comment.issue, comment.kind, comment.body, head=head)
+    key = github_queue.queue_comment(top, queued)
     taken()
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
-    return event.append_at(event.RunPlace("", {}), "comment-queued", [f"kind={kind}", f"key={key}"])
+    return event.append_at(event.RunPlace("", {}), "comment-queued", [f"kind={comment.kind}", f"key={key}"])
 
 
 def render_metrics(issue):
@@ -285,7 +287,7 @@ def post_bailed(issue, note_file, pr=False):
         if not head_ref().startswith("ref: "):
             print("comment.sh: HEAD is on no branch, so no PR can have it as its head", file=sys.stderr)
             return 2
-        return queue(top, issue, "bailed", with_note(heading, note_file), head=current_branch())
+        return queue(top, Comment(issue, "bailed", with_note(heading, note_file)), head=current_branch())
     target = run_pr_number() if pr else None
     if pr and target is None:
         return 2
