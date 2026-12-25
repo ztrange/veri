@@ -1016,3 +1016,21 @@ def test_6410_a_covered_row_whose_pytest_suite_file_cannot_be_collected_exits_2_
     code, out, err = one_row(tmp_path, run_cli, mp, suite, suite + "::test_adds_two_numbers", "covered", NODE, mutation)
 
     assert (code, "unproven" in out, suite in err) == (2, False, True), (out, err)
+
+
+PARAM_SUMS_PYTEST = SUMS_PYTEST.replace('''def test_adds_two_numbers():
+    assert run("add 2 3") == "5"
+''', '''@pytest.mark.parametrize("call", ["add 2 3", "add 4 1"])
+def test_adds_two_numbers(call):
+    assert run(call) == "5"
+''').replace("import subprocess\n", "import subprocess\n\nimport pytest\n")
+
+
+@pytest.mark.process("real pytest, for a covered row whose old case is a parametrized case named without its parameters")
+def test_6410_a_covered_row_whose_old_case_is_a_parametrized_pytest_case_named_without_its_parameters_is_unproven_and_exits_1(tmp_path, monkeypatch, run_cli):
+    mp = scratch_with(tmp_path, monkeypatch, pytest_files=[("test_sums.py", PARAM_SUMS_PYTEST)])
+    old = "tests/test_sums.py::test_adds_two_numbers"
+
+    result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "add-subtracts")
+
+    assert result[:2] == (1, verdict_line(tmp_path, (old, NODE), "add-subtracts", "unproven")), result
