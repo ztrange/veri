@@ -41,6 +41,7 @@ from event_fields import launch_sums
 from event_log import read_events
 from journal_files import write_whole
 from ledger import decode_ledger, ledger_steps
+import metrics_fold
 from metrics_pricing import priced_turns
 from metrics_print import API as API
 from metrics_print import BUDGETS as BUDGETS
@@ -556,7 +557,7 @@ def fold(issue, path, ledger, run=BESIDE, cut=False):
 def render(issue, path, ledger):
     """Print the report of `issue`: the journal at `path` and the ledger at `ledger`, folded then laid out, a standing
     `metrics-cut` line read as the run's end (#4332)."""
-    layout(fold(issue, path, ledger, cut=True))
+    layout(metrics_fold.fold(issue, path, ledger, cut=True))
 
 
 def session_spend(directory, command, since, until=None):
@@ -631,14 +632,14 @@ def conductor_json(f):
 
 def print_json(issue, path, ledger):
     """Print `as_json` of the journal at `path` as one JSON object, nothing before it is whole."""
-    sys.stdout.write(json.dumps(as_json(fold(issue, path, ledger)), indent=2) + "\n")
+    sys.stdout.write(json.dumps(as_json(metrics_fold.fold(issue, path, ledger)), indent=2) + "\n")
 
 
 def publish(target, issue, journal, ledger, run):
     """Write `as_json` of the journal at `journal` (the ledger and run directory as `fold` takes them) to `target`:
     a temporary file beside it renamed over it, so a reader sees the old file or the new one, never part of one; the
     temporary file is removed when anything fails, and the error raised."""
-    write_whole(target, json.dumps(as_json(fold(issue, journal, ledger, run=run)), indent=2) + "\n")
+    write_whole(target, json.dumps(as_json(metrics_fold.fold(issue, journal, ledger, run=run)), indent=2) + "\n")
 
 
 def main(argv):

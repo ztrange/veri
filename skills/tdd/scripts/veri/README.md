@@ -1305,7 +1305,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `metrics.sh`: a run's metrics report.
 - `metrics_fold`: a run's journal read into the figures of its metrics report: `Fold` and `fold`.
 - `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts`, which `run_conductor` and `conductor_pin` import.
-- `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics.fold` reads off.
+- `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
 - `no-product-caller.sh`: scan for callers of a product name.
@@ -1422,7 +1422,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics_pricing
 - `usage_dollars(usage, prices)`: the dollars one turn's `usage` costs at `prices`; `metrics_sessions` prices each turn with it.
-- `priced_turns(rows, since=None, until=None)`: `(turns, cache_read, dollars)` of a transcript's rows that carry usage, each message `id` counted once, a stamped row outside `since`..`until` left out; what `metrics.session_spend` and `session_cost` price with.
+- `priced_turns(rows, since=None, until=None)`: `(turns, cache_read, dollars)` of a transcript's rows that carry usage, each message `id` counted once, a stamped row outside `since`..`until` left out; what `metrics_fold.session_spend` and `session_cost` price with.
 
 ## metrics_print
 - `layout(f)`, `outcome(f)`: a `Fold` laid out as the markdown report's lines, and the run's outcome line; `metrics` re-exports them.
@@ -1432,7 +1432,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics_runs
 - `RUN_ENDINGS`, `CUT`, `cut_as_done(marks)`: the journal's run endings, the `metrics-cut` event and the journal with a standing cut read as `done`; `metrics` re-exports them.
-- `runs_of(marks)`, `stages_of(marks)`, `STAGE_ENDS`, `STAGE_KEYS`: the journal split into runs and into stages; `metrics.fold` and `metrics_print` read them.
+- `runs_of(marks)`, `stages_of(marks)`, `STAGE_ENDS`, `STAGE_KEYS`: the journal split into runs and into stages; `metrics_fold.fold` and `metrics_print` read them.
 - `reworded(marks)`: the journal with `step-reworded` lines applied, and the former texts.
 - `reject_outcome(reject, later)`, `reject_outcomes(marks)`, `REJECT_OUTCOMES`, `rejects_json(outcomes, wanted)`: what each REJECT verdict led to, and its counts.
 - `span(start, end)`, `whole(text)`: seconds between two readings and a whole-number mark value, both None when unknown; `metrics` uses them too.
@@ -1443,7 +1443,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics_sessions
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
-- `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics.fold` calls it.
+- `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics_fold.fold` calls it.
 - `COST_KEY`, `DOLLARS`, `COMMENT_FAMILIES`: the cost key, the dollars column and the comment families `metrics` and `comment` read.
 
 ## role_state
