@@ -1914,3 +1914,12 @@ def test_6311_a_noted_lines_path_is_the_endpoint_after_raw_field_header_host_cac
     written = "".join(path.read_text() for path in sorted((tmp_path / "gh-calls").glob("*")))
     assert ([json.loads(line)["path"] for line in written.splitlines()],
             [value for _, value in options if value in written]) == (["rate_limit"], [])
+
+
+def test_6311_a_noted_lines_path_is_the_endpoint_after_the_method_option(github, fake_processes, tmp_path):
+    fake_processes.answers({}, default=(0, "", ""))
+
+    github.bounded(["gh", "api", "--method", "DELETE", "rate_limit"], capture_output=True, text=True)
+
+    assert [json.loads(line)["path"] for path in (tmp_path / "gh-calls").glob("*")
+            for line in path.read_text().splitlines()] == ["rate_limit"]

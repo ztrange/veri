@@ -125,8 +125,8 @@ def refusal_retries():
     return wait_seconds("VERI_GH_REFUSAL_RETRIES", 0)
 
 
-_GH_API_VALUE_OPTIONS = ("-X", "-H", "-q", "--jq", "-f", "-F", "--field", "--input", "--raw-field", "--header",
-                         "--hostname", "--cache", "-t", "--template", "-p", "--preview")
+_GH_API_VALUE_OPTIONS = ("-X", "--method", "-H", "-q", "--jq", "-f", "-F", "--field", "--input", "--raw-field",
+                         "--header", "--hostname", "--cache", "-t", "--template", "-p", "--preview")
 
 
 def bounded(argv, run=None, **kwargs):
