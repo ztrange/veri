@@ -70,9 +70,9 @@ def wait_for_reset(stderr, key, draft, window):
         if epoch() >= limit:
             warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
             raise NoAnswer("permanent")
-        left = window.slice_end - epoch()
-        time.sleep(max(0, min(60, left)))
-        if left <= 60:
+        gap, left = 60, window.slice_end - epoch()
+        time.sleep(max(0, min(gap, left)))
+        if left <= gap:
             raise NoAnswer("slice")
         window.bound["paused"] = True
         return
