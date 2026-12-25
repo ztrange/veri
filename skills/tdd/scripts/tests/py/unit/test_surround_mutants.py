@@ -185,3 +185,19 @@ def test_main_hands_a_row_holding_backslash_pipes_whose_file_does_not_exist_to_t
 
     assert (code, out, [argv[1:4] for argv in probes.argvs]) == (
         2, "absent.txt | a \\| b | a \\| c no-answer\n", [["absent.txt", r"a \| b", r"a \| c"]])
+
+
+def test_main_runs_a_row_writing_a_file_s_pipes_as_backslash_pipes_with_plain_pipes_and_answers_by_the_probe_6148(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    probes = fake_processes.answers({probe("f.txt", "a || b", "b || a"): (0, "", ""),
+                                     probe("f.txt", "a || b", "a"): (1, "", "")},
+                                    default=(2, "", "file not mutated\n"), exact=True)
+    (tmp_path / "f.txt").write_text("if a || b; then echo yes; fi\n")
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: f.txt | a \\|\\| b | b \\|\\| a\nMUTANT: f.txt | a \\|\\| b | a\n")
+
+    code, out, _ = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"},
+                           cwd=str(tmp_path))
+
+    assert ([argv[1:4] for argv in probes.argvs], [line.rsplit(" ", 1)[1] for line in out.splitlines()], code) == (
+        [["f.txt", "a || b", "b || a"], ["f.txt", "a || b", "a"]], ["red", "survived"], 1)
