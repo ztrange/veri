@@ -74,11 +74,9 @@ def _quotes_unescaped(title):
     return re.sub(r"\\([\\'\"`])", r"\1", title)
 
 
-_GO_LITERALS = re.compile(r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|//[^\n]*|(/\*(?s:.*?)\*/|`[^`]*`)""")
-
-
 def _go_skipped(text):
-    return [m.span(1) for m in _GO_LITERALS.finditer(text) if m.group(1)]
+    literals = r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|//[^\n]*|(/\*(?s:.*?)\*/|`[^`]*`)"""
+    return [m.span(1) for m in re.finditer(literals, text) if m.group(1)]
 
 
 def _within(spans, index):
