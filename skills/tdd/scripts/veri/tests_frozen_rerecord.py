@@ -391,6 +391,7 @@ def rerecord_rebased(ledger, pre):
                                                   os.path.relpath(path, os.path.realpath(root)))
     if not rewrite_records(earlier, tests_frozen_rewritten.rebased_rewrite(run)):
         return 2
+    tests_frozen_rewritten.log_rebased_rerecords(run)
     if run.missing:
         write(sys.stderr, "\n".join(run.missing))
         return 2

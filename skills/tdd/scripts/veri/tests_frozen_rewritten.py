@@ -221,6 +221,13 @@ def log_rerecords(green, rerecorded, kept_cases):
                       ["case=" + case, "file=" + at, "commit=" + green, "reason=assertions-kept"])
 
 
+def log_rebased_rerecords(run):
+    for case, at in run.passed:
+        event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
+                      ["case=" + case, "file=" + at, "commit=" + case_history.commit_of("HEAD"),
+                       "reason=verify-rebase-pass"])
+
+
 def helpers_recorded_in(earlier):
     recorded = {}
     for _, __, records in earlier:
@@ -235,7 +242,7 @@ def _helpers_at(rev, name, body):
 
 
 _RebasedRun = collections.namedtuple(
-    "_RebasedRun", "pre upstream ledger earlier owners helpers approved verified refused missing stale")
+    "_RebasedRun", "pre upstream ledger earlier owners helpers approved verified refused missing stale passed")
 
 
 def _rebased_helpers_line(run, record, key, head):
@@ -251,6 +258,8 @@ def _rebased_helpers_line(run, record, key, head):
             or not (run.verified or _helpers_at(run.upstream, name, head) == _helpers_at("HEAD", name, head))):
         return record
     run.stale.append(key)
+    if _helpers_at(run.upstream, name, head) != _helpers_at("HEAD", name, head):
+        run.passed.add((case, name))
     return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(name, case, fresh)
 
 
@@ -272,11 +281,13 @@ def _rebased_line(run, owner, record, frozen):
     before = case_history.cases_at(run.pre, name).get(case, "")
     helpers_kept = (name, case) in run.helpers and _helpers_at(run.pre, name, before) == run.helpers[(name, case)]
     verified = run.verified and (helpers_kept or (name, case) not in run.helpers)
-    if approval is None and (
-            body_digest(before) != digest
-            or not (verified or head == case_history.cases_at(run.upstream, name).get(case))):
-        run.refused.append("%s (%s)" % (case, owner))
-        return record
+    if approval is None:
+        upstream = case_history.cases_at(run.upstream, name).get(case)
+        if body_digest(before) != digest or not (verified or head == upstream):
+            run.refused.append("%s (%s)" % (case, owner))
+            return record
+        if head != upstream:
+            run.passed.add((case, name))
     run.stale.append((name, case))
     if approval is None and run.verified and helpers_kept:
         approval = "HEAD"
@@ -326,7 +337,7 @@ def rebased_run(pre, upstream, earlier, ledger_file):
             for case in named[e.get("step")]:
                 approved[case].add(e.get("step"))
     return _RebasedRun(pre, upstream, ledger_file, earlier, owners, helpers_recorded_in(earlier), approved,
-                       _rebase_verified(events), [], [], [])
+                       _rebase_verified(events), [], [], [], set())
 
 
 def rebased_rewrite(run):
