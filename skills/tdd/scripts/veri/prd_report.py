@@ -217,7 +217,7 @@ def _print_prd(snapshot, opened, stored, nnn, issue, now):
     open_children = [o for o in opened if _prd_number(o["title"]) == nnn]
     _print_left(nnn, issue, opened, open_children)
     _print_owed(stored, nnn, issue)
-    _print_eta(snapshot, opened, open_children, now)
+    _print_eta(snapshot, opened, [o for o in open_children if o is not issue], now)
 
 
 def _print_report():
