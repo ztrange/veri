@@ -973,3 +973,43 @@ def test_rerecord_rebased_still_refuses_a_rerouted_case_whose_approving_step_no_
     code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
 
     assert (code, out, record.read_bytes() == old) == (1, "test_config_6356 (%s)\n" % EARLIER, True)
+
+
+SPACED_SUITE = "suite.test.ts"
+SPACED_CASE = 'it("%s two numbers", () => {\n  expect(f()).toBe(%d);\n});\n'
+SPACED_OWN = '\nit("multiplies two numbers", () => {\n  expect(g()).toBe(1);\n});\n'
+
+
+def test_rerecord_rebased_accepts_approved_rewrites_of_cases_whose_titles_contain_spaces_6356(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    def both(value):
+        return SPACED_CASE % ("adds", value) + SPACED_CASE % ("subtracts", value)
+
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SPACED_SUITE: both(1)})
+    (repo / SPACED_SUITE).write_text(both(2))
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SPACED_SUITE], cwd=repo)
+    _commit(repo, fed, "step one", {SPACED_SUITE: both(2)})
+    rewritten = both(3) + SPACED_OWN
+    (repo / SPACED_SUITE).write_text(rewritten)
+    current = repo / importlib.import_module("veri.frozen_record").record_path(CURRENT)
+    current.write_text("case: multiplies two numbers\n")
+    (repo / ".tdd/develop-green.out").write_text(
+        "SUPERSEDED: adds two numbers\nSUPERSEDED: subtracts two numbers\n")
+    routed = run_cli(importlib.import_module("veri.wrong_test_route"),
+                     ["--spec", ".tdd/spec.md", ".tdd/develop-green.out", SPACED_SUITE + "::multiplies two numbers"],
+                     env={"VERI_STEP": CURRENT}, cwd=repo)[1]
+    kind, _, named = routed.strip().partition(" ")
+    assert kind == "supersede-diff", routed
+    run_cli(tests_frozen, ["record", "--step", CURRENT, "--red-case", "multiplies two numbers", SPACED_SUITE], cwd=repo)
+    _commit(repo, fed, "step two", {SPACED_SUITE: rewritten})
+    events = [{"step": CURRENT, "event": "reroute", "kind": kind, "case": named},
+              {"step": CURRENT, "event": "verdict", "phase": "diff", "verdict": "PASS"}]
+    (repo / ".tdd/events.jsonl").write_text("".join(json.dumps(event) + "\n" for event in events))
+    (repo / LEDGER).write_text("- [x] %s\n- [x] %s\n" % (EARLIER, CURRENT))
+    before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})],
+                     [("step one", {SPACED_SUITE: both(2)}), ("step two", {SPACED_SUITE: rewritten})])
+
+    code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
+
+    assert (code, out) == (0, "")

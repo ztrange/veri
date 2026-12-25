@@ -237,7 +237,7 @@ def _supersede(report, own_id, older, recorded):
         return 3
     own = _case_name(own_id)
     if own in recorded:
-        entry.write(sys.stdout, "supersede-diff " + " ".join(older))
+        entry.write(sys.stdout, "supersede-diff " + " ".join(map(shlex.quote, older)))
     else:
         where = [_defining_file(c) for c in older]
         if None in where:
