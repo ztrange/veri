@@ -592,3 +592,29 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_an
     err = capsys.readouterr().err
     assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
             (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)
+
+
+def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_and_host_when_only_the_rebase_merge_query_fails_exits_2_with_the_stale_lock_line_and_leaves_it(
+        tmp_path, monkeypatch, capsys, fake_processes):
+    def git(line, **_):
+        if line.endswith("--git-path rebase-merge"):
+            return 128, "", "fatal: no answer\n"
+        if line.endswith("--git-path rebase-apply"):
+            return 0, f"{tmp_path}/.git/rebase-apply\n", ""
+        return 0, f"{tmp_path}/.git\n", ""
+
+    fake_processes.answers({PS: (0, "t\n", ""), "git": git})
+    monkeypatch.chdir(tmp_path)
+    me = os.getpid()
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    left = f"4242424 {socket.gethostname()} t pr=347\n"
+    (lock / "holder").write_text(left)
+    (tmp_path / ".git").mkdir()
+
+    code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path)])
+
+    err = capsys.readouterr().err
+    assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
+            (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)

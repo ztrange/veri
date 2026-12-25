@@ -104,12 +104,14 @@ def _gone(pid):
 def rebasing(worktree):
     """True when <worktree> holds a rebase stopped mid-way (git's rebase-merge or rebase-apply directory exists);
     None, also falsy, when git did not answer."""
+    unanswered = False
     for name in ("rebase-merge", "rebase-apply"):
         found = subprocess.run(["git", "-C", worktree, "rev-parse", "--git-path", name], capture_output=True, text=True)
         where = found.stdout.strip()
         if not found.returncode and where and os.path.isdir(os.path.join(worktree, where)):
             return True
-    return None if found.returncode else False
+        unanswered = unanswered or bool(found.returncode)
+    return None if unanswered else False
 
 
 def _left_by(text, pr):
