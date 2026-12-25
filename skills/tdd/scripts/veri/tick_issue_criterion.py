@@ -11,6 +11,7 @@ import tunables
 from github import NoAnswer, gh_issue_edit, gh_issue_view
 
 USAGE = "usage: tick-issue-criterion.sh <issue-number> <matcher>"
+NO_ANSWER = 2
 
 
 def _tick_wrapped(text, matcher):
@@ -31,16 +32,17 @@ def _tick_wrapped(text, matcher):
 def main(argv):
     if not argv or not argv[0]:
         print(USAGE, file=sys.stderr)
-        return 2
-    return tick(argv[0], argv[1] if len(argv) > 1 else "")
+        return NO_ANSWER
+    try:
+        return tick(argv[0], argv[1] if len(argv) > 1 else "")
+    except NoAnswer:
+        return NO_ANSWER
 
 
 def tick(n, matcher):
-    """Tick the first unchecked criterion of issue <n> holding <matcher>: 0 ticked, 3 none matched, 2 no answer."""
-    try:
-        body = gh_issue_view(n, "body").rstrip("\n")
-    except NoAnswer:
-        return 2
+    """Tick the first unchecked criterion of issue <n> holding <matcher>: 0 ticked, 3 none matched;
+    NoAnswer when the body read or the edit gets none."""
+    body = gh_issue_view(n, "body").rstrip("\n")
     text = body.replace("\0", "")
     lines = text.split("\n")
     found = issue_body.spans(text, issue_body.CRITERIA)
@@ -58,8 +60,6 @@ def tick(n, matcher):
         with os.fdopen(fd, "w") as f:
             f.write(text)
         gh_issue_edit(n, tmp)
-    except NoAnswer:
-        return 2
     finally:
         os.unlink(tmp)
     return 0

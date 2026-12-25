@@ -19,36 +19,27 @@ import restart_marker
 import run_activity
 import run_dir
 import run_pins
+from comment_reports import post_green, post_red, post_refactor, read_or_empty, with_note
 from held_comments import comments_of, held_file, held_sections, hold, joined, keep_held, pieces
 from ledger import handed_out, is_retired, ledger_steps
-from report import report_values
 from run_end import MARKS, handback_may_stand, standing_mark
 
 USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
          "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
 
 Comment = collections.namedtuple("Comment", "issue kind body")
+Delivery = collections.namedtuple("Delivery", "journaled_url target limit queued")
 VERIFY_REFACTOR = "verify-refactor"
-
-
-def read_or_empty(path):
-    try:
-        with open(path) as f:
-            return f.read()
-    except FileNotFoundError:
-        return ""
-
-
-def with_note(body, note_file):
-    if note_file:
-        with open(note_file) as f:
-            body += f"\n{f.read()}"
-    return body
+ENDING_KINDS = ("done", "bailed", "stopped")
 
 
 def read_steps(issue):
     with open(run_dir.ledger(".", issue)) as f:
         return ledger_steps(f.read())
+
+
+def held_off(top):
+    return top is not None and github_queue.on_hold(top)
 
 
 def post_and_record(comment, target=None):
@@ -57,41 +48,54 @@ def post_and_record(comment, target=None):
     held = None if target else held_file()
     uncarried = [piece for section in held_sections(held) for piece in pieces(*section)] if held else []
     *earlier, last = comments_of([(kind, body), *uncarried])
+    limit = None if kind in ENDING_KINDS else 3
+    send = functools.partial(deliver, Delivery(journaled_url, target, limit, queued=[]))
     for part in earlier:
         del uncarried[:len(part)]
-        code = deliver(Comment(issue, part[0][0], joined(part)), journaled_url, target,
-                       functools.partial(keep_held, held, uncarried))
+        code = send(Comment(issue, part[0][0], joined(part)), taken=functools.partial(keep_held, held, uncarried))
         if code != 0:
             return code
-    return deliver(Comment(issue, kind, joined(last)), journaled_url, target, functools.partial(keep_held, held))
+    return send(Comment(issue, kind, joined(last)), taken=functools.partial(keep_held, held))
 
 
-def deliver(comment, journaled_url, target, taken):
-    """Post one comment or queue it, and journal it; calling <taken> once either has it."""
+def deliver(delivery, comment, taken):
+    """Post one comment or queue it, and journal it; calling <taken> once either has it. Saved entries go first, at most
+    <limit> of them; when some stay, the comment is queued and its kind added to <queued>, which queues the next too."""
+    journaled_url, target, limit, queued = delivery
     issue, kind, body = comment
     top = github_queue.root()
+    addressed = github_queue.QueuedComment(target or issue, kind, body)
     refusals = []
-    if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr, refusals=refusals) == 2:
-        if github_queue.blocked(top) or not (github.RATE_LIMIT in refusals or github_queue.down(top)):
+    if queued or held_off(top):
+        return queue(top, addressed, taken)
+    if github_queue.pending(top):
+        replayed = github_queue.replay(top, out=sys.stderr, refusals=refusals, limit=limit)
+        if replayed == 2 and (github_queue.blocked(top)
+                              or not (github.RATE_LIMIT in refusals or github_queue.down(top))):
             return 2
-        return queue(top, target or issue, kind, body, taken)
+        if replayed in (1, 2):
+            queued.append(kind)
+            return queue(top, addressed, taken)
     try:
         url = github.gh_issue_comment(target or issue, github.published(body))
     except github.NoAnswer as refused:
         if top is None or not (refused.kind == github.RATE_LIMIT or github_queue.down(top)):
             raise
-        return queue(top, target or issue, kind, body, taken)
+        code = queue(top, addressed, taken)
+        if refused.kind == github.RATE_LIMIT:
+            github_queue.hold_queue(top)
+        return code
     taken()
     return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={journaled_url(url)}"])
 
 
-def queue(top, issue, kind, body, taken=lambda: None):
+def queue(top, comment, taken=lambda: None):
     """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
-    key = github_queue.queue_comment(top, github_queue.QueuedComment(issue, kind, body))
+    key = github_queue.queue_comment(top, comment)
     taken()
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()
-    return event.append_at(event.RunPlace("", {}), "comment-queued", [f"kind={kind}", f"key={key}"])
+    return event.append_at(event.RunPlace("", {}), "comment-queued", [f"kind={comment.kind}", f"key={key}"])
 
 
 def render_metrics(issue):
@@ -141,53 +145,6 @@ def post_done(issue):
     return post_and_record(Comment(issue, "done", f"### ✅ Done — {pr}\n\n{metrics}"))
 
 
-def read_report(path, keys):
-    """{key: value} of each key's last `KEY: value` line; a key with none is absent."""
-    text = read_or_empty(path)
-    found = {key: report_values(text, key, occurrence="last", splitlines=True) for key in keys}
-    return {key: value for key, value in found.items() if value is not None}
-
-
-def missing_line(path, key):
-    print(f"comment.sh: {path} has no {key}: line", file=sys.stderr)
-    return 2
-
-
-def missing_file(path):
-    print(f"comment.sh: {path} is missing", file=sys.stderr)
-    return 2
-
-
-def load_report(path, keys, optional=()):
-    if not os.path.exists(path):
-        return None, missing_file(path)
-    report = read_report(path, keys + optional)
-    for key in keys:
-        if key not in report:
-            return None, missing_line(path, key)
-    return report, 0
-
-
-def post_red(issue, note_file=None):
-    red_out = ".tdd/develop-red.out"
-    report, code = load_report(red_out, ("TEST_PATH", "TARGET_TEST", "FAIL_OUTPUT", "PREDICTED_FAILURE"),
-                               ("PREDICTION", "PREDICTION_NOTE"))
-    if report is None:
-        return code
-    verdict = "prediction matched"
-    prediction = report.get("PREDICTION", "").partition(" ")[0]
-    if prediction[-1:] in (",", "."):
-        prediction = prediction[:-1]
-    if prediction == "DIVERGED":
-        if "PREDICTION_NOTE" not in report:
-            return missing_line(red_out, "PREDICTION_NOTE")
-        verdict = f"prediction diverged\n\n{report['PREDICTION_NOTE']}"
-    body = (f"### 🔴 Red\n\nTest: {report['TEST_PATH']} :: {report['TARGET_TEST']}\n\n"
-            f"Failing output: {report['FAIL_OUTPUT']}\n\n"
-            f"PREDICTED_FAILURE: {report['PREDICTED_FAILURE']}\n\n{verdict}\n")
-    return hold("red", with_note(body, note_file))
-
-
 SWITCHED_OFF = "SKIPPED (switched off)"
 
 
@@ -213,31 +170,6 @@ def post_verify(issue, kind):
     if verdict == "REJECT":
         return post_and_record(Comment(issue, kind, body))
     return hold(kind, body)
-
-
-def post_green(issue, note_file=None):
-    green_out = ".tdd/develop-green.out"
-    report, code = load_report(green_out, ("IMPL_PATH", "SUITE"))
-    if report is None:
-        return code
-    body = f"### 🟢 Green\n\nImplementation: {report['IMPL_PATH']}\n\nSuite: {report['SUITE']}\n"
-    return hold("green", with_note(body, note_file))
-
-
-def post_refactor(issue, note_file=None):
-    refactor_out = ".tdd/develop-refactor.out"
-    if not os.path.exists(refactor_out):
-        return missing_file(refactor_out)
-    report = read_or_empty(refactor_out)
-    transforms = report_values(report, "RESULT", splitlines=True)
-    flagged = "".join(f"triangulation flagged: {flags}\n" for flags in report_values(report, "FLAGS", splitlines=True)
-                      if flags.startswith(("overfit:", "overfit |")))
-    if transforms == ["nothing left to tidy"]:
-        content = "no refactor warranted\n"
-    else:
-        content = "".join(f"- {t}\n" for t in transforms)
-    body = with_note(f"### 🛠️ Refactor\n\n{content}{flagged}", note_file)
-    return hold("refactor", body)
 
 
 def post_revised(issue, phase):
@@ -280,9 +212,12 @@ def post_verify_skipped():
 def post_plan(issue):
     steps = read_steps(issue)
     with tempfile.TemporaryDirectory() as scratch:
-        body_file = os.path.join(scratch, "body")
-        with open(body_file, "w") as f:
-            f.write(github.gh_issue_view(issue, "body"))
+        if held_off(github_queue.root()):
+            body_file = run_dir.issue_file(".", issue, "-spec.md")
+        else:
+            body_file = os.path.join(scratch, "body")
+            with open(body_file, "w") as f:
+                f.write(github.gh_issue_view(issue, "body"))
         command = detect_test_command.resolved("fast", body_file, ".")
     if command is None:
         print("comment.sh: no fast-tier command found", file=sys.stderr)
@@ -305,13 +240,16 @@ def post_resuming(issue, note_file=None):
     return post_and_record(Comment(issue, "resuming", with_note(heading, note_file)))
 
 
-def current_branch():
+def head_ref():
     git_dir = ".git"
     if os.path.isfile(".git"):
         pointer = read_or_empty(".git").strip()
         git_dir = pointer.removeprefix("gitdir:").strip()
-    head = read_or_empty(os.path.join(git_dir, "HEAD")).strip()
-    return head.removeprefix("ref: refs/heads/")
+    return read_or_empty(os.path.join(git_dir, "HEAD")).strip()
+
+
+def current_branch():
+    return head_ref().removeprefix("ref: refs/heads/")
 
 
 def run_pr_number():
@@ -343,6 +281,13 @@ def post_bailed(issue, note_file, pr=False):
         print("comment.sh: no bail event in .tdd/events.jsonl", file=sys.stderr)
         return 2
     heading = f"### ⛔ Bailed — {bail['phase']} ({bail['classification']} failure)\n"
+    top = github_queue.root()
+    if pr and held_off(top):
+        if not head_ref().startswith("ref: "):
+            print("comment.sh: HEAD is on no branch, so no PR can have it as its head", file=sys.stderr)
+            return 2
+        queued = github_queue.QueuedComment(issue, "bailed", with_note(heading, note_file), head=current_branch())
+        return queue(top, queued)
     target = run_pr_number() if pr else None
     if pr and target is None:
         return 2

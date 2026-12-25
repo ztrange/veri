@@ -935,7 +935,9 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `github-outage.sh`: the dev session's local mode during a GitHub outage: the outage file of held PRs, the merging list and the one detached status wait per main working tree, each verb under one lock; the status read runs in-process through `github_status`.
 - `github-queue.sh`: the issue writes queued while GitHub is down, `.tdd/github-queue` in the main working tree under one lock: `comment.sh` appends comments and step-close ticks, `replay` lands them in file order and stops at the first with no answer; `close-landed <tip-sha>` queues and replays a `### ✅ Landed` comment per issue an offline join landed, each run credited only the commits its own join added, from its `Veri-Joined-Onto` trailer.
 - `issue_thread`: what the conductor reads of an issue's thread and its run's journal after the run: `closed(issue)`, whether the run has a standing end mark; `verdict_posted(issue)`, whether a trusted `### ✅ Done` or `### ⏸ Parked` comment was posted since `last_resume(issue)`, the `ts` of the run's latest `resume` event, each comment dated by `posted_at(comment)`; `run_worktree(issue)`, the run's directory.
-- `held_comments`: the texts `comment.sh` holds back for the next comment the run posts, in `.tdd/held-comments.jsonl`, and their cut into comments GitHub takes; `comment` imports it.
+- `held_comments`: the texts `comment.sh` holds back for the next comment the run posts, in `.tdd/held-comments.jsonl`, and their cut into comments GitHub takes.
+- `close_landed`: the `### ✅ Landed` comments `github-queue.sh close-landed` posts, one per issue an offline join landed; `github_queue` imports it.
+- `comment_reports`: the Red, Green and Refactor texts `comment.sh` renders from the step's leaf reports and holds back; `comment` imports it.
 - `invisible-work.sh`: sweep for work not visible on its issue. A local branch not on origin is skipped only when its tip equals the head sha of a MERGED or CLOSED PR that used its name; otherwise it is reported under invariant 1, a reused name included.
 - `issue-decisions.sh`: the decisions on an issue, oldest first, each marked `owner:` or `judge:`; a stranger's comment and veri's own are never one.
 - `owed-ops.sh`: replay, from a machine with full push rights, the operations a cloud session recorded owed on their issues (`drain`); only trusted comments count.
@@ -961,6 +963,11 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 ## issue_thread
 - `run_worktree(issue)`: the run's directory.
 - `closed(issue)`: whether the run has a standing end mark; `verdict_posted(issue)`: whether a trusted Done or Parked comment was posted since the last resume, `None` when GitHub gave no answer.
+
+## held_comments
+- `held_file()`: the path of the run's held texts; `held_sections(path)`: their `(kind, body)` pairs, none without the file.
+- `hold(kind, body)`: keep `body` for the next comment the run posts, and journal it; `keep_held(path, sections=())`: leave only `sections` held, removing the file when there are none.
+- `joined(sections)`: their bodies as one text; `pieces(kind, body)`: one section as consecutive sections of its kind, each a comment GitHub takes; `comments_of(sections)`: the sections as comments GitHub takes, in posting order, the first one leading the last comment.
 
 ## github
 Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed call raises `NoAnswer(answer, detail="")`.
@@ -1010,12 +1017,14 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 - `incident()`, `down(top)`: whether `github-status.sh`'s default read reports an incident (no answer is none), and whether GitHub is down: `.tdd/github-outage` exists under <top>, else that read reports an incident.
 - `pending(top)`: whether the queue holds an entry.
 - `blocked(top)`: whether the queue's first entry is unreadable, so no replay can get past it; `comment.sh` then posts and queues nothing (exit 2).
-- `QueuedComment`: a comment to queue, holding its issue, kind, body and key (default None: a random one).
-- `queue_comment(top, comment)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker.
+- `QueuedComment`: a comment to queue, holding its issue, kind, body, key (default None: a random one) and head (default None), a branch name: the replay posts to the open pull request with that head instead of the issue, and drops the entry, naming its key and the branch on stderr, when there is none.
+- `queue_comment(top, comment)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker, and its entry holds the comment's `head`.
 - `queue_issue(top, title, body, labels)`: add one `issue` entry, an issue to file, holding its title, body, labels and a key, as the last line, dropping any queued one of the same title, under `.tdd/github-queue.lock`; `refactor-candidates.sh` calls it on a secondary rate limit.
 - `open_titled(title)`: the open issues titled exactly `title`, each with `number`, `title`, `url` and `body`; `NoAnswer` when GitHub gives none.
 - `replace_body(number, body)`: replace issue <number>'s body with `body`; `NoAnswer` when GitHub gives none.
-- `replay(top, out=None, refusals=None)`: post the entries in file order, each landed one removed, an `issue` entry replacing the body of the open issue of its exact title and adding its labels, or filing it when none is open; 0 once empty, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept and its refusal kind appended to `refusals`.
+- `hold_queue(top)`: write `.tdd/github-queue-hold` under <top>, the end of a rate limit's hold, a random 2 to 10 minutes from now, in whole epoch seconds; `comment.sh` calls it when a rate limit refuses its comment.
+- `on_hold(top)`: whether the hold in <top> ends in the future, a missing file holding nothing; `comment.sh` then queues its comment with no GitHub call.
+- `replay(top, out=None, refusals=None, limit=None)`: post the entries in file order, at most `limit` of the oldest, each landed one removed, an `issue` entry replacing the body of the open issue of its exact title and adding its labels, or filing it when none is open; 0 once empty, 1 when `limit` leaves some, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept and its refusal kind appended to `refusals`, a rate limit's also writing the hold; it sleeps a random 2 to 6 seconds between two entries that it lands. It reads an issue's trusted comments once, however many entries that issue has, and skips a `comment` entry whose key one of them carries.
 
 ## owed_ops
 - `LABEL`: the label an issue holding an undrained owed operation carries, `veri-owed`; `stack_tag` reads the issues it labels.

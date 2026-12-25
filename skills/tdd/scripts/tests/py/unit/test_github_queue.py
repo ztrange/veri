@@ -2,6 +2,7 @@
 import fcntl
 import importlib
 import json
+import subprocess
 import threading
 
 import pytest
@@ -39,6 +40,7 @@ class Hub:
             monkeypatch.setattr(module, name, getattr(self, name))
         monkeypatch.setattr(self.github, "trusted_comment", lambda c: c.get("trusted", True))
         monkeypatch.setattr(self.queue, "incident", lambda: False)
+        monkeypatch.setattr(self.queue, "sleep", lambda seconds: None, raising=False)
 
     def gate(self, what):
         if self.during:
@@ -121,6 +123,149 @@ def test_4803_replay_skips_a_comment_whose_key_a_trusted_comment_already_carries
     assert hub.left() is None
 
 
+def test_6342_replay_of_a_comment_entry_holding_a_head_reads_and_posts_to_that_branchs_pull_request(
+        hub, run_cli, monkeypatch):
+    reads = []
+
+    def read(number):
+        reads.append(str(number))
+        return hub.issue_comments(number)
+
+    def gh_api(path, stderr=None):
+        assert "/pulls?" in path and "head={owner}:tdd/7-a-run" in path, path
+        return subprocess.CompletedProcess([path], 0, json.dumps([{"number": 99}]), "")
+
+    monkeypatch.setattr(hub.github, "issue_comments", read)
+    monkeypatch.setattr(hub.github, "gh_api", gh_api)
+    hub.comments["99"] = [{"body": "landed\n\n<!-- veri-queued a1 -->", "trusted": True}]
+    hub.enqueue({**comment("a1"), "head": "tdd/7-a-run"}, {**comment("b2"), "head": "tdd/7-a-run"})
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [(n, b.split()[-2]) for n, b in hub.posted] == [("99", "b2")]
+    assert set(reads) == {"99"}
+    assert hub.left() is None
+
+
+def test_6342_replay_drops_a_comment_entry_whose_head_no_pull_request_has_naming_it_and_lands_the_next(
+        hub, run_cli, monkeypatch):
+    monkeypatch.setattr(hub.github, "gh_api",
+                        lambda path, stderr=None: subprocess.CompletedProcess([path], 0, "[]", ""))
+    hub.enqueue({**comment("a1"), "head": "tdd/7-gone"}, comment("b2", issue="8"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [(n, b.split()[-2]) for n, b in hub.posted] == [("8", "b2")]
+    assert len(err.splitlines()) == 1 and "a1" in err and "tdd/7-gone" in err, err
+    assert hub.left() is None
+
+
+def test_6342_replay_of_two_entries_with_one_key_posts_the_comment_once_as_the_first_now_carries_it(
+        hub, run_cli, monkeypatch):
+    def post(number, body):
+        hub.comments.setdefault(str(number), []).append({"body": body, "trusted": True})
+        return hub.gh_issue_comment(number, body)
+
+    monkeypatch.setattr(hub.github, "gh_issue_comment", post)
+    hub.enqueue(comment("a1"), comment("a1"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [(n, b.endswith("<!-- veri-queued a1 -->")) for n, b in hub.posted] == [("7", True)]
+    assert hub.left() is None
+
+
+def test_6342_replay_reads_an_issues_comments_once_and_still_skips_a_key_a_trusted_comment_carries(
+        hub, run_cli, monkeypatch):
+    reads = []
+
+    def read(number):
+        reads.append(str(number))
+        return hub.issue_comments(number)
+
+    monkeypatch.setattr(hub.github, "issue_comments", read)
+    hub.comments["7"] = [{"body": "landed\n\n<!-- veri-queued b2 -->", "trusted": True}]
+    hub.enqueue(comment("a1"), comment("b2"), comment("c3"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [b.split()[-2] for _, b in hub.posted] == ["a1", "c3"]
+    assert hub.left() is None
+    assert reads == ["7"]
+
+
+def test_6342_replay_of_three_comments_sleeps_a_random_2_to_6_seconds_only_between_the_entries(
+        hub, run_cli, monkeypatch):
+    events, ranges, draws = [], [], iter([3.5, 5.25])
+
+    def uniform(low, high):
+        ranges.append((low, high))
+        return next(draws)
+
+    def post(number, body):
+        events.append(("post", body.split()[-2]))
+        return hub.gh_issue_comment(number, body)
+
+    monkeypatch.setattr(hub.github, "gh_issue_comment", post)
+    monkeypatch.setattr(hub.queue, "uniform", uniform, raising=False)
+    monkeypatch.setattr(hub.queue, "sleep", lambda seconds: events.append(("sleep", seconds)), raising=False)
+    hub.enqueue(comment("a1"), comment("b2"), comment("c3"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert events == [("post", "a1"), ("sleep", 3.5), ("post", "b2"), ("sleep", 5.25), ("post", "c3")]
+    assert ranges == [(2, 6), (2, 6)]
+
+
+def test_6342_replay_sleeps_neither_before_nor_after_a_comment_it_skips_only_between_two_that_land(
+        hub, run_cli, monkeypatch):
+    events = []
+
+    def post(number, body):
+        events.append(body.split()[-2])
+        return hub.gh_issue_comment(number, body)
+
+    monkeypatch.setattr(hub.github, "gh_issue_comment", post)
+    monkeypatch.setattr(hub.queue, "sleep", lambda seconds: events.append("sleep"), raising=False)
+    hub.comments["7"] = [{"body": "landed\n\n<!-- veri-queued %s -->" % k, "trusted": True}
+                         for k in ("s0", "s2", "s4")]
+    hub.enqueue(comment("s0"), comment("a1"), comment("s2"), comment("c3"), comment("s4"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert events == ["a1", "sleep", "c3"]
+    assert hub.left() is None
+
+
+def test_6342_replay_lands_all_of_five_saved_comments_in_one_call(hub, run_cli):
+    hub.enqueue(*(comment(k) for k in ("a1", "b2", "c3", "d4", "e5")))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [b.split()[-2] for _, b in hub.posted] == ["a1", "b2", "c3", "d4", "e5"]
+    assert hub.left() is None
+
+
+def test_6342_replay_lands_the_saved_entries_although_the_queue_hold_ends_in_the_future(hub, run_cli, monkeypatch):
+    monkeypatch.setattr(hub.queue, "now", lambda: 1000000.0)
+    (hub.root / ".tdd" / "github-queue-hold").write_text("1000300\n")
+    hub.enqueue(comment("a1"), tick("t1", 2), comment("b2"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [b.split()[-2] for _, b in hub.posted] == ["a1", "b2"]
+    assert "- [x] second criterion bravo" in hub.bodies["7"]
+    assert hub.left() is None
+
+
 def test_4803_replay_posts_a_comment_whose_key_only_an_untrusted_comment_carries(hub, run_cli):
     hub.comments["7"] = [{"body": "forged <!-- veri-queued a1 -->", "trusted": False}]
     hub.enqueue(comment("a1"))
@@ -162,7 +307,7 @@ def test_4803_replay_with_no_queue_exits_3(hub, run_cli):
 
 @pytest.mark.parametrize("dead", ["post", "comments", "view", "edit"])
 def test_4803_replay_stops_at_the_first_entry_with_no_answer_naming_it_and_keeps_it_and_the_rest(hub, run_cli, dead):
-    first = tick("t0", 1) if dead in ("view", "edit") else comment("c0")
+    first = tick("t0", 1) if dead in ("view", "edit") else comment("c0", issue="8" if dead == "comments" else "7")
     hub.enqueue(comment("a1"), first, comment("b2"), tick("t3", 2))
     hub.dead = {dead}
 
@@ -172,6 +317,82 @@ def test_4803_replay_stops_at_the_first_entry_with_no_answer_naming_it_and_keeps
     assert hub.left() == [first["key"], "b2", "t3"]
     assert first["key"] in err and err.count("\n") == 1
     assert len(hub.posted) == 1 and hub.posted[0][1].endswith("a1 -->")
+
+
+def test_6342_a_saved_comment_refused_by_a_rate_limit_in_a_replay_holds_the_queue_for_2_to_10_minutes(
+        hub, run_cli, monkeypatch):
+    def rate_limited(number, body):
+        raise hub.github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+
+    monkeypatch.setattr(hub.github, "gh_issue_comment", rate_limited)
+    monkeypatch.setattr(hub.queue, "now", lambda: 1000000.75)
+    monkeypatch.setattr(hub.queue, "uniform", lambda low, high: low + (high - low) / 4)
+    hub.enqueue(comment("a1"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert (code, hub.left()) == (2, ["a1"]), err
+    hold = hub.root / ".tdd" / "github-queue-hold"
+    assert hold.exists()
+    assert hold.read_text().strip() in ("1000240", "1000241")
+
+
+def test_6342_a_saved_tick_whose_body_read_in_tick_issue_criterion_is_rate_limited_holds_the_queue(
+        hub, run_cli, monkeypatch):
+    def rate_limited(number, field):
+        raise hub.github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+
+    monkeypatch.setattr(hub.tick, "gh_issue_view", rate_limited)
+    monkeypatch.setattr(hub.queue, "now", lambda: 1000000.75)
+    monkeypatch.setattr(hub.queue, "uniform", lambda low, high: low + (high - low) / 4)
+    hub.enqueue(tick("t1", 2))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert (code, hub.left(), hub.edited) == (2, ["t1"], []), err
+    hold = hub.root / ".tdd" / "github-queue-hold"
+    assert hold.exists()
+    assert hold.read_text().strip() in ("1000240", "1000241")
+    assert run_cli(hub.tick, ["7", "second criterion bravo"], cwd=hub.root)[0] == 2
+
+
+def test_6342_a_saved_tick_whose_body_edit_in_github_gh_issue_edit_is_rate_limited_holds_the_queue(
+        hub, run_cli, monkeypatch):
+    def rate_limited(*args, stderr=None):
+        return subprocess.CompletedProcess(args, 1, "", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+
+    monkeypatch.setattr(hub.tick, "gh_issue_edit", hub.github.gh_issue_edit)
+    monkeypatch.setattr(hub.github, "run_gh", rate_limited)
+    monkeypatch.setattr(hub.queue, "now", lambda: 1000000.75)
+    monkeypatch.setattr(hub.queue, "uniform", lambda low, high: low + (high - low) / 4)
+    hub.enqueue(tick("t1", 2))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert (code, hub.left()) == (2, ["t1"]), err
+    hold = hub.root / ".tdd" / "github-queue-hold"
+    assert hold.exists()
+    assert hold.read_text().strip() in ("1000240", "1000241")
+
+
+def test_6342_a_head_lookup_refused_by_a_rate_limit_keeps_the_entry_and_the_later_ones_and_holds_the_queue(
+        hub, run_cli, monkeypatch):
+    def rate_limited(*args, stderr=None):
+        said = "gh: You have exceeded a secondary rate limit (HTTP 403)"
+        return subprocess.CompletedProcess(args, 1, json.dumps({"message": said}),
+                                           said if stderr == subprocess.PIPE else None)
+
+    monkeypatch.setattr(hub.github, "run_gh", rate_limited)
+    monkeypatch.setattr(hub.queue, "now", lambda: 1000000.75)
+    monkeypatch.setattr(hub.queue, "uniform", lambda low, high: low + (high - low) / 4)
+    hub.enqueue({**comment("a1"), "head": "tdd/7-a-run"}, comment("b2", issue="8"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert (code, "no answer replaying a1" in err, hub.left(), hub.posted) == (2, True, ["a1", "b2"], []), err
+    hold = hub.root / ".tdd" / "github-queue-hold"
+    assert hold.exists()
+    assert hold.read_text().strip() in ("1000240", "1000241")
 
 
 def test_4803_replay_holds_the_queue_lock_while_it_posts(hub, run_cli):
