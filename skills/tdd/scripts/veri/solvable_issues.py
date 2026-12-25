@@ -26,7 +26,6 @@ from json_documents import items
 
 USAGE = "usage: solvable-issues.sh [--repo owner/name] [--not-running]"
 PAGE_SIZE = 100
-OPEN_PAGE = "?state=open&sort=created&direction=asc&per_page=%d" % PAGE_SIZE
 
 
 def in_flight(main_tree, number):
@@ -87,8 +86,10 @@ def carries(issue, label):
 
 
 def open_listing(fixture, path, *args):
+    open_page = "?state=open&sort=created&direction=asc&per_page=%d" % PAGE_SIZE
+
     def read(query):
-        return gh_json_page(fixture, path + OPEN_PAGE + query, *args)
+        return gh_json_page(fixture, path + open_page + query, *args)
 
     listing = read("")
     page = items(listing)
