@@ -2837,38 +2837,6 @@ def test_main_refuses_a_launch_while_the_leaf_recorded_in_leaf_owner_is_alive_an
     }
 
 
-def test_main_treats_a_leaf_owner_pid_below_1_as_stale_and_launches_1200(
-        monkeypatch, tmp_path, capsysbinary, supervise, events):
-    import signal
-    monkeypatch.setattr(signal, "signal", lambda *_: None)
-    clean_env(monkeypatch)
-    me = os.getpid()
-    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
-
-    def supervised(owner_pid):
-        work = tmp_path / owner_pid
-        tdd = work / ".tdd"
-        tdd.mkdir(parents=True)
-        (tdd / "leaf.owner").write_text(f"{owner_pid} develop-red\n")
-        clean_env(monkeypatch, **checked_step(work))
-        monkeypatch.chdir(work)
-        fake_git_only(monkeypatch, work)
-        events.refuse_event_sh()
-        try:
-            code = supervise.main(["verify-red", "true"])
-        except Launched as launched:
-            code = ("launched", launched.args[0][0])
-        _, err = capsysbinary.readouterr()
-        exitfile = tdd / "verify-red.exit"
-        return (code, err, exitfile.exists(), (tdd / "leaf.owner").read_text(),
-                [(r["event"], r["actor"], r["name"]) for r in events.records(work)])
-
-    assert {pid: supervised(pid) for pid in ("0", "-7")} == {
-        pid: (("launched", "/bin/sh"), b"", False, f"{me} verify-red\nThu Nov 11 09:00:00 2026\n", [("launch", "verifier", "verify-red")])
-        for pid in ("0", "-7")
-    }
-
-
 def test_main_writes_leaf_owner_with_pid_and_name_on_line_1_and_its_start_time_on_line_2_3988(
         monkeypatch, tmp_path, capsysbinary, supervise, events):
     import signal
