@@ -5,7 +5,7 @@
 - [x] The `comments` variant of `test_4803_replay_stops_at_the_first_entry_with_no_answer_naming_it_and_keeps_it_and_the_rest` in `unit/test_github_queue.py` queues its refused entry `c0` on another issue than the entry landed before it, so the read that gets no answer is that issue's first; its assertions, its other variants and every production file stay unchanged ⟦diff-checked⟧ ⟦criterion 4⟧
 - [x] A replay of several saved comments of one issue reads that issue's comments once, and still skips the one whose key a trusted comment already carries ⟦criterion 4⟧
 - [x] A replay of three saved comments calls the module-level `sleep` of `veri.github_queue` with a random 2 to 6 seconds (module-level `uniform`, faked in the case) between each two entries it lands, never before the first or after the last ⟦criterion 3⟧
-- [x] A saved comment a replay skips, its key already on the issue, costs no sleep before or after it: only two entries that land have one between them ⟦criterion 3⟧ ⟂ refactor pending
+- [x] A saved comment a replay skips, its key already on the issue, costs no sleep before or after it: only two entries that land have one between them ⟦criterion 3⟧
 - [ ] `github-queue.sh replay` lands all of five saved comments in one call; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [ ] A `comment.sh` call of a kind that ends a run (`done`, `bailed`, `stopped`) lands all of five saved comments, then posts its own; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [ ] A `comment.sh step-done` call that finds exactly three saved comments lands them and posts its own; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
