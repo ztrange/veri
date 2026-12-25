@@ -121,3 +121,4 @@ applied | 2a8c82e334bd76c87fccc3f598a72d7eaa5c913a | Large Module: Extract Class
 not-done | no-progress | Deep Nesting: Extract Function — in `replay` in `github_queue.py`, `sleep` sits under `with`, `for`, `try` and two `if`s; move the landing of one entry, with its pause, into a function
 taken | Leaky Scope: Move Statements into Function — `HOLD_FILE` in `github_queue.py` is used only by `hold_queue`; the plan's later hold steps may give it a second user
 applied | 9a11aa8795e516758bc4da75d353c3b5ab25109c | Leaky Scope: Move Statements into Function — `HOLD_FILE` in `github_queue.py` is used only by `hold_queue`; the plan's later hold steps may give it a second user	chore: record the structural pass's taken candidate (#6342)
+not-done | no-progress | Deep Nesting: Extract Function — move the land, sleep and write block of `replay` in `skills/tdd/scripts/veri/github_queue.py` into a helper, so the `sleep` no longer sits more than 3 blocks deep
