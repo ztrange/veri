@@ -284,6 +284,17 @@ def land(e, read):
     return tick
 
 
+def _land_paced(e, read, landed):
+    """Make entry <e>'s write, after a pause when an earlier one landed; whether any has landed by now."""
+    write = land(e, read)
+    if not write:
+        return landed
+    if landed:
+        sleep(uniform(2, 6))
+    write()
+    return True
+
+
 def _refused_replay(e, refused, later, refusals):
     if refusals is not None:
         refusals.append(refused.kind)
@@ -308,12 +319,7 @@ def replay(top, out=None, refusals=None, limit=None):
             except ValueError as error:
                 return entry.refuse("github-queue.sh: unreadable entry in %s: %s" % (FILE, error))
             try:
-                write = land(e, read)
-                if write:
-                    if landed:
-                        sleep(uniform(2, 6))
-                    write()
-                    landed = True
+                landed = _land_paced(e, read, landed)
             except github.NoAnswer as refused:
                 if refused.kind == github.RATE_LIMIT:
                     hold_queue(top)
