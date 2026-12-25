@@ -1,10 +1,12 @@
 """A ⟦retire-pins⟧ step's deletion, judged on a real repository: which cases Surround added is read from its commits."""
 import importlib
+import json
+import os
 import subprocess
 
 import pytest
 
-from repo_builder import new_repo
+from repo_builder import git, new_repo
 from stub_script import write_stub
 
 SURROUND = "surround `src/reader.py` `read` through `bin/read` ⟦phases: seam,surround⟧"
@@ -72,3 +74,72 @@ def test_6323_a_retire_pins_step_deleting_exactly_what_surround_added_passes_the
 
     assert (code, "deleted test cases" in out, started.exists(), frozen_code, frozen_out) == (
         0, False, True, 0, ""), (out, err, frozen_err)
+
+
+@pytest.mark.parametrize("skip", [None, "diff"])
+@pytest.mark.parametrize("kept, named", [
+    ({"tests/test_pins.py": _case("test_pins_reader"), "tests/test_old.py": _case("test_old")},
+     "tests/test_pins.py"),
+    ({"tests/test_old.py": _case("test_old") + "\n\n" + _case("test_pin_beside_old")}, "test_pin_beside_old"),
+], ids=["whole-file-left", "case-left-in-earlier-file"])
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+def test_6323_diff_step_rejects_a_retire_pins_step_that_leaves_a_pin_before_any_verdict_diff(
+        tmp_path, run_cli, monkeypatch, kept, named, skip):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    (wt / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n")
+    (wt / "tests" / "test_old.py").write_text(_case("test_old"))
+    branch_base = commit(SURROUND, " ")
+    (wt / "tests" / "test_pins.py").write_text(_case("test_pins_reader"))
+    (wt / "tests" / "test_old.py").write_text(_case("test_old") + "\n\n" + _case("test_pin_beside_old"))
+    commit(SURROUNDED, "x")
+    (wt / ".tdd" / "issue-12-branch-base").write_text(branch_base + "\n")
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    if skip:
+        (wt / ".tdd" / "issue-12-skip-verify").write_text(skip + "\n")
+
+    run_script = fused.run_script
+    launched, running = [], {"develop-diff"}
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "git":
+            return run_script(name, *args, **kw)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+        if base == "wait-leaf.sh":
+            return 3 if args[0] in running else 0, "", ""
+        out = "SUITE: make unit 1 passed\n" if base == "extract-result.sh" else ""
+        return 3 if base in ("stop-requested.sh", "diff-leaf-deviation.sh") else 0, out, ""
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    monkeypatch.setattr(fused, "run_script", scripts)
+    first, _, first_err = run_cli(diff_step, ["12"], cwd=wt)
+    assert (first, launched) == (3, ["develop-diff"]), first_err
+
+    (wt / "tests" / "test_pins.py").unlink()
+    for path, text in kept.items():
+        (wt / path).write_text(text)
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "delete the pins")
+    (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+    running.clear()
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    rejected = wt / ".tdd" / "issue-12-diff-step-rejected-wait"
+    assert (code, launched, reason.exists() and named in reason.read_text(), rejected.exists()) == (
+        1, ["develop-diff"], True, True), (out, err)
+    assert json.loads(rejected.read_text())["step"] == RETIRE

@@ -1,6 +1,7 @@
 """diff-step.sh's computation, run in-process: a ⟦diff-checked⟧ step's clean path (DIFF-CHECKED.md), sliced like the
 fused halves of a step, ending on step-tick.sh (PRD 038.3)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import os
 import re
 import sys
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 
 import add_ledger_step
 import assertion_change
+import case_deletions
 import fused
 import fused_step
 import refactor_owed
@@ -199,7 +201,7 @@ def parse_flip(value):
 
 
 def reject(step_run, where, reason):
-    """A verify-diff REJECT the stage itself finds (the flip): <reason> written to
+    """A verify-diff REJECT the stage itself finds (the flip, a pin left): <reason> written to
     .tdd/verify-diff.reason, the step's rejected record left as a verifier's REJECT leaves it, so revise.sh <n> diff
     takes the step up; then a stop with exit 1."""
     import json
@@ -241,12 +243,22 @@ def verify(step_run, settled):
                                                or assertion_change.changed_assertions(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
         return "undone"
+    if has_kind(step, "⟦retire-pins⟧"):
+        reject_pins_left(step_run)
     judged = text_to_judge(step_run)
     if judged is None:
         return None
     launch_verdict("verify", n, wt, settled, step, values, judged)
     fused.save_wait(wt, n, NAME, VERDICT_DIFF, values)
     return VERDICT_DIFF
+
+
+def reject_pins_left(step_run):
+    with contextlib.chdir(step_run.wt):
+        left = sorted(case_deletions.surround_added() & case_deletions.cases_at_commit("HEAD"))
+    if left:
+        reject(step_run, "verify", "REJECT: cases the run's Surround commits added are still at HEAD: %s\n"
+               % ", ".join("%s::%s" % case for case in left))
 
 
 def text_to_judge(step_run):
