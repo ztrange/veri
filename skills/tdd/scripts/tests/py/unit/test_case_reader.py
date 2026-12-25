@@ -534,3 +534,15 @@ def test_cut_cases_6402_reads_no_go_case_inside_a_block_comment():
         "package p\n\n%s\n\n/*\nfunc TestOld(t *testing.T) {\n}\n*/\n\n%s\n" % (first, second))
 
     assert cases == [("TestFirst", first), ("TestSecond", second)]
+
+
+def test_cut_cases_6402_ends_a_go_case_at_its_own_brace_past_a_column_0_brace_in_a_backquoted_string():
+    case_reader = importlib.import_module("veri.case_reader")
+    real = ("func TestReal(t *testing.T) {\n"
+            "\ta := `package q\n\nfunc f() {\n}\n`\n"
+            "\tif a == \"\" {\n\t\tt.Fatal(\"empty\")\n\t}\n"
+            "}")
+
+    cases = case_reader.cut_cases('package p\n\nimport "testing"\n\n%s\n' % real)
+
+    assert cases == [("TestReal", real)]
