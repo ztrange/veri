@@ -30,6 +30,7 @@ SCRIPTS = paths.resolved_scripts_of(__file__)
 RELEASE_FILES = cleanup.RELEASE_FILES
 
 RELEASE, LEAVE = "release", "leave"
+_CLEAR_BY_HAND = "lock kept, clear it with merge-lock.sh release --force"
 _RERUN_TAKES_OVER = ("lock kept; once the cause is dealt with, running queued-merge.sh again for the same PR takes the "
                      "lock over, with no merge-lock.sh release --force")
 
@@ -132,8 +133,7 @@ def _await_ci(pid, pr, worktree, head):
 
     code = merge_common.ci_wait(wait)
     if code and lookup[0]:
-        common.say("wait-ci.sh could not find the pull_request workflow; lock kept, clear it with merge-lock.sh "
-                   "release --force")
+        common.say("wait-ci.sh could not find the pull_request workflow; %s" % _CLEAR_BY_HAND)
         return code, LEAVE
     if code:
         return code, RELEASE
@@ -173,7 +173,7 @@ def _to_merge(run):
     push = common.network_gate(pid, "git", "-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
                                "origin", "HEAD:refs/heads/%s" % branch, keep=True)
     if push.returncode:
-        common.say("the leased push was killed at the bound; lock kept, clear it with merge-lock.sh release --force"
+        common.say("the leased push was killed at the bound; %s" % _CLEAR_BY_HAND
                    if isinstance(push, TimedOut) else _RERUN_TAKES_OVER)
         return "", (push.returncode, LEAVE)
     head = common.rev(worktree, "HEAD")
@@ -214,7 +214,7 @@ def _locked(run, message, tag, window):
     except Exception as error:
         sys.stderr.write(entry.refusal(main, error))
         if common.rebasing(worktree):
-            common.say("a rebase is stopped in %s; lock kept, clear it with merge-lock.sh release --force" % worktree)
+            common.say("a rebase is stopped in %s; %s" % (worktree, _CLEAR_BY_HAND))
             return 2, LEAVE
         return 2, RELEASE
     if stop:
