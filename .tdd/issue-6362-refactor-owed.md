@@ -59,3 +59,9 @@
 - Magic Literal: Replace Magic Literal — name the "origin/main" ref written out in `_before_rebase`, `_before_merge`, `_rebase` and `_locked` of `queued_merge.py` once
 - Data Clumps: Introduce Parameter Object — have `_before_rebase` in `queued_merge.py` take the existing `_Run` instead of `repo, pr, worktree, branch`
 - test-only | Large Module: Extract Class — split `test_queued_merge.py` (over 400 lines) by the merge stage its cases cover
+### `queued-merge.sh`'s online join to a stack hands `merge-lock.sh take` its PR and its worktree in the same way, so a lock left by a killed join of the same PR is taken over by its retry; one small in-process case in `skills/tdd/scripts/tests/py/unit/test_queued_merge_join.py` ⟦criterion 1⟧
+- Long Function: Extract Function — `_joined` in `skills/tdd/scripts/veri/queued_merge_join.py` is longer than 30 lines; extract its rebase stage and its two push stages
+- Deep Nesting: Replace Nested Conditional with Guard Clauses — the `-base-sha` write in `_joined` sits more than 3 blocks deep
+- Long Parameter List: Introduce Parameter Object — `join` and `_joined` in `queued_merge_join.py` take more than 4 parameters
+- test-only | Duplicated Code: Extract Function — the `locking` wrapper, which answers `merge-lock.sh take` with `merge_lock.main`, and the holder-rewrite setup are repeated between the `test_6362_*` cases in `test_queued_merge.py` and `test_queued_merge_join.py`; share one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_queued_merge_join.py` is longer than 400 lines
