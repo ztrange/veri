@@ -26,6 +26,7 @@ import json_documents
 import tunables
 from gh_argv_redaction import redacted_argv
 from github_pull import Pull
+from github_refusal import RATE_LIMIT, NoAnswer, refusal_kind
 from redaction import PATH_END, PATH_START, redact, redact_local
 
 PARKED_HEADING = "### ⏸ Parked"
@@ -63,45 +64,6 @@ def published(text):
 def _redacted_path(match):
     script = re.search(r"/([\w.-]+\.sh)$", match.group(0))
     return "<path>/" + script.group(1) if script else "<path>"
-
-
-class NoAnswer(Exception):
-    """<answer>: what was read before the failure; <detail>: gh's stderr for it, when captured."""
-    def __init__(self, answer, detail=""):
-        self.answer = answer
-        self.detail = detail
-
-    @property
-    def kind(self):
-        """refusal_kind of the detail, else of the answer when that is what carries gh's words."""
-        return refusal_kind(self.detail or str(self.answer))
-
-
-RATE_LIMIT = "rate-limit"
-_RATE_LIMIT_MARKERS = ("rate limit",)
-_RATE_LIMIT_HEADERS = ("retry-after", "x-ratelimit-remaining: 0")
-_TRANSIENT_MARKERS = (
-    "HTTP 5",
-    "error connecting to api.github.com",
-    "connection reset by peer",
-    "i/o timeout",
-    "TLS handshake timeout",
-    "unexpected EOF",
-    '": EOF',
-)
-
-
-def refusal_kind(text):
-    """What kind of refusal gh's stderr <text> describes: "rate-limit" (the words `rate limit`, or a
-    Retry-After or exhausted X-RateLimit-Remaining header), "transient" (an HTTP 5xx, no connection
-    to api.github.com, or a connection reset, timed out, cut off mid-read or dropped with a bare EOF),
-    else "refused". A rate limit outranks a transient marker in the same text."""
-    lowered = text.lower()
-    if any(m in text for m in _RATE_LIMIT_MARKERS) or any(m in lowered for m in _RATE_LIMIT_HEADERS):
-        return RATE_LIMIT
-    if any(m in text for m in _TRANSIENT_MARKERS):
-        return "transient"
-    return "refused"
 
 
 def _gh_api_said(path):
