@@ -82,3 +82,4 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_queued_merge.py` is about 2,870 lines, over the 400-line limit, and could be split by merge stage
 taken | Deep Nesting: Replace Nested Conditional with Guard Clauses — flatten the unreadable-record branch of `_take`'s wait loop in `skills/tdd/scripts/veri/merge_lock.py`
 applied | e0219206ac56ee028fc4735a1d31e06c27fa1a15 | Deep Nesting: Replace Nested Conditional with Guard Clauses — flatten the unreadable-record branch of `_take`'s wait loop in `skills/tdd/scripts/veri/merge_lock.py`	refactor: Replace Nested Conditional with Guard Clauses in _take's unreadable-record branch (#6362)
+taken | Long Function: Extract Function — move `_gate`'s holder-record check and refusal message in `skills/tdd/scripts/veri/merge_lock.py` into their own function
