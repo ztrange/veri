@@ -32,3 +32,4 @@
 - Long Function: Extract Function — `_rebased_line` in `skills/tdd/scripts/veri/tests_frozen_rewritten.py` has a body of 31 lines; move the changed-body judgement (approval, pre-rebase match and refusal) into its own function
 - test-only | Duplicated Code: Extract Function — the bare-clone, `remote add`, `fetch` and `set-head` origin setup in `skills/tdd/scripts/tests/py/test_tests_frozen_process.py` is repeated in several cases, including this cycle's
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/test_tests_frozen_process.py` is longer than 400 lines
+taken | Magic Literal: Replace Magic Literal — `"verdict"` is written out in `_rebase_verified` and `rebased_run` in `tests_frozen_rewritten.py`, as both an event name and a field key, three or more times in all
