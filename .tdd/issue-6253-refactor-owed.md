@@ -20,3 +20,4 @@ applied | b98bf1b17baf35930efebd0d916c940f32fc750c | Data Clumps: Introduce Para
 taken | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
 taken | Dead Code: Remove Dead Code — `_print_left` never reads its `nnn` or `issue` parameters
+applied | 13ba7e4d2e4764fa13b2a367376eb48b4f6ac3bb | Dead Code: Remove Dead Code — `_print_left` never reads its `nnn` or `issue` parameters	refactor: Remove Dead Code, _print_left's unread nnn and issue parameters (#6253)
