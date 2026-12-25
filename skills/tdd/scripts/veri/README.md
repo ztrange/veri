@@ -1431,10 +1431,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `runs_of(marks)`, `stages_of(marks)`, `STAGE_ENDS`, `STAGE_KEYS`: the journal split into runs and into stages; `metrics_fold.fold` and `metrics_print` read them.
 - `reworded(marks)`: the journal with `step-reworded` lines applied, and the former texts.
 - `reject_outcome(reject, later)`, `reject_outcomes(marks)`, `REJECT_OUTCOMES`, `rejects_json(outcomes, wanted)`: what each REJECT verdict led to, and its counts.
-- `span(start, end)`, `whole(text)`: seconds between two readings and a whole-number mark value, both None when unknown; `metrics` uses them too.
+- `span(start, end)`, `whole(text)`: seconds between two readings and a whole-number mark value, both None when unknown; `metrics_fold` uses `span` and `metrics` uses `whole`.
 
 ## metrics_tally
-- `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics` and `metrics_fold` use them.
+- `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics_fold` uses them.
 - `UNNAMED`, `ROLES`, `STEP_COLUMNS`, `FIRST_TRY_KEYS`, `SWITCHED_OFF_EVENTS`: the key of a leaf with no name, and the tally's roles, columns, first-try keys and switched-off events; `metrics` re-exports them.
 
 ## metrics_sessions
