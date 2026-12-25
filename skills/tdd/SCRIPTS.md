@@ -1025,7 +1025,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   session, where GraphQL is refused, therefore needs nothing set. The conductor does not call this —
   it is rung 2's, driven by the loop branch of this skill.
 - `$S/wait-ci.sh <pr-url> [slice-seconds] [total-seconds] [head-sha] | --fresh-window <head-sha>` — **wait one bounded slice
-  for a PR's checks**, then be called again: *4. Draft PR*'s CI wait. The second form, `wait-ci.sh --fresh-window <head-sha>`, removes `.tdd/ci-deadline-<sha>`, `.tdd/ci-queued-<sha>`, `.tdd/ci-none-<sha>` and `.tdd/ci-head-<sha>` for that sha so the next wait records a fresh deadline and a fresh head wait; it reads no checks and exits 0. Reads the check runs and
+  for a PR's checks**, then be called again: *4. Draft PR*'s CI wait. The second form, `wait-ci.sh --fresh-window <head-sha>`, removes `.tdd/ci-deadline-<sha>`, `.tdd/ci-queued-<sha>`, `.tdd/ci-none-<sha>`, `.tdd/ci-head-<sha>`, `.tdd/ci-limited-<sha>` and `.tdd/ci-awaited-<sha>` for that sha so the next wait records a fresh deadline and a fresh head wait and keeps nothing about earlier refused reads (`.tdd/ci-until-<pr-number>` stays); it reads no checks and exits 0. Reads the check runs and
   commit statuses of the PR's head; given `<head-sha>`, a PR still reporting another head reads
   as pending; a `<head-sha>` that is not a full 40-hex sha exits 2 with one stderr line. `<slice-seconds>` (default and cap 540, or `VERI_CI_CEILING` seconds when that knob is set to a value other than 600) bounds this call; `<total-seconds>` (cap
   600, or `VERI_CI_CEILING` seconds) bounds the whole wait, and when it is not given it is twice the mean of the last 5
@@ -1055,7 +1055,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `<run>`, the re-run's new checks are not listed yet: a red among the other checks is still exit 1, other
   checks whose only non-passing ones are `cancelled` (all completed, no commit status `pending`) are still a
   cancelled-only read, as above (exit 2 once the issue has re-run the head), and anything
-  else reads as pending, never as green or as no checks. When gh refused `wait-ci.sh`'s own re-run of cancelled checks (`.tdd/ci-refused-<sha>`), nothing is filtered for that head. **Exit 2** no answer: a cancelled-only head not being re-run, as above (stderr `checks of <pr-url> were cancelled:` and their names), a `VERI_CI_FLAKE_RERUNS` the tunables refuse, read only on a cancelled-only head (stderr names it and its value), bad arguments, a read of the checks that fails and is still failing when the deadline passes (retried with backoff until it; a read refused with a rate-limit message is waited out until GitHub's reset when that falls before the deadline and, for every read (the PR's head, check runs or commit status), before the slice end (this call's start plus `<slice-seconds>`); past the slice end that read sleeps only the time left to it and the call exits 3; the call exits 2 at once, naming the rate limit and its reset time, when the reset falls at or past the deadline; a 4xx other than 403 or 429 exits 2 at once), a
+  else reads as pending, never as green or as no checks. When gh refused `wait-ci.sh`'s own re-run of cancelled checks (`.tdd/ci-refused-<sha>`), nothing is filtered for that head. **Exit 2** no answer: a cancelled-only head not being re-run, as above (stderr `checks of <pr-url> were cancelled:` and their names), a `VERI_CI_FLAKE_RERUNS` the tunables refuse, read only on a cancelled-only head (stderr names it and its value), bad arguments, a read of the checks that fails and is still failing when the deadline passes (retried with backoff until it; a read refused with a rate-limit message is waited out until GitHub's reset when that falls before the deadline and, for every read (the PR's head, check runs or commit status), before the slice end (this call's start plus `<slice-seconds>`); past the slice end that read sleeps only the time left to it and the call exits 3; a reset at or past the deadline is handled as below; a 4xx other than 403 or 429 exits 2 at once), a
   PR with no checks (or only skipped ones) that conflicts with its base branch (stderr says
   `conflicts with its base branch`), a check still pending past the recorded deadline, an
   unreadable deadline file, a `pull_request` workflow lookup that fails when it is time to bound the wait (none or several workflows triggered on `pull_request`, or `gh` finding no workflow of the discovered name; stderr names them), or checks that never started — still queued more than
@@ -1101,11 +1101,25 @@ Row details of `CLAUDE.md`'s *Commands* table.
   commit status that GitHub refuses with a rate-limit message is not retried on that backoff: the
   script reads the reset time (`gh api rate_limit`) and, when it falls before the CI deadline
   (recorded first when no call has yet, not on a draft), sleeps until it and reads again, except that
-  any refused read (head, check runs or commit status) whose reset falls past the slice end (the call's
-  start plus `<slice-seconds>`) sleeps only the time left until the slice end, never a negative time,
-  and the call **exits 3**, so a call near its deadline ends inside the 600 s tool cap; when it
-  falls at or past the deadline it **exits 2** at once without sleeping, its stderr naming the rate
-  limit and the reset time; when the reset cannot be read, the backoff above applies.
+  any refused read (head, check runs or commit status) whose reset falls before the deadline but past the
+  slice end (the call's start plus `<slice-seconds>`) sleeps only the time left until the slice end, never a negative time,
+  and the call **exits 3**, so a call near its deadline ends inside the 600 s tool cap. When the
+  reset falls at or past the deadline, the stated time is only a hint: until the deadline the script
+  asks again at most once a minute and goes on as usual from the first answered read; the time of the
+  first such refusal is recorded in `.tdd/ci-limited-<sha>`. A read still refused at or after the deadline
+  with the reset at most an hour (3600 s) away makes no `gh` call until the reset, which is recorded in
+  `.tdd/ci-awaited-<sha>`, and moves the recorded deadline later by the time from that first refusal to the
+  reset, so time in which GitHub refuses to say does not count against it. From the reset on, refused reads
+  are asked at most once a minute, whatever reset is then stated, each minute moving the deadline too when
+  that reset was later than the first refusal. A reset that is already past, by less than five minutes,
+  when first seen at or after the deadline is asked once a minute in the same way. It **exits 2**, its
+  stderr naming the reset time and the CI deadline, when at or after the deadline the stated reset is more
+  than an hour away or five minutes or more past, or when reads are still refused five minutes after the
+  reset that was held for. An answered read removes both marks. A slice end cuts any of these sleeps and
+  the call **exits 3**, recording in `.tdd/ci-until-<pr-number>` when the sleep was to end; a later call
+  for that PR makes no `gh` call before then, and exits 3 itself if its slice ends first. With no head
+  known (no `<head-sha>` and the read of the PR's head refused), no `limited`, `awaited` or deadline
+  mark is kept between calls. When the reset cannot be read, the backoff above applies.
   Tunables: `VERI_CI_POLL` seconds between two reads of the checks (default 60; unset or empty, a set `VERI_POLL` is
   used; a value that is not a non-negative number is an **exit 2** before any read, naming it and its value; a sleep
   between two reads is cut at the slice end), `VERI_POLL` (default 10 s) where the retries after an unreadable read
