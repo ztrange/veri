@@ -13,7 +13,8 @@ test is `{{TARGET_TEST}}`). Confirm the Red step is sound.
 ### Your checks
 
 1. **It runs and fails.** Run the test files covering the files the change touched, as
-   `{{AFFECTED_SUITES}}` prints them, yourself, not one suite picked by hand. The target test must **fail** — check 2 is
+   `{{AFFECTED_SUITES}} HEAD` prints them, yourself, not one suite picked by hand. `HEAD` is read to
+   the working tree, which holds the step's uncommitted red test. The target test must **fail** — check 2 is
    where the way it failed is judged. Make that run through the wrapper
    {{INCLUDE:_timed-test-run-tier.md}}:
 
