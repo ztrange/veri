@@ -212,20 +212,21 @@ def exempt_cases(lines):
     return exempt
 
 
+def mark_rerecorded(case, at, commit, reason=None):
+    event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
+                  ["case=" + case, "file=" + at, "commit=" + commit, *(["reason=" + reason] if reason else [])])
+
+
 def log_rerecords(green, rerecorded, kept_cases):
     for case, at in rerecorded:
-        event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
-                      ["case=" + case, "file=" + at, "commit=" + green])
+        mark_rerecorded(case, at, green)
     for case, at in kept_cases:
-        event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
-                      ["case=" + case, "file=" + at, "commit=" + green, "reason=assertions-kept"])
+        mark_rerecorded(case, at, green, "assertions-kept")
 
 
 def log_rebased_rerecords(run):
     for case, at in run.passed:
-        event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
-                      ["case=" + case, "file=" + at, "commit=" + case_history.commit_of("HEAD"),
-                       "reason=verify-rebase-pass"])
+        mark_rerecorded(case, at, case_history.commit_of("HEAD"), "verify-rebase-pass")
 
 
 def helpers_recorded_in(earlier):

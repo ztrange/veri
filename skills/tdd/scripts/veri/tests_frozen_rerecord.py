@@ -200,8 +200,7 @@ def rerecord_earlier(ledger, step):
     except OSError as error:
         raise _NoAnswer(error) from error
     for case, at in run.moved:
-        event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecorded",
-                      ["case=" + case, "file=" + at, "commit=" + case_history.commit_of("HEAD")])
+        tests_frozen_rewritten.mark_rerecorded(case, at, case_history.commit_of("HEAD"))
     return 0
 
 
