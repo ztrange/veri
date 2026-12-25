@@ -363,11 +363,13 @@ def _quiet_write(*args):
     run = run_gh("api", *args, stderr=subprocess.PIPE)
     if run.returncode != 0:
         raise NoAnswer("", run.stderr or "")
+    return run.stdout
 
 
 def gh_comment_post(number, body):
-    """Post <body> as a new comment on issue <number>; NoAnswer whose detail is gh's stderr, not echoed."""
-    _quiet_write("-X", "POST", "%s/comments" % _issue(number), "-f", "body=%s" % body)
+    """Post <body> as a new comment on issue <number>, returning gh's answer; NoAnswer whose detail is gh's stderr,
+    not echoed."""
+    return _quiet_write("-X", "POST", "%s/comments" % _issue(number), "-f", "body=%s" % body)
 
 
 def gh_comment_edit(comment_id, body):
