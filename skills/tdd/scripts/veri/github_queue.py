@@ -227,6 +227,14 @@ def land(e):
         raise github.NoAnswer("")
 
 
+def _refused_replay(e, refused, later, refusals):
+    if refusals is not None:
+        refusals.append(refused.kind)
+    what = "issue %s" % e["title"] if e["type"] == "issue" else "%s on #%s" % (e["type"], e.get("issue"))
+    return entry.refuse("github-queue.sh: no answer replaying %s (%s); it and the %d after it stay queued"
+                        % (e.get("key"), what, later))
+
+
 def replay(top, out=None, refusals=None):
     """Post the queue's entries in file order, removing each that landed (exit 0 once empty, 3 with no queue); stop at
     the first that gets no answer, naming it, keeping it and every later one (exit 2) and appending its refusal kind to
@@ -244,12 +252,7 @@ def replay(top, out=None, refusals=None):
             try:
                 land(e)
             except github.NoAnswer as refused:
-                if refusals is not None:
-                    refusals.append(refused.kind)
-                what = ("issue %s" % e["title"] if e["type"] == "issue"
-                        else "%s on #%s" % (e["type"], e.get("issue")))
-                return entry.refuse("github-queue.sh: no answer replaying %s (%s); it and the %d after it stay "
-                                    "queued" % (e.get("key"), what, len(lines) - 1))
+                return _refused_replay(e, refused, len(lines) - 1, refusals)
             lines = lines[1:]
             rewrite(top, lines)
             print("replayed %s" % e.get("key"), file=out or sys.stdout)
