@@ -82,6 +82,9 @@ def wait_for_reset(stderr, key, draft, window):
             warn("GitHub rate limit reset at %s is past and reads are still refused; CI deadline %s"
                  % (awaited, ci_marks.seconds(RUN, DEADLINE, key)))
             raise NoAnswer("permanent")
+        limit, since = (ci_marks.seconds(RUN, kind, key) for kind in (DEADLINE, "limited"))
+        if limit is not None and since is not None and awaited > since:
+            ci_marks.record(RUN, DEADLINE, key, limit + limited_gap)
         pause(limited_gap, window)
         return
     reset = github.rate_limit_reset(subprocess.run)
