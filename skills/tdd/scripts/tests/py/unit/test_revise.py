@@ -441,6 +441,20 @@ def test_4770_a_revised_red_reporting_passes_re_verifies_as_pin_over_the_steps_t
     assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
 
 
+def test_6323_a_replacement_steps_revised_red_reporting_passes_spends_the_attempt_and_launches_the_next_never_verify_pin(
+        revise):
+    step = "one thing works ⟦replacement⟧ ⟦criterion 1⟧"
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake({("wait-leaf.sh", "revise-red-2"): (3, "")}, report=report),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert fake.launched() == ["revise-red-1", "revise-red-2"], (code, out, err)
+    reason = (revise.wt / ".tdd" / "verify-red.reason").read_text()
+    assert reason.startswith("REASON:") and "⟦replacement⟧" in reason, reason
+
+
 def _missing_reroute(revise, own_against, added="TARGET_TEST: tests/test_c.py::test_added\nAGAINST_UNMODIFIED: PASSES\n",
                      events=({"kind": "missing", "case": "the widget rounds down"},)):
     """A step whose own Red reported <own_against> and whose `missing` reroute added a case reporting <added>, its
