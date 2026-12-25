@@ -433,7 +433,8 @@ def test_rerecord_rebased_drops_a_recorded_case_never_committed_on_the_branch_in
 
     code, _, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
 
-    assert (code in (0, 3), "test_ghost_2994" in record.read_text()) == (True, False)
+    text = record.read_text()
+    assert (code in (0, 3), "case: test_kept_2994" in text, "test_ghost_2994" in text) == (True, True, False)
 
 
 def test_rerecord_rebased_drops_the_helpers_line_of_a_recorded_go_case_never_committed_on_the_branch_2994(
