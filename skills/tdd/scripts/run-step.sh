@@ -7,6 +7,7 @@
 #          (named on stderr), or step-close.sh's 0 with no next= line; 3 a stage's 3, call it again (or no open step)
 #          A half stopped by its verifier's REJECT (.tdd/verdict-<phase>.exit holding 1) is handed to
 #          revise.sh <n> <phase>, the half called again on its 0; its other codes stop on seam=revise (3: call again)
+#          red-half.sh exiting 1 with its rejected record left for the open step is handed to revise.sh <n> red too
 #          A Green route (a WRONG_TEST:/SUPERSEDED: stop, verify-green's REJECT before any revise, or revise.sh green's
 #          TEST_TEXT: stop, on .tdd/verify-green.reason) goes to
 #          reroute.sh <n> <report> first; its other codes stop on seam=reroute (3: call again)

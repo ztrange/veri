@@ -278,8 +278,8 @@ def stage_answer(at, stage, code, out):
     wt, n, step = at
     if code == 1 and stage == GREEN_HALF and ROUTED.match((out.splitlines() or [""])[-1]):
         return ("reroute", GREEN_REPORT)
-    if code == 1 and stage in PHASES and (verdict(wt, PHASES[stage]) == "1" or stage in KIND_STAGES and
-                                          fused_step.rejected(wt, n, stage, step) is not None):
+    if code == 1 and stage in PHASES and (verdict(wt, PHASES[stage]) == "1" or stage in ("red-half",) + KIND_STAGES
+                                          and fused_step.rejected(wt, n, stage, step) is not None):
         # diff-step's flip REJECT leaves its rejected record with the verifier's PASS in place.
         return ("reroute", VERIFY_GREEN_REASON) if stage == GREEN_HALF else ("revise",)
     if code == 0:
