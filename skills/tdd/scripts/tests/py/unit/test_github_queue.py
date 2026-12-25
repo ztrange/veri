@@ -179,7 +179,7 @@ def test_4803_replay_with_no_queue_exits_3(hub, run_cli):
 
 @pytest.mark.parametrize("dead", ["post", "comments", "view", "edit"])
 def test_4803_replay_stops_at_the_first_entry_with_no_answer_naming_it_and_keeps_it_and_the_rest(hub, run_cli, dead):
-    first = tick("t0", 1) if dead in ("view", "edit") else comment("c0")
+    first = tick("t0", 1) if dead in ("view", "edit") else comment("c0", issue="8" if dead == "comments" else "7")
     hub.enqueue(comment("a1"), first, comment("b2"), tick("t3", 2))
     hub.dead = {dead}
 
