@@ -10,7 +10,7 @@
 - [x] A `comment.sh` call of a kind that ends a run (`done`, `bailed`, `stopped`) lands all of five saved comments, then posts its own; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [x] A `comment.sh step-done` call that finds exactly three saved comments lands them and posts its own; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [x] A `comment.sh step-done` call that finds five saved comments lands the 3 oldest and leaves the queue holding the other two, then its own comment, queued as today (`queued <key>`, exit 0) ⟦criterion 2⟧
-- [x] A `comment.sh step-done` call whose text goes out as more than one comment (held texts over the comment limit) still lands at most the 3 oldest saved comments in the whole call, every part of its own queued in order behind those left ⟦criterion 2⟧ ⟂ refactor pending
+- [x] A `comment.sh step-done` call whose text goes out as more than one comment (held texts over the comment limit) still lands at most the 3 oldest saved comments in the whole call, every part of its own queued in order behind those left ⟦criterion 2⟧
 - [ ] A comment, or a replayed entry, that gets no answer for a reason other than a rate limit while GitHub is down leaves no `.tdd/github-queue-hold`; no production change ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] A comment refused by a rate limit in a linked worktree writes `.tdd/github-queue-hold` in the main working tree, holding the end of the hold as whole epoch seconds, a random 2 to 10 minutes from now (module-level `now` and `uniform` of `veri.github_queue`, faked in the case) ⟦criterion 1⟧
 - [ ] A saved `comment` entry refused by a rate limit while a replay lands it writes the same `.tdd/github-queue-hold` ⟦criterion 1⟧
