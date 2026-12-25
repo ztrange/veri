@@ -426,6 +426,33 @@ def test_no_call_follows_once_total_count_items_are_read_6310(fake_processes, mo
     assert len(asked) == 1
 
 
+@pytest.mark.parametrize("key, read", [
+    pytest.param("check_runs", lambda github: [run["id"] for page in importlib.import_module("veri.json_documents").documents(github.gh_rest_list(
+        "repos/o/r/commits/abc1234/check-runs", r'"check_runs": *\[ *\]')) for run in page["check_runs"]],
+        id="check_runs_gh_rest_list"),
+    pytest.param("items", lambda github: [item["number"] for item in json.loads(
+        github.gh_issue_list("--state", "open", "--search", "x", "--json", "number"))], id="issue_search"),
+])
+def test_total_count_read_across_two_full_pages_costs_two_calls_6310(fake_processes, monkeypatch, github, key, read):
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    items = [{"id": n, "number": n, "title": "t", "html_url": "u"} for n in range(1, 201)]
+    asked = []
+
+    def pages(line, **kwargs):
+        path = line.split()[-1]
+        asked.append(path)
+        sized = re.search(r"[?&]per_page=(\d+)", path)
+        size = int(sized.group(1)) if sized else 30
+        page = int(re.search(r"[?&]page=(\d+)", path).group(1))
+        return (0, json.dumps({"total_count": len(items), key: items[(page - 1) * size:page * size]}), "")
+
+    fake_processes.answers({}, default=pages)
+
+    assert read(github) == list(range(1, 201))
+    assert len(asked) == 2
+
+
 def test_gh_list_answers_the_rest_pages_and_drops_the_graphql_stderr_when_the_gh_call_fails(fake_processes, monkeypatch, capsys, github):
     monkeypatch.setenv("VERI_GH_DRIVER", "auto")
     path = "repos/{owner}/{repo}/pulls?state=open"
