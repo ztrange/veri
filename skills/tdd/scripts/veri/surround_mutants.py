@@ -37,14 +37,14 @@ def refuse(message):
 
 
 def as_in_file(row):
-    """The row with every `\\|` of <old> and <new> read as `|` when <file> does not hold <old> as written."""
+    """The row with every `\\|` of <old> and <new> read as `|`, unless <file> holds <old> as written and a `\\|`."""
     file, old, new = row
     try:
         with open(file, "rb") as handle:
             held = handle.read()
     except OSError:
         return row
-    if old.encode() in held:
+    if old.encode() in held and rb"\|" in held:
         return row
     return file, old.replace(r"\|", "|"), new.replace(r"\|", "|")
 

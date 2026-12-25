@@ -216,3 +216,17 @@ def test_main_keeps_a_new_holding_a_backslash_pipe_when_old_without_one_is_in_a_
 
     assert ([argv[1:4] for argv in probes.argvs], out, code) == (
         [["f.txt", "x = 1", r"x = a\|b"]], "f.txt | x = 1 | x = a\\|b red\n", 0)
+
+
+def test_main_runs_a_new_holding_backslash_pipes_as_plain_pipes_when_old_is_in_a_file_holding_no_backslash_pipe_6148(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    probes = fake_processes.answers({probe("f.txt", "a && b", "a || b"): (0, "", "")},
+                                    default=(2, "", "unexpected row\n"), exact=True)
+    (tmp_path / "f.txt").write_text("if a && b; then echo yes; fi\n")
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: f.txt | a && b | a \\|\\| b\n")
+
+    code, _, _ = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"},
+                         cwd=str(tmp_path))
+
+    assert ([argv[1:4] for argv in probes.argvs], code) == ([["f.txt", "a && b", "a || b"]], 0)
