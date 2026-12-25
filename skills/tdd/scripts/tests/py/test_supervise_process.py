@@ -5848,7 +5848,8 @@ git rev-parse HEAD >%(seen)s/head
 
 @pytest.mark.process("supervise.sh and git run for real: a verdict command commits a mutant, leaves its .orig, is killed at its timeout and is retried")
 @pytest.mark.timeout(60)
-def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree_and_head_6272(tmp_path):
+@pytest.mark.parametrize("name", ["verdict-branch", "verify-branch"])
+def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree_and_head_6272(tmp_path, name):
     work, seen, hung = tmp_path / "work", tmp_path / "seen", tmp_path / "hung"
     work.mkdir()
     seen.mkdir()
@@ -5866,7 +5867,7 @@ def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree
     clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
     clock.chmod(0o755)
 
-    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-branch", str(stub)],
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), name, str(stub)],
                          cwd=work, capture_output=True, text=True, timeout=40,
                          env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
                               "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
