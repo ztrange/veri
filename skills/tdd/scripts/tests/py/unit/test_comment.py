@@ -3001,3 +3001,28 @@ def test_6342_a_step_done_while_the_queue_hold_is_past_or_unreadable_posts_its_c
     assert (code, out) == (0, ""), err
     assert posted == ["### ✅ Step done"]
     assert _queued(tmp_path) is None
+
+
+def test_6342_plan_while_the_queue_hold_lasts_calls_github_not_at_all_and_queues_the_test_command(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    queue = importlib.import_module("veri.github_queue")
+    _offline_step_done(monkeypatch, tmp_path)
+    calls = []
+    issue_body = "## Problem\n\nbody of the issue\n\nTest command: bin/detected-fast -q\n"
+    monkeypatch.setattr(github, "gh_issue_view", lambda number, field: calls.append("view %s" % number) or issue_body)
+    monkeypatch.setattr(github, "gh_issue_comment",
+                        lambda number, body: calls.append("post %s" % number) or "https://x/1")
+    monkeypatch.setattr(queue, "now", lambda: 1000000.0)
+    (tmp_path / ".tdd" / "github-queue-hold").write_text("1000300\n")
+    (tmp_path / ".tdd" / "issue-7-spec.md").write_text(issue_body)
+    (tmp_path / "CLAUDE.md").write_text("# notes\n\nveri: fast tests: `bin/detected-fast -q`\n")
+
+    code, out, err = run_cli(comment, ["7", "plan"], cwd=tmp_path)
+
+    assert code == 0, err
+    assert calls == []
+    [entry] = _queued(tmp_path)
+    assert (entry["kind"], out) == ("plan", "queued %s\n" % entry["key"])
+    assert "Test command: bin/detected-fast -q" in entry["body"].split("\n")

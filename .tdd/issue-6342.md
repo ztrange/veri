@@ -19,7 +19,7 @@
 - [x] While `.tdd/github-queue-hold` in the main working tree ends in the future, `comment.sh step-done` in a linked worktree makes no GitHub call, lands no saved entry and queues its comment behind them as today (`queued <key>`, a `comment-queued` event, exit 0) ⟦criterion 1⟧
 - [x] A `.tdd/github-queue-hold` whose end is past, or that is unreadable (not whole epoch seconds, `inf` among them, or a directory), holds nothing: `comment.sh step-done` posts its comment ⟦criterion 1⟧
 - [x] `github-queue.sh replay` run by hand lands the saved entries although `.tdd/github-queue-hold` ends in the future; no production change ⟦passes-at-base⟧ ⟦criterion 1⟧
-- [ ] While the hold lasts, `comment.sh plan` makes no GitHub call either: it reads the issue body from the captured `.tdd/issue-<n>-spec.md`, so the queued comment still names the `Test command:` the issue gives ⟦criterion 1⟧
+- [x] While the hold lasts, `comment.sh plan` makes no GitHub call either: it reads the issue body from the captured `.tdd/issue-<n>-spec.md`, so the queued comment still names the `Test command:` the issue gives ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] A replay of a saved `comment` entry that holds a `head`, a branch name, reads the comments of and posts to the pull request GitHub lists with that branch as its head, not the entry's `issue` ⟦criterion 1⟧
 - [ ] A replay drops a saved `comment` entry whose `head` no pull request has, naming its key and the branch on one stderr line, and still lands the entry after it ⟦criterion 1⟧
 - [ ] A saved `comment` entry whose `head` lookup is refused by a rate limit while a replay lands it stays queued with every later one (exit 2) and writes the same `.tdd/github-queue-hold` ⟦criterion 1⟧

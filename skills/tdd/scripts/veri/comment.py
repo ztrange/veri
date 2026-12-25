@@ -53,6 +53,10 @@ def read_steps(issue):
         return ledger_steps(f.read())
 
 
+def held_off(top):
+    return top is not None and github_queue.on_hold(top)
+
+
 def post_and_record(comment, target=None):
     issue, kind, body = comment
     journaled_url = operator.methodcaller("rstrip", "\n") if kind == "step-done" else str
@@ -76,7 +80,7 @@ def deliver(delivery, comment, taken):
     issue, kind, body = comment
     top = github_queue.root()
     refusals = []
-    if queued or (top is not None and github_queue.on_hold(top)):
+    if queued or held_off(top):
         return queue(top, target or issue, kind, body, taken)
     if github_queue.pending(top):
         replayed = github_queue.replay(top, out=sys.stderr, refusals=refusals, limit=limit)
@@ -294,9 +298,12 @@ def post_verify_skipped():
 def post_plan(issue):
     steps = read_steps(issue)
     with tempfile.TemporaryDirectory() as scratch:
-        body_file = os.path.join(scratch, "body")
-        with open(body_file, "w") as f:
-            f.write(github.gh_issue_view(issue, "body"))
+        if held_off(github_queue.root()):
+            body_file = run_dir.issue_file(".", issue, "-spec.md")
+        else:
+            body_file = os.path.join(scratch, "body")
+            with open(body_file, "w") as f:
+                f.write(github.gh_issue_view(issue, "body"))
         command = detect_test_command.resolved("fast", body_file, ".")
     if command is None:
         print("comment.sh: no fast-tier command found", file=sys.stderr)
