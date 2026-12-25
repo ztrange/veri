@@ -1900,3 +1900,17 @@ def test_6311_a_noted_lines_path_is_the_endpoint_wherever_it_stands_and_no_optio
     written = "".join(path.read_text() for path in sorted((tmp_path / "gh-calls").glob("*")))
     assert ([json.loads(line)["path"] for line in written.splitlines()],
             [value for _, value in options if value in written]) == (["rate_limit", "rate_limit"], [])
+
+
+def test_6311_a_noted_lines_path_is_the_endpoint_after_raw_field_header_host_cache_template_and_preview_options(github, fake_processes, tmp_path):
+    fake_processes.answers({}, default=(0, "", ""))
+    options = [("--raw-field", "d=held-raw"), ("--header", "x-header: held-header"), ("--hostname", "held-host.invalid"),
+               ("--cache", "4321s"), ("-t", "held-t"), ("--template", "held-template"), ("-p", "held-p"),
+               ("--preview", "held-preview")]
+
+    github.bounded(["gh", "api", *[word for option in options for word in option], "rate_limit"],
+                   capture_output=True, text=True)
+
+    written = "".join(path.read_text() for path in sorted((tmp_path / "gh-calls").glob("*")))
+    assert ([json.loads(line)["path"] for line in written.splitlines()],
+            [value for _, value in options if value in written]) == (["rate_limit"], [])
