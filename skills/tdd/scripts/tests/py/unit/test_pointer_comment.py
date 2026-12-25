@@ -445,3 +445,33 @@ def test_6314_a_push_whose_remembered_comment_is_gone_returns_0_with_exactly_one
     stated = [line for body in issue.bodies() for line in body.splitlines() if line.startswith("Last push: ")]
     assert (code, len(ids), stated) == (0, 1, ["Last push: 2002-03-04T05:06:07+00:00"])
     assert ids == theirs or not posted_since
+
+
+class FakeIssueRefusingEdits(FakeIssue):
+    """FakeIssue whose edit fails with HTTP 502 once `refusing` is set, every other call answered."""
+
+    refusing = False
+
+    def gh(self, line, **kwargs):
+        if self.refusing and "PATCH" in [str(a) for a in self.fake.argvs[-1]]:
+            return 1, "", "gh: Server Error (HTTP 502)\n"
+        return super().gh(line, **kwargs)
+
+
+def test_6314_a_remembered_comments_edit_refused_with_502_returns_2_naming_the_issue_and_reads_and_posts_no_comment(
+        tmp_path, monkeypatch, capsys, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    issue = FakeIssueRefusingEdits(fake_processes)
+    module = _module()
+    module.write("7", pushed_at="2001-02-03T04:05:06+00:00")
+    capsys.readouterr()
+    before = len(issue.fake.argvs)
+    issue.refusing = True
+
+    code = module.write("7", pushed_at="2002-03-04T05:06:07+00:00")
+
+    err = capsys.readouterr().err.splitlines()
+    calls = [[str(a) for a in argv] for argv in issue.fake.argvs[before:]]
+    followed = [argv for argv in calls if argv[0] == "gh" and any("/issues/7/comments" in a for a in argv)]
+    assert (code, len(err), "#7" in "".join(err), followed) == (2, 1, True, [])
