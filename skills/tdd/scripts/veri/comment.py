@@ -29,6 +29,7 @@ USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
 
 Comment = collections.namedtuple("Comment", "issue kind body")
 VERIFY_REFACTOR = "verify-refactor"
+ENDING_KINDS = ("done", "bailed", "stopped")
 
 
 def read_or_empty(path):
@@ -71,10 +72,14 @@ def deliver(comment, journaled_url, target, taken):
     issue, kind, body = comment
     top = github_queue.root()
     refusals = []
-    if github_queue.pending(top) and github_queue.replay(top, out=sys.stderr, refusals=refusals) == 2:
-        if github_queue.blocked(top) or not (github.RATE_LIMIT in refusals or github_queue.down(top)):
+    if github_queue.pending(top):
+        limit = None if kind in ENDING_KINDS else 3
+        replayed = github_queue.replay(top, out=sys.stderr, refusals=refusals, limit=limit)
+        if replayed == 2 and (github_queue.blocked(top)
+                              or not (github.RATE_LIMIT in refusals or github_queue.down(top))):
             return 2
-        return queue(top, target or issue, kind, body, taken)
+        if replayed in (1, 2):
+            return queue(top, target or issue, kind, body, taken)
     try:
         url = github.gh_issue_comment(target or issue, github.published(body))
     except github.NoAnswer as refused:

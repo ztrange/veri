@@ -2514,6 +2514,28 @@ def test_6342_a_step_done_that_finds_three_saved_comments_lands_them_then_posts_
     assert _queued(tmp_path) is None
 
 
+def test_6342_a_step_done_that_finds_five_saved_comments_lands_the_three_oldest_and_queues_its_own_behind_the_rest(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    _offline_step_done(monkeypatch, tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or "https://x/1")
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    keys = ["a1", "b2", "c3", "d4", "e5"]
+    for key in keys:
+        _queue_one(tmp_path, key)
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
+
+    assert code == 0, err
+    assert posted == ["earlier\n\n<!-- veri-queued %s -->" % key for key in keys[:3]]
+    entries = _queued(tmp_path)
+    assert [e["key"] for e in entries[:-1]] == ["d4", "e5"]
+    assert (entries[-1]["kind"], out) == ("step-done", "queued %s\n" % entries[-1]["key"])
+    assert entries[-1]["body"].startswith("### ✅ Step done\n\nsecond step bravo\n")
+
+
 @pytest.mark.parametrize("argv, event, heading", [
     (["done"], {"event": "done", "pr": "https://github.com/o/r/pull/9"}, "### ✅ Done"),
     (["bailed", "--note-file", "note.txt"],

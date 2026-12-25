@@ -257,17 +257,17 @@ def _refused_replay(e, refused, later, refusals):
                         % (e.get("key"), what, later))
 
 
-def replay(top, out=None, refusals=None):
+def replay(top, out=None, refusals=None, limit=None):
     """Post the queue's entries in file order, removing each that landed (exit 0 once empty, 3 with no queue); stop at
     the first that gets no answer, naming it, keeping it and every later one (exit 2) and appending its refusal kind to
-    <refusals>."""
+    <refusals>. With <limit>, take at most that many of the oldest entries (exit 1 when some are left)."""
     with locked(top):
         lines = lines_of(top)
         if lines is None:
             return 3
         lines = [line for line in lines if line.strip()]
         read, landed = {}, False
-        while lines:
+        for _ in lines[:limit]:
             try:
                 e = parsed(lines[0])
             except ValueError as error:
@@ -285,8 +285,8 @@ def replay(top, out=None, refusals=None):
             rewrite(top, lines)
             print("replayed %s" % e.get("key"), file=out or sys.stdout)
         if os.path.exists(os.path.join(top, FILE)):
-            rewrite(top, [])
-        return 0
+            rewrite(top, lines)
+        return 1 if lines else 0
 
 
 AUTHORED = "%an%x1f%ae%x1f%at%x1f%B"
