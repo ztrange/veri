@@ -103,8 +103,7 @@ def run_place(issue):
 
 
 def snapshot_run_stage(issue, claim, pinned):
-    """Launch, <pinned> exported, from a read-only snapshot of its commit, removed afterwards; 2 when the snapshot
-    changed during the run."""
+    """Launch, <pinned> exported, from a read-only snapshot of its commit; 2 when it changed during the run."""
     base, commit = pinned["VERI_SKILL_CLONE"], pinned["VERI_SKILL_COMMIT"]
     holding = hold_snapshot(run_worktree(issue))
     if holding is None:
@@ -114,13 +113,9 @@ def snapshot_run_stage(issue, claim, pinned):
         return 2
     snapshot, held = holding
     try:
-        status = extract(base, commit, snapshot)
-        if status != 0:
-            return status if status <= 3 else 2
-        pinned_scripts.write_snapshot_marker(snapshot, run_worktree(issue))
-        pinned_scripts.make_read_only(snapshot)
-        extracted = pinned_scripts.snapshot_digest(snapshot)
-        run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
+        status, extracted = fill_snapshot(base, commit, issue, snapshot)
+        if status is not None:
+            return status
         skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue),
                                       conductor_common.is_registered_worktree(issue))
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
@@ -138,6 +133,19 @@ def snapshot_run_stage(issue, claim, pinned):
         finally:
             pinned_scripts.remove_tree(snapshot)
             os.close(held)
+
+
+def fill_snapshot(base, commit, issue, snapshot):
+    """(None, digest) once <commit> is extracted into <snapshot>, marked, read-only and its digest recorded;
+    (status, None) when the launch ends here."""
+    status = extract(base, commit, snapshot)
+    if status != 0:
+        return status if status <= 3 else 2, None
+    pinned_scripts.write_snapshot_marker(snapshot, run_worktree(issue))
+    pinned_scripts.make_read_only(snapshot)
+    extracted = pinned_scripts.snapshot_digest(snapshot)
+    run_pins.write_snapshot_digest(event.toplevel(), issue, pinned_scripts.digest_text(extracted))
+    return None, extracted
 
 
 def hold_snapshot(worktree):
