@@ -284,6 +284,25 @@ def test_6342_a_saved_comment_refused_by_a_rate_limit_in_a_replay_holds_the_queu
     assert hold.read_text().strip() in ("1000240", "1000241")
 
 
+def test_6342_a_saved_tick_whose_body_read_in_tick_issue_criterion_is_rate_limited_holds_the_queue(
+        hub, run_cli, monkeypatch):
+    def rate_limited(number, field):
+        raise hub.github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+
+    monkeypatch.setattr(hub.tick, "gh_issue_view", rate_limited)
+    monkeypatch.setattr(hub.queue, "now", lambda: 1000000.75)
+    monkeypatch.setattr(hub.queue, "uniform", lambda low, high: low + (high - low) / 4)
+    hub.enqueue(tick("t1", 2))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert (code, hub.left(), hub.edited) == (2, ["t1"], []), err
+    hold = hub.root / ".tdd" / "github-queue-hold"
+    assert hold.exists()
+    assert hold.read_text().strip() in ("1000240", "1000241")
+    assert run_cli(hub.tick, ["7", "second criterion bravo"], cwd=hub.root)[0] == 2
+
+
 def test_4803_replay_holds_the_queue_lock_while_it_posts(hub, run_cli):
     hub.enqueue(comment("a1"))
     seen = []

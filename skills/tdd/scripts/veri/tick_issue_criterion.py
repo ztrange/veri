@@ -32,15 +32,16 @@ def main(argv):
     if not argv or not argv[0]:
         print(USAGE, file=sys.stderr)
         return 2
-    return tick(argv[0], argv[1] if len(argv) > 1 else "")
+    try:
+        return tick(argv[0], argv[1] if len(argv) > 1 else "")
+    except NoAnswer:
+        return 2
 
 
 def tick(n, matcher):
-    """Tick the first unchecked criterion of issue <n> holding <matcher>: 0 ticked, 3 none matched, 2 no answer."""
-    try:
-        body = gh_issue_view(n, "body").rstrip("\n")
-    except NoAnswer:
-        return 2
+    """Tick the first unchecked criterion of issue <n> holding <matcher>: 0 ticked, 3 none matched,
+    2 no answer to the edit; NoAnswer when the body read gets none."""
+    body = gh_issue_view(n, "body").rstrip("\n")
     text = body.replace("\0", "")
     lines = text.split("\n")
     found = issue_body.spans(text, issue_body.CRITERIA)
