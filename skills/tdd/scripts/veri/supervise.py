@@ -806,10 +806,9 @@ def run_attempts(plan, holder, preexec, guard):
     the last attempt's `attempt_once` answer."""
     name, role, leaf_env, retries = plan.name, plan.role, plan.leaf_env, plan.retries
     tries = 0
-    launch, attempt_env, attempt_watch = plan.cmd, leaf_env, plan.watch
+    launch = plan
     while True:
-        status, reason, rc, a0 = attempt_once(holder, name, launch, plan.log, plan.rcfile, attempt_env, preexec,
-                                              attempt_watch)
+        status, reason, rc, a0 = attempt_once(holder, launch, preexec)
         if status != "killed-stuck":
             break
         preserve_killed_attempt(name, tries + 1, leaf_env)
@@ -820,8 +819,9 @@ def run_attempts(plan, holder, preexec, guard):
         tries += 1
         mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
-        launch = retry_command(name, plan.cmd, plan.log)
+        command = retry_command(name, plan.cmd, plan.log)
         attempt_env, attempt_watch = retry_limits(name, reason, leaf_env, plan.watch)
+        launch = plan._replace(cmd=command, leaf_env=attempt_env, watch=attempt_watch)
     return status, reason, rc, a0
 
 
@@ -873,7 +873,7 @@ def main(argv):
     guard = leaf_tree_guard.snapshot() if name.startswith((VERDICT_PREFIX, VERIFY_PREFIX)) else None
     holder = LeafHolder()
     preexec = leaf_dispositions(ignored)
-    trap(holder, plan.exitfile, plan.watch.kill_poll, ignored, lambda: drop_records(role, leaf_env, name))
+    trap(holder, plan, ignored, lambda: drop_records(role, leaf_env, name))
     outcome = run_attempts(plan, holder, preexec, guard)
     if production is not None:
         for path in production.restore():
