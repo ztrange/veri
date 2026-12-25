@@ -266,12 +266,16 @@ def _rebased_line(run, owner, record, frozen):
         return record
     if body_digest(head) == digest:
         return _rebased_helpers_line(run, record, (name, case), head)
-    if not _is_approved(run, name, case, head) and (
+    approval = _approval(run, name, case, head)
+    if approval is None and (
             body_digest(case_history.cases_at(run.pre, name).get(case, "")) != digest
             or head != case_history.cases_at(run.upstream, name).get(case)):
         run.refused.append("%s (%s)" % (case, owner))
         return record
     run.stale.append((name, case))
+    if approval:
+        return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
+            name, case, _helpers_at(approval, name, head))
     return body_line(name, case, head)
 
 
@@ -287,12 +291,15 @@ def _tick_commit(pre, path, step):
         tick = rev
 
 
-def _is_approved(run, name, case, head):
+def _approval(run, name, case, head):
+    """The tick commit that approves `head`, "" when an approving step has no tick, None when unapproved."""
     for step in run.rerouted.get(case, ()):
         tick = _tick_commit(run.pre, run.ledger, step)
-        if tick is None or case_history.cases_at(tick, name).get(case) == head:
-            return True
-    return False
+        if tick is None:
+            return ""
+        if case_history.cases_at(tick, name).get(case) == head:
+            return tick
+    return None
 
 
 def rebased_run(pre, upstream, earlier, ledger_file):
