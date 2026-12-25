@@ -6,6 +6,7 @@ upstream is committed and `ref("origin/main")` names it, and the branch's commit
 left them: a commit whose patch upstream already holds is gone, the others carry upstream's lines they did not touch.
 """
 import importlib
+import json
 
 import pytest
 
@@ -733,3 +734,33 @@ def test_rerecord_rebased_exits_3_and_keeps_the_record_when_the_branch_added_a_g
     before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})], commits)
 
     assert _kept(repo, run_cli, tests_frozen, record, before) == (3, True, 1)
+
+
+CASE_6356 = "def test_config_6356():\n    assert f() == %d\n"
+OWN_6356 = "\n\ndef test_own_6356():\n    assert g() == 1\n"
+
+
+def test_rerecord_rebased_re_records_an_earlier_case_a_later_supersede_diff_rewrote_and_verify_diff_passed_6356(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SUITE: CASE_6356 % 1})
+    (repo / SUITE).write_text(CASE_6356 % 2)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
+    _commit(repo, fed, "step one", {SUITE: CASE_6356 % 2})
+    rewritten = CASE_6356 % 3 + OWN_6356
+    (repo / SUITE).write_text(rewritten)
+    run_cli(tests_frozen, ["record", "--step", CURRENT, "--red-case", "test_own_6356", SUITE], cwd=repo)
+    _commit(repo, fed, "step two", {SUITE: rewritten})
+    events = [{"step": CURRENT, "event": "reroute", "kind": "supersede-diff", "case": "test_config_6356"},
+              {"step": CURRENT, "event": "verdict", "phase": "diff", "verdict": "PASS"}]
+    (repo / ".tdd/events.jsonl").write_text("".join(json.dumps(event) + "\n" for event in events))
+    last = "step three adds another"
+    (repo / LEDGER).write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT, last))
+    before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})],
+                     [("step one", {SUITE: CASE_6356 % 2}), ("step two", {SUITE: rewritten})])
+    ledger = repo / LEDGER
+
+    code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", last], cwd=repo)[0]
+
+    assert (code, out, after) == (0, "", 0)
