@@ -1303,6 +1303,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `cloud-install.sh`: add the `SessionStart` hook that runs `cloud-setup.sh` in a Claude Code cloud session to a project's `.claude/settings.json`.
 - `cloud-setup.sh`: in a Claude Code cloud session, build veri's venv once per lock and put it on the session's PATH.
 - `metrics.sh`: a run's metrics report.
+- `metrics_fold`: a run's journal read into the figures of its metrics report: `Fold` and `fold`.
 - `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts`, which `run_conductor` and `conductor_pin` import.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics.fold` reads off.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
@@ -1415,6 +1416,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `rendered(issue)`: `(code, report, stderr)` of the markdown report of the working directory's run.
 - `priced_turns`: re-exported from `metrics_pricing`, which `session_cost` imports from here.
 
+## metrics_fold
+- `fold(issue, path, ledger, run=BESIDE, cut=False)`: the journal at `path` (and the ledger and files beside it) read into a `Fold`, printing nothing; `run` is the run directory whose end, conductor log and pins are read (`BESIDE`: the one whose `.tdd/` holds `path`; `None`: the journal alone), `cut` reads a standing `metrics-cut` line as the run's `done`. `Fold`: the report's figures as plain data.
+- `session_spend(directory, command, since, until=None)`: `priced_turns` of the first transcript in `directory` that opens with `command`, or `None`.
+
 ## metrics_pricing
 - `usage_dollars(usage, prices)`: the dollars one turn's `usage` costs at `prices`; `metrics_sessions` prices each turn with it.
 - `priced_turns(rows, since=None, until=None)`: `(turns, cache_read, dollars)` of a transcript's rows that carry usage, each message `id` counted once, a stamped row outside `since`..`until` left out; what `metrics.session_spend` and `session_cost` price with.
@@ -1431,6 +1436,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `reworded(marks)`: the journal with `step-reworded` lines applied, and the former texts.
 - `reject_outcome(reject, later)`, `reject_outcomes(marks)`, `REJECT_OUTCOMES`, `rejects_json(outcomes, wanted)`: what each REJECT verdict led to, and its counts.
 - `span(start, end)`, `whole(text)`: seconds between two readings and a whole-number mark value, both None when unknown; `metrics` uses them too.
+
+## metrics_tally
+- `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics` and `metrics_fold` use them.
+- `UNNAMED`, `ROLES`, `STEP_COLUMNS`, `FIRST_TRY_KEYS`, `SWITCHED_OFF_EVENTS`: the key of a leaf with no name, and the tally's roles, columns, first-try keys and switched-off events; `metrics` re-exports them.
 
 ## metrics_sessions
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
