@@ -3,11 +3,13 @@ import collections
 import itertools
 import os
 import re
+import shlex
 import sys
 
 import case_history
 import case_identity
 import event
+import event_log
 import frozen_record
 import ledger
 import replaces_case
@@ -228,7 +230,8 @@ def _helpers_at(rev, name, body):
     return body_digest("\n".join(sorted(case_identity.assertion_lines(helpers))))
 
 
-_RebasedRun = collections.namedtuple("_RebasedRun", "pre upstream earlier owners helpers refused missing stale")
+_RebasedRun = collections.namedtuple(
+    "_RebasedRun", "pre upstream earlier owners helpers rerouted refused missing stale")
 
 
 def _rebased_helpers_line(run, record, key, head):
@@ -263,8 +266,8 @@ def _rebased_line(run, owner, record, frozen):
         return record
     if body_digest(head) == digest:
         return _rebased_helpers_line(run, record, (name, case), head)
-    if (body_digest(case_history.cases_at(run.pre, name).get(case, "")) != digest
-            or head != case_history.cases_at(run.upstream, name).get(case)):
+    if case not in run.rerouted and (body_digest(case_history.cases_at(run.pre, name).get(case, "")) != digest
+                                     or head != case_history.cases_at(run.upstream, name).get(case)):
         run.refused.append("%s (%s)" % (case, owner))
         return record
     run.stale.append((name, case))
@@ -274,7 +277,8 @@ def _rebased_line(run, owner, record, frozen):
 def rebased_run(pre, upstream, earlier):
     owners = {(body[0], body[1]): who
               for who, _, records in earlier for body in filter(None, map(body_record, records))}
-    return _RebasedRun(pre, upstream, earlier, owners, helpers_recorded_in(earlier), [], [], [])
+    rerouted = {case for e in event_log.events(".", "reroute") for case in shlex.split(e.get("case") or "")}
+    return _RebasedRun(pre, upstream, earlier, owners, helpers_recorded_in(earlier), rerouted, [], [], [])
 
 
 def rebased_rewrite(run):
