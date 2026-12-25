@@ -274,6 +274,21 @@ def _holder(lock, record, args):
     return 0
 
 
+def _refused_holder(record, value, owner, program):
+    """True, with the refusal printed, unless the holder record names the pid in <value> and <owner>."""
+    try:
+        text = _read(record)
+    except OSError:
+        text = ""
+    fields = text.split()
+    if fields[:1] == value and _owner_fields(fields) == ([owner] if owner else []):
+        return False
+    print(f"merge-lock.sh: gate refused: the lock is held by {text.strip() or 'an unreadable holder record'}, "
+          f"not --pid {value[0]}" + (f" --owner {owner}" if owner else "") + f"; {program} not run",
+          file=sys.stderr)
+    return True
+
+
 @_usage_guarded
 def _gate(lock, record, args):
     head = args[:args.index("--")] if "--" in args else args
@@ -287,15 +302,7 @@ def _gate(lock, record, args):
     if not os.path.isdir(lock):
         print(f"merge-lock.sh: gate refused: no merge lock is held; {command[0]} not run", file=sys.stderr)
         return 2
-    try:
-        text = _read(record)
-    except OSError:
-        text = ""
-    fields = text.split()
-    if fields[:1] != value or _owner_fields(fields) != ([owner] if owner else []):
-        print(f"merge-lock.sh: gate refused: the lock is held by {text.strip() or 'an unreadable holder record'}, "
-              f"not --pid {value[0]}" + (f" --owner {owner}" if owner else "") + f"; {command[0]} not run",
-              file=sys.stderr)
+    if _refused_holder(record, value, owner, command[0]):
         return 2
     code = subprocess.run(command).returncode
     if code in (0, 3):
