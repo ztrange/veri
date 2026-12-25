@@ -621,6 +621,14 @@ def test_6404_stdout_holds_no_nul_byte_and_none_of_the_ledger_patches_the_green_
     assert ("\0" in out, [line for line in patches if line in out.splitlines()]) == (False, [])
 
 
+def test_6404_the_green_ticks_inner_git_log_call_is_still_named_with_its_exit_code(tidy):
+    code, out, err, fake = tidy()
+
+    named = [line for line in out.splitlines() if line.startswith("git log --format=%x00%H ")]
+    assert code == 0
+    assert named and all(line.endswith(" -- .tdd/issue-12.md exit 0") for line in named)
+
+
 # Inner calls the Refactor loop section does not name, each by name with its reason.
 NAMED_ELSEWHERE = {
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
