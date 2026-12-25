@@ -231,6 +231,64 @@ def test_rerecord_rebased_rerecords_a_branch_only_case_the_rebase_edited_when_ve
     assert (code, out, checked) == (0, "", 0), err
 
 
+def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen):
+    """A branch-only frozen case calling f(1, 0, 2), rebased onto a main that replaced f with g and amended to call
+    g(1, 2): (repo, ledger, pre-rebase sha, owning step)."""
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / ".tdd").mkdir()
+    suite = repo / "tests/test_suite.py"
+    older = "def test_older_case():\n    assert True\n"
+    added = "\n\ndef test_sum_6383():\n    assert %s == 3\n"
+    suite.write_text(older)
+    (repo / "lib.py").write_text("def f(a, unused, b):\n    return a + b\n")
+    new_repo(repo)
+    git(repo, "add", "tests", "lib.py")
+    git(repo, "commit", "-q", "-m", "base")
+    git(tmp_path, "clone", "-q", "--bare", str(repo), "origin.git")
+    git(repo, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    git(repo, "fetch", "-q", "origin")
+    git(repo, "remote", "set-head", "origin", "main")
+
+    earlier, current = "step one pins the sum", "step two adds another"
+    git(repo, "checkout", "-q", "-b", "work")
+    suite.write_text(older + added % "f(1, 0, 2)")
+    run_cli(tests_frozen, ["record", "--step", earlier, "tests/test_suite.py"], cwd=repo)
+    git(repo, "add", "tests")
+    git(repo, "commit", "-q", "-m", "step one")
+    ledger = repo / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    git(repo, "checkout", "-q", "main")
+    (repo / "lib.py").write_text("def g(a, b):\n    return a + b\n")
+    git(repo, "commit", "-q", "-a", "-m", "upstream replaces f with g")
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "checkout", "-q", "work")
+    before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True,
+                            text=True).stdout.strip()
+    git(repo, "rebase", "-q", "origin/main")
+    suite.write_text(older + added % "g(1, 2)")
+    git(repo, "commit", "-q", "-a", "--amend", "--no-edit")
+    return repo, ledger, before, earlier
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_refuses_the_case_when_the_only_verdict_on_the_rebased_tree_is_a_refactor_pass_6383(
+        tmp_path, run_cli, tests_frozen):
+    repo, ledger, before, earlier = _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen)
+    tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, check=True, capture_output=True,
+                          text=True).stdout.strip()
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "refactor", "verdict": "PASS", "tree": tree}) + "\n")
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    recorded = record.read_bytes()
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+
+    assert (code, out.splitlines()) == (1, ["test_sum_6383 (%s)" % earlier]), err
+    assert record.read_bytes() == recorded
+
+
 STEPS = ["step Z adds an early case", "step A adds the cases", "step B adds a later case"]
 CASE = "def test_%s():\n    assert %d\n"
 
