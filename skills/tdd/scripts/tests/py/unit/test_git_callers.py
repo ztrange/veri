@@ -43,7 +43,6 @@ MODULES_RUNNING_GIT_DIRECTLY = {
     "stale_rows": "git show, through subprocess",
     "status": "git -C <worktree>, through subprocess",
     "suite_red_resume": "git reset --hard and a built git call, through subprocess",
-    "supervise": "git ls-files -m, through subprocess",
     "transform_touches_tests": "git log and rev-parse --verify, through subprocess",
     "update_veri": "its own git helper over git -C <clone>; its own read of origin/HEAD (PRD 025.14)",
     "workqueue": "git remote get-url, through subprocess",

@@ -565,6 +565,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `supervise.sh`: the watchdog every leaf runs under.
 - `wait-leaf.sh`: wait for a detached leaf's completion file.
 - `leaf_tree_guard`: snapshot the repository before a verifier leaf or a supervised verdict, report what it changed and put it back.
+- `production_snapshot`: `ProductionSnapshot()` holds the modified tracked non-test files a red leaf must not change; `restore()` puts them back, yielding each path written.
 
 ## context_limits
 - `context_limits(excludes=(), settings=None)`: the list of `claude` options that limit what a veri session loads; `excludes` adds `claudeMdExcludes` paths after the global `CLAUDE.md`, `settings` further keys of its one `--settings` object (`run_leaf` passes a caller's `--settings <json object>` there, as `verify` gives its write-ban hook).

@@ -24,7 +24,6 @@ import preserve_attempt
 import run_dir
 import run_pins
 import tunables
-from case_reader import is_test_path
 from extract_result import extract
 from frozen_record import pass_marker_current, work_tree_hash
 from leaf_log import result_records
@@ -32,6 +31,7 @@ from leaf_model import leaf_model
 from leaf_role import leaf_role
 from ledger import carries_mark, ledger_steps, step_at, trailing_markers
 from pid_file import number_in, ps_env, ps_field, record, same_start
+from production_snapshot import ProductionSnapshot
 
 HERE = paths.scripts_of(__file__)
 
@@ -367,28 +367,6 @@ def verify_timeout(name, env, reason):
     role = leaf_role(VERIFY_PREFIX + name.removeprefix(VERDICT_PREFIX))
     mark(" ".join(f"{k}={v}" for k, v in role.items()), env, "verdict", "verdict=malformed",
          f"reason={name} killed-stuck — {reason}", "cause=verify-timeout")
-
-
-def production_files():
-    ran = subprocess.run(["git", "ls-files", "-m", "-z"], capture_output=True)
-    out = {}
-    for raw in (ran.stdout or b"").split(b"\0") if ran.returncode == 0 else []:
-        path = os.fsdecode(raw)
-        if raw and not is_test_path(path) and os.path.isfile(path):
-            with open(path, "rb") as f:
-                out[path] = f.read()
-    return out
-
-
-def restore_production_files(before, role, env, name):
-    for path, content in sorted(before.items()):
-        if os.path.isfile(path):
-            with open(path, "rb") as f:
-                if f.read() == content:
-                    continue
-        with open(path, "wb") as f:
-            f.write(content)
-        mark(role, env, "production-file-restored", f"name={name}", f"file={path}")
 
 
 def drop_records(role, env, name):
@@ -975,14 +953,15 @@ def main(argv):
     pidfile = run_dir.run_file("", f"{name}.pid")
     tolerated(name, "write", pidfile, record, pidfile, os.getpid())
     discard(plan.exitfile)
-    production = production_files() if name.startswith(("develop-red", "revise-red")) else None
+    production = ProductionSnapshot() if name.startswith(("develop-red", "revise-red")) else None
     guard = leaf_tree_guard.snapshot() if name.startswith((VERDICT_PREFIX, VERIFY_PREFIX)) else None
     holder = LeafHolder()
     preexec = leaf_dispositions(ignored)
     trap(holder, plan.exitfile, plan.watch.kill_poll, ignored, lambda: drop_records(role, leaf_env, name))
     outcome = run_attempts(plan, holder, preexec, guard)
     if production is not None:
-        restore_production_files(production, role, leaf_env, name)
+        for path in production.restore():
+            mark(role, leaf_env, "production-file-restored", f"name={name}", f"file={path}")
     drop_records(role, leaf_env, name)
     return report_exit(plan, outcome)
 
