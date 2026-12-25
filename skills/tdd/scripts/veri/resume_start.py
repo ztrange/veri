@@ -234,23 +234,28 @@ def _end_step_diff(n, wt, pre):
         if fused.call(fused.script(NEXT_PENDING), cwd=wt, stdin=f.read())[0] != 3:
             return
 
-    def last_tick(tip):
-        return pr_finish.answered(SUBSTEP_4, "git", "log", "-1", "--format=%H", tip, "--", ledger, cwd=wt).strip()
-
     def changed(tip):
-        return pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", "--no-renames", last_tick(tip), tip, "--",
-                                  ":(exclude).tdd", cwd=wt).splitlines()
-
-    def commit(subject):
-        pr_finish.answered(SUBSTEP_4, "git", "commit", "-m", "chore: %s (#%s)" % (subject, n), cwd=wt)
+        return pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", "--no-renames", _last_tick(wt, ledger, tip),
+                                  tip, "--", ":(exclude).tdd", cwd=wt).splitlines()
     attempt = changed(pre)
     if not set(changed("HEAD")) - set(attempt):
         return
+    _commit_repair_end(n, wt, ledger, attempt)
+
+
+def _last_tick(wt, ledger, tip):
+    return pr_finish.answered(SUBSTEP_4, "git", "log", "-1", "--format=%H", tip, "--", ledger, cwd=wt).strip()
+
+
+def _commit_repair_end(n, wt, ledger, attempt):
+    """The ledger commit over the repair, <attempt>'s paths left out of it and put back in a commit of their own."""
+    def commit(subject):
+        pr_finish.answered(SUBSTEP_4, "git", "commit", "-m", "chore: %s (#%s)" % (subject, n), cwd=wt)
     with open(os.path.join(wt, ledger), "a") as f:
         f.write("\nRebase repair verified.\n")
     pr_finish.answered(SUBSTEP_4, "git", "update-index", "--", ledger, cwd=wt)
     if attempt:
-        pr_finish.answered(SUBSTEP_4, "git", "reset", last_tick("HEAD"), "--", *attempt, cwd=wt)
+        pr_finish.answered(SUBSTEP_4, "git", "reset", _last_tick(wt, ledger, "HEAD"), "--", *attempt, cwd=wt)
     commit("end the rebase repair before the next step")
     if attempt:
         pr_finish.answered(SUBSTEP_4, "git", "reset", "HEAD~1", "--", *attempt, cwd=wt)
