@@ -695,3 +695,21 @@ def test_a_finished_run_whose_live_conductor_is_an_ancestor_of_the_call_exits_0_
     monkeypatch.setattr(importlib.import_module("pid_file"), "ancestors", lambda: {os.getpid(), 424242})
 
     assert finish(run_cli, fake_processes, repo, "Closes #4242") == (0, "", "")
+
+
+def test_a_finished_run_whose_conductor_pid_names_a_dead_pid_exits_0_and_prints_nothing_6367(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    from conftest import fake_pid_file_ps
+    repo = make_run(tmp_path, [LAUNCH % 1000, DONE])
+    (repo / ".tdd" / "wt" / "4242" / ".tdd" / "conductor.pid").write_text("424242\n")
+    fake_pid_file_ps(monkeypatch)
+    real_kill = os.kill
+
+    def kill(pid, sig):
+        if pid == 424242:
+            raise ProcessLookupError(pid)
+        return real_kill(pid, sig)
+
+    monkeypatch.setattr(os, "kill", kill)
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242") == (0, "", "")
