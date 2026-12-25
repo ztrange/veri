@@ -764,3 +764,28 @@ def test_rerecord_rebased_re_records_an_earlier_case_a_later_supersede_diff_rewr
     after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", last], cwd=repo)[0]
 
     assert (code, out, after) == (0, "", 0)
+
+
+def test_rerecord_rebased_still_refuses_a_rerouted_case_whose_only_verify_diff_verdict_is_a_reject_6356(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SUITE: CASE_6356 % 1})
+    (repo / SUITE).write_text(CASE_6356 % 2)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
+    _commit(repo, fed, "step one", {SUITE: CASE_6356 % 2})
+    rewritten = CASE_6356 % 3 + OWN_6356
+    (repo / SUITE).write_text(rewritten)
+    run_cli(tests_frozen, ["record", "--step", CURRENT, "--red-case", "test_own_6356", SUITE], cwd=repo)
+    _commit(repo, fed, "step two", {SUITE: rewritten})
+    events = [{"step": CURRENT, "event": "reroute", "kind": "supersede-diff", "case": "test_config_6356"},
+              {"step": CURRENT, "event": "verdict", "phase": "diff", "verdict": "REJECT"}]
+    (repo / ".tdd/events.jsonl").write_text("".join(json.dumps(event) + "\n" for event in events))
+    (repo / LEDGER).write_text("- [x] %s\n- [x] %s\n- [ ] step three adds another\n" % (EARLIER, CURRENT))
+    before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})],
+                     [("step one", {SUITE: CASE_6356 % 2}), ("step two", {SUITE: rewritten})])
+    record = repo / importlib.import_module("veri.frozen_record").record_path(EARLIER)
+    old = record.read_bytes()
+
+    code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
+
+    assert (code, out, record.read_bytes() == old) == (1, "test_config_6356 (%s)\n" % EARLIER, True)
