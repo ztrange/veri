@@ -547,3 +547,16 @@ def test_6155_no_fast_run_starts_with_nothing_rebased_no_candidate_or_under_loca
 
     assert code == (1 if owed else 0), out + err
     assert [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][0] == "start"] == started
+
+
+@pytest.mark.parametrize("inner", [1, 2], ids=["a red run", "a run that died with no code"])
+def test_6155_a_fast_run_on_the_rebased_tip_that_is_not_green_stops_it_naming_the_run_and_its_output_file(prep, inner):
+    code, out, err, fake = prep(fake=Fake(
+        answers={("refactor-owed.sh", "list"): (0, "src/a.py | split f\n"),
+                 ("detach-command.sh", ("wait", "rebased-fast-12")): (inner, "FAILED 2\n")},
+        mode="ci"))
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 1 ")) == (inner, True), out + err
+    assert "rebased-fast-12" in last and ".tdd/rebased-fast-12.out" in last, last
+    assert not {"push-branch.sh", "event.sh"} & set(fake.names())

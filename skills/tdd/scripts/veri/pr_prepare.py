@@ -47,7 +47,8 @@ def run(n):
             code = fused.call(DETACH, "wait", at, cwd=wt)[0]
             fused.wait_over(code, at, fused.wait_record(wt, n, NAME))
             if code != 0:
-                raise fused.Stop("1", "detach-command.sh wait %s exit %d" % (at, code), code)
+                output = ", output in .tdd/%s.out" % at if at == FAST % n else ""
+                raise fused.Stop("1", "detach-command.sh wait %s exit %d%s" % (at, code, output), code)
         push(wt, values["rebased_from"])
     skip(wt, n)
     return fused.settle(wt, n, NAME, ["%s=%s" % (key, values[key]) for key in
