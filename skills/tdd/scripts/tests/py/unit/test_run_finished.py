@@ -713,3 +713,19 @@ def test_a_finished_run_whose_conductor_pid_names_a_dead_pid_exits_0_and_prints_
     monkeypatch.setattr(os, "kill", kill)
 
     assert finish(run_cli, fake_processes, repo, "Closes #4242") == (0, "", "")
+
+
+def test_a_finished_run_whose_conductor_pid_was_reused_by_a_process_with_another_start_time_exits_0_and_prints_nothing_6367(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    repo = make_run(tmp_path, [LAUNCH % 1000, DONE])
+    (repo / ".tdd" / "wt" / "4242" / ".tdd" / "conductor.pid").write_text("424242\nFri Dec 25 07:00:00 2026\n")
+    reused_start = "Fri Dec 25 07:11:00 2026"
+    ps = {("lstart", "424242"): reused_start, ("ppid", "424242"): "1", ("command", "424242"): "claude -p",
+          ("command", "1"): "python3 run_conductor.py 1"}
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(pid_file, "ps_field", lambda field, pid: ps.get((field, str(pid)), ""))
+    monkeypatch.setattr(pid_file, "caller_start", lambda pid: reused_start)
+    real_kill = os.kill
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None if pid == 424242 else real_kill(pid, sig))
+
+    assert finish(run_cli, fake_processes, repo, "Closes #4242") == (0, "", "")
