@@ -269,7 +269,9 @@ def _rebased_body_line(run, line, head):
     owner, record, (name, case, digest) = line
     helpers_rev = _approval(run, _HeadCase(name, case, head))
     before = case_history.cases_at(run.pre, name).get(case, "")
-    helpers_kept = (name, case) in run.helpers and _helpers_at(run.pre, name, before) == run.helpers[(name, case)]
+    helpers_kept = (name, case) in run.helpers and run.helpers[(name, case)] in (
+        _helpers_at(run.pre, name, before),
+        case_identity.helper_digest(case_history.text_at(run.pre, name, quiet=True), before))
     verified = run.verified and (helpers_kept or (name, case) not in run.helpers)
     if helpers_rev is None:
         upstream = case_history.cases_at(run.upstream, name).get(case)
