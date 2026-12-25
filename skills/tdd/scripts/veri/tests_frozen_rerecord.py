@@ -382,10 +382,13 @@ def rerecord_rebased(ledger, pre):
         lines = _read_lines(ledger)
     except FileNotFoundError:
         return 3
-    os.chdir(case_history.toplevel())
+    path = os.path.realpath(ledger)
+    root = case_history.toplevel()
+    os.chdir(root)
     upstream = "origin/" + case_history.default_branch()
     earlier = _rebased_records(lines, pre)
-    run = tests_frozen_rewritten.rebased_run(pre, upstream, earlier)
+    run = tests_frozen_rewritten.rebased_run(pre, upstream, earlier,
+                                                  os.path.relpath(path, os.path.realpath(root)))
     if not rewrite_records(earlier, tests_frozen_rewritten.rebased_rewrite(run)):
         return 2
     if run.missing:

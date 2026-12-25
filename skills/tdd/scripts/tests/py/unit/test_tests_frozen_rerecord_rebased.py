@@ -864,3 +864,31 @@ def test_rerecord_rebased_still_refuses_a_case_whose_supersede_diff_reroute_name
     code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
 
     assert (code, out, record.read_bytes() == old) == (1, "test_config_6356 (%s)\n" % EARLIER, True)
+
+
+def test_rerecord_rebased_still_refuses_a_rerouted_case_edited_again_after_the_approved_steps_tick_6356(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SUITE: CASE_6356 % 1})
+    (repo / SUITE).write_text(CASE_6356 % 2)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
+    open_ledger = "- [x] %s\n- [ ] %s\n- [ ] step three adds another\n" % (EARLIER, CURRENT)
+    ticked_ledger = "- [x] %s\n- [x] %s\n- [ ] step three adds another\n" % (EARLIER, CURRENT)
+    step_one = ("step one", {SUITE: CASE_6356 % 2, LEDGER: open_ledger})
+    _commit(repo, fed, *step_one)
+    approved, edited = CASE_6356 % 3 + OWN_6356, CASE_6356 % 4 + OWN_6356
+    (repo / SUITE).write_text(approved)
+    run_cli(tests_frozen, ["record", "--step", CURRENT, "--red-case", "test_own_6356", SUITE], cwd=repo)
+    later = [("step two", {SUITE: approved, LEDGER: ticked_ledger}), ("edit again", {SUITE: edited})]
+    for subject, files in later:
+        _commit(repo, fed, subject, files)
+    events = [{"step": CURRENT, "event": "reroute", "kind": "supersede-diff", "case": "test_config_6356"},
+              {"step": CURRENT, "event": "verdict", "phase": "diff", "verdict": "PASS"}]
+    (repo / ".tdd/events.jsonl").write_text("".join(json.dumps(event) + "\n" for event in events))
+    before = _rebase(repo, fed, base, [("upstream", {"README.md": "upstream\n"})], [step_one] + later)
+    record = repo / importlib.import_module("veri.frozen_record").record_path(EARLIER)
+    old = record.read_bytes()
+
+    code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
+
+    assert (code, out, record.read_bytes() == old) == (1, "test_config_6356 (%s)\n" % EARLIER, True)
