@@ -40,6 +40,7 @@ REREADY_BOUND = 2
 SKIPPED_GRACE = 60
 LIMITED_GAP = 60
 DEADLINE = "deadline"
+AWAITED = "awaited"
 
 
 @dataclass(frozen=True)
@@ -72,7 +73,7 @@ def wait_for_reset(stderr, key, draft, window):
     caller's backoff retry."""
     if github.refusal_kind(stderr) != github.RATE_LIMIT:
         return
-    awaited = window.bound.get("awaited", ci_marks.seconds(RUN, "awaited", key))
+    awaited = window.bound.get(AWAITED, ci_marks.seconds(RUN, AWAITED, key))
     if awaited is not None and epoch() >= awaited:
         pause(key, LIMITED_GAP, window)
         return
@@ -98,8 +99,8 @@ def wait_for_reset(stderr, key, draft, window):
                 warn("GitHub rate limit resets at %s, past the CI deadline %s" % (reset, limit))
                 raise NoAnswer("permanent")
             ci_marks.record(RUN, DEADLINE, key, limit + reset - since)
-            ci_marks.record(RUN, "awaited", key, reset)
-            window.bound.update(moved=True, awaited=reset)
+            ci_marks.record(RUN, AWAITED, key, reset)
+            window.bound.update({"moved": True, AWAITED: reset})
         pause(key, gap, window)
         return
     if window.slice_end is not None and reset > window.slice_end:
@@ -408,8 +409,8 @@ def poll_checks(repo, options, window, backoff):
                 return code
             continue
         unread = 0
-        window.bound.pop("awaited", None)
-        ci_marks.remove(RUN, "awaited", options.want or observation.head)
+        window.bound.pop(AWAITED, None)
+        ci_marks.remove(RUN, AWAITED, options.want or observation.head)
         rerun = rerun_if_cancelled(observation, options.want)
         if rerun is None:
             return 2
