@@ -9,3 +9,4 @@
 - [ ] `gh-calls.sh` counts the calls of a time that began before midnight UTC from both days' files; its case fakes `gh api rate_limit` and checks the first line only ⟦criterion 3⟧
 - [ ] After the total, `gh-calls.sh` prints a count for each kind of call (method and path, or the subcommand alone), largest first, equal counts in name order; its case fakes `gh api rate_limit` and checks the lines of the kinds only ⟦criterion 3⟧
 - [ ] After the kinds, `gh-calls.sh` prints a count for each script, largest first, equal counts in name order; its case fakes `gh api rate_limit` and checks the lines of the scripts only ⟦criterion 3⟧
+- [ ] A noted `gh api` line's `path` is the endpoint argument also when a `--raw-field`, `--header`, `--hostname`, `--cache`, `-t`, `--template`, `-p` or `--preview` option and its value stand before it, and none of those values appears anywhere in the line; the case's endpoint is one no later step rewrites (`rate_limit`) ⟦added⟧ ⟦criterion 1⟧

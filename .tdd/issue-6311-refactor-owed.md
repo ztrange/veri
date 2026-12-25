@@ -10,3 +10,8 @@ not-done | transform-rejected | Large Module: Extract Class — split `github.py
 - test-only | Magic Literal: Replace Magic Literal — name the "gh-calls" directory once for the #6311 cases in skills/tdd/scripts/tests/py/unit/test_github.py, where it is written out in 3 or more places
 - test-only | Magic Literal: Replace Magic Literal — name the "gh api rate_limit" command once for the #6311 cases in skills/tdd/scripts/tests/py/unit/test_github.py, where it is written out in 3 or more places
 - test-only | Large Module: Move Function — move the #6311 gh-call log cases out of skills/tdd/scripts/tests/py/unit/test_github.py, which is longer than 400 lines, into a test file of their own
+### A noted `gh api` line's `path` is the endpoint argument wherever it stands among the options, and no option's value (a `-f`, `-F` or `--field` field, `--input`, `-H`, `-q` or `--jq`) appears anywhere in the line; the case's endpoint is one no later step rewrites (`rate_limit`) ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`; move it into that function
+- test-only | Magic Literal: Replace Magic Literal — name the "gh-calls" directory once for the #6311 cases in `skills/tdd/scripts/tests/py/unit/test_github.py`, where it is written out in 3 or more places
+- test-only | Magic Literal: Replace Magic Literal — name the "gh api rate_limit" command once for the #6311 cases in `skills/tdd/scripts/tests/py/unit/test_github.py`, where it is written out in 3 or more places
+- test-only | Large Module: Move Function — move the #6311 gh-call log cases out of `skills/tdd/scripts/tests/py/unit/test_github.py`, which is longer than 400 lines, into a test file of their own
