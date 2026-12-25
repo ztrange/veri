@@ -9,7 +9,7 @@
 - [x] A noted `gh api` line's `path` is the endpoint argument wherever it stands among the options, and no option's value (a `-f`, `-F` or `--field` field, `--input`, `-H`, `-q` or `--jq`) appears anywhere in the line; the case's endpoint is one no later step rewrites (`rate_limit`) ⟦criterion 1⟧
 - [x] A noted `gh api` line's `path` is the endpoint argument also when a `--raw-field`, `--header`, `--hostname`, `--cache`, `-t`, `--template`, `-p` or `--preview` option and its value stand before it, and none of those values appears anywhere in the line; the case's endpoint is one no later step rewrites (`rate_limit`) ⟦added⟧ ⟦criterion 1⟧
 - [x] A noted `gh api` line's `path` is the endpoint argument also when `--method <method>` stands before it; the case's endpoint is one no later step rewrites (`rate_limit`) ⟦added⟧ ⟦criterion 1⟧
-- [ ] A noted `gh api` line's `method` is the one its `-X` or `--method` option names, also when the call carries fields ⟦criterion 1⟧
+- [x] A noted `gh api` line's `method` is the one its `-X` or `--method` option names, also when the call carries fields ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] A noted `gh api` line's `method` is `POST` when the call names no method but carries a field or `--input`, as `gh` itself then sends ⟦criterion 1⟧
 - [ ] A noted `path` is written as its shape, pinned by one parametrized case: the repository (`repos/<owner>/<repo>`, literal or gh's own placeholders) is `repos/{owner}/{repo}`, each number `{n}`, each sha, full or abbreviated, `{sha}`, and each query value `{v}` with its key kept ⟦criterion 1⟧
 - [ ] A noted line of a `gh` command other than `api` has an empty `method` and as its `path` the subcommand words alone (`run rerun`, `pr ready`), none of its arguments ⟦criterion 1⟧

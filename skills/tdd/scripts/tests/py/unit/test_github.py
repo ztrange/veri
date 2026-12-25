@@ -1923,3 +1923,13 @@ def test_6311_a_noted_lines_path_is_the_endpoint_after_the_method_option(github,
 
     assert [json.loads(line)["path"] for path in (tmp_path / "gh-calls").glob("*")
             for line in path.read_text().splitlines()] == ["rate_limit"]
+
+
+def test_6311_a_noted_lines_method_is_the_one_the_x_or_method_option_names_also_with_fields(github, fake_processes, tmp_path):
+    fake_processes.answers({}, default=(0, "", ""))
+
+    github.bounded(["gh", "api", "-X", "PATCH", "rate_limit", "-f", "a=b"], capture_output=True, text=True)
+    github.bounded(["gh", "api", "rate_limit", "-F", "c=1", "--method", "DELETE"], capture_output=True, text=True)
+
+    assert [json.loads(line)["method"] for path in sorted((tmp_path / "gh-calls").glob("*"))
+            for line in path.read_text().splitlines()] == ["PATCH", "DELETE"]
