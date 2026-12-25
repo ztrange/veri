@@ -95,19 +95,20 @@ def say(message):
     print("queued-merge: %s" % message, file=sys.stderr)
 
 
+def lock_said(code, doing):
+    """A merge-lock.sh call's exit <code>, a failure said on stderr as <doing> the lock."""
+    if code:
+        say("%s the merge lock failed (exit %d)" % (doing, code))
+    return code
+
+
 def take_lock(pid, pr, worktree):
     """merge-lock.sh take for <pr>'s merge: its exit code, a failure said on stderr."""
-    code = script("merge-lock.sh", "take", "--pid", pid, "--pr", pr, "--worktree", worktree)
-    if code:
-        say("taking the merge lock failed (exit %d)" % code)
-    return code
+    return lock_said(script("merge-lock.sh", "take", "--pid", pid, "--pr", pr, "--worktree", worktree), "taking")
 
 
 def release(pid, scripts=SCRIPTS, cwd=None):
-    code = script("merge-lock.sh", "release", "--pid", pid, scripts=scripts, cwd=cwd)
-    if code:
-        say("releasing the merge lock failed (exit %d)" % code)
-    return code
+    return lock_said(script("merge-lock.sh", "release", "--pid", pid, scripts=scripts, cwd=cwd), "releasing")
 
 
 def rev(worktree, ref):
