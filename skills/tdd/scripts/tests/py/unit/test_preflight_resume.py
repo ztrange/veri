@@ -530,13 +530,16 @@ def test_4023_a_reused_full_tier_time_starts_no_full_tier_run_on_either_path(dri
 
 
 @BOTH
-def test_4023_the_settled_file_is_run_state_the_ignore_rule_keeps_out_of_every_commit(drive, ledger):
+def test_4023_the_settled_file_is_run_state_the_ignore_rule_keeps_out_of_every_commit(drive, tmp_path, ledger):
     import fnmatch
     rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
     drive(ledger=ledger)
 
-    name = ".tdd/" + (drive.wt / ".tdd" / "issue-12-preflight").name
-    assert fnmatch.fnmatch(name, rule[0]) and not fnmatch.fnmatch(name, rule[1].lstrip("!"))
+    settled = "run=resume" if ledger else "run=fresh"
+    written = [os.path.relpath(path, drive.wt) for path in tmp_path.rglob("*")
+               if path.is_file() and settled in path.read_text().splitlines()]
+    assert written == [".tdd/issue-12-preflight"]
+    assert fnmatch.fnmatch(written[0], rule[0]) and not fnmatch.fnmatch(written[0], rule[1].lstrip("!"))
 
 
 @BOTH
