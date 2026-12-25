@@ -1049,3 +1049,26 @@ def test_not_done_step_failed_replaces_the_candidates_earlier_row_and_keeps_ever
     code = refactor_owed.main(["not-done", str(owed), "inline x", "step-failed"])
 
     assert (code, owed.read_text()) == (0, kept + "not-done | step-failed | inline x\n")
+
+
+QUEUE = "Long Parameter List: Introduce Parameter Object — `queue` in `src/a.py` takes too many parameters"
+QUEUE_5 = QUEUE.replace("`queue`", "`queue(top, issue, kind, body, taken)`")
+QUEUE_6 = QUEUE.replace("`queue`", "`queue(top, issue, kind, body, taken, head)`")
+
+
+@pytest.mark.parametrize("earlier, later", [
+    pytest.param(QUEUE_5, QUEUE, id="only the earlier quotes parameters"),
+    pytest.param(QUEUE, QUEUE_5, id="only the later quotes parameters"),
+    pytest.param(QUEUE_5, QUEUE_6, id="different parameters"),
+])
+def test_taken_exits_1_on_a_rejected_candidate_quoting_the_same_function_as_a_call_6400(
+        fake_processes, monkeypatch, tmp_path, refactor_owed, earlier, later):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0", "")})
+    owed = tmp_path / "owed.md"
+    before = f"### S1\n- {earlier}\n- {later}\ntaken | {earlier}\nnot-done | transform-rejected | {earlier}\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), later])
+
+    assert (code, owed.read_text()) == (1, before)
