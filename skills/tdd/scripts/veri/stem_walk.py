@@ -6,6 +6,7 @@ Interface:
   tree_files()          every file git does not ignore (tracked, or untracked and not excluded) that exists in the
                         working tree, outside `.git`, `.tdd`, `.venv` and `node_modules`, in git's order. Raises
                         git.GitFailed when the listing fails.
+  read(path)            the file's bytes, or None when it cannot be read.
   naming(stem_, paths)  the paths among <paths> whose text holds <stem_> as a whole word, `-` and `_` counted alike;
                         an unreadable file names nothing.
   texts(paths)          each readable path among <paths> with its text, `-` read as `_`, so a caller matching many stems
@@ -33,6 +34,14 @@ def tree_files():
     listed = git.out("ls-files", "-z", "--cached", "--others", "--exclude-standard")
     return [p for p in dict.fromkeys(listed.split("\0"))
             if p and not SKIPPED.intersection(p.split("/")[:-1]) and os.path.isfile(p)]
+
+
+def read(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
 
 
 def texts(paths):
