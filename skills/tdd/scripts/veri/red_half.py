@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import sys
 
+import case_history
 import case_reader
 import covering_tests
 import fused
@@ -195,10 +196,37 @@ def covering(where, wt, line):
         raise fused.Stop(where, str(error), 2) from error
 
 
+def reject(ctx, reason):
+    """Leave the Red as a rejected one, which revise.sh takes up."""
+    n, wt, step, values = ctx
+    with open(os.path.join(wt, RED_REASON), "w") as f:
+        f.write("REASON: %s\n" % reason)
+    fused.save_wait(wt, n, NAME + "-rejected", VERDICT_RED, values, step)
+
+
+def unadded_by_replacements(wt, n, ids):
+    """The <ids> naming a case that no commit of an earlier, done ⟦replacement⟧ step of the ledger added."""
+    earlier = [record.text for record in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
+               if record.state == "done" and ledger.has_kind(record.text, "⟦replacement⟧")]
+    named = [(test_id, test_id.partition("::")[0],
+              case_reader.strip_param_suffix(test_id.split("::")[-1])) for test_id in ids]
+    here = os.getcwd()
+    os.chdir(wt)
+    try:
+        added = {(path, case)
+                 for step in earlier for sha in case_history.step_commits(step, n)
+                 for _, path, _ in named
+                 for case in set(case_history.cases_at(sha, path)) - set(case_history.cases_at(sha + "~1", path))}
+    finally:
+        os.chdir(here)
+    return [test_id for test_id, path, case in named if (path, case) not in added]
+
+
 def red_report(ctx):
     """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, PASSES or UNTESTABLE with 1, and
     HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding spaces stays whole (PRD 044.2,
-    #4907). A ⟦replacement⟧ step's PASSES is first left as a rejected Red for revise.sh."""
+    #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left
+    as a rejected Red for revise.sh."""
     n, wt, step, values = ctx
     got = fused.report("1", wt, ".tdd/develop-red.out", "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED",
                        "COVERING_TESTS")
@@ -208,11 +236,13 @@ def red_report(ctx):
     against = got["AGAINST_UNMODIFIED"]
     if against == "HOLDS":
         held = covering("2", wt, got["COVERING_TESTS"])
+        unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, "⟦replacement⟧") else []
+        if unadded:
+            reject(ctx, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "
+                   + " | ".join(unadded))
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
     if against == "PASSES" and ledger.has_kind(step, "⟦replacement⟧"):
-        with open(os.path.join(wt, RED_REASON), "w") as f:
-            f.write("REASON: a ⟦replacement⟧ step's case passes before the code it asks for exists\n")
-        fused.save_wait(wt, n, NAME + "-rejected", VERDICT_RED, values, step)
+        reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
     if against in ("PASSES", "UNTESTABLE"):
         raise fused.Stop("2", "AGAINST_UNMODIFIED: " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):

@@ -1,0 +1,67 @@
+"""Cases for veri/red_half.py that need a real repository: which cases a step added is read from its commits."""
+import importlib
+import subprocess
+
+import pytest
+
+EARLIER = "the component reads a line ⟦replacement⟧"
+ORDINARY = "the old reader is pinned"
+STEP = "the component reads two lines ⟦replacement⟧"
+SUITE = "tests/test_b.py"
+
+
+@pytest.mark.process("git")
+def test_6323_a_replacement_steps_holds_naming_cases_no_earlier_replacement_step_added_is_a_rejected_red(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    fused_step = importlib.import_module("veri.fused_step")
+    red_half = importlib.import_module("veri.red_half")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / "tests").mkdir()
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                       check=True, stdout=subprocess.DEVNULL)
+
+    def commit(cases, ticked):
+        (wt / SUITE).write_text("".join("def %s():\n    pass\n\n\n" % case for case in cases))
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n" + "".join(
+            "- [%s] %s\n" % ("x" if step in ticked else " ", step) for step in (EARLIER, ORDINARY, STEP)))
+        git("add", "-f", SUITE, ".tdd/issue-12.md")
+        git("commit", "-q", "-m", "c")
+
+    git("init", "-q", "-b", "main")
+    commit(["test_old"], [])
+    commit(["test_old", "test_built"], [EARLIER])
+    commit(["test_old", "test_built", "test_pin"], [EARLIER, ORDINARY])
+    covering = ["%s::%s" % (SUITE, case) for case in ("test_old", "test_built", "test_pin")]
+    report = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\n" % " | ".join(covering)
+    for name, text in {"issue-12-branch-base": "abc1234\n", "issue-12-spec.md": "# spec\n", "develop-red.out": "{}\n",
+                       "issue-12-preflight": "worktree=%s\nfast_cmd=make unit\n" % wt}.items():
+        (wt / ".tdd" / name).write_text(text)
+    real, launched = fused.run_script, []
+
+    def run_script(name, *args, **kw):
+        if name == "git":
+            return real(name, *args, **kw)
+        if name.endswith("detach-leaf.sh"):
+            launched.append(args[1])
+        if name.endswith("extract-result.sh"):
+            return 0, report, ""
+        if name.endswith(("stop-requested.sh", "red-divergence.sh")):
+            return 3, "", ""
+        if name.endswith("step-cost.sh"):
+            return 0, "1.00\n", ""
+        if name.endswith("step-budget.sh"):
+            return 0, "12\n120\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", run_script)
+    code, out, err = run_cli(red_half, ["12"], cwd=str(tmp_path))
+
+    path = wt / ".tdd" / "verify-red.reason"
+    reason = path.read_text() if path.exists() else ""
+    record = fused_step.rejected(str(wt), "12", "red-half", STEP)
+    assert ([case for case in covering if case in reason], code, len(reason.splitlines()), record is not None,
+            "verdict-red" in launched) == ([covering[0], covering[2]], 1, 1, True, False), (out, err)
