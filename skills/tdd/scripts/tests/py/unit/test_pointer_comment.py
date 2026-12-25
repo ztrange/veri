@@ -156,10 +156,13 @@ def test_after_push_stamps_the_issue_the_run_branch_names_and_writes_nothing_on_
     run = FakeIssue(fake_processes, branch="tdd/7-pointer")
     _module().after_push()
     stamped = [line for line in run.bodies()[0].splitlines() if line.startswith("Last push: ")]
+    resumed = [line for line in run.bodies()[0].splitlines() if line.startswith("Resume: ")]
+    numbered = {number for argv in run.fake.argvs for a in argv for number in re.findall(r"/issues/(\d+)/comments", str(a))}
     other = FakeIssue(fake_processes, branch="main")
     _module().after_push()
 
-    assert (len(stamped), stamped[0] != "Last push: none", other.comments) == (1, True, [])
+    assert (len(stamped), stamped[0] != "Last push: none", other.comments, numbered, resumed) == (
+        1, True, [], {"7"}, ["Resume: $S/run-conductor.sh 7"])
 
 
 def test_a_gh_failure_writing_the_comment_is_one_stderr_line_naming_the_issue_and_the_callers_keep_their_exit_codes(tmp_path, monkeypatch, capsys, fake_processes):
