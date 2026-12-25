@@ -55,26 +55,33 @@ def run_length(lines, i, others, j):
     return length
 
 
+def matches(path, lines, i, files):
+    """The pair lines whose first block starts at lines[i] of <path>."""
+    found = []
+    text = lines[i][1]
+    for other_path, others in files:
+        for j, (_, other, _) in enumerate(others):
+            if other != text or (other_path == path and j == i):
+                continue
+            if i and j and lines[i - 1][2] and lines[i - 1][1] == others[j - 1][1]:
+                continue
+            length = run_length(lines, i, others, j)
+            if length < MINIMUM or (other_path == path and i < j + length and j < i + length):
+                continue
+            if len({entry_text for _, entry_text, _ in lines[i:i + length]}) == 1:
+                continue
+            found.append(f"{path}:{lines[i][0]}-{lines[i + length - 1][0]} "
+                         f"{other_path}:{others[j][0]}-{others[j + length - 1][0]}")
+    return found
+
+
 def pairs(files):
     """The `<file>:<first>-<last> <file>:<first>-<last>` lines, over [(path, counting lines)] in touched order."""
     found = []
     for path, lines in files:
-        for i, (_, text, is_added) in enumerate(lines):
-            if not is_added:
-                continue
-            for other_path, others in files:
-                for j, (_, other, _) in enumerate(others):
-                    if other != text or (other_path == path and j == i):
-                        continue
-                    if i and j and lines[i - 1][2] and lines[i - 1][1] == others[j - 1][1]:
-                        continue
-                    length = run_length(lines, i, others, j)
-                    if length < MINIMUM or (other_path == path and i < j + length and j < i + length):
-                        continue
-                    if len({entry_text for _, entry_text, _ in lines[i:i + length]}) == 1:
-                        continue
-                    found.append(f"{path}:{lines[i][0]}-{lines[i + length - 1][0]} "
-                                 f"{other_path}:{others[j][0]}-{others[j + length - 1][0]}")
+        for i, (_, _, is_added) in enumerate(lines):
+            if is_added:
+                found.extend(matches(path, lines, i, files))
     return found
 
 
