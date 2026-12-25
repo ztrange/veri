@@ -148,6 +148,20 @@ def test_6342_replay_of_a_comment_entry_holding_a_head_reads_and_posts_to_that_b
     assert hub.left() is None
 
 
+def test_6342_replay_drops_a_comment_entry_whose_head_no_pull_request_has_naming_it_and_lands_the_next(
+        hub, run_cli, monkeypatch):
+    monkeypatch.setattr(hub.github, "gh_api",
+                        lambda path, stderr=None: subprocess.CompletedProcess([path], 0, "[]", ""))
+    hub.enqueue({**comment("a1"), "head": "tdd/7-gone"}, comment("b2", issue="8"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert [(n, b.split()[-2]) for n, b in hub.posted] == [("8", "b2")]
+    assert len(err.splitlines()) == 1 and "a1" in err and "tdd/7-gone" in err, err
+    assert hub.left() is None
+
+
 def test_6342_replay_of_two_entries_with_one_key_posts_the_comment_once_as_the_first_now_carries_it(
         hub, run_cli, monkeypatch):
     def post(number, body):

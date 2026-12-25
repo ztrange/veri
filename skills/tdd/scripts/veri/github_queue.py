@@ -235,6 +235,10 @@ def land(e, read):
         marker = MARKER % e["key"]
         if e.get("head"):
             pulls = json.loads(github.gh_api(github.head_pulls_path(e["head"])).stdout)
+            if not pulls:
+                print("github-queue.sh: dropped comment %s: no pull request has head %s" % (e["key"], e["head"]),
+                      file=sys.stderr)
+                return None
             e["issue"] = pulls[0]["number"]
         if e["issue"] not in read:
             read[e["issue"]] = [c.get("body") or "" for c in github.issue_comments(e["issue"])
