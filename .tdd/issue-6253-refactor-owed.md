@@ -17,3 +17,4 @@ taken | Long Parameter List: Introduce Parameter Object — `_print_prd` in `ski
 applied | f159b9417cb95d198c607f5c4ebd45f85fb9ad50 | Long Parameter List: Introduce Parameter Object — `_print_prd` in `skills/tdd/scripts/veri/prd_report.py` takes 6 parameters	refactor: pass _print_prd its report-wide inputs as one _Report (#6253)
 taken | Data Clumps: Introduce Parameter Object — `stored, nnn, issue` travel together in `_stale` and `_print_owed`
 applied | b98bf1b17baf35930efebd0d916c940f32fc750c | Data Clumps: Introduce Parameter Object — `stored, nnn, issue` travel together in `_stale` and `_print_owed`	refactor: Introduce Parameter Object _OwedPrd for _stale and _print_owed (#6253)
+taken | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
