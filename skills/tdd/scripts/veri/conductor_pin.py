@@ -88,12 +88,16 @@ def pin_stage(issue, snap):
     run_pins.write_skip_verify(event.toplevel(), issue, tunables.get("VERI_SKIP_VERIFY"))
     run_pins.write_baseline_full_tier(event.toplevel(), issue, tunables.get("VERI_BASELINE_FULL_TIER"))
     if snap.kind == "repin":
-        worktree = run_worktree(issue)
-        os.makedirs(worktree, exist_ok=True)
-        if event.mark_at(event.RunPlace(worktree, event.context(tunables.with_values(VERI_ISSUE=issue))),
-                      "skill-repin", ["commit=" + snap.commit]) != 0:
+        if event.mark_at(run_place(issue), "skill-repin", ["commit=" + snap.commit]) != 0:
             return 2
     return None
+
+
+def run_place(issue):
+    """The RunPlace of <issue>'s events, its run worktree made first."""
+    worktree = run_worktree(issue)
+    os.makedirs(worktree, exist_ok=True)
+    return event.RunPlace(worktree, event.context(tunables.with_values(VERI_ISSUE=issue)))
 
 
 def snapshot_run_stage(issue, claim, pinned):
@@ -117,10 +121,7 @@ def snapshot_run_stage(issue, claim, pinned):
         if changed is None:
             return code
         sys.stderr.write("run-conductor: the skill snapshot changed during the run\n")
-        worktree = run_worktree(issue)
-        os.makedirs(worktree, exist_ok=True)
-        event.mark_at(event.RunPlace(worktree, event.context(tunables.with_values(VERI_ISSUE=issue))),
-                   "snapshot-changed", ["path=" + changed])
+        event.mark_at(run_place(issue), "snapshot-changed", ["path=" + changed])
         return 2
     finally:
         try:
