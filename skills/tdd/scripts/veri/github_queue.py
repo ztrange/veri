@@ -10,6 +10,16 @@ directory), one JSON object per line, in the order the writes were made: a `comm
 a counting incident; a read that gets no answer is not an outage. Every append and every replay holds an exclusive
 lock on `.tdd/github-queue.lock`, a file never removed; the queue is rewritten by renaming a temporary file.
 
+After a rate limit refuses a comment or a replayed entry, `comment.sh` makes no GitHub call for a random 2 to 10
+minutes: it queues each comment it would post. The end of that hold is kept in `.tdd/github-queue-hold` in the main
+working tree, so every run of the clone honours it; a missing, unreadable or past value holds nothing, and `replay` run
+by hand does not wait for it. Meanwhile `comment.sh <n> plan` reads the issue body from `.tdd/issue-<n>-spec.md`, and
+`bailed --pr` is queued with its branch as the entry's `head`: the replay looks up the open pull request with that head,
+and drops the entry when there is none. One `comment.sh` call lands at most the 3 oldest entries and, when some are
+left, queues the new comment behind them; the kinds that end a run (`done`, `bailed`, `stopped`) and `replay` land them
+all. A replay sleeps a random 2 to 6 seconds between two entries that it lands, not before the first or after the last,
+and reads an issue's comments once, however many entries that issue has.
+
 `close-landed <tip-sha>` queues, then replays, one `### ✅ Landed` comment per issue an offline join landed: it fetches
 origin, reads `<tip-sha>..origin/<default>`, the commits the stack landed as, and credits each run, the commit carrying
 a `Veri-Joined: <pr-url> <branch>` or `Veri-Joined: issue#<n> <branch>` trailer, only the landed copies of
