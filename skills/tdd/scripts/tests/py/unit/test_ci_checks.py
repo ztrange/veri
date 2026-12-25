@@ -6,7 +6,7 @@ import pytest
 
 SHA = "abc123" * 6 + "abc1"
 PULL = "gh api repos/o/r/pulls/1"
-PAGES = f"gh api repos/o/r/commits/{SHA}/check-runs?page="
+PAGES = f"gh api repos/o/r/commits/{SHA}/check-runs?per_page=100&page="
 STATUS = f"gh api repos/o/r/commits/{SHA}/status"
 RERUN_AT = 1763300000
 
@@ -119,7 +119,7 @@ def test_classify_checks_reads_a_head_the_rerun_filter_emptied_as_pending(checks
 
 def test_sha_state_reads_the_check_run_pages_and_the_status_of_the_sha(checks, fake_processes):
     fake_processes.answers({
-        PAGES + "1": (0, json.dumps({"check_runs": [run("a", "success")]}), ""),
+        PAGES + "1": (0, json.dumps({"check_runs": [run("a", "success")] * 100}), ""),
         PAGES + "2": (0, json.dumps({"check_runs": []}), ""),
         STATUS: (0, json.dumps({"statuses": [{"state": "failure"}]}), ""),
     }, exact=True)
