@@ -12,3 +12,4 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify.py` is about 2,000 lines; the `deleted_cases` cases could move to their own test file
 taken | Mysterious Name: Change Function Declaration — rename `pytest_cases` in `skills/tdd/scripts/veri/verify.py`, which reads Go and JS cases as well as pytest ones
 applied | b6c6973fea7a206f979f50b903867ab04fb6ff0f | Mysterious Name: Change Function Declaration — rename `pytest_cases` in `skills/tdd/scripts/veri/verify.py`, which reads Go and JS cases as well as pytest ones	refactor: Change Function Declaration — rename pytest_cases to cases_at_commit in case_deletions.py (#6399)
+taken | Mysterious Name: Rename Variable — rename `pytest_cases` in `skills/tdd/scripts/veri/case_deletions.py` to `cases_at`, since it returns Go and JS cases as well as pytest ones
