@@ -1019,9 +1019,7 @@ def gh_issue_comment(number, body):
 
 
 def gh_issue_add_label(number, label):
-    run = run_gh("api", _issue(number) + "/labels", "-f", "labels[]=%s" % label)
-    if run.returncode != 0:
-        raise NoAnswer("")
+    _echoed_api(_issue(number) + "/labels", "-f", "labels[]=%s" % label)
 
 
 def gh_issue_remove_label(number, label):
