@@ -12,6 +12,7 @@ import graded_file
 import grader_leaf
 import leaf
 import requirements
+import skill_edit_attempts
 import skill_edit_files
 import skill_edit_guard
 import skill_edit_rows
@@ -222,7 +223,7 @@ def _before_author(issue, unit, flags, undo):
         if stop:
             undo()
             return stop, None
-        graded, said = _grade(path, unit)
+        graded, said = skill_edit_attempts.grade(path, unit)
     else:
         graded, said = 1, "FAIL: unit is empty\n"
     if (added is not None and graded == 0 and change is None and not fresh
@@ -245,8 +246,7 @@ def _author_phase(job, verdict, snapshot, undo):
             sys.stderr.write("".join("skill-edit-step.sh: stray path: " + p for p in named.splitlines(True)))
             undo()
             return 2
-    _change[0] = job.change
-    graded, said = _author_attempts(job, verdict, snapshot)
+    graded, said = skill_edit_attempts.author_attempts(job, verdict, snapshot)
     if graded:
         undo()
         if graded == 1:
