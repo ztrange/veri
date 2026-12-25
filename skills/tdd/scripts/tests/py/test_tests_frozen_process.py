@@ -229,6 +229,10 @@ def test_rerecord_rebased_rerecords_a_branch_only_case_the_rebase_edited_when_ve
     checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=repo)[0]
 
     assert (code, out, checked) == (0, "", 0), err
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    assert [line for line in record.read_text().splitlines() if line.startswith(("case: ", "body: "))] == [
+        "case: test_sum_6383", tests_frozen.body_line(
+            "tests/test_suite.py", "test_sum_6383", "def test_sum_6383():\n    assert g(1, 2) == 3")]
 
 
 def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen, edited_before_rebase=None,
