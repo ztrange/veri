@@ -122,7 +122,6 @@ skills/tdd/SKILL.md#1.%20Read%20the%20issue,%20enter%20the%20issue's%20worktree,
 skills/tdd/scripts/prompts/verify-rebase.md dcf59b7fb4ecc239648f8021a886b331ef13cd78462de0c2fc0437da28b451ee 2026-12-05 a019a6d6f5dd40e497a07aff05ee1a0f 748391c71624
 skills/tdd/scripts/prompts/develop-refactor.md 8850a963aebf1f8d562df2d6ee3af8ab927c8aa4c02e62c1a0a791dce0b75369 2026-12-06 99587aafa4bd461c8f723c6d803265c2 748391c71624
 skills/tdd/scripts/prompts/develop-rebase.md bb6f3f88965908c3c4f7ce50b5cacbc830f3c3f13c0a09d9eda41e01c3e9f02c 2026-12-06 1ad19ea3612b4233aa9fd9d72301545f 748391c71624
-skills/tdd/scripts/prompts/verify-refactor.md 452cc82dc7a58cd9449267e6398cbfc55ba46389628236865857c5d8b63242a8 2026-12-22 0e1f4e0c8c844f8bab2df123d9ebabbc 748391c71624
 skills/tdd/scripts/prompts/_affected-suites-working-tree.md ffa2271dd80d493ef26e00b57b204229c42bc530a0327fcb0a5fe6288f470443 2026-12-06 1bccfaf39020420b95bd5e1997da2455 748391c71624
 skills/tdd/scripts/prompts/_develop-diff-run-fast-affected.md 101e22cb9af274f5626a92a0c18d7303ff38e135f48a60d6d36251c13aef9226 2026-12-06 763740773996439da36e9b9388085a59 748391c71624
 skills/tdd/SKILL.md#Launching%20a%20leaf%20—%20detach,%20then%20wait%20in%20the%20foreground 60db1c11c1f3bb0c71906bf7e2e823ce31bb6114c0e67e58dcf13e2a33085e4f 2026-12-07 05d9418421ce420b86686178c526928c 748391c71624
@@ -164,3 +163,4 @@ skills/tdd/scripts/prompts/_develop-shared.md b955ba8e1ee8aaf5c9bbdca3d472634c01
 skills/tdd/PLAN.md a06e7592abf963977535c1b4b9b084a41e4da51cc211008942e0b8cf085a1a60 2026-12-25 a272fc1bc05a4b44ac587c7c53d1e621 748391c71624
 skills/tdd/scripts/prompts/verify-plan.md 8c4191f06ba5c9a39746b4ad33c7fdeae53e8a41daced93245be6dba21e3688d 2026-12-25 c2ae8daa881d420f88ada63890e526db 748391c71624
 skills/tdd/LEGACY.md 87b8f0d79c966d0adcba78c3f7e0d7f20ddcd5fd709ec841ae2909949bc98654 2026-12-25 3c93a84fc47b4650ae3ef572625b7978 748391c71624
+skills/tdd/scripts/prompts/verify-refactor.md ff6c672cd281be75fff55defd6756197d6e62cf8258c66169b2eb0c4b2cb7133 2026-12-25 5a0a8404d89a41a9a1e1106275a77117 748391c71624
