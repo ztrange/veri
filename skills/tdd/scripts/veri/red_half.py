@@ -24,6 +24,7 @@ STEP_START = ".tdd/issue-%s-step-start"
 LEDGER = run_dir.ledger("", "%s")
 RED_REASON = ".tdd/verify-red.reason"
 VERDICT_RED = "verdict-red"
+REPLACEMENT_MARK = "⟦replacement⟧"
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = ("⟦diff-checked⟧", ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
@@ -208,7 +209,7 @@ def reject(ctx, reason):
 def unadded_by_replacements(wt, n, ids):
     """The <ids> naming a case that no commit of an earlier, done ⟦replacement⟧ step of the ledger added."""
     earlier = [record.text for record in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
-               if record.state == "done" and ledger.has_kind(record.text, "⟦replacement⟧")]
+               if record.state == "done" and ledger.has_kind(record.text, REPLACEMENT_MARK)]
     named = [(test_id, test_id.partition("::")[0],
               case_reader.strip_param_suffix(test_id.split("::")[-1])) for test_id in ids]
     with contextlib.chdir(wt):
@@ -233,12 +234,12 @@ def red_report(ctx):
     against = got["AGAINST_UNMODIFIED"]
     if against == "HOLDS":
         held = covering("2", wt, got["COVERING_TESTS"])
-        unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, "⟦replacement⟧") else []
+        unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, REPLACEMENT_MARK) else []
         if unadded:
             reject(ctx, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "
                    + " | ".join(unadded))
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
-    if against == "PASSES" and ledger.has_kind(step, "⟦replacement⟧"):
+    if against == "PASSES" and ledger.has_kind(step, REPLACEMENT_MARK):
         reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
     if against in ("PASSES", "UNTESTABLE"):
         raise fused.Stop("2", "AGAINST_UNMODIFIED: " + against, 1)
