@@ -277,7 +277,10 @@ def _rebased_line(run, owner, record, frozen):
 def rebased_run(pre, upstream, earlier):
     owners = {(body[0], body[1]): who
               for who, _, records in earlier for body in filter(None, map(body_record, records))}
-    rerouted = {case for e in event_log.events(".", "reroute") for case in shlex.split(e.get("case") or "")}
+    passed = {e.get("step") for e in event_log.events(".", "verdict")
+              if e.get("phase") == "diff" and e.get("verdict") == "PASS"}
+    rerouted = {case for e in event_log.events(".", "reroute") if e.get("step") in passed
+                for case in shlex.split(e.get("case") or "")}
     return _RebasedRun(pre, upstream, earlier, owners, helpers_recorded_in(earlier), rerouted, [], [], [])
 
 
