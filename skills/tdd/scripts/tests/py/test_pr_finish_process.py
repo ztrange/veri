@@ -26,12 +26,16 @@ def test_4033_the_shim_with_no_argument_prints_its_usage_and_exits_2(tmp_path):
     assert (ran.returncode, ran.stdout, ran.stderr) == (2, "", "usage: pr-finish.sh <n>\n")
 
 
+HEADED = ('case "$*" in "api -i "*/pulls*|"api -i "*check-runs*|"api -i "*/status) '
+          'printf \'HTTP/2.0 200 OK\\r\\nContent-Type: application/json\\r\\n\\r\\n\'; shift 2; set -- api "$@" ;; esac\n')
+
+
 def gh_answers(body_file):
     """A stub gh's body: the PR url for the branch, the issue body held in <body_file> (an edit rewrites it), the PR at
     the remote branch's head, `gh pr ready` (appending `ready at: <the remote branch head's subject>`), and one green
     check run on the first page of check runs; every call appended to $CALLS."""
     pull = '{"number":42,"state":"open","draft":false,"mergeable":true,"head":{"sha":"%s","ref":"work"}}'
-    return ('echo "$*" >> "$CALLS"\nhead=$(git --git-dir="$REMOTE" rev-parse work 2>/dev/null)\ncase "$*" in\n'
+    return ('echo "$*" >> "$CALLS"\n' + HEADED + 'head=$(git --git-dir="$REMOTE" rev-parse work 2>/dev/null)\ncase "$*" in\n'
             '  *"pulls?head="*) echo %s ;;\n'
             '  *"-X PATCH"*issues/12*body=@*) for a; do case $a in body=@*) cp "${a#body=@}" %s ;; esac; done ;;\n'
             '  *issues/12/comments*) echo https://github.com/o/r/issues/12#issuecomment-1 ;;\n'
