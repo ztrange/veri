@@ -1964,6 +1964,49 @@ def test_main_exits_2_naming_the_reset_and_the_deadline_when_reads_are_still_ref
     assert observed == [([2], True, True), ([3, 2], True, True)]
 
 
+def test_main_asks_a_minute_apart_until_five_minutes_after_a_reset_already_past_at_the_first_refusal_after_the_deadline_issue_6239(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    observed = []
+    for reset, answered_from, last_from, last_to in ((6000, 6200, 6200, 6260), (6001, 9999, 6301, 6361)):
+        work = tmp_path / str(reset)
+        (work / ".tdd").mkdir(parents=True)
+        mark = work / ".tdd" / f"ci-deadline-{FULL_SHA}"
+        mark.write_text("6000\n")
+        bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+        clock, asked = {"now": 6030}, []
+
+        def limited_until(line, clock=clock, asked=asked, answered_from=answered_from):
+            if line == f"{COMMITS}/status":
+                asked.append(clock["now"])
+                if clock["now"] < answered_from:
+                    return (1, "", "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n")
+
+        def slept(seconds, clock=clock):
+            clock["now"] += int(float(seconds))
+
+        def clocked(inner, clock=clock, slept=slept, reset=reset):
+            def spy(line, **kwargs):
+                if line == "date +%s":
+                    return 0, f"{clock['now']}\n", ""
+                if line.startswith("sleep "):
+                    slept(line.split()[1])
+                if line == "gh api rate_limit --jq .resources.core.reset":
+                    return 0, f"{reset}\n", ""
+                return inner(line, **kwargs)
+            fake_processes(spy)
+
+        monkeypatch.setattr(veri.github.time, "sleep", slept)
+        served(clocked, bodies, limited_until)
+        code, _, err = run_cli(wait_ci, [PR, "7200", "6000", FULL_SHA],
+                               env={"VERI_POLL": "0", "VERI_CI_CEILING": "7200"}, cwd=work)
+        apart = all(b - a >= 60 for a, b in zip(asked, asked[1:], strict=False))
+        named = code != 2 or str(reset) in err and mark.read_text().strip() in err
+        observed.append((code, apart, last_from <= asked[-1] <= last_to, named))
+
+    assert observed == [(0, True, True, True), (2, True, True, True)]
+
+
 def test_main_waits_for_the_rate_limit_reset_of_the_check_runs_read_and_of_the_pr_head_read_issue_3746(
         monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
     import veri.github
