@@ -15,10 +15,12 @@ from time import monotonic as _clock
 import tunables
 
 VERBS = ("take", "release", "holder", "gate")
+PID_FLAG = "--pid"
+FORCE_FLAG = "--force"
 
 
 def _caller_pid(args):
-    pid = _value(args, "--pid")
+    pid = _value(args, PID_FLAG)
     return pid if pid is not None else str(os.getppid())
 
 
@@ -133,7 +135,7 @@ def _owner_fields(fields):
 
 
 def _needs_pid(args, force_ok):
-    if "--pid" in args or (force_ok and "--force" in args):
+    if PID_FLAG in args or (force_ok and FORCE_FLAG in args):
         return False
     print("merge-lock.sh: --pid <pid> is required", file=sys.stderr)
     return True
@@ -239,8 +241,8 @@ def _take(lock, record, args):
 def _release(lock, record, args):
     if _needs_pid(args, True):
         return 2
-    forced = "--force" in args
-    pid = _caller_pid([a for a in args if a != "--force"])
+    forced = FORCE_FLAG in args
+    pid = _caller_pid([a for a in args if a != FORCE_FLAG])
     owner = _owner(args)
     if not os.path.isdir(lock):
         return 3
@@ -271,7 +273,7 @@ def _holder(lock, record, args):
 @_usage_guarded
 def _gate(lock, record, args):
     head = args[:args.index("--")] if "--" in args else args
-    value = head[head.index("--pid") + 1:][:1] if "--pid" in head else []
+    value = head[head.index(PID_FLAG) + 1:][:1] if PID_FLAG in head else []
     if (not (value and value[0].isdigit() and int(value[0]) > 0) or "--" not in args
             or args.index("--") == len(args) - 1):
         print("usage: merge-lock.sh gate [--keep] --pid <pid> [--owner <token>] -- <cmd>", file=sys.stderr)
