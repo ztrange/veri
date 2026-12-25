@@ -367,3 +367,14 @@ def test_a_typescript_test_whose_alias_resolves_to_the_changed_file_only_from_th
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/deep/alias.test.ts\n", "")
+
+
+def test_a_typescript_test_importing_the_stem_by_a_non_relative_path_no_tsconfig_paths_pattern_matches_is_selected_6252(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"web/tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}\n',
+            "server/src/api.ts": "export const x = 1\n",
+            "web/src/package.test.ts": "import { x } from '@acme/server/api'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "web/src/package.test.ts\n", "")
