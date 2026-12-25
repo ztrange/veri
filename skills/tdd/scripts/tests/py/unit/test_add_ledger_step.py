@@ -1905,3 +1905,24 @@ def test_6091_add_given_a_request_answers_2_for_a_refusal_and_1_for_a_second_sui
                              "- [ ] fix first.test.sh ⟦suite-repair⟧ ⟦criterion 3⟧\n"),
     }
     assert ledger.read_bytes() == before
+
+
+def test_6357_a_live_verify_pid_with_no_live_conductor_or_an_ancestor_one_inserts_the_step_uncommitted_and_exits_0(tmp_path, monkeypatch, run_cli, add_ledger_step, fake_processes):
+    started = "Fri Dec 25 01:00:00 2026"
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    monkeypatch.setattr(add_ledger_step.pid_file, "ancestors", lambda: {1})
+    git = fake_processes.answers(dict(PLAN_COMMIT, git=(0, "abc1234\n", ""), ps=(0, started + "\n", "")))
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    (ledger.parent / "verify-red.pid").write_text(f"111\n{started}\n")
+    got = {}
+    for name, conductor in (("no live conductor", None), ("conductor is an ancestor", "1")):
+        monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree, found=conductor: found)
+        ledger.write_bytes(LEDGER)
+        before = len(git.argvs)
+        code, _, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it"])
+        writes = [argv for argv in git.argvs[before:] if argv[:2] in (["git", "add"], ["git", "commit"])]
+        got[name] = (code, writes, ledger.read_bytes().decode().split("\n")[4], settled(err))
+
+    uncommitted = (0, [], "- [ ] fix it ⟦added⟧ ⟦criterion 2⟧", NOT_DURABLE)
+    assert got == {"no live conductor": uncommitted, "conductor is an ancestor": uncommitted}
