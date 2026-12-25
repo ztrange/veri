@@ -12,3 +12,10 @@ not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Large Mod
 - test-only | Duplicated Code: Extract Function — a helper that writes the stub and awake-clock scripts and runs `supervise.sh verdict-branch` with the shared environment, repeated across the three new #6272 cases; assertions stay in the cases
 - test-only | Large Module: Move Function — move the #6272 cases and their stubs out of `test_supervise_process.py` (about 5970 lines) into their own test file
 not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — split `supervise.py` (968 lines, mostly written before this cycle) by concern, without undoing this run's inlining of the production-file snapshot and restore
+### After the last attempt of a supervised `verdict-…` or `verify-…` command is killed as stuck, with no retry left, the work tree and `HEAD` are as they were before its first attempt when `supervise.sh` returns: one medium case, in a real git repository, run with `VERI_STUCK_RETRIES=0` ⟦criterion 2⟧
+- Deep Nesting: Extract Function — move the guard put-back block in `supervise.main`'s retry loop into a helper that answers False when `HEAD` could not be put back, so the loop breaks on that answer
+- test-only | Duplicated Code: Extract Function — share the git init, `app.py`, `.gitignore` and base commit setup among the #6272 cases in `test_supervise_process.py`
+- test-only | Duplicated Code: Extract Function — share the awake-clock stub, verdict stub writing and `supervise.sh` run environment among the #6272 cases in `test_supervise_process.py`
+- test-only | Large Module: Extract Class — split `test_supervise_process.py`, which is far longer than 400 lines
+not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — move the launch gates or the process-tree watchdog out of `supervise.py`, which is longer than 400 lines
+not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Long Parameter List: Introduce Parameter Object — bundle the per-attempt arguments of `supervise.attempt_once`
