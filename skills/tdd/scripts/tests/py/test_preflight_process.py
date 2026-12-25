@@ -1091,3 +1091,81 @@ def test_6423_a_bail_push_after_a_stopped_resume_keeps_every_commit_and_tick_thr
     assert (bail_push.returncode, code, held_subjects - published, metrics in published,
             held_ticks - ticks(run("show", "tdd/12-x:.tdd/issue-12.md", cwd=origin)),
             "moved-again.txt" in published) == (0, 0, set(), True, set(), True), bail_push.stderr + out + err
+
+
+@pytest.mark.process("two preflights with git, rebase-onto-default.sh and push-branch.sh real against a bare origin, in a "
+                     "handed-back worktree of a pushed run branch another writer moves between them")
+def test_6423_after_a_stopped_resume_another_writers_commit_still_refuses_the_next_resumes_push(
+        tmp_path, monkeypatch, run_cli):
+    preflight = importlib.import_module("veri.preflight")
+    real = importlib.import_module("veri.preflight_support").run_script
+    identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+                "GIT_COMMITTER_EMAIL": "t@example.com"}
+    env = {**os.environ, **identity}
+
+    def run(*args, cwd):
+        return subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, check=True,
+                              timeout=60).stdout
+
+    origin, other = tmp_path / "origin.git", tmp_path / "other"
+    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    run("clone", "-q", str(origin), str(other), cwd=tmp_path)
+
+    def commit_and_push(repo, name, ref):
+        (repo / name).write_text(name + "\n")
+        for args in (["add", "-A"], ["commit", "-q", "-m", name], ["push", "-q", "origin", "HEAD:" + ref]):
+            run(*args, cwd=repo)
+
+    commit_and_push(other, "base.txt", "main")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    run("clone", "-q", str(origin), str(wt), cwd=tmp_path)
+    base = run("rev-parse", "HEAD", cwd=wt).strip()
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".gitignore").write_text("".join(line + "\n" for line in rule))
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n- [ ] two ⟦criterion 2⟧\n")
+    run("checkout", "-q", "-b", "tdd/12-x", cwd=wt)
+    for name, add in (("work.txt", ["add", "-A"]), ("more.txt", ["add", "-f", ".tdd/issue-12.md", "more.txt"])):
+        (wt / name).write_text(name + "\n")
+        run(*add, cwd=wt)
+        run("commit", "-q", "-m", name, cwd=wt)
+    run("push", "-q", "-u", "origin", "tdd/12-x", cwd=wt)
+    held = run("rev-parse", "HEAD", cwd=wt).strip()
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "handed-back").write_text("")
+    rerecord = [1, 0]
+
+    def answer(name, *args, cwd=None, env=None):
+        what = os.path.basename(name)
+        if what in ("git", "rebase-onto-default.sh", "push-branch.sh") and cwd == str(wt):
+            return real(name, *args, cwd=cwd, env=env)
+        if what == "tests-frozen.sh" and args[0] == "rerecord-rebased":
+            return rerecord.pop(0), "", ""
+        if what == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if what == "detect-test-command.sh":
+            return 0, {"fast": "make unit\n", "all": "make test\n"}.get(args[1], "make test TESTS=$1\n"), ""
+        if what == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        if what == "gh" and args[-1] == ".body":
+            return 0, "BODY\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", answer)
+
+    def resume():
+        return run_cli(preflight, ["12", "x"], cwd=str(tmp_path), env={**identity, "VERI_ISSUE": "12"})
+
+    commit_and_push(other, "moved.txt", "main")
+    code, out, err = resume()
+    assert (code, run("rev-parse", "tdd/12-x", cwd=origin).strip(), rerecord) == (1, held, [0]), out + err
+
+    writer = tmp_path / "writer"
+    run("clone", "-q", "-b", "tdd/12-x", str(origin), str(writer), cwd=tmp_path)
+    commit_and_push(writer, "theirs.txt", "tdd/12-x")
+    theirs = run("rev-parse", "HEAD", cwd=writer).strip()
+    commit_and_push(other, "moved-again.txt", "main")
+    code, out, err = resume()
+
+    assert (code, "another writer moved the branch" in err,
+            run("rev-parse", "tdd/12-x", cwd=origin).strip()) == (1, True, theirs), out + err
