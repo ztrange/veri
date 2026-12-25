@@ -1791,8 +1791,8 @@ def test_6185_main_under_a_live_conductor_that_is_not_an_ancestor_commits_the_ad
     code, _, _ = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it ⟦quality-repair⟧"])
 
     paths = [str(ledger), str(tmp_path / "issue-42-added.md")]
-    commits = [argv for argv in git.argvs if argv[:2] == ["git", "commit"]]
-    assert (code, commits) == (0, [["git", "commit", "-q", "-m", "plan: step added while the conductor is live", "--", *paths]])
+    writes = [argv for argv in git.argvs if argv[:2] in (["git", "add"], ["git", "commit"])]
+    assert (code, writes) == (0, [["git", "add", "--", *paths], ["git", "commit", "-q", "-m", "plan: step added while the conductor is live", "--", *paths]])
     assert "fix it ⟦quality-repair⟧" in ledger.read_text()
 
 
