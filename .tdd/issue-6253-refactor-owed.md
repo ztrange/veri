@@ -19,3 +19,4 @@ taken | Data Clumps: Introduce Parameter Object — `stored, nnn, issue` travel 
 applied | b98bf1b17baf35930efebd0d916c940f32fc750c | Data Clumps: Introduce Parameter Object — `stored, nnn, issue` travel together in `_stale` and `_print_owed`	refactor: Introduce Parameter Object _OwedPrd for _stale and _print_owed (#6253)
 taken | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
+taken | Dead Code: Remove Dead Code — `_print_left` never reads its `nnn` or `issue` parameters
