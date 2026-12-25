@@ -1,5 +1,7 @@
 """In-process cases for veri/gh_calls.py, the module gh-calls.sh is a shim over."""
 import importlib
+import json
+import time
 
 import pytest
 
@@ -11,3 +13,23 @@ def test_6311_a_bad_argument_prints_the_usage_line_to_stderr_and_exits_2(tmp_pat
 
     assert (code, out) == (2, "")
     assert "usage: gh-calls.sh [--minutes <n>]" in err
+
+
+def test_6311_with_no_argument_the_last_line_is_the_accounts_used_limit_and_utc_reset_time(tmp_path, run_cli, fake_processes, monkeypatch):
+    core = {"limit": 5000, "used": 1234, "remaining": 3766, "reset": 1767230625}
+    fake_processes.answers({"gh api rate_limit": (0, json.dumps({"resources": {"core": core}, "rate": core}), "")})
+    noted = {"ts": 1767227370, "issue": "", "script": "probe.py", "method": "GET", "path": "rate_limit", "exit": 0}
+    (tmp_path / "gh-calls").mkdir()
+    (tmp_path / "gh-calls" / "2026-01-01.jsonl").write_text(json.dumps(noted) + "\n")
+
+    try:
+        with monkeypatch.context() as clock:
+            clock.setenv("TZ", "Etc/GMT-14")
+            time.tzset()
+            clock.setattr(time, "time", lambda: 1767227400.0)
+            code, out, _ = run_cli(importlib.import_module("veri.gh_calls"), [], cwd=tmp_path)
+    finally:
+        time.tzset()
+
+    last = out.rstrip("\n").split("\n")[-1]
+    assert (code, [part for part in ("1234", "5000", "01:23") if part not in last]) == (0, []), last

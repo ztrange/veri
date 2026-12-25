@@ -2,8 +2,10 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import re
 import sys
+import time
 
 import entry
+import github
 
 USAGE = "usage: gh-calls.sh [--minutes <n>]"
 
@@ -11,6 +13,9 @@ USAGE = "usage: gh-calls.sh [--minutes <n>]"
 def main(argv):
     if argv and not (len(argv) == 2 and argv[0] == "--minutes" and re.fullmatch("[0-9]*[1-9][0-9]*", argv[1])):
         return entry.refuse(usage=USAGE)
+    core = github.rate_limit_core()
+    reset = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(core["reset"]))
+    print("used %d of %d, resets %s" % (core["used"], core["limit"], reset))
     return 0
 
 

@@ -238,6 +238,10 @@ def rate_limit_reset(run=None):
         return None
 
 
+def rate_limit_core():
+    return json.loads(gh_api("rate_limit").stdout)["resources"]["core"]
+
+
 def gh_api(path, stderr=None):
     return run_gh("api", path, stderr=stderr)
 
