@@ -30,3 +30,7 @@ shell itself is the hazard (bash 3.2, BSD versus GNU flags, `set -u`'s exit stat
 written: no rationale, no issue archaeology, no restatement of the next line.
 Rationale goes to a test first — a comment claiming a line is load-bearing is a missing
 test — to an ADR second, and nowhere third: blame already holds the issue numbers.
+
+**Test-only files.** A new file that only test files use — a stand-in, a fixture builder, a
+shared helper — goes in a directory named `tests/`, beside the tests that use it, unless the
+issue names another path for it: veri reads a helper anywhere else as product code.
