@@ -469,6 +469,43 @@ def test_a_verifier_killed_at_the_hard_timeout_is_retried_under_twice_the_origin
     assert (code, [limit for limit, _ in limits], lived) == (2, ["600", "1200", "1200"], [600, 1200, 1200])
 
 
+def test_a_killed_stuck_verdict_on_a_tree_that_cannot_be_snapshotted_is_still_retried_records_exit_2_and_restores_nothing_6272(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "app.py").write_text("first\n")
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+    clean_env(monkeypatch, VERI_TIMEOUT="600", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="100000",
+              VERI_STUCK_RETRIES="1")
+    clock, attempts = {"t": 1000}, []
+
+    def launch(line, **_):
+        attempts.append(line)
+        (tmp_path / "app.py").write_text("mutant\n")
+        return process_fakes.HANGS
+
+    def pause(_poll):
+        clock["t"] += 600
+
+    monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
+    fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
+    monkeypatch.setattr(supervise.leaf_tree_guard, "snapshot",
+                        lambda: supervise.leaf_tree_guard.Unreadable("Permission denied"))
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
+
+    code, _, _ = run_cli(supervise, ["verdict-final", "true"], cwd=tmp_path)
+
+    assert (code, len(attempts), (tmp_path / ".tdd" / "verdict-final.exit").read_text(),
+            (tmp_path / "app.py").read_text()) == (2, 2, "2\n", "mutant\n")
+
+
 @pytest.mark.parametrize("heartbeat, tool_idle", [("100", "100000"), ("100000", "100")], ids=["silence", "idle"])
 def test_a_verifier_leaf_killed_for_silence_or_idleness_is_retried_under_the_original_limit_in_clock_and_environment_6244(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes, heartbeat, tool_idle):
