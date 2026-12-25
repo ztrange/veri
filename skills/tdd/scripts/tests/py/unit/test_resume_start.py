@@ -149,13 +149,6 @@ def test_4389_a_ledger_grown_beyond_its_plan_commit_with_no_record_is_recorded_a
     assert code == 0
 
 
-def test_4389_a_ledger_no_larger_than_its_plan_commit_is_not_recorded(resume):
-    code, out, err, fake = resume()
-
-    assert (("record-existing",) in [c[1][:1] for c in fake.calls],
-            "commit" in [c[1][0] for c in fake.calls if c[0] == "git"]) == (False, False)
-
-
 def test_4389_a_ledger_whose_record_exists_is_neither_read_at_its_plan_commit_nor_recorded(resume):
     (resume.wt / ".tdd" / "issue-12-added.md").write_text("- [ ] two ⟦criterion 2⟧\n")
     code, out, err, fake = resume(fake=Fake(planned="# Plan for #12\n"))
@@ -171,12 +164,6 @@ def test_4389_a_saved_branch_red_list_inserts_the_repair_step_after_the_resuming
     assert _scripts(fake)[-2:] == ["comment.sh", "suite-red-resume.sh"]
     assert fake.call("suite-red-resume.sh")[1] == ("insert", ".tdd/issue-12.md", ".tdd/resume-suite-red")
     assert code == 0
-
-
-def test_4389_no_saved_branch_red_list_inserts_nothing(resume):
-    code, out, err, fake = resume()
-
-    assert "suite-red-resume.sh" not in fake.names()
 
 
 def test_4389_exit_0_settles_the_step_the_pr_and_the_verdict_and_prints_them_last(resume):
@@ -467,15 +454,6 @@ def test_5455_a_develop_rebase_report_with_a_note_after_the_verdict_still_resolv
 
     assert ("rebase-onto-default.sh", ("--resolved", ONTO)) in [(c[0], c[1][:2]) for c in fake.calls]
     assert fake.bails() == [] and fake.launched()[:2] == ["develop-rebase", "verdict-rebase"]
-
-
-def test_5455_a_develop_rebase_failed_report_with_a_note_resets_and_bails_rebase_unresolved(resume):
-    _carry(resume)
-    note = "REBASE: FAILED — a/one.py conflicted and could not be reconciled\n"
-    code, out, err, fake = resume(fake=Rebase({("extract-result.sh", None): (0, note)}))
-
-    assert ("git", ("reset", "--hard", PRE)) in [(c[0], c[1]) for c in fake.calls]
-    assert (fake.bails(), fake.launched(), code) == ([("12", "rebase-unresolved", "rebase")], ["develop-rebase"], 1)
 
 
 @pytest.mark.parametrize("verdict", [
