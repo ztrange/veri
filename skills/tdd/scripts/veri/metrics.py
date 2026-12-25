@@ -18,6 +18,7 @@ import run_dir
 import run_ref
 from event_log import read_events
 from journal_files import write_whole
+from metrics_fold import Journal as Journal
 from metrics_pricing import priced_turns as priced_turns
 from metrics_print import API as API
 from metrics_print import BUDGETS as BUDGETS
