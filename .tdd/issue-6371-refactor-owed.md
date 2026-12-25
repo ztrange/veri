@@ -12,3 +12,4 @@
 - test-only | Long Function: Extract Function — every 6371 case body in test_resume_start_process.py is longer than 30 lines
 - test-only | Large Module: Move Function — test_resume_start_process.py is 563 lines; move the carried-rebase cases and their helpers into their own test file
 taken | Magic Literal: Replace Magic Literal — name `next-pending-refactor.sh` once in `skills/tdd/scripts/veri/resume_start.py`, where it is written out in `CALLS`, `no_pending_refactor` (twice) and `_end_step_diff`
+applied | 3aab0e7fe7714f39515e4081e20d057d8a60afb3 | Magic Literal: Replace Magic Literal — name `next-pending-refactor.sh` once in `skills/tdd/scripts/veri/resume_start.py`, where it is written out in `CALLS`, `no_pending_refactor` (twice) and `_end_step_diff`	refactor: Replace Magic Literal, name next-pending-refactor.sh once as resume_start's NEXT_PENDING (#6371)
