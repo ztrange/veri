@@ -75,9 +75,15 @@ def _owed():
     return stored
 
 
-def _stale(stored, nnn, issue):
-    entry = stored.get(nnn, {})
-    return "answer" not in entry or entry.get("updatedAt") != issue["updatedAt"]
+class _OwedPrd(NamedTuple):
+    stored: dict
+    nnn: str
+    issue: dict
+
+
+def _stale(prd):
+    entry = prd.stored.get(prd.nnn, {})
+    return "answer" not in entry or entry.get("updatedAt") != prd.issue["updatedAt"]
 
 
 def _print_stale():
@@ -85,7 +91,7 @@ def _print_stale():
     stored = _owed()
     opened = [o for o in snapshot["issues"] if o["state"] == "OPEN"]
     for nnn, issue in _ordered_heads(opened):
-        if _stale(stored, nnn, issue):
+        if _stale(_OwedPrd(stored, nnn, issue)):
             print(nnn)
     return 0
 
@@ -170,11 +176,11 @@ def _print_left(nnn, issue, opened, open_children):
         ", ".join("#%d" % b for b in sorted({b for _, b in waiting})), unheld))
 
 
-def _print_owed(stored, nnn, issue):
-    if _stale(stored, nnn, issue):
+def _print_owed(prd):
+    if _stale(prd):
         print("owed: stale")
     else:
-        answer = stored[nnn]["answer"]
+        answer = prd.stored[prd.nnn]["answer"]
         print("owed: none" if not answer["count"] else "owed: %d (%s)" % (
             answer["count"], ", ".join(answer["sections"])))
 
@@ -223,7 +229,7 @@ def _print_prd(report, nnn, issue):
     _print_solved(report.snapshot, nnn, issue, report.now)
     open_children = [o for o in report.opened if _prd_number(o["title"]) == nnn]
     _print_left(nnn, issue, report.opened, open_children)
-    _print_owed(report.stored, nnn, issue)
+    _print_owed(_OwedPrd(report.stored, nnn, issue))
     eta_children = [o for o in report.opened if o is not issue and _is_child(o, nnn, issue)]
     _print_eta(report.snapshot, report.opened, eta_children, report.now)
 
