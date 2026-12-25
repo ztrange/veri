@@ -1048,3 +1048,37 @@ def test_rerecord_rebased_accepts_approved_rewrites_of_cases_whose_titles_contai
     code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(repo / LEDGER), before], cwd=repo)
 
     assert (code, out) == (0, "")
+
+
+HELPED_6383 = "def check_6383(x):\n    assert x == 1\n\n\ndef test_config_6383():\n    check_6383(1)\n    assert f() == %d\n"
+
+
+def test_rerecord_rebased_does_not_journal_a_case_only_the_default_branch_changed_though_it_has_a_helpers_line_and_verify_rebase_passed_6383(
+        tmp_path, run_cli, tests_frozen, fed_commits, monkeypatch):
+    repo = tmp_path / "repo"
+    fed, base = _origin(repo, fed_commits, {SUITE: HELPED_6383 % 1})
+    (repo / SUITE).write_text(HELPED_6383 % 2)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=repo)
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    identity = importlib.import_module("veri.case_identity")
+    digest = identity.helper_digest(HELPED_6383 % 2, identity.bodies_of(HELPED_6383 % 2, "test_config_6383")[0])
+    lines = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers: ")]
+    at = next(i for i, line in enumerate(lines) if line.startswith("case: test_config_6383")) + 1
+    record.write_text("".join(lines[:at + 1] + ["helpers: %s\ttest_config_6383\t%s\n" % (SUITE, digest)]
+                              + lines[at + 1:]))
+    _commit(repo, fed, "step one", {SUITE: HELPED_6383 % 2})
+    (repo / LEDGER).write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
+    before = _rebase(repo, fed, base, [("upstream 2", {SUITE: HELPED_6383 % 2}),
+                                       ("upstream 3", {SUITE: HELPED_6383 % 3})], [])
+    journal = repo / ".tdd/events.jsonl"
+    journal.write_text(json.dumps({"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": "judged"}) + "\n")
+    monkeypatch.setattr(importlib.import_module("case_history"), "same_outside_tdd",
+                        lambda tree, rev: (tree, rev) == ("judged", "HEAD"))
+    ledger = repo / LEDGER
+
+    code, out, _ = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    after = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=repo)[0]
+    logged = [e["case"] for e in map(json.loads, journal.read_text().splitlines())
+              if e["event"] == "tests-frozen-rerecorded"]
+
+    assert (code, out, after, logged) == (0, "", 0, [])

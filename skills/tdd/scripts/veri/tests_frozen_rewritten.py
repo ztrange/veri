@@ -283,7 +283,8 @@ def _rebased_body_line(run, line, head):
     run.stale.append((name, case))
     if helpers_rev is None and run.verified and helpers_kept:
         helpers_rev = _HEAD
-        run.passed.add((case, name))
+        if _helpers_at(run.upstream, name, head) != _helpers_at(_HEAD, name, head):
+            run.passed.add((case, name))
     if helpers_rev:
         return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
             name, case, _helpers_at(helpers_rev, name, head))
