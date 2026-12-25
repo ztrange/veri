@@ -1219,7 +1219,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `stale-rows.sh`: requirements rows gone stale.
 
 ## grade_prose
-- `grade_unit(path, unit, read=None)`: grades a prose unit, its file's text answered by its `read` argument (None: the working tree; `stale_rows` passes the default branch's), for `stale_rows`, `skill_edit_step` and `skill_edit_attempts`. Returns a `Grading` named tuple whose `code` is 0 PASS, 1 REJECT, 2 no answer; `verdict`, `failing` row ids, `lines`, `cost`, `grading_id`; its property `out` is what `grade-prose.sh` prints; on PASS it also signs `GRADED` and journals a `grading` event. The script itself takes `--owed`, `--convert` and `--signed <base>` as modes and exits 2 on bad arguments; `--signed` prints each unit the branch signed since `<base>` whose `GRADED` signature is not current (stale, or its file unreadable), decoded, beside its `REQUIREMENTS.md`, a line present at `<base>` or a current signature left out, for the `DRAFT-PR.md` regrade block and `pr-prepare.sh`.
+- `grade_unit(path, unit, read=None)`: grades a prose unit, its file's text answered by its `read` argument (None: the working tree; `stale_rows` passes the default branch's), for `stale_rows` and `skill_edit_attempts`. Returns a `Grading` named tuple whose `code` is 0 PASS, 1 REJECT, 2 no answer; `verdict`, `failing` row ids, `lines`, `cost`, `grading_id`; its property `out` is what `grade-prose.sh` prints; on PASS it also signs `GRADED` and journals a `grading` event. The script itself takes `--owed`, `--convert` and `--signed <base>` as modes and exits 2 on bad arguments; `--signed` prints each unit the branch signed since `<base>` whose `GRADED` signature is not current (stale, or its file unreadable), decoded, beside its `REQUIREMENTS.md`, a line present at `<base>` or a current signature left out, for the `DRAFT-PR.md` regrade block and `pr-prepare.sh`.
 - The `GRADED` file's line grammar (fields split on a single space: unit, signature, date, grading id, grader-template prefix; the unit field with each `%` as `%25` and each space as `%20`, so a `file#heading` unit is one field) is read and written in `graded_file` alone, by graded_fields and graded_line (inverses), graded_lines and record_graded; `graded_changed` and `scope_check` read `GRADED` through `graded_file.graded_lines(graded)` (`scope_check` finding the file with `graded_path`), which yields each line's decoded fields; `skill_edit_step` decodes a line's unit field with `graded_fields`, splitting the line itself on any whitespace.
 - `signature(path, unit, text=None, units=None)`: the sha256 that stamps a graded unit, over `text` when given (the text a grade was made on) and the working tree's otherwise (a split whole-file unit's view of it; `units`, the listed units when the caller has read them), its rows and the grader model, plus the effort level when `grader.conf` has an `effort=` line; the model is the `model=` line's value wherever it sits in `grader.conf`. `unit_text(unit, reader=None)`: the unit's text (read through `reader`, the working tree when `None`). A `file#heading` unit's text is its own text, up to the next unfenced heading line of any level; a heading matching no unfenced heading line, or several, raises ValueError naming the unit and the count. `claimed_headings(file, units=None)`: the headings of the listed `file#heading` units. `signed_text(unit, text, units=None)`: what a unit signs and the grader is shown, a split whole-file unit's view (its heading lines, then the text above the first heading and every unclaimed section's own text) or else `text`.
 - `owed_listed(path="REQUIREMENTS.md")`: `(owed, orphans)`, with `owed` the `(list, unit)` pairs whose graded signature is stale; `prose_owed` imports it (`suite_red_resume` reads it as `prose_owed.owed_listed`). It lives here so `prose_owed` builds on `grade_prose` and not the reverse: `signer()` runs the tree's own `grade_prose.py` for the formula, so the stamp's functions stay in that one file. That load appends the tree's `veri/` to the import path for its duration, and this module imports `graded_file` and `grader_leaf` only inside the functions that use them, so a snapshot older than either can still load it.
@@ -1238,7 +1238,7 @@ The `GRADED` file of `grade_prose`: its line grammar and its reads and writes; i
 ## grader_leaf
 The grader leaf of `grade_prose`: its prompt, its environment and the reading of its reply; it imports no `grade_prose`.
 - `GRADER_INSTRUCTIONS`, `prompt(unit, text, claims)`: the grader's instructions (`grade_prose` hashes them for the `GRADED` grader-template prefix) and the prompt that carries them.
-- `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none; `skill_edit_step` and `skill_edit_attempts` put it first on their author's PATH.
+- `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none; `skill_edit_attempts` puts it first on its author's PATH.
 - `grader_env(model)`: the environment a grader leaf is launched with (that 3.12+ `python3` first on PATH, `VERI_MODEL` set to `model`, no tools, no project CLAUDE.md); `requirements_preflight` launches its contradiction grader with it.
 - `Grading`: one grading's answer (`code`, `verdict`, `failing`, `lines`, `cost`, `grading_id`, and the property `out`). `graded_ids(text)`, `drop_off_list(lines, allowed)`, `no_verdict(detail)`, `keeps_protocol(reply, wanted)`, `read_block(reply, wanted)`: the reading of a GRADES reply.
 
@@ -1248,17 +1248,13 @@ The file snapshots of a skill-edit step, for `skill_edit_step`, `skill_edit_atte
 - `tree()`: `(contents, present)` of the working tree outside `.git` and `TDD_DIR`, the directory name `.tdd`.
 - `unit_text_in(snapshot, unit)`: the unit's text as the snapshot holds its file; empty when the file or heading is missing.
 
-## skill_edit_scope
-The scope check of a skill-edit step, for `skill_edit_step` and `skill_edit_attempts`.
-- `scope_verdict(job, file, before)`: `(1, the FAIL reason)` when the attempt changed `file` outside the step's scope, `before` being its snapshot; else `(0, "")`.
-
 ## skill_edit_tracing
 The verify-trace-rows leaf of a skill-edit step, for `skill_edit_step` and `skill_edit_attempts`.
 - `TraceRequest(unit, rows, sentences)`: the claims one trace is asked about.
 - `traced(request)`: `(None, the UNTRACED sentence lines)` when the trace lets the step go on, else `(the exit code that ends it, [])`.
 
 ## skill_edit_trace
-The trace-answer reading of a skill-edit step, for `skill_edit_step`, `skill_edit_attempts` and `skill_edit_tracing`.
+The trace-answer reading of a skill-edit step, for `skill_edit_attempts` and `skill_edit_tracing`.
 - `changed_sentences(before, after)`: the sentences of `after` that `before` does not hold.
 - `trace_lines(text)`: the claim-word lines of a trace answer, each verb-first.
 - `trace_misses(rows, sentences, text)`: the claim ids given two verdicts, and those no well-formed line answers.
