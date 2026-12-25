@@ -231,9 +231,10 @@ def test_rerecord_rebased_rerecords_a_branch_only_case_the_rebase_edited_when_ve
     assert (code, out, checked) == (0, "", 0), err
 
 
-def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen):
+def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen, edited_before_rebase=None):
     """A branch-only frozen case calling f(1, 0, 2), rebased onto a main that replaced f with g and amended to call
-    g(1, 2): (repo, ledger, pre-rebase sha, owning step)."""
+    g(1, 2): (repo, ledger, pre-rebase sha, owning step).
+    `edited_before_rebase` is a call the branch commits into the case after it is recorded."""
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
     (repo / ".tdd").mkdir()
@@ -258,6 +259,10 @@ def _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen):
     git(repo, "commit", "-q", "-m", "step one")
     ledger = repo / ".tdd/ledger.md"
     ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    if edited_before_rebase:
+        suite.write_text(older + added % edited_before_rebase)
+        git(repo, "commit", "-q", "-a", "-m", "the branch edits the recorded case")
 
     git(repo, "checkout", "-q", "main")
     (repo / "lib.py").write_text("def g(a, b):\n    return a + b\n")
@@ -356,6 +361,24 @@ def test_rerecord_rebased_refuses_the_case_when_the_rebase_pass_carries_no_tree_
 
     assert (code, out.splitlines()) == (1, ["test_sum_6383 (%s)" % earlier]), err
     assert "Traceback" not in err
+    assert record.read_bytes() == recorded
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_refuses_a_case_the_branch_edited_before_the_rebase_although_verify_rebase_passed_6383(
+        tmp_path, run_cli, tests_frozen):
+    repo, ledger, before, earlier = _branch_case_rebased_over_a_rename(
+        tmp_path, run_cli, tests_frozen, edited_before_rebase="f(2, 0, 1)")
+    tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, check=True, capture_output=True,
+                          text=True).stdout.strip()
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": tree}) + "\n")
+    (record,) = (repo / ".tdd").glob("tests-frozen-*.record")
+    recorded = record.read_bytes()
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+
+    assert (code, out.splitlines()) == (1, ["test_sum_6383 (%s)" % earlier]), err
     assert record.read_bytes() == recorded
 
 
