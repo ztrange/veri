@@ -21,3 +21,4 @@ taken | Leaky Scope: Move Statements into Function — `USAGE` is used only by `
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` is used only by `_main`
 taken | Dead Code: Remove Dead Code — `_print_left` never reads its `nnn` or `issue` parameters
 applied | 13ba7e4d2e4764fa13b2a367376eb48b4f6ac3bb | Dead Code: Remove Dead Code — `_print_left` never reads its `nnn` or `issue` parameters	refactor: Remove Dead Code, _print_left's unread nnn and issue parameters (#6253)
+taken | Mysterious Name: Rename Variable — `open_children` in `_print_prd` (`skills/tdd/scripts/veri/prd_report.py`) holds the open issues titled for the PRD, including the PRD's own issue and excluding linked ones, so it isn't the PRD's open children that `eta_children` holds
