@@ -160,7 +160,7 @@ def _print_solved(snapshot, nnn, issue, now):
     print("solved: %d (%d in the last 7 days)" % (len(children), len(recent)))
 
 
-def _print_left(nnn, issue, opened, open_children):
+def _print_left(opened, open_children):
     open_numbers = {o["number"] for o in opened}
     solvable = 0
     for label in sorted({label_row["name"] for o in open_children for label_row in o["labels"]}):
@@ -228,7 +228,7 @@ def _print_prd(report, nnn, issue):
     print("PRD %s (#%d) — %s" % (nnn, issue["number"], issue["title"]))
     _print_solved(report.snapshot, nnn, issue, report.now)
     open_children = [o for o in report.opened if _prd_number(o["title"]) == nnn]
-    _print_left(nnn, issue, report.opened, open_children)
+    _print_left(report.opened, open_children)
     _print_owed(_OwedPrd(report.stored, nnn, issue))
     eta_children = [o for o in report.opened if o is not issue and _is_child(o, nnn, issue)]
     _print_eta(report.snapshot, report.opened, eta_children, report.now)
