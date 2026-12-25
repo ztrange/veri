@@ -41,6 +41,9 @@ branch at `HEAD`.
    shows them — must both be present in `HEAD`, with their behaviour intact. A resolution
    that drops or weakens either side's change is a REJECT even when the suite is green, and
    the REJECT names the file and the change that was lost.
+3. **No existing case is weakened.** Compare each existing test case the resolution edited with its
+   body at `{{PRE_REBASE_SHA}}`. An edit that weakens or removes an assertion of an existing case is
+   a REJECT even when the suite is green, and the REJECT names the case.
 
 PASS only if the full test command is green on HEAD, or every failing case its red run names was
 already failing on `{{PRE_REBASE_SHA}}` (check 1's `pre-existing` exit 0), or every red test file
