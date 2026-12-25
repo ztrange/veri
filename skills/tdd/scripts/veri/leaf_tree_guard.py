@@ -18,8 +18,8 @@ Semantics:
 
 | What | How |
 |---|---|
-| tree | `git add -A` then `git write-tree` into a temporary `GIT_INDEX_FILE` (a fresh directory outside the repo \
-per call); "" when either fails |
+| tree | `git add -A`, `git update-index` of the tracked files the ignore rules match, then `git write-tree` into a \
+temporary `GIT_INDEX_FILE` (a fresh directory outside the repo per call); "" when any fails |
 | tree unreadable | an empty before tree whose `git add -A` (`LC_ALL=C`) fails saying `Permission denied`; its \
 stderr is the detail |
 | HEAD | `git rev-parse --verify HEAD` |
@@ -91,10 +91,17 @@ def temp_index_env():
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def add_tracked_ignored(env):
+    """False when the files the real index tracks although ignored cannot be added to `env`'s index."""
+    listed = git("ls-files", "-z", "--cached", "--ignored", "--exclude-standard")
+    names = listed.stdout.decode("utf-8", "surrogateescape").split("\0")[:-1]
+    return git("update-index", "--add", "--remove", "--", *names, env=env).returncode == 0
+
+
 def in_temp_index(*args):
-    """`git <args>` over a temporary index holding the work tree (`add -A`); its stdout, "" on any failure."""
+    """`git <args>` over a temporary index holding the work tree; its stdout, "" on any failure."""
     with temp_index_env() as env:
-        if git("add", "-A", env=env).returncode:
+        if git("add", "-A", env=env).returncode or not add_tracked_ignored(env):
             return ""
         out = git(*args, env=env)
         return out.stdout.decode().rstrip("\n") if out.returncode == 0 else ""
