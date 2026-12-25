@@ -93,7 +93,7 @@ def _trace_prompt(request):
     return template.replace("{{CLAIMS}}", "".join("CLAIM %s %s\n" % claim for claim in claims).rstrip("\n"))
 
 
-def _trace(unit, rows, sentences, misses=((), ())):
+def _trace(unit, rows, sentences, settled, misses=((), ())):
     name = "verify-trace-rows"
     stem = TDD_DIR + "/" + name
     prompt = stem + ".prompt"
@@ -114,9 +114,11 @@ def _trace(unit, rows, sentences, misses=((), ())):
         words = line.split()
         if words[1:2] and words[1] in wanted and skill_edit_trace.well_formed(words):
             first.setdefault((words[1], words[0]), line)
-    if sorted(claim_id for claim_id, _ in first) != sorted(wanted):
+    verdicts = collections.Counter(claim_id for claim_id, _ in first)
+    settled.update({claim_id: line for (claim_id, _), line in first.items() if verdicts[claim_id] == 1})
+    if not settled.keys() >= set(wanted):
         return None
-    return [line for line in first.values() if line.split()[0] == skill_edit_trace.UNTRACED]
+    return [line for line in settled.values() if line.split()[0] == skill_edit_trace.UNTRACED]
 
 
 def _grade(path, unit):
@@ -179,12 +181,13 @@ def _traced(request):
     [])."""
     if not request.rows and not request.sentences:
         return None, []
-    answer = _trace(*request)
+    settled = {}
+    answer = _trace(*request, settled)
     for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
         if answer is not None:
             break
         event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
-        answer = _trace(*request, _trace_misses(request.rows, request.sentences))
+        answer = _trace(*request, settled, _trace_misses(request.rows, request.sentences))
     if answer is None:
         kinds = ("answered with two verdicts", "no line")
         named = "".join("; %s: %s" % (kind, " ".join(ids))

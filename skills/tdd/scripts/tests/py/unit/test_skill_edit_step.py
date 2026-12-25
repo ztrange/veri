@@ -3666,3 +3666,22 @@ def test_a_step_listing_a_held_row_as_dropped_with_no_reword_mark_exits_0_commit
     listing = (tmp_path / "REQUIREMENTS.md").read_text()
     assert (code, len(commits), "A1 |" in listing, "A2 |" in listing) == (0, 1, False, True), \
         (code, out, err, case.commands, listing)
+
+
+def test_a_retry_answering_only_the_claim_the_first_answer_left_without_a_line_settles_the_trace_6378(tmp_path, skill_edit, monkeypatch):
+    skill_edit_step = skill_edit(stubbed=False, trace=False).step
+    fused = importlib.import_module("veri.fused")
+    answers = ["NOT-CODE VL110", "NOT-CODE VL111"]
+
+    def launch(where, wt, name, command, *args, env, out, err, clear=()):
+        pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
+            {"type": "result", "subtype": "success", "is_error": False, "result": answers.pop(0)}) + "\n")
+
+    monkeypatch.setattr(fused, "launch", launch)
+    monkeypatch.setattr(fused, "call", lambda *a, **k: (0, "", ""))
+    monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+
+    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
+
+    assert result == (None, [])
