@@ -8,3 +8,4 @@
 - Long Function: Extract Function — `snapshot_run_stage` in `veri/conductor_pin.py` has a body of 35 non-blank lines; extract the give-up message with its exit 2, or the extract-to-digest-record block, into its own function
 - test-only | Duplicated Code: Extract Function — the concurrent-launch cases in `unit/test_conductor_pin.py` repeat the same `extract` stand-in, `run(commit)` wrapper and monkeypatch setup; move them into a shared helper
 - test-only | Large Module: Extract Class — `unit/test_conductor_pin.py` is longer than 400 lines; move the snapshot-holding cases into their own test file
+taken | Dead Code: Remove Dead Code — in `pinned_scripts.make_snapshot`, the `if not os.path.lexists(path): os.mkdir(path, 0o700)` branch is not reached from its only production caller, `conductor_pin.hold_snapshot`, which has already made and locked the directory
