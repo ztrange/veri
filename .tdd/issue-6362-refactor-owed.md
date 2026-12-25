@@ -2,3 +2,9 @@
 - Long Function: Extract Function — move the holder-record staging (the `owner`/`pr` read and write) out of `_take` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines
 - Deep Nesting: Extract Function — move the unreadable-record handling inside `_take`'s wait loop (`try` > `while` > `except` > `if` > `if`) into its own function
 - Long Function: Extract Function — split the refusal check out of `_gate` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines
+### `merge-lock.sh release --pid <pid>` with no `--owner` frees a lock whose record that pid wrote with `pr=<pr>` and no owner token, exit 0: the `pr=` field is never read as an owner; one small in-process case in `skills/tdd/scripts/tests/py/unit/test_merge_lock_owner.py` ⟦criterion 1⟧
+- Long Function: Extract Function — split `_take` in `skills/tdd/scripts/veri/merge_lock.py`, for instance by moving the handling of an unreadable holder record into its own function
+- Deep Nesting: Replace Nested Conditional with Guard Clauses — flatten the unreadable-record branch of `_take`'s wait loop in `skills/tdd/scripts/veri/merge_lock.py`
+- Long Function: Extract Function — move `_gate`'s holder-record check and refusal message in `skills/tdd/scripts/veri/merge_lock.py` into their own function
+- Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the four verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
+- test-only | Duplicated Code: Extract Function — move the repeated `me` / `lock` / `record` setup lines in `skills/tdd/scripts/tests/py/unit/test_merge_lock_owner.py`, which the new `test_6362_...` case also repeats, into one helper
