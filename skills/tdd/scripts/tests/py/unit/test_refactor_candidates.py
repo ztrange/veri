@@ -994,7 +994,7 @@ def test_6345_a_second_refusal_on_a_resume_leaves_one_queued_entry_of_the_title_
     def queued():
         return [json.loads(line) for line in queue.read_text().splitlines()]
 
-    github_queue.queue_comment(str(tmp_path), 42, "note", "before")
+    github_queue.queue_comment(str(tmp_path), github_queue.QueuedComment(42, "note", "before"))
     owed.write_text("- out-of-bounds | rename helper in lib/util.py\n")
     code, out, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
     assert (code, out) == (3, ""), err

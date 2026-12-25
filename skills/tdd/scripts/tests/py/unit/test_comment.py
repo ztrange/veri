@@ -2256,7 +2256,7 @@ def test_step_done_exits_with_the_code_of_the_comment_event_write_when_it_fails(
 
 def test_queue_returns_the_exit_code_of_the_comment_queued_event_write_when_it_fails(monkeypatch, tmp_path):
     comment = importlib.import_module("veri.comment")
-    monkeypatch.setattr(comment.github_queue, "queue_comment", lambda top, issue, kind, body: "k1")
+    monkeypatch.setattr(comment.github_queue, "queue_comment", lambda top, comment: "k1")
     written = []
     monkeypatch.setattr(comment.event, "append_at", lambda place, name, fields: written.append((name, fields)) or 2)
 

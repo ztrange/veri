@@ -87,7 +87,7 @@ def deliver(comment, journaled_url, target, taken):
 
 def queue(top, issue, kind, body, taken=lambda: None):
     """Queue the comment GitHub did not take, print `queued <key>` and journal it."""
-    key = github_queue.queue_comment(top, issue, kind, body)
+    key = github_queue.queue_comment(top, github_queue.QueuedComment(issue, kind, body))
     taken()
     sys.stdout.write("queued %s\n" % key)
     sys.stdout.flush()

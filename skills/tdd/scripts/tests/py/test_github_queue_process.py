@@ -542,7 +542,7 @@ def test_4823_close_landed_over_a_range_with_no_joined_run_leaves_an_existing_qu
         tmp_path, monkeypatch, run_cli):
     work, tip, _, _ = landed_world(tmp_path, trailers={("11", 2): "", ("12", 2): ""})
     hub = Hub(monkeypatch)
-    hub.queue.queue_comment(str(work), "99", "note", "queued during an earlier outage", "k99")
+    hub.queue.queue_comment(str(work), hub.queue.QueuedComment("99", "note", "queued during an earlier outage", "k99"))
     queued = (work / ".tdd" / "github-queue").read_text()
 
     code, out, err = run_cli(hub.queue, ["close-landed", tip], cwd=work)

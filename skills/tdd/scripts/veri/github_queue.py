@@ -21,6 +21,7 @@ the issue and the landed commits, not the tip, so a second run over the same lan
 tip it is given, and a later landing of more of an issue's commits posts it a second comment."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import contextlib
+import dataclasses
 import fcntl
 import hashlib
 import json
@@ -118,12 +119,19 @@ def key():
     return secrets.token_hex(8)
 
 
-def queue_comment(top, issue, kind, body, k=None):
-    """Queue a comment of <kind> on <issue>, <body> redacted and ending in the marker of key <k> (default: a random
-    one); the key."""
-    k = k or key()
-    append(top, {"type": "comment", "issue": str(issue), "kind": kind,
-                 "body": "%s\n\n%s" % (github.published(body).rstrip("\n"), MARKER % k), "key": k})
+@dataclasses.dataclass(frozen=True)
+class QueuedComment:
+    issue: object
+    kind: str
+    body: str
+    key: str = None
+
+
+def queue_comment(top, comment):
+    """Queue <comment>, its body redacted and ending in the marker of its key (default: a random one); the key."""
+    k = comment.key or key()
+    append(top, {"type": "comment", "issue": str(comment.issue), "kind": comment.kind,
+                 "body": "%s\n\n%s" % (github.published(comment.body).rstrip("\n"), MARKER % k), "key": k})
     return k
 
 
@@ -375,7 +383,7 @@ def close_landed(top, tip):
         shas = " ".join(sha for sha, _, _ in commits)
         k = hashlib.sha256(("%s %s" % (issue, shas)).encode()).hexdigest()[:16]
         body = "### ✅ Landed\n\n%s" % "\n".join("- %s %s" % (short, subject) for _, short, subject in commits)
-        queue_comment(top, issue, "landed", body, k)
+        queue_comment(top, QueuedComment(issue, "landed", body, k))
     code = replay(top)
     return 2 if failed else code
 
