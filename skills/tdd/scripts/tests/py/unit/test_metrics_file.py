@@ -217,3 +217,27 @@ def test_4576_the_metrics_file_of_a_journal_holding_two_bails_lists_both_under_r
     assert published["run"]["bails"] == [
         {"cause": "needs-user", "classification": "process", "phase": "refactor", "step": "one"},
         {"cause": "revise-impossible", "classification": "system", "phase": "green", "step": "two"}]
+
+
+def test_publish_takes_a_journal_and_writes_the_object_of_its_figures_to_the_target(tmp_path, metrics, metrics_fold):
+    path = tmp_path / "events.jsonl"
+    path.write_text(json.dumps({"ts": 10, "event": "step-start", "step": "one"}) + "\n")
+    read = metrics_fold.Journal("42", str(path), None, run=None)
+    (tmp_path / "out").mkdir()
+    target = tmp_path / "out" / "42.metrics.json"
+
+    metrics.publish(str(target), read)
+
+    assert target.read_text() == json.dumps(metrics.as_json(metrics_fold.fold(read)), indent=2) + "\n"
+    assert [entry.name for entry in target.parent.iterdir()] == ["42.metrics.json"]
+
+
+def test_publish_of_a_journal_that_cannot_be_read_raises_and_leaves_the_target_as_it_was(tmp_path, metrics,
+                                                                                       metrics_fold):
+    target = tmp_path / "42.metrics.json"
+    target.write_text("previous\n")
+
+    with pytest.raises(FileNotFoundError):
+        metrics.publish(str(target), metrics_fold.Journal("42", str(tmp_path / "missing.jsonl"), None, run=None))
+
+    assert target.read_text() == "previous\n"
