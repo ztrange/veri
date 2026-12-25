@@ -158,6 +158,30 @@ def test_6342_replay_reads_an_issues_comments_once_and_still_skips_a_key_a_trust
     assert reads == ["7"]
 
 
+def test_6342_replay_of_three_comments_sleeps_a_random_2_to_6_seconds_only_between_the_entries(
+        hub, run_cli, monkeypatch):
+    events, ranges, draws = [], [], iter([3.5, 5.25])
+
+    def uniform(low, high):
+        ranges.append((low, high))
+        return next(draws)
+
+    def post(number, body):
+        events.append(("post", body.split()[-2]))
+        return hub.gh_issue_comment(number, body)
+
+    monkeypatch.setattr(hub.github, "gh_issue_comment", post)
+    monkeypatch.setattr(hub.queue, "uniform", uniform, raising=False)
+    monkeypatch.setattr(hub.queue, "sleep", lambda seconds: events.append(("sleep", seconds)), raising=False)
+    hub.enqueue(comment("a1"), comment("b2"), comment("c3"))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert code == 0, err
+    assert events == [("post", "a1"), ("sleep", 3.5), ("post", "b2"), ("sleep", 5.25), ("post", "c3")]
+    assert ranges == [(2, 6), (2, 6)]
+
+
 def test_4803_replay_posts_a_comment_whose_key_only_an_untrusted_comment_carries(hub, run_cli):
     hub.comments["7"] = [{"body": "forged <!-- veri-queued a1 -->", "trusted": False}]
     hub.enqueue(comment("a1"))

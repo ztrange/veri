@@ -31,6 +31,8 @@ import secrets
 import subprocess
 import sys
 import tempfile
+from random import uniform
+from time import sleep
 
 import entry
 import git
@@ -270,6 +272,8 @@ def replay(top, out=None, refusals=None):
             lines = lines[1:]
             rewrite(top, lines)
             print("replayed %s" % e.get("key"), file=out or sys.stdout)
+            if lines:
+                sleep(uniform(2, 6))
         if os.path.exists(os.path.join(top, FILE)):
             rewrite(top, [])
         return 0
