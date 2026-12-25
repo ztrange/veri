@@ -424,3 +424,25 @@ def test_a_typescript_test_importing_an_alias_is_resolved_only_by_the_matching_p
     foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.ts\n", "")
+
+
+def test_a_typescript_test_is_not_selected_when_its_nearest_tsconfig_holds_comments_and_trailing_commas_6252(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"web/tsconfig.json": """{
+  // the web package's aliases
+  "compilerOptions": {
+    /* resolved from this directory */
+    "paths": {
+      "@/*": ["./src/*",],  // sources
+    },
+  },
+  /* closes what a stripper would open inside "@/*" */
+}
+""",
+            "server/src/api.ts": "export const x = 1\n",
+            "server/src/api.test.ts": "import { x } from './api'\n",
+            "web/src/alias.test.ts": "import type { Role } from '@/api/types'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (0, "server/src/api.test.ts\n", "")

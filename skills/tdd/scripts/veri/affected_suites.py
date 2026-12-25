@@ -331,12 +331,23 @@ def first_per_directory(paths):
     return sorted(firsts.values())
 
 
+JSON_STRING = rb'("(?:\\.|[^"\\])*")|'
+COMMENT = rb"//[^\n]*|/\*(?s:.*?)\*/"
+TRAILING_COMMA = rb",(?=\s*[}\]])"
+
+
+def parsed_jsonc(text):
+    for dropped in (COMMENT, TRAILING_COMMA):
+        text = re.sub(JSON_STRING + dropped, lambda match: match[1] or b"", text)
+    return json.loads(text)
+
+
 def tsconfig_paths(directory):
     """The nearest tsconfig.json in or above <directory>: the directory its `paths` targets start from, and `paths`."""
     while directory and not os.path.isfile(os.path.join(directory, "tsconfig.json")):
         directory = os.path.dirname(directory)
     try:
-        options = json.loads(read(os.path.join(directory, "tsconfig.json")) or b"{}").get("compilerOptions", {})
+        options = parsed_jsonc(read(os.path.join(directory, "tsconfig.json")) or b"{}").get("compilerOptions", {})
     except ValueError:
         options = {}
     return os.path.join(directory, options.get("baseUrl", ".")), options.get("paths", {})
