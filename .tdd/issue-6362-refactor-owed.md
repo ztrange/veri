@@ -136,3 +136,4 @@ applied | 40c2f3e0bee80a20871f84878d2235da5bdcff0b | Magic Literal: Replace Magi
 taken | Data Clumps: Introduce Parameter Object — `lock, record, args` travel together through `_take`, `_release`, `_holder`, `_gate` and `guarded`
 not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `lock, record, args` travel together through `_take`, `_release`, `_holder`, `_gate` and `guarded`
 taken | Magic Literal: Replace Magic Literal — name the "lock kept, clear it with merge-lock.sh release --force" text written out in `_await_ci`, `_to_merge` and `_locked` of `queued_merge.py` once
+applied | 336e068fe9a79f78463569fa728f67cb4df09935 | Magic Literal: Replace Magic Literal — name the "lock kept, clear it with merge-lock.sh release --force" text written out in `_await_ci`, `_to_merge` and `_locked` of `queued_merge.py` once	refactor: name the clear-by-hand lock message once (#6362)
