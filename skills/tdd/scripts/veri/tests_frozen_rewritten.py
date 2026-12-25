@@ -264,20 +264,8 @@ def _rebased_helpers_line(run, record, key, head):
     return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(name, case, fresh)
 
 
-def _rebased_line(run, owner, record, frozen):
-    name, case, digest = frozen
-    if run.owners.get((name, case), owner) != owner:
-        return record
-    head = case_history.cases_at("HEAD", name).get(case)
-    if head is None and not case_history.cases_at(run.pre, name).get(case):
-        return None
-    if head is None:
-        paths = [path for who, path, _ in run.earlier if who == owner]
-        run.missing.append("tests-frozen.sh: record %s names case %s, which %s does not hold at HEAD"
-                           % (paths[0], case, name))
-        return record
-    if body_digest(head) == digest:
-        return _rebased_helpers_line(run, record, (name, case), head)
+def _rebased_body_line(run, line, head):
+    owner, record, (name, case, digest) = line
     approval = _approval(run, _HeadCase(name, case, head))
     before = case_history.cases_at(run.pre, name).get(case, "")
     helpers_kept = (name, case) in run.helpers and _helpers_at(run.pre, name, before) == run.helpers[(name, case)]
@@ -296,6 +284,23 @@ def _rebased_line(run, owner, record, frozen):
         return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
             name, case, _helpers_at(approval, name, head))
     return body_line(name, case, head)
+
+
+def _rebased_line(run, line):
+    owner, record, (name, case, digest) = line
+    if run.owners.get((name, case), owner) != owner:
+        return record
+    head = case_history.cases_at("HEAD", name).get(case)
+    if head is None and not case_history.cases_at(run.pre, name).get(case):
+        return None
+    if head is None:
+        paths = [path for who, path, _ in run.earlier if who == owner]
+        run.missing.append("tests-frozen.sh: record %s names case %s, which %s does not hold at HEAD"
+                           % (paths[0], case, name))
+        return record
+    if body_digest(head) == digest:
+        return _rebased_helpers_line(run, record, (name, case), head)
+    return _rebased_body_line(run, line, head)
 
 
 def _tick_commit(pre, path, step):
@@ -343,5 +348,5 @@ def rebased_run(pre, upstream, earlier, ledger_file):
 
 def rebased_rewrite(run):
     def rewrite(line):
-        return _rebased_line(run, line.owner, line.text, line.frozen)
+        return _rebased_line(run, line)
     return by_line(rewrite)
