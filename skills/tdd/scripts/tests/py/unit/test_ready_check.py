@@ -371,8 +371,9 @@ def test_issue_4089_ready_check_prints_the_new_rows_and_counts_a_not_verifiable_
 
 
 def tree_state(root):
+    noted = os.path.join(os.environ["VERI_HOME"], "gh-calls", "")
     return {os.path.join(d, f): open(os.path.join(d, f), "rb").read() for d, _, files in os.walk(root) for f in files
-            if f"{os.sep}.tdd" not in os.path.join(d, f)}
+            if f"{os.sep}.tdd" not in os.path.join(d, f) and not os.path.join(d, f).startswith(noted)}
 
 
 WRITING_FLAGS = ("-f", "-F", "--field", "--raw-field", "--input")
