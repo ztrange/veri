@@ -928,7 +928,9 @@ def main(argv):
         if isinstance(guard, leaf_tree_guard.Guard):
             found = guard.changes()
             if isinstance(found, leaf_tree_guard.Changed):
-                guard.restore(found)
+                if not guard.restore(found):
+                    print(f"supervise[{name}]: HEAD could not be put back — not retrying", file=sys.stderr)
+                    break
             elif isinstance(found, leaf_tree_guard.Unreadable):
                 guard.restore_unreadable()
         mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")

@@ -5924,3 +5924,48 @@ def test_the_retry_of_a_killed_stuck_verdict_that_left_an_unreadable_file_starts
     assert (ran.returncode, "retry 1/1 after killed-stuck" in ran.stderr,
             *((seen / name).read_text() for name in ("content", "files"))) == (
         0, True, "VALUE = 1\n", "app.py\n"), ran.stderr
+
+
+HEAD_LOCKING_VERDICT_STUB = """#!/bin/sh
+if [ ! -e %(hung)s ]; then
+  echo 'VALUE = 2' >app.py
+  git -c user.name=t -c user.email=t@t commit -qm mutant app.py
+  touch .git/refs/heads/main.lock
+  touch %(hung)s
+  exec sleep 60
+fi
+touch %(again)s
+"""
+
+
+@pytest.mark.process("supervise.sh and git run for real: a verdict command commits a mutant, locks its branch ref and is killed at its timeout")
+@pytest.mark.timeout(60)
+def test_a_killed_stuck_verdict_whose_moved_head_cannot_be_put_back_is_not_retried_and_exits_2_6272(tmp_path):
+    work, hung, again = tmp_path / "work", tmp_path / "hung", tmp_path / "again"
+    work.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=work, check=True)
+    (work / "app.py").write_text("VALUE = 1\n")
+    (work / ".gitignore").write_text(".tdd/\n")
+    subprocess.run(git + ["add", "."], cwd=work, check=True)
+    subprocess.run(git + ["commit", "-q", "-m", "base"], cwd=work, check=True)
+    stub = tmp_path / "verdict"
+    stub.write_text(HEAD_LOCKING_VERDICT_STUB % {"hung": hung, "again": again})
+    stub.chmod(0o755)
+    clock = tmp_path / "awake-clock"
+    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
+    clock.chmod(0o755)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-branch", str(stub)],
+                         cwd=work, capture_output=True, text=True, timeout=40,
+                         env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
+                              "VERI_POLL": "0.05", "VERI_TIMEOUT": "60", "VERI_HEARTBEAT": "600",
+                              "VERI_AWAKE_CLOCK": str(clock), "VERI_ISSUE": "6272", "VERI_STEP": "1",
+                              "PYTHONDONTWRITEBYTECODE": "1"})
+    head_lines = [line for line in ran.stderr.splitlines()
+                  if line.startswith("supervise[verdict-branch]:") and "HEAD" in line]
+    exit_file = work / ".tdd" / "verdict-branch.exit"
+
+    assert (again.exists(), ran.returncode, exit_file.read_text(), len(head_lines)) == (
+        False, 2, "2\n", 1), ran.stderr
