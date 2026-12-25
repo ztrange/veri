@@ -18,3 +18,4 @@
 - test-only | Duplicated Code: Extract Function — the two `test_6314_the_push_after_one_that_…` cases in `test_pointer_comment.py` repeat the same block that collects `(method, path)` from the `gh` argvs and the same expected list of calls; extract the collection into a helper and keep the assertions in the tests
 - test-only | Large Module: Extract Class — `test_pointer_comment.py` is 477 lines; move the `FakeIssue` family of test doubles into a helper module
 - test-only | Magic Literal: Replace Magic Literal — the push times `"2001-02-03T04:05:06+00:00"` and `"2002-03-04T05:06:07+00:00"` are written out in 3 or more places in `test_pointer_comment.py`
+taken | Long Function: Extract Function — `write` in `skills/tdd/scripts/veri/pointer_comment.py` is over 30 lines if its docstring lines are counted (exactly 30 without them); the edit of the remembered comment and the save of its id could each become a function
