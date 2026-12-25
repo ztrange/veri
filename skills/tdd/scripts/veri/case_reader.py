@@ -55,7 +55,7 @@ def _def_ends(text):
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError):
-        return {}
+        return None
     return {node.lineno: (min([d.lineno for d in node.decorator_list] + [node.lineno]), node.end_lineno)
             for node in ast.walk(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
@@ -202,11 +202,13 @@ def cut_cases(text):
     if def_ends:
         matches = [m for m in matches
                    if text.count("\n", 0, m.end() - len(m.group().lstrip())) + 1 in def_ends]
+    elif def_ends is not None:
+        matches = [m for m in matches if m.group(3)]
     found, starts, ends = _spans(text, matches)
     cases = []
     for m, start, end in zip(found, starts, ends, strict=False):
         body = text[start:end]
-        span = def_ends.get(text.count("\n", 0, start) + 1)
+        span = (def_ends or {}).get(text.count("\n", 0, start) + 1)
         closed = call_end(text, text.rfind("(", start, m.start(3))) if m.group(3) else None
         if m.group(1) and span:
             body = "".join(lines[span[0] - 1:span[1]]).rstrip()
