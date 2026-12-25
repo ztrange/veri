@@ -348,12 +348,15 @@ def destinations(here, specifier):
     if re.match(r"\.\.?(/|$)", specifier):
         return [os.path.normpath(os.path.join(here, specifier))]
     base, paths = tsconfig_paths(here)
-    found = []
-    for pattern, targets in paths.items():
+    matches = {}
+    for pattern in paths:
         match = re.fullmatch(re.escape(pattern).replace(r"\*", "(.*)"), specifier)
         if match:
-            found += [os.path.normpath(os.path.join(base, t.replace("*", "".join(match.groups())))) for t in targets]
-    return found
+            matches[pattern] = "".join(match.groups())
+    if not matches:
+        return []
+    best = max(matches, key=lambda pattern: ("*" not in pattern, len(pattern.split("*")[0])))
+    return [os.path.normpath(os.path.join(base, t.replace("*", matches[best]))) for t in paths[best]]
 
 
 def reaches(test, source):
