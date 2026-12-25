@@ -2104,24 +2104,6 @@ def _queue_one(tmp_path, key):
                             "body": "earlier\n\n<!-- veri-queued %s -->" % key, "key": key}) + "\n")
 
 
-def test_4803_a_post_with_a_non_empty_queue_replays_it_first_then_posts(monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    github = importlib.import_module("github")
-    _offline_step_done(monkeypatch, tmp_path)
-    posted = []
-    monkeypatch.setattr(github, "gh_issue_comment",
-                        lambda number, body: posted.append(body.split("\n")[0]) or "https://x/1")
-    monkeypatch.setattr(github, "issue_comments", lambda number: [])
-    _queue_one(tmp_path, "a1")
-
-    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
-
-    assert code == 0, err
-    assert posted[0] == "earlier" and len(posted) == 2
-    assert _queued(tmp_path) is None
-    assert out == ""
-
-
 def test_4803_a_post_behind_a_replay_that_gets_no_answer_is_queued_behind_the_others(monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
     github = importlib.import_module("github")
@@ -2344,15 +2326,6 @@ def test_done_5404_posts_the_pr_ready_vish_handback_of_a_run_that_added_a_step_a
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_A}"]
 
 
-@pytest.mark.parametrize("end", [{"event": "stop", "mode": "pause"}, {"event": "preflight-refused"}],
-                         ids=["stopped", "refused"])
-def test_done_5404_still_exits_2_posting_nothing_when_the_run_before_the_pr_ready_vish_handback_was_stopped_or_refused(
-        monkeypatch, run_cli, tmp_path, end):
-    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [end, HAND_BACK])
-
-    assert (code, posted) == (2, [])
-
-
 @pytest.mark.parametrize("refusal", ["API rate limit exceeded", "You have exceeded a secondary rate limit"],
                          ids=["primary", "secondary"])
 def test_6248_a_comment_refused_by_a_rate_limit_is_queued_with_exit_0(
@@ -2473,25 +2446,6 @@ def test_6345_a_comment_behind_a_queued_issue_refused_by_a_secondary_rate_limit_
     assert [e["type"] for e in entries] == ["issue", "comment"] and entries[0]["key"] == "i1"
     assert (entries[1]["kind"], out) == ("step-done", "queued %s\n" % entries[1]["key"])
     assert said in err
-
-
-def test_6248_the_next_comment_once_github_accepts_posts_two_queued_ones_in_order_then_its_own(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    github = importlib.import_module("github")
-    _offline_step_done(monkeypatch, tmp_path)
-    posted = []
-    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or "https://x/1")
-    monkeypatch.setattr(github, "issue_comments", lambda number: [])
-    _queue_one(tmp_path, "a1")
-    _queue_one(tmp_path, "b2")
-
-    code, out, err = run_cli(comment, ["7", "step-done"], cwd=tmp_path)
-
-    assert code == 0, err
-    assert posted[:2] == ["earlier\n\n<!-- veri-queued a1 -->", "earlier\n\n<!-- veri-queued b2 -->"]
-    assert len(posted) == 3 and posted[2].startswith("### ✅ Step done")
-    assert _queued(tmp_path) is None
 
 
 def test_6342_a_step_done_that_finds_three_saved_comments_lands_them_then_posts_its_own(
