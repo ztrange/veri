@@ -22,3 +22,4 @@ not-done | transform-rejected | skills/tdd/scripts/veri/case_reader.py,skills/td
 - test-only | Duplicated Code: Extract Function — the expression that writes a `format: 2` frozen record from `(case, body)` pairs is repeated in the `6402` cases; move it into one helper
 - test-only | Long Function: Extract Function — the new `6402` cases in that file are longer than 30 lines; the shared setup helpers above would shorten them
 - test-only | Large Module: Extract Class — `test_tests_frozen_process.py` is 980 lines; move the `6402` Go cases and their helpers to their own test file
+taken | Leaky Scope: Move Statements into Function — move `_GO_LITERALS` in `skills/tdd/scripts/veri/case_reader.py` into `_go_skipped`, its only user
