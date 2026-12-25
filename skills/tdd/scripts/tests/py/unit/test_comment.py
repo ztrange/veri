@@ -2914,3 +2914,33 @@ def test_6342_no_answer_that_is_not_a_rate_limit_while_github_is_down_leaves_no_
     assert refused == ["earlier" if saved else "### ✅ Step done"]
     assert len(_queued(tmp_path)) == 1 + saved
     assert not (tmp_path / ".tdd" / "github-queue-hold").exists()
+
+
+def test_6342_a_comment_refused_by_a_rate_limit_in_a_linked_worktree_holds_the_main_tree_for_2_to_10_minutes(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    queue = importlib.import_module("veri.github_queue")
+    _offline_step_done(monkeypatch, tmp_path)
+
+    def rate_limited(number, body):
+        raise github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+
+    monkeypatch.setattr(github, "gh_issue_comment", rate_limited)
+    monkeypatch.setattr(queue, "now", lambda: 1000000.75, raising=False)
+    monkeypatch.setattr(queue, "uniform", lambda low, high: low + (high - low) / 4)
+    gitdir = tmp_path / ".git" / "worktrees" / "wt7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    wt = tmp_path / ".tdd" / "wt" / "7"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".git").write_text("gitdir: %s\n" % gitdir)
+    (wt / ".tdd" / "issue-7.md").write_text("# Plan for #7\n\n- [x] second step bravo\n")
+
+    code, out, err = run_cli(comment, ["7", "step-done"], cwd=wt)
+
+    assert code == 0, err
+    hold = tmp_path / ".tdd" / "github-queue-hold"
+    assert hold.exists()
+    assert hold.read_text().strip() in ("1000240", "1000241")
+    assert not (wt / ".tdd" / "github-queue-hold").exists()

@@ -1015,6 +1015,7 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 - `queue_issue(top, title, body, labels)`: add one `issue` entry, an issue to file, holding its title, body, labels and a key, as the last line, dropping any queued one of the same title, under `.tdd/github-queue.lock`; `refactor-candidates.sh` calls it on a secondary rate limit.
 - `open_titled(title)`: the open issues titled exactly `title`, each with `number`, `title`, `url` and `body`; `NoAnswer` when GitHub gives none.
 - `replace_body(number, body)`: replace issue <number>'s body with `body`; `NoAnswer` when GitHub gives none.
+- `hold_queue(top)`: write `.tdd/github-queue-hold` under <top>, the end of a rate limit's hold, a random 2 to 10 minutes from now, in whole epoch seconds; `comment.sh` calls it when a rate limit refuses its comment.
 - `replay(top, out=None, refusals=None, limit=None)`: post the entries in file order, at most `limit` of the oldest, each landed one removed, an `issue` entry replacing the body of the open issue of its exact title and adding its labels, or filing it when none is open; 0 once empty, 1 when `limit` leaves some, 3 with no queue, 2 at the first entry with no answer, that entry and the rest kept and its refusal kind appended to `refusals`.
 
 ## owed_ops

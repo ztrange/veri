@@ -33,6 +33,7 @@ import sys
 import tempfile
 from random import uniform
 from time import sleep
+from time import time as now
 
 import entry
 import git
@@ -45,6 +46,7 @@ import tick_issue_criterion
 
 USAGE = "usage: github-queue.sh replay | close-landed <tip-sha>"
 FILE, LOCK = ".tdd/github-queue", ".tdd/github-queue.lock"
+HOLD_FILE = ".tdd/github-queue-hold"
 OUTAGE_FILE = ".tdd/github-outage"  # github_outage.FILE; a Conductors module no GitHub one imports
 MARKER = "<!-- veri-queued %s -->"
 ISSUE_ENTRY = "issue"
@@ -115,6 +117,12 @@ def append(top, entry_):
             handle.write(json.dumps(entry_) + "\n")
             handle.flush()
             os.fsync(handle.fileno())
+
+
+def hold_queue(top):
+    """Write the end of a rate limit's hold, a random 2 to 10 minutes from now, as epoch seconds."""
+    with open(os.path.join(top, HOLD_FILE), "w") as handle:
+        handle.write("%d\n" % (now() + uniform(120, 600)))
 
 
 def key():

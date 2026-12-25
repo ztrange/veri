@@ -91,7 +91,10 @@ def deliver(delivery, comment, taken):
     except github.NoAnswer as refused:
         if top is None or not (refused.kind == github.RATE_LIMIT or github_queue.down(top)):
             raise
-        return queue(top, target or issue, kind, body, taken)
+        code = queue(top, target or issue, kind, body, taken)
+        if refused.kind == github.RATE_LIMIT:
+            github_queue.hold_queue(top)
+        return code
     taken()
     return event.append_at(event.RunPlace("", {}), "comment", [f"kind={kind}", f"url={journaled_url(url)}"])
 
