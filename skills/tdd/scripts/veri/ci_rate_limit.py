@@ -43,7 +43,8 @@ def pause(gap, window):
 
 def hold_past_deadline(reset, limit, key, window):
     """wait_for_reset's sleep for a <reset> at or past the deadline <limit>: 60 s in place of the caller's backoff
-    (bound["paused"]), or once the deadline has passed until a reset at most an hour away, moving the deadline mark
+    (bound["paused"]), or, once the deadline has passed or when the reset is at most 60 s away, until a reset at most
+    an hour away, moving the deadline mark
     later by the time from the first such refusal to that reset, or 60 s while a reset is less than five minutes
     past, raising NoAnswer("permanent") for any other."""
     gap, now = LIMITED_GAP, epoch()
@@ -51,7 +52,7 @@ def hold_past_deadline(reset, limit, key, window):
     if since is None:
         since = now
         ci_marks.record(RUN, LIMITED, key, since)
-    if now >= limit:
+    if now >= limit or reset <= now + LIMITED_GAP:
         gap = reset - now
         if 0 < gap <= 3600:
             ci_marks.record(RUN, DEADLINE, key, limit + reset - since)

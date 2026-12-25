@@ -1107,7 +1107,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   reset falls at or past the deadline, the stated time is only a hint: until the deadline the script
   asks again at most once a minute and goes on as usual from the first answered read; the time of the
   first such refusal is recorded in `.tdd/ci-limited-<sha>`. A read still refused at or after the deadline
-  with the reset at most an hour (3600 s) away makes no `gh` call until the reset, which is recorded in
+  with the reset at most an hour (3600 s) away, or refused before the deadline with such a reset at most 60 s
+  away, makes no `gh` call until the reset, which is recorded in
   `.tdd/ci-awaited-<sha>`, and moves the recorded deadline later by the time from that first refusal to the
   reset, so time in which GitHub refuses to say does not count against it. From the reset on, refused reads
   are asked at most once a minute, whatever reset is then stated, each minute moving the deadline too when
