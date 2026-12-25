@@ -33,3 +33,17 @@ def test_6311_with_no_argument_the_last_line_is_the_accounts_used_limit_and_utc_
 
     last = out.rstrip("\n").split("\n")[-1]
     assert (code, [part for part in ("1234", "5000", "01:23") if part not in last]) == (0, []), last
+
+
+def test_6311_when_gh_api_rate_limit_gives_no_answer_the_last_line_says_the_figure_could_not_be_read_and_exits_0(
+        tmp_path, run_cli, fake_processes, monkeypatch):
+    fake_processes.answers({"gh api rate_limit": (1, "", "error connecting to api.github.com\n")})
+    noted = {"ts": 1767227370, "issue": "", "script": "probe.py", "method": "GET", "path": "rate_limit", "exit": 0}
+    (tmp_path / "gh-calls").mkdir()
+    (tmp_path / "gh-calls" / "2026-01-01.jsonl").write_text(json.dumps(noted) + "\n")
+    monkeypatch.setattr(time, "time", lambda: 1767227400.0)
+
+    code, out, _ = run_cli(importlib.import_module("veri.gh_calls"), [], cwd=tmp_path)
+
+    last = out.rstrip("\n").split("\n")[-1]
+    assert (code, "could not be read" in last) == (0, True), last

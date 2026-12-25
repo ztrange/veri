@@ -14,6 +14,9 @@ def main(argv):
     if argv and not (len(argv) == 2 and argv[0] == "--minutes" and re.fullmatch("[0-9]*[1-9][0-9]*", argv[1])):
         return entry.refuse(usage=USAGE)
     core = github.rate_limit_core()
+    if core is None:
+        print("the account's figure could not be read")
+        return 0
     reset = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(core["reset"]))
     print("used %d of %d, resets %s" % (core["used"], core["limit"], reset))
     return 0
