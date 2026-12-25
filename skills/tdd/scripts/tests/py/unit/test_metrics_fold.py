@@ -24,7 +24,7 @@ def folded(tmp_path, monkeypatch, metrics_fold):
     monkeypatch.setenv("VERI_MODEL", "opus")
     monkeypatch.setenv("VERI_MODEL_DEVELOPER", "sonnet")
     monkeypatch.setenv("VERI_LABEL", "lane-x")
-    return metrics_fold.fold("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
+    return metrics_fold.fold(metrics_fold.Journal("108", ".tdd/events.jsonl", ".tdd/issue-108.md"))
 
 
 def test_the_phase_table_is_one_row_of_counts_seconds_and_costs_per_phase(folded):
