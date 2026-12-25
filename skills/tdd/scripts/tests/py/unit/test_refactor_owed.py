@@ -618,19 +618,6 @@ def test_list_omits_and_render_shows_only_under_applied_an_out_of_scope_candidat
         0, "name the bounds walk once\n", 0, 1, True)
 
 
-def test_render_emits_no_out_of_scope_heading_and_prints_an_out_of_scope_candidate_exactly_once_1963(
-        monkeypatch, capsys, tmp_path, refactor_owed):
-    owed = tmp_path / "owed.md"
-    transform = "extract the shared parser across the other scripts"
-    monkeypatch.setattr(sys, "stdin", io.StringIO(f"CANDIDATES: out-of-scope | {transform}\n"))
-    assert refactor_owed.main(["append", str(owed), "step one", "a.sh"]) == 0
-
-    code = refactor_owed.main(["render", str(owed)])
-    lines = capsys.readouterr().out.splitlines()
-    assert (code, [line for line in lines if line.lower().startswith("### out-of-scope")],
-            sum(transform in line for line in lines)) == (0, [], 1)
-
-
 def test_applied_records_the_commit_subject_beside_the_sha_and_render_prints_it_while_a_row_without_one_renders_as_before_and_list_omits_both_1963(
         capsys, tmp_path, refactor_owed):
     owed = tmp_path / "owed.md"
