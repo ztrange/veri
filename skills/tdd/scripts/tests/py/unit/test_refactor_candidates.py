@@ -1,5 +1,7 @@
 """In-process cases for veri/refactor_candidates.py, the module refactor-candidates.sh is a shim over."""
 import importlib
+import subprocess
+import sys
 
 import pytest
 
@@ -851,3 +853,38 @@ def test_6236_follow_up_with_a_bad_argument_list_prints_usage_and_exits_2_making
 
     assert (code, out, calls) == (2, "", []), err
     assert err.startswith("usage:") and "<issue> <owed-file>" in err and "--follow-up <issue>" in err, err
+
+
+@pytest.mark.parametrize("refusal", ["HTTP 403: Resource not accessible", "API rate limit exceeded"],
+                         ids=["not-accessible", "primary-rate-limit"])
+@pytest.mark.parametrize("found, write", [
+    ([], "gh api repos/{owner}/{repo}/issues -f "),
+    ([{"number": 13, "title": "Refactor candidates left by #42"}],
+     "gh api -X PATCH repos/{owner}/{repo}/issues/13 "),
+], ids=["create", "edit"])
+def test_6345_a_create_or_edit_refused_for_another_reason_than_a_secondary_rate_limit_exits_2_queueing_nothing(
+        found, write, refusal, tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.setenv("VERI_GH_REFUSAL_RETRIES", "0")
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(found))
+    said = "gh: %s\n" % refusal
+
+    def refused(line, **kwargs):
+        if kwargs.get("stderr") == subprocess.PIPE:
+            return 1, "", said
+        sys.stderr.write(said)
+        return 1, "", ""
+
+    fake_processes.answers({write: refused})
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    owed = tmp_path / "owed.md"
+    owed.write_text(OWED)
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, out) == (2, ""), err
+    assert not (tmp_path / ".tdd" / "github-queue").exists()
+    assert said in err
