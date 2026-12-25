@@ -33,14 +33,16 @@ Interface:
                                 no committed ledger line of the step is found (no issue included); OSError
                                 when a ledger log, show or rev-list fails.
   commit_of(rev)                the sha of the commit `rev` names; OSError when it names none.
+  same_outside_tdd(tree, rev)   True when `rev` differs from `tree` in no file outside .tdd/; False when it does
+                                or git cannot compare them.
   first_revision_with(needle, path)
                                 the oldest commit whose change to `path` adds or removes an occurrence of
                                 `needle` (git log -S); "" when none does or git cannot log.
 
 Error modes: toplevel, has_rev, current_branch, revisions, paths_at, paths_holding,
-paths_holding_escaped, subject and first_revision_with turn a git failure into None / False / [] / "" and
-raise only OSError when git cannot start. Every query runs in the current directory and
-runs git through git.git, the runner veri shares, untouched: the caller owns the working directory.
+paths_holding_escaped, subject, same_outside_tdd and first_revision_with turn a git failure into None / False /
+[] / "" and raise only OSError when git cannot start. Every query runs in the current directory and runs git
+through git.git, the runner veri shares, untouched: the caller owns the working directory.
 """
 import os
 import subprocess
@@ -213,8 +215,8 @@ def commit_of(rev):
     return _once((rev, None), lambda: _out("rev-parse", "--verify", "--quiet", rev + "^{commit}").strip())
 
 
-def tree_of(rev):
-    return _once((rev, "tree"), lambda: _out("rev-parse", "--verify", "--quiet", rev + "^{tree}").strip())
+def same_outside_tdd(tree, rev):
+    return git.git("diff", "--quiet", tree, rev, "--", ":(exclude).tdd").returncode == 0
 
 
 def _phases_done(text):

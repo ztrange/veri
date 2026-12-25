@@ -326,7 +326,24 @@ def test_rerecord_rebased_refuses_the_case_when_verify_rebase_passed_another_tre
     assert record.read_bytes() == recorded
 
 
-STEPS =["step Z adds an early case", "step A adds the cases", "step B adds a later case"]
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_accepts_the_pass_when_head_differs_from_the_judged_tree_only_under_tdd_6383(
+        tmp_path, run_cli, tests_frozen):
+    repo, ledger, before, _ = _branch_case_rebased_over_a_rename(tmp_path, run_cli, tests_frozen)
+    judged = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, check=True, capture_output=True,
+                            text=True).stdout.strip()
+    (repo / ".tdd/events.jsonl").write_text(json.dumps(
+        {"event": "verdict", "phase": "rebase", "verdict": "PASS", "tree": judged}) + "\n")
+    git(repo, "add", "-f", ".tdd/ledger.md")
+    git(repo, "commit", "-q", "-m", "the resume commits the ledger")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+    checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", "step two adds another"], cwd=repo)[0]
+
+    assert (code, out, checked) == (0, "", 0), err
+
+
+STEPS =["step Z adds an early case","step A adds the cases", "step B adds a later case"]
 CASE = "def test_%s():\n    assert %d\n"
 
 
