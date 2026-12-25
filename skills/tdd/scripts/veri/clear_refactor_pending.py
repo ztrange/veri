@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import sys
 
 import ledger
+import ledger_writers
 
 USAGE = "usage: clear-refactor-pending.sh <ledger-file> <matcher>"
 
@@ -20,7 +21,7 @@ def main(argv):
     except OSError as error:
         complain(argv[0], error.strerror)
         return 2
-    cleared, new = ledger.ledger_clear_pending(text, argv[1] if len(argv) > 1 else "")
+    cleared, new = ledger_writers.ledger_clear_pending(text, argv[1] if len(argv) > 1 else "")
     if not cleared:
         return 3
     left = ledger.rewrite_ledger(argv[0], new)
