@@ -81,9 +81,10 @@ def test_conductor_turns_fall_under_the_innermost_window_holding_them_else_betwe
     assert metrics_fold.leaf_and_stage_windows(marks) == [(10, 20, "develop-red"), (0, 30, "baseline")]
     by_phase = metrics_fold.conductor_by_phase(marks, [(15, 1, 0.5), (25, 2, None), (40, 3, 0.25), (None, 4, 1.0)])
 
-    assert by_phase == {key: dict(zip(metrics_fold.BY_PHASE_KEYS, row, strict=True)) for key, row in (
-        ("develop-red", (1, 1, 0.5)), ("baseline", (1, 2, None)), ("between", (1, 3, 0.25)),
-        ("untimed", (1, 4, 1.0)))}
+    assert by_phase == {"develop-red": {"turns": 1, "output_tokens": 1, "cost_usd": 0.5},
+                        "baseline": {"turns": 1, "output_tokens": 2, "cost_usd": None},
+                        "between": {"turns": 1, "output_tokens": 3, "cost_usd": 0.25},
+                        "untimed": {"turns": 1, "output_tokens": 4, "cost_usd": 1.0}}
 
 
 def test_refactor_totals_are_a_row_per_step_then_the_issue_and_nothing_without_a_pass_or_mark(metrics_fold):
