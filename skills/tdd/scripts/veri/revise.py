@@ -112,7 +112,7 @@ VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
 def carry_pin_reason(wt):
     """REVISE.md sub-step 5, a red revise's verify-pin REJECT: the pin's reason becomes the one attempt k+1 compares
     and revises (PRD 044.2)."""
-    shutil.copyfile(os.path.join(wt, ".tdd", "verify-pin.reason"), os.path.join(wt, ".tdd", "verify-red.reason"))
+    shutil.copyfile(os.path.join(wt, ".tdd", "verify-pin.reason"), os.path.join(wt, red_half.RED_REASON))
 
 
 def start(n, wt, step, phase, k):
@@ -245,7 +245,7 @@ def revised_red(ctx, settled):
         values.update(test_path=got["TEST_PATH"], target_test=got["TARGET_TEST"])  # the leaf moved the case
     if passes_unmodified(got["AGAINST_UNMODIFIED"]):
         if ledger.has_kind(step, red_half.REPLACEMENT_MARK):
-            with open(os.path.join(wt, ".tdd", "verify-red.reason"), "w") as f:
+            with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
                 f.write("REASON: a ⟦replacement⟧ step's case passes before the code it asks for exists\n")
             return None
         return revise_verdict.verify(ctx, settled, "pin")
@@ -285,7 +285,7 @@ def holds(n, wt, step, ids):
                          % (red_half.STEP_START % n, start), 2)
     code, said, _ = fused.call(fused.script("holds-step.sh"), n, start, *ids, cwd=wt)
     if code == 1:
-        with open(os.path.join(wt, ".tdd", "verify-red.reason"), "w") as f:
+        with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
             f.write("REASON: holds-step.sh: a named covering case fails: %s\n" % " ".join(ids))
         return False
     if code != 0:
@@ -344,14 +344,14 @@ def red_checks(ctx, settled):
     n, wt, step, values = ctx
     out = ".tdd/revise-red-%d.out" % values["k"]
     gate = fused.call(fused.script("red-divergence.sh"), ".tdd/red-prediction.md", ".tdd/red-run-output.txt", cwd=wt,
-                      stdin=revise_verdict.read(wt, out), out=".tdd/verify-red.reason")[0]
+                      stdin=revise_verdict.read(wt, out), out=red_half.RED_REASON)[0]
     if gate == 3:
         rerouted = revise_verdict.rerouted_red(wt, n, step) or {}
         excepted = list(dict.fromkeys(rerouted.get("cases", []) + (replaces_case.parse(step) or ([], ""))[0]))
         check_earlier(n, wt, step, excepted)
         return revise_verdict.verify(ctx, settled)
     if gate in UNMATCHED:
-        with open(os.path.join(wt, ".tdd", "verify-red.reason"), "w") as f:
+        with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
             f.write(UNMATCHED[gate])
     if gate in (0, 2):
         fused.mark(CHECKS, wt, n, step, "prediction-diverged")
