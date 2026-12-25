@@ -1,9 +1,8 @@
 #!/bin/sh
 # tick-issue-criterion.sh — tick one acceptance-criterion checkbox on a GitHub issue: a shim over veri/tick_issue_criterion.py.
 #
-# Reads the issue body via `gh`, calls ledger.ledger_tick directly to flip the first
-# unchecked box matching <matcher> under `## Acceptance criteria` only, and writes the
-# body back.
+# Reads the issue body via `gh`, flips the first unchecked box matching <matcher> under
+# `## Acceptance criteria` only, and writes the body back.
 #
 # usage: tick-issue-criterion.sh <issue-number> <matcher>
 #   GH_REPO=owner/name tick-issue-criterion.sh <issue-number> <matcher>

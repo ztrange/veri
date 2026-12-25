@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import event
 import git
 import ledger
+import ledger_writers
 import paths
 import tests_frozen
 import tests_frozen_rerecord
@@ -140,7 +141,7 @@ def tick_added(path, step_line):
     for i, line in enumerate(lines):
         match = ledger.STEP_RE.fullmatch(line)
         if match and match.group(2) == " " and match.group(4) == target:
-            lines[i] = ledger.tick_line(match)
+            lines[i] = ledger_writers.tick_line(match)
             with open(record, "wb") as handle:
                 handle.write("\n".join(lines).encode(errors="surrogateescape"))
             return
@@ -177,7 +178,7 @@ def surround_short(ledger_path, matcher):
     if text is None:
         return 2
     try:
-        found, new = ledger.ledger_mark_surround_short(text, matcher)
+        found, new = ledger_writers.ledger_mark_surround_short(text, matcher)
     except ValueError as error:
         complain(str(error))
         return 2
@@ -261,12 +262,12 @@ def mark_step(text, matcher, mark):
     already written), 3 nothing to tick."""
     if mark.phase:
         try:
-            ticked, new = ledger.ledger_mark_phase(text, matcher, mark.phase, mark.owed)
+            ticked, new = ledger_writers.ledger_mark_phase(text, matcher, mark.phase, mark.owed)
         except ValueError as error:
             complain(str(error))
             return 2, None
     else:
-        ticked, new = ledger.ledger_tick(text, matcher, mark.pending)
+        ticked, new = ledger_writers.ledger_tick(text, matcher, mark.pending)
         if ticked and mark.reason_file:
             new_lines = new.split("\n")
             new_lines[changed_index(text, new)] += ledger.retire_mark("already holds")
