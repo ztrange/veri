@@ -1667,27 +1667,6 @@ def test_stopped_posts_the_heading_metrics_at_line_and_note_from_the_last_stop_e
     assert [(e["event"], e.get("kind"), e.get("url")) for e in events[2:]] == [("comment", "stopped", url)]
 
 
-def test_stopped_exits_2_naming_the_missing_stop_event_and_posts_nothing_when_the_journal_has_none(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    posted = []
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
-                        lambda number, body: posted.append((str(number), body)) or "https://x/1")
-    (tmp_path / ".git").mkdir()
-    (tmp_path / ".tdd").mkdir()
-    journal = json.dumps({"event": "start"}) + "\n"
-    (tmp_path / ".tdd" / "events.jsonl").write_text(journal)
-    note = tmp_path / "note.txt"
-    note.write_text("dropped work\n")
-
-    code, out, err = run_cli(comment, ["7", "stopped", "--note-file", str(note)], cwd=tmp_path)
-
-    assert code == 2
-    assert "stop" in err
-    assert posted == []
-    assert (tmp_path / ".tdd" / "events.jsonl").read_text() == journal
-
-
 def test_stopped_5399_exits_2_naming_the_missing_stop_event_and_posts_nothing_even_when_restart_pending_names_a_live_pid(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
