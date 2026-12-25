@@ -252,8 +252,7 @@ def land(e, read):
         return None
 
     def tick():
-        if tick_issue_criterion.tick(e["issue"], line) == 2:
-            raise github.NoAnswer("")
+        tick_issue_criterion.tick(e["issue"], line)
     return tick
 
 

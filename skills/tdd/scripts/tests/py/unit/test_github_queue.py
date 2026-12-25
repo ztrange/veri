@@ -2,6 +2,7 @@
 import fcntl
 import importlib
 import json
+import subprocess
 import threading
 
 import pytest
@@ -301,6 +302,25 @@ def test_6342_a_saved_tick_whose_body_read_in_tick_issue_criterion_is_rate_limit
     assert hold.exists()
     assert hold.read_text().strip() in ("1000240", "1000241")
     assert run_cli(hub.tick, ["7", "second criterion bravo"], cwd=hub.root)[0] == 2
+
+
+def test_6342_a_saved_tick_whose_body_edit_in_github_gh_issue_edit_is_rate_limited_holds_the_queue(
+        hub, run_cli, monkeypatch):
+    def rate_limited(*args, stderr=None):
+        return subprocess.CompletedProcess(args, 1, "", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+
+    monkeypatch.setattr(hub.tick, "gh_issue_edit", hub.github.gh_issue_edit)
+    monkeypatch.setattr(hub.github, "run_gh", rate_limited)
+    monkeypatch.setattr(hub.queue, "now", lambda: 1000000.75)
+    monkeypatch.setattr(hub.queue, "uniform", lambda low, high: low + (high - low) / 4)
+    hub.enqueue(tick("t1", 2))
+
+    code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
+
+    assert (code, hub.left()) == (2, ["t1"]), err
+    hold = hub.root / ".tdd" / "github-queue-hold"
+    assert hold.exists()
+    assert hold.read_text().strip() in ("1000240", "1000241")
 
 
 def test_4803_replay_holds_the_queue_lock_while_it_posts(hub, run_cli):

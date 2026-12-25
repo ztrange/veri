@@ -39,8 +39,8 @@ def main(argv):
 
 
 def tick(n, matcher):
-    """Tick the first unchecked criterion of issue <n> holding <matcher>: 0 ticked, 3 none matched,
-    2 no answer to the edit; NoAnswer when the body read gets none."""
+    """Tick the first unchecked criterion of issue <n> holding <matcher>: 0 ticked, 3 none matched;
+    NoAnswer when the body read or the edit gets none."""
     body = gh_issue_view(n, "body").rstrip("\n")
     text = body.replace("\0", "")
     lines = text.split("\n")
@@ -59,8 +59,6 @@ def tick(n, matcher):
         with os.fdopen(fd, "w") as f:
             f.write(text)
         gh_issue_edit(n, tmp)
-    except NoAnswer:
-        return 2
     finally:
         os.unlink(tmp)
     return 0
