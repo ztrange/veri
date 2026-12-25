@@ -1975,3 +1975,14 @@ def test_6311_a_noted_lines_path_is_written_as_its_shape(github, fake_processes,
 
     assert [json.loads(line)["path"] for path in (tmp_path / "gh-calls").glob("*")
             for line in path.read_text().splitlines()] == [shape]
+
+
+def test_6311_a_noted_gh_command_other_than_api_has_no_method_and_its_subcommand_words_as_path(github, fake_processes, tmp_path):
+    fake_processes.answers({}, default=(0, "", ""))
+
+    github.bounded(["gh", "run", "rerun", "4812", "--failed"], capture_output=True, text=True)
+    github.bounded(["gh", "pr", "ready", "--undo", "12"], capture_output=True, text=True)
+
+    assert [(json.loads(line)["method"], json.loads(line)["path"])
+            for path in sorted((tmp_path / "gh-calls").glob("*"))
+            for line in path.read_text().splitlines()] == [("", "run rerun"), ("", "pr ready")]

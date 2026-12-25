@@ -146,8 +146,9 @@ def bounded(argv, run=None, **kwargs):
             done = (run or subprocess.run)(argv, timeout=limit, **kwargs)
         except subprocess.TimeoutExpired:
             done = _timed_out(argv, limit, kwargs)
-    if argv[:2] == ["gh", "api"]:
-        gh_call_log.note(_method(argv), _endpoint(argv), done.returncode)
+    if argv[0] == "gh":
+        called = (_method(argv), _endpoint(argv)) if argv[1] == "api" else ("", " ".join(argv[1:3]))
+        gh_call_log.note(*called, done.returncode)
     return done
 
 
