@@ -773,3 +773,33 @@ def test_rerecord_rebased_6402_exits_0_on_a_record_of_an_unchanged_go_file_holdi
     code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
 
     assert (code, out) == (0, ""), err
+
+
+@pytest.mark.process("a real git repository under tmp_path holding a committed Go test file")
+def test_check_earlier_6402_refuses_a_changed_assertion_of_a_go_case_below_its_backquoted_samples(
+        tmp_path, run_cli, tests_frozen):
+    name = "tests/suite_test.go"
+    source = (
+        'package p\n\nimport "testing"\n\n'
+        "func TestReal(t *testing.T) {\n"
+        "\ta := `package q\n\nfunc TestMain(m *testing.M)  {}\n`\n"
+        "\tb := `package q\n\nfunc TestMain(m *testing.M) {}\n`\n"
+        '\tif a == b {\n\t\tt.Fatal("same")\n\t}\n}\n')
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / "tests/older_test.go").write_text("package p\n")
+    new_repo(tmp_path)
+    git(tmp_path, "add", "tests")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    earlier, current = "step one adds a case", "step two adds another"
+    (tmp_path / name).write_text(source)
+    run_cli(tests_frozen, ["record", "--step", earlier, name], cwd=tmp_path)
+    git(tmp_path, "add", "tests")
+    git(tmp_path, "commit", "-q", "-m", "red")
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+    (tmp_path / name).write_text(source.replace("if a == b {", "if a != b {"))
+
+    code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out.splitlines()) == (1, ["TestReal (%s)" % earlier]), err
