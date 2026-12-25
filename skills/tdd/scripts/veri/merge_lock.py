@@ -17,6 +17,7 @@ import tunables
 VERBS = ("take", "release", "holder", "gate")
 PID_FLAG = "--pid"
 FORCE_FLAG = "--force"
+PR_FIELD = "pr="
 
 
 def _caller_pid(args):
@@ -117,7 +118,7 @@ def rebasing(worktree):
 def _left_by(text, pr):
     """Whether the record <text> was written on this host by a take for <pr>."""
     fields = text.split()
-    return fields[1:2] == [socket.gethostname()] and f"pr={pr}" in fields
+    return fields[1:2] == [socket.gethostname()] and f"{PR_FIELD}{pr}" in fields
 
 
 def _replace_unchanged(lock, record, text, staged_record):
@@ -137,7 +138,7 @@ def _replace_unchanged(lock, record, text, staged_record):
 
 
 def _owner_fields(fields):
-    return [f for f in fields[3:4] if not f.startswith("pr=")]
+    return [f for f in fields[3:4] if not f.startswith(PR_FIELD)]
 
 
 def _needs_pid(args, force_ok):
@@ -169,7 +170,7 @@ def _stage_record(staged, pid, args):
         owner = _owner(args)
         pr = _value(args, "--pr")
         f.write(f"{pid} {socket.gethostname()} {_start_time(pid)}" + (f" {owner}" if owner else "")
-                + (f" pr={pr}" if pr else "") + "\n")
+                + (f" {PR_FIELD}{pr}" if pr else "") + "\n")
     return pr
 
 
