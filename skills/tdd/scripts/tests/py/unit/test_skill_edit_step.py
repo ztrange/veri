@@ -3685,7 +3685,7 @@ def test_a_retry_answering_only_the_claim_the_first_answer_left_without_a_line_s
 
     result = skill_edit_step.skill_edit_tracing.traced(skill_edit_step.skill_edit_tracing.TraceRequest("u", [("VL110", "a"), ("VL111", "b")], []))
 
-    assert result == (None, [])
+    assert (result, answers) == ((None, []), [])
 
 
 def test_a_later_line_for_a_claim_an_earlier_answer_settled_is_ignored_when_the_retry_answers_every_claim_6378(tmp_path, skill_edit, monkeypatch):
