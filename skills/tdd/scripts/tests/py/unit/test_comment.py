@@ -2494,6 +2494,35 @@ def test_6248_the_next_comment_once_github_accepts_posts_two_queued_ones_in_orde
     assert _queued(tmp_path) is None
 
 
+@pytest.mark.parametrize("argv, event, heading", [
+    (["done"], {"event": "done", "pr": "https://github.com/o/r/pull/9"}, "### ✅ Done"),
+    (["bailed", "--note-file", "note.txt"],
+     {"event": "bail", "phase": "verify-green", "classification": "process"}, "### ⛔ Bailed"),
+    (["stopped"], {"event": "stop", "mode": "graceful", "at": "develop-red"}, "### ⏹️ Stopped"),
+], ids=["done", "bailed", "stopped"])
+def test_6342_a_comment_that_ends_a_run_lands_all_of_five_saved_comments_then_posts_its_own(
+        monkeypatch, run_cli, tmp_path, argv, event, heading):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    _offline_step_done(monkeypatch, tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or "https://x/1")
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(comment.metrics_module, "rendered", lambda issue: (0, "### 📊 Metrics\n", ""))
+    (tmp_path / ".tdd" / "events.jsonl").write_text(json.dumps(event) + "\n")
+    (tmp_path / "note.txt").write_text("the bail question zulu\n")
+    keys = ["a1", "b2", "c3", "d4", "e5"]
+    for key in keys:
+        _queue_one(tmp_path, key)
+
+    code, out, err = run_cli(comment, ["7", *argv], cwd=tmp_path)
+
+    assert (code, out) == (0, ""), err
+    assert posted[:-1] == ["earlier\n\n<!-- veri-queued %s -->" % key for key in keys]
+    assert posted[-1].startswith(heading)
+    assert _queued(tmp_path) is None
+
+
 def test_6248_a_posted_comment_whose_gh_answer_carries_empty_bytes_stderr_exits_0_and_journals_its_url(
         monkeypatch, run_cli, fake_processes, tmp_path):
     comment = importlib.import_module("veri.comment")

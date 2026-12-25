@@ -7,7 +7,7 @@
 - [x] A replay of three saved comments calls the module-level `sleep` of `veri.github_queue` with a random 2 to 6 seconds (module-level `uniform`, faked in the case) between each two entries it lands, never before the first or after the last ⟦criterion 3⟧
 - [x] A saved comment a replay skips, its key already on the issue, costs no sleep before or after it: only two entries that land have one between them ⟦criterion 3⟧
 - [x] `github-queue.sh replay` lands all of five saved comments in one call; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
-- [ ] A `comment.sh` call of a kind that ends a run (`done`, `bailed`, `stopped`) lands all of five saved comments, then posts its own; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
+- [x] A `comment.sh` call of a kind that ends a run (`done`, `bailed`, `stopped`) lands all of five saved comments, then posts its own; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [ ] A `comment.sh step-done` call that finds exactly three saved comments lands them and posts its own; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [ ] A `comment.sh step-done` call that finds five saved comments lands the 3 oldest and leaves the queue holding the other two, then its own comment, queued as today (`queued <key>`, exit 0) ⟦criterion 2⟧
 - [ ] A `comment.sh step-done` call whose text goes out as more than one comment (held texts over the comment limit) still lands at most the 3 oldest saved comments in the whole call, every part of its own queued in order behind those left ⟦criterion 2⟧
