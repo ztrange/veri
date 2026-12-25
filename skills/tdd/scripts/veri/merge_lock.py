@@ -1,6 +1,7 @@
 """merge-lock.sh's verbs, run in-process. It reads ps itself rather than through pid_file:
 queued_merge releases the lock from a release copy holding only RELEASE_FILES."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import fcntl
 import glob
 import os
 import shutil
@@ -114,6 +115,19 @@ def _left_by(text, pr):
     return fields[1:2] == [socket.gethostname()] and f"pr={pr}" in fields
 
 
+def _replace_unchanged(lock, record, text, staged_record):
+    """Moves <staged_record> over <record> if it still reads <text>; no other take can do so in between."""
+    guard = os.open(lock, os.O_RDONLY)
+    try:
+        fcntl.flock(guard, fcntl.LOCK_EX)
+        if _read(record) != text:
+            return False
+        os.replace(staged_record, record)
+        return True
+    finally:
+        os.close(guard)
+
+
 def _owner_fields(fields):
     return [f for f in fields[3:4] if not f.startswith("pr=")]
 
@@ -207,7 +221,8 @@ def _take(lock, record, args):
                         _remove_tokens_of(lock, dead_owner)
                     if (worktree and _left_by(text, pr) and (not _alive(holder) or text.split(" ")[2])
                             and not rebasing(worktree)):
-                        os.replace(os.path.join(staged, "holder"), record)
+                        if not _replace_unchanged(lock, record, text, os.path.join(staged, "holder")):
+                            continue
                         print(f"merge-lock.sh: took over the lock left by {text.strip()}", file=sys.stderr)
                         return 0
                 print(f"stale lock: {text.strip()}; clear it with merge-lock.sh release --force", file=sys.stderr)

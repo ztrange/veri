@@ -1,6 +1,7 @@
 """take's wait loop in veri/merge_lock.py, with a release --force landing at each point of it."""
 import os
 import shutil
+import signal
 import socket
 from types import SimpleNamespace
 
@@ -513,3 +514,58 @@ def test_6362_take_with_pr_and_worktree_on_a_lock_naming_this_pr_and_host_but_no
     err = capsys.readouterr().err
     assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
             (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)
+
+
+def test_6362_of_two_takes_for_one_pr_on_its_leftover_lock_the_second_run_between_the_firsts_read_and_replace_one_exits_0_and_one_exits_2_at_the_wait(
+        tmp_path, monkeypatch, capsys, fake_processes):
+    first, second, ended = os.getpid(), 5555555, 4242424
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    (lock / "holder").write_text(f"{ended} {socket.gethostname()} t pr=347\n")
+    (tmp_path / ".git").mkdir()
+    codes = {}
+    raced = []
+    now = [1000.0]
+    polls = []
+
+    def sleep(_seconds):
+        polls.append(1)
+        if len(polls) > 20:
+            raise _StillPolling
+        now[0] += 30
+
+    def take(pid):
+        try:
+            codes[pid] = merge_lock.main(["take", "--pid", str(pid), "--pr", "347", "--worktree", str(tmp_path)])
+        except _StillPolling:
+            codes[pid] = "still polling"
+
+    def git(line, **_):
+        words = line.split()
+        named = [words[i + 1] for i, word in enumerate(words) if word == "--git-path"]
+        if named and not raced:
+            raced.append(1)
+            take(second)
+        return 0, "".join(f"{tmp_path}/.git/{name}\n" for name in named) or f"{tmp_path}/.git\n", ""
+
+    def hung(*_):
+        raise TimeoutError("a take blocked")
+
+    fake_processes.answers({PS: (0, "t\n", ""), "git": git})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_MERGE_LOCK_WAIT", "100")
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid in (first, second))
+    monkeypatch.setattr(merge_lock, "_clock", lambda: now[0])
+    monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=sleep))
+    previous = signal.signal(signal.SIGALRM, hung)
+    signal.alarm(5)
+    try:
+        take(first)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+
+    winners = [f"{pid} {socket.gethostname()} t pr=347\n" for pid, code in codes.items() if code == 0]
+    assert (sorted(codes.values(), key=str), [(lock / "holder").read_text()],
+            "after VERI_MERGE_LOCK_WAIT=100 seconds" in capsys.readouterr().err, sorted(os.listdir(lock)),
+            sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == ([0, 2], winners, True, ["holder"], [])
