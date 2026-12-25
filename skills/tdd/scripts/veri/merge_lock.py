@@ -205,19 +205,17 @@ def _take(lock, record, args):
             try:
                 text, holder = _read_pid(record)
             except (OSError, ValueError, IndexError) as err:
-                if not os.path.isdir(lock):
-                    if _clock() - started >= limit:
-                        found = "a regular file" if os.path.isfile(lock) else "no lock directory it could take"
-                        print(f"merge-lock.sh: {lock} is {found} after VERI_MERGE_LOCK_WAIT={limit} seconds; not taken",
-                              file=sys.stderr)
-                        return 2
+                no_lock = not os.path.isdir(lock)
+                if no_lock and _clock() - started >= limit:
+                    found = "a regular file" if os.path.isfile(lock) else "no lock directory it could take"
+                    print(f"merge-lock.sh: {lock} is {found} after VERI_MERGE_LOCK_WAIT={limit} seconds; not taken",
+                          file=sys.stderr)
+                    return 2
+                absent = isinstance(err, FileNotFoundError)
+                missing += absent and not no_lock
+                if no_lock or (absent and missing <= missing_record_grace):
                     _poll_wait()
                     continue
-                if isinstance(err, FileNotFoundError):
-                    missing += 1
-                    if missing <= missing_record_grace:
-                        _poll_wait()
-                        continue
                 print(f"merge-lock.sh: missing, unreadable or malformed holder record {record}", file=sys.stderr)
                 return 2
             missing = 0
