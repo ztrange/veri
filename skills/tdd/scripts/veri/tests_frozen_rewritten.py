@@ -24,6 +24,7 @@ def nth(text, case, k):
     return found[k] if k < len(found) else None
 
 
+_HEAD = "HEAD"
 _RecordLine = collections.namedtuple("_RecordLine", "owner text frozen")
 
 
@@ -76,7 +77,7 @@ def _refactor_skip_reason(green, where, bodies, recorded_helpers):
 
 def _assertion_lines_skip_reason(green, where, verified, head):
     name, at, _ = where
-    helpers = case_identity.called_helpers("HEAD", at, head)
+    helpers = case_identity.called_helpers(_HEAD, at, head)
     called = set(re.findall(r"^(?:func|def|function)\s+(\w+)", helpers, re.M))
     head_lines = [line for line in case_identity.checked_lines(head) if line.split("(")[0] not in called]
     verified_lines = case_identity.checked_lines(verified)
@@ -114,7 +115,7 @@ _HeadCase = collections.namedtuple("_HeadCase", "name case head")
 
 def _head_record(found):
     name, case, head = found
-    head_text = case_history.text_at("HEAD", name, quiet=True)
+    head_text = case_history.text_at(_HEAD, name, quiet=True)
     return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
         name, case, case_identity.helper_digest_beside(
             name, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
@@ -148,7 +149,7 @@ def _shown_record(run, record, twin, place):
     frozen = _nth_at(green + "^", twin)
     if frozen is None or body_digest(frozen) != digest:
         return None
-    if _asserted(green, name, frozen) - _asserted("HEAD", at, head):
+    if _asserted(green, name, frozen) - _asserted(_HEAD, at, head):
         return _skip(name, case, record, "an assertion changed")
     kept[1].append((case, name))
     return _head_record(_HeadCase(name, case, head))
@@ -156,11 +157,11 @@ def _shown_record(run, record, twin, place):
 
 def _head_place(twin, digest):
     """(file, body) of `twin` at HEAD, followed to the file it moved to."""
-    head = _nth_at("HEAD", twin)
+    head = _nth_at(_HEAD, twin)
     if head is not None:
         return twin.name, head
     at = os.path.normpath(case_identity.moved_path(twin.name, twin.case, [digest]))
-    return at, _nth_at("HEAD", twin._replace(name=at))
+    return at, _nth_at(_HEAD, twin._replace(name=at))
 
 
 def refactored_rewrite(run):
@@ -226,7 +227,7 @@ def log_rerecords(green, rerecorded, kept_cases):
 
 def log_rebased_rerecords(run):
     for case, at in run.passed:
-        mark_rerecorded(case, at, case_history.commit_of("HEAD"), "verify-rebase-pass")
+        mark_rerecorded(case, at, case_history.commit_of(_HEAD), "verify-rebase-pass")
 
 
 def helpers_recorded_in(earlier):
@@ -251,15 +252,15 @@ def _rebased_helpers_line(run, record, key, head):
     recorded = run.helpers.get(key)
     if recorded is None:
         return record
-    head_text = case_history.text_at("HEAD", name, quiet=True)
+    head_text = case_history.text_at(_HEAD, name, quiet=True)
     fresh = case_identity.helper_digest_beside(name, head_text, head)
     # An origin read that fails reads empty; the pre-rebase match keeps that from re-recording a helper the
     # branch added.
     if (recorded == fresh or _helpers_at(run.pre, name, head) != recorded
-            or not (run.verified or _helpers_at(run.upstream, name, head) == _helpers_at("HEAD", name, head))):
+            or not (run.verified or _helpers_at(run.upstream, name, head) == _helpers_at(_HEAD, name, head))):
         return record
     run.stale.append(key)
-    if _helpers_at(run.upstream, name, head) != _helpers_at("HEAD", name, head):
+    if _helpers_at(run.upstream, name, head) != _helpers_at(_HEAD, name, head):
         run.passed.add((case, name))
     return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(name, case, fresh)
 
@@ -279,7 +280,7 @@ def _rebased_body_line(run, line, head):
             run.passed.add((case, name))
     run.stale.append((name, case))
     if approval is None and run.verified and helpers_kept:
-        approval = "HEAD"
+        approval = _HEAD
     if approval:
         return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
             name, case, _helpers_at(approval, name, head))
@@ -290,7 +291,7 @@ def _rebased_line(run, line):
     owner, record, (name, case, digest) = line
     if run.owners.get((name, case), owner) != owner:
         return record
-    head = case_history.cases_at("HEAD", name).get(case)
+    head = case_history.cases_at(_HEAD, name).get(case)
     if head is None and not case_history.cases_at(run.pre, name).get(case):
         return None
     if head is None:
@@ -331,7 +332,7 @@ _VERDICT = "verdict"
 def _rebase_verified(events):
     """True when the last `verify-rebase` verdict is a PASS on a tree HEAD differs from only under .tdd/."""
     last = next((e for e in reversed(events) if e.get("event") == _VERDICT and e.get("phase") == "rebase"), {})
-    return last.get(_VERDICT) == "PASS" and case_history.same_outside_tdd(last.get("tree", ""), "HEAD")
+    return last.get(_VERDICT) == "PASS" and case_history.same_outside_tdd(last.get("tree", ""), _HEAD)
 
 
 def rebased_run(pre, upstream, earlier, ledger_file):
