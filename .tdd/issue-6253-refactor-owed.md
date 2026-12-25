@@ -14,3 +14,4 @@
 - test-only | Duplicated Code: Extract Function — the three `test_6253_…` cases in `skills/tdd/scripts/tests/py/unit/test_prd_report.py` repeat the same setup (import, stub, `.git`/`.tdd` directories, timestamps, `issue()` helper, cache write), as other ETA cases there also do
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_prd_report.py` (988 lines) by report line
 taken | Long Parameter List: Introduce Parameter Object — `_print_prd` in `skills/tdd/scripts/veri/prd_report.py` takes 6 parameters
+applied | f159b9417cb95d198c607f5c4ebd45f85fb9ad50 | Long Parameter List: Introduce Parameter Object — `_print_prd` in `skills/tdd/scripts/veri/prd_report.py` takes 6 parameters	refactor: pass _print_prd its report-wide inputs as one _Report (#6253)
