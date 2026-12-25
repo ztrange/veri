@@ -988,3 +988,13 @@ def test_6104_a_covered_row_whose_old_case_still_passes_under_the_patch_is_unpro
 
     code, out, _ = result
     assert (code, out.splitlines(True)[-1]) == (1, verdict_line(tmp_path, (old, NODE), "old-misses", "unproven")), result
+
+
+@pytest.mark.process("real pytest, for a covered row whose old case node id its suite file does not hold")
+def test_6410_a_covered_row_whose_old_case_is_not_in_its_pytest_suite_file_is_unproven_and_exits_1(tmp_path, monkeypatch, run_cli):
+    mp = scratch_with(tmp_path, monkeypatch, pytest_files=[("test_sums.py", SUMS_PYTEST)])
+    old = "tests/test_sums.py::test_not_there"
+
+    result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "add-subtracts")
+
+    assert result[:2] == (1, verdict_line(tmp_path, (old, NODE), "add-subtracts", "unproven")), result
