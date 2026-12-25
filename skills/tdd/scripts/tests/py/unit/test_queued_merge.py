@@ -2833,3 +2833,26 @@ def test_6360_queued_merge_whose_graded_only_settle_fails_exits_with_its_code_ke
         " push ", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
     assert (code, settled, ran) == (
         2, ["merge-lock.sh gate --keep --pid %s -- %s --graded-only" % (PID, settle)], []), err
+
+
+def test_6362_queued_merge_stopped_on_a_rebase_conflict_says_the_lock_is_kept_and_a_rerun_for_the_same_pr_takes_it_over(
+        fake_processes, run_cli):
+    def conflict(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("rebase origin/main"):
+                return 1, "", "CONFLICT (content): Merge conflict in skills/tdd/scripts/veri/ledger.py\n"
+            if "--diff-filter=U" in line:
+                return 0, "skills/tdd/scripts/veri/ledger.py\n", ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(conflict)
+
+    code, _, err = run_cli(queued_merge, ARGV)
+
+    said = [line for line in err.splitlines() if line.startswith("queued-merge: ") and all(part in line for part in (
+        "lock kept", "queued-merge.sh again for the same PR", "once the cause is dealt with", "takes the lock over",
+        "no merge-lock.sh release --force"))]
+    ran = [c for c in calls if any(needle in c for needle in (
+        " push ", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
+    assert (code, ran, len(said)) == (1, [], 1), err

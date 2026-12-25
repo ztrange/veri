@@ -166,6 +166,8 @@ def _to_merge(run):
     before = common.rev(worktree, "HEAD")
     code = _rebase(pid, worktree)
     if code:
+        common.say("lock kept; once the cause is dealt with, running queued-merge.sh again for the same PR takes the "
+                   "lock over, with no merge-lock.sh release --force")
         return "", (code, LEAVE)
     push = common.network_gate(pid, "git", "-C", worktree, "push", "--force-with-lease=%s:%s" % (branch, lease),
                                "origin", "HEAD:refs/heads/%s" % branch, keep=True)
