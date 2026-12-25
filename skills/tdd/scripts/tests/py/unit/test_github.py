@@ -1844,3 +1844,21 @@ def test_6311_a_bounded_call_that_starts_no_gh_process_leaves_no_gh_calls_file_u
         github.bounded(["gh", "api", "rate_limit"], capture_output=True, text=True)
 
     assert (fake.calls, list(tmp_path.glob("gh-calls/*"))) == (["glab api rate_limit", "gh api rate_limit"], [])
+
+
+def test_6311_a_line_that_cannot_be_written_under_veri_home_leaves_the_bounded_calls_answer_and_streams_as_they_were(github, fake_processes, monkeypatch, tmp_path, capfd):
+    fake_processes.answers({"gh api rate_limit": (1, "answered\n", "refused\n")})
+    home = tmp_path / "home-that-is-a-file"
+    home.write_text("")
+
+    def call():
+        done = github.bounded(["gh", "api", "rate_limit"], capture_output=True, text=True)
+        return done.returncode, done.stdout, done.stderr
+
+    writable = call()
+    capfd.readouterr()
+    monkeypatch.setenv("VERI_HOME", str(home))
+    unwritable = call()
+
+    assert (unwritable, tuple(capfd.readouterr()), home.read_text()) == (writable, ("", ""), "")
+    assert writable == (1, "answered\n", "refused\n")
