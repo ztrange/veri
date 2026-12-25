@@ -113,20 +113,22 @@ def deleted_cases(branch_base, step_base, tip="HEAD"):
                                               taken) is None)
 
 
+def texts_across(path, search):
+    """<path>'s texts at search.step_base and at search.tip."""
+    return tuple(leaf_tree_guard.git("show", "%s:%s" % (sha, path)).stdout.decode()
+                 for sha in (search.step_base, search.tip))
+
+
 def changed_rename(case, search):
     path, name = case
-    old = leaf_tree_guard.git("show", "%s:%s" % (search.step_base, path))
-    new = leaf_tree_guard.git("show", "%s:%s" % (search.tip, path))
-    return renamed_case.renamed_and_changed_to(name, old.stdout.decode(), new.stdout.decode(), search.taken)
+    return renamed_case.renamed_and_changed_to(name, *texts_across(path, search), search.taken)
 
 
 def same_body_renames(cases, search):
     """The (path, new name) pairs of <cases> that search.tip holds under another name, body unchanged."""
     found = []
     for path, name in sorted(cases):
-        old = leaf_tree_guard.git("show", "%s:%s" % (search.step_base, path))
-        new = leaf_tree_guard.git("show", "%s:%s" % (search.tip, path))
-        other = renamed_case.renamed_to(name, old.stdout.decode(), new.stdout.decode(), search.taken)
+        other = renamed_case.renamed_to(name, *texts_across(path, search), search.taken)
         if other:
             found.append((path, other))
     return found
