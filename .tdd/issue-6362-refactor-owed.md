@@ -91,3 +91,4 @@ applied | db5a51b1fd94ab25ac26c6cfb0a3511ae9666106 | Long Function: Extract Func
 taken | Deep Nesting: Extract Function — move the unreadable-record handling inside `_take`'s wait loop (`try` > `while` > `except` > `if` > `if`) into its own function
 applied | 30e704510bf8a42f8a0f6aa281d7ddf9e97598d5 | Deep Nesting: Extract Function — move the unreadable-record handling inside `_take`'s wait loop (`try` > `while` > `except` > `if` > `if`) into its own function	refactor: Extract Function _poll_unreadable_record from _take's wait loop (#6362)
 taken | Long Function: Extract Function — split the refusal check out of `_gate` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines
+applied | 538cf3a89b1578d9eae82a8360acbb71033af2c7 | Long Function: Extract Function — split the refusal check out of `_gate` in `skills/tdd/scripts/veri/merge_lock.py`, whose body is longer than 30 lines	chore: record the structural pass's taken candidate (#6362)
