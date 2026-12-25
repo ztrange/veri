@@ -28,6 +28,23 @@ def pr_body(pr):
         raise github.NoAnswer("no PR body") from error
 
 
+def unmet_lines(run_dir, ledger, pr):
+    with open(ledger, encoding="utf-8") as f:
+        steps = ledger_steps(f.read())
+    unmet = [("unchecked", r.text) for r in steps if r.state == "open"]
+    unmet += [("refactor-pending", r.text) for r in steps if r.pending == "1"]
+    body = pr_body(pr)
+    open_line = OPEN_STEP + " "
+    star_line = "* " + OPEN_STEP[2:] + " "
+    texts = [ln.lstrip()[len(open_line):] for ln in body.splitlines()
+             if ln.lstrip().startswith((open_line, star_line))]
+    unmet += [("human-owed", t) for t in texts
+              if is_human_owed(t)]
+    if not unmet and (conductor := pid_file.live_conductor(run_dir)) and int(conductor) not in pid_file.ancestors():
+        unmet = [("conductor-live", conductor)]
+    return unmet
+
+
 def main(argv):
     if len(argv) != 1:
         sys.stderr.write(USAGE)
@@ -56,23 +73,11 @@ def main(argv):
     if not pr:
         sys.stderr.write("run-finished.sh: no PR is recorded for issue %s\n" % issue)
         return 2
-    with open(ledger, encoding="utf-8") as f:
-        steps = ledger_steps(f.read())
-    unmet = [("unchecked", r.text) for r in steps if r.state == "open"]
-    unmet += [("refactor-pending", r.text) for r in steps if r.pending == "1"]
     try:
-        body = pr_body(pr)
+        unmet = unmet_lines(run_dir, ledger, pr)
     except github.NoAnswer:
         sys.stderr.write("run-finished.sh: the PR body could not be read\n")
         return 2
-    open_line = OPEN_STEP + " "
-    star_line = "* " + OPEN_STEP[2:] + " "
-    texts = [ln.lstrip()[len(open_line):] for ln in body.splitlines()
-             if ln.lstrip().startswith((open_line, star_line))]
-    unmet += [("human-owed", t) for t in texts
-              if is_human_owed(t)]
-    if not unmet and (conductor := pid_file.live_conductor(run_dir)) and int(conductor) not in pid_file.ancestors():
-        unmet = [("conductor-live", conductor)]
     for name, step in unmet:
         print("%s %s" % (name, step))
     return 1 if unmet else 0
