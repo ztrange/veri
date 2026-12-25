@@ -145,12 +145,10 @@ def print_json(issue, path, ledger):
     sys.stdout.write(json.dumps(as_json(metrics_fold.fold(metrics_fold.Journal(issue, path, ledger))), indent=2) + "\n")
 
 
-def publish(target, journal, path=None, ledger=metrics_fold.NOT_GIVEN, run=None):
+def publish(target, journal):
     """Write `as_json` of `journal`, a `metrics_fold.Journal`, to `target`: a temporary file beside it renamed over it,
     so a reader sees the old file or the new one, never part of one; the temporary file is removed when anything fails,
-    and the error raised. Given a `ledger` of its own, the arguments are a `Journal`'s fields instead."""
-    if ledger is not metrics_fold.NOT_GIVEN:
-        journal = metrics_fold.Journal(journal, path, ledger, run)
+    and the error raised."""
     write_whole(target, json.dumps(as_json(metrics_fold.fold(journal)), indent=2) + "\n")
 
 

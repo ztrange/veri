@@ -251,7 +251,6 @@ def launched_efforts(marks):
 
 
 BESIDE = "the run whose .tdd/ holds the journal"
-NOT_GIVEN = object()
 
 
 @dataclasses.dataclass
@@ -379,12 +378,10 @@ def journal_fields(marks, models):
             "runs": runs_of(marks), "stages": stages_of(marks), "reject_outcomes": reject_outcomes(marks)}
 
 
-def fold(journal, path=None, ledger=NOT_GIVEN, run=BESIDE, cut=False):
+def fold(journal, cut=False):
     """Read `journal`, a `Journal` (and the ledger and files beside it), into a `Fold`; prints nothing. `cut` reads a
     standing `metrics-cut` line as the run's `done` (cut_as_done): the markdown report takes it, the JSON figures never
-    do. Given a `ledger` of its own, the arguments are a `Journal`'s fields instead."""
-    if ledger is not NOT_GIVEN:
-        journal = Journal(journal, path, ledger, run)
+    do."""
     issue, path, ledger, run = journal.issue, journal.path, journal.ledger, journal.run
     run, beside, roots = fold_sources(path, run)
     marks, former = reworded(read_events(path))
