@@ -97,10 +97,14 @@ def _reused(text, pid):
     return recorded != [_start_time(str(pid))] and recorded != [_lstart(str(pid))]
 
 
-def _gone(pid):
-    """Whether the stale holder <pid> is observed gone: dead, or alive under a start time ps did read. A start time
-    ps could not read is no observation, so nothing of that holder is removed on it."""
-    return not _alive(pid) or bool(_start_time(str(pid)))
+def _gone(text, pid):
+    """Whether the stale holder <pid> of the record <text> is observed gone: dead, or alive under a start time ps did
+    read that is not the recorded one. A start time ps could not read is no observation, so nothing of that holder is
+    removed on it."""
+    if not _alive(pid):
+        return True
+    pinned = _start_time(str(pid))
+    return bool(pinned) and text.split()[2:3] != [pinned]
 
 
 def rebasing(worktree):
@@ -204,7 +208,7 @@ def _take_stale_lock(record, text, staged_record, retry):
     lock = os.path.dirname(record)
     holder = int(text.split()[0])
     worktree, pr = retry
-    if _gone(holder):
+    if _gone(text, holder):
         for dead_owner in text.split()[3:4]:
             _remove_tokens_of(lock, dead_owner)
         if (worktree and _left_by(text, pr) and (not _alive(holder) or text.split(" ")[2])

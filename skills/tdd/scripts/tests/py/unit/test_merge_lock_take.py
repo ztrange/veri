@@ -690,3 +690,38 @@ def test_6362_take_with_pr_and_worktree_about_to_take_over_this_prs_lock_when_re
     assert (removed, code, record.read_text() if record.is_file() else None,
             sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == (
         [1], 0, f"{me} {HOST} t pr=347\n", [])
+
+
+def test_6362_take_with_pr_and_worktree_does_not_take_over_a_living_holders_lock_naming_this_pr_and_host_when_its_first_start_time_read_fails_and_a_later_one_matches_the_record(
+        tmp_path, monkeypatch, fake_processes):
+    me = os.getpid()
+    holder_reads = []
+
+    def ps(line, env=None, **_):
+        if line.endswith(" 4242424"):
+            holder_reads.append(1)
+            if len(holder_reads) == 1:
+                return 1, "", ""
+        return _ps_by_environment(line, env=env)
+
+    def git(line, **_):
+        words = line.split()
+        named = [words[i + 1] for i, word in enumerate(words) if word == "--git-path"]
+        return 0, "".join(f"{tmp_path}/.git/{name}\n" for name in named) or f"{tmp_path}/.git\n", ""
+
+    fake_processes.answers({PS: ps, "git": git})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("TZ", "Asia/Tokyo")
+    monkeypatch.setenv("LC_ALL", "fr_FR.UTF-8")
+    monkeypatch.setenv("VERI_MERGE_LOCK_WAIT", "0")
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid in (me, 4242424))
+    monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=lambda _seconds: pytest.fail("polled past the wait")))
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    left = f"4242424 {HOST} {PINNED_START} pr=347\n"
+    (lock / "holder").write_text(left)
+    (tmp_path / ".git").mkdir()
+
+    code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path)])
+
+    assert (code, (lock / "holder").read_text(), sorted(os.listdir(lock))) == (2, left, ["holder"])
