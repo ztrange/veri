@@ -311,6 +311,19 @@ def test_handle_verdict_answers_2_and_writes_no_bail_when_the_comments_cannot_be
                                        " no needs-user bail written\n")
 
 
+def test_6367_handle_verdict_neither_bails_labels_nor_comments_when_the_runs_worktree_is_gone(
+        launching, main_tree, monkeypatch):
+    marks, labels, comments = [], [], []
+    monkeypatch.setattr(launching, "verdict_posted", lambda issue: False)
+    monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)) or 0)
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: labels.append((event, issue)))
+    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append((issue, body)))
+
+    launching.handle_verdict("4242", "all done")
+
+    assert (marks, labels, comments) == ([], [], [])
+
+
 def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(
         launching, main_tree, monkeypatch):
     run_state_of(main_tree).parent.mkdir(parents=True)
