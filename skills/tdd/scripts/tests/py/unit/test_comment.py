@@ -3062,3 +3062,28 @@ def test_6342_bailed_pr_while_the_queue_hold_lasts_calls_github_not_at_all_and_q
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e.get("kind"), e.get("key")) for e in events[1:]] == [
         ("comment-queued", "bailed", entry["key"])]
+
+
+def test_6342_bailed_pr_on_a_detached_head_while_the_queue_hold_lasts_exits_2_queueing_nothing(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    github = importlib.import_module("github")
+    queue = importlib.import_module("veri.github_queue")
+    _offline_step_done(monkeypatch, tmp_path)
+    calls = []
+    monkeypatch.setattr(github, "gh_api", lambda path, stderr=None: calls.append("api " + path))
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: calls.append("post %s" % number))
+    monkeypatch.setattr(github, "issue_comments", lambda number: calls.append("read %s" % number) or [])
+    monkeypatch.setattr(queue, "now", lambda: 1000000.0)
+    (tmp_path / ".tdd" / "github-queue-hold").write_text("1000300\n")
+    (tmp_path / ".git" / "HEAD").write_text("4486feaa51" * 4 + "\n")
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        json.dumps({"event": "bail", "phase": "verify-green", "classification": "process"}) + "\n")
+    note = tmp_path / "note.txt"
+    note.write_text("the bail question\n")
+
+    code, out, err = run_cli(comment, ["7", "bailed", "--pr", "--note-file", str(note)], cwd=tmp_path)
+
+    assert code == 2, (out, err)
+    assert err.count("\n") == 1 and "branch" in err
+    assert (out, calls, _queued(tmp_path)) == ("", [], None)

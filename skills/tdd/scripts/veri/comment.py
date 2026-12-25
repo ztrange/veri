@@ -326,13 +326,16 @@ def post_resuming(issue, note_file=None):
     return post_and_record(Comment(issue, "resuming", with_note(heading, note_file)))
 
 
-def current_branch():
+def head_ref():
     git_dir = ".git"
     if os.path.isfile(".git"):
         pointer = read_or_empty(".git").strip()
         git_dir = pointer.removeprefix("gitdir:").strip()
-    head = read_or_empty(os.path.join(git_dir, "HEAD")).strip()
-    return head.removeprefix("ref: refs/heads/")
+    return read_or_empty(os.path.join(git_dir, "HEAD")).strip()
+
+
+def current_branch():
+    return head_ref().removeprefix("ref: refs/heads/")
 
 
 def run_pr_number():
@@ -366,6 +369,9 @@ def post_bailed(issue, note_file, pr=False):
     heading = f"### ⛔ Bailed — {bail['phase']} ({bail['classification']} failure)\n"
     top = github_queue.root()
     if pr and held_off(top):
+        if not head_ref().startswith("ref: "):
+            print("comment.sh: HEAD is on no branch, so no PR can have it as its head", file=sys.stderr)
+            return 2
         return queue(top, issue, "bailed", with_note(heading, note_file), head=current_branch())
     target = run_pr_number() if pr else None
     if pr and target is None:
