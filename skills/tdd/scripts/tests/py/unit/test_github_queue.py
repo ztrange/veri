@@ -219,7 +219,7 @@ def test_4803_replay_of_an_unreadable_line_exits_2_keeping_the_queue(hub, run_cl
 
 @pytest.mark.parametrize("separator", [" ", " ", "\u0085"])
 def test_4803_a_queued_body_holding_a_unicode_line_separator_replays_whole(hub, run_cli, separator):
-    hub.queue.queue_comment(str(hub.root), "7", "step-done", "one%stwo" % separator)
+    hub.queue.queue_comment(str(hub.root), hub.queue.QueuedComment("7", "step-done", "one%stwo" % separator))
 
     code, out, err = run_cli(hub.queue, ["replay"], cwd=hub.root)
 
@@ -257,7 +257,7 @@ def test_4803_replay_of_a_queue_of_blank_lines_only_removes_the_file_and_exits_0
 
 
 def test_4803_a_queued_comment_is_redacted_on_disk_so_no_local_path_sits_in_the_queue(hub):
-    hub.queue.queue_comment(str(hub.root), "7", "step-done", "see /home/someone/run/.tdd/issue-7.md")
+    hub.queue.queue_comment(str(hub.root), hub.queue.QueuedComment("7", "step-done", "see /home/someone/run/.tdd/issue-7.md"))
 
     on_disk = (hub.root / ".tdd" / "github-queue").read_text()
     assert "/home/someone" not in on_disk

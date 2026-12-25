@@ -1001,7 +1001,8 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 - `incident()`, `down(top)`: whether `github-status.sh`'s default read reports an incident (no answer is none), and whether GitHub is down: `.tdd/github-outage` exists under <top>, else that read reports an incident.
 - `pending(top)`: whether the queue holds an entry.
 - `blocked(top)`: whether the queue's first entry is unreadable, so no replay can get past it; `comment.sh` then posts and queues nothing (exit 2).
-- `queue_comment(top, issue, kind, body, k=None)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker.
+- `QueuedComment`: a comment to queue, holding its issue, kind, body and key (default None: a random one).
+- `queue_comment(top, comment)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker.
 - `queue_issue(top, title, body, labels)`: add one `issue` entry, an issue to file, holding its title, body, labels and a key, as the last line, dropping any queued one of the same title, under `.tdd/github-queue.lock`; `refactor-candidates.sh` calls it on a secondary rate limit.
 - `open_titled(title)`: the open issues titled exactly `title`, each with `number`, `title`, `url` and `body`; `NoAnswer` when GitHub gives none.
 - `replace_body(number, body)`: replace issue <number>'s body with `body`; `NoAnswer` when GitHub gives none.
