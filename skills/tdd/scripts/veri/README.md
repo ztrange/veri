@@ -96,7 +96,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `call_end(text, opening)`: the offset just past the `)` closing the JS call whose `(` is at `opening`, `None` when it never closes.
 - `code_chars(text, start)`: yields `(index, character)` for each character from `start` outside a JS string, template literal, regex literal or comment (the newline ending a `//` comment is yielded); stops at a `/*` that never closes.
 - `CASE_HEAD`: the compiled pattern of a case's head line (a Python `test*` def, a Go `Test*` func, a JS `it(`/`test(` call with its title), indented or not; `case_identity` ends a helper at the first one after its own lines.
-- `old_cut_cases_all(text, call_form_only=False)`: the earlier cutter, which still reads records written before `cut_cases` skipped heads inside strings and comments, kept for comparing old and new records.
+- `old_cut_cases_all(text)`: the earlier cutter, which still reads records written before `cut_cases` skipped heads inside strings and comments, kept for comparing old and new records. `old_cut_cases_go_and_js(text)`: the same cuts without the Python `def test…` cases.
 - `brace_cut_go(body)`: a Go body ended at its first column-0 brace, as records before #6402 hold it.
 - `class_defines(text, classes, case)`: whether the class chain `classes` (empty for a top-level def) of the Python source `text` defines `case`; False on a source that does not parse.
 - `Source(text, py_file, go_file)`: a test source and which language reads it. `defined_name(case, source)`: the def a case name resolves to in `source`, `None` if none. `defines_helper(name, source)`: bool.

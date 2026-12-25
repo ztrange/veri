@@ -10,7 +10,7 @@ import run_dir
 import run_pins
 import tests_frozen_rerecord
 import tests_frozen_shared
-from case_reader import UnclosedCase, brace_cut_go, cut_cases, old_cut_cases_all
+from case_reader import UnclosedCase, brace_cut_go, cut_cases, old_cut_cases_all, old_cut_cases_go_and_js
 from frozen_record import (
     body_digest,
     body_record,
@@ -95,7 +95,8 @@ def _current_bodies(key, held, consumed):
         with open(moved, encoding="utf-8", errors="replace") as handle:
             text = handle.read()
         nows = case_identity.bodies_of(text, case)
-        olds = [body for c, body in old_cut_cases_all(text, marked) if c == case]
+        old_cut = old_cut_cases_go_and_js if marked else old_cut_cases_all
+        olds = [body for c, body in old_cut(text) if c == case]
         if moved != name:
             nows = [case_identity.as_recorded(b, digests) for b in nows]
             olds = [case_identity.as_recorded(b, digests) for b in olds]
