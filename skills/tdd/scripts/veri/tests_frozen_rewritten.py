@@ -231,7 +231,7 @@ def _helpers_at(rev, name, body):
 
 
 _RebasedRun = collections.namedtuple(
-    "_RebasedRun", "pre upstream earlier owners helpers rerouted refused missing stale")
+    "_RebasedRun", "pre upstream ledger earlier owners helpers rerouted refused missing stale")
 
 
 def _rebased_helpers_line(run, record, key, head):
@@ -266,24 +266,46 @@ def _rebased_line(run, owner, record, frozen):
         return record
     if body_digest(head) == digest:
         return _rebased_helpers_line(run, record, (name, case), head)
-    if case not in run.rerouted and (body_digest(case_history.cases_at(run.pre, name).get(case, "")) != digest
-                                     or head != case_history.cases_at(run.upstream, name).get(case)):
+    if not _is_approved(run, name, case, head) and (
+            body_digest(case_history.cases_at(run.pre, name).get(case, "")) != digest
+            or head != case_history.cases_at(run.upstream, name).get(case)):
         run.refused.append("%s (%s)" % (case, owner))
         return record
     run.stale.append((name, case))
     return body_line(name, case, head)
 
 
-def rebased_run(pre, upstream, earlier):
+def _tick_commit(pre, path, step):
+    """The commit in the history of `pre` that ticked `step` in the ledger at `path`, else None."""
+    tick = None
+    for back in itertools.count():
+        rev = "%s~%d" % (pre, back)
+        items = ledger.ledger_items(case_history.text_at(rev, path, quiet=True))
+        ticked = {ledger.unphased(m.group(2)) for m in items if m.group(1) != " "}
+        if ledger.unphased(step) not in ticked:
+            return tick
+        tick = rev
+
+
+def _is_approved(run, name, case, head):
+    for step in run.rerouted.get(case, ()):
+        tick = _tick_commit(run.pre, run.ledger, step)
+        if tick is None or case_history.cases_at(tick, name).get(case) == head:
+            return True
+    return False
+
+
+def rebased_run(pre, upstream, earlier, ledger_file):
     owners = {(body[0], body[1]): who
               for who, _, records in earlier for body in filter(None, map(body_record, records))}
-    named, rerouted = collections.defaultdict(set), set()
+    named, rerouted = collections.defaultdict(set), collections.defaultdict(set)
     for e in event_log.events(".", "reroute", "verdict"):
         if e.get("kind") == "supersede-diff":
             named[e.get("step")].update(shlex.split(e.get("case") or ""))
         elif e.get("phase") == "diff" and e.get("verdict") == "PASS":
-            rerouted |= named[e.get("step")]
-    return _RebasedRun(pre, upstream, earlier, owners, helpers_recorded_in(earlier), rerouted, [], [], [])
+            for case in named[e.get("step")]:
+                rerouted[case].add(e.get("step"))
+    return _RebasedRun(pre, upstream, ledger_file, earlier, owners, helpers_recorded_in(earlier), rerouted, [], [], [])
 
 
 def rebased_rewrite(run):
