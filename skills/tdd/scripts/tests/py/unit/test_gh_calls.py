@@ -79,3 +79,19 @@ def test_6311_when_gh_api_rate_limit_exits_0_without_json_the_last_line_says_the
 
     last = out.rstrip("\n").split("\n")[-1]
     assert (code, "could not be read" in last) == (0, True), last
+
+
+@pytest.mark.parametrize("stamps", [None, [1767222000]], ids=["no_directory", "only_older_lines"])
+def test_6311_with_no_call_noted_in_the_last_60_minutes_it_says_so_on_stderr_prints_nothing_on_stdout_and_exits_3(
+        tmp_path, run_cli, fake_processes, monkeypatch, stamps):
+    core = {"limit": 5000, "used": 1234, "remaining": 3766, "reset": 1767230625}
+    fake_processes.answers({"gh api rate_limit": (0, json.dumps({"resources": {"core": core}, "rate": core}), "")})
+    noted = {"issue": "", "script": "probe.py", "method": "GET", "path": "rate_limit", "exit": 0}
+    if stamps:
+        (tmp_path / "gh-calls").mkdir()
+        (tmp_path / "gh-calls" / "2026-01-01.jsonl").write_text("".join(json.dumps({"ts": ts, **noted}) + "\n" for ts in stamps))
+    monkeypatch.setattr(time, "time", lambda: 1767227400.0)
+
+    code, out, err = run_cli(importlib.import_module("veri.gh_calls"), [], cwd=tmp_path)
+
+    assert (code, out, "call" in err) == (3, "", True), err

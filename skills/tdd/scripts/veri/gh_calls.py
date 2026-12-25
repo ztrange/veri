@@ -14,7 +14,11 @@ USAGE = "usage: gh-calls.sh [--minutes <n>]"
 def main(argv):
     if argv and not (len(argv) == 2 and argv[0] == "--minutes" and re.fullmatch("[0-9]*[1-9][0-9]*", argv[1])):
         return entry.refuse(usage=USAGE)
-    print("%d calls in the last 60 minutes" % gh_call_log.count_since(time.time() - 60 * 60))
+    count = gh_call_log.count_since(time.time() - 60 * 60)
+    if not count:
+        entry.refuse("no calls noted in the last 60 minutes")
+        return 3
+    print("%d calls in the last 60 minutes" % count)
     core = github.rate_limit_core()
     if core is None:
         print("the account's figure could not be read")
