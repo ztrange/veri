@@ -439,6 +439,27 @@ def test_6330_with_the_knob_unset_a_live_conductor_at_101999_tokens_of_growth_is
     assert (code, out.splitlines()[-1:], calls) == (0, ["restarts 7 0"], [])
 
 
+def test_6330_with_the_knob_unset_a_live_conductor_at_102000_tokens_of_growth_is_asked_for_the_at_ledger_stop(tmp_path, run_cli, monkeypatch):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    monkeypatch.delenv("VERI_RESET_GROWTH_CONDUCTOR", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    def usage(n):
+        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
+    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(103000)]
+    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
+    alive = iter([True, True, False])
+    calls = []
+    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
+    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
+    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: calls.append(("stop", mode, run)), raising=False)
+    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: calls.append(("launch", run)), raising=False)
+    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
+
+    code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
+
+    assert (code, out.splitlines()[-1:], calls) == (0, ["restarts 7 0"], [("stop", "at-ledger", "7")])
+
+
 def test_3223_when_the_conductor_exits_after_its_own_stop_and_the_run_is_not_stopped_it_relaunches_nothing_removes_restart_pending_and_prints_restarts_7_0(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd").mkdir()
