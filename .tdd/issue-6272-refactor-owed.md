@@ -20,3 +20,4 @@ not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Large Mod
 not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — move the launch gates or the process-tree watchdog out of `supervise.py`, which is longer than 400 lines
 not-done | transform-rejected | skills/tdd/scripts/veri/supervise.py | Long Parameter List: Introduce Parameter Object — bundle the per-attempt arguments of `supervise.attempt_once`
 taken | Long Function: Extract Function — move the retry loop's guard check and restore in `main` (`skills/tdd/scripts/veri/supervise.py`) into a named helper taking `guard`
+applied | 8dcd96080f42ddf078443921c0b5c1f9aa40c9d0 | Long Function: Extract Function — move the retry loop's guard check and restore in `main` (`skills/tdd/scripts/veri/supervise.py`) into a named helper taking `guard`	refactor: extract put_tree_back from the retry loop (#6272)
