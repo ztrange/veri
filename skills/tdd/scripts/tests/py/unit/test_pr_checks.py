@@ -258,6 +258,21 @@ def test_6100_with_the_fix_budget_0_an_unfixed_weak_assertion_stops_nothing_on_a
     assert code == 0, out + err
 
 
+def test_6211_a_record_of_only_not_runnable_rows_owes_no_step_and_the_later_checks_run_to_exit_0(checks, monkeypatch):
+    monkeypatch.delenv("VERI_TEST_QUALITY_FIXES", raising=False)
+    (checks.wt / ".tdd" / "issue-12-test-quality").write_text(
+        "not-runnable | e2e/a.spec.ts::saves the form | weak-assertion: checks only that a call was made\n"
+        "not-runnable | e2e/a.spec.ts::loads the form | implementation-coupled: pins the helper it calls\n")
+
+    code, out, err, fake = checks()
+
+    assert code == 0, out + err
+    assert "stopped at test-quality" not in out
+    assert [name for name in fake.names() if name in ("coupling.sh", "refactor-candidates.sh", "unwired.sh")] == [
+        "coupling.sh", "refactor-candidates.sh", "unwired.sh"]
+    assert out.endswith("candidates=\n")
+
+
 NO_LINT = {("stop-requested.sh", None): (3, "")}
 WAIT_2 = {("detach-command.sh", ("wait",)): (2, ""), **NO_LINT}
 PAST = {("detach-command.sh", ("wait",)): {".tdd/lint.wait.err": "lint: still running past --total 1800\n"}}
