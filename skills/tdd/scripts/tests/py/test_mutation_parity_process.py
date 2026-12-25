@@ -1034,3 +1034,15 @@ def test_6410_a_covered_row_whose_old_case_is_a_parametrized_pytest_case_named_w
     result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "add-subtracts")
 
     assert result[:2] == (1, verdict_line(tmp_path, (old, NODE), "add-subtracts", "unproven")), result
+
+
+@pytest.mark.process("real pytest, for a covered row whose old case already fails unmutated")
+def test_6410_a_covered_row_whose_old_pytest_case_already_fails_unmutated_is_unproven_naming_it_and_exits_1(tmp_path, monkeypatch, run_cli):
+    red_old = SUMS_PYTEST.replace('== "5"', '== "6"')
+    mp = scratch_with(tmp_path, monkeypatch, pytest_files=[("test_sums.py", red_old)])
+    old = "tests/test_sums.py::test_adds_two_numbers"
+
+    result = one_row(tmp_path, run_cli, mp, "tests/test_sums.py", old, "covered", NODE, "add-subtracts")
+
+    assert result == (1, verdict_line(tmp_path, (old, NODE), "add-subtracts", "unproven"),
+                      "already failing unmutated: old case " + old + "\n"), result
