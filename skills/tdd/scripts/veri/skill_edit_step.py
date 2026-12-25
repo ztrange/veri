@@ -46,11 +46,8 @@ def _answer_text():
         return f.read()
 
 
-def _last_trace_misses(rows, sentences):
+def _trace_misses(rows, sentences):
     return skill_edit_trace.trace_misses(rows, sentences, _answer_text())
-
-
-_trace_misses = _last_trace_misses
 
 
 def _untrusted_text():
