@@ -793,7 +793,10 @@ def test_a_leaf_living_2_5_run_alive_intervals_leaves_exactly_two_run_alive_even
     watch = supervise.Watch(False, "100000", "180", "1", 0.0)
 
     status, _reason, _rc, _a0 = supervise.attempt_once(
-        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", str(rcfile), env, None, watch)
+        supervise.LeafHolder(),
+        a_launch(supervise, tmp_path, name="develop-red", cmd=["leaf"], log=".tdd/develop-red.log", rcfile=str(rcfile),
+                 leaf_env=env, watch=watch),
+        None)
 
     events = tmp_path / ".tdd" / "events.jsonl"
     lines = events.read_text().splitlines() if events.exists() else []
@@ -823,7 +826,10 @@ def test_a_run_alive_interval_of_0_writes_no_run_alive_event_however_long_the_le
     watch = supervise.Watch(False, "100000", "180", "1", 0.0)
 
     status, _reason, _rc, _a0 = supervise.attempt_once(
-        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", str(rcfile), env, None, watch)
+        supervise.LeafHolder(),
+        a_launch(supervise, tmp_path, name="develop-red", cmd=["leaf"], log=".tdd/develop-red.log", rcfile=str(rcfile),
+                 leaf_env=env, watch=watch),
+        None)
 
     events = tmp_path / ".tdd" / "events.jsonl"
     lines = events.read_text().splitlines() if events.exists() else []

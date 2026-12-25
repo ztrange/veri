@@ -3768,12 +3768,8 @@ def leaf_model_chain(monkeypatch, tmp_path, supervise, run_cli, name, extra=(), 
     run_leaf = importlib.import_module("veri.run_leaf")
     started = []
 
-    def attempt_once(_holder, launch, *rest):
-        if isinstance(launch, supervise.Launch):
-            started.append((launch.cmd, launch.leaf_env))
-        else:
-            cmd, _log, _rcfile, leaf_env, _preexec, _watch = rest
-            started.append((cmd, leaf_env))
+    def attempt_once(_holder, launch, _preexec):
+        started.append((launch.cmd, launch.leaf_env))
         return "success", "", "0", 0
 
     clean_env(monkeypatch)
@@ -5064,6 +5060,12 @@ def test_cli_refuses_a_verify_red_or_verify_green_launch_whose_veri_step_is_unse
     assert not started
 
 
+def a_develop_red_launch(supervise, env, watch):
+    return supervise.Launch(name="develop-red", cmd=["leaf"], role="", model="", leaf_env=env,
+                            log=".tdd/develop-red.log", rcfile=".tdd/develop-red.rc", exitfile="", ownerfile="",
+                            retries="", watch=watch)
+
+
 def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_gain_no_cpu_is_killed_stuck_naming_the_veri_tool_idle_window_2566(
         monkeypatch, tmp_path, supervise):
     monkeypatch.chdir(tmp_path)
@@ -5098,7 +5100,7 @@ def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_gain_no_cp
 
     try:
         status, reason, _rc, _a0 = supervise.attempt_once(
-            supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc", env, None, watch)
+            supervise.LeafHolder(), a_develop_red_launch(supervise, env, watch), None)
     except AssertionError as error:
         status, reason = str(error), ""
 
@@ -5140,7 +5142,7 @@ def test_an_empty_veri_tool_idle_leaves_a_heartbeat_only_leaf_alive_until_the_60
     env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
 
     status, reason, _rc, _a0 = supervise.attempt_once(
-        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc", env, None, plan.watch)
+        supervise.LeafHolder(), a_develop_red_launch(supervise, env, plan.watch), None)
 
     assert (status, plan.watch.tool_idle, "VERI_TOOL_IDLE window 600s" in reason, [1570 < k <= 1630 for k in kills]) == (
         "killed-stuck", "600", True, [True]), (status, reason, kills)
@@ -5181,7 +5183,7 @@ def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_keep_gaini
     watch = supervise.Watch(True, "100000", "180", "1", 0.0)
 
     status, reason, _rc, _a0 = supervise.attempt_once(
-        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc", env, None, watch)
+        supervise.LeafHolder(), a_develop_red_launch(supervise, env, watch), None)
 
     assert (status, reason, kills) == ("success", "", []), (status, reason, kills)
 
@@ -5228,7 +5230,7 @@ def test_a_heartbeat_only_cpu_idle_leaf_is_not_killed_stuck_for_time_spent_with_
     watch = supervise.Watch(True, "100000", "180", "1", 0.0)
 
     status, reason, _rc, _a0 = supervise.attempt_once(
-        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc", env, None, watch)
+        supervise.LeafHolder(), a_develop_red_launch(supervise, env, watch), None)
 
     assert (status, reason, kills) == ("success", "", []), (status, reason, kills)
 
@@ -5274,8 +5276,8 @@ def test_a_cpu_idle_leaf_whose_log_gains_lines_other_than_tool_progress_heartbea
         monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
         env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
         status, reason, _rc, _a0 = supervise.attempt_once(
-            supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc", env, None,
-            supervise.Watch(True, "100000", "180", "1", 0.0))
+            supervise.LeafHolder(), a_develop_red_launch(supervise, env, supervise.Watch(True, "100000", "180", "1", 0.0)),
+            None)
         return status, "VERI_TOOL_IDLE" in reason, kills
 
     assert {"streaming": watch(streamed), "heartbeats only": watch(heartbeat)} == {
@@ -5325,8 +5327,8 @@ def tool_idle_attempt(monkeypatch, tmp_path, supervise, cpu, write, finish_at=25
     env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
     rcfile.unlink(missing_ok=True)
     status, reason, _rc, _a0 = supervise.attempt_once(
-        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc", env, None,
-        supervise.Watch(True, "100000", "180", "1", 0.0))
+        supervise.LeafHolder(), a_develop_red_launch(supervise, env, supervise.Watch(True, "100000", "180", "1", 0.0)),
+        None)
     return status, "VERI_TOOL_IDLE" in reason, kills
 
 
@@ -5598,8 +5600,7 @@ def outcome_with_lock_wait_marker(monkeypatch, tmp_path, supervise, marker_text,
     monkeypatch.setattr(supervise.subprocess, "run", ps_in_callers_locale)
     watch = supervise.Watch(False, LOCK_WAIT_TIMEOUT, "180", "1", 0.0)
     status, reason, _rc, _a0 = supervise.attempt_once(
-        supervise.LeafHolder(), "develop-red", ["leaf"], ".tdd/develop-red.log", ".tdd/develop-red.rc",
-        {"PYTEST_LEG_LOCK_WAIT_MARKER": str(wait)}, None, watch)
+        supervise.LeafHolder(), a_develop_red_launch(supervise, {"PYTEST_LEG_LOCK_WAIT_MARKER": str(wait)}, watch), None)
     return status, reason
 
 
