@@ -177,3 +177,4 @@ taken | Magic Literal: Replace Magic Literal — the kind `"bailed"` is written 
 not-done | transform-rejected | Magic Literal: Replace Magic Literal — the kind `"bailed"` is written out in `ENDING_KINDS`, twice in `post_bailed` and in `main` in `skills/tdd/scripts/veri/comment.py`
 not-done | no-progress | Long Parameter List: Introduce Parameter Object — `queue` in comment.py takes 6 parameters; pass it one `github_queue.QueuedComment` in place of `issue`, `kind`, `body` and `head`
 taken | Large Module: Extract Class — comment.py is 444 lines; any split must not repeat the move to comment_reports.py (587cf1ab29), which this run already reversed (d5490f15df)
+applied | f3a59e148fffeccc3a41fe89341ecb76a753faaa | Large Module: Extract Class — comment.py is 444 lines; any split must not repeat the move to comment_reports.py (587cf1ab29), which this run already reversed (d5490f15df)	chore: record the structural pass's taken candidate (#6342)
