@@ -7,3 +7,5 @@
 - Magic Literal: Replace Magic Literal — name `develop-red` and `.tdd/develop-red.out` once each in `red_half.py`
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_red_half.py`, which is longer than 400 lines
 - out-of-bounds | Magic Literal: Replace Magic Literal — have `reroute.py`'s `VERDICT_RED` read `red_half.VERDICT_RED` and list the name in `veri/README.md`
+### On a `⟦replacement⟧` step whose Red reports `HOLDS`, `red-half.sh` rejects that Red in the same way when any id of `COVERING_TESTS:` names a case that no earlier `⟦replacement⟧` step of the run added, the reason naming each such case; which cases a step added is read from the commits that are that step's own in the committed history (`case_history.step_commits`), never from an uncommitted record ⟦criterion 1⟧
+- test-only | Long Function: Extract Function — move the repository and fake `run_script` setup in `test_6323_a_replacement_steps_holds_naming_cases_no_earlier_replacement_step_added_is_a_rejected_red` (`test_red_half_process.py`) into helpers
