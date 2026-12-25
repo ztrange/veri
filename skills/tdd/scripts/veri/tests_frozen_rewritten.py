@@ -109,7 +109,11 @@ def _asserted(rev, name, body):
         case_identity.assertion_statements(case_identity.called_helpers(rev, name, body)))
 
 
-def _head_record(name, case, head):
+_HeadCase = collections.namedtuple("_HeadCase", "name case head")
+
+
+def _head_record(found):
+    name, case, head = found
     head_text = case_history.text_at("HEAD", name, quiet=True)
     return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
         name, case, case_identity.helper_digest_beside(
@@ -147,7 +151,7 @@ def _shown_record(run, record, twin, place):
     if _asserted(green, name, frozen) - _asserted("HEAD", at, head):
         return _skip(name, case, record, "an assertion changed")
     kept[1].append((case, name))
-    return _head_record(name, case, head)
+    return _head_record(_HeadCase(name, case, head))
 
 
 def _head_place(twin, digest):
@@ -183,7 +187,7 @@ def refactored_rewrite(run):
             return _skip(name, case, record, reason)
         if repaired and digest != body_digest(head):
             rerecorded.append((case, at))
-        return _head_record(at, case, head)
+        return _head_record(_HeadCase(at, case, head))
     return by_line(rewrite)
 
 
@@ -266,7 +270,7 @@ def _rebased_line(run, owner, record, frozen):
         return record
     if body_digest(head) == digest:
         return _rebased_helpers_line(run, record, (name, case), head)
-    approval = _approval(run, name, case, head)
+    approval = _approval(run, _HeadCase(name, case, head))
     if approval is None and (
             body_digest(case_history.cases_at(run.pre, name).get(case, "")) != digest
             or head != case_history.cases_at(run.upstream, name).get(case)):
@@ -291,8 +295,9 @@ def _tick_commit(pre, path, step):
         tick = rev
 
 
-def _approval(run, name, case, head):
-    """The tick commit that approves `head`, None when unapproved."""
+def _approval(run, found):
+    """The tick commit that approves `found.head`, None when unapproved."""
+    name, case, head = found
     for step in run.approved.get(case, ()):
         tick = _tick_commit(run.pre, run.ledger, step)
         if tick and case_history.cases_at(tick, name).get(case) == head:
