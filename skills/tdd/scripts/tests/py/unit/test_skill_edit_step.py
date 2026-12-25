@@ -3729,3 +3729,17 @@ def test_a_second_retry_asks_again_only_for_the_claims_no_earlier_answer_settled
 
     closing = prompts[2].removeprefix(prompts[0])
     assert ("VL110" in closing, "VL111" in closing, "VL112" in closing) == (False, False, True), closing
+
+
+def test_the_no_verdict_line_after_the_last_retry_names_only_the_claim_no_answer_gave_a_line_6378(tmp_path, skill_edit, monkeypatch, capsys):
+    skill_edit_step = skill_edit(stubbed=False, trace=False).step
+    answers = ["NOT-CODE VL110", "NOT-CODE VL111"]
+    _fake_trace_leaf(monkeypatch, lambda prompt: answers.pop(0))
+    monkeypatch.setattr(skill_edit_step.event, "mark_at", lambda *a, **k: None)
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+
+    result = skill_edit_step._traced(skill_edit_step.TraceRequest("u", [("VL110", "a"), ("VL111", "b"), ("VL112", "c")], []))
+
+    err = capsys.readouterr().err
+    assert result == (2, [])
+    assert ("VL110" in err, "VL111" in err, "VL112" in err) == (False, False, True), err
