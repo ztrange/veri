@@ -1072,3 +1072,17 @@ def test_taken_exits_1_on_a_rejected_candidate_quoting_the_same_function_as_a_ca
     code = refactor_owed.main(["taken", str(owed), later])
 
     assert (code, owed.read_text()) == (1, before)
+
+
+def test_taken_records_a_candidate_quoting_another_function_with_the_same_parameters_as_a_rejected_one_6400(
+        fake_processes, monkeypatch, tmp_path, refactor_owed):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git ls-files": (0, "src/a.py\0", "")})
+    later = QUEUE_5.replace("`queue(", "`render(")
+    owed = tmp_path / "owed.md"
+    before = f"### S1\n- {QUEUE_5}\n- {later}\ntaken | {QUEUE_5}\nnot-done | transform-rejected | {QUEUE_5}\n"
+    owed.write_text(before)
+
+    code = refactor_owed.main(["taken", str(owed), later])
+
+    assert (code, owed.read_text()) == (0, before + f"taken | {later}\n")
