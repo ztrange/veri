@@ -1210,6 +1210,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `scope-check.sh`: checks of a plan's scope. It sits here, not in Ledger and plan, because its row-move check reads `GRADED` through `grade_prose`.
 - `skill-drift.sh`: block when the skill drifted from the pinned snapshot.
 - `skill-edit-guard.sh`: what a skill-edit author may change (`main(argv)`: 2 on a bad base or a missing unit).
+- `skill_edit_files`: the file snapshots of a skill-edit step.
 - `skill-edit-step.sh`: run a skill-edit step's author.
 - `skill_edit_trace`: the changed sentences of a unit and the reading of the verify-trace-rows answer.
 - `skill_edit_tracing`: the verify-trace-rows leaf of a skill-edit step, its prompt, launch and the settling of its answers.
