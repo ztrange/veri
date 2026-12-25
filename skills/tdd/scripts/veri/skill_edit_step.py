@@ -13,6 +13,7 @@ import graded_file
 import grader_leaf
 import leaf
 import requirements
+import skill_edit_files
 import skill_edit_guard
 import skill_edit_rows
 import skill_edit_trace
@@ -23,7 +24,6 @@ from paths import SCRIPTS
 USAGE = ("usage: skill-edit-step.sh [--change \"<change>\"] [--added \"<step>\"] <issue-body-file> <unit-file>"
          " [<pin-file>...]")
 BUDGET = "VERI_SKILL_EDIT_BUDGET"
-TDD_DIR = ".tdd"
 ADDED_FLAG, CHANGE_FLAG, SCOPE_FLAG = "--added", "--change", "--scope"
 
 
@@ -64,14 +64,6 @@ def _author(unit, path, reasons):
         os.unlink(f.name)
 
 
-def _unit_text_in(snapshot, unit):
-    """`unit`'s text as `snapshot` holds its file; empty when the file or its heading is not there yet."""
-    try:
-        return grade_prose.unit_text(unit, lambda f: snapshot.get(f, b"").decode("utf-8", "surrogateescape"))
-    except ValueError:
-        return ""
-
-
 def _grade(path, unit):
     grading = grade_prose.grade_unit(path, unit)
     return grading.code, grading.out
@@ -87,24 +79,6 @@ def _guard(unit, base, issue, pins, own=()):
     return int(bool(offending)), "".join(p + "\n" for p in offending)
 
 
-def _restore(snapshot, *names):
-    for name in names:
-        if name in snapshot:
-            with open(name, "wb") as f:
-                f.write(snapshot[name])
-        elif os.path.exists(name):
-            os.unlink(name)
-
-
-def _read_existing(names):
-    snapshot = {}
-    for name in names:
-        if os.path.exists(name):
-            with open(name, "rb") as f:
-                snapshot[name] = f.read()
-    return snapshot
-
-
 def _signature(graded, unit):
     for line in (graded or b"").decode("utf-8", "replace").splitlines():
         cells = line.split()
@@ -113,32 +87,20 @@ def _signature(graded, unit):
     return None
 
 
-def _tree():
-    tree = {}
-    present = set()
-    for root, dirs, files in os.walk("."):
-        dirs[:] = [d for d in dirs if d not in (".git", TDD_DIR)]
-        present.update(os.path.relpath(os.path.join(root, d)) for d in dirs)
-        for name in files:
-            path = os.path.relpath(os.path.join(root, name))
-            present.add(path)
-            with open(path, "rb") as f:
-                tree[path] = f.read()
-    return tree, present
-
-
 def _restore_stray(tree, present, named):
-    _restore(tree, *[n for n in named.splitlines()
-                     if n in tree or (os.path.normpath(n) not in present
-                                      and not {".git", TDD_DIR} & set(os.path.normpath(n).split(os.sep)))])
+    skip = {".git", skill_edit_files.TDD_DIR}
+    skill_edit_files.restore(tree, *[n for n in named.splitlines()
+                                     if n in tree or (os.path.normpath(n) not in present
+                                                      and not skip & set(os.path.normpath(n).split(os.sep)))])
 
 
 def _regrade(job, snapshot):
     """(None, the verdict on the authored unit) when the trace lets the step go on, else (the exit code that ends it,
     None)."""
     file = skill_edit_rows.unit_file(job.unit)
-    sentences = skill_edit_trace.changed_sentences(_unit_text_in(snapshot, job.unit),
-                                                  _unit_text_in(_read_existing([file]), job.unit))
+    authored = skill_edit_files.read_existing([file])
+    sentences = skill_edit_trace.changed_sentences(skill_edit_files.unit_text_in(snapshot, job.unit),
+                                                  skill_edit_files.unit_text_in(authored, job.unit))
     stop, untraced = skill_edit_tracing.traced(skill_edit_tracing.TraceRequest(job.unit, job.rows, sentences))
     if stop:
         return stop, None
@@ -203,16 +165,16 @@ def _outside_heading(unit, file, old, new):
     """The first line of `file` outside the heading unit's own text that `new` changes, else None."""
     rest = []
     for text in (old, new):
-        own = _unit_text_in({file: text.encode("utf-8", "surrogateescape")}, unit)
+        own = skill_edit_files.unit_text_in({file: text.encode("utf-8", "surrogateescape")}, unit)
         rest.append(text.replace(own, "", 1).splitlines())
     return next((a for a, b in zip(rest[0] + [""], rest[1] + [""], strict=False) if a != b), None)
 
 
 def _scope_verdict(job, file, before):
     """(1, the FAIL reason) when the attempt changed text outside the step's scope, else (0, "")."""
-    snapshots = ({file: before.get(file, b"")}, _read_existing([file]))
+    snapshots = ({file: before.get(file, b"")}, skill_edit_files.read_existing([file]))
     old, new = (s.get(file, b"").decode("utf-8", "surrogateescape") for s in snapshots)
-    stray = _outside_scope(job, *(_unit_text_in(s, job.unit) for s in snapshots))
+    stray = _outside_scope(job, *(skill_edit_files.unit_text_in(s, job.unit) for s in snapshots))
     if stray is None:
         stray = _outside_heading(job.unit, file, old, new)
     if stray is None:
@@ -225,13 +187,13 @@ def _author_attempts(job, verdict, snapshot):
     ends the step early."""
     graded, said = verdict
     file, path = skill_edit_rows.unit_file(job.unit), requirements.list_path(job.unit)
-    before = _read_existing([file, path, *job.pins])
+    before = skill_edit_files.read_existing([file, path, *job.pins])
     for attempt in range(1, int(tunables.get(BUDGET)) + 1):
         if graded != 1 and not (job.change is not None and attempt == 1):
             break
         _attempt[0] = attempt
         _pins[0] = job.pins
-        tree, present = _tree()
+        tree, present = skill_edit_files.tree()
         if _author(job.unit, path, said):
             return 2, ""
         graded, said = job.guard()
@@ -242,14 +204,14 @@ def _author_attempts(job, verdict, snapshot):
         if not graded:
             stop, regraded = _regrade(job, snapshot)
             if stop:
-                _restore(before, *before)
+                skill_edit_files.restore(before, *before)
                 return stop, ""
             graded, said = regraded
         if (job.change is not None and graded == 0
-                and all(_read_existing([f]).get(f) == before.get(f) for f in (file, path))):
+                and all(skill_edit_files.read_existing([f]).get(f) == before.get(f) for f in (file, path))):
             graded, said = 1, "FAIL: the author left the prose and the rows unchanged\n"
         if graded == 1:
-            _restore(before, *before)
+            skill_edit_files.restore(before, *before)
     return graded, said
 
 
@@ -308,7 +270,7 @@ def _before_author(issue, unit, flags, undo):
     step, None)."""
     added, change = flags[ADDED_FLAG], flags[CHANGE_FLAG]
     path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
-    signed = _signature(_read_existing([graded_target]).get(graded_target), unit)
+    signed = _signature(skill_edit_files.read_existing([graded_target]).get(graded_target), unit)
     listed, texts = skill_edit_rows.listed_ids(path, unit), skill_edit_rows.listed_texts(path, unit)
     fresh = any(skill_edit_rows.row_id(r) not in listed
                 or skill_edit_rows.row_text(r) != texts.get(skill_edit_rows.row_id(r))
@@ -337,7 +299,7 @@ def _before_author(issue, unit, flags, undo):
     else:
         graded, said = 1, "FAIL: unit is empty\n"
     if (added is not None and graded == 0 and change is None and not fresh
-            and signed == _signature(_read_existing([graded_target]).get(graded_target), unit)):
+            and signed == _signature(skill_edit_files.read_existing([graded_target]).get(graded_target), unit)):
         print("added step graded PASS before any author ran, so no prose would change: " + added, file=sys.stderr)
         undo()
         return 2, None
@@ -398,10 +360,10 @@ def main(argv):
     path = requirements.list_path(unit)
     graded_target = graded_file.graded_path(unit)
     file = skill_edit_rows.unit_file(unit)
-    snapshot = _read_existing((path, file, graded_target))
+    snapshot = skill_edit_files.read_existing((path, file, graded_target))
 
     def undo():
-        _restore(snapshot, path, file, graded_target)
+        skill_edit_files.restore(snapshot, path, file, graded_target)
 
     stop, applied = _before_author(issue, unit, flags, undo)
     if stop is not None:
