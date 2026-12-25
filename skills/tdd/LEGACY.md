@@ -17,7 +17,12 @@
 
    **Seam.** For each step whose next phase (`$S/ledger-steps.sh next-phase < .tdd/issue-<n>.md`)
    is `seam`, launch one `develop-seam` leaf through `supervise.sh`, its prompt built by
-   `$S/build-develop-prompt.sh seam <spec-file> "<STEP>" '<test-cmd>'`. The leaf writes no test and
+   `$S/build-develop-prompt.sh seam <spec-file> "<STEP>" '<test-cmd>' > .tdd/develop-seam.prompt`
+   and the leaf launched as follows; `<k>` is the position, among the ledger's step lines, of the step whose Seam phase is run.
+   ```
+   VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$($S/ledger-steps.sh < .tdd/issue-<n>.md | sed -n '<k>p' | cut -f7-)" $S/detach-leaf.sh $S/supervise.sh develop-seam $S/run-leaf.sh .tdd/develop-seam.prompt --permission-mode bypassPermissions > .tdd/develop-seam.out 2> .tdd/develop-seam.err
+   ```
+   The leaf writes no test and
    edits no file. If `git status --porcelain` prints anything once it exits, refuse to continue —
    stop the run, as after a cover leaf. Read its report through
    `$S/seam-outcome.sh < .tdd/develop-seam.out`:
@@ -39,7 +44,12 @@
    - **`extract and override`**: a dependency call extracted into a method a test may override.
    Record `git rev-parse HEAD` as the break's base sha and launch one `develop-break` leaf for the
    region through `supervise.sh`, its prompt built by
-   `$S/build-develop-prompt.sh break <spec-file> "<STEP>" '<test-cmd>'`: it applies one catalogued
+   `$S/build-develop-prompt.sh break <spec-file> "<STEP>" '<test-cmd>' > .tdd/develop-break.prompt`
+   and the leaf launched as follows; `<k>` is the position, among the ledger's step lines, of the step whose Break phase is run.
+   ```
+   VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$($S/ledger-steps.sh < .tdd/issue-<n>.md | sed -n '<k>p' | cut -f7-)" $S/detach-leaf.sh $S/supervise.sh develop-break $S/run-leaf.sh .tdd/develop-break.prompt --permission-mode bypassPermissions > .tdd/develop-break.out 2> .tdd/develop-break.err
+   ```
+   The leaf applies one catalogued
    edit, names it on a `BREAK:` line, commits it and reports the seam it made. After its wait exits
    0, `$S/suite-reported.sh develop-break` runs as `PHASED.md` sets out for a phase leaf. No test
    exists to move, so `$S/transform-touches-tests.sh <base-sha>` exit 1 on the break commit
@@ -59,7 +69,12 @@
    **Surround.** Once every legacy step's seam is confirmed, the run goes on to Surround. For each
    step whose next phase is `surround`, record `git rev-parse HEAD` as its base sha and launch one
    `develop-surround` leaf through `supervise.sh`, its prompt built by
-   `$S/build-develop-prompt.sh surround <spec-file> "<STEP>" '<test-cmd>'`: it commits
+   `$S/build-develop-prompt.sh surround <spec-file> "<STEP>" '<test-cmd>' > .tdd/develop-surround.prompt`
+   and the leaf launched as follows; `<k>` is the position, among the ledger's step lines, of the step whose Surround phase is run.
+   ```
+   VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$($S/ledger-steps.sh < .tdd/issue-<n>.md | sed -n '<k>p' | cut -f7-)" $S/detach-leaf.sh $S/supervise.sh develop-surround $S/run-leaf.sh .tdd/develop-surround.prompt --permission-mode bypassPermissions > .tdd/develop-surround.out 2> .tdd/develop-surround.err
+   ```
+   The leaf commits
    characterization tests that drive the region only through the seam, and edits no production
    file. Each `MUTATION:` criterion of the spec, the criteria `coverage-blocker.sh` writes into the
    legacy issue a refusing refactor files, is a row `develop-surround` owes in its step's mutant
