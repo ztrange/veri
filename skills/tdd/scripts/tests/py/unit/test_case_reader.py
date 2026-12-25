@@ -523,3 +523,14 @@ def test_cut_cases_6402_reads_no_go_case_inside_a_backquoted_string_and_keeps_th
     cases = case_reader.cut_cases('package p\n\nimport "testing"\n\n%s\n' % real)
 
     assert cases == [("TestReal", real)]
+
+
+def test_cut_cases_6402_reads_no_go_case_inside_a_block_comment():
+    case_reader = importlib.import_module("veri.case_reader")
+    first = "func TestFirst(t *testing.T) {\n}"
+    second = "func TestSecond(t *testing.T) {\n}"
+
+    cases = case_reader.cut_cases(
+        "package p\n\n%s\n\n/*\nfunc TestOld(t *testing.T) {\n}\n*/\n\n%s\n" % (first, second))
+
+    assert cases == [("TestFirst", first), ("TestSecond", second)]
