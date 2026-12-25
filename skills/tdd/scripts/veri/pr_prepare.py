@@ -14,8 +14,6 @@ NAME = "pr-prepare"
 USAGE = "usage: pr-prepare.sh <n>"
 LEDGER = run_dir.ledger("", "%s")
 REGRADE = "regrade-%s"  # the regrade block's detach-command.sh name
-RUN = "rebased-full-%s"  # the rebased tip's detach-command.sh name: .tdd/rebased-full-<n>.out and .exit
-FAST = "rebased-fast-%s"  # the same for the fast tier's run under ci before the structural pass
 DETACH = fused.script("detach-command.sh")
 SUBJECT = "docs: regrade the prose the branch signed (#%s)"  # the regrade commit's one subject (PRG1)
 
@@ -47,7 +45,7 @@ def run(n):
             code = fused.call(DETACH, "wait", at, cwd=wt)[0]
             fused.wait_over(code, at, fused.wait_record(wt, n, NAME))
             if code != 0:
-                output = ", output in .tdd/%s.out" % at if at == FAST % n else ""
+                output = ", output in .tdd/%s.out" % at if values["rebased_tip_suite"] == "ci" else ""
                 raise fused.Stop("1", "detach-command.sh wait %s exit %d%s" % (at, code, output), code)
         push(wt, values["rebased_from"])
     skip(wt, n)
@@ -148,9 +146,9 @@ def tip_suite(wt, n):
     if mode not in ("ci", "local"):
         raise fused.Stop("1", "rebased-tip-suite.sh printed " + (mode or "nothing"), 2)
     if mode == "local":
-        tier, name = "all", RUN % n
+        tier, name = "all", "rebased-full-%s" % n
     elif owed_list(wt, n)[1] == 0:
-        tier, name = "fast", FAST % n
+        tier, name = "fast", "rebased-fast-%s" % n
     else:
         return mode, None
     command = fused.checked("1", fused.script("detect-test-command.sh"), "--tier", tier, cwd=wt).strip()
