@@ -30,6 +30,7 @@ SCRIPTS = paths.resolved_scripts_of(__file__)
 RELEASE_FILES = cleanup.RELEASE_FILES
 
 RELEASE, LEAVE = "release", "leave"
+_BASE = "origin/main"
 _CLEAR_BY_HAND = "lock kept, clear it with merge-lock.sh release --force"
 _RERUN_TAKES_OVER = ("lock kept; once the cause is dealt with, running queued-merge.sh again for the same PR takes the "
                      "lock over, with no merge-lock.sh release --force")
@@ -65,8 +66,8 @@ def _before_rebase(repo, pr, worktree, branch):
     head_sha = ((pull or {}).get("head") or {}).get("sha")
     if not isinstance(head_sha, str) or not head_sha:
         return "", ("could not read the head of %s from GitHub; nothing rebased or pushed" % pr, 2)
-    if not common.git(worktree, "merge-base", "--is-ancestor", head_sha, "origin/main").returncode:
-        return "", ("the head %s of %s is already on origin/main; nothing rebased or pushed" % (head_sha, pr), 2)
+    if not common.git(worktree, "merge-base", "--is-ancestor", head_sha, _BASE).returncode:
+        return "", ("the head %s of %s is already on %s; nothing rebased or pushed" % (head_sha, pr, _BASE), 2)
     lease = common.rev(worktree, "refs/remotes/origin/%s" % branch)
     if not lease:
         return "", ("origin/%s does not resolve; no lease to pin" % branch, 2)
@@ -92,10 +93,10 @@ def _before_merge(run, before, head):
     if own:
         paths = glob.glob(run_dir.ledger(worktree, own.group(1)))
     else:
-        changed = common.git(worktree, "diff", "--name-only", "origin/main...HEAD", "--", ".tdd/issue-*.md")
+        changed = common.git(worktree, "diff", "--name-only", _BASE + "...HEAD", "--", ".tdd/issue-*.md")
         if changed.returncode:
-            return ("git diff --name-only origin/main...HEAD failed (exit %d): %s; not merged" % (
-                changed.returncode, changed.stderr.strip()), 2)
+            return ("git diff --name-only %s...HEAD failed (exit %d): %s; not merged" % (
+                _BASE, changed.returncode, changed.stderr.strip()), 2)
         paths = changed.stdout.split()
     return _closes_refusal(repo, pr, paths)
 
@@ -146,7 +147,7 @@ def _only_graded_unmerged(worktree):
 
 
 def _rebase(pid, worktree):
-    code = common.rebase(pid, worktree, ("rebase", "origin/main"))
+    code = common.rebase(pid, worktree, ("rebase", _BASE))
     if code and _only_graded_unmerged(worktree):
         common.git(worktree, "rebase", "--abort")
         code = common.gate(pid, os.path.join(SCRIPTS, "rebase-onto-default.sh"), "--graded-only", keep=True,
@@ -226,7 +227,7 @@ def _locked(run, message, tag, window):
     def merge(*cmd):
         return common.network_gate(pid, *cmd, keep=True, limit="VERI_GH_TIMEOUT").returncode
 
-    count = common.git(worktree, "rev-list", "--count", "origin/main..%s" % head).stdout.strip()
+    count = common.git(worktree, "rev-list", "--count", "%s..%s" % (_BASE, head)).stdout.strip()
     method = "merge" if (entry.whole_number(count) or 0) > 100 else "rebase"
     code = merge_common.merge(merge, pr, repo, common.number(pr), head, method=method)
     answers = merge_common.settle(lambda: common.pull(repo, pr), window, wait_first=bool(code))
