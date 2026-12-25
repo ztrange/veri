@@ -859,3 +859,58 @@ def test_check_earlier_6402_refuses_a_changed_assertion_of_a_go_case_below_its_b
     code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out.splitlines()) == (1, ["TestReal (%s)" % earlier]), err
+
+
+@pytest.mark.process("a real git repository with an origin remote under tmp_path, rebased onto its default branch")
+def test_rerecord_rebased_6402_names_the_go_case_whose_assertion_below_the_samples_the_rebased_commit_changed(
+        tmp_path, run_cli, tests_frozen):
+    name = "tests/suite_test.go"
+    source = (
+        'package p\n\nimport "testing"\n\n'
+        "func TestReal(t *testing.T) {\n"
+        "\ta := `package q\n\nfunc TestMain(m *testing.M)  {}\n`\n"
+        "\tb := `package q\n\nfunc TestMain(m *testing.M) {}\n`\n"
+        '\tif a == b {\n\t\tt.Fatal("same")\n\t}\n}\n')
+    recorded = [
+        ("TestReal", "func TestReal(t *testing.T) {\n\ta := `package q"),
+        ("TestMain", "func TestMain(m *testing.M)  {}\n`\n\tb := `package q"),
+        ("TestMain", 'func TestMain(m *testing.M) {}\n`\n\tif a == b {\n\t\tt.Fatal("same")\n\t}\n}'),
+    ]
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / ".tdd").mkdir()
+    (repo / "lib.go").write_text("package p\n")
+    new_repo(repo)
+    git(repo, "add", "lib.go")
+    git(repo, "commit", "-q", "-m", "base")
+    git(tmp_path, "clone", "-q", "--bare", str(repo), "origin.git")
+    git(repo, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    git(repo, "fetch", "-q", "origin")
+    git(repo, "remote", "set-head", "origin", "main")
+
+    earlier, current = "step one adds the cases", "step two adds another"
+    git(repo, "checkout", "-q", "-b", "work")
+    (repo / name).write_text(source)
+    git(repo, "add", name)
+    git(repo, "commit", "-q", "-m", "step one")
+    (repo / tests_frozen.record_path(earlier)).write_text(
+        "%s  %s\nformat: 2\n" % (hashlib.sha256(source.encode()).hexdigest(), name)
+        + "".join("case: %s\nbody: %s\t%s\t%s\n" % (case, name, case, hashlib.sha256(body.encode()).hexdigest())
+                  for case, body in recorded))
+    ledger = repo / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
+
+    git(repo, "checkout", "-q", "main")
+    (repo / "lib.go").write_text("package p\n\nvar N = 1\n")
+    git(repo, "commit", "-q", "-a", "-m", "upstream")
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "checkout", "-q", "work")
+    before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True,
+                            text=True).stdout.strip()
+    git(repo, "rebase", "-q", "origin/main")
+    (repo / name).write_text(source.replace("if a == b {", "if a != b {"))
+    git(repo, "commit", "-q", "-a", "--amend", "--no-edit")
+
+    code, out, err = run_cli(tests_frozen, ["rerecord-rebased", str(ledger), before], cwd=repo)
+
+    assert (code, out.splitlines()) == (1, ["TestReal (%s)" % earlier]), err
