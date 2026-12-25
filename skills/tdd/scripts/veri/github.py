@@ -294,8 +294,11 @@ def gh_label_create(name):
                   "-f", "description=Claimed by a veri run", "repos/{owner}/{repo}/labels", stderr=subprocess.PIPE)
 
 
+_LABEL_FIELD = "labels[]=%s"
+
+
 def gh_api_add_label(path, name):
-    return run_gh("api", "-X", "POST", "-f", "labels[]=%s" % name, path, stderr=subprocess.PIPE)
+    return run_gh("api", "-X", "POST", "-f", _LABEL_FIELD % name, path, stderr=subprocess.PIPE)
 
 
 _ISSUES = "repos/{owner}/{repo}/issues"
@@ -520,7 +523,7 @@ class RestAdapter:
     def issue_create(self, title, body, *labels):
         return _echoed_api(_ISSUES, "-f", "title=%s" % title,
                            "-f", "body=%s" % body,
-                           *[a for label in labels for a in ("-f", "labels[]=%s" % label)], "-q", ".html_url")
+                           *[a for label in labels for a in ("-f", _LABEL_FIELD % label)], "-q", ".html_url")
 
 
 class RestOnlyAdapter:
@@ -1019,7 +1022,7 @@ def gh_issue_comment(number, body):
 
 
 def gh_issue_add_label(number, label):
-    _echoed_api(_issue(number) + "/labels", "-f", "labels[]=%s" % label)
+    _echoed_api(_issue(number) + "/labels", "-f", _LABEL_FIELD % label)
 
 
 def gh_issue_remove_label(number, label):
