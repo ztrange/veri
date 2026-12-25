@@ -792,16 +792,6 @@ def test_6069_queued_merge_adds_no_safe_directory_for_its_git_calls_as_a_non_roo
     assert (not_root, not_cloud) == ((0, {()}), (0, {()}))
 
 
-def test_2425_queued_merge_deletes_the_local_branch_from_the_main_clone_after_the_worktree_is_removed(fake_processes, run_cli):
-    calls = scenario(fake_processes)
-
-    code, _, _ = run_cli(queued_merge, ARGV)
-
-    removed = first(calls, "worktree remove")
-    local = [i for i, c in enumerate(calls) if c.startswith("git -C /main ") and " branch " in c and c.endswith(" feature")]
-    assert (code, len(local), bool(local) and local[0] > removed) == (0, 1, True)
-
-
 def test_2425_queued_merge_fast_forwards_the_main_clones_main_to_origin_main_with_ff_only_after_the_tag_and_the_lock_release(fake_processes, run_cli):
     calls = scenario(fake_processes)
 

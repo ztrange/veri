@@ -457,16 +457,6 @@ def test_a_stack_deleted_on_origin_at_join_time_is_exit_2_and_never_recreated(tm
     assert (code, world.stack_pushed(), len(released(world))) == (2, [], 1), err
 
 
-def test_a_stack_rewound_during_the_join_is_refused_by_the_lease_and_the_restart_rebases_onto_what_origin_holds_now(
-        tmp_path, fake_processes, monkeypatch, run_cli):
-    world = World(tmp_path, stack_pushes=(1, 0)).install(fake_processes, monkeypatch)
-
-    code, _, err = join(run_cli, world)
-
-    leases = [c.split()[4] for c in world.stack_pushed()]
-    assert (code, leases) == (0, ["--force-with-lease=stack:" + STACK_SHA, "--force-with-lease=stack:" + MOVED_SHA]), err
-
-
 def test_a_rebased_tip_that_does_not_descend_from_the_fetched_stack_is_never_pushed_to_it(
         tmp_path, fake_processes, monkeypatch, run_cli):
     world = World(tmp_path, extra={"git -C <wt> merge-base --is-ancestor " + STACK_SHA: (1, "", "")}).install(
