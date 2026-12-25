@@ -288,6 +288,8 @@ def replay(top, out=None, refusals=None, limit=None):
                     write()
                     landed = True
             except github.NoAnswer as refused:
+                if refused.kind == github.RATE_LIMIT:
+                    hold_queue(top)
                 return _refused_replay(e, refused, len(lines) - 1, refusals)
             lines = lines[1:]
             rewrite(top, lines)
