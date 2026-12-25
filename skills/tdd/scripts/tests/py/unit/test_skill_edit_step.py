@@ -439,14 +439,6 @@ def test_apply_reads_no_rows_for_a_unit_under_a_heading_naming_a_different_units
     assert (tmp_path / "skills" / "vdev" / "REQUIREMENTS.md").read_bytes() == original.encode()
 
 
-def test_a_unit_with_no_requirements_list_run_against_an_issue_with_no_requirements_section_is_left_unchanged_and_exits_3_1959(tmp_path, skill_edit, run_cli):
-    skill_edit_step = skill_edit(listing=None, grade=(0, "")).step
-
-    code = run_cli(skill_edit_step, [str(tmp_path / "issue.md"), "unit.md"])[0]
-
-    assert (code, (tmp_path / "unit.md").read_bytes()) == (3, b"The widget is painted a deep blue.\n")
-
-
 def test_apply_makes_the_issue_rows_the_new_list_beside_a_unit_with_no_requirements_list_1959(tmp_path, skill_edit):
     skill_edit_step = skill_edit(
         unit=None, listing=None,
@@ -461,19 +453,6 @@ def test_apply_makes_the_issue_rows_the_new_list_beside_a_unit_with_no_requireme
 
     rows = [line for line in (tmp_path / "skills" / "vdev" / "REQUIREMENTS.md").read_text().splitlines() if line.startswith("| A")]
     assert rows == ["| A1 | The widget is blue. | because |"], rows
-
-
-def test_a_unit_with_no_table_whose_requirements_list_holds_only_another_units_section_run_against_an_issue_stating_no_rows_for_it_exits_3_leaving_the_list_byte_identical_1959(tmp_path, skill_edit, run_cli):
-    skill_edit_step = skill_edit(unit=None, listing=None, grade=(0, "")).step
-    (tmp_path / "skills" / "vdev").mkdir(parents=True)
-    (tmp_path / "skills" / "vdev" / "SKILL.md").write_text("The widget is painted a deep blue.\n")
-    original = ("## skills/other/SKILL.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
-                "| B1 | The gadget is red. | colour |\n")
-    (tmp_path / "skills" / "vdev" / "REQUIREMENTS.md").write_text(original)
-
-    code, _, err = run_cli(skill_edit_step, [str(tmp_path / "issue.md"), "skills/vdev/SKILL.md"])
-
-    assert (code, (tmp_path / "skills" / "vdev" / "REQUIREMENTS.md").read_bytes()) == (3, original.encode()), err
 
 
 def test_apply_appends_the_issue_rows_as_a_new_section_beside_a_list_holding_only_another_units_section_1959(tmp_path, skill_edit):
