@@ -206,6 +206,7 @@ def _verify(resume, state):
 def _rebased(resume, state, pre):
     """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded, then REBASED."""
     n, wt = resume.n, resume.wt
+    _end_step_diff(n, wt, pre)
     fused.checked("4", fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
     head = pr_finish.answered("4", "git", "rev-parse", "HEAD", cwd=wt).strip()
     fused.mark("4", wt, n, state["step"], "resume-rebase", "from=" + pre, "rebased=" + head)
@@ -214,6 +215,29 @@ def _rebased(resume, state, pre):
     with open(os.path.join(wt, REBASED % n), "w") as f:
         f.write(pre + "\n")
     os.remove(os.path.join(wt, BASE_KEPT % n))
+
+
+def _end_step_diff(n, wt, pre):
+    """Commits the ledger over a rebase repair, so a next ⟦diff-checked⟧ step's base follows it; not while a refactor
+    is pending or the pre-rebase tip held step work after the ledger's last commit."""
+    import ledger as ledger_module
+    ledger = os.path.relpath(run_dir.ledger(".", n))
+    step = fused_step.first_step(wt, n, ledger_module.handed_out)
+    if step is None or not ledger_module.has_kind(step, "⟦diff-checked⟧"):
+        return
+    with open(os.path.join(wt, ledger)) as f:
+        if fused.call(fused.script("next-pending-refactor.sh"), cwd=wt, stdin=f.read())[0] != 3:
+            return
+
+    def changed(tip):
+        tick = pr_finish.answered("4", "git", "log", "-1", "--format=%H", tip, "--", ledger, cwd=wt).strip()
+        return pr_finish.answered("4", "git", "diff", "--name-only", tick, tip, "--", ":(exclude).tdd", cwd=wt)
+    if changed(pre) or not changed("HEAD"):
+        return
+    with open(os.path.join(wt, ledger), "a") as f:
+        f.write("\nRebase repair verified.\n")
+    pr_finish.answered("4", "git", "commit", "-m", "chore: end the rebase repair before the next step (#%s)" % n, "--",
+                       ledger, cwd=wt)
 
 
 def _unresolved(resume, preflight, state, cause):
