@@ -297,7 +297,7 @@ def handle_verdict(issue, result):
         sys.stderr.write("run-conductor: no answer reading the comments of issue #%s; no needs-user bail written\n"
                          % issue)
         return 2
-    if not posted:
+    if not posted and os.path.isdir(run_worktree(issue)):
         if event.mark_at(event.RunPlace(run_worktree(issue), event.context(tunables.with_values(VERI_ISSUE=issue))),
                       "bail", ["cause=needs-user"]) != 0:
             return 2
