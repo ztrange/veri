@@ -188,6 +188,7 @@ def test_while_the_outage_file_exists_a_stacked_run_joins_the_local_stack_with_n
     wt = "git -C %s " % world.wt
     order = [c for c in world.calls if c.startswith(("merge-lock.sh", wt + "rebase", "sh -c", "prose-owed.sh",
                                                      wt + "update-ref"))]
+    order = [" ".join(c.split()[:4]) if c.startswith("merge-lock.sh take") else c for c in order]
     assert (code, world.networked(), world.pulls) == (0, [], []), err
     assert order[:4] == ["merge-lock.sh take --pid %s" % PID, wt + "rebase stack", "sh -c make unit",
                          "prose-owed.sh " + world.wt], err

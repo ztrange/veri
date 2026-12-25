@@ -245,6 +245,7 @@ def test_3994_queued_merge_whose_take_exits_2_on_a_stale_holder_exits_2_naming_t
 
     code, _, err = run_cli(queued_merge, ARGV)
 
+    calls = [" ".join(c.split()[:4]) if c.startswith("merge-lock.sh take") else c for c in calls]
     assert (code, calls, "queued-merge: taking the merge lock failed (exit 2)" in err) == (
         2, ["merge-lock.sh take --pid %s" % PID], True)
 

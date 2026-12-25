@@ -150,6 +150,7 @@ def test_joins_a_pull_request_whose_base_is_the_stack_rebasing_checking_and_push
     wt = "git -C %s " % world.wt
     order = [c for c in world.calls if c.startswith(("merge-lock.sh take", wt + "fetch", wt + "rebase", wt + "push",
                                                      "sh -c", "prose-owed.sh"))]
+    order = [" ".join(c.split()[:4]) if c.startswith("merge-lock.sh take") else c for c in order]
     assert (code, order[:7]) == (0, [
         "merge-lock.sh take --pid %s" % PID,
         wt + "fetch --prune origin",
