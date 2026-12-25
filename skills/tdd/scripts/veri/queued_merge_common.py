@@ -161,15 +161,20 @@ def delete_run_records(failed, worktree, branch, runner):
     """Delete origin's refs/veri/runs/<n> for the run behind <branch>, if any, and its branch veri-runs/<n>. A ref
     origin does not hold counts as deleted; a refused delete is recorded owed in a cloud session and returned in the
     owed list, else appends 'run records delete'."""
-    owed = []
     run_issue = run_dir.branch_issue(branch)
     if not run_issue:
-        return owed
+        return []
+    return (_delete_records_ref(failed, worktree, run_issue, runner)
+            + _delete_records_branch(failed, worktree, run_issue, runner))
+
+
+def _delete_records_ref(failed, worktree, run_issue, runner):
+    """delete_run_records' delete of refs/veri/runs/<run_issue>: the owed list."""
+    owed = []
     records = runner(worktree, "push", "origin", "--delete", run_records.ref(run_issue))
-    cloud_session = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
     if not records.returncode or "remote ref does not exist" in (records.stderr or ""):
         pass
-    elif cloud_session:
+    elif os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         operation = "delete " + run_records.ref(run_issue)
         try:
             if owed_ops.record(int(run_issue), operation):
@@ -184,8 +189,14 @@ def delete_run_records(failed, worktree, branch, runner):
     else:
         say("run records delete failed (exit %d): %s" % (records.returncode, (records.stderr or "").strip()))
         failed.append("run records delete")
+    return owed
+
+
+def _delete_records_branch(failed, worktree, run_issue, runner):
+    """delete_run_records' delete of the branch veri-runs/<run_issue>: the owed list."""
+    owed = []
     cloud = run_records.delete_branch(run_issue, worktree, runner)
-    if cloud and cloud_session:
+    if cloud and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         operation = "delete refs/heads/veri-runs/%s" % run_issue
         try:
             code = owed_ops.record(int(run_issue), operation)
