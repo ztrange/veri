@@ -325,21 +325,24 @@ def _approval(run, found):
     return None
 
 
+_VERDICT = "verdict"
+
+
 def _rebase_verified(events):
     """True when the last `verify-rebase` verdict is a PASS on a tree HEAD differs from only under .tdd/."""
-    last = next((e for e in reversed(events) if e.get("event") == "verdict" and e.get("phase") == "rebase"), {})
-    return last.get("verdict") == "PASS" and case_history.same_outside_tdd(last.get("tree", ""), "HEAD")
+    last = next((e for e in reversed(events) if e.get("event") == _VERDICT and e.get("phase") == "rebase"), {})
+    return last.get(_VERDICT) == "PASS" and case_history.same_outside_tdd(last.get("tree", ""), "HEAD")
 
 
 def rebased_run(pre, upstream, earlier, ledger_file):
     owners = {(body[0], body[1]): who
               for who, _, records in earlier for body in filter(None, map(body_record, records))}
     named, approved = collections.defaultdict(set), collections.defaultdict(set)
-    events = event_log.events(".", "reroute", "verdict")
+    events = event_log.events(".", "reroute", _VERDICT)
     for e in events:
         if e.get("kind") == "supersede-diff":
             named[e.get("step")].update(shlex.split(e.get("case") or ""))
-        elif e.get("phase") == "diff" and e.get("verdict") == "PASS":
+        elif e.get("phase") == "diff" and e.get(_VERDICT) == "PASS":
             for case in named[e.get("step")]:
                 approved[case].add(e.get("step"))
     return _RebasedRun(pre, upstream, ledger_file, earlier, owners, helpers_recorded_in(earlier), approved,
