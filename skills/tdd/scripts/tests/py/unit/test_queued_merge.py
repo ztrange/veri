@@ -1627,6 +1627,8 @@ def test_3422_queued_merge_of_a_pr_whose_body_carries_closes_for_the_runs_issue_
 
     def with_body(answer):
         def wrapped(line, **kwargs):
+            if "diff --name-only origin/main...HEAD" in line:
+                return 0, ".tdd/issue-3255.md\n", ""
             if "pr view" in line:
                 return 0, body, ""
             if line.endswith("gh api repos/o/r/pulls/7"):
