@@ -564,9 +564,15 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `run-leaf.sh`: run one leaf.
 - `supervise.sh`: the watchdog every leaf runs under.
 - `wait-leaf.sh`: wait for a detached leaf's completion file.
+- `leaf_tree_guard`: snapshot the repository before a verifier leaf or a supervised verdict, report what it changed and put it back.
 
 ## context_limits
 - `context_limits(excludes=(), settings=None)`: the list of `claude` options that limit what a veri session loads; `excludes` adds `claudeMdExcludes` paths after the global `CLAUDE.md`, `settings` further keys of its one `--settings` object (`run_leaf` passes a caller's `--settings <json object>` there, as `verify` gives its write-ban hook).
+
+## leaf_tree_guard
+- `snapshot()`: a `Guard` over the repository as it is now, or `Unreadable` / `ConfigUnreadable` when that cannot be read.
+- `Guard`: `changes()` is the first finding (`Unreadable`, `Changed`, `ConfigUnreadable`, `ConfigChanged` or `None`); `restore(changed)` puts the tree and `HEAD` back; `restore_unreadable()` restores after an `Unreadable`.
+- `start(args, **kwargs)`: a `subprocess.run` answering a 127 CompletedProcess when the program cannot start. `git(*args, env=None)`: its stdout captured, stderr dropped. `in_temp_index(*args)`: `git <args>` over a temporary index holding the work tree.
 
 ## extract_result
 - `extract(data)`: the text of the last report-bearing `result` record of a stream-json log, newline-terminated; `data` unchanged when it has no result.
@@ -695,7 +701,6 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `verify.sh`: run a verify leg and decide its verdict.
 - `verifier_write_ban`: the PreToolUse hook command a verifier leaf's settings carry; blocks a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call (exit 2), lets any other through.
 - `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), lets any other call through.
-- `leaf_tree_guard`: snapshot the repository before a verifier leaf, report what the leaf changed and put it back; `start(args, **kwargs)` (a `subprocess.run` answering a 127 CompletedProcess when the program cannot start) and `git(*args, env=None)` (its stdout captured, stderr dropped) are the process boundary `verify` shares.
 - `discarded-exit.sh`: name each added `.py` line of `git diff HEAD` that discards an exit code; verify-green's omission check.
 
 # Budgets and cost

@@ -197,7 +197,7 @@ def snapshot():
             return Unreadable(unreadable)
     head = head_snapshot()
     untracked = untracked_paths()
-    config = os.environ["HOME"] + "/.gitconfig"
+    config = os.environ.get("HOME", "") + "/.gitconfig"
     try:
         config_before = gitconfig_snapshot(config)
     except OSError as error:

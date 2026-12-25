@@ -5830,3 +5830,50 @@ def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_waits
                          cwd=work, capture_output=True, text=True, timeout=40, env=env)
 
     assert (ran.returncode, "killed-stuck — hard timeout" in ran.stderr) == (0, False), ran.stderr
+
+
+MUTATING_VERDICT_STUB = """#!/bin/sh
+if [ ! -e %(hung)s ]; then
+  cp app.py app.py.orig
+  echo 'VALUE = 2' >app.py
+  git -c user.name=t -c user.email=t@t commit -qm mutant app.py
+  touch %(hung)s
+  exec sleep 60
+fi
+cat app.py >%(seen)s/content
+ls app.py* >%(seen)s/files
+git rev-parse HEAD >%(seen)s/head
+"""
+
+
+@pytest.mark.process("supervise.sh and git run for real: a verdict command commits a mutant, leaves its .orig, is killed at its timeout and is retried")
+@pytest.mark.timeout(60)
+def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree_and_head_6272(tmp_path):
+    work, seen, hung = tmp_path / "work", tmp_path / "seen", tmp_path / "hung"
+    work.mkdir()
+    seen.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    (work / "app.py").write_text("VALUE = 1\n")
+    (work / ".gitignore").write_text(".tdd/\n")
+    subprocess.run(git + ["add", "."], cwd=work, check=True)
+    subprocess.run(git + ["commit", "-q", "-m", "base"], cwd=work, check=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, capture_output=True, text=True).stdout
+    stub = tmp_path / "verdict"
+    stub.write_text(MUTATING_VERDICT_STUB % {"hung": hung, "seen": seen})
+    stub.chmod(0o755)
+    clock = tmp_path / "awake-clock"
+    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
+    clock.chmod(0o755)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-branch", str(stub)],
+                         cwd=work, capture_output=True, text=True, timeout=40,
+                         env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
+                              "VERI_POLL": "0.05", "VERI_TIMEOUT": "60", "VERI_HEARTBEAT": "600",
+                              "VERI_AWAKE_CLOCK": str(clock), "VERI_ISSUE": "6272", "VERI_STEP": "1",
+                              "PYTHONDONTWRITEBYTECODE": "1"})
+
+    assert (ran.returncode, "retry 1/1 after killed-stuck" in ran.stderr,
+            *((seen / name).read_text() for name in ("content", "files", "head"))) == (
+        0, True, "VALUE = 1\n", "app.py\n", head), ran.stderr
