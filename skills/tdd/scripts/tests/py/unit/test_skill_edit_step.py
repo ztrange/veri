@@ -80,11 +80,11 @@ def skill_edit(tmp_path, monkeypatch):
                 code, out = answer(*a)
                 return types.SimpleNamespace(code=code, out=out)
 
-            monkeypatch.setattr(skill_edit_step.grade_prose, "grade_unit", grade_unit)
+            monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit", grade_unit)
         if author is not None:
             launch = author if callable(author) else (lambda *a: author)
 
-            real_launch = skill_edit_step.leaf.launch
+            real_launch = importlib.import_module("veri.leaf").launch
 
             def author_leaf(name, prompt, *args, env=None):
                 if not name.startswith("author-skill-edit"):
@@ -98,8 +98,8 @@ def skill_edit(tmp_path, monkeypatch):
                 case.launched.append(a)
                 return types.SimpleNamespace(returncode=launch(*a))
 
-            monkeypatch.setattr(skill_edit_step.leaf, "launch", author_leaf)
-            monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+            monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", author_leaf)
+            monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
         monkeypatch.setattr(skill_edit_step.event, "append_at", lambda *a, **k: case.events.append(a))
         if guard is not None:
             monkeypatch.setattr(skill_edit_step.skill_edit_guard, "offending", guard)
@@ -704,7 +704,7 @@ def test_an_added_step_whose_reworded_row_the_prose_does_not_meet_launches_the_a
         grade=[(1, "A1: FAIL - not blue\n"), (0, "")], author=None, run=None,
         guard=lambda unit, base, pins: []).step
     leaf = importlib.import_module("veri.leaf")
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake_processes.answers({"": run})
     monkeypatch.setattr(leaf, "launch", launch)
 
@@ -800,7 +800,7 @@ def test_the_author_prompt_names_every_pin_file_and_tells_it_to_update_the_check
 
     skill_edit_step = skill_edit(grade=lambda *a: next(grades), author=None, run=None,
                                  guard=lambda unit, base, pins: []).step
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
     for pins in (["tests/test_alpha.py", "tests/test_beta.py"], []):
         grades = iter([(1, "A1: FAIL - no\n"), (0, "")])
@@ -1370,7 +1370,7 @@ def test_a_guard_refusal_leaves_a_pre_existing_untracked_symlink_the_guard_names
 def test_a_pass_on_the_unchanged_text_of_a_unit_with_a_recorded_reject_signs_nothing_in_graded_without_an_author_changing_it_2121(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
     case = skill_edit(grade=None, run=None, guard=lambda unit, base, pins: [])
     skill_edit_step = case.step
-    grade_prose = skill_edit_step.grade_prose
+    grade_prose = importlib.import_module("veri.grade_prose")
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
     (tmp_path / "skills" / "tdd" / "grader.conf").write_text("model=sonnet-4\n")
     (tmp_path / ".tdd").mkdir()
@@ -1415,7 +1415,7 @@ def test_a_change_step_on_a_unit_already_graded_pass_launches_an_author_whose_pr
             (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
         return 0, "abc1234\n", ""
 
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
 
     code, out, err = run_cli(skill_edit_step, ["--change", change, str(tmp_path / "issue.md"), "unit.md"])
@@ -1436,7 +1436,7 @@ def test_a_run_given_no_change_whose_unit_grades_fail_sends_its_author_a_prompt_
             prompts.append(open(cmd[3]).read())
         return 0, "abc1234\n", ""
 
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
 
     code, out, err = run_cli(skill_edit_step, [str(tmp_path / "issue.md"), "unit.md"])
@@ -1459,7 +1459,7 @@ def test_a_change_step_whose_every_author_attempt_leaves_the_prose_unchanged_spe
             commits.append(cmd)
         return 0, "abc1234\n", ""
 
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
 
     code, out, err = run_cli(skill_edit_step, ["--change", "delete the bullet - a merge is in flight;",
@@ -1485,7 +1485,7 @@ def test_an_added_step_given_a_change_on_a_unit_graded_pass_before_any_author_ra
             commits.append(cmd)
         return 0, "abc1234\n", ""
 
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
 
     code, out, err = run_cli(skill_edit_step, ["--change", "delete the bullet - a merge is in flight;",
@@ -1511,7 +1511,7 @@ def test_a_change_step_on_a_unit_already_graded_pass_grades_the_authors_edit_tho
     edited = "The widget is painted a deep blue.\n"
     skill_edit_step = skill_edit(unit=original, stubbed=False).step
     leaf = importlib.import_module("veri.leaf")
-    grade_prose = skill_edit_step.grade_prose
+    grade_prose = importlib.import_module("veri.grade_prose")
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
     (tmp_path / "skills" / "tdd" / "grader.conf").write_text("model=sonnet-4\n")
     (tmp_path / ".tdd").mkdir()
@@ -1537,7 +1537,7 @@ def test_a_change_step_on_a_unit_already_graded_pass_grades_the_authors_edit_tho
         return 0, "abc1234\n", ""
 
     monkeypatch.setattr(grade_prose, "SCRIPTS", str(tmp_path / "skills" / "tdd" / "scripts"))
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
     monkeypatch.setattr(leaf, "launch", launch)
 
@@ -1574,7 +1574,7 @@ def test_a_change_step_on_a_unit_already_graded_pass_whose_author_writes_a_stray
     skill_edit_guard = skill_edit_step.skill_edit_guard
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: sorted(
         p.name for p in tmp_path.iterdir()) if a[0] == "ls-files" else [])
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
 
     code, out, err = run_cli(skill_edit_step, ["--change", "delete the bullet - a merge is in flight;",
@@ -1606,7 +1606,7 @@ def test_a_change_step_on_a_unit_already_graded_pass_ends_in_one_commit_of_exact
     (tmp_path / "pin.md").write_text("pin\n")
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: sorted(
         p.name for p in tmp_path.iterdir()) if a[0] == "ls-files" else [])
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
 
     code, out, err = run_cli(skill_edit_step, ["--change", "delete the bullet - a merge is in flight;",
@@ -1634,7 +1634,7 @@ def test_an_added_flag_before_a_change_flag_applies_both_as_the_change_first_ord
             commits.append(cmd)
         return 0, "abc1234\n", ""
 
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake = fake_processes.answers({"": run})
 
     code, out, err = run_cli(skill_edit_step, ["--added", "drop the stale bullet",
@@ -1667,7 +1667,7 @@ def test_a_change_step_whose_author_edits_only_a_pin_file_leaves_the_unit_byte_i
     skill_edit_step = skill_edit(unit=BULLET_UNIT, grade=(0, ""), author=None, run=run,
                                  guard=lambda unit, base, pins: []).step
     (tmp_path / "pin.md").write_text("pin\n")
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", launch)
 
     code, out, err = run_cli(skill_edit_step, ["--change", "delete the bullet - a merge is in flight;",
@@ -1692,7 +1692,7 @@ def test_a_change_step_whose_author_edits_the_unit_and_leaves_every_pin_file_unt
     skill_edit_step = skill_edit(unit=BULLET_UNIT, grade=(0, ""), author=None, run=run,
                                  guard=lambda unit, base, pins: []).step
     (tmp_path / "pin.md").write_text("pin\n")
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", launch)
 
     code, out, err = run_cli(skill_edit_step, ["--change", "delete the bullet - a merge is in flight;",
@@ -1726,7 +1726,7 @@ def test_the_author_leaf_is_launched_through_veri_leaf_launch_as_author_skill_ed
     leaf = importlib.import_module("veri.leaf")
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: sorted(
         p.name for p in tmp_path.iterdir()) if a[0] == "ls-files" else [])
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     fake_processes.answers({"": run})
     monkeypatch.setattr(leaf, "launch", launch)
 
@@ -2070,8 +2070,8 @@ def test_the_author_prompt_carries_the_untrusted_text_paragraph_of_leaf_safety_b
         prompts.append(open(prompt).read())
         return types.SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(skill_edit_step.leaf, "launch", launch)
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", launch)
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
 
     def flat(text):
         return re.sub(r"\s+", " ", text).strip()
@@ -2114,7 +2114,7 @@ def _heading_unit_case(skill_edit, tmp_path, monkeypatch, fake_processes, grades
     skill_edit_guard = skill_edit_step.skill_edit_guard
     monkeypatch.setattr(skill_edit_guard, "_git_lines", lambda *a: ["unit.md", "REQUIREMENTS.md", "GRADED"]
                         if a[0] == "diff" else [])
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     monkeypatch.setattr(leaf, "launch", launch)
     fake = fake_processes.answers({"": lambda line, **kw: (0, "abc1234\n", "")})
     return skill_edit_step, fake, graded, launched
@@ -2270,7 +2270,7 @@ def test_a_change_step_whose_author_drops_a_requirements_row_and_leaves_the_pros
         "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is blue. | because |\n| A2 | The widget is blue. | duplicate |\n"),
         grade=(0, ""), author=None, run=run, guard=lambda unit, base, pins: []).step
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", launch)
 
     code, out, err = run_cli(skill_edit_step, ["--change", "drop row A2 as a duplicate of A1",
@@ -2299,7 +2299,7 @@ def test_a_change_step_whose_author_rewrites_requirements_rows_and_is_graded_fai
 
     skill_edit_step = skill_edit(listing=rows, grade=(1, "FAIL: rows\n"), author=None, run=run,
                                  guard=lambda unit, base, pins: []).step
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(importlib.import_module("veri.grader_leaf"), "modern_python_dir", lambda: "")
     monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", launch)
 
     code, out, err = run_cli(skill_edit_step, ["--change", "drop row A2", "issue.md", "unit.md"],

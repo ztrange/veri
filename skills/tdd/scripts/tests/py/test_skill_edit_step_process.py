@@ -480,9 +480,7 @@ def test_a_rejected_author_attempts_edits_to_the_unit_are_reset_before_the_next_
             f.write("A rejected attempt's edit.\n")
         return 0
 
-    monkeypatch.setattr(skill_edit_step, "_grade", lambda *a: (1, "A1: FAIL - no\n"))
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "grade", lambda *a: (1, "A1: FAIL - no\n"))
-    monkeypatch.setattr(skill_edit_step, "_author", author)
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "_author", author)
     monkeypatch.setattr(skill_edit_step.skill_edit_guard, "offending", lambda unit, base, pins: [])
 
@@ -519,7 +517,6 @@ def test_each_author_attempts_leaf_is_named_author_skill_edit_k_for_its_attempt_
             return types.SimpleNamespace(returncode=0)
         return real_run(argv, *args, **kwargs)
 
-    monkeypatch.setattr(skill_edit_step, "_grade", lambda *a: (1, "A1: FAIL - no\n"))
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "grade", lambda *a: (1, "A1: FAIL - no\n"))
     monkeypatch.setattr(skill_edit_step.subprocess, "run", run)
     monkeypatch.setattr(skill_edit_step.skill_edit_guard, "offending", lambda unit, base, pins: [])
@@ -727,17 +724,17 @@ def test_an_issue_rewording_and_adding_rows_edits_only_the_path_section_leaving_
 
 def test_an_author_leaf_is_launched_with_permission_mode_bypass_permissions_2041(tmp_path, monkeypatch):
     import importlib
-    skill_edit_step = importlib.import_module("veri.skill_edit_step")
+    skill_edit_attempts = importlib.import_module("veri.skill_edit_attempts")
     monkeypatch.chdir(tmp_path)
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\nIt stays silent.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(LIST % "crimson")
     launched = []
-    monkeypatch.setattr(skill_edit_step.grader_leaf, "modern_python_dir", lambda: "")
-    monkeypatch.setattr(skill_edit_step.leaf, "launch",
+    monkeypatch.setattr(skill_edit_attempts.grader_leaf, "modern_python_dir", lambda: "")
+    monkeypatch.setattr(skill_edit_attempts.leaf, "launch",
                         lambda name, prompt, *args, env=None: launched.append(list(args))
                         or subprocess.CompletedProcess([name], 0))
 
-    skill_edit_step._author("unit.md", "REQUIREMENTS.md", "A1: FAIL - prose never says crimson\n")
+    skill_edit_attempts._author("unit.md", "REQUIREMENTS.md", "A1: FAIL - prose never says crimson\n")
 
     assert len(launched) == 1, launched
     pairs = [launched[0][i:i + 2] for i in range(len(launched[0]) - 1)]
@@ -1013,9 +1010,7 @@ def test_a_grader_that_keeps_rejecting_relaunches_the_author_three_times_by_defa
         launches.append(unit)
         return 0
 
-    monkeypatch.setattr(skill_edit_step, "_grade", lambda *a: (1, "A1: FAIL - no\nA2: FAIL - no\n"))
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "grade", lambda *a: (1, "A1: FAIL - no\nA2: FAIL - no\n"))
-    monkeypatch.setattr(skill_edit_step, "_author", author)
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "_author", author)
     monkeypatch.setattr(skill_edit_step.skill_edit_guard, "offending", lambda unit, base, pins: [])
 
@@ -1051,9 +1046,7 @@ def test_a_grader_that_keeps_rejecting_relaunches_the_author_exactly_veri_skill_
         launches.append(unit)
         return 0
 
-    monkeypatch.setattr(skill_edit_step, "_grade", lambda *a: (1, "A1: FAIL - no\nA2: FAIL - no\n"))
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "grade", lambda *a: (1, "A1: FAIL - no\nA2: FAIL - no\n"))
-    monkeypatch.setattr(skill_edit_step, "_author", author)
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "_author", author)
     monkeypatch.setattr(skill_edit_step.skill_edit_guard, "offending", lambda unit, base, pins: [])
 
@@ -1093,9 +1086,7 @@ def test_a_relaunched_author_prompt_carries_the_fail_reasons_of_the_latest_gradi
         seen.append(reasons)
         return 0
 
-    monkeypatch.setattr(skill_edit_step, "_grade", grade)
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "grade", grade)
-    monkeypatch.setattr(skill_edit_step, "_author", author)
     monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "_author", author)
     monkeypatch.setattr(skill_edit_step.skill_edit_guard, "offending", lambda unit, base, pins: [])
 
