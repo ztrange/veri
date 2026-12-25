@@ -158,7 +158,7 @@ def test_one_reset_with_an_unknown_figure_makes_the_optimum_unknown_and_the_sour
     log = tmp_path / ".tdd" / "conductor-7.log"
     log.write_text(log.read_text().replace('"id": "c3", "model": "%s"' % MODEL, '"id": "c3", "model": "unpriced-model"'))
 
-    code, out, err = run_cli(reset_cost, ["conductor", "7"])
+    code, out, err = run_cli(reset_cost, ["conductor", "7"], env={"VERI_RESET_GROWTH_CONDUCTOR": "30000"})
 
     lines = out.splitlines() + ["", "", ""]
     assert (code, lines[1], "optimum unknown: 1 of 1 resets has an unknown K or g" in lines[2]) == (
