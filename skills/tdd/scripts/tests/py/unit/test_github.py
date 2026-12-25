@@ -1833,3 +1833,14 @@ def test_6311_a_gh_api_read_through_bounded_appends_one_line_to_the_utc_days_fil
     assert written == {"2025-12-31.jsonl": [
         {"ts": 1767225599, "issue": "", "script": "probe.py", "method": "GET", "path": "rate_limit", "exit": 1}]}
     assert type(written["2025-12-31.jsonl"][0]["ts"]) is int
+
+
+def test_6311_a_bounded_call_that_starts_no_gh_process_leaves_no_gh_calls_file_under_veri_home(github, fake_processes, tmp_path):
+    fake = fake_processes.answers({"glab api rate_limit": (0, "", ""),
+                                   "gh api rate_limit": FileNotFoundError(2, "No such file or directory", "gh")})
+
+    github.bounded(["glab", "api", "rate_limit"], capture_output=True, text=True)
+    with pytest.raises(FileNotFoundError):
+        github.bounded(["gh", "api", "rate_limit"], capture_output=True, text=True)
+
+    assert (fake.calls, list(tmp_path.glob("gh-calls/*"))) == (["glab api rate_limit", "gh api rate_limit"], [])
