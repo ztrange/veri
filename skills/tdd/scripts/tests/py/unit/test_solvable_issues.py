@@ -1025,6 +1025,10 @@ def test_cli_reads_the_open_listing_in_one_request_under_100_open_items_and_the_
     assert {count: got for count, (got, _, _) in observed.items()} == {
         count: (0, wanted, "") for count, (_, _, wanted) in observed.items()}
     assert observed[40][1] == ["repos/{owner}/{repo}/issues", "repos/{owner}/{repo}/pulls"]
+    paged = "repos/{owner}/{repo}/" + endpoint
+    for count, most in ((100, 3), (130, 5)):
+        assert set(observed[count][1]) == set(observed[40][1])
+        assert observed[count][1].count(paged) <= most
     assert [len(wanted.splitlines()) for _, _, wanted in observed.values()] == (
         [38, 98, 128] if endpoint == "issues" else [9, 9, 9])
 
