@@ -23,6 +23,7 @@ from held_comments import comments_of, held_file, held_sections, hold, joined, k
 from ledger import handed_out, is_retired, ledger_steps
 from report import report_values
 from run_end import MARKS, handback_may_stand, standing_mark
+from step_reports import load_report, missing_file, missing_line, read_or_empty, with_note
 
 USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
          "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
@@ -30,21 +31,6 @@ USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
 Comment = collections.namedtuple("Comment", "issue kind body")
 VERIFY_REFACTOR = "verify-refactor"
 ENDING_KINDS = ("done", "bailed", "stopped")
-
-
-def read_or_empty(path):
-    try:
-        with open(path) as f:
-            return f.read()
-    except FileNotFoundError:
-        return ""
-
-
-def with_note(body, note_file):
-    if note_file:
-        with open(note_file) as f:
-            body += f"\n{f.read()}"
-    return body
 
 
 def read_steps(issue):
@@ -148,33 +134,6 @@ def post_done(issue):
     if os.path.isfile(run_dir.run_file(".", "stop")):
         metrics = f"{metrics.rstrip()}\nA stop arrived after the last step, so the run finished rather than pausing.\n"
     return post_and_record(Comment(issue, "done", f"### ✅ Done — {pr}\n\n{metrics}"))
-
-
-def read_report(path, keys):
-    """{key: value} of each key's last `KEY: value` line; a key with none is absent."""
-    text = read_or_empty(path)
-    found = {key: report_values(text, key, occurrence="last", splitlines=True) for key in keys}
-    return {key: value for key, value in found.items() if value is not None}
-
-
-def missing_line(path, key):
-    print(f"comment.sh: {path} has no {key}: line", file=sys.stderr)
-    return 2
-
-
-def missing_file(path):
-    print(f"comment.sh: {path} is missing", file=sys.stderr)
-    return 2
-
-
-def load_report(path, keys, optional=()):
-    if not os.path.exists(path):
-        return None, missing_file(path)
-    report = read_report(path, keys + optional)
-    for key in keys:
-        if key not in report:
-            return None, missing_line(path, key)
-    return report, 0
 
 
 def post_red(issue, note_file=None):
