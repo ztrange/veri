@@ -1920,6 +1920,50 @@ def test_main_asks_a_minute_apart_after_the_waited_for_reset_whatever_reset_is_t
     assert observed == [(0, True, True)] * 2
 
 
+def test_main_exits_2_naming_the_reset_and_the_deadline_when_reads_are_still_refused_five_minutes_after_the_reset_issue_6239(
+        monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
+    import veri.github
+    observed = []
+    for n, slices in enumerate((("7200",), ("1400", "7200"))):
+        work = tmp_path / str(n)
+        (work / ".tdd").mkdir(parents=True)
+        mark = work / ".tdd" / f"ci-deadline-{FULL_SHA}"
+        mark.write_text("6000\n")
+        bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
+        clock, asked = {"now": 5900}, []
+
+        def always_limited(line, clock=clock, asked=asked):
+            if line == f"{COMMITS}/status":
+                asked.append(clock["now"])
+                return (1, "", "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n")
+
+        def slept(seconds, clock=clock):
+            clock["now"] += int(float(seconds))
+
+        def clocked(inner, clock=clock, slept=slept):
+            def spy(line, **kwargs):
+                if line == "date +%s":
+                    return 0, f"{clock['now']}\n", ""
+                if line.startswith("sleep "):
+                    slept(line.split()[1])
+                if line == "gh api rate_limit --jq .resources.core.reset":
+                    return 0, f"{7200 if clock['now'] < 7200 else 10800}\n", ""
+                return inner(line, **kwargs)
+            fake_processes(spy)
+
+        monkeypatch.setattr(veri.github.time, "sleep", slept)
+        served(clocked, bodies, always_limited)
+        codes = []
+        for span in slices:
+            code, _, err = run_cli(wait_ci, [PR, span, "6000", FULL_SHA],
+                                   env={"VERI_POLL": "0", "VERI_CI_CEILING": "7200"}, cwd=work)
+            codes.append(code)
+        deadline = mark.read_text().strip()
+        observed.append((codes, "7200" in err and deadline in err, 7500 <= asked[-1] <= 7560))
+
+    assert observed == [([2], True, True), ([3, 2], True, True)]
+
+
 def test_main_waits_for_the_rate_limit_reset_of_the_check_runs_read_and_of_the_pr_head_read_issue_3746(
         monkeypatch, tmp_path, wait_ci, fake_processes, run_cli):
     import veri.github
