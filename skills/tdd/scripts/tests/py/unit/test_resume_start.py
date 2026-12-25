@@ -703,3 +703,18 @@ def test_5944_the_ledger_baseline_is_read_from_this_issues_plan_commit_not_anoth
     code, out, err, fake = resume(fake=TwoIssues())
 
     assert fake.call("git", "show")[1] == ("show", own + ":.tdd/issue-12.md")
+
+
+@pytest.mark.parametrize("verify_plan", ["owed", "skip"])
+def test_6354_a_run_start_record_older_than_the_preflight_file_is_exit_2_before_any_inner_call(resume, verify_plan):
+    preflight = resume.wt / ".tdd" / "issue-12-preflight"
+    record = resume.wt / ".tdd" / "issue-12-run-start"
+    preflight.write_text("worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n" % resume.wt)
+    record.write_text("run=resume\nspec=.tdd/issue-12-spec.md\nverify_plan=%s\n" % verify_plan)
+    os.utime(record, (1000000, 1000000))
+    os.utime(preflight, (1001000, 1001000))
+
+    code, out, err, fake = resume()
+
+    assert (code, fake.calls) == (2, [])
+    assert ".tdd/issue-12-run-start" in err and "run-start.sh" in err
