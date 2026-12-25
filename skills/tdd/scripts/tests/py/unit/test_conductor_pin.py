@@ -526,6 +526,22 @@ def test_snapshot_run_stage_gives_up_on_an_earlier_launch_that_never_finishes_af
     assert path in lines[0]
 
 
+def test_snapshot_run_stage_removes_a_killed_launchs_leftover_snapshot_without_waiting_6379(
+        pin, scratch, monkeypatch, capsys):
+    path = pathlib.Path(pin.pinned_scripts.snapshot_path(pin.run_worktree("4242")))
+    path.mkdir()
+    (path / "stray").write_text("")
+    pin.pinned_scripts.make_read_only(str(path))
+    extracting(pin, monkeypatch, 0)
+    seen, waits = [], []
+    launching(pin, monkeypatch, lambda base: seen.append(sorted(os.listdir(base))) or 3)
+    monkeypatch.setattr(pin.time, "sleep", waits.append)
+
+    assert pin.snapshot_run_stage("4242", None, PINNED) == 3
+    assert (seen, waits) == ([[".veri-snapshot", "SKILL.md"]], [])
+    assert (os.listdir(scratch), capsys.readouterr().err) == ([], "")
+
+
 @pytest.mark.parametrize("module, call", [(os, "open"), (fcntl, "flock")])
 def test_hold_snapshot_makes_the_snapshot_again_when_it_is_removed_before_it_is_held_6379(
         pin, scratch, monkeypatch, module, call):
