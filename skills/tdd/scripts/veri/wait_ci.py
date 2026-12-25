@@ -423,26 +423,32 @@ def act_on(repo, observation, loop, options):
     return loop, None if restart else conclude(decision.outcome)
 
 
-def poll_checks(repo, options, window, backoff):
-    """Polls the checks of <options>' pr until one answer ends the wait; returns its exit code."""
-    loop = Loop()
+def next_answered(repo, options, window, backoff):
+    """The first answered observation of <options>' pr, unanswered reads waited out; or the exit code ending the
+    wait."""
     unread = 0
     while True:
         observation = read_observation(
             repo, options.pr, options.want, lambda err, key, is_draft: wait_for_reset(err, key, is_draft, window))
+        if isinstance(observation, int) or observation.state is not None:
+            return observation
+        unread += 1
+        if window.bound.pop("paused", False):
+            continue
+        code = retry_unread(observation, unread, options, backoff)
+        if code is not None:
+            return code
+
+
+def poll_checks(repo, options, window, backoff):
+    """Polls the checks of <options>' pr until one answer ends the wait; returns its exit code."""
+    loop = Loop()
+    while True:
+        observation = next_answered(repo, options, window, backoff)
         if isinstance(observation, int):
             return observation
         if window.bound.pop("moved", False):
             loop = replace(loop, deadline="")
-        if observation.state is None:
-            unread += 1
-            if window.bound.pop("paused", False):
-                continue
-            code = retry_unread(observation, unread, options, backoff)
-            if code is not None:
-                return code
-            continue
-        unread = 0
         window.bound.pop(AWAITED, None)
         for kind in ci_marks.REFUSED_READ_KINDS:
             ci_marks.remove(RUN, kind, options.want or observation.head)
