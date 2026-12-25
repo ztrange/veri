@@ -19,13 +19,13 @@ import subprocess
 import sys
 import time
 import urllib.parse
-from typing import NamedTuple, Optional
 
 import entry
 import gh_call_log
 import json_documents
 import tunables
 from gh_argv_redaction import redacted_argv
+from github_pull import Pull
 from redaction import PATH_END, PATH_START, redact, redact_local
 
 PARKED_HEADING = "### ⏸ Parked"
@@ -675,48 +675,9 @@ def gh_json_page(fixture, path, *args):
     return _select("json").page(fixture, path, *args)
 
 
-class Pull(NamedTuple):
-    """One pull request, whichever route answered. A record carrying both draft spellings reads isDraft. Fields the
-    answer did not carry read as: draft None, url and html_url None, head_sha None (an empty or null one reads ""),
-    head_ref, body and state "", labels (). <url> and <html_url> are what the answer called them (a REST url is the
-    API's; GraphQL has only url); <state> is upper-cased."""
-    number: Optional[int]
-    url: Optional[str]
-    html_url: Optional[str]
-    draft: Optional[bool]
-    head_ref: str
-    head_sha: Optional[str]
-    body: str
-    state: str
-    labels: tuple
-    mergeable: Optional[bool] = None
-    cross_repository: bool = True
-
-
-def _cross_repository(raw):
-    """Whether the PR's head is in another repository than its base (PRD 022.14), read from the fields GitHub sets:
-    `isCrossRepository` (gh pr list --json), else REST head.repo.full_name against base.repo.full_name. Fail closed: a
-    null head repository (a deleted fork), a missing name or a record carrying neither shape reads as another."""
-    if "isCrossRepository" in raw:
-        return raw["isCrossRepository"] is not False
-    names = [((raw.get(side) or {}).get("repo") or {}).get("full_name") for side in ("head", "base")]
-    return not (isinstance(names[0], str) and names[0] and names[0] == names[1])
-
-
-def _pull(raw):
-    head = raw.get("head") or {}
-    draft = raw["isDraft"] if "isDraft" in raw else raw.get("draft")
-    return Pull(number=raw.get("number"), url=raw.get("url"), html_url=raw.get("html_url"), draft=draft,
-                head_ref=raw.get("headRefName") or head.get("ref") or "",
-                head_sha=raw.get("headRefOid") or (head["sha"] or "" if "sha" in head else None),
-                body=raw.get("body") or "", state=str(raw.get("state", "")).upper(),
-                labels=tuple(label.get("name") for label in raw.get("labels") or []),
-                mergeable=raw.get("mergeable"), cross_repository=_cross_repository(raw))
-
-
 def pulls_in(text):
     """The pull requests in <text>, as open_pulls_text returns it; ValueError when it is not JSON."""
-    return [_pull(raw) for raw in json_documents.items(text)]
+    return [Pull.from_record(raw) for raw in json_documents.items(text)]
 
 
 FIRST_PULL_URL = ".[0].html_url // empty"
@@ -756,7 +717,7 @@ def pull(url_or_number, repo=None):
     run = gh_api(path, stderr=subprocess.PIPE)
     if run.returncode != 0:
         raise NoAnswer("", run.stderr or "")
-    return _pull(json.loads(run.stdout))
+    return Pull.from_record(json.loads(run.stdout))
 
 
 def joined_issues(base, repo=None):
@@ -778,7 +739,7 @@ def merged_pulls(base, repo=None):
     answer = gh_json("stack-prs.json", path, "pr", "list", "--base", base, "--state", "merged", "--limit", "10000",
                      "--json", "number,body,state,baseRefName,isCrossRepository,url",
                      *(["--repo", repo] if repo else []))
-    return [_pull(raw) for raw in json_documents.items(answer)
+    return [Pull.from_record(raw) for raw in json_documents.items(answer)
             if (raw.get("baseRefName") or (raw.get("base") or {}).get("ref")) == base
             and (str(raw.get("state", "")).upper() == "MERGED" or raw.get("merged_at") or raw.get("mergedAt"))]
 
@@ -828,8 +789,8 @@ def stack_pulls(head, base):
         for raw in items:
             if not all(isinstance(raw.get(side), dict) for side in ("head", "base")):
                 raise NoAnswer("", "the open pull requests from %s: a record without head and base objects" % head)
-        kept = [_pull(raw) for raw in items if raw["head"].get("ref") == head and raw["base"].get("ref") == base
-                and _same_repository(raw, head)]
+        kept = [Pull.from_record(raw) for raw in items
+                if raw["head"].get("ref") == head and raw["base"].get("ref") == base and _same_repository(raw, head)]
         for pr in kept:
             if not isinstance(pr.html_url, str) or not _PULL_URL.fullmatch(pr.html_url):
                 raise NoAnswer("", "the open pull requests from %s: a record names no pull request url (%r)" % (
