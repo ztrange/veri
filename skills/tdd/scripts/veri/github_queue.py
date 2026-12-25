@@ -240,7 +240,7 @@ def replace_body(number, body):
         github.gh_issue_edit(number, body_file)
 
 
-def land(e, read):
+def pending_write(e, read):
     """The write queued entry <e> still needs, as a function to call; None when it needs none. Reads an issue's
     comments only when <read> does not hold its trusted bodies yet; NoAnswer when GitHub gives none."""
     if e["type"] == "comment":
@@ -286,7 +286,7 @@ def land(e, read):
 
 def _land_paced(e, read, landed):
     """Make entry <e>'s write, after a pause when an earlier one landed; whether any has landed by now."""
-    write = land(e, read)
+    write = pending_write(e, read)
     if not write:
         return landed
     if landed:
