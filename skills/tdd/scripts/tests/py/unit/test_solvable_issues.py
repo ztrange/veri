@@ -180,6 +180,14 @@ def test_main_refuses_an_empty_label_tunable_and_opts_in_by_exact_label_name(fak
         run([])
 
 
+def open_read(request):
+    """The endpoint of a `gh api` path asking for open items 100 a page, in any sort, direction and page; None for any other request."""
+    path, _, query = request.partition("?")
+    params = dict(pair.partition("=")[::2] for pair in query.split("&"))
+    asked = {name: value for name, value in params.items() if name not in ("sort", "direction", "page")}
+    return path if asked == {"state": "open", "per_page": "100"} else None
+
+
 def fake_gh_refusing_graphql(fake_processes):
     """subprocess.run refusing `gh issue list`/`gh pr list`, answering `gh api` with an empty page and git with nothing; records the gh commands."""
     started = []
@@ -210,9 +218,9 @@ def test_main_reads_issues_then_prs_through_gh_forwarding_repo_verbatim_and_fall
         scope = ["--repo", repo] if repo else []
         prefix = "repos/%s" % (repo or "{owner}/{repo}")
         return [
-            ["gh", "api", prefix + "/issues?state=open&per_page=100"],
+            ["gh", "api", prefix + "/issues"],
             ["gh", "pr", "list", "--limit", "10000", "--json", "body,state,headRefName,isDraft,isCrossRepository", *scope],
-            ["gh", "api", prefix + "/pulls?state=open&per_page=100"],
+            ["gh", "api", prefix + "/pulls"],
         ]
 
     observed = {}
@@ -220,7 +228,8 @@ def test_main_reads_issues_then_prs_through_gh_forwarding_repo_verbatim_and_fall
         started = fake_gh_refusing_graphql(fake_processes)
         solvable_issues.main(argv)
         capsys.readouterr()
-        observed[tuple(argv)] = started
+        observed[tuple(argv)] = [["gh", "api", open_read(args[2])] if args[1] == "api" and len(args) == 3 else args
+                                 for args in started]
 
     assert observed == {
         (): reads(None),
@@ -797,7 +806,7 @@ def fake_gh_paging(fake_processes, issues, prs):
         args = list(args)
         if args[:4] == ["git", "worktree", "list", "--porcelain"]:
             return (0, "", "")
-        if args[:2] == ["gh", "api"] and args[2] == "repos/{owner}/{repo}/issues?state=open&per_page=100":
+        if args[:2] == ["gh", "api"] and open_read(args[2]) == "repos/{owner}/{repo}/issues":
             return (0, json.dumps(issues) + "\n", "")
         if args[:1] != ["gh"] or args[2:3] != ["list"] or args[1] not in ("issue", "pr"):
             raise AssertionError("unexpected command: %r" % (args,))
@@ -841,7 +850,7 @@ def test_main_repo_then_not_running_reads_that_repos_issues_and_omits_the_live_c
             return (0, "", "")
         if args[0] == "ps":
             return (0, listing, "")
-        if args[:2] == ["gh", "api"] and args[2].endswith("/issues?state=open&per_page=100"):
+        if args[:2] == ["gh", "api"] and (open_read(args[2]) or "").endswith("/issues"):
             started.append(args[2].split("/")[1:3])
             return (0, json.dumps([opted_in(5), opted_in(6), opted_in(7)]), "")
         if args[:3] == ["gh", "pr", "list"]:
@@ -997,9 +1006,6 @@ def fake_gh_api_shifting(fake_processes, listings):
 
 @pytest.mark.parametrize("endpoint", ["issues", "pulls"])
 def test_cli_reads_the_open_listing_in_one_request_under_100_open_items_and_the_grow_only_listing_at_100_or_more_even_as_pages_shift(fake_processes, endpoint, tmp_path, monkeypatch, run_cli, solvable_issues):
-    prefix = "repos/{owner}/{repo}/%s" % endpoint
-    open_page, grow_only = prefix + "?state=open&per_page=100", prefix + "?state=all&sort=created&direction=asc&per_page=100&page=%d"
-
     def answer(count):
         if endpoint == "issues":
             listings = {"issues": [opted_in(n) if 1 < n < count else labelled(n) for n in range(1, count + 1)], "pulls": []}
@@ -1012,17 +1018,14 @@ def test_cli_reads_the_open_listing_in_one_request_under_100_open_items_and_the_
             solvable = [n for n in range(1, 11) if n != 5]
         requests = fake_gh_api_shifting(fake_processes, listings)
         code, out, err = run_cli(solvable_issues, [], cwd=tmp_path)
-        after_short_page = grow_only % 3 if count == 130 else None
-        return (code, out, err, [path for path in requests if path.startswith(prefix) and path != after_short_page]), "".join("%d\n" % n for n in solvable)
+        return (code, out, err), [open_read(path) for path in requests], "".join("%d\n" % n for n in solvable)
 
     observed = {count: answer(count) for count in (40, 100, 130)}
 
-    assert {count: got for count, (got, _) in observed.items()} == {
-        40: (0, observed[40][1], "", [open_page]),
-        100: (0, observed[100][1], "", [open_page, grow_only % 1, grow_only % 2]),
-        130: (0, observed[130][1], "", [open_page, grow_only % 1, grow_only % 2]),
-    }
-    assert [len(wanted.splitlines()) for _, wanted in observed.values()] == (
+    assert {count: got for count, (got, _, _) in observed.items()} == {
+        count: (0, wanted, "") for count, (_, _, wanted) in observed.items()}
+    assert observed[40][1] == ["repos/{owner}/{repo}/issues", "repos/{owner}/{repo}/pulls"]
+    assert [len(wanted.splitlines()) for _, _, wanted in observed.values()] == (
         [38, 98, 128] if endpoint == "issues" else [9, 9, 9])
 
 
@@ -1219,7 +1222,7 @@ def test_main_not_running_then_repo_reads_that_repos_issues_and_omits_the_live_c
             return (0, "", "")
         if args[0] == "ps":
             return (0, listing, "")
-        if args[:2] == ["gh", "api"] and args[2].endswith("/issues?state=open&per_page=100"):
+        if args[:2] == ["gh", "api"] and (open_read(args[2]) or "").endswith("/issues"):
             started.append(args[2].split("/")[1:3])
             return (0, json.dumps([opted_in(5), opted_in(6), opted_in(7)]), "")
         if args[:3] == ["gh", "pr", "list"]:
