@@ -1,6 +1,6 @@
 """Every row of every tracked REQUIREMENTS.md splits into exactly ID, Requirement and Why (#4754).
 
-`skill_edit_step.malformed_row` and `requirements_preflight` refuse a row that does not, since #4753, so a tracked row
+`skill_edit_rows.malformed_row` and `requirements_preflight` refuse a row that does not, since #4753, so a tracked row
 splitting otherwise could never be amended: an unescaped `|` inside a code span makes an extra cell.
 """
 import importlib
@@ -21,7 +21,7 @@ def row_problems(path, requirements):
         cells = requirements.table_cells(line)
         if cells == requirements.COLUMNS or all(re.fullmatch(r":?-+:?", c) for c in cells):
             continue
-        # Counted as skill_edit_step.malformed_row counts a raw row: a leading and a trailing empty cell around three.
+        # Counted as skill_edit_rows.malformed_row counts a raw row: a leading and a trailing empty cell around three.
         split = requirements.split_cells(line)
         if len(split) != 5:
             yield "%s:%d %s splits into %d cells" % (path, number, split[1], len(split) - 2)

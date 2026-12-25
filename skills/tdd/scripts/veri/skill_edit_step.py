@@ -23,9 +23,6 @@ ADDED_FLAG, CHANGE_FLAG, SCOPE_FLAG = "--added", "--change", "--scope"
 
 apply = skill_edit_rows.apply
 unit_rows = skill_edit_rows.unit_rows
-malformed_row = skill_edit_rows.malformed_row
-_unknown_heading = skill_edit_rows.unknown_heading
-_duplicated_rewords = skill_edit_rows.duplicated_rewords
 
 
 def _guard(unit, base, issue, pins, own=()):
