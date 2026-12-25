@@ -5993,3 +5993,35 @@ def test_a_verdict_that_ends_by_itself_leaves_the_tree_as_it_left_it_6272(tmp_pa
 
     left = [(work / name).read_text() if (work / name).exists() else None for name in ("app.py", "notes.txt")]
     assert (ran.returncode, left) == (0, ["VALUE = 2\n", "note\n"]), ran.stderr
+
+
+@pytest.mark.process("supervise.sh and git run for real: a verdict command commits a mutant, leaves its .orig and is killed at its timeout with no retry left")
+@pytest.mark.timeout(60)
+def test_the_last_killed_stuck_attempt_of_a_verdict_leaves_the_first_attempts_tree_and_head_6272(tmp_path):
+    work, hung = tmp_path / "work", tmp_path / "hung"
+    work.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    (work / "app.py").write_text("VALUE = 1\n")
+    (work / ".gitignore").write_text(".tdd/\n")
+    subprocess.run(git + ["add", "."], cwd=work, check=True)
+    subprocess.run(git + ["commit", "-q", "-m", "base"], cwd=work, check=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, capture_output=True, text=True).stdout
+    stub = tmp_path / "verdict"
+    stub.write_text(MUTATING_VERDICT_STUB % {"hung": hung, "seen": tmp_path})
+    stub.chmod(0o755)
+    clock = tmp_path / "awake-clock"
+    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
+    clock.chmod(0o755)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-branch", str(stub)],
+                         cwd=work, capture_output=True, text=True, timeout=40,
+                         env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
+                              "VERI_POLL": "0.05", "VERI_TIMEOUT": "60", "VERI_HEARTBEAT": "600",
+                              "VERI_AWAKE_CLOCK": str(clock), "VERI_ISSUE": "6272", "VERI_STEP": "1",
+                              "PYTHONDONTWRITEBYTECODE": "1"})
+
+    left = (ran.returncode, (work / "app.py").read_text(), sorted(p.name for p in work.glob("app.py*")),
+            subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, capture_output=True, text=True).stdout)
+    assert left == (2, "VALUE = 1\n", ["app.py"], head), ran.stderr
