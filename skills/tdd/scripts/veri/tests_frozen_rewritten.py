@@ -13,7 +13,7 @@ import event_log
 import frozen_record
 import ledger
 import replaces_case
-from case_reader import old_cut_cases_all
+from case_reader import brace_cut_go, old_cut_cases_all
 from entry import write
 from frozen_record import body_digest, body_line, body_record, helper_records
 from ledger import ITEM_RE, carries_mark, trailing_markers
@@ -265,10 +265,18 @@ def _rebased_helpers_line(run, record, key, head):
     return record.split("\nhelpers: ")[0] + "\n" + frozen_record.helpers_line(name, case, fresh)
 
 
+def _earlier_cut_digests(rev, name, case):
+    text = case_history.text_at(rev, name, quiet=True)
+    return {body_digest(brace_cut_go(body)) for c, body in old_cut_cases_all(text) if c == case}
+
+
 def _rebased_body_line(run, line, head):
     owner, record, (name, case, digest) = line
     helpers_rev = _approval(run, _HeadCase(name, case, head))
     before = case_history.cases_at(run.pre, name).get(case, "")
+    if head == before and digest in _earlier_cut_digests(run.pre, name, case):
+        run.stale.append((name, case))
+        return body_line(name, case, head)
     helpers_kept = (name, case) in run.helpers and run.helpers[(name, case)] in (
         _helpers_at(run.pre, name, before),
         case_identity.helper_digest(case_history.text_at(run.pre, name, quiet=True), before))
