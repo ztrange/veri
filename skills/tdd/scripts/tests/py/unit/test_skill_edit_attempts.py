@@ -125,7 +125,7 @@ def test_regrading_traces_the_changed_sentences_and_grades_only_a_wholly_traced_
     [request] = requests
     assert (request.unit, request.rows) == ("unit.md", _job().rows)
     assert [s.strip() for s in request.sentences] == [EDITED_TEXT.strip()]
-    assert len(graded) == (1 if traced == (None, []) else 0)
+    assert graded == ([("REQUIREMENTS.md", "unit.md")] if traced == (None, []) else [])
 
 
 def test_the_author_attempts_take_the_change_from_their_job_and_name_it_and_the_pins_to_the_author(
