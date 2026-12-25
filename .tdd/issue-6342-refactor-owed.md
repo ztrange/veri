@@ -96,3 +96,4 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 - Large Module: Extract Class — comment.py is 444 lines; any split must not repeat the move to comment_reports.py (587cf1ab29), which this run already reversed (d5490f15df)
 - test-only | Duplicated Code: Extract Function — in test_comment.py, the two `test_6342_bailed_pr_*_while_the_queue_hold_lasts_*` cases repeat the same setup (the `github` fakes, `queue.now`, the hold file, the bail event and the note); move it into one helper that takes the HEAD text
 - test-only | Large Module: Extract Class — test_comment.py is 3089 lines; split it by comment kind or behaviour
+taken | Deep Nesting: Extract Function — in `replay` in `skills/tdd/scripts/veri/github_queue.py`, `sleep(uniform(2, 6))` sits under `with`, `for`, `try` and two `if`s; move the paced write of one entry into its own function
