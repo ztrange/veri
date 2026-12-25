@@ -262,8 +262,7 @@ def reject_pins_left(step_run):
         renamed = case_deletions.same_body_renames(added - held, {path for path, _ in held - before}, before, base)
         left = sorted((added & held) | {case for case in held - before if case[1] in names} | set(renamed))
         emptied = sorted(case_deletions.surround_added_test_files() - {path for path, _ in held})
-        arrived = {name for _, name in held - before}
-        gone = sorted(case for case in before - held - added if case[1] not in arrived)
+        gone = case_deletions.not_moved(before - held - added, held - before, base)
     if left or emptied:
         reject(step_run, "verify", "REJECT: cases or test files the run's Surround commits added are still at HEAD: "
                "%s\n" % ", ".join(["%s::%s" % case for case in left] + emptied))

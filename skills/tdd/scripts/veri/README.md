@@ -162,6 +162,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## renamed_case
 - `renamed_to(name, old_source, new_source, taken)`: the case of `new_source` with the same text as `name` but another name, else `None`.
 - `renamed_and_changed_to(name, old_source, new_source, taken)`: the case with the same def line but another name and a changed body.
+- `case_texts(source)`: `{name: (def line, decorators and body)}` of the cases of `source`.
 
 ## refactor_touched
 - `named_files(candidate, tracked=None)`: the files among `tracked` (by default the tracked ones) the text names, by path or by a bare name only one of them has; `refactor-candidates.sh` compares rows by them.
@@ -728,6 +729,7 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `surround_added_test_files()`: the test files the own commits of the ledger's Surround steps added that are still at `HEAD`.
 - `cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read.
 - `same_body_renames(cases, new_paths, before, step_base)`: the `(path, new name)` pairs of `cases` that a file of `new_paths` holds at `HEAD` under a name that file did not have in `before`, the `(path, case)` pairs at `step_base`, body unchanged.
+- `not_moved(cases, arrivals, step_base)`: the sorted `(path, case)` pairs of `cases` left without one of `arrivals` of their own, of the same name and text at `HEAD` as theirs at `step_base`.
 
 `deleted_cases(branch_base, step_base, tip="HEAD")` gives the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `texts_across(path, search)` gives the path's texts at `search.step_base` and `search.tip`. `changed_rename(case, search)` gives the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` holding `step_base`, `taken` and `tip` for it. `listed_test_files(sha)` gives `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)` gives `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)` gives the `(path, case)` pairs those two hold. `case_pattern(name)` gives the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
 

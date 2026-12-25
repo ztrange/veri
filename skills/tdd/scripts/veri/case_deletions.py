@@ -159,6 +159,25 @@ def same_body_renames(cases, new_paths, before, step_base):
     return found
 
 
+def not_moved(cases, arrivals, step_base):
+    """The (path, name) pairs of <cases> with no arrival of their own: one of <arrivals>, its name and text at HEAD
+    those the case had at <step_base>."""
+    def named_text(sha, case):
+        path, name = case
+        source = leaf_tree_guard.git("show", "%s:%s" % (sha, path)).stdout.decode()
+        return name, renamed_case.case_texts(source).get(name)
+
+    spare = [named_text("HEAD", case) for case in arrivals]
+    lost = []
+    for case in sorted(cases):
+        had = named_text(step_base, case)
+        if had in spare:
+            spare.remove(had)
+        else:
+            lost.append(case)
+    return lost
+
+
 def diff_gate(words, options, usage):
     """The exit code when the diff step deleted or renamed-and-changed an earlier test case, else None."""
     if leaf_tree_guard.git("rev-parse", "--git-dir").returncode:
