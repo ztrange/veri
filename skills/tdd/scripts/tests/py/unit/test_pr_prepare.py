@@ -347,8 +347,7 @@ def test_4031_every_inner_call_in_the_ordered_list_is_a_script_draft_pr_sub_step
     draft = (Path(__file__).resolve().parents[4] / "DRAFT-PR.md").read_text()
     sub_step = draft[draft.index("\n1. Run `$S/pr-prepare.sh"):draft.index("\n2. **Mark the PR ready")]
 
-    inner = ("next-pending-refactor.sh", "rebase-onto-default.sh", "grade-prose.sh", "detach-command.sh",
-             "rebased-tip-suite.sh", "detect-test-command.sh", "push-branch.sh", "refactor-owed.sh", "event.sh")
+    inner = importlib.import_module("veri.pr_prepare").CALLS
     assert [name for name in inner if "$S/" + name not in sub_step and name not in NAMED_ELSEWHERE] == []
     assert all("$S/" + name in draft for name in NAMED_ELSEWHERE)
 
