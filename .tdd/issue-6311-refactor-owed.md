@@ -32,3 +32,7 @@ not-done | transform-rejected | Large Module: Extract Class — split `github.py
 - Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; move `_GH_API_VALUE_OPTIONS`, `_method` and `_endpoint` into `gh_call_log.py`, so `bounded` hands it the argv
 - Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `github.py` is used only by `_endpoint`
 - test-only | Duplicated Code: Extract Function — the `test_6311_*` cases in `skills/tdd/scripts/tests/py/unit/test_github.py` each repeat the comprehension that reads the noted lines from `tmp_path / "gh-calls"`; one helper could return them
+### A noted `gh api` line's `method` is the one the call names also when the option and its value are one word (`--method=DELETE`, `-XPATCH`) ⟦added⟧ ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`
+- Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; `_method`, `_endpoint` and `_GH_API_VALUE_OPTIONS` could move beside `note` in `gh_call_log.py`
+- test-only | Duplicated Code: Extract Function — the `#6311` cases in `skills/tdd/scripts/tests/py/unit/test_github.py` each read the `gh-calls` files and decode their JSON lines inline; one helper returning the noted lines would serve them all
