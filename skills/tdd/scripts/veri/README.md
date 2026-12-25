@@ -561,7 +561,6 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `leaf-model.sh`: resolve the model a leaf runs on.
 - `leaf-role.sh`: map a leaf's name to its role.
 - `leaf-timeout.sh`: derive a leaf's hard timeout.
-- `production_snapshot`: keep the contents of a red leaf's modified production files and put them back.
 - `run-leaf.sh`: run one leaf.
 - `supervise.sh`: the watchdog every leaf runs under.
 - `wait-leaf.sh`: wait for a detached leaf's completion file.
