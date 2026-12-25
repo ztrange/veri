@@ -60,6 +60,13 @@ def trapped_exits(monkeypatch):
     return killed
 
 
+def a_launch(supervise, tmp_path):
+    return supervise.Launch(name="exp-leaf", cmd=["true"], role="", model="",
+                            leaf_env={"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")},
+                            log=str(tmp_path / "log"), rcfile=str(tmp_path / "rc"), exitfile=str(tmp_path / "exit"),
+                            ownerfile="", retries="", watch=supervise.Watch(False, "1000", "180", "1", 0.0))
+
+
 def test_a_signal_after_a_failed_launch_exits_2_at_once_killing_nothing(tmp_path, monkeypatch, fake_processes):
     import signal
 
@@ -67,13 +74,13 @@ def test_a_signal_after_a_failed_launch_exits_2_at_once_killing_nothing(tmp_path
     fake_processes.answers({"": FileNotFoundError("no sh")})
     exitfile = tmp_path / "exit"
     holder = supervise.LeafHolder()
+    launch = a_launch(supervise, tmp_path)
+    trap_launch = launch._replace(watch=launch.watch._replace(kill_poll=1))
     saved = {sig: signal.getsignal(sig) for sig in supervise.TRAPPED}
     try:
-        supervise.trap(holder, str(exitfile), 1, set())
+        supervise.trap(holder, trap_launch, set())
         with pytest.raises(FileNotFoundError):
-            supervise.attempt_once(holder, "exp-leaf", ["true"], str(tmp_path / "log"), str(tmp_path / "rc"),
-                                   {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}, None,
-                                   supervise.Watch(False, "1000", "180", "1", 0.0))
+            supervise.attempt_once(holder, launch, None)
         with pytest.raises(Exited) as raised:
             signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
     finally:
@@ -99,15 +106,14 @@ def test_a_signal_during_a_retrys_launch_is_held_then_kills_only_the_new_leaf(tm
     launched = fake_processes.answers({"": launching, "ps": (0, "", ""), "pgrep": (0, "", "")})
     exitfile = tmp_path / "exit"
     holder = supervise.LeafHolder()
-    watch = supervise.Watch(False, "1000", "180", "1", 0.0)
-    args = ("exp-leaf", ["true"], str(tmp_path / "log"), str(tmp_path / "rc"),
-            {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}, None, watch)
+    launch = a_launch(supervise, tmp_path)
+    trap_launch = launch._replace(watch=launch.watch._replace(kill_poll=1))
     saved = {sig: signal.getsignal(sig) for sig in supervise.TRAPPED}
     try:
-        supervise.trap(holder, str(exitfile), 1, set())
-        first = supervise.attempt_once(holder, *args)
+        supervise.trap(holder, trap_launch, set())
+        first = supervise.attempt_once(holder, launch, None)
         with pytest.raises(Exited) as raised:
-            supervise.attempt_once(holder, *args)
+            supervise.attempt_once(holder, launch, None)
     finally:
         for sig, handler in saved.items():
             signal.signal(sig, handler)
