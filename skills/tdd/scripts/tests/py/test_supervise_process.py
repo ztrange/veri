@@ -5969,3 +5969,27 @@ def test_a_killed_stuck_verdict_whose_moved_head_cannot_be_put_back_is_not_retri
 
     assert (again.exists(), ran.returncode, exit_file.read_text(), len(head_lines)) == (
         False, 2, "2\n", 1), ran.stderr
+
+
+@pytest.mark.process("supervise.sh and git run for real: a verdict command edits a tracked file, writes an untracked one and ends by itself")
+@pytest.mark.timeout(60)
+def test_a_verdict_that_ends_by_itself_leaves_the_tree_as_it_left_it_6272(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    (work / "app.py").write_text("VALUE = 1\n")
+    (work / ".gitignore").write_text(".tdd/\n")
+    subprocess.run(["git", "add", "."], cwd=work, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base"],
+                   cwd=work, check=True)
+
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-branch",
+                          "sh", "-c", "echo 'VALUE = 2' >app.py; echo note >notes.txt"],
+                         cwd=work, capture_output=True, text=True, timeout=40,
+                         env={"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
+                              "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
+                              "VERI_POLL": "0.05", "VERI_ISSUE": "6272", "VERI_STEP": "1",
+                              "PYTHONDONTWRITEBYTECODE": "1"})
+
+    left = [(work / name).read_text() if (work / name).exists() else None for name in ("app.py", "notes.txt")]
+    assert (ran.returncode, left) == (0, ["VALUE = 2\n", "note\n"]), ran.stderr
