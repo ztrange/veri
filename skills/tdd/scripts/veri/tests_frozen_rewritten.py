@@ -267,11 +267,11 @@ def _rebased_helpers_line(run, record, key, head):
 
 def _rebased_body_line(run, line, head):
     owner, record, (name, case, digest) = line
-    approval = _approval(run, _HeadCase(name, case, head))
+    helpers_rev = _approval(run, _HeadCase(name, case, head))
     before = case_history.cases_at(run.pre, name).get(case, "")
     helpers_kept = (name, case) in run.helpers and _helpers_at(run.pre, name, before) == run.helpers[(name, case)]
     verified = run.verified and (helpers_kept or (name, case) not in run.helpers)
-    if approval is None:
+    if helpers_rev is None:
         upstream = case_history.cases_at(run.upstream, name).get(case)
         if body_digest(before) != digest or not (verified or head == upstream):
             run.refused.append("%s (%s)" % (case, owner))
@@ -279,11 +279,11 @@ def _rebased_body_line(run, line, head):
         if head != upstream:
             run.passed.add((case, name))
     run.stale.append((name, case))
-    if approval is None and run.verified and helpers_kept:
-        approval = _HEAD
-    if approval:
+    if helpers_rev is None and run.verified and helpers_kept:
+        helpers_rev = _HEAD
+    if helpers_rev:
         return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
-            name, case, _helpers_at(approval, name, head))
+            name, case, _helpers_at(helpers_rev, name, head))
     return body_line(name, case, head)
 
 
