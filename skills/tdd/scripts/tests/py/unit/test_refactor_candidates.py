@@ -888,3 +888,40 @@ def test_6345_a_create_or_edit_refused_for_another_reason_than_a_secondary_rate_
     assert (code, out) == (2, ""), err
     assert not (tmp_path / ".tdd" / "github-queue").exists()
     assert said in err
+
+
+@pytest.mark.parametrize("found, write", [
+    ([], "gh api repos/{owner}/{repo}/issues -f "),
+    ([{"number": 13, "title": "Refactor candidates left by #42"}],
+     "gh api -X PATCH repos/{owner}/{repo}/issues/13 "),
+], ids=["create", "edit"])
+def test_6345_a_create_or_edit_refused_by_a_secondary_rate_limit_queues_the_issue_and_exits_3(
+        found, write, tmp_path, monkeypatch, github, fake_processes, run_cli):
+    import json
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
+    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(found))
+    said = "gh: You have exceeded a secondary rate limit and have been temporarily blocked (HTTP 403)\n"
+
+    def refused(line, **kwargs):
+        if kwargs.get("stderr") == subprocess.PIPE:
+            return 1, "", said
+        sys.stderr.write(said)
+        return 1, "", ""
+
+    fake_processes.answers({write: refused})
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    owed = tmp_path / "owed.md"
+    owed.write_text("- out-of-bounds | rename helper in %s/lib/util.py\n" % tmp_path)
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+
+    code, out, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, out) == (3, ""), err
+    [entry] = [json.loads(line) for line in (tmp_path / ".tdd" / "github-queue").read_text().splitlines()]
+    assert (entry["type"], entry["title"]) == ("issue", "Refactor candidates left by #42")
+    assert "rename helper in " in entry["body"] and "lib/util.py" in entry["body"]
+    assert str(tmp_path) not in entry["body"]
+    assert sorted(entry["labels"]) == ["refactor", "refactor-owed"]
+    assert "queued" in err

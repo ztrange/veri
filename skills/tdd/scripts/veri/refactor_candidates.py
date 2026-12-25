@@ -85,20 +85,28 @@ def open_titled(title):
 
 
 def replace_or_create(title, body, emptied):
-    """The url of issue `title`, its body replaced (`emptied` with no body) or, if none is open, created, else None."""
+    """The url of issue `title`, replaced (`emptied` with no body) or, if none is open, created, else None."""
     labels = ("refactor", "refactor-owed")
     existing = open_titled(title)
-    if existing:
-        number = str(existing[0]["number"])
-        github_queue.replace_body(number, body if body.strip() else emptied)
-        url = existing[0].get("url") or "/issues/" + number
-    elif not body.strip():
+    try:
+        if existing:
+            number = str(existing[0]["number"])
+            body = body if body.strip() else emptied
+            github_queue.replace_body(number, body)
+            url = existing[0].get("url") or "/issues/" + number
+        elif not body.strip():
+            return None
+        else:
+            url = github.gh_issue_create(title, body)
+            number = re.search(r"([0-9]+)\s*$", url).group(1)
+            for label in labels:
+                github.gh_issue_add_label(number, label)
+    except github.NoAnswer as refused:
+        if "secondary rate limit" not in refused.detail:
+            raise
+        github_queue.queue_issue(github_queue.root(), title, body, labels)
+        sys.stderr.write("refactor-candidates: GitHub refused the post; queued the issue %s\n" % title)
         return None
-    else:
-        url = github.gh_issue_create(title, body)
-        number = re.search(r"([0-9]+)\s*$", url).group(1)
-        for label in labels:
-            github.gh_issue_add_label(number, label)
     return url
 
 
@@ -135,7 +143,7 @@ def main(argv):
     if not holders:
         emptied = "The run applied every candidate.\n"
     url = replace_or_create(title, body, emptied)
-    if not kept:
+    if not kept or url is None:
         return NOTHING_TO_DO
     sys.stdout.write(url)
     return 0
