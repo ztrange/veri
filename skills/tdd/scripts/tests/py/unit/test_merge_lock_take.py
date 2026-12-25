@@ -618,3 +618,42 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_an
     err = capsys.readouterr().err
     assert (code, len(err.splitlines()), err.startswith(f"stale lock: {left.strip()};"), sorted(os.listdir(lock)),
             (lock / "holder").read_text()) == (2, 1, True, ["holder"], left)
+
+
+def test_6362_take_with_pr_and_worktree_about_to_take_over_this_prs_lock_when_release_force_removes_the_lock_dir_takes_the_free_lock_and_exits_0(
+        tmp_path, monkeypatch, fake_processes):
+    me = os.getpid()
+    lock = tmp_path / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    (lock / "holder").write_text(f"4242424 {socket.gethostname()} t pr=347\n")
+    (tmp_path / ".git").mkdir()
+    removed = []
+    polls = []
+
+    def sleep(_seconds):
+        polls.append(1)
+        if len(polls) > 5:
+            raise _StillPolling
+
+    def git(line, **_):
+        words = line.split()
+        named = [words[i + 1] for i, word in enumerate(words) if word == "--git-path"]
+        if named and not removed:
+            removed.append(1)
+            shutil.rmtree(lock)
+        return 0, "".join(f"{tmp_path}/.git/{name}\n" for name in named) or f"{tmp_path}/.git\n", ""
+
+    fake_processes.answers({PS: (0, "t\n", ""), "git": git})
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(merge_lock, "_alive", lambda pid: pid == me)
+    monkeypatch.setattr(merge_lock, "time", SimpleNamespace(sleep=sleep))
+
+    try:
+        code = merge_lock.main(["take", "--pid", str(me), "--pr", "347", "--worktree", str(tmp_path)])
+    except OSError as error:
+        code = type(error).__name__
+
+    record = lock / "holder"
+    assert (removed, code, record.read_text() if record.is_file() else None,
+            sorted(p.name for p in lock.parent.glob(".merge.lock.*"))) == (
+        [1], 0, f"{me} {socket.gethostname()} t pr=347\n", [])

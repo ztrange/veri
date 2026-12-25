@@ -122,15 +122,18 @@ def _left_by(text, pr):
 
 def _replace_unchanged(lock, record, text, staged_record):
     """Moves <staged_record> over <record> if it still reads <text>; no other take can do so in between."""
-    guard = os.open(lock, os.O_RDONLY)
     try:
-        fcntl.flock(guard, fcntl.LOCK_EX)
-        if _read(record) != text:
-            return False
-        os.replace(staged_record, record)
-        return True
-    finally:
-        os.close(guard)
+        guard = os.open(lock, os.O_RDONLY)
+        try:
+            fcntl.flock(guard, fcntl.LOCK_EX)
+            if _read(record) != text:
+                return False
+            os.replace(staged_record, record)
+            return True
+        finally:
+            os.close(guard)
+    except FileNotFoundError:
+        return False
 
 
 def _owner_fields(fields):
