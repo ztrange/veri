@@ -39,7 +39,7 @@ def _touching_names(path, stems, full_stems):
     a stem of a path a step gives in full, then the one with more hits."""
     try:
         with open(path, "rb") as handle:
-            text = handle.read().decode(errors="replace").replace("-", "_")
+            text = stem_walk.underscored(handle.read().decode(errors="replace"))
     except OSError:
         return (1, 0), UNREADABLE
     hits = _hits(stems, text)
