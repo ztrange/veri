@@ -359,6 +359,39 @@ def test_6367_conduct_leaves_a_worktree_removed_under_the_session_gone_with_no_e
     assert (worktree.exists(), events, labels, comments) == (False, [], [], [])
 
 
+def test_6367_conduct_bails_needs_user_labels_and_comments_when_the_session_ends_with_its_worktree_still_there(
+        launching, main_tree, monkeypatch, capfd, fake_processes):
+    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    run_state_of(main_tree).mkdir(parents=True)
+    labels, comments = [], []
+    monkeypatch.delenv("VERI_STATE_LABEL_ISSUE", raising=False)
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(launching, "verdict_posted", lambda issue: False)
+    monkeypatch.setattr(launching.run_mirror, "state_labels",
+                        lambda event, issue: issue and labels.append((event, issue)))
+    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append((issue, body)))
+
+    def claude_that_ends_without_a_verdict(line, **kwargs):
+        labels.clear()
+        usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
+                               "cache_creation_input_tokens"), 5)
+        record = {"type": "result", "result": "all done", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1,
+                  "total_cost_usd": 0.5, "usage": usage}
+        os.write(1, json.dumps(record).encode() + b"\n")
+        return 0, "", ""
+
+    fake_processes.answers({"claude": claude_that_ends_without_a_verdict}, default=(0, "", ""))
+
+    launching.conduct(b"the prompt", "4242", {})
+
+    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
+    events = [(row["event"], row.get("cause")) for row in map(json.loads, journal.read_text().splitlines())]
+    assert (events, labels, comments) == (
+        [("usage", None), ("bail", "needs-user")], [(b"bail", "4242")],
+        [("4242", launching.github.published("needs-user: the conductor stopped without a verdict.\n\n> all done"))])
+
+
 def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(
         launching, main_tree, monkeypatch):
     run_state_of(main_tree).parent.mkdir(parents=True)
