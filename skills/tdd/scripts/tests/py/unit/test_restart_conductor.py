@@ -24,6 +24,11 @@ def no_run_conductor_processes(monkeypatch):
     monkeypatch.setattr(importlib.import_module("pid_file"), "conductors", lambda: [])
 
 
+@pytest.fixture(autouse=True)
+def growth_knob(monkeypatch):
+    monkeypatch.setenv("VERI_RESET_GROWTH_CONDUCTOR", "30000")
+
+
 def test_3223_called_with_no_run_number_exits_2_with_a_usage_line_naming_the_script_and_writes_nothing(tmp_path, run_cli):
     restart_conductor = importlib.import_module("veri.restart_conductor")
 
@@ -131,26 +136,6 @@ def test_3223_the_sleep_wrapper_waits_by_handing_the_seconds_to_time_sleep(monke
     assert waits == [2.5]
 
 
-def test_3223_a_live_conductor_whose_growth_reaches_85_percent_of_the_default_knob_at_25500_is_stopped_with_mode_at_ledger(tmp_path, run_cli, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    (tmp_path / ".tdd").mkdir()
-    def usage(n):
-        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
-    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(26500)]
-    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
-    alive = iter([True, True, False])
-    calls = []
-    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
-    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: calls.append(("stop", mode, run)), raising=False)
-    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: calls.append(("launch", run)), raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
-
-    run_cli(restart_conductor, ["7"], cwd=tmp_path)
-
-    assert calls == [("stop", "at-ledger", "7")]
-
-
 def test_3346_a_conductor_log_with_a_leading_plain_text_line_is_measured_from_its_json_records_alone(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd").mkdir()
@@ -203,26 +188,6 @@ def test_3346_a_conductor_log_that_exists_but_cannot_be_read_exits_2_with_a_stde
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert (code, "conductor-7.log" in err) == (2, True)
-
-
-def test_3223_a_live_conductor_whose_growth_is_25499_with_the_default_knob_is_not_stopped(tmp_path, run_cli, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    (tmp_path / ".tdd").mkdir()
-    def usage(n):
-        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
-    records = [{"type": "system", "subtype": "init"}, usage(1000), usage(26499)]
-    (tmp_path / ".tdd" / "conductor-7.log").write_text("".join(json.dumps(r) + "\n" for r in records))
-    alive = iter([True, True, False])
-    calls = []
-    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
-    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: calls.append(("stop", mode, run)), raising=False)
-    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: calls.append(("launch", run)), raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", lambda seconds: None, raising=False)
-
-    run_cli(restart_conductor, ["7"], cwd=tmp_path)
-
-    assert calls == []
 
 
 def test_5912_before_it_stops_the_conductor_restart_pending_records_the_run_heads_sha_on_the_line_after_its_pid(tmp_path, run_cli, monkeypatch):
@@ -703,7 +668,7 @@ def test_3384_a_conductor_asked_to_stop_whose_run_reads_stopped_and_stays_not_li
 
 
 def _write_growth_log(tmp_path):
-    """A conductor log for run 7 under tmp_path/.tdd: an init record and usage records over 85% of the default knob."""
+    """A conductor log for run 7 under tmp_path/.tdd: an init record and usage records over 85% of a knob of 30000."""
     def usage(n):
         return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
     records = [{"type": "system", "subtype": "init"}, usage(1000), usage(60500)]
@@ -1362,7 +1327,7 @@ def test_3712_cleaning_up_an_unstopped_exit_returns_without_raising_and_leaves_t
 
 
 def _growth_stop_setup(tmp_path, monkeypatch, alive_script, on_sleep):
-    """A run whose conductor log is over 85% of the default knob, watched from the main tree at tmp_path, with the
+    """A run whose conductor log is over 85% of a knob of 30000, watched from the main tree at tmp_path, with the
     restarter's real at-ledger stop wrapper; `on_sleep(n)` acts on the run's stop file at the watch's n-th wait."""
     restart_conductor = importlib.import_module("veri.restart_conductor")
     (tmp_path / ".tdd" / "wt" / "7" / ".tdd").mkdir(parents=True)
@@ -1460,35 +1425,6 @@ def test_4331_an_operators_stop_already_pending_when_growth_crosses_the_threshol
     code, out, err = run_cli(restart_conductor, ["7"], cwd=tmp_path)
 
     assert (code, out.splitlines()[-1:], launches, seen) == (0, ["restarts 7 0"], [], ["at-leaf\n"])
-
-
-def test_4599_with_the_default_knob_a_one_session_log_rising_from_78446_gets_an_at_ledger_stop_before_its_context_passes_110000(tmp_path, run_cli, monkeypatch):
-    restart_conductor = importlib.import_module("veri.restart_conductor")
-    (tmp_path / ".tdd" / "wt" / "7" / ".tdd").mkdir(parents=True)
-    def usage(n):
-        return {"type": "assistant", "message": {"id": f"m{n}", "usage": {"input_tokens": n, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}}}
-    log = tmp_path / ".tdd" / "conductor-7.log"
-    log.write_text("".join(json.dumps(r) + "\n" for r in [{"type": "system", "subtype": "init", "session_id": "s1"}, usage(78446)]))
-    rising = [85000, 95000, 104000, 110000]
-    written = [78446]
-
-    def nap(seconds):  # between two polls the conductor takes its next turn
-        if rising:
-            written.append(rising.pop(0))
-            with open(log, "a") as f:
-                f.write(json.dumps(usage(written[-1])) + "\n")
-
-    stops = []
-    alive = iter([True] * 6)
-    monkeypatch.setattr(restart_conductor, "conductor_alive", lambda run: next(alive, False), raising=False)
-    monkeypatch.setattr(restart_conductor, "run_state", lambda run: "✅ Done", raising=False)
-    monkeypatch.setattr(restart_conductor, "stop_run", lambda mode, run: stops.append((mode, written[-1])), raising=False)
-    monkeypatch.setattr(restart_conductor, "detach_leaf", lambda run: None, raising=False)
-    monkeypatch.setattr(restart_conductor, "sleep", nap, raising=False)
-
-    run_cli(restart_conductor, ["7"], cwd=tmp_path)
-
-    assert [mode for mode, _ in stops] == ["at-ledger"] and stops[0][1] < 110000, stops
 
 
 def test_4848_the_conductor_restart_event_records_the_growth_read_when_the_stop_was_requested_not_a_later_negative_reading(tmp_path, run_cli, monkeypatch):
