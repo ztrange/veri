@@ -331,3 +331,17 @@ def test_a_typescript_test_whose_tsconfig_paths_alias_resolves_to_the_changed_fi
     monkeypatch.chdir(tmp_path)
     assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
         0, "server/src/deep/alias.test.ts\nserver/src/deep/alias_js.test.ts\nserver/src/deep/exact.test.ts\n", "")
+
+
+def test_a_typescript_test_naming_the_stem_in_a_comment_or_a_string_beside_an_alias_resolving_elsewhere_is_selected_6252(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    tree = {"web/tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}\n',
+            "server/src/api.ts": "export const x = 1\n",
+            "web/src/api/types.ts": "export type Role = string\n",
+            "web/src/comment.test.ts": "import type { Role } from '@/api/types'\n// reads /api/me again\n",
+            "web/src/string.test.ts": "import type { Role } from '@/api/types'\nconst route = '/api/me'\n"}
+    write(tmp_path, tree)
+    foreign_git(fake_processes, ["server/src/api.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
+        0, "web/src/comment.test.ts\nweb/src/string.test.ts\n", "")
