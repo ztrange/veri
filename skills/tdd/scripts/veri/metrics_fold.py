@@ -1,6 +1,6 @@
 """A run's journal read into the figures of its metrics report.
 
-    fold(issue, events_path, ledger_path) -> Fold    computes every number; prints nothing
+    fold(Journal(issue, events_path, ledger_path)) -> Fold    computes every number; prints nothing
 A Fold holds plain data, each field described where it is declared. Tables are {key: {column: number}} dicts, columns
 named by PHASE_COLUMNS, STEP_COLUMNS, LOST_COLUMNS, COST_COLUMNS. A number that cannot be known is None."""
 import collections
@@ -251,6 +251,18 @@ def launched_efforts(marks):
 
 
 BESIDE = "the run whose .tdd/ holds the journal"
+NOT_GIVEN = object()
+
+
+@dataclasses.dataclass
+class Journal:
+    """Which journal `fold` reads. `run` is the run directory whose end, conductor stream log and pins are read: by
+    default the one whose `.tdd/` holds `path`; None reads the journal alone (the ledger too may be None), whose run
+    has ended only when a mark ends it (else `ended` is None: not known) and whose conductor spend is not known."""
+    issue: str
+    path: str
+    ledger: str
+    run: str = BESIDE
 
 
 def fold_sources(path, run):
@@ -367,12 +379,13 @@ def journal_fields(marks, models):
             "runs": runs_of(marks), "stages": stages_of(marks), "reject_outcomes": reject_outcomes(marks)}
 
 
-def fold(issue, path, ledger, run=BESIDE, cut=False):
-    """Read the journal at `path` (and the ledger and files beside it) into a `Fold`; prints nothing. `run` is the run
-    directory whose end, conductor stream log and pins are read: by default the one whose `.tdd/` holds `path`; None
-    reads the journal alone (the ledger too may be None), whose run has ended only when a mark ends it (else `ended`
-    is None: not known) and whose conductor spend is not known. `cut` reads a standing `metrics-cut` line as the
-    run's `done` (cut_as_done): the markdown report takes it, the JSON figures never do."""
+def fold(journal, path=None, ledger=NOT_GIVEN, run=BESIDE, cut=False):
+    """Read `journal`, a `Journal` (and the ledger and files beside it), into a `Fold`; prints nothing. `cut` reads a
+    standing `metrics-cut` line as the run's `done` (cut_as_done): the markdown report takes it, the JSON figures never
+    do. Given a `ledger` of its own, the arguments are a `Journal`'s fields instead."""
+    if ledger is not NOT_GIVEN:
+        journal = Journal(journal, path, ledger, run)
+    issue, path, ledger, run = journal.issue, journal.path, journal.ledger, journal.run
     run, beside, roots = fold_sources(path, run)
     marks, former = reworded(read_events(path))
     marks, cut = cut_as_done(marks) if cut else (marks, None)
