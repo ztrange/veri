@@ -133,7 +133,6 @@ applied | fef6c63e71f2a2f39fb8e34f6c8ae1cf4134dd5a | Deep Nesting: Extract Funct
 taken | Magic Literal: Replace Magic Literal — `"holder"`, the record's file name, is written out 3 times in `merge_lock.py` (twice in `_take`, once in `main`); name it once
 applied | 40c2f3e0bee80a20871f84878d2235da5bdcff0b | Magic Literal: Replace Magic Literal — `"holder"`, the record's file name, is written out 3 times in `merge_lock.py` (twice in `_take`, once in `main`); name it once	chore: record the structural pass's taken candidate (#6362)
 taken | Data Clumps: Introduce Parameter Object — `lock, record, args` travel together through `_take`, `_release`, `_holder`, `_gate` and `guarded`
-not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `lock, record, args` travel together through `_take`, `_release`, `_holder`, `_gate` and `guarded`
 taken | Magic Literal: Replace Magic Literal — name the "lock kept, clear it with merge-lock.sh release --force" text written out in `_await_ci`, `_to_merge` and `_locked` of `queued_merge.py` once
 applied | 336e068fe9a79f78463569fa728f67cb4df09935 | Magic Literal: Replace Magic Literal — name the "lock kept, clear it with merge-lock.sh release --force" text written out in `_await_ci`, `_to_merge` and `_locked` of `queued_merge.py` once	refactor: name the clear-by-hand lock message once (#6362)
 taken | Magic Literal: Replace Magic Literal — name the "origin/main" ref written out in `_before_rebase`, `_before_merge`, `_rebase` and `_locked` of `queued_merge.py` once
@@ -151,3 +150,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name once the
 not-done | budget-spent | Data Clumps: Introduce Parameter Object — have `_before_rebase` in `queued_merge.py` take the existing `_Run` in place of `repo, pr, worktree, branch`
 not-done | budget-spent | Leaky Scope: Move Statements into Function — `_RERUN_TAKES_OVER` in `skills/tdd/scripts/veri/queued_merge.py` is a module-level name used only by `_to_merge`, so it could become a local there (not applied: it removes no duplication)
 not-done | step-failed | Data Clumps: Introduce Parameter Object — `lock`, `record` and `args` travel together through the verb handlers in `skills/tdd/scripts/veri/merge_lock.py`
+not-done | step-failed | Data Clumps: Introduce Parameter Object — `lock, record, args` travel together through `_take`, `_release`, `_holder`, `_gate` and `guarded`
