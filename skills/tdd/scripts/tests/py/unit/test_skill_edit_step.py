@@ -2968,6 +2968,7 @@ def test_an_unasked_id_on_two_claim_word_lines_is_never_named_as_a_claim_answere
 
     code, out, err = run_cli(case.step, ["issue.md", "unit.md"], env={"VERI_NO_VERDICT_RETRIES": "1"})
 
+    assert (code, len(prompts), len(case.graded), "no-verdict" in err) == (0, 1, 2, False), (code, out, err)
     assert not any("gave claim fits" in p for p in prompts), prompts
     assert not re.search(r"fits.*answered more than once|answered more than once.*fits", err), err
 
