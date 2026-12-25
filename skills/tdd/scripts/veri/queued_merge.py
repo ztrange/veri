@@ -56,8 +56,9 @@ def _refused(message, code=2):
     return code, RELEASE
 
 
-def _before_rebase(repo, pr, worktree, branch):
+def _before_rebase(run):
     """The checks made before the rebase: (lease, None) to go, ("", (message, code)) to refuse. No lock logic."""
+    _, repo, pr, worktree, branch = run
     if _merged(repo, pr) is not None:
         return "", ("%s is already merged; nothing rebased or pushed" % pr, 2)
     if _closed(repo, pr):
@@ -158,12 +159,12 @@ def _rebase(pid, worktree):
 def _to_merge(run):
     """Fetch, rebase, push, wait for CI and check before the merge: (head, None) to merge, ("", (code, outcome)) to
     stop."""
-    pid, repo, pr, worktree, branch = run
+    pid, _, pr, worktree, branch = run
     fetch = common.network_gate(pid, "git", "-C", worktree, "fetch", "origin")
     if fetch.returncode:
         # A gate killed at the bound never released the lock its failure releases: main does.
         return "", (fetch.returncode, RELEASE if isinstance(fetch, TimedOut) else LEAVE)
-    lease, refusal = _before_rebase(repo, pr, worktree, branch)
+    lease, refusal = _before_rebase(run)
     if refusal:
         return "", _refused(*refusal)
     before = common.rev(worktree, "HEAD")
