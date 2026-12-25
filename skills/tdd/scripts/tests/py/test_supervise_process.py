@@ -1306,7 +1306,7 @@ def test_main_resolves_the_model_in_process_marks_it_on_the_launch_and_hands_the
         work = tmp_path / label
         work.mkdir()
         monkeypatch.chdir(work)
-        clean_env(monkeypatch, VERI_TIMEOUT="900", **env)
+        clean_env(monkeypatch, VERI_TIMEOUT="900", VERI_PYTEST_LEGS=str(tmp_path / "legs"), **env)
         fake_leaf_launch(monkeypatch)
         launching = subprocess.Popen
         leaf_envs = []
@@ -1358,7 +1358,7 @@ def test_main_resolves_the_model_in_process_marks_it_on_the_launch_and_hands_the
 
     def leaf(model, commit):
         return [{"VERI_LEAF_MODEL": model, "VERI_SKILL_COMMIT": commit,
-                 "PYTEST_LEG_LOCK_WAIT_MARKER": importlib.import_module("veri.full_run_lock").wait_marker(os.getpid())}]
+                 "PYTEST_LEG_LOCK_WAIT_MARKER": "%s-full.lock.wait-%d" % (tmp_path / "legs", os.getpid())}]
 
     def launch(model, commit):
         return [{"actor": "developer", "phase": "red", "attempt": "1", "model": model, "skill_commit": commit}]
