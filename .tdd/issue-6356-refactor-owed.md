@@ -20,3 +20,8 @@
 - test-only | Duplicated Code: Extract Function — the `_6356` cases in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_rebased.py` repeat the same setup (origin, two recorded and committed steps, journal write, ledger, rebase); extract one helper that takes the journal events and the later commits
 - test-only | Duplicated Code: Extract Function — the refusal `_6356` cases in the same file also repeat the record-bytes capture, the `rerecord-rebased` run and the refusal assertion; move these into one helper, keeping the assertion line unchanged
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_rebased.py` is longer than 400 lines; move the `_6356` cases and their helper into a second test file
+### When the earlier step's record holds a `helpers:` line for a case `rerecord-rebased` accepts on that approval, and the approved rewrite changed the helpers the case calls, the line is re-recorded at the helpers digest of the commit that ticked the approved step, so a following `check-earlier` exits 0
+- Data Clumps: Introduce Parameter Object — in `skills/tdd/scripts/veri/tests_frozen_rewritten.py`, `name, case, head` travel together in the signatures of `_head_record` and `_approval`; not duplication removal, so left
+- test-only | Duplicated Code: Extract Function — the `_6356` cases in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_rebased.py` repeat the same origin, record, two-step commit, events and rebase setup
+- test-only | Long Function: Extract Function — several `_6356` cases in that test file, including the helpers re-record one, are over 30 lines
+- test-only | Large Module: Extract Class — `test_tests_frozen_rerecord_rebased.py` is 953 lines
