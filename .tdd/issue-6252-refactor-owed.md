@@ -13,3 +13,4 @@
 taken | Large Module: Extract Class — move `tsconfig_paths` and `destinations` out of `skills/tdd/scripts/veri/affected_suites.py` (471 lines) into a module for TypeScript import resolution
 not-done | transform-rejected | Large Module: Extract Class — move `tsconfig_paths` and `destinations` out of `skills/tdd/scripts/veri/affected_suites.py` (471 lines) into a module for TypeScript import resolution
 not-done | no-progress | Large Module: Extract Class — move `tsconfig_paths` and `destinations` out of `skills/tdd/scripts/veri/affected_suites.py` (474 lines) into a module for TypeScript import resolution
+not-done | no-progress | Large Module: Extract Class — move `parsed_jsonc`, `tsconfig_paths`, `destinations` and their regex constants out of `skills/tdd/scripts/veri/affected_suites.py` (495 lines) into a module for TypeScript import resolution
