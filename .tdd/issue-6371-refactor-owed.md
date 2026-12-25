@@ -13,3 +13,4 @@
 - test-only | Large Module: Move Function — test_resume_start_process.py is 563 lines; move the carried-rebase cases and their helpers into their own test file
 taken | Magic Literal: Replace Magic Literal — name `next-pending-refactor.sh` once in `skills/tdd/scripts/veri/resume_start.py`, where it is written out in `CALLS`, `no_pending_refactor` (twice) and `_end_step_diff`
 applied | 3aab0e7fe7714f39515e4081e20d057d8a60afb3 | Magic Literal: Replace Magic Literal — name `next-pending-refactor.sh` once in `skills/tdd/scripts/veri/resume_start.py`, where it is written out in `CALLS`, `no_pending_refactor` (twice) and `_end_step_diff`	refactor: Replace Magic Literal, name next-pending-refactor.sh once as resume_start's NEXT_PENDING (#6371)
+taken | Long Function: Extract Function — move the ledger commit and the put-back commit at the end of `_end_step_diff` (skills/tdd/scripts/veri/resume_start.py:245-253) into their own function
