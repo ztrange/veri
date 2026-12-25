@@ -1466,7 +1466,9 @@ def test_main_renders_a_verify_beside_prompt_telling_the_blind_verifier_to_rejec
     prompt = re.sub(rb"\s+", b" ", out)
 
     assert (code, err) == (0, b""), err
-    assert (b"## Phase: verify-beside" in prompt, b"git diff 0123abc..HEAD" in prompt) == (True,) * 2, out
+    assert (b"## Phase: verify-beside" in prompt, b"git diff 0123abc..HEAD" in prompt,
+            b"REJECT a diff that changes the old interface's behaviour, "
+            b"or that turns it into a proxy over the new interface." in prompt) == (True,) * 3, out
 
 
 def test_main_refuses_a_beside_call_without_fast_cmd_or_without_a_base_sha_with_exit_2_as_the_other_interface_phases_do_2826(
