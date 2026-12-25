@@ -353,7 +353,7 @@ def exit_status(issue, code, collectors, terminated):
 
 
 def record_conductor_usage(issue, records, first_turn):
-    if records and "usage" in records[-1]:
+    if records and "usage" in records[-1] and os.path.isdir(run_worktree(issue)):
         with contextlib.suppress(SystemExit):
             place = event.RunPlace(run_worktree(issue),
                                    event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
