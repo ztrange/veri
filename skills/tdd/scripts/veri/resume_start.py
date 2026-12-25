@@ -235,8 +235,8 @@ def _end_step_diff(n, wt, pre):
             return
 
     def changed(tip):
-        return pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", "--no-renames", _last_tick(wt, ledger, tip),
-                                  tip, "--", ":(exclude).tdd", cwd=wt).splitlines()
+        return pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", "--no-renames", "-z",
+                                  _last_tick(wt, ledger, tip), tip, "--", ":(exclude).tdd", cwd=wt).split("\0")[:-1]
     attempt = changed(pre)
     if not set(changed("HEAD")) - set(attempt):
         return
