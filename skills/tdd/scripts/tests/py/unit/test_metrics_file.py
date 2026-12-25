@@ -185,6 +185,7 @@ def test_a_metrics_file_that_cannot_be_computed_or_written_leaves_the_event_writ
         def broken(*args, **kwargs):
             raise RuntimeError("fold broke")
         monkeypatch.setattr(importlib.import_module("metrics"), "fold", broken)
+        monkeypatch.setattr(importlib.import_module("metrics_fold"), "fold", broken)
     else:
         unwritable(metrics_file(tmp_path).parent)
 
