@@ -28,7 +28,7 @@
 - [ ] A `verdict-test-change` that exits 2 makes `resume-start.sh` bail `no-verdict` with exit 2, re-recording nothing ⟦criterion 2⟧
 - [ ] On verdict 0 `resume-start.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 2⟧
 - [ ] A `rerecord-approved` that exits 2 stops `resume-start.sh` with exit 2 and no `test-change` comment ⟦criterion 2⟧
-- [ ] A carried case whose frozen record already matches `HEAD` is not judged again when `resume-start.sh` is called again ⟦criterion 2⟧
+- [ ] Of two carried cases of which one's frozen record already matches `HEAD`, `resume-start.sh` called again sends only the other to `verdict-test-change` ⟦criterion 2⟧
 - [ ] `preflight.sh`, when `tests-frozen.sh rerecord-rebased` exits 1 naming cases, writes one `rerecord_refused=` line per named case into the preflight file and goes on to exit 0; an exit 1 naming no case still stops as the committed `test_4023_rerecord_rebased_exit_3_goes_on_and_any_other_failure_stops` pins ⟦criterion 2⟧
 - [ ] After a carried rebase conflict's verify-rebase PASS, a `rerecord-rebased` exit 1 naming cases no longer stops `resume-start.sh`: with no refactor pending those cases go to `verdict-test-change` as carried lines do ⟦criterion 2⟧
 - [ ] After a carried rebase conflict's verify-rebase PASS, a `rerecord-rebased` exit 1 naming cases while a refactor is pending launches no `verdict-test-change`, and `resume-start.sh` stops at sub-step 2 ⟦criterion 2⟧
@@ -41,7 +41,7 @@
 - [ ] A test-change REJECT after a refactor spends `REVISE_BUDGET` as a verify-refactor REJECT does: with the budget's attempts already marked for the step, `run-step.sh <n> --from step-close` ends on `revise.sh`'s `budget` stop, which REVISE.md bails `revise-exhausted`, and launches no revise leaf ⟦criterion 3⟧
 - [ ] The `uncovered_spec=` values the settled refactor-half record held before a test-change REJECT are still in it after the revise's PASS ⟦criterion 3⟧
 - [ ] `tests-frozen.sh check-earlier`, under any step, does not refuse a changed case that an open `⟦check-repair⟧ ⟦diff-checked⟧` step of the ledger names as `<file>::<case>` ⟦criterion 3⟧
-- [ ] `tests-frozen.sh check-earlier` refuses a changed case that only a ticked `⟦check-repair⟧` step names ⟦criterion 3⟧
+- [ ] `tests-frozen.sh check-earlier` refuses a changed case that only a ticked `⟦check-repair⟧` step names ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [ ] `diff-step.sh` on a `⟦check-repair⟧` step whose verify-diff said PASS re-records the cases the step names with `rerecord-approved`, that verdict's reason as the approval, before it ticks the step ⟦criterion 3⟧
 - [ ] `diff-step.sh` on a `⟦diff-checked⟧` step without `⟦check-repair⟧` calls no `rerecord-approved` ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [ ] On verdict 1 `resume-start.sh` adds one step `put back in '<file>::<case>' the check the verifier named: <reason> ⟦check-repair⟧ ⟦diff-checked⟧` before the next unchecked step through `add_ledger_step`, re-recording nothing ⟦criterion 3⟧
@@ -50,9 +50,10 @@
 - [ ] The repair step's text stays one ledger line of the diff-checked kind when the verifier's reason holds a newline or a `⟦…⟧` mark ⟦criterion 3⟧
 - [ ] When the next unchecked step carries no `⟦criterion k⟧` tag, the repair step takes the tag of the nearest tagged step, so `add_ledger_step` accepts it ⟦criterion 3⟧
 - [ ] When no unchecked step is left, the repair step is added after the ledger's last step ⟦criterion 3⟧
-- [ ] After a REJECT whose reason names only some of the judged cases, the repair step `resume-start.sh` adds names only those; a reason naming none of them counts for all ⟦criterion 3⟧
+- [ ] After a REJECT whose reason names only some of the judged cases, the repair step `resume-start.sh` adds names only those ⟦criterion 3⟧
+- [ ] After a REJECT whose reason names none of the judged cases, the repair step `resume-start.sh` adds names all of them ⟦criterion 3⟧
 - [ ] After such a REJECT `resume-start.sh` sends the judged cases the reason did not name to a `verdict-test-change` of their own ⟦criterion 3⟧
-- [ ] `resume-start.sh` does not send to `verdict-test-change` a carried case that an open `⟦check-repair⟧` step already names ⟦criterion 3⟧
+- [ ] Of two carried cases of which an open `⟦check-repair⟧` step already names one, `resume-start.sh` sends only the other to `verdict-test-change` ⟦criterion 3⟧
 - [ ] A REJECT in `resume-start.sh` of a case that a ticked `⟦check-repair⟧` step names adds no step and bails `revise-exhausted` with exit 1 ⟦criterion 3⟧
 - [ ] `skills/tdd/scripts/prompts/verify-test-change.md` is written, holding the `{{TEST_CHANGES}}` slot, and meets its rows of the issue's `## Requirements` ⟦skill-edit⟧ ⟦criterion 4⟧
 - [ ] `skills/tdd/scripts/prompts/verify-rebase.md` meets its reworded row VB15 ⟦skill-edit⟧ ⟦criterion 4⟧
