@@ -1341,6 +1341,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
 - `no-product-caller.sh`: scan for callers of a product name.
+- `copied-code.sh`: print the runs of a replaced region's lines a `⟦replacement⟧` step's uncommitted change copied.
 - `parallel-conductors.sh`: launch conductors in parallel up to the cap.
 - `prd_report`: report.sh's renderer, run in-process.
 - `preflight-refused.sh`: record that preflight refused an issue.
