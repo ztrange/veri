@@ -1411,9 +1411,9 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `answered(wt, n)`: a verify-green REJECT a reroute answered: `.tdd/verdict-green.exit` and green-half's rejected record removed.
 - `pending(wt, n, step)`: the reroute's wait record when it names `step`, else `None`, a record another step left removed.
 
-## diff_step
-- `launch_verdict(where, n, wt, settled, step, values, judged=None)`: verdict-diff's launch, the one set of `run-verdict.sh` arguments diff-step.sh and `revise.sh`'s re-verify share.
-- `pins_left(wt, base)`: the REJECT reason of a ⟦retire-pins⟧ step whose commits since `base` left a Surround case or test file, or removed any other case, else `None`; diff-step.sh and `revise.sh`'s diff phase share it.
+## retire_pins
+- `reject_pins_left(step_run, reject)`: calls `reject(step_run, "verify", reason)` when `pins_left` gives a reason; `diff_step` passes its own `reject`.
+- `pins_left(wt, base)`: the REJECT reason of a ⟦retire-pins⟧ step whose commits since `base` left a Surround case or test file, or removed any other case, else `None`; `reject_pins_left` and `revise.sh`'s diff phase share it.
 
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.

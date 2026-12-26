@@ -1,7 +1,6 @@
 """diff-step.sh's computation, run in-process: a ⟦diff-checked⟧ step's clean path (DIFF-CHECKED.md), sliced like the
 fused halves of a step, ending on step-tick.sh (PRD 038.3)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import contextlib
 import os
 import re
 import sys
@@ -9,11 +8,11 @@ from dataclasses import dataclass
 
 import add_ledger_step
 import assertion_change
-import case_deletions
 import fused
 import fused_step
 import refactor_owed
 import removal_proof
+import retire_pins
 import run_dir
 import run_line
 import run_start
@@ -252,39 +251,13 @@ def verify(step_run, settled):
         undo_whole_leaf(wt, values)
         return "undone"
     if has_kind(step, RETIRE_PINS_MARK):
-        reject_pins_left(step_run)
+        retire_pins.reject_pins_left(step_run, reject)
     judged = text_to_judge(step_run)
     if judged is None:
         return None
     launch_verdict("verify", n, wt, settled, step, values, judged)
     fused.save_wait(wt, n, NAME, VERDICT_DIFF, values)
     return VERDICT_DIFF
-
-
-def reject_pins_left(step_run):
-    reason = pins_left(step_run.wt, step_run.values["step_base"])
-    if reason:
-        reject(step_run, "verify", reason)
-
-
-def pins_left(wt, base):
-    """The REJECT reason of a ⟦retire-pins⟧ step whose commits since <base> left a Surround case or test file, or
-    removed any other case; else None."""
-    with contextlib.chdir(wt):
-        added, held = case_deletions.surround_added(), case_deletions.cases_at_commit("HEAD")
-        names = {name for _, name in added}
-        before = case_deletions.cases_at_commit(base)
-        renamed = case_deletions.same_body_renames(added - held, {path for path, _ in held - before}, before, base)
-        left = sorted((added & held) | {case for case in held - before if case[1] in names} | set(renamed))
-        emptied = sorted(case_deletions.surround_added_test_files() - {path for path, _ in held})
-        gone = case_deletions.not_moved(before - held - added, held - before, base)
-    if left or emptied:
-        return ("REJECT: cases or test files the run's Surround commits added are still at HEAD: %s\n"
-                % ", ".join(["%s::%s" % case for case in left] + emptied))
-    if gone:
-        return ("REJECT: cases the run's Surround commits did not add are gone: %s\n"
-                % ", ".join("%s::%s" % case for case in gone))
-    return None
 
 
 def text_to_judge(step_run):
