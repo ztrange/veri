@@ -387,12 +387,12 @@ def test_4023_called_again_under_the_same_conductor_it_continues_from_the_wait(d
     assert (code, fake.calls[0][0], fake.calls[0][1][:2]) == (0, "detach-command.sh", ("wait", "preflight-fast-12"))
 
 
-def _red(tier):
+def _red(tier, code=1):
     class Red(Fake):
         def __call__(self, name, *args, cwd=None, env=None):
             if os.path.basename(name) == "detach-command.sh" and args[:2] == ("wait", "preflight-%s-12" % tier):
                 self.calls.append(("detach-command.sh", args, cwd, env))
-                return 1, "1 failed\n", ""
+                return code, "1 failed\n", ""
             return super().__call__(name, *args, cwd=cwd, env=env)
     return Red
 
@@ -446,6 +446,19 @@ def test_a_picked_up_wait_that_runs_out_again_keeps_the_record_for_a_third_call_
     assert (code, third.calls[0][0], third.calls[0][1][:2]) == (
         0, "detach-command.sh", ("wait", "preflight-%s-12" % tier))
     assert started == (["preflight-full-12"] if tier == "fast" else [])
+
+
+@pytest.mark.parametrize("tier", ["fast", "full"])
+def test_a_picked_up_wait_whose_suite_gave_no_answer_stops_with_2_and_leaves_no_wait_record_6346(drive, tier):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+    waiting = (Fake(drive.wt, {("detach-command.sh", "wait"): (3, "")}) if tier == "fast"
+               else _waiting_on_full(drive.wt))
+    first_code, _, _ = drive(fake=waiting)
+    assert (first_code, record.exists()) == (3, True)
+
+    code, out, _ = drive(fake=_red(tier, code=2)(drive.wt))
+
+    assert (code, out.splitlines()[-1], record.exists()) == (2, "stopped at 3 detach-command.sh wait", False)
 
 
 BOTH =pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
