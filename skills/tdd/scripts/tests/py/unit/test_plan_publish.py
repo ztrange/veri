@@ -145,10 +145,12 @@ def test_4025_a_stack_branch_is_the_draft_prs_base(publish):
 
 
 def test_4025_an_existing_pr_for_the_branch_opens_no_second_one(publish):
-    code, out, err, fake = publish(fake=Fake(WAITING, pr=PR_URL + "\n"))
+    code, out, err, fake = publish(fake=Fake(pr=PR_URL + "\n"))
 
     assert not [c for c in fake.calls if c[0] == "gh" and c[1][1] == "repos/{owner}/{repo}/pulls"]
     assert "stack-branch.sh" not in fake.names()
+    settled = [line for line in out.splitlines() if line.startswith("pr_")]
+    assert (code, settled) == (0, ["pr_url=" + PR_URL, "pr_number=77"])
 
 
 def test_4025_the_start_comment_names_the_branch_the_worktree_the_step_count_and_blind_verification(publish):
