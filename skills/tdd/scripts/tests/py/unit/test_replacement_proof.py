@@ -510,3 +510,66 @@ def test_6324_surviving_row_whose_rebuild_pair_cannot_be_appended_while_a_verifi
 
     assert (code, ledger.read_text(encoding="utf-8"), repo.head) == (
         2, SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, built)
+
+
+REBUILT_PAIR = (
+    "- [x] remove the code behind the surviving break component.py | return 9 | return None"
+    " ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧\n"
+    "- [x] build the behaviour of the surviving break component.py | return 9 | return None"
+    " ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧\n")
+EARLIER_GROUP = (
+    SEAM_DONE.replace("parse", "lex")
+    + "- [x] the new lexer reads a token ⟦replacement⟧ ⟦criterion 1⟧\n"
+    + REBUILT_PAIR
+    + "- [x] move the lexer's callers ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧ ⟂ migrate done ⟂ contract-b done\n")
+
+
+@pytest.mark.parametrize("before_migrate, spent", [
+    (SEAM_DONE + REPLACEMENT_DONE + REBUILT_PAIR, True),
+    (EARLIER_GROUP + SEAM_DONE + REPLACEMENT_DONE, False),
+], ids=["rebuild-pair-in-this-group", "rebuild-pair-in-an-earlier-group"])
+def test_6324_row_surviving_a_group_that_had_its_rebuild_round_bails_replacement_unproven_and_appends_no_step(
+    tmp_path, run_cli, fed_commits, monkeypatch, before_migrate, spent
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    bails = []
+
+    def call(name, *args, **kw):
+        if os.path.basename(name) == "bail.sh":
+            note = tmp_path / args[args.index("--note-file") + 1]
+            bails.append((args[:2], note.read_text(encoding="utf-8")))
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "call", call)
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: "survived" if row[1] in {"return 2", "return 4"} else "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text((before_migrate + MIGRATE_OPEN).replace("[x]", "[ ]", 1), encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(before_migrate + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    built = repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    lines = ledger.read_text(encoding="utf-8")
+    appended = lines.count("\n") - (before_migrate + MIGRATE_OPEN).count("\n")
+    assert (code, [args for args, _ in bails], appended, repo.head == built) == (
+        (1, [("7", "replacement-unproven")], 0, True) if spent else (1, [], 4, False))
+    for _, note in bails:
+        for row in ("return 2", "return 4"):
+            assert any("component.py" in line and row in line and "return None" in line for line in note.splitlines())

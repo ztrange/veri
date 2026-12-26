@@ -9,6 +9,7 @@ import case_reader
 import detect_test_command
 import entry
 import extract_result
+import fused
 import git
 import ledger
 import run_dir
@@ -20,6 +21,8 @@ USAGE = "usage: replacement-proof.sh <n>"
 CASE_NEEDLES = ("def test_", "func Test", "t(")
 EACH_FILE = 'one=$1; shift; for case; do sh -c "$one" sh "$case" || exit; done'
 REPORT = ".tdd/develop-breaks.out"
+NOTE = ".tdd/replacement-unproven.note"
+REMOVE = "remove the code behind the surviving break "
 
 
 def ready_group(n):
@@ -43,12 +46,30 @@ def record_proof(n, migrate):
     git.out("commit", "-m", "plan: replacement group proven (#%s)" % n, "--", path)
 
 
+def rebuilt(n, migrate):
+    """True when the steps of <migrate>'s own group already hold a rebuild pair."""
+    steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))
+    for step in reversed(steps[:steps.index(migrate)]):
+        if "migrate" in ledger.listed_phases(step.text):
+            break
+        if step.text.startswith(REMOVE):
+            return True
+    return False
+
+
+def bail_unproven(n, survivors):
+    """Bail replacement-unproven with a note naming each of <survivors>; bail.sh's exit code."""
+    with open(NOTE, "w", encoding="utf-8") as note:
+        note.write("".join("survived: %s\n" % verify_branch.flat(" | ".join(row)) for row in survivors))
+    return fused.call(fused.script("bail.sh"), n, "replacement-unproven", "replacement-proof", "--note-file", NOTE)[0]
+
+
 def append_rebuilds(n, migrate, survivors):
     """Append a rebuild pair per surviving row before <migrate> and commit; non-zero when not appended."""
     path = run_dir.ledger(".", n)
     texts = [text % verify_branch.flat(" | ".join(row))
              for row in survivors
-             for text in ("remove the code behind the surviving break %s " + ledger.DIFF_CHECKED_MARK,
+             for text in (REMOVE + "%s " + ledger.DIFF_CHECKED_MARK,
                           "build the behaviour of the surviving break %s " + ledger.REPLACEMENT_MARK)]
     request = add_ledger_step.Request(path, "before", ledger.open_step_line(migrate.text), tuple(texts))
     refused = add_ledger_step.add(request, add_ledger_step.Options(commit=False))
@@ -96,8 +117,10 @@ def main(argv):
     if not code:
         record_proof(n, migrate)
     survivors = [row for row, result in zip(table, results, strict=True) if result == surround_mutants.SURVIVED]
-    if survivors and append_rebuilds(n, migrate, survivors):
-        return 2
+    if survivors:
+        failed = bail_unproven(n, survivors) if rebuilt(n, migrate) else append_rebuilds(n, migrate, survivors)
+        if failed:
+            return 2
     return code
 
 
