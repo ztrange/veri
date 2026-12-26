@@ -1,12 +1,16 @@
 """In-process cases for veri/run_verdict.py, the module run-verdict.sh is a shim over."""
 import importlib.util
+import json
 import os
+import shlex
 import shutil
 import subprocess
 
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import commit_all, new_repo
+from stub_script import write_stub
 
 
 def staged_module(scripts):
@@ -85,6 +89,43 @@ def test_a_verdict_red_supervision_whose_verify_sh_refused_an_empty_step_records
 
     exit_file = run / ".tdd" / "verdict-red.exit"
     assert (exit_file.read_text().strip() if exit_file.is_file() else None, done.returncode) == ("2", 2), done.stderr
+
+
+@pytest.mark.process("a real supervise.sh running the real run-verdict.sh and verify.sh over a real git repository"
+                     " and a stub claude")
+@pytest.mark.tree_audit("the scripts directory, copied so the case can give the copy its own prompt template")
+def test_a_verdict_test_change_supervision_records_the_verifiers_exit_code_in_its_exit_file_6483(tmp_path):
+    scripts = tmp_path / "scripts"
+    shutil.copytree(SCRIPTS, scripts, ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    (scripts / "prompts" / "verify-test-change.md").write_text("{{SHARED}}\n{{TEST_CHANGES}}\n")
+    reply = {"type": "result", "subtype": "success", "is_error": False, "result": "VERDICT: REJECT\na check is lost"}
+    stub = write_stub(tmp_path / "claude", f"printf '%s\\n' {shlex.quote(json.dumps(reply))}\n")
+    env = {k: v for k, v in os.environ.items() if k == "VERI_VENV" or not k.startswith(("VERI_", "CLAUDE_"))}
+    env.update(HOME=str(tmp_path), CLAUDE_BIN=str(stub), VERI_ISSUE="6483", VERI_STUCK_RETRIES="0",
+               VERI_NO_VERDICT_RETRIES="0", VERI_POLL="0.02")
+    earlier = "step one adds a case"
+    locked = "def test_pinned():\n    assert 6111\n"
+    run = new_repo(tmp_path / "run")
+    base = commit_all(run, "base", **{".gitignore": ".tdd/\n", "spec.md": "## Problem\n\nx\n",
+                                      "tests__test_suite.py": "# base\n"})
+    suite = run / "tests" / "test_suite.py"
+    suite.write_text(locked)
+    (run / ".tdd").mkdir()
+    subprocess.run([str(scripts / "tests-frozen.sh"), "record", "--step", earlier, "tests/test_suite.py"],
+                   cwd=run, env=env, check=True, capture_output=True)
+    (run / ".tdd" / "ledger.md").write_text(f"- [x] {earlier}\n")
+    commit_all(run, "locked")
+    suite.write_text(locked.replace("6111", "6222"))
+    commit_all(run, "changed")
+
+    done = subprocess.run(
+        [str(scripts / "supervise.sh"), "verdict-test-change", str(scripts / "run-verdict.sh"),
+         "--branch-base", base, "test-change", "spec.md", "tests/test_suite.py::test_pinned"],
+        cwd=run, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+
+    exit_file = run / ".tdd" / "verdict-test-change.exit"
+    assert (exit_file.read_text().strip() if exit_file.is_file() else None, done.returncode) == ("1", 1), (
+        done.stdout + done.stderr)
 
 
 @pytest.mark.process("run_verdict.py loaded through a real symlink to the skill directory, run from another directory")
