@@ -1451,3 +1451,26 @@ def test_6232_a_done_mark_after_a_relaunch_where_the_awake_clock_reads_lower_sum
 
     done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
     assert (code, done.get("wall_seconds"), done.get("awake_seconds")) == (0, "700", "700")
+
+
+@pytest.mark.parametrize("awakes", [(50000, 50900, 260, 264, 364), (50000, 50900, 51200, 51204, 51304)],
+                         ids=["awake-clock-restarts", "awake-clock-never-restarts"])
+def test_6429_a_skill_repin_directly_before_a_conductor_start_counts_with_the_launch_that_follows(
+        tmp_path, monkeypatch, awakes):
+    import importlib
+    import json
+    event = importlib.import_module("veri.event")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".tdd").mkdir()
+    (clone / ".tdd" / "events.jsonl").write_text(
+        f'{{"ts": 1000, "awake": {awakes[0]}, "event": "conductor-start"}}\n'
+        f'{{"ts": 1900, "awake": {awakes[1]}, "event": "test-run"}}\n'
+        f'{{"ts": 2200, "awake": {awakes[2]}, "event": "skill-repin"}}\n'
+        f'{{"ts": 2204, "awake": {awakes[3]}, "event": "conductor-start"}}\n')
+    monkeypatch.setattr(event, "awake_reading", lambda: str(awakes[4]).encode())
+
+    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=2304)
+
+    done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
+    assert (code, done.get("wall_seconds"), done.get("awake_seconds")) == (0, "1004", "1004")
