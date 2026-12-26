@@ -95,3 +95,6 @@
 - Long Function: Extract Function — split the body of `develop` in `skills/tdd/scripts/veri/refactor_half.py`, which is over 30 lines and predates this cycle
 - Long Parameter List: Introduce Parameter Object — `develop`, `verify` and `launch_verdict` in `refactor_half.py` take more than 4 parameters and predate this cycle
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_refactor_half.py`, which is over 400 lines
+### On a `⟦replacement⟧` step whose `copied-code.sh` exits 3, `refactor-half.sh` goes on to launch `verify-refactor` as today (on a step without the mark it never calls `copied-code.sh`, as the exact call list of the committed `test_4028_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order` pins) ⟦criterion 2⟧
+- Duplicated Code: Extract Function — `refuse_copied` in skills/tdd/scripts/veri/refactor_half.py and `refuse_copied` in skills/tdd/scripts/veri/green_half.py repeat the guard-return, `leave_reject`, `save_wait`, `raise Stop` run; left until the pending refactor-half exit-2 step makes their exit handling the same, so one shared helper can take both whole
+- test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_refactor_half.py is over 400 lines (it was already before this cycle)
