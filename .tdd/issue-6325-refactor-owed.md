@@ -33,3 +33,5 @@
 - test-only | Duplicated Code: Extract Function — in the same file, the two "never the seam" symbol cases have identical bodies; merge their parameter lists or share a helper
 - test-only | Magic Literal: Replace Magic Literal — in the same file, bind the `process` mark "copied-code.sh and git on a real throwaway repository", written on every case, to one module-level name
 - test-only | Flag Argument: Remove Flag Argument — in `test_6325_five_copied_lines_exit_1_whatever_files_the_step_touched`, replace the boolean parameters `tracked` and `images` with the files each case writes
+### `copied-code.sh <n>` reads a region whose Python symbol is a class, an `async def`, or a method worded `<Class>.<method>`, to its last line; one parametrized case, each exiting 1 on five lines copied from that symbol ⟦added⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the cases in `skills/tdd/scripts/tests/py/test_copied_code_process.py` repeat the same arrange lines (`new_repo`, `commit_all`, writing `.tdd/issue-12-branch-base`, writing `src/store.py`), including in this step's parametrized cases, and could share one helper
