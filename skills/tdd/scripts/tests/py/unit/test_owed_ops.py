@@ -1640,3 +1640,19 @@ def test_drain_6506_does_not_count_a_v_tag_not_of_the_version_form_on_the_commit
     answers = [body.partition("\n") for kind, *_, body in seen["writes"] if kind == "comment"]
     assert (tags, [(first, "v9.2" in rest) for first, _, rest in answers]) == (
         {"v9.1": "b" * 40, "v9.5-rc1": sha, "v9.2": sha}, [("veri-owed-done: tag v9.1 %s" % sha, True)])
+
+
+def test_drain_6506_whose_listing_of_version_tags_fails_pushes_nothing_posts_no_answer_and_leaves_the_tag_owed(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: tag v9.1 %s\nRelease v9.1\n" % ("a" * 40)])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote origin refs/tags/v9.1 refs/tags/v9.1^{}": (0, "%s\trefs/tags/v9.1\n" % ("b" * 40), ""),
+        "git ls-remote origin refs/tags/v*": (128, "", "fatal: unable to access: Could not resolve host\n"),
+        "git tag": (0, "", ""),
+        "git push origin": (0, "", ""),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, [c for c in fake.calls if c.startswith(("git tag", "git push"))], seen["writes"]) == (1, [], [])
