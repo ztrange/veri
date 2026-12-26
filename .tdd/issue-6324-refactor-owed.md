@@ -31,3 +31,6 @@
 - test-only | Duplicated Code: Extract Function — the repository, `.tdd` records, `CLAUDE.md`, ledger, component commit and breaks-report setup of the new surviving-rows case repeats the earlier cases in `skills/tdd/scripts/tests/py/unit/test_replacement_proof.py`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_replacement_proof.py` is longer than 400 lines
 - test-only | Long Function: Extract Function — `test_6324_surviving_rows_append_a_committed_rebuild_pair_each_before_the_migrate_step_and_exit_1` has a body longer than 30 lines
+### `replacement-proof.sh <n>` exits 2 when it could not append a surviving row's rebuild pair, committing nothing: `append_rebuilds` ignores a non-zero return from `add_ledger_step.add`, so `replacement-proof.sh` would not answer 2 for a rebuild pair it could not append (for example while a verifier is running) ⟦added⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — pull the repeated repository, `CLAUDE.md`, planned-ledger and built-commit setup in `skills/tdd/scripts/tests/py/unit/test_replacement_proof.py` into one builder helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_replacement_proof.py` is over 400 lines; extracting the shared setup, or splitting the rebuild-pair cases into their own file, would bring it down
