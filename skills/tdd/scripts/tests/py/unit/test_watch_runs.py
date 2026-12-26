@@ -1636,3 +1636,33 @@ def test_solvable_issues_raises_queue_unreadable_when_the_open_issues_listing_is
 
     assert (str(raised.value).startswith("solvable-issues.sh: JSONDecodeError: "), capsys.readouterr()) == (
         True, ("", ""))
+
+
+def test_live_conductors_answers_a_running_runs_issue_and_makes_no_gh_call_with_veri_label_set(
+        fake_processes, monkeypatch, tmp_path, watch_runs):
+    (tmp_path / ".tdd" / "wt" / "5" / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd" / "wt" / "5" / ".tdd" / "conductor.pid").write_text("%d\n" % os.getpid())
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_LABEL", "agent-ok")
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
+        monkeypatch.delenv(name, raising=False)
+    gh_calls = []
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[0] == "gh":
+            gh_calls.append(line)
+            return (0, "[]", "")
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "worktree %s\n" % tmp_path, "")
+        if args[0] == "git" and "symbolic-ref" in args:
+            return (0, "tdd/5-slug\n", "")
+        if args[0] == "ps":
+            return (0, "", "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({}, default=answer)
+
+    live = watch_runs.live_conductors()
+
+    assert (live, gh_calls) == (["5"], [])

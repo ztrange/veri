@@ -22,7 +22,7 @@ USAGE = "usage: watch-runs.sh [--target <N>] [--max-wait <seconds>]  (N, seconds
 
 
 def _runs():
-    _, document = status.json_document(read_states=False)
+    _, document = status.json_document(scope="", read_states=False)
     return json.loads(document)["runs"]
 
 
