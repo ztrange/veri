@@ -143,6 +143,19 @@ def test_6313_the_report_holds_one_github_calls_line_with_the_issues_total_and_t
         "GitHub calls: 8; largest kinds: pr view 3, GET %s 2, PATCH %s 2" % (issue_path, issue_path)]
 
 
+def test_6313_the_report_says_the_github_call_count_is_unknown_when_no_call_is_noted_for_the_issue(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "gh-calls").mkdir()
+    (tmp_path / "gh-calls" / "2026-01-01.jsonl").write_text(json.dumps(
+        {"ts": 100, "issue": "109", "script": "probe.py", "method": "GET", "path": "user", "exit": 0}) + "\n")
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("GitHub calls:")] == ["GitHub calls: unknown"]
+
+
 def test_each_bail_prints_its_ts_and_cause_right_after_lane_in_journal_order_6224(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP + [
         {"event": "bail", "cause": "stuck", "classification": "system",
