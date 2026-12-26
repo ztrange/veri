@@ -4,12 +4,18 @@ import subprocess
 import sys
 from typing import NamedTuple
 
+import case_history
 import entry
 import git
 import leaf_tree_guard
+import ledger
 import renamed_case
-from case_reader import is_js_test_file
+import run_dir
+import tests_frozen_rerecord
+from case_reader import is_js_test_file, is_test_file
 from js_tests import CALL
+
+_HEAD = "HEAD"
 
 
 def case_pattern(name):
@@ -74,13 +80,45 @@ def cases_at_commit(sha):
     return None if texts is None else cases_in(blobs, texts)
 
 
+def surround_commits():
+    """The own commits of the ledger's Surround steps."""
+    issue = tests_frozen_rerecord.issue()
+    for item in ledger.items_at(_HEAD, run_dir.ledger(".", issue)):
+        step = item.group(2)
+        if "surround" in ledger.listed_phases(step):
+            yield from case_history.step_commits(step, issue)
+
+
+def surround_added():
+    """The (path, case) pairs the Surround commits added."""
+    added = set()
+    for sha in surround_commits():
+        added |= cases_at_commit(sha) - cases_at_commit(sha + "^")
+    return added
+
+
+def paths_listed(*command):
+    out = leaf_tree_guard.git(*command).stdout.decode(errors="surrogateescape")
+    return set(filter(None, out.split("\0")))
+
+
+def surround_added_test_files():
+    """The test files the Surround commits added that are still at HEAD."""
+    added = set()
+    for sha in surround_commits():
+        added |= paths_listed("diff-tree", "-r", "-z", "--name-only", "--diff-filter=A",
+                              sha + "^", sha)
+    held = paths_listed("ls-tree", "-r", "-z", "--name-only", _HEAD)
+    return {path for path in added & held if is_test_file(path.rsplit("/", 1)[-1])}
+
+
 class RenameSearch(NamedTuple):
     step_base: str
     taken: set
     tip: str
 
 
-def deleted_cases(branch_base, step_base, tip="HEAD"):
+def deleted_cases(branch_base, step_base, tip=_HEAD):
     trees = [listed_test_files(sha) for sha in (branch_base, step_base, tip)]
     if None in trees:
         return None
@@ -97,18 +135,56 @@ def deleted_cases(branch_base, step_base, tip="HEAD"):
                                               taken) is None)
 
 
+def texts_across(path, search):
+    """<path>'s texts at search.step_base and at search.tip."""
+    return tuple(leaf_tree_guard.git("show", "%s:%s" % (sha, path)).stdout.decode()
+                 for sha in (search.step_base, search.tip))
+
+
 def changed_rename(case, search):
     path, name = case
-    old = leaf_tree_guard.git("show", "%s:%s" % (search.step_base, path))
-    new = leaf_tree_guard.git("show", "%s:%s" % (search.tip, path))
-    return renamed_case.renamed_and_changed_to(name, old.stdout.decode(), new.stdout.decode(), search.taken)
+    return renamed_case.renamed_and_changed_to(name, *texts_across(path, search), search.taken)
+
+
+def same_body_renames(cases, new_paths, before, step_base):
+    """The (path, new name) pairs of <cases> that HEAD holds, in one of <new_paths>, under a name that file did not
+    have in <before>, body unchanged."""
+    searches = {target: RenameSearch(step_base, {name for path, name in before if path == target}, _HEAD)
+                for target in new_paths}
+    found = []
+    for path, name in sorted(cases):
+        for target, search in sorted(searches.items()):
+            other = renamed_case.renamed_to(name, texts_across(path, search)[0], texts_across(target, search)[1],
+                                            search.taken)
+            if other:
+                found.append((target, other))
+    return found
+
+
+def not_moved(cases, arrivals, step_base):
+    """The (path, name) pairs of <cases> with no arrival of their own: one of <arrivals>, its name and text at HEAD
+    those the case had at <step_base>."""
+    def named_text(sha, case):
+        path, name = case
+        source = leaf_tree_guard.git("show", "%s:%s" % (sha, path)).stdout.decode()
+        return name, renamed_case.case_texts(source).get(name)
+
+    spare = [named_text(_HEAD, case) for case in arrivals]
+    lost = []
+    for case in sorted(cases):
+        had = named_text(step_base, case)
+        if had in spare:
+            spare.remove(had)
+        else:
+            lost.append(case)
+    return lost
 
 
 def diff_gate(words, options, usage):
     """The exit code when the diff step deleted or renamed-and-changed an earlier test case, else None."""
     if leaf_tree_guard.git("rev-parse", "--git-dir").returncode:
         return None
-    tip = "HEAD"
+    tip = _HEAD
     if options["--supersede-base"]:
         tip = leaf_tree_guard.in_temp_index("write-tree")
     if options["--frozen-edit"]:
@@ -117,6 +193,8 @@ def diff_gate(words, options, usage):
     deleted = deleted_cases(branch, step_base, tip)
     if deleted is None:
         return entry.refuse("verify: cannot read the test files at %s, %s or HEAD" % (branch, step_base), usage=usage)
+    if ledger.has_kind(options["--step"], ledger.RETIRE_PINS_MARK):
+        deleted = sorted(set(deleted) - surround_added())
     if deleted:
         search = RenameSearch(step_base, {other for _, other in cases_at_commit(step_base)}, tip)
         changed = [(case, changed_rename(case, search)) for case in deleted]

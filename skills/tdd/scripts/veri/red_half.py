@@ -1,9 +1,11 @@
 """red-half.sh's computation, run in-process: a step's Red half on the FAILS path (SKILL.md *Red*, sub-steps 1-3),
 made in one call (PRD 027.4)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import os
 import sys
 
+import case_history
 import case_reader
 import covering_tests
 import fused
@@ -20,8 +22,12 @@ SPEC = ".tdd/issue-%s-spec.md"
 # The step's start: the HEAD its Red leaf launched on, holds-step.sh's <step-start-sha> on a HOLDS (PRD 044 D9).
 STEP_START = ".tdd/issue-%s-step-start"
 LEDGER = run_dir.ledger("", "%s")
+RED_REASON = ".tdd/verify-red.reason"
+LEAF = "develop-red"
+LEAF_OUT = ".tdd/develop-red.out"
+VERDICT_RED = "verdict-red"
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
-REFUSED = ("⟦diff-checked⟧", ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
+REFUSED = (ledger.DIFF_CHECKED_MARK, ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
 
 def refused(step):
@@ -52,14 +58,14 @@ def run(n):
         sys.stderr.write("red-half.sh: %s\n" % ("no open step" if step is None else "a step its prose runs: " + step))
         return 2
     resumed = fused.load_wait(wt, n, NAME, step)
-    at, values = resumed if resumed is not None else ("develop-red", develop(n, wt, settled, step))
+    at, values = resumed if resumed is not None else (LEAF, develop(n, wt, settled, step))
     ctx = fused_step.StepRun(n, wt, step, values)
-    if at == "develop-red":
-        waited(wt, n, "1", "develop-red", step)
-        values.update(red_report(wt))
+    if at == LEAF:
+        waited(wt, n, "1", LEAF, step)
+        values.update(red_report(ctx))
         at = verify(ctx, settled)
-    if at == "verdict-red":
-        waited(wt, n, "2", "verdict-red", step)
+    if at == VERDICT_RED:
+        waited(wt, n, "2", VERDICT_RED, step)
     return finish(ctx)
 
 
@@ -69,13 +75,13 @@ def verify(ctx, settled):
     leaf it launched, or None."""
     n, wt, step, values = ctx
     gate = fused.call(fused.script("red-divergence.sh"), ".tdd/red-prediction.md", ".tdd/red-run-output.txt", cwd=wt,
-                      stdin=read(wt, ".tdd/develop-red.out"), out=".tdd/verify-red.reason")[0]
+                      stdin=read(wt, LEAF_OUT), out=RED_REASON)[0]
     if gate != 3:
         raise fused.Stop("2", fused.label("red-divergence.sh", ".tdd/red-prediction.md", ".tdd/red-run-output.txt")
                          + " exit %d" % gate, gate)
     excepted = ()
     if replaces_case.is_replaces_case_step(step):
-        fused.checked("2", fused.script("unreplaced-cases.sh"), step, ".tdd/develop-red.out", cwd=wt,
+        fused.checked("2", fused.script("unreplaced-cases.sh"), step, LEAF_OUT, cwd=wt,
                       err=".tdd/unreplaced-cases.err")
         excepted = (replaces_case.parse(step) or ([], ""))[0]
     fused.checked("2", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
@@ -86,17 +92,17 @@ def verify(ctx, settled):
             f.write("skipped\n")
         return None
     launch_verdict("2", n, wt, settled, step, values)
-    fused.save_wait(wt, n, NAME, "verdict-red", values, step)
-    return "verdict-red"
+    fused.save_wait(wt, n, NAME, VERDICT_RED, values, step)
+    return VERDICT_RED
 
 
 def launch_verdict(where, n, wt, settled, step, values):
     """verdict-red's launch, stopping at <where>: the one set of run-verdict.sh arguments red-half.sh and revise.sh's
     re-verify share (PRD 038.9 RVS13)."""
-    fused.launch(where, wt, "verdict-red", "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
+    fused.launch(where, wt, VERDICT_RED, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
                  "--branch-base", fused_step.branch_base(where, wt, n), "red",
                  SPEC % n, values["test_path"], values["target_test"],
-                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-red.reason",
+                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=RED_REASON,
                  err=".tdd/verify-red.err")
 
 
@@ -114,9 +120,9 @@ def finish(ctx):
     revised = values.get("revised")  # revise.sh recorded both on the revised report and posted verify-revised
     if not revised:
         fused.checked("2", fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
-                      values["test_path"], cwd=wt, out=".tdd/verify-red.reason")
+                      values["test_path"], cwd=wt, out=RED_REASON)
         fused.checked("2", fused.script("red-setup.sh"), "record", n, cwd=wt, ok=(0, 2, 3),
-                      stdin=read(wt, ".tdd/develop-red.out"))
+                      stdin=read(wt, LEAF_OUT))
     tree_check("3", wt)
     note = ".tdd/red-half-note.md"
     with open(os.path.join(wt, note), "w") as f:
@@ -160,14 +166,14 @@ def develop(n, wt, settled, step):
                   out=".tdd/develop-red.prompt")
     with fused.quiet():
         head = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
-    fused.launch("1", wt, "develop-red", "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
+    fused.launch("1", wt, LEAF, "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
                  "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]),
-                 out=".tdd/develop-red.out", err=".tdd/develop-red.err",
+                 out=LEAF_OUT, err=".tdd/develop-red.err",
                  clear=(".tdd/red-prediction.md", ".tdd/red-run-output.txt"))
     with open(os.path.join(wt, STEP_START % n), "w") as f:
         f.write("step=%s\nsha=%s\n" % (step, head))
     values = {"refresh": refreshed}
-    fused.save_wait(wt, n, NAME, "develop-red", values, step)
+    fused.save_wait(wt, n, NAME, LEAF, values, step)
     return values
 
 
@@ -193,23 +199,62 @@ def covering(where, wt, line):
         raise fused.Stop(where, str(error), 2) from error
 
 
-def red_report(wt):
+def reject(ctx, reason):
+    """Leave the Red as a rejected one, which revise.sh takes up."""
+    n, wt, step, values = ctx
+    with open(os.path.join(wt, RED_REASON), "w") as f:
+        f.write("REASON: %s\n" % reason)
+    fused.save_wait(wt, n, NAME + "-rejected", VERDICT_RED, values, step)
+
+
+def unadded_by_replacements(wt, n, ids):
+    """The <ids> naming a case that no commit of an earlier, done ⟦replacement⟧ step of the ledger added."""
+    earlier = [record.text for record in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
+               if record.state == "done" and ledger.has_kind(record.text, ledger.REPLACEMENT_MARK)]
+    named = []
+    for test_id in ids:
+        path, _, case = test_id.partition("::")
+        named.append((test_id, (path, *covering_tests.split_case(covering_tests.case_kind(test_id), case)[1:])))
+    with contextlib.chdir(wt):
+        added = {key
+                 for step in earlier for sha in case_history.step_commits(step, n)
+                 for _, key in named
+                 if holds(sha, *key) and not holds(sha + "~1", *key)}
+    return [test_id for test_id, key in named if key not in added]
+
+
+def holds(rev, path, classes, name):
+    """True when the test file at <path> defines the case at <rev>, in the class chain <classes> when there is one."""
+    if classes:
+        return case_reader.class_defines(case_history.text_at(rev, path), classes, name)
+    return name in case_history.cases_at(rev, path)
+
+
+def red_report(ctx):
     """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, PASSES or UNTESTABLE with 1, and
     HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding spaces stays whole (PRD 044.2,
-    #4907)."""
-    got = fused.report("1", wt, ".tdd/develop-red.out", "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED",
-                       "COVERING_TESTS")
-    for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
+    #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left
+    as a rejected Red for revise.sh."""
+    n, wt, step, values = ctx
+    against_key = "AGAINST_UNMODIFIED"
+    got = fused.report("1", wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS")
+    for key in ("TEST_PATH", "TARGET_TEST", against_key):
         if got[key]:
             sys.stdout.write("%s=%s\n" % (key.lower(), got[key]))
-    against = got["AGAINST_UNMODIFIED"]
+    against = got[against_key]
     if against == "HOLDS":
         held = covering("2", wt, got["COVERING_TESTS"])
+        unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, ledger.REPLACEMENT_MARK) else []
+        if unadded:
+            reject(ctx, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "
+                   + " | ".join(unadded))
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
+    if against == "PASSES" and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
+        reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
     if against in ("PASSES", "UNTESTABLE"):
-        raise fused.Stop("2", "AGAINST_UNMODIFIED: " + against, 1)
-    for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
-        if not got[key] or key == "AGAINST_UNMODIFIED" and against != "FAILS":
+        raise fused.Stop("2", against_key + ": " + against, 1)
+    for key in ("TEST_PATH", "TARGET_TEST", against_key):
+        if not got[key] or key == against_key and against != "FAILS":
             raise fused.Stop("1", "no %s: line" % key, 2)
     return {"test_path": got["TEST_PATH"], "target_test": got["TARGET_TEST"]}
 

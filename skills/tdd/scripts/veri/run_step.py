@@ -67,7 +67,7 @@ CALLS = tuple(stage + ".sh" for stage in SERIES)
 # The kinds that are not a cycle step, red_half.REFUSED's (RN7) -> (the anchor of the prose that runs them, the stage
 # that runs them as the step's one stage in place of the series, or None): a step of a kind no stage runs stops
 # before any stage on `seam=none` (038.3 DST8; 038.4 adds ⟦skill-edit⟧'s).
-KINDS = {"⟦diff-checked⟧": (DIFF, "diff-step"), ledger.GO_RED_MARK: (GO_RED, "go-red-step"),
+KINDS = {ledger.DIFF_CHECKED_MARK: (DIFF, "diff-step"), ledger.GO_RED_MARK: (GO_RED, "go-red-step"),
          "⟦phases:": ("SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier",
                       None),
          "⟦skill-edit⟧": ("SKILL-EDIT.md#The skill-edit step", "skill-edit-half"), "⟦fixture-repair⟧": (RED, None)}
@@ -104,6 +104,12 @@ def refactor_kind(wt, n):
             return re.search(r"^## Refactor$", f.read(), re.M) is not None
     except FileNotFoundError:
         return False
+
+
+def takes_refactor_kind(wt, n, step):
+    """Whether <step> takes REFACTOR-KIND.md: a refactor_kind run's step that is no repair or replacement."""
+    return (not any(ledger.has_kind(step, mark) for mark in ("⟦ci-repair⟧", "⟦branch-repair⟧", "⟦replacement⟧"))
+            and refactor_kind(wt, n))
 
 
 def out_holds(wt, n, wanted):
@@ -161,8 +167,7 @@ def main(argv):
         sys.stderr.write("run-step.sh: no open step in %s\n" % (LEDGER % n))
         return 3
     kinds = red_half.refused(step)
-    if (not kinds and not ledger.has_kind(step, "⟦ci-repair⟧") and not ledger.has_kind(step, "⟦branch-repair⟧")
-            and refactor_kind(wt, n)):
+    if not kinds and takes_refactor_kind(wt, n, step):
         # A refactor-kind run's step takes REFACTOR-KIND.md's Cover → Transform → Verify, never Red/Green (#4621);
         # a special kind keeps its own route there, ⟦diff-checked⟧'s diff-step included.
         sys.stdout.write("seam=none code=1 reason=kind next=%s\n" % REFACTOR_KIND)
@@ -278,8 +283,8 @@ def stage_answer(at, stage, code, out):
     wt, n, step = at
     if code == 1 and stage == GREEN_HALF and ROUTED.match((out.splitlines() or [""])[-1]):
         return ("reroute", GREEN_REPORT)
-    if code == 1 and stage in PHASES and (verdict(wt, PHASES[stage]) == "1" or stage in KIND_STAGES and
-                                          fused_step.rejected(wt, n, stage, step) is not None):
+    if code == 1 and stage in PHASES and (verdict(wt, PHASES[stage]) == "1" or stage in ("red-half",) + KIND_STAGES
+                                          and fused_step.rejected(wt, n, stage, step) is not None):
         # diff-step's flip REJECT leaves its rejected record with the verifier's PASS in place.
         return ("reroute", VERIFY_GREEN_REASON) if stage == GREEN_HALF else ("revise",)
     if code == 0:

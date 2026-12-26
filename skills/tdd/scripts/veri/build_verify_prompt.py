@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
+from dataclasses import dataclass
 
 import detect_test_command
 import entry
@@ -16,6 +17,9 @@ from ledger import (
     INTERFACE_PHASES,
     carries_mark,
     has_kind,
+    ledger_steps,
+    listed_phases,
+    read_ledger,
     trailing_markers,
 )
 from prompt_template import (
@@ -39,11 +43,13 @@ NEEDS = {"green": {"fast-cmd"}, "refactor": {"fast-cmd", "base-sha"}, "break": {
          "transform": {"fast-cmd", "base-sha"},
          **dict.fromkeys(INTERFACE_PHASES + VERIFY_ONLY_PHASES, {"fast-cmd", "base-sha"})}
 HERE = paths.scripts_of(__file__)
+PROMPTS = f"{HERE}/prompts"
 USAGE = verify_flags.usage("build-verify-prompt.sh",
                            "[--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>]"
                            " [--branch-base <sha>] [--step-green <sha>]")
 GREEN_PARAGRAPHS = {"REPLACES_CASE": "replaces-case", "SUITE_REPAIR": "suite-repair",
                     "CI_REPAIR": "ci-repair", "FIXTURE_REPAIR": "fixture-repair"}
+LEGACY_SLOT = "LEGACY_PLAN"
 
 
 ROW_ID = r"[A-Z][A-Za-z]*\d+"
@@ -107,6 +113,22 @@ def _author_less_block(issue):
             "is not a shortfall:\n\n" + "\n".join(f"- {unit}" for unit in units)).encode()
 
 
+@dataclass(frozen=True)
+class Request:
+    step_arg: str
+    fast_cmd: str
+    phase: str
+    spec_arg: str
+    test_path: str
+    test_id: str = ""
+    branch_base: str = ""
+    supersede_base: str = ""
+    root: str = "."
+    step_green: str = ""
+    frozen_edit: str = ""
+    test_ids: tuple = ()
+
+
 def main(argv):
     options = dict.fromkeys((*verify_flags.VALUE_FLAGS, "--ledger"), "")
     while argv[:1] and argv[0] in options:
@@ -126,9 +148,10 @@ def main(argv):
     base = options["--supersede-base"]
     if base and not HEX_SHA.fullmatch(base):
         return refuse(f"build-verify-prompt: --supersede-base needs 7-40 lowercase hex characters, got '{base}'")
-    code, out = build(options["--step"], options["--fast-cmd"], *argv, branch_base=options["--branch-base"],
-                      supersede_base=options["--supersede-base"],
-                      step_green=options["--step-green"], frozen_edit=options["--frozen-edit"], test_ids=test_ids)
+    code, out = build(Request(options["--step"], options["--fast-cmd"], *argv, branch_base=options["--branch-base"],
+                              supersede_base=options["--supersede-base"],
+                              step_green=options["--step-green"], frozen_edit=options["--frozen-edit"],
+                              test_ids=test_ids))
     sys.stdout.buffer.write(out)
     return code
 
@@ -204,8 +227,37 @@ def _step_block(step_arg):
             b"criteria belong to other steps of the plan.\n\n")
 
 
-def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", supersede_base="",
-          root=".", step_green="", frozen_edit="", test_ids=()):
+def _optional_fragments(step_arg, phase, fast_cmd, spec):
+    """The prompt fragment each optional slot takes from the phase, the step and the spec."""
+    optional = {}
+    spec_text = spec_text_of(spec)
+    if has_heading(spec_text, b"Bug"):
+        optional["BUG_REPRODUCTION"] = f"{PROMPTS}/_verify-red-bug.md"
+    if phase == "plan" and has_heading(spec_text, b"Refactor"):
+        optional["REFACTOR_PLAN"] = f"{PROMPTS}/_verify-plan-refactor.md"
+    if phase == "plan" and has_heading(spec_text, b"Legacy"):
+        optional[LEGACY_SLOT] = f"{PROMPTS}/_verify-plan-legacy.md"
+    for placeholder, mark in GREEN_PARAGRAPHS.items():
+        marked = is_replaces_case_step(step_arg) if mark == "replaces-case" else has_kind(step_arg, f"⟦{mark}⟧")
+        if phase == "green" and marked:
+            optional[placeholder] = f"{PROMPTS}/_verify-green-{mark}.md"
+    if phase == "red" and fast_cmd:
+        optional["RED_FAST_CHECK"] = f"{PROMPTS}/_verify-red-fast.md"
+    return optional
+
+
+def _ledger_fragments(ledger):
+    """The prompt fragment each optional slot takes from the plan's ledger."""
+    if any(listed_phases(step.text) == ["seam", "surround"] for step in ledger_steps(read_ledger(ledger))):
+        return {LEGACY_SLOT: f"{PROMPTS}/_verify-plan-legacy.md"}
+    return {}
+
+
+def build(request):
+    step_arg, fast_cmd, phase, spec_arg = request.step_arg, request.fast_cmd, request.phase, request.spec_arg
+    test_path, test_id, root, test_ids = request.test_path, request.test_id, request.root, request.test_ids
+    branch_base, supersede_base = request.branch_base, request.supersede_base
+    step_green, frozen_edit = request.step_green, request.frozen_edit
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
     if refused is not None:
         return _refused(refused)
@@ -226,24 +278,10 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         return _refused(refused)
     if phase == "refactor" and not step_green:
         return _refused("build-verify-prompt: refactor needs --step-green <sha>, the step's green tick")
-    prompts = f"{HERE}/prompts"
     spec = spec_arg
-    optional = {}
-    spec_text = spec_text_of(spec)
-    if has_heading(spec_text, b"Bug"):
-        optional["BUG_REPRODUCTION"] = f"{prompts}/_verify-red-bug.md"
-    if phase == "plan" and has_heading(spec_text, b"Refactor"):
-        optional["REFACTOR_PLAN"] = f"{prompts}/_verify-plan-refactor.md"
-    if phase == "plan" and has_heading(spec_text, b"Legacy"):
-        optional["LEGACY_PLAN"] = f"{prompts}/_verify-plan-legacy.md"
+    optional = _optional_fragments(step_arg, phase, fast_cmd, spec)
     trailing = trailing_markers(step_arg)
-    for placeholder, mark in GREEN_PARAGRAPHS.items():
-        marked = is_replaces_case_step(step_arg) if mark == "replaces-case" else has_kind(step_arg, f"⟦{mark}⟧")
-        if phase == "green" and marked:
-            optional[placeholder] = f"{prompts}/_verify-green-{mark}.md"
-    if phase == "red" and fast_cmd:
-        optional["RED_FAST_CHECK"] = f"{prompts}/_verify-red-fast.md"
-    paths = [f"{prompts}/verify-{phase}.md", f"{prompts}/_shared.md", spec, *optional.values()]
+    paths = [f"{PROMPTS}/verify-{phase}.md", f"{PROMPTS}/_shared.md", spec, *optional.values()]
     if phase == "plan":
         optional["LEDGER"] = test_path
         paths.append(test_path)
@@ -251,8 +289,10 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         if not os.access(path, os.R_OK):
             entry.write(sys.stderr, f"build-verify-prompt: cannot read '{path}'", before=False, after=False)
             return 2, b""
-    prompts_b = os.fsencode(prompts)
-    values = dict.fromkeys(("BUG_REPRODUCTION", "REFACTOR_PLAN", "LEGACY_PLAN", "RED_FAST_CHECK", *GREEN_PARAGRAPHS,
+    if phase == "plan":
+        optional.update(_ledger_fragments(test_path))
+    prompts_b = os.fsencode(PROMPTS)
+    values = dict.fromkeys(("BUG_REPRODUCTION", "REFACTOR_PLAN", LEGACY_SLOT, "RED_FAST_CHECK", *GREEN_PARAGRAPHS,
                             "LEDGER"), b"")
     try:
         template = expand_includes(_read(paths[0]), prompts_b)
@@ -278,10 +318,10 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
     out = template
     supersede = b""
     if supersede_base:
-        supersede = _read(f"{prompts}/_verify-diff-supersede.md").replace(
+        supersede = _read(f"{PROMPTS}/_verify-diff-supersede.md").replace(
             b"{{SUPERSEDE_BASE}}", os.fsencode(supersede_base)) + b"\n"
     if frozen_edit:
-        supersede = _read(f"{prompts}/_verify-diff-frozen.md").replace(
+        supersede = _read(f"{PROMPTS}/_verify-diff-frozen.md").replace(
             b"{{FROZEN_EDIT}}", os.fsencode(frozen_edit)) + b"\n"
     out = out.replace(b"{{SUPERSEDE}}", supersede)
     try:
@@ -298,7 +338,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
                 sys.stderr, "build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
                 " CLAUDE.md declares no `veri: lint:` line", before=False, after=False)
             return 2, b""
-        lint_repair = _read(f"{prompts}/_verify-diff-lint-repair.md").replace(b"{{LINT_CMD}}", lint) + b"\n"
+        lint_repair = _read(f"{PROMPTS}/_verify-diff-lint-repair.md").replace(b"{{LINT_CMD}}", lint) + b"\n"
     out = out.replace(b"{{LINT_REPAIR}}", lint_repair)
     written = b"**one new failing test**"
     if phase == "red" and is_replaces_case_step(step_arg):
@@ -335,7 +375,7 @@ def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_bas
         changed = frozen_changes(step_arg, phase)
         if changed:
             out += b"\n\n" + changed
-    return 0, out + b"\n\n" + _read(f"{prompts}/_verify-output-contract.md") + b"\n"
+    return 0, out + b"\n\n" + _read(f"{PROMPTS}/_verify-output-contract.md") + b"\n"
 
 
 if __name__ == "__main__":

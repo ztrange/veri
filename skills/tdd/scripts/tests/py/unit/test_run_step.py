@@ -195,6 +195,14 @@ def test_5053_a_ci_repair_step_under_a_refactor_spec_runs_the_cycle_from_red_hal
     assert (code, stages.names(), out.splitlines()[-1]) == (1, ["red-half.sh"], "seam=green-half code=1 reason=unmodelled next=" + GREEN), out + err
 
 
+def test_6323_a_replacement_step_under_a_refactor_spec_runs_the_cycle_from_red_half_not_the_refactor_kind_seam(step):
+    (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
+
+    code, out, err, stages = step(ledger=LEDGER % "the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧")
+
+    assert (code, stages.names()) == (0, list(STAGES)), out + err
+
+
 def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_section_so_the_cycle_still_runs(step):
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Fix the parser.\n\n## Refactoring notes\n\nNone.\n\n### Refactor\n\nNone.\n")
 
@@ -390,6 +398,27 @@ def test_a_half_stopping_with_1_without_a_verdict_reject_calls_no_revise_4433(st
 
     assert (code, stages.names()) == (1, ["red-half.sh", "green-half.sh"])
     assert out.splitlines()[-1] == "seam=green-half code=1 next=" + GREEN
+
+
+def test_6323_a_red_half_stop_leaving_its_rejected_record_with_no_verdict_reject_calls_revise_red_then_red_half(step):
+    rejected = step.wt / ".tdd" / "issue-12-red-half-rejected-wait"
+
+    class RejectedRed(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            base = os.path.basename(name)
+            if base == "revise.sh":
+                rejected.unlink()
+            if base == "red-half.sh" and self.names().count(base) == 1:
+                rejected.write_text(REJECTED.replace("verdict-green", "develop-red"))
+                return 1, "stopped at 2 AGAINST_UNMODIFIED: PASSES\n", ""
+            return code, out, err
+
+    code, out, err, stages = step(stages=RejectedRed())
+
+    assert (code, stages.names(), out.splitlines()[-1]) == (
+        0, ["red-half.sh", "revise.sh"] + list(STAGES), "next=cycle"), err
+    assert stages.calls[1][1] == ("12", "red")
 
 
 def test_a_revise_exit_3_is_called_again_through_run_step_which_resumes_at_revise_while_the_rejected_record_stands_4433(

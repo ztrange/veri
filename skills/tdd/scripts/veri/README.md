@@ -42,7 +42,7 @@ Directions the tree obeys (checked by the same test; every group states what it 
 - Ledger and plan imports only: Foundations; Run state and journal
 - Leaf launch and supervision imports only: Foundations; Run state and journal; Ledger and plan; Target suites and tiers; Veri's own test runner; Frozen tests and case history
 - Prompts and leaf reports imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; Target suites and tiers; Frozen tests and case history
-- Verdicts and verification imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; Prompts and leaf reports; Target suites and tiers
+- Verdicts and verification imports only: Foundations; Run state and journal; Ledger and plan; Leaf launch and supervision; Prompts and leaf reports; Target suites and tiers; Frozen tests and case history
 - Veri's own test runner imports only: Foundations; Run state and journal
 - Target suites and tiers imports only: Foundations; Run state and journal; Veri's own test runner
 - Budgets and cost imports only: Foundations; Run state and journal
@@ -107,6 +107,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## covering_tests
 - `MOST`: the most ids one `COVERING_TESTS:` line or one verify-pin launch may name (5).
 - `case_kind(test_id)`: for a `<path>::<case>` id, the kind of test file `case_reader` reads at its path, `"py"`, `"go"` or `"js"`, or `None` (a bare path, or a kind it cannot read).
+- `split_case(kind, case)`: the part of an id after `::` as `(describes, classes, name)`, the case `defines` looks for.
 - `undefined_case(test_id, root="")`: whether `test_id` is a `<path>::<case>` whose file under `root` `case_kind` reads and does not define its case: a Python `<class>::…::<name>`, a Go `<Test>/<subtest>` or a JS `<describe> > … > <title>` (bool).
 - `ids(line, tracked, root="")`: the ids of a `COVERING_TESTS:` value, split on ` | ` (space, pipe, space) into whole ids, a value holding no ` | ` being one id, spaces included; raises ValueError naming the line when it holds none, more than `MOST`, an id whose path is not in `tracked` (the `git ls-files` paths), or a `<path>::<case>` whose case its file under `root` does not define (`undefined_case`).
 
@@ -161,6 +162,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## renamed_case
 - `renamed_to(name, old_source, new_source, taken)`: the case of `new_source` with the same text as `name` but another name, else `None`.
 - `renamed_and_changed_to(name, old_source, new_source, taken)`: the case with the same def line but another name and a changed body.
+- `case_texts(source)`: `{name: (def line, decorators and body)}` of the cases of `source`.
 
 ## refactor_touched
 - `named_files(candidate, tracked=None)`: the files among `tracked` (by default the tracked ones) the text names, by path or by a bare name only one of them has; `refactor-candidates.sh` compares rows by them.
@@ -539,7 +541,9 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 - A step: `listed_phases`, `next_phase`, `unphased`, `trailing_markers`, `unit_of` (str/list/None), `carries_mark(text, name)`, `body(step)` (the text before its first ` ⟂ `), `is_added`, `is_human_owed`, `has_kind(step, mark)` (a kind mark in the trailing marker run or a leading ⟦skill-edit⟧; a mark quoted elsewhere is none), `is_skill_edit`, `is_go_red`, `go_red_probe(step)` (`(file, old, new, case)` of a ⟦go-red⟧ step's probe, `None` without one), `is_retired(text)`, `handed_out(record)`: predicates and parts of its text. `same_step(one, other)`: two step texts name one step, equal once each drops its `⟦…⟧` marks and its trailing ` ⟂ ` suffix (PRD 038.1 SC3); the one comparison a fused stage makes of its record's step.
 - Resolving a reference: `step_at(steps, reference, *, text_matches=same_text, by_index=False)` is the `Step` a step number or a step's text names, `None` for "no such step". By default digits are a 1-based position (`"01"` is step 1, never looked up as text); `by_index=True` takes only a step's own `number` string and then falls back to text; `text_matches(reference, text)` is the text rule (equal, the first match wins). `supervise` (equal text, and prefix text for `⟦ci-repair⟧`) and `preserve_attempt` (`by_index`, text or text without its criterion tag) call it.
 - Building and checking: `mark(phase, state)` (the ` ⟂ <phase> <state>` a phase appends to its step), `new_step(text, criterion)`, `open_step_line(text)`, `retire_mark(reason)`, `multi_tag_refusal(steps)` (`""` if fine), `untagged_refusal(steps)` (`""` if fine), `ledger_path(run_dir, issue)` (a delegate of `run_dir.ledger`; only `later_owner` calls it, deleted once PR #3792 lands), `added_file(path)` (the sibling `-added.md` path of a ledger file).
-- Constants: `STEP_RE`, `ITEM_RE`, `KIND_RE`, `CRITERION_RE`, `CRITERION_TAG`, `ADDED_MARK`, `PENDING_MARK`, `OPEN_STEP`, `TICKED_STEP`, `OWED_REFACTOR_MARK` (the ⟦owed-refactor⟧ step kind: diff_step and pr_checks read it), `GO_RED_MARK`, `GO_RED_PROBE_RE` (a ⟦go-red⟧ step's probe: go_red_step and tick_ledger read it), `INTERFACE_PHASES` (the phases of an interface change: `expand`, `cover-new`, `migrate`, `contract-a`, `contract-b`). The constant `STATE_OPEN` is the `state` of an unfinished step, used inside `ledger` only.
+- Constants: `STEP_RE`, `ITEM_RE`, `KIND_RE`, `CRITERION_RE`, `CRITERION_TAG`, `ADDED_MARK`, `PENDING_MARK`, `OPEN_STEP`, `TICKED_STEP`, `OWED_REFACTOR_MARK` (the ⟦owed-refactor⟧ step kind: diff_step and pr_checks read it), `DIFF_CHECKED_MARK` (the ⟦diff-checked⟧ step kind: add_ledger_step, diff_step, red_half, resume_rebase, run_step, scope_check and step_tick read it), `GO_RED_MARK`, `GO_RED_PROBE_RE` (a ⟦go-red⟧ step's probe: go_red_step and tick_ledger read it), `INTERFACE_PHASES` (the phases of an interface change: `expand`, `cover-new`, `migrate`, `contract-a`, `contract-b`). The constant `STATE_OPEN` is the `state` of an unfinished step, used inside `ledger` only.
+- `REPLACEMENT_MARK`: `⟦replacement⟧`, the mark of a step whose case must fail before its code exists; red-half's, `revise.sh`'s and `scope-check.sh`'s.
+- `RETIRE_PINS_MARK`: `⟦retire-pins⟧`, the mark of the step that deletes a run's pins; `case_deletions`', `diff_step`'s, `revise.sh`'s and `scope-check.sh`'s.
 
 ## ledger_writers
 The writers of a step, over `ledger`'s grammar; each takes a ledger text and writes no file.
@@ -705,7 +709,7 @@ The one reader of SMELLS.md's smell table.
 
 # Verdicts and verification
 
-The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`) and Foundations.
+The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`), Frozen tests and case history (which commits are a step's own) and Foundations.
 
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
@@ -719,13 +723,16 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), lets any other call through.
 - `discarded-exit.sh`: name each added `.py` line of `git diff HEAD` that discards an exit code; verify-green's omission check.
 
-### case_deletions
+## case_deletions
 
-Imported by `verify` only, so its heading is not a `## <module>` one, which the index keeps for shared modules.
+- `diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added (a `⟦retire-pins⟧` step may delete the cases its run's Surround commits added), 2 when the test files of a commit cannot be read (each with its line written), else `None`.
+- `surround_added()`: the `(path, case)` pairs the own commits of the ledger's Surround steps added.
+- `surround_added_test_files()`: the test files the own commits of the ledger's Surround steps added that are still at `HEAD`.
+- `cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read.
+- `same_body_renames(cases, new_paths, before, step_base)`: the `(path, new name)` pairs of `cases` that a file of `new_paths` holds at `HEAD` under a name that file did not have in `before`, the `(path, case)` pairs at `step_base`, body unchanged.
+- `not_moved(cases, arrivals, step_base)`: the sorted `(path, case)` pairs of `cases` left without one of `arrivals` of their own, of the same name and text at `HEAD` as theirs at `step_base`.
 
-`diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added, 2 when the test files of a commit cannot be read (each with its line written), else `None`. `deleted_cases(branch_base, step_base, tip="HEAD")`: the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `changed_rename(case, search)`: the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` (`step_base`, `taken`, `tip`).
-
-`cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read. `listed_test_files(sha)`: `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)`: `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)`: the `(path, case)` pairs those two hold. `case_pattern(name)`: the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
+`deleted_cases(branch_base, step_base, tip="HEAD")` gives the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `texts_across(path, search)` gives the path's texts at `search.step_base` and `search.tip`. `changed_rename(case, search)` gives the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` holding `step_base`, `taken` and `tip` for it. `listed_test_files(sha)` gives `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)` gives `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)` gives the `(path, case)` pairs those two hold. `case_pattern(name)` gives the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
 
 # Budgets and cost
 
@@ -1333,6 +1340,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
+- `quality_step`: a ⟦test-quality⟧ step's `POSSIBLE-BUG:` route and flip for `diff_step`.
 - `assertion_change`: `diff_step`'s check that an ⟦owed-refactor⟧ step changed no assertion and no case.
 - `removal_proof`: `diff_step`'s proof of a removal step, keeping the proven deletions and restoring the rest.
 - `go-red-step.sh`: a ⟦go-red⟧ step's one stage, a mutation probe on its named case, ending on `step-tick.sh`.
@@ -1377,7 +1385,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `read_by(stage, wt, n, step)`: the first stage of `seam_contract.READS[stage]` whose record names `step` by `ledger.same_step`, or `None`.
 - `rejected(wt, n, stage, step)`: `(at, values)` of the stage's `<stage>-rejected` wait record when it names `step` by `ledger.same_step`, else `None`, a record naming another step or none removed (S1).
 - `record(here, step, facts=())`: the record `read_by` names, its step and each `(key, value)` of `facts` refreshed from their committed sources, one `record-refreshed` event per rewritten key (PRD 038.1 SC1-SC4, SC8); `None`, the `seam=<stage> code=1 reason=record next=seam-settle.sh …` line printed for the first stage it reads, when no record it reads names the step. A missing record is the seam; one that cannot be read raises `OSError` (exit 2).
-- `append_repair(here, texts, subject)`: `texts` appended as steps after the ledger's last one through `add-ledger-step.sh`, the ledger and its added-steps record committed as one plan: commit, `subject`; stopping at `here.stage`; returns `add-ledger-step.sh`'s exit code, nothing committed unless 0 (`verify_branch`'s `⟦branch-repair⟧`, `diff_step`'s `⟦quality-repair⟧`, #4760).
+- `append_repair(here, texts, subject)`: `texts` appended as steps after the ledger's last one through `add-ledger-step.sh`, the ledger and its added-steps record committed as one plan: commit, `subject`; stopping at `here.stage`; returns `add-ledger-step.sh`'s exit code, nothing committed unless 0 (`verify_branch`'s `⟦branch-repair⟧`, `quality_step`'s `⟦quality-repair⟧`, #4760).
 - `kind(line)`: a `FLAGS:` or `CANDIDATES:` value's class, its first word. `detail(line, last=False)`: what it names after its class, the text after the first `|` (the last with `last`).
 - `verdict(wt)`: `(hash, flags)` from one read of `.tdd/verify-refactor.log`: its sha256 (`none` without one), the verdict a refactor-half file was settled after, and its `uncovered-spec` flags as `uncovered_spec=` values; every record naming `verdict_log=` takes both from it (#4029).
 
@@ -1390,6 +1398,8 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## red_half
 - `refused(step)`: the step kinds of `REFUSED` a step is, whose Red is not red-half's (RH1), ⟦go-red⟧ by `ledger.is_go_red`, each stopping `run-step.sh` before any stage on `seam=none`.
 - `launch_verdict(where, n, wt, settled, step, values)`: verdict-red's launch, the one set of `run-verdict.sh` arguments red-half.sh, `revise.sh`'s re-verify and `reroute.sh`'s verify-red share (PRD 038.9 RVS13, PRD 038.10 RRT10).
+- `RED_REASON`: `.tdd/verify-red.reason`, a rejected Red's reason file; red-half's and `revise.sh`'s.
+- `unadded_by_replacements(wt, n, ids)`: the `ids` naming a case that no commit of an earlier, done `⟦replacement⟧` step added; red-half's HOLDS report and `revise.sh`'s revised HOLDS share it.
 - `STEP_START`: `.tdd/issue-%s-step-start`, the step and the HEAD develop-red launched on, written once the launch went out, so a refused one leaves it as it was (#5044). `step_start(wt, n, step)`: its sha when it names `step`, else empty: `revise.sh`'s holds-step.sh `<step-start-sha>` (PRD 044 D9).
 - `covering(where, wt, line)`: the ids a `COVERING_TESTS:` line names, by `covering_tests.ids` over the paths `git ls-files` lists, a refused line a stop of stage `where` with exit 2; red-half's HOLDS report and `revise.sh`'s revised HOLDS share it (PRD 044.2).
 
@@ -1401,6 +1411,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `NAME`: the owner of `reroute.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `answered(wt, n)`: a verify-green REJECT a reroute answered: `.tdd/verdict-green.exit` and green-half's rejected record removed.
 - `pending(wt, n, step)`: the reroute's wait record when it names `step`, else `None`, a record another step left removed.
+
+## retire_pins
+- `reject_wrong_deletions(step_run, reject)`: calls `reject(step_run, "verify", reason)` when `pins_left` gives a reason; `diff_step` passes its own `reject`.
+- `pins_left(wt, base)`: the REJECT reason of a ⟦retire-pins⟧ step whose commits since `base` left a Surround case or test file, or removed any other case, else `None`; `reject_wrong_deletions` and `revise.sh`'s diff phase share it.
 
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.

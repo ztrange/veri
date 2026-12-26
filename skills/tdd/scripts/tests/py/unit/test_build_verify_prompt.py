@@ -1951,7 +1951,7 @@ def test_3919_plan_lists_first_the_files_touching_a_path_a_step_gives_in_full_th
 def test_4106_plan_fills_the_legacy_slot_with_the_legacy_fragment_for_a_legacy_spec_alone_and_with_no_new_input(
         tmp_path, spec, run_cli, build_verify_prompt):
     ledger = tmp_path / "ledger.md"
-    ledger.write_text("# Plan for #4106\n\n- [ ] wrap the parser ⟦phases: seam,surround⟧ ⟦criterion 1⟧\n")
+    ledger.write_text("# Plan for #4106\n\n- [ ] wrap the parser ⟦criterion 1⟧\n")
     legacy_spec = tmp_path / "legacy-spec.md"
     legacy_spec.write_text(open(spec).read() + "\n## Legacy\n\nRun kind: legacy.\n")
     refactor_spec = tmp_path / "refactor-spec.md"
@@ -1963,6 +1963,18 @@ def test_4106_plan_fills_the_legacy_slot_with_the_legacy_fragment_for_a_legacy_s
 
     assert {name: (code, fragment in out, "{{LEGACY_PLAN}}" in out) for name, (code, out, _) in outs.items()} == {
         "legacy": (0, True, False), "plain": (0, False, False), "refactor": (0, False, False)}
+
+
+def test_6323_plan_fills_the_legacy_slot_for_a_ledger_holding_a_seam_surround_step_though_the_spec_has_no_legacy_section(
+        tmp_path, spec, run_cli, build_verify_prompt):
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text("# Plan for #6323\n\n- [ ] wrap parse() in src/parse.py:10-80 through bin/parse "
+                      "⟦phases: seam,surround⟧ ⟦criterion 1⟧\n")
+    fragment = (SCRIPTS / "prompts" / "_verify-plan-legacy.md").read_text().strip()
+
+    code, out, _ = run_cli(build_verify_prompt, ["plan", str(spec), str(ledger)])
+
+    assert (code, fragment in out, "{{LEGACY_PLAN}}" in out) == (0, True, False)
 
 
 def test_4107_surround_renders_verify_surround_md_from_the_pin_phase_s_inputs_alone_and_refuses_any_other_with_exit_2(

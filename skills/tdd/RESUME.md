@@ -30,7 +30,10 @@ work, naming the next unchecked step and the discarded paths (sub-step 4; a resu
 and only marks the `resume` event),
 and, once the sub-steps below have run, goes on to the cycle loop, re-planning only as sub-step 1 allows. Before its
 first leaf it runs `$S/park-decision.sh <n>`: on exit 0 apply the owner's answers it prints, a decision that changes
-the plan as a `plan: rewrite #<n>` commit; on exit 3 go on; exit 2 is a preflight-class stop. Then:
+the plan as a `plan: rewrite #<n>` commit; on exit 3 go on; exit 2 is a preflight-class stop.
+Before its first step, `Read` and run `<base directory>/REFACTOR-KIND.md` when the spec carries the `## Refactor` section,
+and `<base directory>/LEGACY.md` when it carries the `## Legacy` section or the ledger holds a
+`⟦phases: seam,surround⟧` step; a resumed run that meets neither condition reads neither file. Then:
 
 Run `$S/resume-start.sh <n>` first, again on exit 3. On exit 0 it made sub-steps 1–4's fixed calls and the owed
 verify-plan: take **STEP**, `<pr-url>` and the verdict from its last lines `step=`, `pr_url=` and `verify_plan=`

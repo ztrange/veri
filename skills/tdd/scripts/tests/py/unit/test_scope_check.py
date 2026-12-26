@@ -659,3 +659,53 @@ def test_5308_a_graded_twin_step_adding_a_bail_cause_passes_silently_with_no_ski
     code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
 
     assert (code, err) == (0, "")
+
+
+PARSE_REGION = "wrap parse() in src/parse.py:10-80 through bin/parse"
+LOAD_REGION = "wrap load() in src/load.py:5-40 through bin/load"
+
+
+def seam_step(region):
+    return f"- [ ] {region} ⟦phases: seam,surround⟧ ⟦criterion 1⟧\n"
+
+
+REPLACEMENT_STEP = "- [ ] the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧\n"
+MIGRATE_STEP = "- [ ] move the callers and delete the region ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧\n"
+RETIRE_STEP = "- [ ] delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧\n"
+
+
+@pytest.mark.parametrize("after_the_seam", [
+    [MIGRATE_STEP, RETIRE_STEP],
+    [REPLACEMENT_STEP, RETIRE_STEP],
+    [REPLACEMENT_STEP, MIGRATE_STEP],
+    [REPLACEMENT_STEP, RETIRE_STEP, MIGRATE_STEP],
+    [REPLACEMENT_STEP, MIGRATE_STEP,
+     seam_step(LOAD_REGION), REPLACEMENT_STEP, MIGRATE_STEP, RETIRE_STEP, RETIRE_STEP],
+], ids=["no-replacement", "no-migrate", "no-retire-pins", "retire-pins-before-migrate",
+        "retire-pins-only-after-the-next-seam"])
+def test_6323_a_seam_surround_step_without_its_replacement_group_is_refused_with_exit_1_naming_the_region(
+    tmp_path, run_cli, scope_check, after_the_seam
+):
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text(seam_step(PARSE_REGION) + "".join(after_the_seam), encoding="utf-8")
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert code == 1
+    assert PARSE_REGION in err
+    assert f"{PARSE_REGION} ⟦" not in err
+    assert LOAD_REGION not in err
+
+
+def test_6323_a_ledger_of_two_complete_replacement_groups_passes_silently(tmp_path, run_cli, scope_check):
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text(
+        seam_step(PARSE_REGION) + REPLACEMENT_STEP + REPLACEMENT_STEP + MIGRATE_STEP + RETIRE_STEP
+        + "- [ ] report an empty plan as an error ⟦criterion 2⟧\n"
+        + seam_step(LOAD_REGION) + REPLACEMENT_STEP + MIGRATE_STEP + RETIRE_STEP,
+        encoding="utf-8",
+    )
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, err) == (0, "")

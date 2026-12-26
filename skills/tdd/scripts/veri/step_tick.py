@@ -17,7 +17,7 @@ LEDGER = run_dir.ledger("", "%s")
 # The kinds it closes, a step no cycle closes (038.4 adds ⟦skill-edit⟧; a cycle step's close is step-close.sh's) -> the
 # subject its tick commits under: a ⟦diff-checked⟧ one the one runs use (PRD 038.3 S14), a ⟦go-red⟧ one a test commit,
 # since its product is the proof a guard's case goes red (#4443).
-SUBJECTS = {"⟦diff-checked⟧": "chore: diff-checked — %s (#%s)", ledger.GO_RED_MARK: "test: go-red — %s (#%s)",
+SUBJECTS = {ledger.DIFF_CHECKED_MARK: "chore: diff-checked — %s (#%s)", ledger.GO_RED_MARK: "test: go-red — %s (#%s)",
             "⟦skill-edit⟧": "chore: skill-edit — %s (#%s)"}
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside).
@@ -31,7 +31,7 @@ def main(argv):
 
 def step_kind(step):
     return (ledger.GO_RED_MARK if ledger.is_go_red(step) else "⟦skill-edit⟧" if ledger.is_skill_edit(step)
-            else "⟦diff-checked⟧" if ledger.has_kind(step, "⟦diff-checked⟧") else None)
+            else ledger.DIFF_CHECKED_MARK if ledger.has_kind(step, ledger.DIFF_CHECKED_MARK) else None)
 
 
 def run(n):
