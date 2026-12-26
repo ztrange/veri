@@ -2,3 +2,4 @@
 - Large Module: Move Function — `skills/tdd/scripts/veri/dispatch.py` is 401 lines (400 before this step); move `_release_ready_parks` and `release_parks_interval` out to a module of their own or beside the release code
 - Flag Argument: Remove Flag Argument — `parked_issues.each_record`'s boolean `tagged` only picks the reader (it predates this step); have the caller pass the reader instead
 - test-only | Duplicated Code: Extract Function — in `unit/test_dispatch_parks.py`, the new 6335 case repeats the two 6315 cases' lines that patch `github.run_gh`, import `veri.dispatch_live` and run `release_ready_parks()`; a shared helper could take the fake and return the module
+taken | Large Module: Move Function — `skills/tdd/scripts/veri/dispatch.py` is 401 lines (400 before this step); move `_release_ready_parks` and `release_parks_interval` out to a module of their own or beside the release code
