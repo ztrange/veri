@@ -919,11 +919,13 @@ def test_in_a_cloud_session_a_second_push_reads_unchanged_comments_on_the_first_
     (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
     (run / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
     monkeypatch.chdir(run)
-    github = importlib.import_module("veri.github")
-    monkeypatch.setattr(github, "_TAGGED", {})
     posted = []
-    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append(body.split("\n")[0]))
-    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+
+    def record_posts(github):
+        monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append(body.split("\n")[0]))
+        monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+
+    record_posts(importlib.import_module("veri.github"))
     body = json.dumps([{"body": "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7",
                         "author_association": "OWNER", "user": {"login": "owner"}}])
 
@@ -947,9 +949,12 @@ def test_in_a_cloud_session_a_second_push_reads_unchanged_comments_on_the_first_
     }, default=gh)
 
     run_records.after_push()
-    github._TAGGED.clear()
+    for name in [name for name in sys.modules if name == "veri" or name.startswith("veri.")]:
+        monkeypatch.delitem(sys.modules, name)
+    next_process = importlib.import_module("veri.run_records")
+    record_posts(next_process.github)
     first_push = len(fake.calls)
-    run_records.after_push()
+    next_process.after_push()
 
     second_reads = [call for call in fake.calls[first_push:] if "issues/7/comments" in call]
     assert (['If-None-Match: W/"c1"' in call for call in second_reads], posted,
