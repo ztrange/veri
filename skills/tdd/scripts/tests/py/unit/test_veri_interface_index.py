@@ -243,9 +243,6 @@ def test_the_directions_the_index_states_name_real_groups():
 @pytest.mark.tree_audit("every module of veri/")
 def test_no_group_imports_against_the_directions_the_index_states(veri_modules_index):
     breaks = _group_import_breaks(veri_modules_index)
-    modules = _modules(veri_modules_index)
-    if "author_trust" not in {target for target, _, _ in _sibling_imports(modules["run_records"], modules)}:
-        breaks.add("run_records -> author_trust")
 
     assert not breaks - EXEMPT_DIRECTION_BREAKS, f"imports against veri/README.md's directions: {sorted(breaks - EXEMPT_DIRECTION_BREAKS)}"
     assert not EXEMPT_DIRECTION_BREAKS - breaks, f"exemptions no longer needed, remove them: {sorted(EXEMPT_DIRECTION_BREAKS - breaks)}"
