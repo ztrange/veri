@@ -262,3 +262,17 @@ def test_main_prints_unapplied_for_a_row_whose_old_is_in_its_file_more_than_once
                            cwd=str(tmp_path))
 
     assert (out.splitlines(), code) == (["f.txt | = 1 | = 2 unapplied", "f.txt | b = 1 | b = 3 red"], 0)
+
+
+def test_main_prints_a_malformed_row_as_read_with_unapplied_and_decides_the_exit_by_the_other_rows_6332(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    fake_processes.answers({probe("f.txt", "b = 1", "b = 3"): (0, "", "")},
+                           default=(2, "", "unexpected row\n"), exact=True)
+    (tmp_path / "f.txt").write_text("a = 1\nb = 1\n\nif a or b:\n")
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: f.txt | b = 1\n\nif a | b = 2\n\nif a\nMUTANT: f.txt | b = 1 | b = 3\n")
+
+    code, out, _ = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"},
+                           cwd=str(tmp_path))
+
+    assert (out.splitlines(), code) == (["f.txt | b = 1 unapplied", "f.txt | b = 1 | b = 3 red"], 0)
