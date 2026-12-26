@@ -254,44 +254,54 @@ def _ledger_fragments(ledger):
     return {}
 
 
-def build(request):
-    step_arg, fast_cmd, phase, spec_arg = request.step_arg, request.fast_cmd, request.phase, request.spec_arg
-    test_path, test_id, root, test_ids = request.test_path, request.test_id, request.root, request.test_ids
-    branch_base, supersede_base = request.branch_base, request.supersede_base
-    step_green, frozen_edit = request.step_green, request.frozen_edit
-    refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
-    if refused is not None:
-        return _refused(refused)
-    refusal = phase == "pin" and pin_ids_refusal(test_ids)
-    if refusal:
-        return _refused(refusal)
+def _cannot(message):
+    entry.write(sys.stderr, message, before=False, after=False)
+    return 2, b""
+
+
+def _checked_slots(request):
+    phase, branch_base, supersede_base = request.phase, request.branch_base, request.supersede_base
+    refused = _option_refusal(phase, branch_base, supersede_base, request.step_green, request.frozen_edit)
+    refused = refused or (phase == "pin" and pin_ids_refusal(request.test_ids))
+    if refused:
+        return None, _refused(refused)
     cap = tunables.get("VERI_PLAN_TOUCHING_CASES")
     if phase == "plan" and not tunables.parses("VERI_PLAN_TOUCHING_CASES", cap):
-        entry.write(sys.stderr, f"build-verify-prompt: VERI_PLAN_TOUCHING_CASES must be a whole number, got '{cap}'",
-              before=False, after=False)
-        return 2, b""
-    refused = _phase_input_refusal(phase, fast_cmd, branch_base, supersede_base, test_path)
+        return None, _cannot(f"build-verify-prompt: VERI_PLAN_TOUCHING_CASES must be a whole number, got '{cap}'")
+    refused = _phase_input_refusal(phase, request.fast_cmd, branch_base, supersede_base, request.test_path)
     if refused is not None:
-        return _refused(refused)
-    fourth = test_id
-    slots, refused = _sha_slots(step_arg, phase, test_path, fourth, branch_base)
+        return None, _refused(refused)
+    slots, refused = _sha_slots(request.step_arg, phase, request.test_path, request.test_id, branch_base)
     if refused is not None:
-        return _refused(refused)
-    if phase == "refactor" and not step_green:
-        return _refused("build-verify-prompt: refactor needs --step-green <sha>, the step's green tick")
-    spec = spec_arg
-    optional = _optional_fragments(step_arg, phase, fast_cmd, spec)
-    trailing = trailing_markers(step_arg)
-    paths = [f"{PROMPTS}/verify-{phase}.md", f"{PROMPTS}/_shared.md", spec, *optional.values()]
+        return None, _refused(refused)
+    if phase == "refactor" and not request.step_green:
+        return None, _refused("build-verify-prompt: refactor needs --step-green <sha>, the step's green tick")
+    return slots, None
+
+
+def _fragment(placeholder, path, prompts_b):
+    value = _read(path)
+    if placeholder == "LEDGER":
+        return value + b"\n\n" + touching_cases(path)
+    if placeholder in GREEN_PARAGRAPHS:
+        return expand_includes(b"\n\n" + value, prompts_b)
+    if placeholder == "RED_FAST_CHECK":
+        return b"\n\n" + value.rstrip(b"\n")
+    return value
+
+
+def _read_fragments(request):
+    phase = request.phase
+    optional = _optional_fragments(request.step_arg, phase, request.fast_cmd, request.spec_arg)
+    paths = [f"{PROMPTS}/verify-{phase}.md", f"{PROMPTS}/_shared.md", request.spec_arg, *optional.values()]
     if phase == "plan":
-        optional["LEDGER"] = test_path
-        paths.append(test_path)
+        optional["LEDGER"] = request.test_path
+        paths.append(request.test_path)
     for path in paths:
         if not os.access(path, os.R_OK):
-            entry.write(sys.stderr, f"build-verify-prompt: cannot read '{path}'", before=False, after=False)
-            return 2, b""
+            return None, _cannot(f"build-verify-prompt: cannot read '{path}'")
     if phase == "plan":
-        optional.update(_ledger_fragments(test_path))
+        optional.update(_ledger_fragments(request.test_path))
     prompts_b = os.fsencode(PROMPTS)
     values = dict.fromkeys(("BUG_REPRODUCTION", "REFACTOR_PLAN", LEGACY_SLOT, "RED_FAST_CHECK", *GREEN_PARAGRAPHS,
                             "LEDGER"), b"")
@@ -299,91 +309,91 @@ def build(request):
         template = expand_includes(_read(paths[0]), prompts_b)
         shared = expand_includes(_read(paths[1]), prompts_b)
         for placeholder, path in optional.items():
-            values[placeholder] = _read(path)
-            if placeholder == "LEDGER":
-                values[placeholder] += b"\n\n" + touching_cases(path)
-            elif placeholder in GREEN_PARAGRAPHS:
-                values[placeholder] = expand_includes(b"\n\n" + values[placeholder], prompts_b)
-            elif placeholder == "RED_FAST_CHECK":
-                values[placeholder] = b"\n\n" + values[placeholder].rstrip(b"\n")
+            values[placeholder] = _fragment(placeholder, path, prompts_b)
     except IncludeRefused as refusal:
         sys.stderr.buffer.write(refusal.args[0] + b"\n")
-        return 2, b""
+        return None, (2, b"")
     except git.GitFailed as failed:
         reason = " ".join((failed.stderr or "").split()) or str(failed)
-        entry.write(
-            sys.stderr, f"build-verify-prompt: git ls-files failed, so no touching cases can be listed: {reason}",
-            before=False, after=False)
-        return 2, b""
-    step_block = _step_block(step_arg)
-    out = template
-    supersede = b""
-    if supersede_base:
-        supersede = _read(f"{PROMPTS}/_verify-diff-supersede.md").replace(
-            b"{{SUPERSEDE_BASE}}", os.fsencode(supersede_base)) + b"\n"
-    if frozen_edit:
-        supersede = _read(f"{PROMPTS}/_verify-diff-frozen.md").replace(
-            b"{{FROZEN_EDIT}}", os.fsencode(frozen_edit)) + b"\n"
-    out = out.replace(b"{{SUPERSEDE}}", supersede)
-    try:
-        run_lines = run_line.run_lines(root, branch_base=branch_base)
-    except run_line.BaseUnresolved:
-        entry.write(sys.stderr, f"build-verify-prompt: --branch-base '{branch_base}' names no commit git can resolve",
-              before=False, after=False)
-        return 2, b""
-    lint_repair = b""
-    if phase == "diff" and carries_mark(trailing, "lint-repair"):
-        lint = detect_test_command.resolved("lint", "", root, run_line.base_claude_md(root, branch_base))
-        if lint is None:
-            entry.write(
-                sys.stderr, "build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
-                " CLAUDE.md declares no `veri: lint:` line", before=False, after=False)
-            return 2, b""
-        lint_repair = _read(f"{PROMPTS}/_verify-diff-lint-repair.md").replace(b"{{LINT_CMD}}", lint) + b"\n"
-    out = out.replace(b"{{LINT_REPAIR}}", lint_repair)
-    try:
-        test_changes = [(b"TEST_CHANGES", test_change(test_ids))] if phase == "test-change" else []
-    except UnheldCase as unheld:
-        entry.write(sys.stderr, f"build-verify-prompt: a frozen record and HEAD do not both hold '{unheld}'",
-                    before=False, after=False)
-        return 2, b""
+        return None, _cannot(f"build-verify-prompt: git ls-files failed, so no touching cases can be listed: {reason}")
+    return (template, shared, values), None
+
+
+def _diff_paragraphs(request):
+    supersede, sha = b"", request.supersede_base
+    if sha:
+        template = _read(f"{PROMPTS}/_verify-diff-supersede.md")
+        supersede = template.replace(b"{{SUPERSEDE_BASE}}", os.fsencode(sha)) + b"\n"
+    if sha := request.frozen_edit:
+        supersede = _read(f"{PROMPTS}/_verify-diff-frozen.md").replace(b"{{FROZEN_EDIT}}", os.fsencode(sha)) + b"\n"
+    if request.phase != "diff" or not carries_mark(trailing_markers(request.step_arg), "lint-repair"):
+        return ((b"SUPERSEDE", supersede), (b"LINT_REPAIR", b"")), None
+    root = request.root
+    lint = detect_test_command.resolved("lint", "", root, run_line.base_claude_md(root, request.branch_base))
+    if lint is None:
+        return None, _cannot("build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
+                             " CLAUDE.md declares no `veri: lint:` line")
+    repair = _read(f"{PROMPTS}/_verify-diff-lint-repair.md").replace(b"{{LINT_CMD}}", lint) + b"\n"
+    return ((b"SUPERSEDE", supersede), (b"LINT_REPAIR", repair)), None
+
+
+def _content_slots(request, shared, values):
+    step_arg, phase, spec = request.step_arg, request.phase, _read(request.spec_arg)
     written = b"**one new failing test**"
     if phase == "red" and is_replaces_case_step(step_arg):
-        written = (b"**one replacement case per named case** (judge each of them, not only the target test)")
+        written = b"**one replacement case per named case** (judge each of them, not only the target test)"
     number = 5 if phase in ("expand", "cover-new", "migrate") else 4
-    out = fill(out, ((b"LAST_PHASE_CHECK", _last_phase_check(step_arg, phase, number)),
-                               (b"RED_WRITTEN", written), (b"SHARED", shared), (b"STEP", step_block),
-                               (b"ISSUE_SPEC",
-                                _read(spec) + (_spec_rows_at(_read(spec), branch_base) if phase == "branch" else b"")),
-                               *((placeholder.encode(), value) for placeholder, value in values.items()),
-                               (b"TEST_PATHS", os.fsencode(" ".join(test_ids))),
-                               (b"TEST_PATH", os.fsencode(test_path)),
-                               (b"TARGET_TEST", os.fsencode(fourth or "the target test")),
-                               (b"BASE_SHA", os.fsencode(slots["BASE_SHA"])),
-                               (b"STEP_BASE_SHA", os.fsencode(slots["STEP_BASE_SHA"])),
-                               # The step's green tick, the refactor's file bounds; the ledger's last commit, BASE_SHA,
-                               # bounds only the reviewed range (#4544).
-                               (b"STEP_GREEN_SHA", os.fsencode(step_green)),
-                               (b"BRANCH_BASE", os.fsencode(branch_base)),
-                               (b"FAST_CMD", os.fsencode(run_line.wrap_fast(fast_cmd))),
-                               (b"FULL_CMD", lambda: run_line.full_line(root, branch_base)),
-                               (b"ONTO_SHA", os.fsencode(slots["ONTO_SHA"])),
-                               (b"PRE_REBASE_SHA", os.fsencode(slots["PRE_REBASE_SHA"])),
-                               (b"TIMED_TEST_RUN", os.fsencode(f"{HERE}/timed-test-run.sh")),
-                               (b"AFFECTED_SUITES", os.fsencode(f"{HERE}/affected-suites.sh")),
-                               (b"PRE_EXISTING_RED", os.fsencode(f"{HERE}/suite-red-resume.sh")),
-                               *zip((b"AFFECTED_RUN_LINE", b"RUN_LINE"), run_lines, strict=True),
-                               (b"MUTATION_PROBE", os.fsencode(f"{HERE}/mutation-probe.sh")),
-                               (b"DISCARDED_EXIT", os.fsencode(f"{HERE}/discarded-exit.sh")),
-                               (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh")),
-                               *test_changes))
-    if phase == "diff":
+    return ((b"LAST_PHASE_CHECK", _last_phase_check(step_arg, phase, number)), (b"RED_WRITTEN", written),
+            (b"SHARED", shared), (b"STEP", _step_block(step_arg)),
+            (b"ISSUE_SPEC", spec + (_spec_rows_at(spec, request.branch_base) if phase == "branch" else b"")),
+            *((placeholder.encode(), value) for placeholder, value in values.items()))
+
+
+def _command_slots(request, slots, run_lines):
+    scripts = ((b"TIMED_TEST_RUN", "timed-test-run"), (b"AFFECTED_SUITES", "affected-suites"),
+               (b"PRE_EXISTING_RED", "suite-red-resume"), (b"MUTATION_PROBE", "mutation-probe"),
+               (b"DISCARDED_EXIT", "discarded-exit"), (b"NEAR_DUPLICATES", "near-duplicates"))
+    # STEP_GREEN_SHA, the step's green tick, is the refactor's file bounds; the ledger's last commit, BASE_SHA,
+    # bounds only the reviewed range (#4544).
+    texts = ((b"TEST_PATHS", " ".join(request.test_ids)), (b"TEST_PATH", request.test_path),
+             (b"TARGET_TEST", request.test_id or "the target test"), *((k.encode(), v) for k, v in slots.items()),
+             (b"STEP_GREEN_SHA", request.step_green), (b"BRANCH_BASE", request.branch_base),
+             (b"FAST_CMD", run_line.wrap_fast(request.fast_cmd)),
+             *((slot, f"{HERE}/{script}.sh") for slot, script in scripts))
+    return (*((slot, os.fsencode(text)) for slot, text in texts),
+            (b"FULL_CMD", lambda: run_line.full_line(request.root, request.branch_base)),
+            *zip((b"AFFECTED_RUN_LINE", b"RUN_LINE"), run_lines, strict=True))
+
+
+def _filled(request, slots, fragments):
+    template, shared, values = fragments
+    try:
+        run_lines = run_line.run_lines(request.root, branch_base=request.branch_base)
+    except run_line.BaseUnresolved:
+        return _cannot(f"build-verify-prompt: --branch-base '{request.branch_base}' names no commit git can resolve")
+    paragraphs, refused = _diff_paragraphs(request)
+    if refused is not None:
+        return refused
+    try:
+        test_changes = [(b"TEST_CHANGES", test_change(request.test_ids))] if request.phase == "test-change" else []
+    except UnheldCase as unheld:
+        return _cannot(f"build-verify-prompt: a frozen record and HEAD do not both hold '{unheld}'")
+    out = fill(template, (*paragraphs, *_content_slots(request, shared, values),
+                          *_command_slots(request, slots, run_lines), *test_changes))
+    if request.phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
-    if phase in ("green", "refactor"):
-        changed = frozen_changes(step_arg, phase)
+    if request.phase in ("green", "refactor"):
+        changed = frozen_changes(request.step_arg, request.phase)
         if changed:
             out += b"\n\n" + changed
     return 0, out + b"\n\n" + _read(f"{PROMPTS}/_verify-output-contract.md") + b"\n"
+
+
+def build(request):
+    slots, refused = _checked_slots(request)
+    if refused is None:
+        fragments, refused = _read_fragments(request)
+    return refused or _filled(request, slots, fragments)
 
 
 if __name__ == "__main__":
