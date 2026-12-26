@@ -290,12 +290,13 @@ before the change. ADR-0027.
 _Avoid_: deletion step
 
 **Test-case reader**:
-The one module, `case_reader.py`, that decides whether a path is a test file (`test_*.py`,
-`*_test.py`, `*_test.go`, JS `.test`/`.spec` files, wherever they sit) and cuts a test source
-into its cases. No other veri module holds either answer; one that needs it asks this one.
+The one module, `case_reader.py`, that decides whether a path is a test file (a path under a
+directory named `test`, `tests`, `__tests__` or `e2e`, or whose name ends in `_tests`; and
+`test_*.py`, `*_test.py`, `*_test.go`, JS `.test`/`.spec` files, wherever they sit) and cuts a
+test source into its cases. No other veri module holds either answer; one that needs it asks this one.
 In veri's own tree (one holding `skills/tdd/scripts/tests/py`), a path starting `skills/tdd/scripts/tests/leg/`, the
 pytest leg `make test` runs to decide a suite passed, or `skills/tdd/scripts/veri/`, the scripts' Python package (#4846), is production, not a test file; any other repository's
-`tests/` directories stay test files (#4262).
+`test`, `tests`, `__tests__`, `e2e` and `*_tests` directories stay test files (#4262).
 PRD 017.1.
 _Avoid_: test parser, case finder
 
