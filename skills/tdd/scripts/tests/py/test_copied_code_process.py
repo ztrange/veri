@@ -395,6 +395,21 @@ def test_6325_a_symbol_written_with_braces_is_read_to_its_last_line(tmp_path, su
     assert (found.returncode, found.stdout) == (1, "src/store.%s:2-6\n%s" % (suffix, last_five)), found.stderr
 
 
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_a_braced_symbol_with_a_signature_over_several_lines_is_read_to_its_last_line(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    region = JAVASCRIPT.replace("function read(path) {", "function read(\n    path,\n) {")
+    base = commit_all(repo, "base", **{"src__reader.js": region, "src__store.js": "\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("reader.py", "reader.js")})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    last_five = "".join(region.splitlines(keepends=True)[-5:])
+    (repo / "src" / "store.js").write_text("\n" + last_five)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.js:2-6\n" + last_five), found.stderr
+
+
 NEIGHBOUR = """    const first = items[0];
     const rest = items.slice(1);
     const names = first.split(",");
