@@ -134,7 +134,9 @@ def test_trusting_login_keeps_an_answer_but_not_a_failed_read(author_trust, fake
     (comment("OWNER", ""), False),
     (None, False),
 ])
-def test_trusted_comment_trusts_by_association_or_the_authenticated_login(author_trust, monkeypatch, record, trusted):
-    monkeypatch.setattr(author_trust, "_trusting_login", lambda: "veri-bot")
+def test_trusted_comment_trusts_by_association_or_the_authenticated_login(author_trust, monkeypatch, tmp_path, record, trusted):
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(author_trust, "authenticated_login", lambda: "veri-bot")
 
     assert author_trust.trusted_comment(record) is trusted
