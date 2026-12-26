@@ -1554,3 +1554,16 @@ def test_6458_a_green_half_resume_whose_red_test_id_names_no_file_takes_the_chan
     code, out, err, stages = step({"git": (0, " M tests/test_a.py\n")})
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
+
+
+def test_6458_a_green_half_resume_whose_changed_red_target_file_git_lists_c_quoted_starts_at_green_half(step):
+    (step.wt / "tests").mkdir()
+    (step.wt / "tests" / "test_é.py").write_text("def test_one():\n    assert False\n", encoding="utf-8")
+    (step.wt / ".tdd" / "issue-12-step").write_text("stage=green-half\nstep=%s\n" % STEP, encoding="utf-8")
+    (step.wt / ".tdd" / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=tests/test_é.py\ntarget_test=test_one\n"
+        "red_test_id=tests/test_é.py::test_one\nagainst_unmodified=FAILS\n" % STEP, encoding="utf-8")
+
+    code, out, err, stages = step({"git": (0, ' M "tests/test_\\303\\251.py"\n')})
+
+    assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
