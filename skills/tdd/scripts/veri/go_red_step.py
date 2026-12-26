@@ -89,12 +89,12 @@ def committed_case(wt, case):
 
 
 def defining_file(wt, case):
-    """The repo-relative path of the one test file under the worktree, outside `.git` and `.tdd`, defining <case>: a
-    Go test file (`*_test.go`) holding `func <case>` as a whole name, a node test file (`*.test.mjs`) holding
-    `test(` with <case> as its whole quoted first argument, or a Python test file (`test_*.py`) holding `def <case>` as
-    a whole name. A <case> no such file defines passes unchanged when it is a `<file>::<name>` id, or neither a bare
-    name nor a title holding whitespace; otherwise, or when several files define it, it stops at probe (exit 2). A file
-    that cannot be read is skipped."""
+    """The repo-relative path of the one test file under the worktree, outside `.git` and `.tdd` and not ignored by git,
+    defining <case>: a Go test file (`*_test.go`) holding `func <case>` as a whole name, a node test file (`*.test.mjs`)
+    holding `test(` with <case> as its whole quoted first argument, or a Python test file (`test_*.py`) holding `def
+    <case>` as a whole name. A <case> no such file defines passes unchanged when it is a `<file>::<name>` id, or neither
+    a bare name nor a title holding whitespace; otherwise, or when several files define it, it stops at probe (exit 2).
+    A file that cannot be read is skipped."""
     if os.path.exists(os.path.join(wt, case)):
         return case
     patterns = {"*_test.go": re.compile(r"\bfunc\s+" + re.escape(case) + r"(?!\w)"),
@@ -124,8 +124,8 @@ def defining_file(wt, case):
 
 
 def scan(wt, patterns):
-    """The repo-relative paths of the files under the worktree, outside `.git` and `.tdd`, whose name matches a glob
-    of <patterns> and whose text matches that glob's pattern."""
+    """The repo-relative paths of the files under the worktree, outside `.git` and `.tdd` and not ignored by git,
+    whose name matches a glob of <patterns> and whose text matches that glob's pattern."""
     found = []
     for root, dirs, files in os.walk(wt):
         dirs[:] = [d for d in dirs if d not in (".git", ".tdd")]
@@ -139,7 +139,7 @@ def scan(wt, patterns):
                     text = f.read()
             except OSError:
                 continue
-            if pattern.search(text):
+            if pattern.search(text) and not fused.call("git", "check-ignore", full, cwd=wt)[1]:
                 found.append(os.path.relpath(full, wt))
     return found
 
