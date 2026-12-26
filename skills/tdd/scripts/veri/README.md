@@ -551,6 +551,7 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 - Constants: `STEP_RE`, `ITEM_RE`, `KIND_RE`, `CRITERION_RE`, `CRITERION_TAG`, `ADDED_MARK`, `PENDING_MARK`, `OPEN_STEP`, `TICKED_STEP`, `OWED_REFACTOR_MARK` (the ⟦owed-refactor⟧ step kind: diff_step and pr_checks read it), `DIFF_CHECKED_MARK` (the ⟦diff-checked⟧ step kind: add_ledger_step, diff_step, red_half, resume_rebase, run_step, scope_check and step_tick read it), `GO_RED_MARK`, `GO_RED_PROBE_RE` (a ⟦go-red⟧ step's probe: go_red_step and tick_ledger read it), `INTERFACE_PHASES` (the phases of an interface change: `expand`, `cover-new`, `migrate`, `contract-a`, `contract-b`). The constant `STATE_OPEN` is the `state` of an unfinished step, used inside `ledger` only.
 - `REPLACEMENT_MARK`: `⟦replacement⟧`, the mark of a step whose case must fail before its code exists; red-half's, `revise.sh`'s and `scope-check.sh`'s.
 - `RETIRE_PINS_MARK`: `⟦retire-pins⟧`, the mark of the step that deletes a run's pins; `case_deletions`', `diff_step`'s, `revise.sh`'s and `scope-check.sh`'s.
+- `unmarked(text)`: `text` with each `⟦…⟧` as `[…]` and no `⟂`, so a step built from it carries no mark of its own; `flat(text)`: that on one line.
 
 ## ledger_writers
 The writers of a step, over `ledger`'s grammar; each takes a ledger text and writes no file.
@@ -659,6 +660,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 
 - `build-adjudicate-prompt.sh`: render the adjudicator leaf's prompt.
 - `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise).
+- `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
 - `build-verify-prompt.sh`: render the blind verifier's prompt.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
 - `near-duplicates.sh`: list the blocks a commit added that repeat code in the files it touched.

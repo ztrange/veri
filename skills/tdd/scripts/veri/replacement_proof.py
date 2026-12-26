@@ -15,7 +15,6 @@ import ledger
 import run_dir
 import surround_mutants
 import tunables
-import verify_branch
 
 USAGE = "usage: replacement-proof.sh <n> [--files]"
 CHECKOUT = "."
@@ -60,7 +59,7 @@ def bail_unproven(n, survivors):
     """Bail replacement-unproven with a note naming each of <survivors>; bail.sh's exit code."""
     note_file = ".tdd/replacement-unproven.note"
     with open(note_file, "w", encoding="utf-8") as note:
-        note.write("".join("survived: %s\n" % verify_branch.flat(" | ".join(row)) for row in survivors))
+        note.write("".join("survived: %s\n" % ledger.flat(" | ".join(row)) for row in survivors))
     return fused.call(fused.script("bail.sh"), n, "replacement-unproven", "replacement-proof",
                       "--note-file", note_file)[0]
 
@@ -68,7 +67,7 @@ def bail_unproven(n, survivors):
 def append_rebuilds(n, migrate, survivors):
     """Append a rebuild pair per surviving row before <migrate> and commit; non-zero when not appended."""
     path = run_dir.ledger(CHECKOUT, n)
-    texts = [text % verify_branch.flat(" | ".join(row))
+    texts = [text % ledger.flat(" | ".join(row))
              for row in survivors
              for text in (REMOVE + "%s " + ledger.DIFF_CHECKED_MARK,
                           "build the behaviour of the surviving break %s " + ledger.REPLACEMENT_MARK)]

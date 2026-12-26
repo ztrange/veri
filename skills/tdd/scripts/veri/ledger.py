@@ -155,6 +155,16 @@ def mark(phase, state):
     return f" ⟂ {phase} {state}"
 
 
+def unmarked(text):
+    """`text` with no ledger mark left: ⟦…⟧ becomes […] and ⟂ is dropped."""
+    return text.replace("⟦", "[").replace("⟧", "]").replace("⟂", "")
+
+
+def flat(text):
+    """`text` unmarked, on one line."""
+    return " ".join(unmarked(text).split())
+
+
 def trailing_markers(step):
     """The run of ⟦…⟧ markers ending step's text, before any ⟂ marks; "" for none."""
     run = TRAILING_RUN_RE.search(step)
