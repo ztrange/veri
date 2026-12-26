@@ -702,3 +702,30 @@ def test_6287_run_again_after_a_stop_it_took_once_mirrored_it_writes_no_second_s
 
     assert first[0] == 1
     assert [c[3]["VERI_STEP"] for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("step-done",)] == [STEP]
+
+
+def test_a_rerecord_refactored_exit_1_naming_a_refused_frozen_case_launches_verdict_test_change_and_waits_6483(
+        close, tmp_path):
+    earlier, refused = "zero works ⟦criterion 9⟧", "tests/test_a.py::test_a"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+
+    class Refused(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",):
+                return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            return answer
+
+    code, out, err, fake = close(fake=Refused({("wait-leaf.sh", None): (3, "")}), ledger=ledger)
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-test-change")
+    launched = [c[1] for c in fake.calls if c[0] == "detach-leaf.sh"]
+    assert [(args[1], os.path.basename(args[2])) for args in launched] == [("verdict-test-change", "run-verdict.sh")]
+    judged = launched[0][launched[0].index("test-change"):]
+    assert judged == ("test-change", ".tdd/issue-12-spec.md", refused)
+    assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
