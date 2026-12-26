@@ -515,6 +515,16 @@ def test_a_replacement_steps_copied_code_exit_3_goes_on_to_launch_verify_refacto
     assert "copied-code.sh" in fake.names()
 
 
+def test_a_replacement_steps_copied_code_exit_2_stops_at_2_with_no_verifier_and_no_rejected_record_6325(tidy):
+    step = "one thing is replaced ⟦replacement⟧ ⟦criterion 2⟧"
+    code, out, err, fake = tidy(step=step, answers={("copied-code.sh", None): (2, "")})
+
+    assert (code, fake.launched()) == (2, ["develop-refactor"])
+    last = out.splitlines()[-1]
+    assert last.startswith("stopped at ") and last.endswith(" copied-code.sh 12 exit 2"), last
+    assert not (tidy.wt / ".tdd" / "issue-12-refactor-half-rejected-wait").exists()
+
+
 @pytest.mark.parametrize("verdict", [1, 2])
 def test_4028_a_verdict_of_1_or_2_stops_it_before_any_comment(tidy, verdict):
     code, out, err, fake = tidy(answers={("wait-leaf.sh", "verdict-refactor"): (verdict, "")})
