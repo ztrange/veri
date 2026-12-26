@@ -16,6 +16,7 @@ from ledger import INTERFACE_PHASES, carries_mark, trailing_markers
 from prompt_template import (
     IncludeRefused,
     expand_includes,
+    expand_slots,
     fill,
     has_heading,
     spec_text_of,
@@ -284,12 +285,6 @@ def _first_unreadable(paths):
     return next((path for path in paths if not os.access(path, os.R_OK)), None)
 
 
-def _spliced(slots, inline, text, prompts_b):
-    """slot -> its expanded fragment, for each of `slots` that has one in `inline` and stands in `text`."""
-    return {slot: expand_includes(b"{{INCLUDE:" + inline[slot].encode() + b"}}", prompts_b)
-            for slot in slots if slot in inline and b"{{" + slot.encode() + b"}}" in text}
-
-
 def render(parsed, chosen):
     """The prompt text (bytes, no trailing newline) for the
     checked `Arguments` and their `Fragments`, or a `Refusal` with
@@ -345,16 +340,16 @@ def render(parsed, chosen):
                                usage=False)
             values["ISSUE_NUMBER"] = issue.encode()
             values["STEP_ARGUMENT"] = _step_argument(step)
-        spliced = _spliced(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
-        values.update(spliced)
-        if "RED_CASES" in spliced and chosen.replaces_red and phase == "revise":
+        filled = expand_slots(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
+        values.update(filled)
+        if "RED_CASES" in filled and chosen.replaces_red and phase == "revise":
             values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
         if phase == "revise" and revised_phase != "red":
             text = re.sub(rb"^(?:FAIL_OUTPUT|PREDICTION_NOTE|SETUP|TEST_PATH|TARGET_TEST):.*\n", b"", text,
                           flags=re.MULTILINE)
             text = text.replace(b" PREDICTION: FAIL_OUTPUT: PREDICTION_NOTE: SETUP:? TEST_PATH:? TARGET_TEST:? |",
                                 b" PREDICTION: |")
-        values.update(_spliced(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
+        values.update(expand_slots(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
         for placeholder, path in optional.items():
             values[placeholder] = _read(path)
             if placeholder in marked:
