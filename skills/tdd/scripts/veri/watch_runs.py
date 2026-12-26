@@ -1,5 +1,7 @@
 """watch-runs.sh's computation, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -8,10 +10,11 @@ import time
 
 import entry
 import github
-import paths
+import paths  # noqa: F401
 import pid_file
 import restart_marker
 import run_dir
+import solvable_issues as selection
 import status
 import tunables
 
@@ -57,11 +60,12 @@ class QueueUnreadable(Exception):
 
 
 def solvable_issues():
-    script = os.path.join(paths.scripts_of(__file__), "veri", "..", "solvable-issues.sh")
-    done = subprocess.run([script, "--not-running"], capture_output=True, text=True)
-    if done.returncode != 0:
-        raise QueueUnreadable(done.stderr)
-    return [line.split()[0] for line in done.stdout.splitlines() if line.strip()]
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = entry.exit_code(selection.main, ["--not-running"])
+    if code != 0:
+        raise QueueUnreadable(err.getvalue())
+    return out.getvalue().split()
 
 
 _pause = None

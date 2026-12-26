@@ -1087,6 +1087,7 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 ## solvable_issues
 - `solvable(label, priority="priority", repo=None)`: `(exit code, issue numbers)` in selection order; code 2 when the listing is unreadable.
 - `solvable_in_scope()`: the same for the configured scope. `priority_label()`: the label, `None` when set but empty.
+- `main(argv)`: `solvable-issues.sh`'s own run, printing the numbers and returning its exit code; `watch_runs` calls it in-process.
 
 ## park_decision
 - `own_words(body)`: a comment body without its quoted lines (`>`) and code fences, stripped; `""` when nothing else is left. The one reading of a human's own words in a comment: `issue_decisions` prints them as a decision, `parked_issues` counts them as the answer to a park's question.
@@ -1487,7 +1488,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## watch_runs
 - `live_conductors()`: the issues whose conductor is live, running per status, starting or pid-filed; dispatch's slot count and role_state_cli's lane need read it.
-- `solvable_issues()`: the solvable issues not running, through `solvable-issues.sh --not-running`; a failed read raises `QueueUnreadable`, whose `kind` is `github.refusal_kind` of its stderr.
+- `solvable_issues()`: the solvable issues not running, as `solvable-issues.sh --not-running` lists them, selected in this process; a failed read raises `QueueUnreadable`, whose `kind` is `github.refusal_kind` of its stderr.
 - `wait()`: one poll interval's sleep.
 
 ## plan_publish
