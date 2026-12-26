@@ -1,6 +1,7 @@
 """In-process cases for veri/replacement_proof.py, the module replacement-proof.sh is a shim over."""
 import importlib
 import json
+import os
 
 import pytest
 
@@ -11,6 +12,31 @@ REPLACEMENT_OPEN = "- [ ] the new component writes a plan ⟦replacement⟧ ⟦c
 MIGRATE = "move the callers and delete the region ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧"
 MIGRATE_DONE = f"- [x] {MIGRATE} ⟂ migrate done ⟂ contract-b done\n"
 MIGRATE_OPEN = f"- [ ] {MIGRATE}\n"
+
+
+@pytest.fixture
+def fed_commits(fed_commits, fake_processes, tmp_path):
+    """conftest's fed_commits, with `git add` and `git commit` landing in the fed log."""
+    def start(branch):
+        repo = fed_commits(branch=branch)
+
+        def stage(paths, cwd):
+            repo.add(*(os.path.relpath(os.path.join(cwd or tmp_path, path), tmp_path) for path in paths))
+
+        def add(line, **kwargs):
+            stage([word for word in fake.argvs[-1][2:] if not word.startswith("-")], kwargs.get("cwd"))
+            return 0, "", ""
+
+        def commit(line, **kwargs):
+            argv = fake.argvs[-1]
+            if "--" in argv:
+                stage(argv[argv.index("--") + 1:], kwargs.get("cwd"))
+            repo.commit(argv[argv.index("-m") + 1], all="-a" in argv)
+            return 0, "", ""
+
+        fake = fake_processes.answers({**repo.git_answers(), "git add": add, "git commit": commit})
+        return repo
+    return start
 
 
 @pytest.mark.parametrize("steps", [
@@ -228,3 +254,35 @@ def test_6324_case_a_replacement_commit_added_that_is_gone_at_head_is_not_run_an
 
     assert (code, out.splitlines()) == (
         0, [f"component.py | return {number} | return None red" for number in range(1, 6)])
+
+
+def test_6324_exit_0_commits_the_ledger_with_the_proof_mark_ending_the_group_migrate_line(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", lambda row, command: "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    proven = SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN.rstrip("\n") + " ⟂ proof done\n"
+    assert (code, repo.snapshots[repo.head][1][".tdd/issue-7.md"]) == (0, proven)
