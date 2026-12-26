@@ -509,7 +509,7 @@ def test_in_a_cloud_session_the_records_commit_is_pushed_to_the_veri_runs_branch
     github = importlib.import_module("veri.github")
     writes_made = []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
-    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(github, "issue_comments", lambda number, **kwargs: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     fake = fake_processes.answers({
@@ -539,7 +539,7 @@ def test_in_a_cloud_session_a_landed_push_records_the_move_owed_on_the_issue_as_
     github = importlib.import_module("veri.github")
     writes_made = []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
-    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(github, "issue_comments", lambda number, **kwargs: [])
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     fake_processes.answers({
@@ -592,7 +592,7 @@ def test_outside_a_cloud_session_a_landed_push_that_fell_back_to_the_veri_runs_b
     github = importlib.import_module("veri.github")
     writes_made = []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
-    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(github, "issue_comments", lambda number, **kwargs: [])
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     fake_processes.answers({
         "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
@@ -624,7 +624,7 @@ def test_in_a_cloud_session_a_second_landed_push_of_the_run_records_no_second_mo
         posted.append({"body": body, "author_association": "OWNER", "user": {"login": "owner"}})
 
     monkeypatch.setattr(github, "gh_comment_post", post)
-    monkeypatch.setattr(github, "issue_comments", lambda number: list(posted))
+    monkeypatch.setattr(github, "issue_comments", lambda number, **kwargs: list(posted))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     fake_processes.answers({
@@ -654,7 +654,7 @@ def test_in_a_cloud_session_a_landed_push_with_a_move_owed_line_unanswered_on_th
     move = "move refs/heads/veri-runs/7 refs/veri/runs/7"
     comments = [{"body": "veri-owed: " + move, "author_association": "OWNER", "user": {"login": "owner"}}]
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
-    monkeypatch.setattr(github, "issue_comments", lambda number: list(comments))
+    monkeypatch.setattr(github, "issue_comments", lambda number, **kwargs: list(comments))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     fake_processes.answers({
@@ -684,7 +684,7 @@ def test_in_a_cloud_session_a_landed_push_with_the_only_move_owed_line_answered_
     comments = [{"body": "veri-owed: " + move, "author_association": "OWNER", "user": {"login": "owner"}},
                 {"body": "veri-owed-done: " + move, "author_association": "OWNER", "user": {"login": "owner"}}]
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
-    monkeypatch.setattr(github, "issue_comments", lambda number: list(comments))
+    monkeypatch.setattr(github, "issue_comments", lambda number, **kwargs: list(comments))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     fake_processes.answers({
@@ -714,7 +714,7 @@ def test_in_a_cloud_session_a_landed_push_with_a_done_line_only_before_the_move_
     comments = [{"body": "veri-owed-done: " + move, "author_association": "OWNER", "user": {"login": "owner"}},
                 {"body": "veri-owed: " + move, "author_association": "OWNER", "user": {"login": "owner"}}]
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body.split("\n")[0])))
-    monkeypatch.setattr(github, "issue_comments", lambda number: list(comments))
+    monkeypatch.setattr(github, "issue_comments", lambda number, **kwargs: list(comments))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: writes_made.append(("ensure", label)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
     fake_processes.answers({
