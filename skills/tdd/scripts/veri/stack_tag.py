@@ -212,23 +212,32 @@ def _tag(slice_, owed_names):
         print(PREFIX + "every owed tag is already there; nothing tagged", file=sys.stderr)
         return 3
     for issue in commit:
-        name = version_tag.next_tag(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names,
-                                        reverse=True, key=version_tag.version_key))
-        if name is None:
-            return entry.refuse("the repository has no vN.M tag to bump from; #%s and after not tagged" % issue,
-                                prefix=PREFIX)
-        git.out("tag", "-a", name, "-m", slice_.titles[issue], commit[issue], cwd=".")
-        pushed = git.network("push", "origin", "refs/tags/" + name, cwd=".")
-        if pushed.returncode and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-            owed_ops.record(int(issue), "tag %s %s" % (name, commit[issue]), slice_.titles[issue])
-            continue
-        if pushed.returncode:
-            git.out("tag", "-d", name, cwd=".")
-            return entry.refuse("the push of tag %s for #%s failed (exit %d): %s; that local tag deleted, the tags"
-                                " pushed before it kept"
-                                % (name, issue, pushed.returncode, " ".join(pushed.stderr.split())),
-                                prefix=PREFIX)
-        print("%s #%s %s" % (name, issue, commit[issue]))
+        code = _tag_issue(issue, commit[issue], slice_.titles[issue], owed_names)
+        if code:
+            return code
+    return 0
+
+
+def _tag_issue(issue, sha, message, owed_names):
+    """Cut the next tag on <sha> for #<issue> and push it, or record it owed where a cloud session's push fails; 0, or
+    the refusal's exit code."""
+    name = version_tag.next_tag(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names,
+                                       reverse=True, key=version_tag.version_key))
+    if name is None:
+        return entry.refuse("the repository has no vN.M tag to bump from; #%s and after not tagged" % issue,
+                            prefix=PREFIX)
+    git.out("tag", "-a", name, "-m", message, sha, cwd=".")
+    pushed = git.network("push", "origin", "refs/tags/" + name, cwd=".")
+    if pushed.returncode and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        owed_ops.record(int(issue), "tag %s %s" % (name, sha), message)
+        return 0
+    if pushed.returncode:
+        git.out("tag", "-d", name, cwd=".")
+        return entry.refuse("the push of tag %s for #%s failed (exit %d): %s; that local tag deleted, the tags"
+                            " pushed before it kept"
+                            % (name, issue, pushed.returncode, " ".join(pushed.stderr.split())),
+                            prefix=PREFIX)
+    print("%s #%s %s" % (name, issue, sha))
     return 0
 
 
