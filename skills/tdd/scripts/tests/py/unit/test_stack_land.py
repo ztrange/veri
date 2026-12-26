@@ -1370,21 +1370,17 @@ def test_5411_with_veri_ci_ceiling_1800_the_ci_wait_on_the_rebased_slice_head_on
 
 
 def test_6313_the_merge_call_stack_land_makes_is_noted_once_through_the_real_run_gh(
-        monkeypatch, run_cli, stack_land, tmp_path):
+        monkeypatch, run_cli, stack_land, tmp_path, fake_processes):
     cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
     github = importlib.import_module("veri.github")
-    run_gh, ran = github.run_gh, []
+    run_gh = github.run_gh
     World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7, opens=url)
     monkeypatch.setattr(github, "run_gh", run_gh)
     monkeypatch.setattr(github, "stack_pulls", lambda head, base: [])
-
-    def gh_process(argv, **kwargs):
-        ran.append(argv)
-        return subprocess.CompletedProcess(argv, 0, "", "")
-
-    monkeypatch.setattr(subprocess, "run", gh_process)
+    gh = fake_processes.answers({"gh api -X PUT": (0, "", "")})
 
     code, _, err = run_cli(stack_land, ["--now"])
+    ran = gh.argvs
 
     noted = [json.loads(line) for file in (tmp_path / "gh-calls").glob("*") for line in file.read_text().splitlines()]
     merges = [(call["method"], call["path"], call["exit"]) for call in noted if call["path"].endswith("/merge")]
