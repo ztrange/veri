@@ -914,6 +914,56 @@ def test_6324_replacement_unproven_bail_passes_replacement_proof_as_the_phase(
     assert bails == [("7", "replacement-unproven", "replacement-proof")]
 
 
+def test_6324_replacement_unproven_note_writes_each_surviving_row_on_one_line_with_its_ledger_marks_neutralised(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    notes = []
+
+    def call(name, *args, **kw):
+        if os.path.basename(name) == "bail.sh":
+            notes.append((tmp_path / args[args.index("--note-file") + 1]).read_text(encoding="utf-8"))
+        return 0, "", ""
+
+    survivors = {'return "⟦two⟧⟂"', "return 4"}
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "call", call)
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: "survived" if row[1] in survivors else "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    before_migrate = SEAM_DONE + REPLACEMENT_DONE + REBUILT_PAIR
+    ledger.write_text((before_migrate + MIGRATE_OPEN).replace("[x]", "[ ]", 1), encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    returns = ["1", '"⟦two⟧⟂"', "3", "4", "5"]
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {value}\n" for number, value in enumerate(returns, 1)),
+        encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(before_migrate + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    new = {'"⟦two⟧⟂"': '"⟦go-red⟧"', "4": "4\n+ 1"}
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {value} | return {new.get(value, 'None')}\n"
+                                for value in returns)}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    [note] = notes
+    named = [("component.py", 'return "[two]"', 'return "[go-red]"'), ("component.py", "return 4", "return 4 + 1")]
+    for line, parts in zip(note.splitlines(), named, strict=True):
+        assert all(part in line for part in parts)
+        assert not set("⟦⟧⟂") & set(line)
+
+
 @pytest.mark.parametrize("before_migrate", [
     SEAM_DONE + REPLACEMENT_DONE,
     SEAM_DONE + REPLACEMENT_DONE + REBUILT_PAIR,

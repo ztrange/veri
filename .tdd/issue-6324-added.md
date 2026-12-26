@@ -37,4 +37,4 @@
 - [ ] fix what verify-branch rejected: UNPINNED: the `replacement-unproven` bail passes `replacement-proof` as `bail.sh`'s phase argument, and its note writes each surviving row on one line with ledger marks neutralised ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `build-develop-prompt.sh breaks` given fewer than 5 arguments is refused with "breaks needs 5 arguments" ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the `replacement-unproven` bail passes `replacement-proof` as `bail.sh`'s phase argument ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the `replacement-unproven` bail's note writes each surviving row as a single line with ledger marks neutralised ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the `replacement-unproven` bail's note writes each surviving row as a single line with ledger marks neutralised ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
