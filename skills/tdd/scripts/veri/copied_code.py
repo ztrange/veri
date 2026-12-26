@@ -34,7 +34,8 @@ def symbol_lines(source, symbol):
         node = ast.parse(source)
     except SyntaxError:
         opening = re.search(r"^([ \t]*)(?:func[ \t]*\([^)]*\)[ \t]*|(?!(?:await|return)\b)"
-                            r"[\w*]+[ \t]+)*%s[ \t]*(?=[(={])[^)]*.*\{"
+                            r"[\w*]+[ \t]+)*%s[ \t]*(?=[(={])"
+                            r"(?:.*[=(,]\n)*(?:.*?\((?:[^()]|\([^()]*\))*\))?.*\{"
                             % symbol.split(".")[-1], source, re.MULTILINE)
         closing = re.compile(r"^%s\};?$" % opening[1], re.MULTILINE).search(source, opening.end())
         return source.count("\n", 0, opening.start()) + 1, source.count("\n", 0, closing.start()) + 1
