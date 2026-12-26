@@ -175,12 +175,13 @@ and cannot be steered: there is no human on the other end of its turn, so every 
 procedure would put to an operator becomes a bail instead — it stops and says why, and you
 read that afterwards rather than answering it at the time.
 
-**The skill snapshot: a run executes one skill from its first launch to its last.**
+**The skill snapshot: a launch executes one skill from its start to its end.**
 `skills/tdd/scripts/run-conductor.sh <n>` does not run the skill as it sits in the clone. It fetches `origin`,
-records the default branch's tip in `.tdd/issue-<n>-skill-commit` on a run's first launch,
-and runs every launch — the first and each resume — from a snapshot of that commit
-(`git archive` into a temporary directory), so a pull between two launches never changes the
-skill mid-run. The snapshot is read-only: after extraction the write bits of its files and
+records the default branch's tip in `.tdd/issue-<n>-skill-commit`, and runs from a snapshot of that
+commit (`git archive` into a temporary directory), so a pull while a launch is running never changes
+the skill under it. The first launch and each resume from outside take the newest tip, so a run
+resumed once that tip has moved changes skill between launches; the launches that keep the recorded commit
+instead are listed below. The snapshot is read-only: after extraction the write bits of its files and
 directories are removed, so a stray write into it (an in-place edit, a redirect) fails with a
 permission error. A leaf runs as the same user and can restore those bits, so this stops a
 careless write, not a deliberate one, which the digest check catches: at extraction the launch
