@@ -75,10 +75,13 @@ def _py_class(name):
 
 @pytest.mark.process("git")
 @pytest.mark.parametrize("suite, before, added, covering, unadded", [
-    ("tests/b.test.ts", "", "describe('GET /x', () => {\n  it('answers a page', () => {});\n});\n",
-     ["tests/b.test.ts::GET /x > answers a page"], []),
-    ("tests/b_test.go", "package b\n", '\nfunc TestRead(t *testing.T) {\n\tt.Run("two", func(t *testing.T) {})\n}\n',
-     ["tests/b_test.go::TestRead/two"], []),
+    ("tests/b.test.ts", "describe('GET /old', () => {\n  it('is there', () => {});\n});\n",
+     "describe('GET /x', () => {\n  it('answers a page', () => {});\n});\n",
+     ["tests/b.test.ts::GET /x > answers a page", "tests/b.test.ts::GET /old > is there"],
+     ["tests/b.test.ts::GET /old > is there"]),
+    ("tests/b_test.go", "package b\n\nfunc TestOld(t *testing.T) {}\n",
+     '\nfunc TestRead(t *testing.T) {\n\tt.Run("two", func(t *testing.T) {})\n}\n',
+     ["tests/b_test.go::TestRead/two", "tests/b_test.go::TestOld"], ["tests/b_test.go::TestOld"]),
     (SUITE, _py_class("TestOld"), _py_class("TestNew"),
      [SUITE + "::TestNew::test_same", SUITE + "::TestOld::test_same"], [SUITE + "::TestOld::test_same"]),
 ], ids=["js", "go", "pytest-class"])
