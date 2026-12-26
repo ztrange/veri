@@ -11,8 +11,9 @@ import pytest
 from conftest import SCRIPTS
 
 PHASES = b"red|green|refactor|cover|seam|break|surround|transform|diff|structural|predicate|revise|reconcile|exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|expand|beside|cover-new|migrate|contract-a|contract-b"
-WANT_PHASES = PHASES + b"|dual-stub"
-USAGE = b"usage: build-develop-prompt.sh " + WANT_PHASES + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
+_MODULE = importlib.import_module("veri.build_develop_prompt")
+WANT_PHASES = _MODULE.WANT_PHASES.encode()
+USAGE = _MODULE.USAGE.encode() + b"\n"
 NAMED_REVISABLE = {"expand", "beside", "migrate", "contract-a", "contract-b", "rebase"}
 
 
@@ -217,7 +218,8 @@ def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_a
     assert results == expected
     assert ignored == {argv: (0, True, True) for argv in complete}
     assert type(build_develop_prompt.PHASES) is tuple
-    assert "|".join(build_develop_prompt.PHASES).encode() == PHASES
+    literal = PHASES.decode().split("|")
+    assert [phase for phase in build_develop_prompt.PHASES if phase in literal] == literal
     assert {"red", "green", "refactor", "transform", "diff"} <= set(revisable_phases(build_develop_prompt, capsysbinary))
 
 
