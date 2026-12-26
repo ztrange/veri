@@ -64,7 +64,7 @@ def main(argv):
     if groups:
         for key, (suffixed, newest, count) in groups.items():
             lines.append("- #%s — %s (%d commits)" % (key, newest, count) if suffixed else "- %s %s" % (key, newest))
-        lines.append("Resume with VERI_NEW_SKILL=1 to run on these.")
+        lines.append("A resume runs on these by itself; VERI_NEW_SKILL=0 keeps the pinned commit.")
     if not fetched:
         lines.append("origin could not be fetched — list is as of the last fetch of %s" % ref)
     sys.stdout.write("\n".join(lines) + "\n")
