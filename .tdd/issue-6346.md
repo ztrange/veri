@@ -1,0 +1,12 @@
+# Plan for #6346 — A slow restart starts the first test suite twice
+
+- [ ] A preflight call that picks up a saved baseline wait whose suite then ends, green or red, leaves no `.tdd/issue-<n>-preflight-wait` when it returns ⟦criterion 3⟧
+- [ ] A preflight call that picks up a saved fast wait and whose wait runs out again (exit 3) keeps the record, so a third call by the same conductor waits on the same fast suite ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [ ] A preflight call that picks up a saved fast wait, sees that suite end green and is then stopped by a failing call before the full tier starts leaves no wait record ⟦criterion 3⟧
+- [ ] A first preflight call whose baseline suites end within it, both green or the fast one red, leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [ ] The fast suite's wait record exists before the wait on it starts, so a first preflight call killed during that wait (the faked `detach-command.sh wait` raises) leaves the record naming the fast suite ⟦criterion 1⟧
+- [ ] The full suite's wait record exists before the wait on it starts, so a preflight call killed during that wait (the faked `detach-command.sh wait` raises) leaves the record naming the full suite ⟦criterion 1⟧
+- [ ] After a call killed during the fast wait, the next call by the same conductor waits on that fast suite, still running or already ended, repeating no set-up call and starting no second fast suite: already holds once the fast record is written before the wait, adds one case ⟦criterion 2⟧
+- [ ] After a call killed during the full wait, the next call by the same conductor waits on that full suite, still running or already ended, repeating no set-up call and starting no second full suite: already holds once the full record is written before the wait, adds one case ⟦criterion 2⟧
+- [ ] A wait record another conductor wrote is still dropped and preflight starts from its first call: already holds, covered by the existing case `test_4023_called_under_another_conductor_it_discards_the_wait_record_and_starts_from_its_first_call` in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py` ⟦criterion 3⟧
+- [ ] The `preflight.sh` entry of `skills/tdd/SCRIPTS.md` and the wait-record line of `skills/tdd/scripts/veri/README.md` say that the record is written once a suite is started and before the wait on it, that a call killed while waiting is picked up by the next one, and that the record is removed when the baseline ends or stops; no other text changes ⟦diff-checked⟧
