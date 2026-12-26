@@ -96,19 +96,21 @@ def wide(words):
     return name == "fd" and bool(args) and is_root(args[-1])
 
 
+def refuse(message):
+    entry.write(sys.stderr, message)
+    return 2
+
+
 def main(argv):
     call = json.loads(sys.stdin.read())
     try:
         parts = segments(call["tool_input"]["command"])
     except ValueError:
-        entry.write(sys.stderr, MESSAGE + " (the command does not parse)")
-        return 2
+        return refuse(MESSAGE + " (the command does not parse)")
     if any(wide(words) for words in parts):
-        entry.write(sys.stderr, MESSAGE)
-        return 2
+        return refuse(MESSAGE)
     if any(slow_grep(words) for words in parts):
-        entry.write(sys.stderr, SLOW_MESSAGE)
-        return 2
+        return refuse(SLOW_MESSAGE)
     return 0
 
 
