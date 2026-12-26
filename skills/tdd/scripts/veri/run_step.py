@@ -253,17 +253,23 @@ def run_stages(at, order, i, hand, slice_seconds):
         elif kind == "revise":
             action = revise(at, stage, hand)
         else:
-            code, out = run_stage(stage + ".sh", at[1])
-            action = stage_answer(at, stage, code, out)
-            if action is None:
-                i += 1
-                if i < len(order) and time.monotonic() >= deadline:
-                    return seam(at, order[i], 3, None, line="waiting on " + order[i])
+            i, action, out = call_stage(at, order, i, deadline)
         if isinstance(action, int):
             return action
         if action is RESTART:
             i, action = order.index(RED_HALF), None
     return finished(at, order[-1], out)
+
+
+def call_stage(at, order, i, deadline):
+    """Call <order>[<i>]: (the index to go on from, the action it asks next or the exit of a stop, its stdout)."""
+    code, out = run_stage(order[i] + ".sh", at[1])
+    action = stage_answer(at, order[i], code, out)
+    if action is None:
+        i += 1
+        if i < len(order) and time.monotonic() >= deadline:
+            action = seam(at, order[i], 3, None, line="waiting on " + order[i])
+    return i, action, out
 
 
 def left_to_prose(step, stage, hand):
