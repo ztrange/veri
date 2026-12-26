@@ -4,6 +4,7 @@ import importlib
 import io
 import json
 import os
+import re
 
 import pytest
 
@@ -382,8 +383,6 @@ def test_4025_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(publi
 
 
 def test_4025_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_stderr(publish):
-    fused = importlib.import_module("veri.fused")
-
     class Marked(Fake):
         def __call__(self, name, *args, **kw):
             code, out, err = super().__call__(name, *args, **kw)
@@ -391,13 +390,41 @@ def test_4025_every_inner_call_prints_its_name_and_exit_then_its_stdout_and_its_
 
     code, out, err, fake = publish(fake=Marked())
 
-    lines = out.splitlines()
-    wanted = [fused.shown(c[0], *c[1], **c[4]) + " exit %d" % (3 if c[0] in ("stack-branch.sh", "stop-requested.sh") else 0)
-              for c in fake.calls]
+    scripts = os.path.normpath(os.path.join(os.path.dirname(importlib.import_module("veri.fused").__file__), ".."))
+    lines = [re.sub(r" secs=\d+ ", " secs=N ", line) for line in out.splitlines()]
+    wanted = [
+        "scope-check.sh .tdd/issue-12.md . exit 0",
+        "ledger-steps.sh exit 0",
+        "git status --porcelain --untracked-files=all exit 0",
+        "git add .tdd/issue-12.md exit 0",
+        "git commit -m plan: scope #12 into 2 steps (#12) exit 0",
+        "git rev-parse HEAD exit 0",
+        "push-branch.sh exit 0",
+        "git branch --show-current exit 0",
+        "gh api repos/{owner}/{repo}/pulls?head={owner}:tdd/12-a-thing -q .[0].html_url // empty exit 0",
+        "stack-branch.sh exit 3",
+        "event.sh stage-start stage=draft-pr exit 0",
+        "gh api repos/{owner}/{repo}/pulls -F draft=true -f base=main -f head=tdd/12-a-thing"
+        " -f title=WIP: feat: a thing (#12) -f body=<!-- veri:run-body -->\\nCloses #12 — work in progress:"
+        " 2 steps planned. The ledger .tdd/issue-12.md is the source of truth.\\n<!-- /veri:run-body -->"
+        " -q .html_url exit 0",
+        "event.sh stage-end stage=draft-pr status=0 secs=N exit 0",
+        "comment.sh 12 plan exit 0",
+        "gh api repos/{owner}/{repo}/issues/12/comments -f body=veri started on branch `tdd/12-a-thing`,"
+        " worktree `.tdd/wt/12`: 2 steps planned. Each phase will be blind-verified. exit 0",
+        "refresh-spec.sh 12 .tdd/issue-12-spec.md exit 0",
+        "stop-requested.sh exit 3",
+        "detach-leaf.sh %s/supervise.sh verdict-plan %s/run-verdict.sh --branch-base abc1234 plan"
+        " .tdd/issue-12-spec.md .tdd/issue-12.md > .tdd/verify-plan.reason 2> .tdd/verify-plan.err exit 0"
+        % (scripts, scripts),
+        "wait-leaf.sh verdict-plan exit 0",
+        "comment.sh 12 verify-plan exit 0",
+    ]
     assert [line for line in wanted if line not in lines] == []
     heads = [lines.index(line) for line in wanted]
     assert code == 0
     assert heads == sorted(heads)
+    assert len(wanted) == len(fake.calls)
     assert all("ERR<%d>" % i in err for i in range(1, len(fake.calls) + 1))
     assert lines[heads[0] + 1:heads[1]] == []
 
