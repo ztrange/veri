@@ -546,10 +546,9 @@ def test_rerecord_refactored_keeps_a_helpers_line_of_a_later_case_that_does_not_
     later = "case: TestY\nhelpers: suite_test.go\tTestY\t%s\n" % ("8" * 64)
     record.write_text(record.read_text() + later)
     header = record.read_text().split("case: TestX\n")[0]
-    suite = (tmp_path / GO_SUITE).read_text()
-    head_body = case_identity.bodies_of(suite, "TestX")[0]
-    rewritten = "case: TestX\n%s\nhelpers: suite_test.go\tTestX\t%s\n" % (
-        tests_frozen.body_line("suite_test.go", "TestX", head_body), case_identity.helper_digest(suite, head_body))
+    rewritten = ("case: TestX\n"
+                 "body: suite_test.go\tTestX\t21b4c1e5c72520d858800f64f7f7464cd80b974b5c18771845668c41e75be3e8\n"
+                 "helpers: suite_test.go\tTestX\t89c6098cd66d9e23a99b94b50087662a42583a955cea3d9c9824516183c31467\n")
 
     code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
 
