@@ -2698,3 +2698,15 @@ def test_6232_a_line_with_no_awake_reading_after_done_leaves_the_report_stating_
     stated = re.findall(r"^Wall time for the issue: (\d+) s", render(metrics, capsys), re.MULTILINE)
 
     assert (done["wall_seconds"], stated) == ("2000", ["2000"])
+
+
+def test_6429_the_issue_wall_counts_a_skill_repin_directly_before_a_conductor_start_with_the_launch_that_follows(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [{"issue": "108", "event": event, "ts": ts, "awake": awake} for event, ts, awake in (
+        ("conductor-start", 1000, 50000), ("test-run", 1900, 50900), ("skill-repin", 2200, 260),
+        ("conductor-start", 2204, 264), ("done", 2304, 364))])
+    monkeypatch.chdir(tmp_path)
+
+    out = render(metrics, capsys)
+
+    assert "Wall time for the issue: 1004 s," in out
