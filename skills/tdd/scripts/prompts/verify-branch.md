@@ -20,7 +20,6 @@ PASS if the branch satisfies every acceptance criterion. REJECT, naming each cri
 behaviour the diff leaves unmet or unpinned by a case, otherwise, and write one
 `UNPINNED: <behaviour>` line for each criterion or behaviour no case pins, except a defect
 in an existing test's assertion or wait (a flaky existing test), which you name in a plain
-reason with no `UNPINNED:` line. A behaviour whose only case was in a characterization test
-file an acceptance criterion says to delete is not unpinned, and gets no `UNPINNED:` line.
-REJECT, too, if the fast command or those test files are red. End with `VERDICT: PASS` or
-`VERDICT: REJECT`.
+reason with no `UNPINNED:` line. A behaviour of a replacement component whose only case was a
+deleted characterization test is unpinned. REJECT, too, if the fast command or those test
+files are red. End with `VERDICT: PASS` or `VERDICT: REJECT`.
