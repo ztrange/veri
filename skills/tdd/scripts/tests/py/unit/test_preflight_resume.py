@@ -526,6 +526,19 @@ def test_a_first_call_whose_fast_suite_is_green_and_then_stopped_by_a_failing_ca
     assert (code, out.splitlines()[-1], waited, record.exists()) == (2, "stopped at 3 " + stopped_at, waits, False)
 
 
+@pytest.mark.parametrize("tier, waits", [("fast", ["preflight-fast-12"]),
+                                         ("full", ["preflight-fast-12", "preflight-full-12"])], ids=["fast", "full"])
+def test_a_first_call_whose_baseline_suite_gave_no_answer_stops_with_2_and_leaves_no_wait_record_6346(
+        drive, tier, waits):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+
+    code, out, fake = drive(fake=_red(tier, code=2)(drive.wt))
+
+    waited = [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][0] == "wait"]
+    assert (code, out.splitlines()[-1], waited, record.exists()) == (
+        2, "stopped at 3 detach-command.sh wait", waits, False)
+
+
 BOTH=pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 
