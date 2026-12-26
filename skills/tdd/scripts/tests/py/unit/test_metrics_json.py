@@ -355,6 +355,19 @@ def test_6313_run_github_calls_is_the_number_of_calls_noted_for_the_issue_over_e
     assert run.get("github_calls") == 5
 
 
+def test_6313_run_github_calls_is_null_when_no_call_is_noted_for_the_issue(tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [mark(100, "step-start", step="one")])
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "gh-calls").mkdir()
+    (tmp_path / "gh-calls" / "2026-01-01.jsonl").write_text(json.dumps(
+        {"ts": 100, "issue": "109", "script": "probe.py", "method": "GET", "path": "user", "exit": 0}) + "\n")
+
+    run = as_json(metrics, capsys)["run"]
+
+    assert "github_calls" in run
+    assert run["github_calls"] is None
+
+
 @pytest.mark.parametrize("ending, outcome", [
     ([mark(400, "bail", cause="uncovered", classification="process")], "bailed"),
     ([mark(400, "stop", mode="now", at="red")], "stopped"),
