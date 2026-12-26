@@ -427,6 +427,18 @@ def test_a_picked_up_wait_whose_suite_ends_leaves_no_wait_record_6346(drive, tie
     assert (code, record.exists()) == (0 if ends == "green" else 1, False)
 
 
+def test_a_picked_up_fast_wait_whose_full_tier_time_is_reused_leaves_no_wait_record_6346(drive):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+    first_code, _, _ = drive(answers={("detach-command.sh", "wait"): (3, "")})
+    assert (first_code, record.exists()) == (3, True)
+
+    code, _, second = drive(answers={("baseline-full-tier.sh", None): (0, "reuse 40\n")})
+
+    started = [c[1][1] for c in second.calls if c[0] == "detach-command.sh" and c[1][0] == "start"]
+    assert (code, second.calls[0][1][:2], started, record.exists()) == (
+        0, ("wait", "preflight-fast-12"), [], False)
+
+
 @pytest.mark.parametrize("tier", ["fast", "full"])
 def test_a_picked_up_wait_that_runs_out_again_keeps_the_record_for_a_third_call_6346(drive, tier):
     _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
