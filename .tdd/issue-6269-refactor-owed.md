@@ -1,0 +1,2 @@
+### With `VERI_BRANCH_CHECKS_TIMEOUT` set to the empty string, `pr-checks.sh` waits on the branch checks with `--total 1800`, the default an unset value takes, pinned by one small in-process case in `skills/tdd/scripts/tests/py/unit/test_pr_checks.py` ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_pr_checks.py` (846 lines) by stage, such as moving the branch-checks cases into their own test file
