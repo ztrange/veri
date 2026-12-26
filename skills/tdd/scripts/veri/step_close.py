@@ -118,19 +118,25 @@ def mirror(wt, n, step):
                 down = top is not None and (github_queue.on_hold(top) or github_queue.down(top))
             if down:
                 github_queue.queue_tick(top, n, k)
-                continue
-            try:
-                tick(wt, n, k)
-            except fused.Stop as stop:
-                limited = github.refusal_kind(stop.stderr) == github.RATE_LIMIT
-                if top is None or not (limited or stop.code == 2 and github_queue.incident()):
-                    raise
-                down = True
-                github_queue.queue_tick(top, n, k)
-                if limited:
-                    github_queue.hold_queue(top)
+            else:
+                down = tick_or_queue(top, wt, n, k)
     done = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=ledger_text(wt, n))
     fused.mark(SUBSTEP, wt, n, done.strip(), "step-done")
+
+
+def tick_or_queue(top, wt, n, k):
+    """Criterion k ticked (False), or queued after a refusal the queue takes (True); any other refusal stops."""
+    try:
+        tick(wt, n, k)
+    except fused.Stop as stop:
+        limited = github.refusal_kind(stop.stderr) == github.RATE_LIMIT
+        if top is None or not (limited or stop.code == 2 and github_queue.incident()):
+            raise
+        github_queue.queue_tick(top, n, k)
+        if limited:
+            github_queue.hold_queue(top)
+        return True
+    return False
 
 
 def tick(wt, n, k):
