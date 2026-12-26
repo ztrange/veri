@@ -62,6 +62,8 @@ def main(argv):
         table = surround_mutants.rows(extract_result.extract(handle.read()))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
     results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *cases_added(group, n)])
+    if "no-answer" in results or all(result == surround_mutants.UNAPPLIED for result in results):
+        return 2
     owed, _ = tunables.resolve("VERI_SURROUND_MUTANTS")
     if surround_mutants.SURVIVED in results or surround_mutants.short(results, owed):
         return 1

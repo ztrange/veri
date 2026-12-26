@@ -286,3 +286,41 @@ def test_6324_exit_0_commits_the_ledger_with_the_proof_mark_ending_the_group_mig
 
     proven = SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN.rstrip("\n") + " ⟂ proof done\n"
     assert (code, repo.snapshots[repo.head][1][".tdd/issue-7.md"]) == (0, proven)
+
+
+@pytest.mark.parametrize("returns, answer", [
+    (None, "red"),
+    ((11, 12, 13, 14, 15), "red"),
+    ((1, 2, 3, 4, 5, 6), "no-answer"),
+], ids=["unreadable-report", "no-row-can-be-applied", "a-row-the-probe-answers-2"])
+def test_6324_ready_group_whose_rows_give_no_answer_exits_2_and_records_no_proof(
+    tmp_path, run_cli, fed_commits, monkeypatch, returns, answer
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: answer if row[1] == "return 6" else "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 7)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    if returns:
+        report = {"type": "result",
+                  "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in returns)}
+        (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, ledger.read_text(encoding="utf-8")) == (2, SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN)
