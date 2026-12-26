@@ -76,6 +76,8 @@ def _rebase_leaves(resume, state):
         elif leaf == "revise-rebase":
             if code != 0:
                 return "rebase-unresolved"
+            if pr_finish.answered(SUBSTEP_4, "git", "status", "--porcelain", "--untracked-files=no", cwd=wt):
+                pr_finish.answered(SUBSTEP_4, "git", "commit", "-a", "-m", "fix: repair the rebase (#%s)" % n, cwd=wt)
         elif code == 0:
             return None
         elif code == 1 and state["rejected"] < int(tunables.get("REVISE_BUDGET")):
