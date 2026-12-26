@@ -206,9 +206,9 @@ def gh_api_tagged(path, stderr=None):
         sys.stderr.write(run.stderr)
         run.stderr = None
     head, run.stdout = (re.split(r"\r?\n\r?\n", run.stdout, maxsplit=1) + [""])[:2]
-    tag = re.search(r"^Etag: (.+)$", head, re.MULTILINE)
-    if tag:
-        _TAGGED[path] = (tag.group(1), run.stdout)
+    etag_match = re.search(r"^Etag: (.+)$", head, re.MULTILINE)
+    if etag_match:
+        _TAGGED[path] = (etag_match.group(1), run.stdout)
     else:
         _TAGGED.pop(path, None)
     return run
