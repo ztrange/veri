@@ -1,5 +1,6 @@
 """event.sh's mark, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import dataclasses
 import errno
 import os
@@ -86,6 +87,12 @@ def write_metrics(top, issue, journal, run=True):
         metrics.publish(target, read)
     except Exception as exc:
         sys.stderr.write("event: cannot write metrics file %s: %s\n" % (target, " ".join(str(exc).split())))
+
+
+def preload_metrics():
+    """Load `metrics` now, so a later event runs the code on disk at this call; a failure is left to that event."""
+    with contextlib.suppress(Exception):
+        import metrics  # noqa: F401
 
 
 def strict_refusal(args, context=None):
