@@ -1411,3 +1411,28 @@ def test_solvable_issues_selects_in_this_process_starting_no_solvable_issues_sh_
     numbers = watch_runs.solvable_issues()
 
     assert (numbers, shell_starts) == (["9", "5"], [])
+
+
+def test_solvable_issues_raises_queue_unreadable_with_empty_text_when_nothing_is_solvable(
+        fake_processes, monkeypatch, tmp_path, watch_runs):
+    (tmp_path / "issues.json").write_text("[]")
+    (tmp_path / "prs.json").write_text("[]")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
+    for name in ("VERI_LABEL", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
+        monkeypatch.delenv(name, raising=False)
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "worktree %s\n" % tmp_path, "")
+        if args[0] == "ps":
+            return (0, "", "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({}, default=answer)
+
+    with pytest.raises(watch_runs.QueueUnreadable) as raised:
+        watch_runs.solvable_issues()
+
+    assert str(raised.value) == ""
