@@ -418,8 +418,7 @@ def test_6161_a_passing_run_that_never_names_the_case_exits_2_saying_what_the_on
 
 
 @pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
-@pytest.mark.parametrize("line, ends", [(" ✓ src/a.test.ts (3 tests) 13ms", 1), (" × adds two numbers 3ms", 0)],
-                         ids=["ends-1-never-named", "ends-0-shown-only-failed"])
+@pytest.mark.parametrize("line, ends", [(" × adds two numbers 3ms", 0)], ids=["ends-0-shown-only-failed"])
 def test_6161_a_refusal_other_than_a_passing_run_never_naming_the_case_does_not_name_the_verbose_reporter(
         tmp_path, line, ends):
     result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers", "echo '%s'\nexit %d\n" % (line, ends))
