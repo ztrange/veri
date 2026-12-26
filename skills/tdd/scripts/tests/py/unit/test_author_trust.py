@@ -81,11 +81,13 @@ def test_login_record_is_none_outside_a_runs_worktree(author_trust, monkeypatch,
     assert author_trust._login_record() is None
 
 
-def test_login_record_names_the_runs_gh_login_file(author_trust, monkeypatch, tmp_path):
+def test_login_record_names_the_runs_gh_login_file(author_trust, fake_processes, monkeypatch, tmp_path):
     run = run_worktree(tmp_path)
+    (run / ".tdd" / "issue-7-gh-login").write_text("recorded-bot")
     monkeypatch.chdir(run)
+    fake_processes.answers({"gh api user": (0, '{"login": "veri-bot"}', "")})
 
-    assert author_trust._login_record() == str(run / ".tdd" / "issue-7-gh-login")
+    assert author_trust.login_once_per_run() == "recorded-bot"
 
 
 def test_login_once_per_run_keeps_the_login_in_the_runs_record(author_trust, fake_processes, monkeypatch, tmp_path):
