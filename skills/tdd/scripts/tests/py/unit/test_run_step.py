@@ -9,6 +9,7 @@ import pytest
 STEP = "one thing works ⟦criterion 1⟧"
 LEDGER = "# Plan for #12\n\n- [x] zero ⟦criterion 1⟧\n- [ ] %s\n- [ ] two ⟦criterion 2⟧\n"
 STAGES = ("red-half.sh", "green-half.sh", "refactor-half.sh", "step-close.sh")
+RED_TEST_PATH = "tests/test_a.py"
 
 
 class Stages:
@@ -1549,7 +1550,7 @@ def test_6458_a_green_half_resume_whose_red_test_id_names_no_file_takes_the_chan
     (step.wt / ".tdd" / "issue-12-red-half").write_text(
         "step=%s\ntest_path=tests/test_a.py\ntarget_test=TestA::test_one\n"
         "red_test_id=%s\nagainst_unmodified=FAILS\n"
-        % (STEP, report.red_test_id("tests/test_a.py", "TestA::test_one")))
+        % (STEP, report.red_test_id(RED_TEST_PATH, "TestA::test_one")))
 
     code, out, err, stages = step({"git": (0, " M tests/test_a.py\n")})
 
