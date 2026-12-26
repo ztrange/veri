@@ -125,7 +125,7 @@ def shows_load_failure(output, path):
     """Whether <output> holds Jest's report that the test file <path> could not load."""
     lines = [line.strip() for line in uncoloured(output).splitlines()]
     bullet = "● Test suite failed to run".encode()
-    return any(header.split(None, 1) == [b"FAIL", path.encode()] and below == bullet
+    return any(header.startswith(b"FAIL ") and header.endswith(b" " + path.encode()) and below == bullet
                for header, below in zip(lines, lines[1:], strict=False))
 
 

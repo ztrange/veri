@@ -571,3 +571,17 @@ def test_6347_a_jest_file_that_cannot_load_at_the_base_exits_0(tmp_path, header,
     result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers", "cat <<'EOF'\n%sEOF\nexit 1\n" % report)
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+@pytest.mark.parametrize("header", [
+    "FAIL unit src/a.test.ts",
+    "\x1b[0m\x1b[7m\x1b[1m\x1b[31m FAIL \x1b[39m\x1b[22m\x1b[27m\x1b[0m \x1b[0m\x1b[7m\x1b[37m unit "
+    "\x1b[39m\x1b[27m\x1b[0m \x1b[2msrc/\x1b[22m\x1b[1ma.test.ts\x1b[22m",
+], ids=["plain", "coloured"])
+def test_6347_a_jest_file_of_a_project_with_a_display_name_that_cannot_load_at_the_base_exits_0(tmp_path, header):
+    report = "%s\n  ● Test suite failed to run\n\n    Cannot find module './a' from 'src/a.test.ts'\n\n" % header
+
+    result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers", "cat <<'EOF'\n%sEOF\nexit 1\n" % report)
+
+    assert result.returncode == 0, result.stderr
