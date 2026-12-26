@@ -24,16 +24,20 @@ def _directory():
     return os.path.join(journal_files.veri_home(), "gh-calls")
 
 
+def _count(line, start, kinds, scripts):
+    with contextlib.suppress(ValueError, KeyError, TypeError):
+        call = json.loads(line)
+        if call["ts"] >= start:
+            kinds[(call["method"] + " " + call["path"]).lstrip()] += 1
+            scripts[call["script"]] += 1
+
+
 def counts_since(start):
     kinds, scripts = collections.Counter(), collections.Counter()
     for name in glob.glob(os.path.join(_directory(), "*.jsonl")):
         with open(name) as handle:
             for line in handle:
-                with contextlib.suppress(ValueError, KeyError, TypeError):
-                    call = json.loads(line)
-                    if call["ts"] >= start:
-                        kinds[(call["method"] + " " + call["path"]).lstrip()] += 1
-                        scripts[call["script"]] += 1
+                _count(line, start, kinds, scripts)
     return kinds, scripts
 
 
