@@ -167,6 +167,10 @@ def test_fallback_adapter_reads_rest_when_graphql_gives_no_answer_6472(adapters)
     assert adapter.list("p", "pr", "list") == "[1]"
     assert adapter.page("f", "p", "pr", "view") == "page"
     assert adapter.issue_view(7, "title") == "T\n"
+    assert gh.made == [
+        ("run_gh", "pr", "list"), ("pages", "p", None),
+        ("run_gh", "pr", "view"), ("api_said", "p"),
+        ("run_gh", "issue", "view", 7, "--json", "title", "-q", ".title"), ("api_said", "repos/{owner}/{repo}/issues/7")]
 
 
 def test_the_shared_path_helpers_size_number_and_end_a_list_6472(adapters):
