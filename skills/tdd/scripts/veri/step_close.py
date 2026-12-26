@@ -106,7 +106,8 @@ def mirror(wt, n, step):
     GitHub is asked once per step, up front at the first finished criterion (`.tdd/github-outage` in the main working
     tree, else github-status.sh's read), and an incident begun after that is caught by a body read or tick that got no
     answer while github-status reports one, which queues that criterion and every later one. A body read or tick a
-    rate limit refused queues them the same way and starts the queue's hold."""
+    rate limit refused queues them the same way and starts the queue's hold; while that hold is on, every finished
+    criterion is queued with no GitHub call."""
     fused.checked(SUBSTEP, fused.script("comment.sh"), n, "step-done", cwd=wt)
     top = github_queue.root(wt)
     down = None
@@ -114,7 +115,7 @@ def mirror(wt, n, step):
         if asked(fused.script("criterion-finished.sh"), k, cwd=wt, stdin=ledger_text(wt, n),
                  err=".tdd/criterion-finished.err") == 0:
             if down is None:
-                down = top is not None and github_queue.down(top)
+                down = top is not None and (github_queue.on_hold(top) or github_queue.down(top))
             if down:
                 github_queue.queue_tick(top, n, k)
                 continue
