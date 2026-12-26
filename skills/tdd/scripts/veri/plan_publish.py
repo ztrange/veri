@@ -63,17 +63,17 @@ def main(argv):
 
 
 def gh_call(*args, wt):
-    """One gh call, printed, bounded by VERI_GH_TIMEOUT and redacted as every gh call of veri's is: (code, stdout, the
-    call's label)."""
-    code, out, _ = fused.call("gh", *args, cwd=wt, run=github.bounded)
-    return code, out, fused.label("gh", *args)
+    """One gh call, printed, bounded by VERI_GH_TIMEOUT and redacted as every gh call of veri's is: (code, stdout,
+    stderr, the call's label)."""
+    code, out, err = fused.call("gh", *args, cwd=wt, run=github.bounded)
+    return code, out, err, fused.label("gh", *args)
 
 
 def gh(where, *args, wt):
     """gh_call, raising a Stop at <where> on any exit but 0; its stdout otherwise."""
-    code, out, shown = gh_call(*args, wt=wt)
+    code, out, err, shown = gh_call(*args, wt=wt)
     if code != 0:
-        raise fused.Stop(where, shown + " exit %d" % code, code)
+        raise fused.Stop(where, shown + " exit %d" % code, code, err)
     return out
 
 
@@ -208,7 +208,7 @@ def draft_pr(n, wt, settled, title, k, branch):
     base = out.strip() if code == 0 else settled["default_branch"]
     event(wt, n, "stage-start", "stage=draft-pr")
     began = time.monotonic()
-    code, out, shown = gh_call(*pr_body.draft_args(base, branch, title, pr_body.draft_body(n, k)), wt=wt)
+    code, out, _, shown = gh_call(*pr_body.draft_args(base, branch, title, pr_body.draft_body(n, k)), wt=wt)
     event(wt, n, "stage-end", "stage=draft-pr", "status=%d" % code, "secs=%d" % math.ceil(time.monotonic() - began))
     if code != 0:
         raise fused.Stop("2.3", shown + " exit %d" % code, code)

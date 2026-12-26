@@ -11,6 +11,7 @@ import fused
 import fused_step
 import github
 import github_queue
+import plan_publish
 import run_dir
 import tunables
 from ledger import PENDING_MARK
@@ -141,8 +142,7 @@ def tick_or_queue(top, wt, n, k):
 
 def tick(wt, n, k):
     """Criterion k's first line in the issue body, ticked with tick-issue-criterion.sh, whose 3 goes on like its 0."""
-    body = fused.checked(SUBSTEP, "gh", "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", cwd=wt,
-                         run=github.bounded)
+    body = plan_publish.gh(SUBSTEP, "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", wt=wt)
     line = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "criterion", k, cwd=wt, stdin=body).strip()
     fused.checked(SUBSTEP, fused.script("tick-issue-criterion.sh"), n, line, ok=(0, 3), cwd=wt)
 
