@@ -1158,6 +1158,28 @@ def test_main_with_no_local_skill_commit_record_pins_the_run_to_the_commit_origi
     assert (record.read_text() if record.is_file() else None, archived) == (carried + "\n", [carried])
 
 
+def test_main_with_veri_new_skill_unset_and_no_local_record_re_pins_to_the_newest_commit_over_the_carried_one_and_logs_skill_repin_6438(
+        tmp_path, monkeypatch, capfdbinary, events):
+    past_the_guards(monkeypatch)
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    head, carried = "1" * 40, "2" * 40
+    calls = fake_pin(monkeypatch, head, {head + "^{commit}", carried + "^{commit}"}, carried=carried)
+    events.refuse_event_sh()
+    fake_snapshot(monkeypatch, calls, 0, 0)
+    monkeypatch.chdir(tmp_path)
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    code = run_conductor.main(["4242"])
+    capfdbinary.readouterr()
+
+    record = tmp_path / ".tdd" / "issue-4242-skill-commit"
+    repin = {"issue": "4242", "actor": "", "phase": "", "step": "", "event": "skill-repin", "attempt": "",
+             "skill_commit": "", "commit": head}
+    worktree = tmp_path / ".tdd" / "wt" / "4242"
+    assert (record.read_text() if record.is_file() else None, events.records(worktree), code) == (head + "\n", [repin], 0)
+
+
 def test_main_ignores_a_carried_skill_pin_that_is_not_an_ancestor_of_the_skill_clones_default_naming_it_and_pins_fresh(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)

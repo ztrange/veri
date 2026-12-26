@@ -100,23 +100,25 @@ def carried_record(issue, name):
 
 
 def adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, git=None):
-    """The launch's mode once the <carried> pin is judged: "resume", <record> and the carried timeout
-    (through <restore_timeout>) written, when
-    it is an ancestor of <head_rev> (the skill clone's origin default) in <base>; else "first", with one stderr line
-    naming it. refs/veri/* lies outside the default branch's protection, so a pin anyone pushed there is honoured only
-    when reviewed code already holds it."""
+    """The launch's mode once the <carried> pin is judged. An ancestor of <head_rev> (the skill clone's origin
+    default) in <base> has its carried timeout restored (through <restore_timeout>), then is "env", or with
+    VERI_NEW_SKILL=0 "resume" with <record> written; else "first", with one stderr line naming it. refs/veri/* lies
+    outside the default branch's protection, so a pin anyone pushed there is honoured only when reviewed code already
+    holds it."""
     git = git or _in_base
     if git(base, "merge-base", "--is-ancestor", carried, head_rev,
            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         sys.stderr.write("run-conductor: the carried skill pin %s is not an ancestor of %s in '%s' — ignored,"
                          " pinning fresh\n" % (carried, head_rev, base))
         return "first"
-    os.makedirs(os.path.dirname(record), exist_ok=True)
-    with open(record, "w") as out:
-        out.write(carried + "\n")
     # The timeout travels with the pin it was settled under:
     # a rejected carry is a fresh launch in every respect.
     restore_timeout(issue)
+    if tunables.get("VERI_NEW_SKILL") != "0":
+        return "env"
+    os.makedirs(os.path.dirname(record), exist_ok=True)
+    with open(record, "w") as out:
+        out.write(carried + "\n")
     return "resume"
 
 
