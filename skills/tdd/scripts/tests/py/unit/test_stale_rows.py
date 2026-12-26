@@ -297,3 +297,17 @@ def test_main_2462_caches_a_file_heading_unit_so_a_second_call_on_an_unchanged_i
     again = run_cli(stale_rows, ["2462"], cwd=tmp_path)
 
     assert (first[:2] == again[:2], len(asked)) == (True, 1)
+
+
+def test_default_branch_text_without_origin_head_says_the_ref_is_not_set_not_that_git_could_not_start_6495(
+        tmp_path, monkeypatch, fake_processes):
+    stale_rows = importlib.import_module("veri.stale_rows")
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"git symbolic-ref --quiet --short refs/remotes/origin/HEAD": (1, "", "")})
+
+    with pytest.raises(stale_rows.git.GitFailed) as raised:
+        stale_rows.default_branch_text("skills/marked.md")
+
+    message = str(raised.value)
+    assert "refs/remotes/origin/HEAD is not set" in message
+    assert "could not start" not in message
