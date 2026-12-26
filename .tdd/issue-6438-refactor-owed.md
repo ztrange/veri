@@ -2,3 +2,6 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_run_conductor_skill_snapshot.py`, the `record`/`released` file setup repeated by the `pin_mode` cases, the one added this cycle included, could move into one helper, with the literal expected modes staying in each case
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `adopt_carried_pin` takes 7 parameters and `skill_snapshot` takes 5; both signatures predate this cycle
 not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `base`, `head_rev` and `record` travel together through `skill_snapshot` and `adopt_carried_pin`
+### the relaunch restart-conductor.sh makes hands run-conductor.sh VERI_NEW_SKILL=0, whatever VERI_NEW_SKILL is in the restarter's own environment, so the relaunch keeps the recorded commit ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_restart_conductor.py`, the new `test_6438_…` case repeats the fake worktree setup (`main/.git/worktrees/7`, `commondir`, `.tdd/wt/7/.git`) that neighbouring cases also write out; extract one helper for it
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_restart_conductor.py` is longer than 400 lines; split it by the behaviour under test
