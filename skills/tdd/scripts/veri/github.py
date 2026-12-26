@@ -285,7 +285,6 @@ TRUSTED_ASSOCIATIONS = ("OWNER", "COLLABORATOR")
 # since an issue is taken only after someone with triage access applied the opt-in label.
 ISSUE_AUTHOR_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
 _TRUSTING_LOGIN = {}
-_KEPT_LOGIN = "login"
 
 
 def author_association(record):
@@ -328,12 +327,13 @@ def _trusting_login():
     worktree, so it is read at most once per run; None when gh gave none, so the association alone answers and the
     caller is not stopped. A failed read is not kept: a long-lived reader (the dispatcher) trusts its own comments
     again once gh answers."""
-    if _KEPT_LOGIN not in _TRUSTING_LOGIN:
+    kept = "login"
+    if kept not in _TRUSTING_LOGIN:
         try:
-            _TRUSTING_LOGIN[_KEPT_LOGIN] = _login_once_per_run()
+            _TRUSTING_LOGIN[kept] = _login_once_per_run()
         except NoAnswer:
             return None
-    return _TRUSTING_LOGIN[_KEPT_LOGIN]
+    return _TRUSTING_LOGIN[kept]
 
 
 def trusted_comment(comment):
