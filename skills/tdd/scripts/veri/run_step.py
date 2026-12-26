@@ -8,7 +8,6 @@ import re
 import sys
 import time
 
-import covering_tests
 import fused
 import fused_step
 import ledger
@@ -359,14 +358,11 @@ def resumed(at, order):
 
 
 def red_test_discarded(wt, n):
-    """True when the file of the target test .tdd/issue-<n>-red-half names has no uncommitted change in <wt>, and
-    either does not define the test's case or is of a kind covering_tests.case_kind cannot read."""
+    """True when the file of the target test .tdd/issue-<n>-red-half names has no uncommitted change in <wt>."""
     red = settled_record(wt, n, RED_HALF)
     if red is None:
         return False
-    test_id = red.get("red_test_id", "")
-    return ((not covering_tests.case_kind(test_id) or covering_tests.undefined_case(test_id, wt))
-            and test_id.partition("::")[0] not in fused.changed_paths(RED_HALF, wt))
+    return red.get("red_test_id", "").partition("::")[0] not in fused.changed_paths(RED_HALF, wt)
 
 
 if __name__ == "__main__":

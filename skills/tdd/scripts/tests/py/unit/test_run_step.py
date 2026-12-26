@@ -1504,3 +1504,25 @@ def test_6458_a_green_half_resume_whose_unreadable_kind_red_target_file_is_chang
     code, out, err, stages = step({"git": (0, " M tests/t.sh\n")})
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
+
+
+@pytest.mark.parametrize("path, content, target", [
+    ("tests/test_a.py", "def test_one():\n    assert True\n", "test_one"),
+    ("tests/test_a.py",
+     "import pytest\n\n\n@pytest.mark.parametrize(\"n\", [1, 2])\ndef test_one(n):\n    assert n\n", "test_one[3]"),
+    ("pkg/a_test.go",
+     "package a\n\nimport \"testing\"\n\nfunc TestOne(t *testing.T) {\n\tt.Run(\"one\", func(t *testing.T) {})\n}\n",
+     "TestOne/two"),
+], ids=["edited-case", "new-parametrized-case", "new-go-subtest"])
+def test_6458_a_green_half_resume_whose_red_target_test_file_is_unchanged_starts_at_red_half(
+        step, path, content, target):
+    (step.wt / path).parent.mkdir()
+    (step.wt / path).write_text(content)
+    (step.wt / ".tdd" / "issue-12-step").write_text("stage=green-half\nstep=%s\n" % STEP)
+    (step.wt / ".tdd" / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=%s\ntarget_test=%s\nred_test_id=%s::%s\nagainst_unmodified=FAILS\n"
+        % (STEP, path, target, path, target))
+
+    code, out, err, stages = step({"git": (0, "")})
+
+    assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES)), (out, err)
