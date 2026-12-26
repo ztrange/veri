@@ -77,27 +77,40 @@ def owing(subjects):
     return [issue for issue in sorted(last, key=last.get) if issue in owes]
 
 
-def _subjects(repo, number):
-    """The subjects of pull request <number>'s commits, oldest first, every page read."""
+class _PullRequest(NamedTuple):
+    """A pull request's url, its <owner>/<repo> and its number."""
+
+    url: str
+    repo: str
+    number: str
+
+
+def _pull_request(url):
+    """The _PullRequest <url> names."""
+    return _PullRequest(url, *url.removeprefix("https://github.com/").rsplit("/pull/", 1))
+
+
+def _subjects(pr):
+    """The subjects of <pr>'s commits, oldest first, every page read."""
     subjects, page = [], 1
     while True:
-        listed = _json("repos/%s/pulls/%s/commits?per_page=100&page=%d" % (repo, number, page),
-                       "reading the commits of pull request %s" % number)
+        listed = _json("repos/%s/pulls/%s/commits?per_page=100&page=%d" % (pr.repo, pr.number, page),
+                       "reading the commits of pull request %s" % pr.number)
         if not listed:
             return subjects
         subjects += [commit["commit"]["message"].split("\n", 1)[0] for commit in listed]
         page += 1
 
 
-def _merged_pull(pr, repo, number, default):
-    """(pull request <number>, its commits' subjects); _NotMerged when it is not merged into <default>, _Unanswered when
-    a read gets no answer."""
-    pull = _json("repos/%s/pulls/%s" % (repo, number), "reading pull request " + pr)
+def _merged_pull(pr, default):
+    """(GitHub's record of <pr>, its commits' subjects); _NotMerged when it is not merged into <default>,
+    _Unanswered when a read gets no answer."""
+    pull = _json("repos/%s/pulls/%s" % (pr.repo, pr.number), "reading pull request " + pr.url)
     base = (pull.get("base") or {}).get("ref")
     if pull.get("merged") is not True or base != default:
         raise _NotMerged("%s is %s" % (
-            pr, "not merged" if pull.get("merged") is not True else "merged into %s, not %s" % (base, default)))
-    return pull, _subjects(repo, number)
+            pr.url, "not merged" if pull.get("merged") is not True else "merged into %s, not %s" % (base, default)))
+    return pull, _subjects(pr)
 
 
 def _titles(repo, issues, messages):
@@ -106,38 +119,38 @@ def _titles(repo, issues, messages):
             ["title"] for issue in issues}
 
 
-def _read_slice(pr, repo, number, messages):
-    """The _Slice of pull request <pr>, number <number> of <repo>; None when no issue of it owes a tag. _NotMerged,
-    _Unanswered or UnknownType as _merged_pull, _titles and owing raise them."""
-    pull, subjects = _merged_pull(pr, repo, number, git.default_branch(cwd="."))
+def _read_slice(pr, messages):
+    """The _Slice of <pr>; None when no issue of it owes a tag. _NotMerged, _Unanswered or UnknownType as _merged_pull,
+    _titles and owing raise them."""
+    pull, subjects = _merged_pull(pr, git.default_branch(cwd="."))
     owed = owing(subjects)
     if not owed:
         return None
-    return _Slice(pull["merge_commit_sha"], subjects, owed, _titles(repo, owed, messages))
+    return _Slice(pull["merge_commit_sha"], subjects, owed, _titles(pr.repo, owed, messages))
 
 
 def main(argv):
     parsed = arguments(argv)
     if parsed is None:
         return entry.refuse(usage=USAGE)
-    pr, messages = parsed
-    repo, number = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)
+    url, messages = parsed
+    pr = _pull_request(url)
     try:
-        slice_ = _read_slice(pr, repo, number, messages)
+        slice_ = _read_slice(pr, messages)
     except (_NotMerged, _Unanswered) as refused:
         return entry.refuse("%s; nothing tagged" % refused, prefix=PREFIX)
     except UnknownType as unknown:
         return entry.refuse("the commit '%s' of %s has a type that is neither %s nor %s; nothing tagged"
-                            % (unknown, pr, ", ".join(TAGGED), ", ".join(UNTAGGED)), prefix=PREFIX)
+                            % (unknown, pr.url, ", ".join(TAGGED), ", ".join(UNTAGGED)), prefix=PREFIX)
     if slice_ is None:
-        print("%sno issue of %s owes a tag: none has a commit of type %s" % (PREFIX, pr, " or ".join(TAGGED)),
+        print("%sno issue of %s owes a tag: none has a commit of type %s" % (PREFIX, pr.url, " or ".join(TAGGED)),
               file=sys.stderr)
         return 3
     code, _ = stack_fix.script("merge-lock.sh", "take", "--pid", str(os.getpid()))
     if code:
         return entry.refuse("merge-lock.sh take exits %d: nothing fetched or tagged" % code, prefix=PREFIX)
     try:
-        return _tag(slice_, undrained_tags(repo) + owed_ops.kept_tags("."))
+        return _tag(slice_, undrained_tags(pr.repo) + owed_ops.kept_tags("."))
     finally:
         stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
 
