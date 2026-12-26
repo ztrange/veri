@@ -134,3 +134,12 @@ def test_6481_allows_a_search_on_a_line_that_is_only_the_rest_of_another_command
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
     assert (code, out, err) == (0, "", "")
+
+
+@pytest.mark.parametrize("command", ["cat f | \\\nfind / -name y", "cat f | \\\ngrep -oE '.{0,900}x'"])
+def test_6481_blocks_a_search_continued_onto_the_next_line_with_exit_2_and_one_line_on_stderr(command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call(command))
+
+    assert (code, out, err.count("\n")) == (2, "", 1)
