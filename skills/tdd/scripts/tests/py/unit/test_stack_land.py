@@ -415,7 +415,8 @@ def test_when_a_pull_request_of_the_slice_branchs_head_is_already_open_reuses_it
 
     code, out, err = run_cli(stack_land, ["--now"])
 
-    assert (code != 2, world.opened) == (True, []), err
+    merge = ("gh", "api", "-X", "PUT", "repos/owner/repo/pulls/88/merge", "-f", "merge_method=rebase", "-f", "sha=" + cut)
+    assert (code, world.opened, world.gh) == (0, [], [merge]), err
 
 
 def test_the_slice_pull_requests_body_has_one_closes_line_per_issue_whose_pull_request_merged_into_the_stack_in_the_slices_range_carries_closes(
