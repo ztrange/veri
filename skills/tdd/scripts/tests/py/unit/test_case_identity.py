@@ -294,6 +294,48 @@ def test_renamed_to_uses_the_newest_revision_that_held_the_recorded_body(case_id
     assert other == "test_c"
 
 
+def _recorded_test_a(case_identity, digest):
+    return case_identity.Recorded("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"))
+
+
+@pytest.mark.parametrize("current, before, expected, after", [
+    ("def test_b():\n    assert 1 == 1\n", set(), "test_b", {"test_b"}),
+    ("def test_b():\n    assert 1 == 2\n", set(), None, set()),
+    ("def test_b():\n    assert 1 == 1\n\n\ndef test_c():\n    assert 1 == 1\n", {"test_b"}, "test_c",
+     {"test_b", "test_c"}),
+], ids=["renamed", "body-changed", "successor-consumed"])
+def test_6092_renamed_to_given_a_recorded_answers_the_renamed_case_and_consumes_it(
+        case_identity, digest, monkeypatch, current, before, expected, after):
+    History(monkeypatch, case_identity, {"r1": OLD})
+    consumed = set(before)
+
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest), current, consumed)
+
+    assert (other, consumed) == (expected, after)
+
+
+def test_6092_renamed_to_given_a_recorded_answers_none_when_no_revision_held_its_digest(
+        case_identity, digest, monkeypatch):
+    History(monkeypatch, case_identity, {"r1": OLD})
+    consumed = set()
+
+    other = case_identity.renamed_to(case_identity.Recorded("f.py", "test_a", digest("some other body")),
+                                     "def test_b():\n    assert 1 == 1\n", consumed)
+
+    assert (other, consumed) == (None, set())
+
+
+def test_6092_renamed_to_given_a_recorded_reads_the_history_of_the_file_it_names(case_identity, digest, monkeypatch):
+    History(monkeypatch, case_identity, {"r1": OLD})
+    asked = []
+    monkeypatch.setattr(case_identity.case_history, "revisions",
+                        lambda path, since=None: asked.append(path) or ["r1"])
+
+    case_identity.renamed_to(_recorded_test_a(case_identity, digest), "def test_b():\n    assert 1 == 1\n", set())
+
+    assert asked == ["f.py"]
+
+
 def _refactor_history(monkeypatch, case_identity, bodies, subjects):
     versions = {rev: ("def test_a():\n    assert %s\n" % body) for rev, body in bodies.items()}
     return History(monkeypatch, case_identity, versions, subjects)
