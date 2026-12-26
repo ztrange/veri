@@ -14,7 +14,7 @@
 - [x] A case a `skipped:` line names but `rerecord-refactored`'s stdout does not refuse is not among the ids `step-close.sh` sends to `verdict-test-change` ⟦criterion 2⟧
 - [x] `step-close.sh` called again by the same conductor while `verdict-test-change` runs waits for that leaf and launches no second one ⟦criterion 2⟧
 - [x] On verdict 0 `step-close.sh` runs `tests-frozen.sh rerecord-approved` with the verifier's reason as `--approval` and the judged ids, and goes on to the clear and the commit ⟦criterion 2⟧
-- [ ] A `verdict-test-change` that exits 2 stops `step-close.sh` with exit 2, re-recording and clearing nothing ⟦criterion 2⟧
+- [x] A `verdict-test-change` that exits 2 stops `step-close.sh` with exit 2, re-recording and clearing nothing ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] After that `rerecord-approved`, and before the clear, `step-close.sh` runs `rerecord-refactored` again, so the other cases its exit 1 restored are re-recorded too ⟦criterion 2⟧
 - [ ] On verdict 0 `step-close.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 2⟧
 - [ ] A `rerecord-approved` that exits 2 stops `step-close.sh` with exit 2, posting no `test-change` comment and clearing nothing ⟦criterion 2⟧
