@@ -585,3 +585,14 @@ def test_6347_a_jest_file_of_a_project_with_a_display_name_that_cannot_load_at_t
     result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers", "cat <<'EOF'\n%sEOF\nexit 1\n" % report)
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6347_a_jest_file_that_logs_before_failing_to_load_at_the_base_exits_0(tmp_path):
+    report = ("FAIL src/a.test.ts\n  ● Console\n\n    console.log\n      loading\n\n"
+              "      at Object.<anonymous> (src/a.test.ts:1:9)\n\n  ● Test suite failed to run\n\n"
+              "    Cannot find module './a' from 'src/a.test.ts'\n\nTests:       0 total\n")
+
+    result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers", "cat <<'EOF'\n%sEOF\nexit 1\n" % report)
+
+    assert result.returncode == 0, result.stderr
