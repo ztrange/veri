@@ -158,12 +158,12 @@ def pre_run(n, wt, step, fast, branch_base):
     in a `.tdd/` file: a non-zero exit, a failed affected-suites.sh or a command it cannot build only leaves the
     verifier to make the run itself, so none stops the half."""
     env = fused.step_env(n, step, VERI_TEST_CMD=fast)
-    _quietly(wt, env, ".tdd/green-pre-run-fast.out", "timed-test-run.sh", "fast", "", *run_line.argv(fast))
-    code, out = _quietly(wt, env, ".tdd/green-pre-run-affected.out", "affected-suites.sh", "HEAD")
+    _quietly(wt, env, ".tdd/green-pre-run-fast.out", ("timed-test-run.sh", "fast", "", *run_line.argv(fast)))
+    code, out = _quietly(wt, env, ".tdd/green-pre-run-affected.out", ("affected-suites.sh", "HEAD"))
     paths = [line for line in out.splitlines() if line.strip()] if code == 0 else []
     command = changed_command(wt, branch_base, paths) if paths else None
     if command:
-        _quietly(wt, env, ".tdd/green-pre-run-changed.out", "timed-test-run.sh", "changed", " ".join(paths), *command)
+        _quietly(wt, env, ".tdd/green-pre-run-changed.out", ("timed-test-run.sh", "changed", " ".join(paths), *command))
     pinned_scripts.hand_to_leaf_user(wt)
 
 
@@ -180,9 +180,10 @@ def changed_command(wt, branch_base, paths):
     return run_line.argv(os.fsdecode(line).replace("<those paths>", joined))
 
 
-def _quietly(wt, env, out, name, *args):
+def _quietly(wt, env, out, command):
     """(code, the file's text) of one best-effort call whose stdout goes to <out> under <wt>; (2, "") when it
     cannot start."""
+    name, *args = command
     try:
         code, _, _ = fused.call(fused.script(name), *args, cwd=wt, env=env, out=out)
     except OSError:
