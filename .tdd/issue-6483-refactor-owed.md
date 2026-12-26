@@ -58,3 +58,9 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_step_close.py`, `test_after_rerecord_approved_it_runs_rerecord_refactored_again_before_the_clear_6483` repeats the setup of the earlier `_6483` cases (earlier step, ledger, frozen record, spec, branch base); move it into one helper
 - test-only | Duplicated Code: Extract Function — in the same file, the new `RefusedUntilApproved` fake is the same as the `Refused` fake in `test_a_verdict_test_change_pass_rerecords_the_judged_cases_as_approved_then_clears_and_commits_6483`; make it one module-level stand-in
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_step_close.py` is over 400 lines; the `verdict-test-change` cases could move to their own test file
+### On verdict 0 `step-close.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 2⟧
+- Data Clumps: Introduce Parameter Object — `wt, n, step` travel together through `checks`, `judge`, `commit` and `green_commit` in `skills/tdd/scripts/veri/step_close.py`
+- Magic Literal: Replace Magic Literal — `"tests-frozen.sh"` and `"comment.sh"` are each written three times in `step_close.py`, counting their `CALLS` entries
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_step_close.py`, give the `verdict-test-change` cases one shared helper for their setup (`earlier`, the two-done-step ledger, the frozen record, the spec and the branch-base file)
+- test-only | Duplicated Code: Extract Function — in the same cases, replace the repeated `Refused` and `RefusedUntilApproved` subclasses of `Fake` with one refusing fake
+- test-only | Large Module: Extract Class — `test_step_close.py` is longer than 400 lines; move the `verdict-test-change` cases and their helpers to their own test file
