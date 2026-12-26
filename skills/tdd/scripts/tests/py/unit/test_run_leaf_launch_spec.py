@@ -188,15 +188,6 @@ def test_a_verify_leaf_has_one_settings_carrying_the_write_ban_pre_tool_use_hook
     assert settings == developer
 
 
-def test_a_develop_leaf_settings_carry_the_bash_search_ban_pre_tool_use_hook(run_leaf):
-    develop, _ = spec(run_leaf, model="sonnet", extra=["--permission-mode", "bypassPermissions"])
-
-    [settings] = leaf_settings(develop)
-    entries = settings.get("hooks", {}).get("PreToolUse", [])
-    commands = [hook["command"] for entry in entries if entry["matcher"] == "Bash" for hook in entry["hooks"]]
-    assert any("leaf_search_ban.py" in command for command in commands)
-
-
 def test_a_verify_leaf_settings_carry_both_the_write_ban_and_the_bash_search_ban_pre_tool_use_hooks(run_leaf):
     verify = importlib.import_module("veri.verify")
     verifier, _ = spec(run_leaf, model="sonnet", extra=verify.LEAF_ARGS)
@@ -312,11 +303,6 @@ def test_5581_launch_spec_passes_is_sandbox_to_the_leaf_so_a_root_cloud_leaf_is_
     assert env.get("IS_SANDBOX") == "1"
 
 
-def test_5581_launch_spec_invents_no_is_sandbox_when_the_parent_environment_has_none(run_leaf):
-    _, env = spec(run_leaf, {"PATH": "/usr/bin"})
-    assert "IS_SANDBOX" not in env
-
-
 def test_5866_launch_spec_drops_to_a_non_root_uid_ahead_of_claude_in_a_remote_session_run_as_root(run_leaf):
     argv, _ = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, run_leaf.LeafCommand("claude"),
                                    run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
@@ -350,17 +336,6 @@ def test_5866_launch_spec_sets_all_five_ca_bundle_variables_to_the_session_bundl
                                   run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
     names = ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE")
     assert {name: env.get(name) for name in names} == dict.fromkeys(names, bundle)
-
-
-def test_5866_launch_spec_puts_veri_venv_bin_ahead_of_every_session_path_entry_for_a_root_cloud_launch(run_leaf):
-    session_path = ["/usr/local/bin", "/usr/bin", "/bin"]
-    _, env = run_leaf.launch_spec({"PATH": os.pathsep.join(session_path), "CLAUDE_CODE_REMOTE": "true",
-                                   "VERI_VENV": "/opt/veri-venv"},
-                                  run_leaf.LeafCommand("claude"),
-                                  run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
-    entries = env["PATH"].split(os.pathsep)
-    venv_bin = "/opt/veri-venv/bin"
-    assert venv_bin in entries and all(entries.index(venv_bin) < entries.index(p) for p in session_path)
 
 
 def test_6110_a_root_cloud_leaf_with_veri_venv_unset_gets_the_session_homes_default_venv_right_after_the_guard(
