@@ -1120,7 +1120,7 @@ def test_rerecord_refactored_writes_the_empty_helpers_digest_for_a_python_case_w
     a.write_text(a.read_text().replace("x = 1", "y = 1").replace("check(x)", "check(y)"))
     repo.commit("A refactor", all=True)
     (tmp_path / VERDICT).write_text("0")
-    nothing = case_identity.helper_digest("", "")
+    nothing = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
     code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
 
