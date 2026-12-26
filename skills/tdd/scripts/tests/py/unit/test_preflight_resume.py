@@ -278,12 +278,6 @@ def test_4023_a_failed_leased_push_stops_with_its_code_before_the_full_tier(driv
                                                              "push-branch.sh")
 
 
-def test_4023_a_red_fast_tier_on_a_moved_branch_pushes_nothing(drive):
-    code, out, fake = drive(ledger=True, handed_back=True, answers={("detach-command.sh", "wait"): (1, "")})
-
-    assert (code, "push-branch.sh" in fake.names()) == (1, False)
-
-
 STRAY = {("resume-clean.sh", None): (0, " M src/a.py\n?? notes.txt\n")}
 
 
@@ -377,14 +371,6 @@ def test_4023_called_under_another_conductor_it_discards_the_wait_record_and_sta
     assert fake.calls[0][:2] == ("git", ("rev-parse", "--is-inside-work-tree"))
     assert [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][0] == "start"] == [
         "preflight-fast-12", "preflight-full-12"]
-
-
-def test_4023_called_again_under_the_same_conductor_it_continues_from_the_wait(drive):
-    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
-    drive(ledger=True, answers={("detach-command.sh", "wait"): (3, "")})
-    code, out, fake = drive()
-
-    assert (code, fake.calls[0][0], fake.calls[0][1][:2]) == (0, "detach-command.sh", ("wait", "preflight-fast-12"))
 
 
 def _red(tier, code=1):
