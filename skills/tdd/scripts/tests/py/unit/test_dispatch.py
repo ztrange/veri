@@ -2900,6 +2900,14 @@ def test_main_reads_the_queue_at_most_once_per_overlap_poll_window_while_everyth
 _RATE_LIMITED = "gh: API rate limit exceeded for user ID 1. (HTTP 403)\n"
 
 
+def _path_of(argv):
+    return next(arg for arg in argv if arg.startswith("repos/"))
+
+
+def _answered(argv, body, status="200 OK"):
+    return "HTTP/2.0 %s\r\nContent-Type: application/json\r\n\r\n%s" % (status, body) if "-i" in argv else body
+
+
 def _gh_rest(monkeypatch, dispatch, times, waits, limited_until, limited_read, reads, refusal=_RATE_LIMITED):
     """Fake gh at the process boundary over REST, handing back a refusal's stderr only to a caller that pipes it,
     as subprocess does: the open-PR list (one run draft PR changing other.py),
@@ -2910,23 +2918,24 @@ def _gh_rest(monkeypatch, dispatch, times, waits, limited_until, limited_read, r
     def run(argv, **kw):
         if argv[:3] == ["gh", "api", "rate_limit"]:
             return subprocess.CompletedProcess(argv, 0, stdout=f"{limited_until}\n", stderr="")
-        what = "diff" if "/files" in argv[2] else "list" if "/pulls" in argv[2] else "body"
-        if what == limited_read and not argv[2].endswith("page=2"):
+        path = _path_of(argv)
+        what = "diff" if "/files" in path else "list" if "/pulls" in path else "body"
+        if what == limited_read and not path.endswith("page=2"):
             reads.append(times[len(waits)])
             if times[len(waits)] < limited_until:
                 if kw.get("stderr") != subprocess.PIPE:
                     sys.stderr.write(refusal)
-                return subprocess.CompletedProcess(argv, 1, stdout='{"message": "API rate limit exceeded"}',
+                return subprocess.CompletedProcess(argv, 1, stdout=_answered(argv, '{"message": "API rate limit exceeded"}', "403 Forbidden"),
                                                    stderr=refusal if kw.get("stderr") == subprocess.PIPE else None)
         if what == "list":
             page = '[{"number": 90, "html_url": "https://github.com/o/r/pull/90", "draft": true,' \
                    ' "head": {"ref": "tdd/80-other", "sha": "aaa", "repo": {"full_name": "o/r"}}, "base": {"repo": {"full_name": "o/r"}}}]'
-            return subprocess.CompletedProcess(argv, 0, stdout=page if argv[2].endswith("page=1") else "[]", stderr="")
+            return subprocess.CompletedProcess(argv, 0, stdout=_answered(argv, page if path.endswith("page=1") else "[]"), stderr="")
         if what == "diff":
             page = '[{"filename": "skills/tdd/SCRIPTS.md"}]'
-            return subprocess.CompletedProcess(argv, 0, stdout=page if argv[2].endswith("page=1") else "[]", stderr="")
+            return subprocess.CompletedProcess(argv, 0, stdout=_answered(argv, page if path.endswith("page=1") else "[]"), stderr="")
         body = '{"body": "Change `skills/tdd/scripts/veri/dispatch.py`.", "labels": []}'
-        return subprocess.CompletedProcess(argv, 0, stdout=body, stderr="")
+        return subprocess.CompletedProcess(argv, 0, stdout=_answered(argv, body), stderr="")
 
     monkeypatch.setattr(dispatch.github.subprocess, "run", run)
     monkeypatch.setattr(dispatch, "run_pr_paths", _REAL["run_pr_paths"])
@@ -2946,10 +2955,10 @@ def test_main_with_a_rate_limited_pr_list_or_issue_body_read_waits_for_the_reset
     served = dispatch.github.subprocess.run
 
     def run(argv, **kw):
-        if argv[:3] != ["gh", "api", "rate_limit"] and "/pulls" not in argv[2]:
+        if argv[:3] != ["gh", "api", "rate_limit"] and "/pulls" not in _path_of(argv):
             body_reads.append(argv)
             if len(body_reads) <= 2:
-                return subprocess.CompletedProcess(argv, 1, stdout="", stderr=secondary)
+                return subprocess.CompletedProcess(argv, 1, stdout=_answered(argv, "", "403 Forbidden"), stderr=secondary)
         return served(argv, **kw)
 
     monkeypatch.setattr(dispatch.github.subprocess, "run", run)
@@ -3041,16 +3050,17 @@ def test_main_skips_an_overlap_read_through_the_rest_pr_shape_naming_its_html_ur
                                     waits_before_stop=len(times), notified=["queue-blocked https://github.com/o/r/pull/90"])
 
     def run(argv, **kw):
-        if "/files" in argv[2]:
-            if argv[2].endswith("page=1"):
+        path_read = _path_of(argv)
+        if "/files" in path_read:
+            if path_read.endswith("page=1"):
                 diff_reads.append(times[len(waits)])
-            return subprocess.CompletedProcess(argv, 0, stdout='[{"filename": "%s"}]' % path if argv[2].endswith("page=1") else "[]", stderr="")
-        if "/pulls" in argv[2]:
+            return subprocess.CompletedProcess(argv, 0, stdout=_answered(argv, '[{"filename": "%s"}]' % path if path_read.endswith("page=1") else "[]"), stderr="")
+        if "/pulls" in path_read:
             sha = "aaa" if times[len(waits)] < 70 else "bbb"
             page = '[{"number": 90, "html_url": "https://github.com/o/r/pull/90", "draft": true,' \
                    ' "head": {"ref": "tdd/80-other", "sha": "%s", "repo": {"full_name": "o/r"}}, "base": {"repo": {"full_name": "o/r"}}}]' % sha
-            return subprocess.CompletedProcess(argv, 0, stdout=page if argv[2].endswith("page=1") else "[]", stderr="")
-        return subprocess.CompletedProcess(argv, 0, stdout='{"body": "Change `%s`.", "labels": []}' % path, stderr="")
+            return subprocess.CompletedProcess(argv, 0, stdout=_answered(argv, page if path_read.endswith("page=1") else "[]"), stderr="")
+        return subprocess.CompletedProcess(argv, 0, stdout=_answered(argv, '{"body": "Change `%s`.", "labels": []}' % path), stderr="")
 
     monkeypatch.setattr(dispatch.github.subprocess, "run", run)
     monkeypatch.setattr(dispatch, "run_pr_paths", _REAL["run_pr_paths"])
@@ -3283,7 +3293,7 @@ def test_main_launches_an_issue_naming_a_path_only_an_unlabelled_run_draft_pr_ch
          "headRefName": "tdd/80-parked", "headRefOid": "a1", "labels": []}])
     monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: ["skills/tdd/SCRIPTS.md"])
     monkeypatch.setattr(dispatch.github, "gh_issue_list",
-                        lambda *args: json.dumps([{"number": 80}] if "parked" in args else []))
+                        lambda *args, **kwargs: json.dumps([{"number": 80}] if "parked" in args else []))
 
     with pytest.raises(_StopWaiting):
         dispatch.main(["--target", "1"])
@@ -3303,7 +3313,7 @@ def test_main_still_skips_an_issue_naming_a_path_an_unlabelled_run_draft_pr_chan
     monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: ["skills/tdd/scripts/veri/dispatch_reads.py"])
     monkeypatch.setattr(dispatch.github, "gh_issue_view", lambda issue, field: "Live work.\n")
     monkeypatch.setattr(dispatch.github, "gh_issue_list",
-                        lambda *args: json.dumps([{"number": 81}] if "parked" in args else []))
+                        lambda *args, **kwargs: json.dumps([{"number": 81}] if "parked" in args else []))
 
     code = dispatch.main(["--target", "1"])
 
