@@ -168,6 +168,17 @@ def main(argv):
     if step is None:
         sys.stderr.write("run-step.sh: no open step in %s\n" % (LEDGER % n))
         return 3
+    chosen = stage_plan(wt, n, step, start_at)
+    if isinstance(chosen, int):
+        return chosen
+    order, start = chosen
+    if not resumes(wt, n, order[start]):
+        wait_for_leaf(wt)
+    return run_stages((wt, n, step), order, start, hand, int(raw_slice))
+
+
+def stage_plan(wt, n, step, start_at):
+    """(the stages <step> runs in order, the index of the one to start at), or the exit code of a stop before any."""
     kinds = red_half.refused(step)
     if not kinds and takes_refactor_kind(wt, n, step):
         # A refactor-kind run's step takes REFACTOR-KIND.md's Cover → Transform → Verify, never Red/Green (#4621);
@@ -186,9 +197,7 @@ def main(argv):
         start = order.index(start_at)
     else:
         start = 0 if kinds else series_start(wt, n, step, order)
-    if not resumes(wt, n, order[start]):
-        wait_for_leaf(wt)
-    return run_stages((wt, n, step), order, start, hand, int(raw_slice))
+    return order, start
 
 
 def resumes(wt, n, stage):
