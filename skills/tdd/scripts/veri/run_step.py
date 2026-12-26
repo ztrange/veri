@@ -47,11 +47,12 @@ GO_RED = "GO-RED.md#A `⟦go-red⟧` step — a mutation probe on its named case
 # A refactor-kind run's procedure: the whole file, which has no heading of its own (#4621).
 REFACTOR_KIND = "REFACTOR-KIND.md"
 SPEC = ".tdd/issue-%s-spec.md"
+RED_HALF = "red-half"
 
 # The stages in the order they run -> (the heading anchor, `<file>#<heading>` under the skill's directory, of the
 # section whose prose takes over at a stop there (S4); the marks of the step kinds it does not handle (S3, RN6): it
 # stops before such a stage without calling it). green-half's reason is specs/prd-027.md GH1.
-STAGES = {"red-half": (RED, ()), GREEN_HALF: (GREEN, ("⟦ci-repair⟧", "⟦replaces-case⟧")),
+STAGES = {RED_HALF: (RED, ()), GREEN_HALF: (GREEN, ("⟦ci-repair⟧", "⟦replaces-case⟧")),
           "refactor-half": (REFACTOR, ()), "step-close": (REFACTOR, ()), "revise": (REVISE, ()),
           "diff-step": (DIFF, ()), "reroute": (GREEN, ()), "go-red-step": (GO_RED, ()),
           "skill-edit-half": ("SKILL-EDIT.md#The skill-edit step", ())}
@@ -214,14 +215,14 @@ def wait_for_leaf(wt):
 def series_start(wt, n, step, order):
     """The index in <order>, the series, of the stage a call with no --from starts at."""
     pending = fused_step.first_step(wt, n, refactor_pending)
-    if pending is None and fused_step.rejected(wt, n, "red-half", step) is not None:
+    if pending is None and fused_step.rejected(wt, n, RED_HALF, step) is not None:
         # A reroute's `route=revise phase=red` outside this call (#4613): red is revised first, whatever stage the
         # step seam recorded, and a green-half REJECT from before it is answered, so green-half then starts afresh.
         reroute_stage.answered(wt, n)
-        return order.index("red-half")
+        return order.index(RED_HALF)
     if fused.load_wait(wt, n, "green-half") is not None:
         return order.index("green-half")
-    return max(order.index("refactor-half" if pending is not None else "red-half"), resumed(wt, n, step, order))
+    return max(order.index("refactor-half" if pending is not None else RED_HALF), resumed(wt, n, step, order))
 
 
 def run_stages(at, order, i, hand, slice_seconds):
@@ -252,7 +253,7 @@ def run_stages(at, order, i, hand, slice_seconds):
         if isinstance(action, int):
             return action
         if action is RESTART:
-            i, action = order.index("red-half"), None
+            i, action = order.index(RED_HALF), None
     return finished(at, order[-1], out)
 
 
@@ -284,7 +285,7 @@ def stage_answer(at, stage, code, out):
     wt, n, step = at
     if code == 1 and stage == GREEN_HALF and ROUTED.match((out.splitlines() or [""])[-1]):
         return ("reroute", GREEN_REPORT)
-    if code == 1 and stage in PHASES and (verdict(wt, PHASES[stage]) == "1" or stage in ("red-half",) + KIND_STAGES
+    if code == 1 and stage in PHASES and (verdict(wt, PHASES[stage]) == "1" or stage in (RED_HALF,) + KIND_STAGES
                                           and fused_step.rejected(wt, n, stage, step) is not None):
         # diff-step's flip REJECT leaves its rejected record with the verifier's PASS in place.
         return ("reroute", VERIFY_GREEN_REASON) if stage == GREEN_HALF else ("revise",)
@@ -331,7 +332,7 @@ def resumed(wt, n, step, order):
 def red_test_discarded(wt, n):
     """True when .tdd/issue-<n>-red-half names a target test its test file in <wt> does not define."""
     try:
-        red = fused.read_settled(fused.settled_file(wt, n, "red-half"))
+        red = fused.read_settled(fused.settled_file(wt, n, RED_HALF))
     except OSError:
         return False
     return covering_tests.undefined_case(red.get("red_test_id", ""), wt)
