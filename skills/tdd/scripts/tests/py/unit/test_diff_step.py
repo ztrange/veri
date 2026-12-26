@@ -864,3 +864,13 @@ def test_6204_the_owed_refactor_steps_judged_text_goes_to_verdict_diff_and_not_i
     assert launch[launch.index("--step") + 1] == step % named
     record = json.loads((diff.wt / ".tdd" / "issue-12-diff-step-wait").read_text())
     assert record["values"] == {"step_base": STEP_BASE, "leaf": "develop-diff"}
+
+
+def test_6305_naming_only_keeps_the_delete_only_clause_and_marks_after_the_kept_clauses():
+    removal_proof = importlib.import_module("veri.removal_proof")
+    tail = "; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦criterion 1⟧"
+    step = ("delete the redundant cases t.py::test_a, covered by kept t.py::test_b: same sum; "
+            "t.py::test_c, covered by kept t.py::test_d: same product" + tail)
+
+    assert removal_proof.naming_only(step, ["t.py::test_a"]) == (
+        "delete the redundant cases t.py::test_a, covered by kept t.py::test_b: same sum" + tail)
