@@ -8,3 +8,4 @@ applied | dd869ca1775cdf4966f0bc44104bd4063be11dd8 | Magic Literal: Replace Magi
 taken | Long Function: Extract Function — `develop` in `skills/tdd/scripts/veri/refactor_half.py` has a body over 30 lines; extract the leaf launch
 applied | 3ffd66edf84a0689953f1b4d3f362541ab10fa67 | Long Function: Extract Function — `develop` in `skills/tdd/scripts/veri/refactor_half.py` has a body over 30 lines; extract the leaf launch	refactor: Extract Function — move the develop-refactor leaf launch out of develop into launch_develop (#6448)
 taken | Long Parameter List: Introduce Parameter Object — `develop`, `verify`, `launch_verdict` and `finish` in `skills/tdd/scripts/veri/refactor_half.py` each take more than 4 parameters
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `develop`, `verify`, `launch_verdict` and `finish` in `skills/tdd/scripts/veri/refactor_half.py` each take more than 4 parameters
