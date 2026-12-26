@@ -1,5 +1,6 @@
 """resume-start.sh's carried rebase conflict: develop-rebase and verify-rebase, then the tip published or reset."""
 import os
+import sys
 
 import fused
 import fused_step
@@ -77,7 +78,12 @@ def _rebase_leaves(resume, state):
             if code != 0:
                 return "rebase-unresolved"
             if pr_finish.answered(SUBSTEP_4, "git", "status", "--porcelain", "--untracked-files=no", cwd=wt):
-                pr_finish.answered(SUBSTEP_4, "git", "commit", "-a", "-m", "fix: repair the rebase (#%s)" % n, cwd=wt)
+                try:
+                    pr_finish.answered(SUBSTEP_4, "git", "commit", "-a", "-m",
+                                       "fix: repair the rebase (#%s)" % n, cwd=wt)
+                except fused.Stop as stop:
+                    sys.stderr.write("resume-start.sh: %s\n" % stop.what)
+                    raise
         elif code == 0:
             return None
         elif code == 1 and state["rejected"] < int(tunables.get("REVISE_BUDGET")):
