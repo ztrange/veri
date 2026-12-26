@@ -90,3 +90,4 @@ applied | 4d5bd8e17845f2bf2cd9f5211e8927d3f0b10715 | Leaky Scope: Move Statement
 taken | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`
 applied | a360c1216cc0b900914ff5b33ee196389363609d | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`	chore: record the structural pass's taken candidate (#6311)
 not-done | no-progress | Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; `_method`, `_endpoint` and `_GH_API_VALUE_OPTIONS` could move beside `note` in `gh_call_log.py`
+taken | Leaky Scope: Move Statements into Function — `_GH_API_BODY_OPTION` is used only by `_method`, and `_GH_API_VALUE_OPTIONS` only by `_endpoint`, in `skills/tdd/scripts/veri/github.py`
