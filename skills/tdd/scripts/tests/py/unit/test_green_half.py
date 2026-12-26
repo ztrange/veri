@@ -1325,3 +1325,15 @@ def test_6204_run_ahead_returns_after_red_runs_and_then_hands_the_ctx_worktree_t
     _run_ahead(monkeypatch, tmp_path, fake)
 
     assert handed == [(str(tmp_path), ["timed-test-run.sh", "affected-suites.sh", "timed-test-run.sh"])]
+
+
+def test_6204_launch_verdict_makes_the_changed_run_with_the_command_declared_at_the_resolved_branch_base(
+        green, monkeypatch):
+    def lines(root=".", branch_base=""):
+        return (b"at-base <those paths>" if branch_base == BRANCH_BASE else b"not-at-base <those paths>"), b"single"
+    monkeypatch.setattr(importlib.import_module("veri.run_line"), "run_lines", lines)
+
+    code, out, err, fake = green(fake=Writes({("affected-suites.sh", None): (0, "tests/a.py\n")}))
+
+    assert code == 0, out
+    assert _pre_runs(fake)[1][0] == ("changed", "tests/a.py", "at-base", "tests/a.py")
