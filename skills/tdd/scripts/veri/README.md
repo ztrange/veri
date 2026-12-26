@@ -1326,6 +1326,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `dispatch_exits`: dispatch.sh's exit rules: which seen runs left and what is printed for each (`logged_runs`, `reported`, `exits`).
 - `dispatch_launch`: dispatch.sh's launch validation: the target its arguments ask for and the tunables it refuses at launch (`validated_target`).
 - `dispatch_live`: dispatch.sh's real `World` and the helpers only it uses, which look up each name a test patches on dispatch through `dispatch_reads.via`.
+- `dispatch_parks`: dispatch.sh's release of ready parks: when a poll asks for it and what it keeps of the answer (`release_due_parks`, `release_parks_interval`).
 - `dispatch_reads`: dispatch.sh's GitHub, queued-merge and overlap reads, its argument parsing, output and queue order, which look up each name a test patches on dispatch in the namespace dispatch.py hands them (`bind`, `via`).
 - `install-links.sh`: link veri's skills into a project.
 - `cloud-install.sh`: add the `SessionStart` hook that runs `cloud-setup.sh` in a Claude Code cloud session to a project's `.claude/settings.json`.

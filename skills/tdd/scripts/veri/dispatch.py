@@ -20,6 +20,7 @@ from dispatch_advice import LOWERED_LINE, advise  # noqa: F401
 from dispatch_exits import exits, logged_runs, reported
 from dispatch_launch import validated_target
 from dispatch_live import World, lane, launch, now, occupants, release_ready_parks, restart_pending, run_dir, state_file
+from dispatch_parks import release_due_parks
 from dispatch_reads import (
     PR_URL,
     TRANSIENT_RETRY_BOUND,
@@ -284,26 +285,6 @@ def _launch_into_a_free_slot(state, world, live):
     return None
 
 
-def _release_ready_parks(state, world):
-    """Releases the parks whose blockers have all closed, so none waits on an agent step: at the first poll, then at
-    most once per VERI_RELEASE_PARKS_INTERVAL seconds, since a look costs gh calls (1 + about 3 per park, each a
-    conditional read, so one whose answers are unchanged since this process's last look is not counted) and dispatch
-    polls every few seconds. A release that exits non-zero prints its one stderr line and is retried at the next
-    release, save one another lane's claim refused: that park is held, never retried in this process, its line
-    printed once."""
-    if state.parks_released_at is not None and world.clock() - state.parks_released_at < release_parks_interval():
-        return
-    state.parks_released_at = world.clock()
-    for issue, line, held in world.release_ready_parks(frozenset(state.parks_held)):
-        if held:
-            state.parks_held.add(issue)
-        world.complain(line)
-
-
-def release_parks_interval():
-    return int(tunables.get("VERI_RELEASE_PARKS_INTERVAL", unless_empty=True))
-
-
 def _budget_and_auto_target(state, world, live):
     """Write this poll's test budget, then set an `auto` lane's target from T."""
     d = int(tunables.get("VERI_CONDUCTOR_TEST_WORKERS"))
@@ -339,8 +320,8 @@ def _regroup_watched_runs(state, live):
 def step(state, world):
     """One poll: (state, exit code), the code None while dispatch keeps watching. Each line is printed through
     world.say or world.complain as it is decided, so a later failure in the same poll never swallows it. A poll
-    first releases the parks whose blockers have all closed, when its interval is due (_release_ready_parks)."""
-    _release_ready_parks(state, world)
+    first releases the parks whose blockers have all closed, when its interval is due (release_due_parks)."""
+    release_due_parks(state, world)
     live = world.live_runs()
     _note_live_runs(state, world, live)
     code = _merge_failed(state, world)
