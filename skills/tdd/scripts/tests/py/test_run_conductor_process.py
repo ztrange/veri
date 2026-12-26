@@ -6594,6 +6594,38 @@ def test_an_outage_file_naming_issues_or_api_requests_beside_git_operations_leav
             ["git", "-C", base, "fetch", "-q", "origin"] in calls, launches) == (True, True, True, [])
 
 
+def test_main_in_a_git_operations_outage_with_veri_new_skill_unset_and_an_unheld_recorded_commit_launches_on_the_clones_head_6438(
+        tmp_path, monkeypatch, capfdbinary):
+    past_the_guards(monkeypatch)
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    head, unheld = "1" * 40, "2" * 40
+    record = tmp_path / ".tdd" / "issue-4242-skill-commit"
+    record.parent.mkdir()
+    record.write_text(unheld + "\n")
+    (tmp_path / ".tdd" / "github-outage").write_text(
+        "Incident with Git\tGit Operations\t2026-11-16 05:59\t42\nhttps://example.invalid/o/r/pull/7\n")
+    calls = fake_refusing_origin(monkeypatch, head)
+    _, launches = fake_snapshot(monkeypatch, calls, 0, 0)
+    run = subprocess.run
+
+    def clone_lacks_the_record(args, *a, **kwargs):
+        if unheld + "^{commit}" in list(args):
+            return subprocess.CompletedProcess(list(args), 128, "", "")
+        return run(args, *a, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", clone_lacks_the_record)
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    code = run_conductor.main(["4242"])
+
+    err = capfdbinary.readouterr().err.decode()
+    assert (code, "refusing to re-pin" in err, record.read_text(),
+            [(launch["VERI_SKILL_REF"], launch["VERI_SKILL_COMMIT"]) for launch in launches]) == (
+        0, False, head + "\n", [("HEAD", head)])
+
+
 @pytest.mark.process("run-conductor.sh refusing a bad free-space knob as a real process, before any launch")
 def test_run_conductor_sh_hands_its_arguments_to_main(tmp_path, monkeypatch):
     monkeypatch.setenv("VERI_MIN_FREE_GB", "x")
