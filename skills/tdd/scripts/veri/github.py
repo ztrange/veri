@@ -23,6 +23,7 @@ import urllib.parse
 import entry
 import gh_call_log
 import json_documents
+import run_dir
 import tunables
 from gh_argv_redaction import redacted_argv
 from github_pull import Pull as Pull
@@ -299,15 +300,32 @@ def trusted_author(record, associations=TRUSTED_ASSOCIATIONS):
     return author_association(record) in associations
 
 
+def _login_record():
+    """`<run>/.tdd/issue-<n>-gh-login` of the run's worktree holding the working directory, or None outside one."""
+    root = run_dir.worktree_root_from_files()
+    if run_dir.main_of_worktree(root) is None:
+        return None
+    return run_dir.issue_file(root, os.path.basename(root), "-gh-login")
+
+
 def _trusting_login():
-    """The authenticated gh login trusted_comment compares against, kept once read so it is read at most once per
-    process; None when gh gave none, so the association alone answers and the caller is not stopped. A failed read is
-    not kept: a long-lived reader (the dispatcher) trusts its own comments again once gh answers."""
+    """The authenticated gh login trusted_comment compares against, kept once read, in the process and in a run's
+    worktree, so it is read at most once per run; None when gh gave none, so the association alone answers and the
+    caller is not stopped. A failed read is not kept: a long-lived reader (the dispatcher) trusts its own comments
+    again once gh answers."""
     if "login" not in _TRUSTING_LOGIN:
-        try:
-            _TRUSTING_LOGIN["login"] = authenticated_login()
-        except NoAnswer:
-            return None
+        record = _login_record()
+        if record and os.path.exists(record):
+            with open(record) as kept:
+                _TRUSTING_LOGIN["login"] = kept.read()
+        else:
+            try:
+                _TRUSTING_LOGIN["login"] = authenticated_login()
+            except NoAnswer:
+                return None
+            if record:
+                with open(record, "w") as kept:
+                    kept.write(_TRUSTING_LOGIN["login"])
     return _TRUSTING_LOGIN["login"]
 
 

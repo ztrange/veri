@@ -841,3 +841,33 @@ def test_a_read_with_both_the_veri_ref_and_the_veri_runs_branch_on_origin_return
     fake_processes.answers({}, default=git_call)
 
     assert run_records.read("7", "issue-7-branch-base", str(tmp_path)) == "aaa\n"
+
+
+def test_in_a_cloud_session_two_pushes_from_a_runs_worktree_read_the_gh_login_once_6334(
+        tmp_path, monkeypatch, fake_processes, run_records):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    run = tmp_path / "main" / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
+    (run / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(run)
+    github = importlib.import_module("veri.github")
+    owed = [{"body": "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7", "author_association": "NONE",
+             "user": {"login": "veri-bot"}}]
+    fake = fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git rev-parse --show-toplevel": (0, "%s\n" % run, ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+        "gh api repos/{owner}/{repo}/issues/7/comments": (0, json.dumps(owed), ""),
+        "gh api user": (0, '{"login": "veri-bot"}', ""),
+    })
+
+    run_records.after_push()
+    github._TRUSTING_LOGIN.clear()
+    run_records.after_push()
+
+    assert fake.calls.count("gh api user") == 1
