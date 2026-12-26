@@ -9,6 +9,7 @@ import json
 import os
 import re
 
+import gh_call_log
 import run_dir
 import run_end
 import run_pins
@@ -219,6 +220,7 @@ class Fold:
     conductor_by_phase: object  # window -> {BY_PHASE_KEYS}, the conductor's turns per phase; None when no session
                                 # was read
     reject_outcomes: list       # (phase, step, outcome) per REJECT verdict, in log order (reject_outcomes)
+    github_calls: dict          # kind -> gh calls noted for the issue on this machine
     former: dict                # step's latest text -> its earlier texts in order, for each reworded step (reworded)
 
 
@@ -391,6 +393,7 @@ def fold(journal, cut=False):
     pinned = (run_pins.skip_verify(issue, *roots) or "") if run is not None else ""
     conductor = read_conductor(issue, beside, roots, tally)
     return Fold(issue=issue, marks=marks, former=former, clocked=clocked, models=models, pinned=pinned,
+                github_calls=gh_call_log.counts_since(0, issue)[0],
                 lane=tunables.get("VERI_LABEL", unless_empty=True), operator_sessions=operator_sessions_of(marks),
                 total_includes_conductor=bool(tally.conductor_lines) or conductor["conductor_some_priced"],
                 conductor_by_phase=conductor_by_phase(marks, conductor["turn_rows"].turns)

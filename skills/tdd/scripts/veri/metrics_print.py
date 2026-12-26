@@ -174,6 +174,9 @@ def print_outcome(f):
               "so time the machine spent asleep is counted in them.")
     print("Steps done: %s of %s planned."
           % (known(f.steps_done), known(f.planned)))
+    largest = sorted(f.github_calls.items(), key=lambda item: (-item[1], item[0]))[:3]
+    print("GitHub calls: %d; largest kinds: %s"
+          % (sum(f.github_calls.values()), ", ".join("%s %d" % item for item in largest)))
     print_outcome_sentence(f)
     print("Lane: %s" % f.lane)
     for label, at, what in f.bails_and_switches:

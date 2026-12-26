@@ -122,6 +122,27 @@ def test_a_journal_with_no_bail_or_vish_takeover_prints_no_bail_or_switch_line_a
     assert lines[lines.index("Lane: ready-for-agent") + 1].startswith("Cost is every leaf of the run")
 
 
+def test_6313_the_report_holds_one_github_calls_line_with_the_issues_total_and_three_largest_kinds_from_every_day_file(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP)
+    monkeypatch.chdir(tmp_path)
+    issue_path = "repos/{owner}/{repo}/issues/{n}"
+    days = {"2025-12-31": [("108", "PATCH", issue_path), ("108", "", "pr view"), ("108", "GET", "rate_limit")],
+            "2026-01-01": [("108", "PATCH", issue_path), ("108", "GET", issue_path), ("108", "GET", issue_path),
+                           ("108", "", "pr view"), ("108", "", "pr view")]
+            + [("109", "GET", "user"), ("", "GET", "user")] * 5}
+    (tmp_path / "gh-calls").mkdir()
+    for date, calls in days.items():
+        (tmp_path / "gh-calls" / (date + ".jsonl")).write_text("".join(
+            json.dumps({"ts": 100, "issue": issue, "script": "probe.py", "method": method, "path": path, "exit": 0}) + "\n"
+            for issue, method, path in calls))
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("GitHub calls:")] == [
+        "GitHub calls: 8; largest kinds: pr view 3, GET %s 2, PATCH %s 2" % (issue_path, issue_path)]
+
+
 def test_each_bail_prints_its_ts_and_cause_right_after_lane_in_journal_order_6224(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP + [
         {"event": "bail", "cause": "stuck", "classification": "system",
