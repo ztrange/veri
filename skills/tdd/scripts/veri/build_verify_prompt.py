@@ -344,7 +344,7 @@ def build(request):
     try:
         test_changes = [(b"TEST_CHANGES", test_change(test_ids))] if phase == "test-change" else []
     except UnheldCase as unheld:
-        entry.write(sys.stderr, f"build-verify-prompt: no earlier step's frozen record holds '{unheld}'",
+        entry.write(sys.stderr, f"build-verify-prompt: a frozen record and HEAD do not both hold '{unheld}'",
                     before=False, after=False)
         return 2, b""
     written = b"**one new failing test**"

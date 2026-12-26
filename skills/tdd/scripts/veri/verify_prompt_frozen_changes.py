@@ -195,7 +195,9 @@ def test_change(test_ids):
         if (name, case) not in digests:
             raise UnheldCase(test_id)
         rev, locked, _ = _frozen(_Record(name, case, digests[name, case]))
-        now = dict(case_reader.cut_cases(case_history.text_at("HEAD", name)))[case]
+        now = dict(case_reader.cut_cases(case_history.text_at("HEAD", name))).get(case)
+        if now is None:
+            raise UnheldCase(test_id)
         parts.append("#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n```\n%s\n```"
                      % (test_id, _with_helpers(rev, name, locked), _with_helpers("HEAD", name, now)))
     return "\n\n".join(parts).encode()
