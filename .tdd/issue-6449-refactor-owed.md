@@ -3,3 +3,4 @@
 - Magic Literal: Replace Magic Literal — name the `"origin"` remote, written out in the git calls of `_merge_commit`, `_tag` and `_push_tag` in `skills/tdd/scripts/veri/queued_merge_cleanup.py`
 - test-only | Duplicated Code: Extract Function — move the scratch remote, seed, clone and run-worktree setup, and the gh plant and env block, shared by the two new #6449 cases in `skills/tdd/scripts/tests/py/test_queued_merge_process.py` into helpers, leaving each case its own `metrics.py` edits and assertions
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/test_queued_merge_process.py`, which is over 400 lines
+taken | Long Function: Extract Function — move the branch check, metrics preload and fast-forward at the end of `cleanup` in `skills/tdd/scripts/veri/queued_merge_cleanup.py` into their own function (the body is 31 lines counting its docstring, 30 without)
