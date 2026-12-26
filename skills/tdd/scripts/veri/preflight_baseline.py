@@ -30,6 +30,8 @@ from preflight_support import (
 BASELINE_FULL_TIER = script("baseline-full-tier.sh")
 FAST_JOB = "preflight-fast-"
 FULL_JOB = "preflight-full-"
+HEAD_TREE = "HEAD^{tree}"
+ALL_TIER = "all"
 ONE_FILE_TIER = "one test file"
 
 
@@ -51,8 +53,8 @@ class Tiers:
 
 def recorded_green(n, wt, fast, body_file, detect):
     """Whether this machine records a green baseline of the tree under test with these commands."""
-    tree = call("git", "rev-parse", "HEAD^{tree}", cwd=wt)[1].strip()
-    full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
+    tree = call("git", "rev-parse", HEAD_TREE, cwd=wt)[1].strip()
+    full = checked(3, detect, "--tier", ALL_TIER, "--issue", body_file, wt, cwd=wt).strip()
     out = call(BASELINE_FULL_TIER, "--green", n, tree, fast, full, cwd=wt)[1]
     return out.strip() == "skip"
 
@@ -121,7 +123,7 @@ def start_full(tiers, body_file, fast_began, code):
         leased_push(wt, CARRIED["rebased_from"])
     if body_file is None:
         body_file = issue_body(n, wt)
-    tiers.full = checked(3, tiers.detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
+    tiers.full = checked(3, tiers.detect, "--tier", ALL_TIER, "--issue", body_file, wt, cwd=wt).strip()
     verdict = checked(3, BASELINE_FULL_TIER, n, tiers.full, cwd=wt)
     if tiers.alone is None:
         tiers.alone = checked(3, tiers.detect, "--tier", ONE_FILE_TIER, "--issue", body_file, wt, cwd=wt).strip()
@@ -193,7 +195,7 @@ def verified_relaunch(n, wt):
     marked = restart_marker.sha(wt)
     if not marked or call("git", "rev-parse", "HEAD", cwd=wt)[1].strip() != marked:
         return None
-    tree = call("git", "rev-parse", "HEAD^{tree}", cwd=wt)[1].strip()
+    tree = call("git", "rev-parse", HEAD_TREE, cwd=wt)[1].strip()
     journal = journal_files.journal_path(run_dir.main_tree_from_files(wt), n)
     try:
         with open(journal) as f:
@@ -217,7 +219,7 @@ def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
         checked(3, script("event.sh"), "baseline-skipped", "sha=" + marked, cwd=wt,
                 env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
         body_file = body_file or issue_body(n, wt)
-        full = checked(3, detect, "--tier", "all", "--issue", body_file, wt, cwd=wt).strip()
+        full = checked(3, detect, "--tier", ALL_TIER, "--issue", body_file, wt, cwd=wt).strip()
         alone = checked(3, detect, "--tier", ONE_FILE_TIER, "--issue", body_file, wt, cwd=wt).strip()
         got.update(baseline=0, full=full, fast=fast, alone=alone, reused=None, full_secs=0)
         return 0
@@ -233,7 +235,7 @@ def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
     # Only a baseline whose fast tier ran green, in this call or one a wait carried over, is recorded: one skipped on
     # CI's word or the record's never is, even once its full tier is waited on to green.
     if code == 0 and CARRIED.get("fast_ran"):
-        tree = call("git", "rev-parse", "HEAD^{tree}", cwd=wt)[1].strip()
+        tree = call("git", "rev-parse", HEAD_TREE, cwd=wt)[1].strip()
         call(BASELINE_FULL_TIER, "--record-green", n, tree, tiers.fast, tiers.full, cwd=wt)
     return code
 
