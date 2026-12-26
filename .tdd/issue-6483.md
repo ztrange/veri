@@ -2,7 +2,7 @@
 
 - [x] `build-verify-prompt.sh --branch-base <sha> test-change <spec> <file>::<case>` fills the template's TEST_CHANGES slot, for that phase alone, with a section holding the locked body (the body in the file's history whose digest an earlier step's frozen record holds) and the body at `HEAD`, and no commit subject; the case points `PROMPTS` at a template of its own, since the real template comes with its skill-edit step, so `test-change` stays out of the `PHASES`, `INTERFACE_PHASES` and `VERIFY_ONLY_PHASES` tuples that `test_rendered_prompt_script_paths.py` renders ⟦criterion 1⟧
 - [x] Given several ids, more than the four words other phases take, the `test-change` prompt holds one section per id, in the order given ⟦criterion 1⟧
-- [ ] Each section of the `test-change` prompt also carries, beside each body, the helpers that body calls as `case_identity.called_helpers` finds them: the locked body's as they stood at its own revision, the `HEAD` body's as they stand at `HEAD` ⟦criterion 1⟧
+- [x] Each section of the `test-change` prompt also carries, beside each body, the helpers that body calls as `case_identity.called_helpers` finds them: the locked body's as they stood at its own revision, the `HEAD` body's as they stand at `HEAD` ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `build-verify-prompt.sh test-change` exits 2 naming the id when no earlier step's frozen record holds it ⟦criterion 1⟧
 - [ ] `build-verify-prompt.sh test-change` exits 2 naming the id when `HEAD` does not hold the case ⟦criterion 1⟧
 - [ ] `build-verify-prompt.sh test-change` exits 2 naming the id when no revision holds the body its record locked ⟦criterion 1⟧
