@@ -1547,3 +1547,30 @@ def test_solvable_issues_raises_queue_unreadable_carrying_ghs_words_when_the_ope
         watch_runs.solvable_issues()
 
     assert (str(raised.value), raised.value.kind, capsys.readouterr()) == (words, kind, ("", ""))
+
+
+def test_solvable_issues_raises_queue_unreadable_carrying_ghs_words_when_the_open_pull_requests_read_is_refused(
+        capsys, fake_processes, monkeypatch, tmp_path, watch_runs):
+    monkeypatch.chdir(tmp_path)
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER", "VERI_LABEL", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
+        monkeypatch.delenv(name, raising=False)
+    words = "gh: Server Error (HTTP 502)\n"
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "worktree %s\n" % tmp_path, "")
+        if args[0] == "ps":
+            return (0, "", "")
+        if args[:2] == ["gh", "api"] and args[-1].startswith("repos/{owner}/{repo}/issues?state=open"):
+            return (0, "HTTP/2.0 200 OK\n\n[]" if "-i" in args else "[]", "")
+        if args[:2] == ["gh", "api"] and args[-1].startswith("repos/{owner}/{repo}/pulls?state=open"):
+            return (1, "", words)
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({}, default=answer)
+
+    with pytest.raises(watch_runs.QueueUnreadable) as raised:
+        watch_runs.solvable_issues()
+
+    assert (str(raised.value), capsys.readouterr()) == (words, ("", ""))
