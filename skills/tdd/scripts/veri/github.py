@@ -171,7 +171,7 @@ def conditional_reads(record):
     global _KEPT_TAGS
     tags = {}
     if os.path.exists(record):
-        with open(record) as kept:
+        with contextlib.suppress(ValueError), open(record) as kept:
             tags = json.load(kept)
     _KEPT_TAGS = tags
     yield
