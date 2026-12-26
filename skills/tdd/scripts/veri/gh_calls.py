@@ -7,6 +7,7 @@ import time
 import entry
 import gh_call_log
 import github
+from status_snapshot import ISO_UTC
 
 USAGE = "usage: gh-calls.sh [--minutes <n>]"
 
@@ -28,7 +29,7 @@ def main(argv):
     if core is None:
         print("the account's figure could not be read")
         return 0
-    reset = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(core["reset"]))
+    reset = time.strftime(ISO_UTC, time.gmtime(core["reset"]))
     print("used %d of %d, resets %s" % (core["used"], core["limit"], reset))
     return 0
 
