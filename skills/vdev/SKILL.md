@@ -327,7 +327,8 @@ page, never `gh issue view` and never the whole comment thread), the committed l
 - **Last comment is a bail.** Hand the bail to `vbail <n>`. An issue is parked only through
   `$S/park-issue.sh <n> <cause> <unblock> [<pr>] [--blocked-by <n>[,<n>…]]`: it labels the issue
   `parked` and posts the cause and what would unblock it. Pass the number of every issue or PR
-  that must land first as `--blocked-by`, so the parked issue waits on each. Budget raises come only from the human.
+  that must land first as `--blocked-by`, so the parked issue waits on each. `vbail` may raise a run's budget
+  to at most twice its default without asking; a larger raise is a question for `vjudge`.
 
   **A vish fallback.** A `vbail` report naming `fallback <n>` starts a vish fallback instead of a
   park: one subagent, briefed to follow `<resolved base dir>/../vish/SKILL.md` in the run's
