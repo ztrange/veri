@@ -197,7 +197,8 @@ def run_prs():
         prs = []
         parked = via("parked_issues")()
         for pr in answered("the open PR list", github.open_pulls,
-                           "number,url,isDraft,headRefName,headRefOid,labels,isCrossRepository", limit=None):
+                           "number,url,isDraft,headRefName,headRefOid,labels,isCrossRepository", limit=None,
+                           tagged=True):
             if "parked" in pr.labels or head_issue(pr.head_ref) in parked:
                 continue
             if pr.draft is True and pr.head_ref.startswith("tdd/") and not pr.cross_repository:

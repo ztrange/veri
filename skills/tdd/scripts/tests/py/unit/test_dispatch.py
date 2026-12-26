@@ -4816,3 +4816,35 @@ def test_main_with_max_after_a_call_that_ended_on_stalled_counts_the_silence_fro
     code = dispatch.main(["--target", "1", "--max", "20"], world=third)
 
     assert (code, "".join(third.said)) == (3, "")
+
+
+def test_run_prs_second_listing_of_an_unchanged_list_sends_its_tag_and_answers_the_same_over_a_304_6315(
+        fake_processes, monkeypatch, dispatch):
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("VERI_DISPATCH_OVERLAP_POLL", "0")
+    monkeypatch.setattr(dispatch.github, "_TAGGED", {})
+    monkeypatch.setattr(dispatch, "_reads", {})
+    pulls = [{"number": 90, "state": "open", "draft": True, "html_url": "https://github.com/o/r/pull/90", "labels": [],
+              "head": {"ref": "tdd/80-other", "sha": "aaa", "repo": {"full_name": "o/r"}},
+              "base": {"repo": {"full_name": "o/r"}}}]
+    reads = []
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:2] == ["gh", "api"] and args[-1].startswith("repos/{owner}/{repo}/pulls?"):
+            head = "HTTP/2.0 %s\nContent-Type: application/json\nEtag: W/\"pulls\"\n\n"
+            if 'If-None-Match: W/"pulls"' in args:
+                reads.append(304)
+                return (1, head % "304 Not Modified", "gh: HTTP 304\n")
+            reads.append(200)
+            return (0, (head % "200 OK" if "-i" in args else "") + json.dumps(pulls), "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({"gh api -i ": answer}, default=answer)
+
+    first = dispatch.run_prs()
+    second = dispatch.run_prs()
+
+    listed = [("https://github.com/o/r/pull/90", 90, "aaa")]
+    assert (first, second, reads) == (listed, listed, [200, 304])
