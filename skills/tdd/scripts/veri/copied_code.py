@@ -1,6 +1,8 @@
 """copied-code.sh's comparison of a replacement step's added lines with the region it replaces, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
+import contextlib
+import io
 import itertools
 import os
 import re
@@ -12,6 +14,7 @@ import git
 import run_dir
 import run_pins
 from ledger import has_kind, ledger_steps, read_ledger
+from next_pending_refactor import refactor_pending
 
 USAGE = "usage: copied-code.sh <n>"
 RUN = 5
@@ -61,10 +64,18 @@ def region_lines(n, wt):
     return source.split("\n")[first - 1:last]
 
 
-def added_hunks(wt):
-    """(path, first line number, lines) of each block of lines the uncommitted change adds."""
-    for path in filter(None, git.out("diff", "--name-only", "-z", "HEAD", cwd=wt).split("\0")):
-        for start, body in HUNK_RE.findall(git.out("diff", "-U0", "HEAD", "--", path, cwd=wt, errors="replace")):
+def step_base(n, wt):
+    """The commit the open step's change is read from: before its green tick once that is committed, else HEAD."""
+    if fused_step.first_step(wt, n, refactor_pending):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return fused_step.green_tick("copied-code", wt, n, "HEAD") + "^"
+    return "HEAD"
+
+
+def added_hunks(wt, base):
+    """(path, first line number, lines) of each block of lines added since <base>, uncommitted ones included."""
+    for path in filter(None, git.out("diff", "--name-only", "-z", base, cwd=wt).split("\0")):
+        for start, body in HUNK_RE.findall(git.out("diff", "-U0", base, "--", path, cwd=wt, errors="replace")):
             yield path, int(start), [line[1:] for line in body.split("\n") if line.startswith("+")]
     for path in filter(None, git.out("ls-files", "-z", "--others", "--exclude-standard").split("\0")):
         with open(path, errors="replace") as new:
@@ -76,10 +87,10 @@ def run_length(region, added):
     return max(len(os.path.commonprefix([region[i:], added])) for i in range(len(region)))
 
 
-def copied_runs(wt, region):
-    """(path, first line number, lines) of each run of RUN or more region lines the uncommitted change adds."""
+def copied_runs(wt, base, region):
+    """(path, first line number, lines) of each run of RUN or more region lines added since <base>."""
     region = [line.strip() for line in region if line.strip()]
-    for path, start, added in added_hunks(wt):
+    for path, start, added in added_hunks(wt, base):
         if case_reader.is_test_path(path):
             continue
         kept = [(index, line.strip()) for index, line in enumerate(added) if line.strip()]
@@ -100,7 +111,7 @@ def main(argv):
         return 2
     wt, n = ".", argv[0]
     code = 3
-    for path, first, lines in copied_runs(wt, region_lines(n, wt)):
+    for path, first, lines in copied_runs(wt, step_base(n, wt), region_lines(n, wt)):
         print("%s:%d-%d" % (path, first, first + len(lines) - 1), *lines, sep="\n")
         code = 1
     return code
