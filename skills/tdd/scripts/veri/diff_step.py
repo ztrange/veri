@@ -102,16 +102,9 @@ def resume(n, wt, settled, step):
                                                                            "leaf": DEVELOP_DIFF})
     if at != DEVELOP_DIFF_KILLED:
         return at, values
-    if committed_since(n, wt, values["step_base"]):
+    if assertion_change.committed_since(n, wt, values["step_base"]):
         return verify(fused_step.StepRun(n, wt, step, values), settled), values
     return develop(fused_step.StepRun(n, wt, step, values), settled)
-
-
-def committed_since(n, wt, base):
-    """The paths a commit since <base> changed, the run's own records aside."""
-    records = {LEDGER % n, added_file(LEDGER % n), OWED % n}
-    changed = assertion_change.diff_names(wt, base).splitlines()
-    return [path for path in changed if path not in records]
 
 
 def reject(step_run, where, reason):
@@ -153,7 +146,7 @@ def verify(step_run, settled):
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), values["leaf"], values["step_base"], LEDGER % n,
                   cwd=wt, ok=(0, 3))
-    if has_kind(step, OWED_REFACTOR_MARK) and (not committed_since(n, wt, values["step_base"])
+    if has_kind(step, OWED_REFACTOR_MARK) and (not assertion_change.committed_since(n, wt, values["step_base"])
                                                or assertion_change.changed_assertions(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
         return "undone"
@@ -258,7 +251,7 @@ def naming_only(step, cases):
 def only_case_file(step_run):
     """True when no commit since the step base changes any file but those of the cases <step> deletes."""
     suites = [deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in removal_proof.removal_pairs(step_run.step)]
-    changed = committed_since(step_run.n, step_run.wt, step_run.values["step_base"])
+    changed = assertion_change.committed_since(step_run.n, step_run.wt, step_run.values["step_base"])
     return all(path in suites for path in changed)
 
 

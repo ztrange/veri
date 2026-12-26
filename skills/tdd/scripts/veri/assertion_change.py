@@ -2,8 +2,10 @@
 from collections import Counter
 
 import fused
+import run_dir
 from case_identity import assertion_statements
 from case_reader import cut_cases, is_test_path
+from ledger import added_file
 
 DEVELOP = "develop"
 SINCE_RANGE = "%s..HEAD"
@@ -12,6 +14,14 @@ SINCE_RANGE = "%s..HEAD"
 def diff_names(wt, base, *flags):
     """What `git diff --name-only <flags> <base>..HEAD` prints in <wt>."""
     return fused.checked(DEVELOP, "git", "diff", "--name-only", *flags, SINCE_RANGE % base, cwd=wt)
+
+
+def committed_since(n, wt, base):
+    """The paths a commit since <base> changed, the run's own records aside."""
+    ledger = run_dir.ledger("", n)
+    records = {ledger, added_file(ledger), run_dir.refactor_owed("", n)}
+    changed = diff_names(wt, base).splitlines()
+    return [path for path in changed if path not in records]
 
 
 def changed_assertions(wt, base):
