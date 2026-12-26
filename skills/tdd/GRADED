@@ -68,7 +68,6 @@ skills/tdd/scripts/prompts/_verify-plan-legacy.md 4216352ea60b1212481e9e6d051d6d
 skills/tdd/scripts/prompts/_verify-diff-lint-repair.md 470e33db379eab241843e2e510433877b41a0adf11f44c02a59ef1edbdbaf99d 2026-11-17 4cea6c2952064a7dbdd9e704707a78d7 748391c71624
 skills/tdd/scripts/prompts/develop-break.md 5179d38ba93b6a6fe35aed75d253119a8759f44a38884d3fc75bc4cf8e84382c 2026-11-17 a659dbd00ac84956aefc4559cdb67f98 748391c71624
 skills/tdd/SKILL.md#The%20two%20roles,%20and%20why%20the%20verifier%20is%20blind 2e64277948be9af5cccf44803ea9f93b15931685e7286230b3bba428512651ff 2026-11-17 e340b6b1d0ca48999f0a8f4c52d66075 748391c71624
-skills/tdd/SKILL.md#The%20scripts%20(this%20skill's%20`scripts/`%20directory) acf58350ad71a4f7292cf858f1bef3e074c9cb84bcdc067f6bc25dc906cb1e85 2026-11-17 9b5d1f1f009c455b9c32900d4cb639b7 748391c71624
 skills/tdd/SKILL.md#Inputs f67bb11d178be986c077372ab6130cde73c041d5bd50210634d2b88b3996bad6 2026-11-17 623595d0fa7f40a0911516b36262e7a5 748391c71624
 skills/tdd/SKILL.md#Before%20the%20Red%20of%20a%20`⟦suite-repair⟧`%20step%20—%20is%20the%20suite%20still%20red? 4bce0810446193140bab15738dab4f73e94526ff3b20b7296b2af2bcaa039a73 2026-11-17 0e931ffc8dfc40a69665c7b5e0f21a00 748391c71624
 skills/tdd/SKILL.md#A%20`⟦diff-checked⟧`%20step%20—%20develop-diff,%20then%20verify-diff%20(blind) a78906ba323a6cfda5b8fd12f6f83d66e5fcc87816526fb9bd20e6ed960ed407 2026-11-17 5fa7d94f7a0f40aeb3a75647cc266f38 748391c71624
@@ -164,3 +163,4 @@ skills/tdd/scripts/prompts/develop-green.md c4922e0c8be7e0531c7083e93f5d5296dc48
 skills/tdd/scripts/prompts/verify-plan.md c2997ec317b1d7f3fb11bdc7be5be0e26c80b74a174b42a935a720dd55da7393 2026-12-26 9e586a079d884170be226e488ee68879 748391c71624
 skills/tdd/scripts/prompts/develop-test-quality.md fa7c95b4ee83a29e2a8a66861068c0aaa5a972e1a3a0cdefb7aec38c3915564e 2026-12-26 93b14ae04d4b46159224a23973d2b1a5 748391c71624
 skills/tdd/DRAFT-PR.md 5fd632e8530ea1fdfd8d933b7664027148aac09058cfc86625b8912ec595d14d 2026-12-26 0075a17ce3744e08804d9e0ed8a2e971 748391c71624
+skills/tdd/SKILL.md#The%20scripts%20(this%20skill's%20`scripts/`%20directory) f337ab2ab831f6eb577f956384b808f357fe8549a1f7428ab3d1c2f0bed6646e 2026-12-26 7cfda694f82e4b598bfd3cc97cf1c759 748391c71624
