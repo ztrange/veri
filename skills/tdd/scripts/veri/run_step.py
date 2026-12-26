@@ -336,13 +336,20 @@ def finished(at, stage, out):
     return 0
 
 
+def settled_record(wt, n, name):
+    """{key: value} of .tdd/issue-<n>-<name>, or None when it cannot be read."""
+    try:
+        return fused.read_settled(fused.settled_file(wt, n, name))
+    except OSError:
+        return None
+
+
 def resumed(at, order):
     """The index in <order> of the stage .tdd/issue-<n>-step recorded, when it names <at>'s step (ledger.same_step);
     else 0."""
     wt, n, step = at
-    try:
-        seam = fused.read_settled(fused.settled_file(wt, n, "step"))
-    except OSError:
+    seam = settled_record(wt, n, "step")
+    if seam is None:
         return 0
     if seam.get("stage") in order and ledger.same_step(seam.get("step", ""), step):
         if seam["stage"] == GREEN_HALF and red_test_discarded(wt, n):
@@ -354,9 +361,8 @@ def resumed(at, order):
 def red_test_discarded(wt, n):
     """True when the file of the target test .tdd/issue-<n>-red-half names has no uncommitted change in <wt>, and
     either does not define the test's case or is of a kind covering_tests.case_kind cannot read."""
-    try:
-        red = fused.read_settled(fused.settled_file(wt, n, RED_HALF))
-    except OSError:
+    red = settled_record(wt, n, RED_HALF)
+    if red is None:
         return False
     test_id = red.get("red_test_id", "")
     return ((not covering_tests.case_kind(test_id) or covering_tests.undefined_case(test_id, wt))
