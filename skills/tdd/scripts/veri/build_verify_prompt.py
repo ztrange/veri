@@ -201,6 +201,8 @@ def _sha_slots(step_arg, phase, test_path, fourth, branch_base):
             return None, ("build-verify-prompt: diff takes <spec-file> <step-base-sha>, and its branch base from "
                           f"--branch-base, not a third positional ('{fourth}')")
         shas = (("<step-base-sha>", "STEP_BASE_SHA", test_path), ("--branch-base", "BASE_SHA", branch_base))
+    elif phase == "test-change" and step_arg:
+        return None, "build-verify-prompt: test-change takes no --step, which is not among its inputs"
     elif phase == "branch":
         shas = (("--branch-base", "BASE_SHA", branch_base),)
     elif "base-sha" in NEEDS.get(phase, ()):

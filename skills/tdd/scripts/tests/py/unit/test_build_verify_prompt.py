@@ -3530,3 +3530,39 @@ def test_test_change_prompt_exits_2_naming_the_id_whose_locked_body_no_revision_
                            cwd=tmp_path)
 
     assert (code, lost in err) == (2, True)
+
+
+def test_test_change_prompt_exits_2_when_given_a_step_6483(
+        tmp_path, monkeypatch, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    prompts = tmp_path / "prompts-6483"
+    prompts.mkdir()
+    (prompts / "verify-test-change.md").write_text("SLOT-BEGIN\n{{TEST_CHANGES}}\nSLOT-END\n")
+    (prompts / "_shared.md").write_text("shared\n")
+    (prompts / "_verify-output-contract.md").write_text("contract\n")
+    monkeypatch.setattr(build_verify_prompt, "PROMPTS", str(prompts))
+    suite = "tests/test_suite.py"
+    earlier = "step one adds a case"
+    locked = "def test_pinned_6483():\n    assert 6111\n"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(locked)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n" % earlier)
+    repo.add("tests", ".tdd")
+    repo.commit("locked")
+    (tmp_path / suite).write_text(locked.replace("6111", "6222"))
+    repo.add("tests")
+    repo.commit("head")
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--step", "STEP-TEXT-6483", "--branch-base", "0123abc",
+                                                 "test-change", str(spec), suite + "::test_pinned_6483"],
+                           cwd=tmp_path)
+
+    assert (code, out) == (2, "")
