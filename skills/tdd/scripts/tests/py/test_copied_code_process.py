@@ -149,3 +149,27 @@ def test_6325_a_step_of_the_second_group_is_compared_with_the_second_region_only
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (code, printed), found.stderr
+
+
+LINES = [FIRST, SECOND, THIRD, FOURTH, FIFTH]
+
+SPACED = "\n".join(LINES)
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("body, added", [
+    (COPIED, "".join("    " + line for line in LINES)),
+    (COPIED, "".join(line.replace("\n", "  \t\n") for line in LINES)),
+    (COPIED, SPACED),
+    (SPACED, COPIED),
+], ids=["leading-whitespace", "trailing-whitespace", "blank-lines-in-the-added-only", "blank-lines-in-the-region-only"])
+def test_6325_a_run_of_five_differing_in_edge_whitespace_or_blank_lines_only_exits_1(tmp_path, body, added):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": "def read(path):\n" + body + "    return rows\n",
+                                       "src__store.py": "import os\n", ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + added)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout.startswith("src/store.py:")) == (1, True), found.stdout + found.stderr
