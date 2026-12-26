@@ -6,3 +6,8 @@
 - test-only | Large Module: Extract Class — `test_fails_at_base_process.py` is 587 lines; split the result-line reading cases into their own test file
 - test-only | Duplicated Code: Extract Function — several older cases repeat the `.tdd/issue-7-branch-base` setup and the `fails-at-base.sh` `subprocess.run` call that `run_printed_case` also makes; share one helper for them
 - test-only | Magic Literal: Replace Magic Literal — the `process` marker's boundary string is written out on most cases; name it once
+### When other output, such as what the file wrote to the console before failing to load, is printed between the case's own `FAIL <file>` line and `● Test suite failed to run`, with no other file's `FAIL` line between them, `fails-at-base.sh` answers 0 for a non-pytest case's file run that exits 1 and never names the case (production change in `skills/tdd/scripts/veri/fails_at_base.py`; one real-process case in `skills/tdd/scripts/tests/py/test_fails_at_base_process.py`) ⟦added⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `test_6347_*` cases that expect exit 0 repeat the `cat <<'EOF'` call to `run_printed_case` and its assert (the last two also share the report's closing lines); share one helper that takes the report
+- test-only | Large Module: Extract Class — `test_fails_at_base_process.py` is 609 lines; move the result-line reading cases into their own test file
+- test-only | Duplicated Code: Extract Function — several older cases repeat the `.tdd/issue-7-branch-base` setup and the `fails-at-base.sh` `subprocess.run` call that `run_printed_case` also makes; share one helper for them
+- test-only | Magic Literal: Replace Magic Literal — the `process` marker's boundary string is written out on most cases; name it once
