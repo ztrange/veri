@@ -1190,7 +1190,7 @@ def test_issue_4529_allow_rules_for_git_and_the_all_tests_command_and_scripts_sp
     home = tmp_path / "scratch-home"
     (home / ".claude").mkdir(parents=True)
     (tmp_path / ".claude").mkdir()
-    scripts = ready_check.paths.resolved_scripts_of(ready_check.__file__)
+    scripts = Path(__file__).resolve().parents[3]
     (home / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": ["Bash(git *)", "Bash(make test)"]}}))
     (tmp_path / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": [f"Bash({scripts}/*)"]}}))
     _, out, _ = run_cli(ready_check, [str(tmp_path)], env={"VERI_BASH_MAJOR": "5", "HOME": str(home)})
