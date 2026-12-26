@@ -1,5 +1,8 @@
-"""The pull request record github reads, whichever route answered."""
+"""The pull request record a GitHub answer is read into, and the issues a body closes; github.py re-exports both."""
+import re
 from typing import NamedTuple, Optional
+
+import json_documents
 
 
 class Pull(NamedTuple):
@@ -39,3 +42,14 @@ def _cross_repository(raw):
         return raw["isCrossRepository"] is not False
     names = [((raw.get(side) or {}).get("repo") or {}).get("full_name") for side in ("head", "base")]
     return not (isinstance(names[0], str) and names[0] and names[0] == names[1])
+
+
+def pulls_in(text):
+    """The pull requests in <text>, as open_pulls_text returns it; ValueError when it is not JSON."""
+    return [Pull.from_record(raw) for raw in json_documents.items(text)]
+
+
+def closed_issues(body, loose=False):
+    """The issue numbers (strings) <body> closes, in order: `Closes #n`; <loose> also reads `closes #n`
+    and `disCloses #n`, the spelling of status --recover."""
+    return re.findall(r"[Cc]loses #(\d+)" if loose else r"\bCloses #(\d+)", body or "")

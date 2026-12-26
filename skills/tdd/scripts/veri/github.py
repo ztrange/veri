@@ -25,7 +25,8 @@ import gh_call_log
 import json_documents
 import tunables
 from gh_argv_redaction import redacted_argv
-from github_pull import Pull
+from github_pull import Pull as Pull
+from github_pull import closed_issues, pulls_in
 from github_refusal import RATE_LIMIT, NoAnswer, refusal_kind
 from redaction import PATH_END, PATH_START, redact, redact_local
 
@@ -642,11 +643,6 @@ def gh_json_page(fixture, path, *args):
     return _select("json").page(fixture, path, *args)
 
 
-def pulls_in(text):
-    """The pull requests in <text>, as open_pulls_text returns it; ValueError when it is not JSON."""
-    return [Pull.from_record(raw) for raw in json_documents.items(text)]
-
-
 FIRST_PULL_URL = ".[0].html_url // empty"
 
 
@@ -888,12 +884,6 @@ def run_failed_log(run_id, attempt=None):
         raise NoAnswer("", "the failed log of run %s: %s" % (run_id, " ".join((run.stderr or "").split())[:200]
                                                               or "exit %d" % run.returncode))
     return run.stdout or ""
-
-
-def closed_issues(body, loose=False):
-    """The issue numbers (strings) <body> closes, in order: `Closes #n`; <loose> also reads `closes #n`
-    and `disCloses #n`, the spelling of status --recover."""
-    return re.findall(r"[Cc]loses #(\d+)" if loose else r"\bCloses #(\d+)", body or "")
 
 
 def gh_pr_diff_names(number):
