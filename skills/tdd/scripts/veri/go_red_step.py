@@ -135,14 +135,21 @@ def scan(wt, patterns):
             if pattern is None:
                 continue
             full = os.path.join(root, name)
-            try:
-                with open(full, encoding="utf-8", errors="replace") as f:
-                    text = f.read()
-            except OSError:
+            text = read_text(full)
+            if text is None:
                 continue
             if pattern.search(text) and not fused.call("git", "check-ignore", full, cwd=wt)[1]:
                 found.append(os.path.relpath(full, wt))
     return found
+
+
+def read_text(path):
+    """<path>'s text, undecodable bytes replaced; None when it cannot be read."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return None
 
 
 def command(wt, case):
