@@ -17,3 +17,6 @@
 - Magic Literal: Replace Magic Literal — name the `"pending"` status string, written out 3 or more times in `ci_checks.py`
 - test-only | Duplicated Code: Extract Function — in `test_ci_checks.py`, the `sha_state` never-started cases, including this step's `unstarted` beside `cancelled` case, repeat the same `fake_processes.answers` setup of check-run page, commit status and annotations; a helper taking the runs, statuses and annotations would hold it once
 - test-only | Magic Literal: Replace Magic Literal — the "The job was not started because an Actions budget is preventing further use." message is written out 3 or more times in `test_ci_checks.py`
+### `ci_checks.sha_state` raises `NoAnswer`, handing gh's stderr to `on_limit` as a refused check-runs read does, when the annotations of a `failure` check run cannot be read, instead of answering `red` ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `test_ci_checks.py`, extract a helper for the repeated `fake_processes.answers` setup of the `sha_state` annotation cases (the check-run page, the empty commit status and the per-id annotations answers)
+- test-only | Magic Literal: Replace Magic Literal — in `test_ci_checks.py`, name the "The job was not started because an Actions budget is preventing further use." annotation, which is written out 6 times
