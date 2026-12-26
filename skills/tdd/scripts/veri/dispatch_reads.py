@@ -177,7 +177,7 @@ def blocked_by(run, issue):
 def parked_issues():
     """The numbers of the open issues labelled parked, as strings."""
     listed = answered("the parked issue list", github.gh_issue_list,
-                      "--state", "open", "--label", "parked", "--limit", "1000", "--json", "number")
+                      "--state", "open", "--label", "parked", "--limit", "1000", "--json", "number", tagged=True)
     return {str(item["number"]) for item in json.loads(listed)}
 
 

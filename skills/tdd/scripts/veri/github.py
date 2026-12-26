@@ -611,7 +611,7 @@ def _search_issues(args):
     return json.dumps(issues)
 
 
-def gh_issue_list(*args):
+def gh_issue_list(*args, tagged=False):
     if type(_select("list")) is not GraphQLOnlyAdapter:
         if "--search" in args:
             return _search_issues(args)
@@ -620,7 +620,7 @@ def gh_issue_list(*args):
         if "--label" in args:
             query += "&labels=%s" % args[args.index("--label") + 1]
         path = "%s?%s" % (_ISSUES, query)
-        for run in _pages(path):
+        for run in _pages(path, gh_api_tagged if tagged else None):
             if run.returncode != 0:
                 raise NoAnswer("", run.stderr or "")
             page = json.loads(run.stdout)

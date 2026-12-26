@@ -4884,3 +4884,32 @@ def test_run_prs_second_listing_has_a_run_pr_opened_since_the_first_from_a_read_
 
     listed = [("https://github.com/o/r/pull/90", 90, "aaa"), ("https://github.com/o/r/pull/91", 91, "bbb")]
     assert (first, second, reads) == (listed[:1], listed, [200, 200])
+
+
+def test_parked_issues_second_listing_of_an_unchanged_list_sends_its_tag_and_answers_the_same_over_a_304_6315(
+        fake_processes, monkeypatch, dispatch):
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(dispatch.github, "_TAGGED", {})
+    monkeypatch.setattr(dispatch, "_reads", {})
+    monkeypatch.setattr(dispatch, "parked_issues", _REAL["parked_issues"])
+    parked = [{"number": 5, "state": "open"}, {"number": 8, "state": "open"}]
+    reads = []
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:2] == ["gh", "api"] and args[-1].startswith("repos/{owner}/{repo}/issues?state=open&labels=parked&"):
+            head = "HTTP/2.0 %s\nContent-Type: application/json\nEtag: W/\"parked\"\n\n"
+            if 'If-None-Match: W/"parked"' in args:
+                reads.append(304)
+                return (1, head % "304 Not Modified", "gh: HTTP 304\n")
+            reads.append(200)
+            return (0, (head % "200 OK" if "-i" in args else "") + json.dumps(parked), "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({"gh api -i ": answer}, default=answer)
+
+    first = dispatch.parked_issues()
+    second = dispatch.parked_issues()
+
+    assert (first, second, reads) == ({"5", "8"}, {"5", "8"}, [200, 304])
