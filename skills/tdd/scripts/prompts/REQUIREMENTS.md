@@ -1005,6 +1005,7 @@
 | ID | Requirement | Why |
 |---|---|---|
 | QL1 | The fragment tells the plan verifier to REJECT a legacy step that names no region, names no seam, or names a seam inside its own region. | The seam is what makes the test black-box (PRD 031, D1). |
+| QL2 | The fragment tells the plan verifier to REJECT a `⟦replacement⟧` step that asks for a case of code that already exists, that carries `⟦passes-at-base⟧`, or whose component is the old code moved or renamed, and to REJECT a step that changes the region's behaviour before its `⟦retire-pins⟧` step. | The component is created using TDD, and the pins hold the old behaviour until they go (PRD 063 D3, D4, C2). |
 
 ## skills/tdd/scripts/prompts/_verify-plan-refactor.md
 
