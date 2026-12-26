@@ -207,7 +207,7 @@ run, an edit still in place when the conductor exits, whatever file the leaf als
   and pins to that branch's tip; when the remote's default cannot be resolved that way it is
   exit 2, stderr naming `refs/remotes/origin/HEAD`, never an unpinned run.
 - **A launch from outside takes the newest skill:** over a recorded commit, or one carried on
-  origin's `refs/veri/runs/<n>`, it pins the fresh tip, and over a recorded one writes a
+  origin's `refs/veri/runs/<n>`, it pins the fresh tip and writes a
   `skill-repin` event to the run worktree's `.tdd/events.jsonl`, where `metrics.sh` reads it.
   `VERI_NEW_SKILL=0` keeps the recorded or carried commit for that one launch. An automatic
   restart (`restart-conductor.sh`) keeps it too. While git cannot reach origin, a recorded
