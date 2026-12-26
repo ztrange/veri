@@ -57,3 +57,4 @@
 - Large Module: Extract Class — move the argument checking (`Refusal`, `Arguments`, `arguments()`) out of `skills/tdd/scripts/veri/build_develop_prompt.py`, now 401 lines, into its own module
 - Long Function: Extract Function — pull the per-phase argument-name table out of `arguments()` in `skills/tdd/scripts/veri/build_develop_prompt.py`
 - test-only | Large Module: Move Function — split `skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py`, which is far over 400 lines, by phase
+taken | Magic Literal: Replace Magic Literal — name the verdict `"survived"` once in `skills/tdd/scripts/veri/surround_mutants.py`, and use that name in its `RESULTS` map, in its `main` and in the exit test of `skills/tdd/scripts/veri/replacement_proof.py`
