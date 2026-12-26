@@ -1,6 +1,7 @@
 """step-close.sh's computation, run in-process: a step's close-out after a passing or skipped verify-refactor
 (SKILL.md *Refactor loop*, sub-step 6's PASS branch), made in one call after a clean refactor-half.sh (PRD 027.8)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import contextlib
 import os
 import re
@@ -28,6 +29,7 @@ REFACTOR_HALF = ".tdd/issue-%s-refactor-half"
 CALLS = ("graded-changed.sh", "tests-frozen.sh", "clear-refactor-pending.sh", "push-branch.sh",
          "event.sh", "comment.sh", "criterion-finished.sh", "ledger-steps.sh",
          "tick-issue-criterion.sh", "stop-requested.sh", "next-unchecked.sh", "run-affordable.sh")
+Criterion = collections.namedtuple("Criterion", "wt n k")
 
 
 def main(argv):
@@ -120,28 +122,29 @@ def mirror(wt, n, step):
             if queuing:
                 github_queue.queue_tick(top, n, k)
             else:
-                queuing = tick_or_queue(top, wt, n, k)
+                queuing = tick_or_queue(top, Criterion(wt, n, k))
     done = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=ledger_text(wt, n))
     fused.mark(SUBSTEP, wt, n, done.strip(), "step-done")
 
 
-def tick_or_queue(top, wt, n, k):
+def tick_or_queue(top, criterion):
     """Criterion k ticked (False), or queued after a refusal the queue takes (True); any other refusal stops."""
     try:
-        tick(wt, n, k)
+        tick(criterion)
     except fused.Stop as stop:
         limited = github.refusal_kind(stop.stderr) == github.RATE_LIMIT
         if top is None or not (limited or stop.code == 2 and github_queue.incident()):
             raise
-        github_queue.queue_tick(top, n, k)
+        github_queue.queue_tick(top, criterion.n, criterion.k)
         if limited:
             github_queue.hold_queue(top)
         return True
     return False
 
 
-def tick(wt, n, k):
+def tick(criterion):
     """Criterion k's first line in the issue body, ticked with tick-issue-criterion.sh, whose 3 goes on like its 0."""
+    wt, n, k = criterion
     body = plan_publish.gh(SUBSTEP, "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", wt=wt)
     line = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "criterion", k, cwd=wt, stdin=body).strip()
     fused.checked(SUBSTEP, fused.script("tick-issue-criterion.sh"), n, line, ok=(0, 3), cwd=wt)
