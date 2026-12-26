@@ -37,6 +37,14 @@ def test_a_readable_record_with_a_released_marker_re_pins_for_the_marker(rc, tmp
     assert rc.pin_mode(str(record), str(released)) == "released"
 
 
+def test_a_readable_record_with_veri_new_skill_unset_and_no_released_marker_re_pins_for_the_env(rc, tmp_path, monkeypatch):
+    record = tmp_path / "record"
+    record.write_text("abc\n")
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+
+    assert rc.pin_mode(str(record), str(tmp_path / "released")) == "env"
+
+
 def test_a_readable_record_with_neither_resumes(rc, tmp_path, monkeypatch):
     record = tmp_path / "record"
     record.write_text("abc\n")
