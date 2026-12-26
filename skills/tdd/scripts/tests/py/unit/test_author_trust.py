@@ -114,13 +114,13 @@ def test_trusting_login_keeps_an_answer_but_not_a_failed_read(author_trust, fake
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     unanswered = fake_processes.answers({"gh api user": (1, "", "HTTP 502")})
-    first = author_trust._trusting_login()
+    first = author_trust.trusted_comment(comment())
     answered = fake_processes.answers({"gh api user": (0, '{"login": "veri-bot"}', "")})
 
-    later = [author_trust._trusting_login(), author_trust._trusting_login()]
+    later = [author_trust.trusted_comment(comment()), author_trust.trusted_comment(comment())]
 
-    assert (first, unanswered.calls.count("gh api user"), later, answered.calls.count("gh api user"),
-            author_trust._TRUSTING_LOGIN) == (None, 1, ["veri-bot", "veri-bot"], 1, {"login": "veri-bot"})
+    assert (first, unanswered.calls.count("gh api user"), later, answered.calls.count("gh api user")) == (
+        False, 1, [True, True], 1)
 
 
 @pytest.mark.parametrize("record, trusted", [
