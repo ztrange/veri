@@ -2718,10 +2718,9 @@ def test_5448_main_with_a_malformed_transient_bound_names_the_variable_on_one_st
 
 
 def _serve_pulls(monkeypatch, dispatch, read):
-    """github.open_pulls answering the raw pull requests <read>(fields, **options) returns, as the records the code reads."""
-    def serve(query, *args, **options):
-        fields = query.fields if isinstance(query, dispatch.github.PullQuery) else query
-        return dispatch.github.pulls_in(json.dumps(read(fields, **options)))
+    """github.open_pulls answering the raw pull requests <read>(fields, reader=...) returns, as the records the code reads."""
+    def serve(query, reader=None):
+        return dispatch.github.pulls_in(json.dumps(read(query.fields, reader=reader)))
 
     monkeypatch.setattr(dispatch.github, "open_pulls", serve)
 

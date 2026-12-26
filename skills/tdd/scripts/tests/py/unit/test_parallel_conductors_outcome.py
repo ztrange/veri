@@ -24,7 +24,7 @@ def test_a_ready_pr_closing_the_issue_reports_the_run_done_only_when_its_head_is
         parallel_conductors, monkeypatch, tmp_path, run_cli, where, said):
     # A stranger's ready fork PR saying Closes #7 must not turn a run's empty outcome into `done <fork url>`.
     prs = json.dumps([dict({"body": "Closes #7", "isDraft": False, "url": "https://github.com/o/r/pull/70"}, **where)])
-    monkeypatch.setattr(parallel_conductors, "open_pulls_text", lambda fields: prs)
+    monkeypatch.setattr(parallel_conductors, "open_pulls_text", lambda query: prs)
 
     code, out, err = run_cli(parallel_conductors, [], cwd=tmp_path, env={"VERI_RUN_TIMEOUT": "60"})
 

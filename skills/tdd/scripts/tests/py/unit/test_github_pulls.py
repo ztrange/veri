@@ -28,7 +28,7 @@ def test_open_pulls_reads_the_rest_pages_and_names_both_shapes_the_same_way(gith
         REST_LIST % 1: (0, json.dumps([REST_SHAPED, {"number": 9}]) + "\n", ""),
         REST_LIST % 2: (0, "[]\n", ""),
     })
-    pulls = github.open_pulls(FIELDS)
+    pulls = github.open_pulls(github.PullQuery(FIELDS))
     assert fake.calls[:1] == [REST_LIST % 1] and fake.calls[1:] in ([], [REST_LIST % 2])
     assert pulls[0] == github.Pull(number=7, url="https://api.github.com/repos/o/r/pulls/7",
                                    html_url="https://github.com/o/r/pull/7", draft=True, head_ref="tdd/3-x",
@@ -42,7 +42,7 @@ def test_open_pulls_reads_a_graphql_answer_into_the_same_record_when_the_driver_
     fake = fake_processes.answers({
         "gh pr list --state open --limit 10000 --json " + FIELDS: (0, json.dumps([GRAPHQL_SHAPED]), ""),
     })
-    pulls = github.open_pulls(FIELDS)
+    pulls = github.open_pulls(github.PullQuery(FIELDS))
     assert len(fake.calls) == 1
     assert pulls == [github.Pull(number=8, url="https://github.com/o/r/pull/8", html_url=None, draft=False,
                                  head_ref="tdd/4-y", head_sha="def", body="", state="OPEN", labels=("a", "b"))]
@@ -55,24 +55,24 @@ def test_open_pulls_falls_back_to_rest_when_the_driver_is_auto_and_graphql_refus
         REST_LIST % 1: (0, json.dumps([REST_SHAPED]), ""),
         REST_LIST % 2: (0, "[]", ""),
     })
-    assert [p.number for p in github.open_pulls(FIELDS)] == [7]
+    assert [p.number for p in github.open_pulls(github.PullQuery(FIELDS))] == [7]
     assert fake.calls[0].startswith("gh pr list") and fake.calls[1:2] == [REST_LIST % 1]
     assert fake.calls[2:] in ([], [REST_LIST % 2])
 
 
 def test_open_pulls_asks_for_one_head_branch_and_leaves_gh_its_default_limit_when_limit_is_none(github, fake_processes, monkeypatch):
     fake = fake_processes.answers({"gh api": [(0, "[]", "")]})
-    assert github.open_pulls(FIELDS, head="tdd/3-x") == []
+    assert github.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x")) == []
     assert fake.calls == ["gh api repos/{owner}/{repo}/pulls?state=open&per_page=100&head={owner}:tdd/3-x&page=1"]
     monkeypatch.setenv("VERI_GH_DRIVER", "graphql")
     fake = fake_processes.answers({"gh pr list": (0, "[]", "")})
-    github.open_pulls(FIELDS, head="tdd/3-x", limit=None)
+    github.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x", limit=None))
     assert fake.calls == ["gh pr list --head tdd/3-x --state open --json " + FIELDS]
 
 
 def test_open_pulls_asks_for_every_state_and_one_repo_when_told(github, fake_processes):
     fake = fake_processes.answers({"gh api": [(0, "[]", "")]})
-    github.open_pulls(FIELDS, state="all", repo="o/r")
+    github.open_pulls(github.PullQuery(FIELDS, state="all", repo="o/r"))
     assert fake.calls == ["gh api repos/o/r/pulls?state=all&per_page=100&page=1"]
 
 
@@ -80,28 +80,28 @@ def test_open_pulls_reads_prs_json_from_the_fixture_directory_and_starts_no_proc
     (tmp_path / "prs.json").write_text(json.dumps([REST_SHAPED, GRAPHQL_SHAPED]))
     monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
     fake = fake_processes.answers({})
-    assert [p.number for p in github.open_pulls(FIELDS)] == [7, 8]
+    assert [p.number for p in github.open_pulls(github.PullQuery(FIELDS))] == [7, 8]
     assert fake.calls == []
 
 
 def test_open_pulls_filters_a_fixture_by_the_head_ref_of_its_rest_shape(github, fake_processes, monkeypatch, tmp_path):
     (tmp_path / "prs.json").write_text(json.dumps([REST_SHAPED, GRAPHQL_SHAPED]))
     monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
-    assert [p.number for p in github.open_pulls(FIELDS, head="tdd/3-x")] == [7]
-    assert github.open_pulls(FIELDS, head="tdd/4-y") == []
+    assert [p.number for p in github.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x"))] == [7]
+    assert github.open_pulls(github.PullQuery(FIELDS, head="tdd/4-y")) == []
 
 
 def test_open_pulls_raises_no_answer_when_the_first_page_is_refused(github, fake_processes):
     fake_processes.answers({"gh api": (1, "", "HTTP 500")})
     with pytest.raises(github.NoAnswer):
-        github.open_pulls(FIELDS)
+        github.open_pulls(github.PullQuery(FIELDS))
 
 
 def test_open_pulls_text_carries_the_pages_read_in_the_no_answer_of_a_later_page(github, fake_processes):
     first = json.dumps(list(range(100)))
     fake_processes.answers({REST_LIST % 1: (0, first + "\n", ""), REST_LIST % 2: (1, "", "HTTP 500")})
     with pytest.raises(github.NoAnswer) as refused:
-        github.open_pulls_text(FIELDS)
+        github.open_pulls_text(github.PullQuery(FIELDS))
     assert refused.value.answer == first
 
 
