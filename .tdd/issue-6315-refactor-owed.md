@@ -33,3 +33,8 @@ not-done | out-of-bounds | in-step | skills/tdd/scripts/veri/github.py | Large M
 - test-only | Long Function: Extract Function — `installer` and its nested `install` in `skills/tdd/scripts/tests/py/process_fakes.py` are each longer than 30 lines, as they were before this cycle
 - test-only | Long Parameter List: Introduce Parameter Object — `install` in `process_fakes.py` takes 6 parameters; this cycle added `spelled` to the 5 it had
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is 5037 lines (limit 400); move cohesive groups of cases into their own test files
+### The dispatcher's queue read (`watch_runs.solvable_issues`, which dispatch.sh and watch-runs.sh share) selects in the dispatcher's own process and starts no `solvable-issues.sh`: with solvable issues listed it answers the same issue numbers, as strings in the same order, as `solvable-issues.sh --not-running`, running issues left out ⟦criterion 3⟧
+- Dead Code: Remove Dead Code — `skills/tdd/scripts/veri/watch_runs.py` no longer uses `import paths  # noqa: F401`; its only reader is `watch_runs.paths.scripts_of` in the setup of this cycle's case in `skills/tdd/scripts/tests/py/unit/test_watch_runs.py`, so drop the import and have that case import `paths` itself
+- Long Function: Extract Function — `watch_runs.main` is over 30 lines; extract its polling loop into its own function
+- Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is over 400 lines; move one cohesive group, such as the REST and GraphQL adapter classes, into its own module
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_watch_runs.py` is over 400 lines; split the queue-read cases into their own test file
