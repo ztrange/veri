@@ -20,8 +20,7 @@ from frozen_record import (
     work_tree_hash,
     write_pass_marker,
 )
-from tests_frozen_rerecord import USAGE, earlier_records, issue, rewrite_records
-from tests_frozen_rewritten import by_line
+from tests_frozen_rerecord import USAGE, earlier_records, issue
 from tests_frozen_shared import (
     NoAnswer,
     fixture_file,
@@ -63,26 +62,13 @@ class _HelperRecord:
     at: str
 
 
-def _helpers_stale(releg, held):
+def _helpers_stale(held):
     recorded, text, body, at = held.recorded, held.text, held.body, held.at
-    current = case_identity.helper_digest(text, body)
     # A Go case's helper may live in a sibling _test.go file (#4606): rerecord-refactored records the digest over
     # the case's file plus those siblings, so weakening the sibling's helper makes this record stale. A record
-    # written from the case's own file alone (every record before #4606) still matches `current`.
-    if recorded in (current, case_identity.helper_digest_beside(at, text, body)):
-        return False
-    # A record from before the transitive walk (#4642) holds the digest over the helpers the case calls directly.
-    if recorded in (case_identity.helper_digest(text, body, transitive=False),
-                    case_identity.helper_digest_beside(at, text, body, transitive=False)):
-        return False
-    # A record from before #4868 holds a digest over helpers that ran on through the cases below them.
-    unscoped = {digest for transitive in (True, False) for digest in (
-        case_identity.helper_digest(text, body, transitive=transitive, scoped=False),
-        case_identity.helper_digest_beside(at, text, body, transitive=transitive, scoped=False))}
-    if recorded not in unscoped and recorded != case_identity.helper_digest(text, body, legacy=True):
-        return True
-    releg[(held.name, held.case)] = current
-    return False
+    # written from the case's own file alone still matches the first digest.
+    return recorded not in (case_identity.helper_digest(text, body),
+                            case_identity.helper_digest_beside(at, text, body))
 
 
 def _current_bodies(key, held, consumed):
@@ -168,13 +154,11 @@ def _changed_line(step, frozen, owner, nows):
 
 
 def _judge_earlier(step, latest, helper_digests, spared):
-    """The lines naming the changed cases of `latest`, those in `spared` (exempt cases, sanctioned keys) apart, and
-    the helpers digests to re-record."""
+    """The lines naming the changed cases of `latest`, those in `spared` (exempt cases, sanctioned keys) apart."""
     exempt, sanctioned = spared
     fixture = fixture_file(step)
     changed = []
     consumed = set()
-    releg = {}
     for (name, case), (digests, owner, marked) in latest.items():
         try:
             current = _current_bodies((name, case), (digests, owner, marked), consumed)
@@ -186,28 +170,13 @@ def _judge_earlier(step, latest, helper_digests, spared):
         if case not in exempt and (name, case) not in sanctioned and name != fixture and (
                 _bodies_changed(digests, nows, olds)
                 or ((name, case) in helper_digests
-                    and all(_helpers_stale(releg, _HelperRecord(
+                    and all(_helpers_stale(_HelperRecord(
                         name, case, helper_digests[(name, case)], text, body, moved))
                         for body in _helper_callers(digests, nows, olds)))):
             line = _changed_line(step, FrozenCase(name, case, digests, text, helper_digests), owner, nows)
             if line is not None:
                 changed.append(line)
-    return changed, releg
-
-
-def _rerecord_helpers(lines, step, releg):
-    """Write the helpers digests `releg` into the earlier records; False when they cannot be rewritten."""
-    def rewrite(line):
-        name, case, _ = line.frozen
-        if (name, case) in releg:
-            return line.text + "\n" + frozen_record.helpers_line(name, case, releg[(name, case)])
-        return line.text
-    if not rewrite_records(earlier_records(lines, step), by_line(rewrite)):
-        return False
-    for name, case in releg:
-        write(sys.stderr, "tests-frozen.sh: %s (%s): its helpers digest was re-recorded from the legacy formula"
-              % (case, name))
-    return True
+    return changed
 
 
 def _settle_pass_marker(step, changed):
@@ -231,14 +200,12 @@ def check_earlier(ledger, step, exempt=(), sanctioned=()):
         parsed = parse_replaces(step)
         exempt = list(exempt) + (parsed[0] if parsed else [])
         latest, helper_digests = _latest_records(lines, step)
-        changed, releg = _judge_earlier(step, latest, helper_digests, (exempt, sanctioned))
+        changed = _judge_earlier(step, latest, helper_digests, (exempt, sanctioned))
     except NoAnswer as error:
         remove_pass_marker(step)
         return no_answer(error)
     for line in changed:
         write(sys.stdout, line)
-    if releg and not changed and not _rerecord_helpers(lines, step, releg):
-        return 2
     return _settle_pass_marker(step, changed)
 
 
@@ -263,7 +230,7 @@ def keeps_assertions(frozen, before, after):
     return (body_digest(before) in frozen.digests
             and tests_frozen_rerecord.assertions_kept(before, after)
             and not ((name, case) in frozen.helpers
-                     and _helpers_stale({}, _HelperRecord(
+                     and _helpers_stale(_HelperRecord(
                          name, case, frozen.helpers[(name, case)], frozen.text, after, name)))
             and not _helper_modules_changed(after))
 
