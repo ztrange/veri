@@ -184,7 +184,6 @@ def test_a_bail_with_a_ts_and_no_cause_prints_unknown_in_the_causes_place_6224(t
 
 
 def test_the_planned_count_is_the_number_of_ledger_steps_records_not_of_checkboxes(tmp_path, monkeypatch, capsys, metrics):
-    ledger = importlib.import_module("veri.ledger")
     text = ("# Plan\n"
             "  - [X] an indented done step\n"
             "-\t[ ] a tab after the dash\n"
@@ -198,8 +197,7 @@ def test_the_planned_count_is_the_number_of_ledger_steps_records_not_of_checkbox
 
     out = render(metrics, capsys)
 
-    assert len(ledger.ledger_steps(text)) == 3
-    assert "Steps done: 1 of %d planned.\n" % len(ledger.ledger_steps(text)) in out
+    assert "Steps done: 1 of 3 planned.\n" in out
 
 
 @pytest.mark.parametrize("ledger", ["no step line", "a directory", "missing"])
