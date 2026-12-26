@@ -126,6 +126,19 @@ def _tag_and_record(failed, merged):
                             event.Release(name or "", merged.message if name else ""))
 
 
+def _fast_forward(failed, clone):
+    """Fast-forward the main clone to origin/main, unless it is on another branch."""
+    current = common.git(clone, "branch", "--show-current").stdout.strip()
+    if current not in ("", "main"):
+        common.say("fast-forward of main to origin/main not done: the main clone is on %s" % current)
+        failed.append("fast-forward")
+    else:
+        with contextlib.suppress(Exception):
+            import metrics  # noqa: F401
+        common.step(failed, "fast-forward of main to origin/main", clone, "pull", "--ff-only", ".", "origin/main",
+                    label="fast-forward")
+
+
 def cleanup(pid, merged):
     """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
     worktree, branch = merged.worktree, merged.branch
@@ -145,15 +158,7 @@ def cleanup(pid, merged):
     if common.release(pid, scripts, clone):
         failed.append("release")
     shutil.rmtree(spare)
-    current = common.git(clone, "branch", "--show-current").stdout.strip()
-    if current not in ("", "main"):
-        common.say("fast-forward of main to origin/main not done: the main clone is on %s" % current)
-        failed.append("fast-forward")
-    else:
-        with contextlib.suppress(Exception):
-            import metrics  # noqa: F401
-        common.step(failed, "fast-forward of main to origin/main", clone, "pull", "--ff-only", ".", "origin/main",
-                    label="fast-forward")
+    _fast_forward(failed, clone)
     if failed:
         common.say("merged, but cleanup failed: %s" % ", ".join(failed))
         return 2
