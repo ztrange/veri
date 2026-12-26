@@ -66,3 +66,4 @@
 not-done | out-of-bounds | skills/tdd/scripts/veri/build_verify_prompt.py | Long Parameter List: Introduce Parameter Object — `build` takes more than 4 parameters
 taken | Long Function: Extract Function — move the refactor-kind condition in `run_step.main` (the `⟦ci-repair⟧`, `⟦branch-repair⟧`, `⟦replacement⟧` exemptions plus `refactor_kind`) into a predicate beside `refactor_kind`
 applied | 3f0c87ccb235f06eb9963e39b3317d8388ec357a | Long Function: Extract Function — move the refactor-kind condition in `run_step.main` (the `⟦ci-repair⟧`, `⟦branch-repair⟧`, `⟦replacement⟧` exemptions plus `refactor_kind`) into a predicate beside `refactor_kind`	refactor: Extract Function: run_step.takes_refactor_kind holds the refactor-kind condition (#6323)
+taken | Magic Literal: Replace Magic Literal — name `develop-red` and `.tdd/develop-red.out` once each in `red_half.py`
