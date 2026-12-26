@@ -41,6 +41,8 @@ import subprocess
 import entry
 import tunables
 
+ORIGIN_HEAD = "refs/remotes/origin/HEAD"
+
 
 class GitFailed(Exception):
     def __init__(self, args_, returncode, stderr, message=None):
@@ -108,7 +110,7 @@ def ok(*args, cwd=None):
 
 def default_branch(cwd=None, remote=True):
     try:
-        local = out("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD", cwd=cwd)
+        local = out("symbolic-ref", "--quiet", "--short", ORIGIN_HEAD, cwd=cwd)
         if local:
             return local.removeprefix("origin/")
     except GitFailed:
