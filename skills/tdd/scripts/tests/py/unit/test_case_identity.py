@@ -244,12 +244,16 @@ class History:
 OLD = "def test_a():\n    assert 1 == 1\n"
 
 
+def _recorded_test_a(case_identity, digest):
+    return case_identity.Recorded("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"))
+
+
 def test_renamed_to_names_the_case_of_the_current_text_that_is_the_recorded_one_but_for_its_name(
         case_identity, digest, monkeypatch):
     History(monkeypatch, case_identity, {"r1": OLD})
     consumed = set()
 
-    other = case_identity.renamed_to("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"),
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest),
                                      "def test_b():\n    assert 1 == 1\n", consumed)
 
     assert (other, consumed) == ("test_b", {"test_b"})
@@ -259,7 +263,7 @@ def test_renamed_to_answers_none_when_no_revision_held_the_case_under_the_record
         case_identity, digest, monkeypatch):
     History(monkeypatch, case_identity, {"r1": OLD})
 
-    assert case_identity.renamed_to("f.py", "test_a", digest("some other body"),
+    assert case_identity.renamed_to(case_identity.Recorded("f.py", "test_a", digest("some other body")),
                                     "def test_b():\n    assert 1 == 1\n", set()) is None
 
 
@@ -268,7 +272,7 @@ def test_renamed_to_answers_none_for_a_renamed_case_whose_body_changed_with_its_
     History(monkeypatch, case_identity, {"r1": OLD})
     consumed = set()
 
-    other = case_identity.renamed_to("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"),
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest),
                                      "def test_b():\n    assert 1 == 2\n", consumed)
 
     assert (other, consumed) == (None, set())
@@ -279,7 +283,7 @@ def test_renamed_to_skips_a_successor_an_earlier_rename_already_consumed(case_id
     current = "def test_b():\n    assert 1 == 1\n\n\ndef test_c():\n    assert 1 == 1\n"
     consumed = {"test_b"}
 
-    other = case_identity.renamed_to("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"), current, consumed)
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest), current, consumed)
 
     assert (other, consumed) == ("test_c", {"test_b", "test_c"})
 
@@ -288,14 +292,10 @@ def test_renamed_to_uses_the_newest_revision_that_held_the_recorded_body(case_id
     History(monkeypatch, case_identity, {"r2": "def test_a():\n    assert 1 == 1\n\n\ndef test_b():\n    assert 2 == 2\n",
                                          "r1": "def test_a():\n    assert 0 == 0\n"})
 
-    other = case_identity.renamed_to("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"),
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest),
                                      "def test_c():\n    assert 1 == 1\n", set())
 
     assert other == "test_c"
-
-
-def _recorded_test_a(case_identity, digest):
-    return case_identity.Recorded("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"))
 
 
 @pytest.mark.parametrize("current, before, expected, after", [
