@@ -2123,3 +2123,22 @@ def test_6334_outside_a_runs_worktree_the_gh_login_is_kept_in_the_process_only_a
 
     assert (first_process, reads_by_first_process, second_process, fake.calls.count("gh api user"),
             [path for path in main.rglob("*") if path.is_file()]) == ([True, True], 1, True, 2, [])
+
+
+def test_6334_in_a_runs_worktree_a_gh_login_read_gh_does_not_answer_is_not_kept_and_the_next_process_asks_again(
+        github, fake_processes, monkeypatch, tmp_path):
+    run = tmp_path / "main" / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
+    monkeypatch.chdir(run)
+    monkeypatch.setattr(github, "_TRUSTING_LOGIN", {})
+    mine = {"author_association": "NONE", "user": {"login": "veri-bot"}}
+    unanswered = fake_processes.answers({"gh api user": (1, "", "HTTP 502")})
+
+    first_process = github.trusted_comment(mine)
+    github._TRUSTING_LOGIN.clear()
+    answered = fake_processes.answers({"gh api user": (0, '{"login": "veri-bot"}', "")})
+    second_process = github.trusted_comment(mine)
+
+    assert (first_process, unanswered.calls.count("gh api user"),
+            second_process, answered.calls.count("gh api user")) == (False, 1, True, 1)
