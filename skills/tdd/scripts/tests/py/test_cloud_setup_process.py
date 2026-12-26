@@ -49,3 +49,25 @@ def test_6495_in_a_cloud_session_it_sets_a_clones_missing_origin_head_to_origins
 
     assert code == 0, err
     assert git(clone, "for-each-ref", "--format=%(symref)", "refs/remotes/origin/HEAD") == "refs/remotes/origin/trunk"
+
+
+@pytest.mark.process("real git: a clone with refs/remotes/origin/HEAD naming trunk, of an origin whose default branch moved to other")
+def test_6495_in_a_cloud_session_it_keeps_a_clones_set_origin_head_when_origins_default_branch_is_another(
+        tmp_path, run_cli, monkeypatch):
+    cloud_setup = importlib.import_module("veri.cloud_setup")
+    origin, clone, venv = new_repo(tmp_path / "origin", "trunk"), tmp_path / "clone", tmp_path / "venv"
+    lock = "pytest\n"
+    commit_all(origin, "lock", **{"requirements-dev.txt": lock})
+    git(origin, "branch", "other")
+    git(tmp_path, "clone", "-q", str(origin), str(clone))
+    git(origin, "symbolic-ref", "HEAD", "refs/heads/other")
+    venv.mkdir()
+    (venv / ".veri-lock-sha256").write_text(hashlib.sha256(lock.encode()).hexdigest())
+    monkeypatch.setattr(cloud_setup, "ROOT", str(clone))
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)},
+                             cwd=tmp_path)
+
+    assert code == 0, err
+    assert git(clone, "for-each-ref", "--format=%(symref)", "refs/remotes/origin/HEAD") == "refs/remotes/origin/trunk"

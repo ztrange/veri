@@ -233,6 +233,7 @@ def exempt_from(tail, table):
 RUNS_GIT_WITH_NO_CWD = "the module under test runs git with no cwd while the process works in the repository; the case fakes the process or reads only the recorded call"
 
 STARTS_GIT_IN_REPOSITORY_EXEMPT = {
+    "test_cloud_setup.py": "cloud_setup.py runs git in its own repository and the cases fake every process, so the path only reaches the recorded call",
     "test_supervise_process.py": "supervise.py records the skill clone's own HEAD; the case only lets it run rev-parse HEAD there",
     "test_run_conductor_process.py": "conductor_pin.py runs git -C <skill clone> and the cases fake every process, so the path only reaches the recorded call",
     "test_run_conductor_snapshot.py": "conductor_pin.py runs git -C <skill clone> and the cases fake every process, so the path only reaches the recorded call",
