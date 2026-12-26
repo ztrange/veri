@@ -1,4 +1,4 @@
-- [ ] A first preflight call whose fast suite ends green and whose full suite ends red within it leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [x] A first preflight call whose fast suite ends green and whose full suite ends red within it leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [ ] A first preflight call whose fast suite ends green and which is then stopped by a failing call before the full tier starts leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [x] A preflight call that picks up a saved wait, on the fast or the full suite, and whose wait runs out again (exit 3) keeps the record, so a third call by the same conductor waits on the same suite ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [x] A preflight call that picks up a saved wait, on the fast or the full suite, whose suite ended with no answer (the wait exits 2: no recorded exit, or a `now` stop) stops with exit 2 and leaves no wait record ⟦criterion 3⟧

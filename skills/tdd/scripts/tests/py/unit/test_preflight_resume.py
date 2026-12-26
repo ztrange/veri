@@ -503,7 +503,16 @@ def test_a_first_call_whose_baseline_suites_end_within_it_leaves_no_wait_record_
         else (1, ["preflight-fast-12"], False))
 
 
-BOTH =pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
+def test_a_first_call_whose_full_suite_ends_red_after_a_green_fast_one_leaves_no_wait_record_6346(drive):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+
+    code, _, fake = drive(fake=_red("full")(drive.wt))
+
+    waited = [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][0] == "wait"]
+    assert (code, waited, record.exists()) == (1, ["preflight-fast-12", "preflight-full-12"], False)
+
+
+BOTH=pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 
 EXPECTED_EXIT_LINES = {
