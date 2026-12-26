@@ -17,3 +17,4 @@ applied | c92d8a53ffe98def4a703eb75e0157a344e5fc00 | Mysterious Name: Rename Var
 - Data Clumps: Introduce Parameter Object — `wt`, `n`, `k` travel together in the signatures of `tick` and `tick_or_queue` in `skills/tdd/scripts/veri/step_close.py`; group them in one object
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is over 400 lines
 taken | Data Clumps: Introduce Parameter Object — `wt`, `n`, `k` travel together in the signatures of `tick` and `tick_or_queue` in `skills/tdd/scripts/veri/step_close.py`; group them in one object
+applied | 5921d76274af6b0f2829ea3e73761bdd6529c978 | Data Clumps: Introduce Parameter Object — `wt`, `n`, `k` travel together in the signatures of `tick` and `tick_or_queue` in `skills/tdd/scripts/veri/step_close.py`; group them in one object	refactor: Introduce Parameter Object Criterion for the wt, n and k of step_close's tick and tick_or_queue (#6331)
