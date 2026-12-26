@@ -183,10 +183,22 @@ def checks(wt, n, step, green_sha):
     if not skipped:
         raise fused.Stop(SUBSTEP, fused.shown(*rerecord) + " exit %d" % code, code)
     verdict = judge(wt, n, step, skipped)
+    if verdict == 1:
+        leave_rejected(wt, n, step, green_sha)
     if verdict:
         raise fused.Stop(SUBSTEP, "verdict-test-change exit %d" % verdict, verdict)
     approve(wt, n, skipped)
     fused.checked(SUBSTEP, *rerecord, cwd=wt)
+
+
+def leave_rejected(wt, n, step, green_sha):
+    """refactor-half's rejected record, which `revise.sh <n> refactor` starts from."""
+    half = fused.read_settled(os.path.join(wt, REFACTOR_HALF % n))
+    green = fused_step.record(fused_step.StageRun("refactor-half", wt, n), step)
+    values = {"green_sha": green_sha, "step_green": green_sha, "test_path": green["test_path"],
+              "count": int(half["count"]), "budget": int(half["budget"]), "stopped": half["stopped"],
+              "touched": half["touched"], "ran": False, "candidates": [], "flags": []}
+    fused.save_wait(wt, n, "refactor-half-rejected", "verdict-refactor", values, step)
 
 
 def skipped_cases(wt, refused, said):
