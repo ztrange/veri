@@ -26,7 +26,7 @@ import launch_floor
 import run_end as run_end
 import tunables
 from issue_thread import run_worktree
-from skill_pin import NEW_SKILL, PinTarget
+from skill_pin import FIRST, NEW_SKILL, PinTarget
 from skill_pin import RESUME as RESUME
 from skill_pin import adopt_carried_pin as adopt_carried_pin
 from skill_pin import carried_pin as carried_pin
@@ -135,7 +135,7 @@ def choose_snapshot(issue, base, judged):
     if carried:
         target = PinTarget(base, head_rev, conductor_common.record_path(issue), git_down)
         mode = adopt_carried_pin(issue, target, carried, conductor_launch.restore_carried_timeout)
-        if mode == "first" and not git_down and not updated:
+        if mode == FIRST and not git_down and not updated:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
     snap = skill_snapshot(base, head_rev, conductor_common.record_path(issue), mode)
@@ -177,7 +177,7 @@ def launch_mode(issue):
     if mode != RESUME and skip_verify_refusal():
         return None
     carried = None
-    if mode == "first" and not os.path.lexists(record):
+    if mode == FIRST and not os.path.lexists(record):
         carried = carried_pin(issue)
     return (RESUME if carried else mode), carried
 
