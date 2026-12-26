@@ -55,7 +55,8 @@ class _Audit(ast.NodeVisitor):
         self.sites.append("%s.py:%d (%s)" % (self.stem, node.lineno, why))
 
     def _in_writer(self):
-        return self.stem == "github" and any(name in WRITER_IMPLEMENTATIONS for name in self.scope)
+        writers = {"github": WRITER_IMPLEMENTATIONS, "github_adapters": {"issue_comment"}}.get(self.stem, set())
+        return any(name in writers for name in self.scope)
 
     def visit_FunctionDef(self, node):
         self.scope.append(node.name)
