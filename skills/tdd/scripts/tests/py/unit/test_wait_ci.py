@@ -4334,20 +4334,25 @@ def test_main_with_the_total_omitted_starts_its_stderr_with_the_workflow_lookup_
 
 def test_main_with_the_total_omitted_exits_2_when_a_workflow_on_pull_request_has_no_name_and_gh_cannot_find_it_issue_5289(
         tmp_path, wait_ci, fake_processes, run_cli):
+    from veri import ci_on_pr
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     (work / ".github" / "workflows").mkdir(parents=True)
     (work / ".github" / "workflows" / "checks.yml").write_text("on: [pull_request]\njobs: {}\n")
     bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
 
+    lines = []
+
     def run_list(line):
+        lines.append(line)
         if line.startswith("gh run list "):
             return 1, "", "could not find any workflows named checks.yml\n"
 
     served(fake_processes, bodies, run_list)
-    code, _, _ = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
+    code, _, err = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
 
-    assert code == 2
+    assert (code, err.startswith("wait-ci.sh: " + ci_on_pr.WORKFLOW_LOOKUP_REFUSAL), listed_workflows(lines)) \
+        == (2, True, ["checks.yml"])
 
 
 def test_pull_request_workflow_name_finds_the_one_real_pull_request_workflow_when_another_mentions_it_only_in_an_on_block_comment_issue_5351(
