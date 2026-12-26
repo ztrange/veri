@@ -19,14 +19,16 @@ RUN = 5
 DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 SPAN = r"(?P<first>\d+)[-–](?P<last>\d+)"
 SYMBOL = r"(?P<symbol>\w+(?:\.\w+)*)"
+QUOTED_PATH = r"`(?P<path>[^`]+)`"
+BARE_PATH = r"(?P<path>\S+)"
 REGION_RES = (r"`(?P<path>[^`]+?):" + SPAN + "`",
-              "lines `" + SPAN + r"` of `(?P<path>[^`]+)`",
+              "lines `" + SPAN + "` of " + QUOTED_PATH,
               r"`(?P<path>[^`]+?)::(?P<symbol>[^`]+)`",
-              "`" + SYMBOL + r"` (?:in|of) `(?P<path>[^`]+)`",
-              r"`(?P<path>[^`]+)`(?:, function)? `" + SYMBOL + "`",
-              r"(?P<path>\S+):" + SPAN,
-              r"(?P<path>\S+)::" + SYMBOL,
-              SYMBOL + r"\(\) in (?P<path>\S+)")
+              "`" + SYMBOL + "` (?:in|of) " + QUOTED_PATH,
+              QUOTED_PATH + "(?:, function)? `" + SYMBOL + "`",
+              BARE_PATH + ":" + SPAN,
+              BARE_PATH + "::" + SYMBOL,
+              SYMBOL + r"\(\) in " + BARE_PATH)
 HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
 
 
