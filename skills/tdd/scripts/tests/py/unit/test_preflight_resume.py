@@ -491,6 +491,18 @@ def test_a_picked_up_wait_that_is_green_and_then_stopped_by_a_failing_call_leave
     assert (code, out.splitlines()[-1], record.exists()) == (2, "stopped at 3 " + stopped_at, False)
 
 
+@pytest.mark.parametrize("ends", ["green", "red"])
+def test_a_first_call_whose_baseline_suites_end_within_it_leaves_no_wait_record_6346(drive, ends):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+
+    code, _, fake = drive(fake=None if ends == "green" else _red("fast")(drive.wt))
+
+    waited = [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][0] == "wait"]
+    assert (code, waited, record.exists()) == (
+        (0, ["preflight-fast-12", "preflight-full-12"], False) if ends == "green"
+        else (1, ["preflight-fast-12"], False))
+
+
 BOTH =pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 
