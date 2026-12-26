@@ -74,3 +74,4 @@ applied | 33bbbcceac0f64cd781899429c2bcfd4ca297290 | Long Function: Extract Func
 taken | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is over 400 lines; move one cohesive group, such as the REST and GraphQL adapter classes, into its own module
 not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is over 400 lines; move one cohesive group, such as the REST and GraphQL adapter classes, into its own module
 taken | Long Parameter List: Introduce Parameter Object — `open_pulls` and `open_pulls_text` in `github.py` each take 6 parameters, and `fields, state, head, limit, repo` travel together through both (also Data Clumps).
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `open_pulls` and `open_pulls_text` in `github.py` each take 6 parameters, and `fields, state, head, limit, repo` travel together through both (also Data Clumps).
