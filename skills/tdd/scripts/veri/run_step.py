@@ -106,6 +106,12 @@ def refactor_kind(wt, n):
         return False
 
 
+def takes_refactor_kind(wt, n, step):
+    """Whether <step> takes REFACTOR-KIND.md: a refactor_kind run's step that is no repair or replacement."""
+    return (not any(ledger.has_kind(step, mark) for mark in ("⟦ci-repair⟧", "⟦branch-repair⟧", "⟦replacement⟧"))
+            and refactor_kind(wt, n))
+
+
 def out_holds(wt, n, wanted):
     """Whether a line of .tdd/skill-edit-<n>.out satisfies `wanted`; False when there is no such file."""
     try:
@@ -161,8 +167,7 @@ def main(argv):
         sys.stderr.write("run-step.sh: no open step in %s\n" % (LEDGER % n))
         return 3
     kinds = red_half.refused(step)
-    if (not kinds and not ledger.has_kind(step, "⟦ci-repair⟧") and not ledger.has_kind(step, "⟦branch-repair⟧")
-            and not ledger.has_kind(step, "⟦replacement⟧") and refactor_kind(wt, n)):
+    if not kinds and takes_refactor_kind(wt, n, step):
         # A refactor-kind run's step takes REFACTOR-KIND.md's Cover → Transform → Verify, never Red/Green (#4621);
         # a special kind keeps its own route there, ⟦diff-checked⟧'s diff-step included.
         sys.stdout.write("seam=none code=1 reason=kind next=%s\n" % REFACTOR_KIND)
