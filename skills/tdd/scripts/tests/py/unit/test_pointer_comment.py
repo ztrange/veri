@@ -482,3 +482,31 @@ def test_6314_a_remembered_comments_edit_refused_with_502_returns_2_naming_the_i
     calls = [[str(a) for a in argv] for argv in issue.fake.argvs[before:]]
     followed = [argv for argv in calls if argv[0] == "gh" and any("/issues/7/comments" in a for a in argv)]
     assert (code, len(err), "#7" in "".join(err), followed) == (2, 1, True, [])
+
+
+def test_6334_after_a_pushs_records_read_the_login_a_write_in_the_same_run_finds_its_comment_by_it_asking_no_more(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    run = tmp_path / "main" / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
+    (run / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(run)
+    issue = FakeIssue(fake_processes, comments=[HEADING + "\n\nan earlier run state",
+                                                "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7"], extra={
+        "git rev-parse --show-toplevel": (0, "%s\n" % run, ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+    })
+    importlib.import_module("veri.run_records").after_push()
+    importlib.import_module("veri.github")._TRUSTING_LOGIN.clear()
+
+    code = _module().write("7")
+
+    calls = [[str(a) for a in argv] for argv in issue.fake.argvs]
+    asked = [argv for argv in calls if argv[0] == "gh" and argv[2:] == ["user"]]
+    edited = [a for argv in calls if "PATCH" in argv for a in argv if a.startswith("repos/")]
+    assert (code, len(asked), edited, len(issue.comments)) == (0, 1, ["repos/{owner}/{repo}/issues/comments/100"], 2)

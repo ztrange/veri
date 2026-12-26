@@ -308,7 +308,7 @@ def _login_record():
     return run_dir.issue_file(root, os.path.basename(root), "-gh-login")
 
 
-def _login_once_per_run():
+def login_once_per_run():
     """The authenticated gh login, from the run's record when there is one, else read from gh and kept there; NoAnswer,
     with nothing kept, when gh gave none."""
     record = _login_record()
@@ -330,7 +330,7 @@ def _trusting_login():
     kept = "login"
     if kept not in _TRUSTING_LOGIN:
         try:
-            _TRUSTING_LOGIN[kept] = _login_once_per_run()
+            _TRUSTING_LOGIN[kept] = login_once_per_run()
         except NoAnswer:
             return None
     return _TRUSTING_LOGIN[kept]
