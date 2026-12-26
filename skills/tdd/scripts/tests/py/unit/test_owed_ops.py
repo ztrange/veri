@@ -1607,3 +1607,20 @@ def test_drain_6506_pushes_no_tag_for_a_taken_name_when_origin_already_holds_ano
     answers = [body.partition("\n") for kind, *_, body in seen["writes"] if kind == "comment"]
     assert (origin, [(first, "v9.9" in rest) for first, _, rest in answers]) == (
         held, [("veri-owed-done: tag v9.1 %s" % sha, True)])
+
+
+def test_drain_6506_whose_push_of_the_next_free_name_fails_posts_no_answer_and_leaves_the_tag_owed(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: tag v9.1 %s\nRelease v9.1\n" % sha])
+    fake = fake_processes.answers({
+        "git remote get-url origin": (0, "https://example.invalid/r.git\n", ""),
+        "git ls-remote": (0, "%s\trefs/tags/v9.1\n" % ("b" * 40), ""),
+        "git tag": (0, "", ""),
+        "git push origin": (1, "", "remote: Permission to r.git denied\n"),
+    })
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, [c for c in fake.calls if c.startswith("git push")], seen["writes"]) == (
+        1, ["git push origin refs/tags/v9.2"], [])
