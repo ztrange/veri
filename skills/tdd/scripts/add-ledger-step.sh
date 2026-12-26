@@ -24,8 +24,8 @@
 #            a skill-edit step (text starting with ⟦skill-edit⟧ or carrying it in its trailing tag run; a mere
 #            prose mention does not count) naming no backticked unit, a unit file that does not exist, or a
 #            unit whose list the issue's Requirements restate no differing row of,
-#            or a ⟦diff-checked⟧ text with no criterion tag, unless it is also marked ⟦suite-repair⟧ or
-#            ⟦branch-repair⟧, or its anchor is an unticked step marked ⟦ci-repair⟧, ⟦suite-repair⟧ or
+#            or a ⟦diff-checked⟧ text with no criterion tag, unless it is also marked ⟦suite-repair⟧,
+#            ⟦branch-repair⟧ or ⟦quality-repair⟧, or its anchor is an unticked step marked ⟦ci-repair⟧, ⟦suite-repair⟧ or
 #            ⟦branch-repair⟧: either is inserted with no criterion tag when there is none to give or inherit
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/add_ledger_step.py" "$@"
