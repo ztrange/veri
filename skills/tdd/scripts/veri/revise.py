@@ -221,9 +221,7 @@ def checks(ctx, settled):
         if fused.changed_paths(CHECKS, wt):
             fused.checked(CHECKS, "git", "add", "-A", cwd=wt)
             fused.checked(CHECKS, "git", "commit", "-m", "refactor: %s (#%s)" % (fused_step.summary(step), n), cwd=wt)
-        if copied_spends(ctx):
-            return None
-        return revise_verdict.verify(ctx, settled)
+        return verify_uncopied(ctx, settled)
     if values["phase"] == "diff":
         return diff_checks(ctx, settled)
     code, said, _ = fused.call(fused.script("tests-frozen.sh"), "check", "--step", step, cwd=wt)
@@ -237,6 +235,11 @@ def checks(ctx, settled):
         return None
     check_earlier(ctx, list(dict.fromkeys(green_half.rerouted_cases(wt, step)
                                                   + (replaces_case.parse(step) or ([], ""))[0])))
+    return verify_uncopied(ctx, settled)
+
+
+def verify_uncopied(ctx, settled):
+    """The re-verify, unless copied_spends spends the attempt (None)."""
     if copied_spends(ctx):
         return None
     return revise_verdict.verify(ctx, settled)
