@@ -197,6 +197,34 @@ def test_gh_api_tagged_reads_a_path_plainly_once_its_last_answer_carried_no_etag
     assert fake.argvs == [list(plain), list(old_tagged), list(plain)]
 
 
+@pytest.mark.parametrize("kind, said", [
+    ("rate-limit", "gh: API rate limit exceeded (HTTP 403)\n"),
+    ("transient", "gh: Bad Gateway (HTTP 502)\n"),
+    ("refused", "gh: Not Found (HTTP 404)\n"),
+], ids=["rate-limit", "transient", "refused"])
+def test_gh_api_tagged_reports_a_failure_on_a_path_with_a_kept_answer_as_gh_api_does_6315(fake_processes, capsys, github, kind, said):
+    captured, uncaptured = "repos/o/r/pulls/7", "repos/o/r/pulls/8"
+    head = 'HTTP/2.0 %s\nContent-Type: application/json\n%s\n'
+    failure = '{"message":"no"}'
+    answers = {}
+    for path in (captured, uncaptured):
+        answers[("gh", "api", "-i", path)] = (0, head % ("200 OK", 'Etag: W/"kept"\n') + '{"n":1}', "")
+        answers[("gh", "api", "-i", "-H", 'If-None-Match: W/"kept"', path)] = (1, head % ("400 Failed", "") + failure, said)
+    gh = inheriting(answers)
+    fake_processes.answers(dict.fromkeys((" ".join(argv) for argv in answers), gh), default=gh)
+    for path in (captured, uncaptured):
+        github.gh_api_tagged(path)
+
+    piped = github.gh_api_tagged(captured, stderr=subprocess.PIPE)
+    piped_ours = capsys.readouterr().err
+    plain = github.gh_api_tagged(uncaptured)
+    plain_ours = capsys.readouterr().err
+
+    assert [(a.returncode, a.stdout, a.stderr) for a in (piped, plain)] == [(1, failure, said), (1, failure, None)]
+    assert (piped_ours, plain_ours) == ("", said)
+    assert github.refusal_kind(piped.stderr) == kind
+
+
 def test_gh_never_found_on_path_is_polled_every_15s_for_900s_then_every_900s_and_is_a_no_answer_naming_gh_at_3600s_2097(fake_processes, monkeypatch, capsys, github):
     _, sleeps = fake_clock(monkeypatch)
     for name in ("VERI_TOOL_RETRY_SLEEP", "VERI_TOOL_FAST_WAIT", "VERI_TOOL_SLOW_SLEEP", "VERI_TOOL_WAIT"):

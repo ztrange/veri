@@ -204,6 +204,7 @@ def gh_api_tagged(path, stderr=None):
             return subprocess.CompletedProcess(run.args, 0, body)
         if stderr is None:
             sys.stderr.write(run.stderr)
+            run.stderr = None
     head, _, run.stdout = run.stdout.partition("\n\n")
     tag = re.search(r"^Etag: (.+)$", head, re.MULTILINE)
     if tag:
