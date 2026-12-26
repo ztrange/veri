@@ -41,10 +41,6 @@ from github_adapters import (
     select,
     stdout_or_no_answer,
 )
-from github_adapters import FallbackAdapter as FallbackAdapter
-from github_adapters import FixtureAdapter as FixtureAdapter
-from github_adapters import GraphQLAdapter as GraphQLAdapter
-from github_adapters import RestAdapter as RestAdapter
 from github_pull import Pull as Pull
 from github_pull import closed_issues, pulls_in
 from github_refusal import RATE_LIMIT, NoAnswer, refusal_kind
@@ -381,10 +377,6 @@ def _echoed_api(*args):
 def _calls():
     return GhCalls(run_gh=run_gh, gh_api_tagged=gh_api_tagged, api_said=_gh_api_said, pages=_pages,
                    echoed_api=_echoed_api, retry_refused=_retry_refused, comments=_comments)
-
-
-def _select(operation):
-    return select(operation, _calls())
 
 
 def gh_rest_list(path, empty=EMPTY_PAGE, reader=None):
