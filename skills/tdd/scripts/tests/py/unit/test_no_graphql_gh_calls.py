@@ -32,6 +32,22 @@ def test_a_gh_auth_status_call_planted_in_skill_md_is_named_as_file_line_and_a_c
     assert ([f.split(" ")[0] for f in found], clean) == (["SKILL.md:3"], [])
 
 
+def is_gh(node):
+    return isinstance(node, ast.Constant) and node.value == "gh"
+
+
+def starts_gh(node):
+    if isinstance(node, ast.List):
+        return bool(node.elts) and is_gh(node.elts[0])
+    if not isinstance(node, ast.Call):
+        return False
+    func = ast.unparse(node.func)
+    if func == "subprocess.run":
+        return any(isinstance(a, ast.Tuple) and any(map(is_gh, a.elts[:1])) for a in node.args[:1])
+    bounded = any(k.arg == "run" and ast.unparse(k.value) == "github.bounded" for k in node.keywords)
+    return func in ("fused.call", "fused.checked") and any(map(is_gh, node.args)) and not bounded
+
+
 def gh_starts(package):
     return gh_starts_in(
         (module.name, ast.parse(module.read_text(encoding="utf-8", errors="surrogateescape")))
@@ -45,7 +61,7 @@ def gh_starts_in(trees):
         if name == "github.py":
             continue
         for node in ast.walk(tree):
-            if isinstance(node, ast.List) and node.elts and isinstance(node.elts[0], ast.Constant) and node.elts[0].value == "gh":
+            if starts_gh(node):
                 found.append(f"{name}:{node.lineno} starts a gh process outside the GitHub port")
     return found
 
