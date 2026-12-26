@@ -146,28 +146,30 @@ def _unanswered(number):
     return pending, moves, deletes, tags
 
 
+def _replay_owed_tag(number, name, sha, message):
+    if not message.strip():
+        try:
+            message = "%s (#%s)" % (github.gh_issue_view(number, "title").strip(), number)
+        except github.NoAnswer:
+            sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: no answer from GitHub for the issue's "
+                             "title\n" % (number, name, sha))
+            return False
+    pushed = _replay_tag(name, sha, message)
+    if not pushed:
+        sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: origin holds it elsewhere, refused it or "
+                         "gave no answer, or a local tag of that name is on another commit\n" % (number, name, sha))
+        return False
+    renamed = "" if pushed == name else "\norigin holds %s on another commit: pushed as %s" % (name, pushed)
+    github.gh_comment_post(number, github.published("%stag %s %s%s" % (DONE, name, sha, renamed)))
+    return True
+
+
 def _drain(number, mover):
     pending, moves, deletes, tags = _unanswered(number)
     results = [_replay_ref(number, ref) for ref in pending]
     results += [_replay(number, operation, mover, issue) for operation, issue in moves]
     results += [_replay(number, operation, run_records.delete_branch, issue) for operation, issue in deletes]
-    for name, sha, message in tags:
-        if not message.strip():
-            try:
-                message = "%s (#%s)" % (github.gh_issue_view(number, "title").strip(), number)
-            except github.NoAnswer:
-                sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: no answer from GitHub for the issue's "
-                                 "title\n" % (number, name, sha))
-                results.append(False)
-                continue
-        pushed = _replay_tag(name, sha, message)
-        if pushed:
-            renamed = "" if pushed == name else "\norigin holds %s on another commit: pushed as %s" % (name, pushed)
-            github.gh_comment_post(number, github.published("%stag %s %s%s" % (DONE, name, sha, renamed)))
-        else:
-            sys.stderr.write("owed-ops.sh: #%s tag %s %s not replayed: origin holds it elsewhere, refused it or "
-                             "gave no answer, or a local tag of that name is on another commit\n" % (number, name, sha))
-            results.append(False)
+    results += [_replay_owed_tag(number, *tag) for tag in tags]
     failed = not all(results)
     if not failed:
         github.gh_issue_remove_label(number, LABEL)
