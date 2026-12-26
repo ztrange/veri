@@ -39,3 +39,23 @@ def test_6325_five_region_lines_added_uncommitted_to_a_tracked_file_exit_1_and_a
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:5-9\n" + COPIED), found.stderr
     assert (bare.returncode, bare.stderr.startswith("usage: copied-code.sh <n>")) == (2, True), bare.stderr
+
+
+FIRST, SECOND, THIRD, FOURTH, FIFTH = COPIED.splitlines(keepends=True)
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("added", [
+    FIRST + SECOND + THIRD + FOURTH,
+    FIRST + SECOND + THIRD + "    path = None\n" + FOURTH + FIFTH + "    return rows\n",
+], ids=["four-consecutive", "six-split-three-and-three"])
+def test_6325_added_lines_with_no_run_of_five_region_lines_exit_3_and_print_nothing(tmp_path, added):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, "src__store.py": "import os\n",
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n\n\ndef load(path):\n" + added)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (3, ""), found.stderr
