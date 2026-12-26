@@ -228,7 +228,9 @@ def _move_unanswered(issue):
     owed = "veri-owed: move %s %s" % (_branch(issue), ref(issue))
     done = owed.replace("veri-owed:", "veri-owed-done:", 1)
     unanswered = False
-    for comment in github.issue_comments(issue):
+    with github.conditional_reads(run_dir.issue_file(".", issue, "-comments-read")):
+        comments = github.issue_comments(issue)
+    for comment in comments:
         if not github.trusted_comment(comment):
             continue
         for line in (comment.get("body") or "").splitlines():
