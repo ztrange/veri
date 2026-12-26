@@ -16,6 +16,11 @@ diff touched, as `{{AFFECTED_SUITES}}` prints them, each through the wrapper:
 
 {{INCLUDE:_exit-status-back.md}} so a red run stays red.
 
+Go through the whole diff first and list every behaviour it adds, changes or moves (each
+attribute, each branch, each key or column of a table). Check for each whether a case pins
+it, and only then write the verdict, so that one REJECT names every unpinned behaviour you
+found, not the first few.
+
 PASS if the branch satisfies every acceptance criterion. REJECT, naming each criterion or
 behaviour the diff leaves unmet or unpinned by a case, otherwise, and write one
 `UNPINNED: <behaviour>` line for each criterion or behaviour no case pins, except a defect
