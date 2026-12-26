@@ -55,10 +55,21 @@ def since_rerun(sha, check_runs):
     return kept, dropped and not any(marker in (r.get("details_url") or "") for r in kept)
 
 
-def never_started(repo, run):
+def read_or_no_answer(path, on_limit):
+    read = gh_api_tagged(path, stderr=subprocess.PIPE)
+    if read.returncode != 0:
+        sys.stderr.write(read.stderr or "")
+        refused = re.search(r"HTTP (4\d\d)", read.stderr or "")
+        if on_limit:
+            on_limit(read.stderr or "")
+        raise NoAnswer("permanent" if refused and refused.group(1) not in ("403", "429") else "")
+    return read
+
+
+def never_started(repo, run, on_limit):
     if not (run.get("output") or {}).get("annotations_count"):
         return False
-    read = gh_api_tagged("repos/%s/check-runs/%s/annotations" % (repo, run.get("id")))
+    read = read_or_no_answer("repos/%s/check-runs/%s/annotations" % (repo, run.get("id")), on_limit)
     return any((a.get("message") or "").startswith(NEVER_STARTED) for page in documents(read.stdout) for a in page)
 
 
@@ -77,14 +88,9 @@ def sha_state(repo, sha, on_limit=None, cancelled=None):
         if on_limit:
             on_limit(error.detail or "")
         raise
-    status = gh_api_tagged("repos/%s/commits/%s/status" % (repo, sha), stderr=subprocess.PIPE)
-    if status.returncode != 0:
-        sys.stderr.write(status.stderr or "")
-        refused = re.search(r"HTTP (4\d\d)", status.stderr or "")
-        if on_limit:
-            on_limit(status.stderr or "")
-        raise NoAnswer("permanent" if refused and refused.group(1) not in ("403", "429") else "")
-    return classify_checks(sha, documents(runs + status.stdout), cancelled, lambda run: never_started(repo, run))
+    status = read_or_no_answer("repos/%s/commits/%s/status" % (repo, sha), on_limit)
+    return classify_checks(sha, documents(runs + status.stdout), cancelled,
+                           lambda run: never_started(repo, run, on_limit))
 
 
 def classify_checks(sha, docs, cancelled, unstarted=lambda run: False):
