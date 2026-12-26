@@ -137,12 +137,17 @@ def choose_snapshot(issue, base, judged):
             update_veri(here)
     snap = skill_snapshot(base, head_rev, conductor_common.record_path(issue), mode, git=conductor_common.git)
     if git_down:
-        held = skill_snapshot(base, head_rev, conductor_common.record_path(issue), "resume", git=conductor_common.git)
-        if held.kind == "kept":
-            snap = held
-            sys.stderr.write("run-conductor: git cannot reach origin — keeping the recorded skill commit %s\n"
-                             % held.commit)
+        snap = keep_recorded_commit(issue, base, head_rev, snap)
     return head_rev, snap, None
+
+
+def keep_recorded_commit(issue, base, head_rev, snap):
+    """The recorded commit's snapshot, said in one line, when the clone holds it; <snap> otherwise."""
+    held = skill_snapshot(base, head_rev, conductor_common.record_path(issue), "resume", git=conductor_common.git)
+    if held.kind != "kept":
+        return snap
+    sys.stderr.write("run-conductor: git cannot reach origin — keeping the recorded skill commit %s\n" % held.commit)
+    return held
 
 
 def disk_refusal():
