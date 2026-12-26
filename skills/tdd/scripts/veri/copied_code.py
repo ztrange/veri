@@ -28,6 +28,19 @@ REGION_RES = (r"`(?P<path>[^`]+?):" + SPAN + "`",
 HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
 
 
+def symbol_lines(source, symbol):
+    """(first, last) line numbers of <symbol> in Python or, failing that parse, in braces closed at column 0."""
+    try:
+        node = ast.parse(source)
+    except SyntaxError:
+        opening = re.search(r"%s\(" % symbol, source)
+        first = source.count("\n", 0, opening.start()) + 1
+        return first, source.split("\n").index("}", first) + 1
+    for name in symbol.split("."):
+        node = next(child for child in ast.walk(node) if isinstance(child, DEFINITIONS) and child.name == name)
+    return node.lineno, node.end_lineno
+
+
 def region_lines(n, wt):
     step = fused_step.open_step(wt, n)
     before = itertools.takewhile(lambda record: record.text != step, ledger_steps(read_ledger(run_dir.ledger(wt, n))))
@@ -36,11 +49,7 @@ def region_lines(n, wt):
     named = next(filter(None, (re.search(pattern, surround) for pattern in REGION_RES))).groupdict()
     source = git.out("show", "%s:%s" % (base, named["path"]), cwd=wt)
     if "symbol" in named:
-        node = ast.parse(source)
-        for name in named["symbol"].split("."):
-            node = next(child for child in ast.walk(node)
-                        if isinstance(child, DEFINITIONS) and child.name == name)
-        first, last = node.lineno, node.end_lineno
+        first, last = symbol_lines(source, named["symbol"])
     else:
         first, last = int(named["first"]), int(named["last"])
     return source.split("\n")[first - 1:last]

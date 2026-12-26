@@ -343,3 +343,53 @@ def test_6325_a_method_worded_class_dot_method_is_read_as_that_method_in_every_o
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
+
+
+JAVASCRIPT = """function read(path) {
+    if (!path) {
+        return [];
+    }
+    const text = load(path);
+    const rows = text.split("\\n");
+    const kept = rows.filter(Boolean);
+    return kept;
+}
+"""
+
+GO = """func read(path string) []string {
+    if path == "" {
+        return nil
+    }
+    text := load(path)
+    rows := strings.Split(text, "\\n")
+    kept := compact(rows)
+    return kept
+}
+"""
+
+SHELL = """read() {
+    [ -n "$1" ] || {
+        return 1
+    }
+    text=$(cat "$1")
+    rows=$(printf '%s\\n' "$text")
+    kept=$(printf '%s\\n' "$rows" | grep .)
+    printf '%s\\n' "$kept"
+}
+"""
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("suffix, symbol", [("js", JAVASCRIPT), ("go", GO), ("sh", SHELL)],
+                         ids=["javascript", "go", "shell"])
+def test_6325_a_symbol_written_with_braces_is_read_to_its_last_line(tmp_path, suffix, symbol):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader." + suffix: symbol, "src__store." + suffix: "\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("reader.py", "reader." + suffix)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    last_five = "".join(symbol.splitlines(keepends=True)[-5:])
+    (repo / "src" / ("store." + suffix)).write_text("\n" + last_five)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.%s:2-6\n%s" % (suffix, last_five)), found.stderr
