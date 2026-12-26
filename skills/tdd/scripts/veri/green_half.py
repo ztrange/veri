@@ -129,7 +129,7 @@ def verify(ctx, settled):
         with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
             f.write("skipped\n")
         return None
-    launch_verdict("2", n, wt, settled, step, values)
+    launch_verdict("2", ctx, settled)
     fused.save_wait(wt, n, NAME, "verdict-green", values)
     return "verdict-green"
 
@@ -143,9 +143,10 @@ def rerouted_cases(wt, step):
     return list(dict.fromkeys(case for field in named for case in shlex.split(field)))
 
 
-def launch_verdict(where, n, wt, settled, step, values):
+def launch_verdict(where, ctx, settled):
     """verdict-green's launch, stopping at <where>: the one set of run-verdict.sh arguments green-half.sh and
     revise.sh's re-verify share (PRD 038.9 RVS13)."""
+    n, wt, step, values = ctx
     fast = settled["fast_cmd"]
     branch_base = fused_step.branch_base(where, wt, n)
     pre_run(n, wt, step, fast, branch_base)
