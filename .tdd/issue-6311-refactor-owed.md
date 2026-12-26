@@ -84,3 +84,4 @@ not-done | no-progress | Large Module: Extract Class — split `skills/tdd/scrip
 taken | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` into `main`, its only user
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` into `main`, its only user
 taken | Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; move `_GH_API_VALUE_OPTIONS`, `_method` and `_endpoint` into `gh_call_log.py`, so `bounded` hands it the argv
+not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; move `_GH_API_VALUE_OPTIONS`, `_method` and `_endpoint` into `gh_call_log.py`, so `bounded` hands it the argv
