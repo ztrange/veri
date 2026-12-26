@@ -144,7 +144,7 @@ def _moved_line(found, case):
 
 def _renamed_case(base, frozen, head_text, before):
     name, old, digest = frozen
-    case = case_identity.renamed_to(name, old, digest, head_text, set())
+    case = case_identity.renamed_to(case_identity.Recorded(name, old, digest), head_text, set())
     if case is None:
         old_text = case_history.text_at(_recorded_base(base, name, old, digest), name, quiet=True)
         case = renamed_case.renamed_and_changed_to(old, old_text, head_text, set(before))

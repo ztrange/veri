@@ -23,21 +23,15 @@ Interface (a function says what it touches: text only, the tree's files, or case
   bodies_of(text, case)                   every body of the cases named `case` in test source `text`, in file
                                           order; [] when none. Text only; UnclosedCase from case_reader.cut_cases
                                           when a JS call never closes.
-  helpers_in(text, body, legacy=False, transitive=True, scoped=True)
-                                          the definitions in `text` (python def, Go func, JS function or arrow
-                                          const) that `body` calls by name, each from its head to the next
+  helpers_in(text, body)                  the definitions in `text` (python def, Go func, JS function or arrow
+                                          const) that `body` calls by name, directly or through another such
+                                          helper, each once by name, so a recursive helper or a pair calling each
+                                          other ends the walk (#4642). Each runs from its head to the next
                                           column-0 definition keyword, cut at the first case head after its own
                                           lines, so a case added below it, in a describe or a test class, changes
-                                          nothing (#4868); `scoped=False` is the uncut formula records before it
-                                          were written with. A python `test*` def and a Go `Test*` func
-                                          are never helpers. `transitive` also follows the calls the helpers
-                                          make, each helper once by name, so a recursive helper or a pair calling
-                                          each other ends the walk (#4642); `transitive=False` is the formula
-                                          records before it were written with. `legacy` ends a definition only at
-                                          `func` and is never transitive, the formula older records were written
-                                          with, and never cut. "" when none. Text only.
-  helper_digest(text, body, legacy=False, transitive=True, scoped=True)
-                                          the body digest of the sorted assertion lines of helpers_in. Text only.
+                                          nothing (#4868). A python `test*` def and a Go `Test*` func are never
+                                          helpers. "" when none. Text only.
+  helper_digest(text, body)               the body digest of the sorted assertion lines of helpers_in. Text only.
   root_variants(body)                     `body`, then `body` with each `parents[N]` rewritten to depth 0..9. Text only.
   as_recorded(body, digests)              the first of root_variants(body) whose digest is in `digests`, else
                                           `body`. Text only.
@@ -53,16 +47,17 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           Reads the tree's files; UnclosedCase from case_reader when `name` cannot be
                                           cut.
 
-  renamed_to(name, case, digest, text, consumed)
-                                          the case of `text` that is the recorded `case` of file `name` but for its
-                                          name: the case_history revision (newest first) that held `case` at `digest`
-                                          is compared with `text` by renamed_case, skipping names that revision held
-                                          and names in `consumed`; the answer is added to `consumed`. None when no
-                                          revision held that body or no case of `text` fits. Asks case_history.
+  Recorded(name, case, digest)            a recorded case: its file, name and body digest.
+  renamed_to(recorded, text, consumed)    the case of `text` that is `recorded.case` of file `recorded.name` but for
+                                          its name: the case_history revision (newest first) that held it at
+                                          `recorded.digest` is compared with `text` by renamed_case, skipping names
+                                          that revision held and names in `consumed`; the answer is added to
+                                          `consumed`. None when no revision held that body or no case of `text` fits.
+                                          Asks case_history.
   changed_by_refactor(name, case)         True when the newest commit that changed `case` in `name` has a subject
                                           starting "refactor:". False when `case` is not at HEAD, was never changed,
                                           or the history cannot be read (OSError). Asks case_history.
-  called_helpers(rev, name, body, transitive=True, scoped=True)
+  called_helpers(rev, name, body)
                                           helpers_in of the file `name` at `rev` (read quietly), then, for a Go
                                           `_test.go` file only, of every other `_test.go` file in its directory at
                                           `rev` (one package, one namespace), each name taken once, the case's own file
@@ -70,7 +65,7 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           imported from anywhere, and a sibling's same-named one is not it. "" when git
                                           can show none of them. Asks case_history.
   tree_text(path)                         the text of the tree's file `path`; "" when it cannot be read. Reads it.
-  helper_digest_beside(name, text, body, transitive=True, scoped=True)
+  helper_digest_beside(name, text, body)
                                           helper_digest over `text` (the file `name`) plus, for a Go `_test.go` file,
                                           the tree's other `_test.go` files in its directory, each name taken once,
                                           `text` first: the digest called_helpers' definitions give. Reads the tree's
@@ -80,6 +75,7 @@ Error modes: only changed_by_refactor catches anything (OSError from case_histor
 case_reader's UnclosedCase, a file's OSError and case_history's OSError through to the caller, who decides.
 """
 import ast
+import collections
 import os
 import re
 
@@ -162,14 +158,12 @@ _HELPER_NAME = (r"^(?:[ \t]*(?=function\b))?(?:(?:function|func|def)\s+(?:\([^)]
                 r"|const\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)(?:\s*:\s*[^=\n]+?)?|\w+)\s*=>)")
 
 
-def _named_helpers(text, body, legacy=False, scoped=True):
+def _named_helpers(text, body):
     """(name, definition) of each helper in `text` that `body` calls, in file order."""
     helpers = []
-    stop = r"func" if legacy else r"(?:function|func|def|const)"
-    rest = re.compile(r"(?:(?!%s\b).*\n?)*" % stop)
+    rest = re.compile(r"(?:(?!(?:function|func|def|const)\b).*\n?)*")
     for head in re.finditer(_HELPER_NAME + r"[^\n]*\n", text, re.M):
-        definition = head.group() + rest.match(text, head.end()).group()
-        definition = _scoped(definition) if scoped and not legacy else definition
+        definition = _scoped(head.group() + rest.match(text, head.end()).group())
         name = head.group(1) or head.group(2)
         keyword = definition.split(None, 1)[0]
         collected = (keyword == "def" and name.startswith("test")) or (keyword == "func" and name.startswith("Test"))
@@ -197,14 +191,14 @@ def _own_lines(definition):
     return definition
 
 
-def _walk(texts, body, scoped=True):
+def _walk(texts, body):
     """The definitions of every helper `body` calls in `texts`, directly or through another helper it calls: each
     helper once, by name (a visited set, so a helper that calls itself or a pair calling each other ends the walk)."""
     seen, found, pending = set(), [], [body]
     while pending:
         calling = pending.pop()
         for text in texts:
-            for name, definition in _named_helpers(text, calling, scoped=scoped):
+            for name, definition in _named_helpers(text, calling):
                 if name not in seen:
                     seen.add(name)
                     found.append(definition)
@@ -212,14 +206,12 @@ def _walk(texts, body, scoped=True):
     return found
 
 
-def helpers_in(text, body, legacy=False, transitive=True, scoped=True):
-    if transitive and not legacy:
-        return "\n".join(_walk([text], body, scoped))
-    return "\n".join(definition for _, definition in _named_helpers(text, body, legacy, scoped))
+def helpers_in(text, body):
+    return "\n".join(_walk([text], body))
 
 
-def helper_digest(text, body, legacy=False, transitive=True, scoped=True):
-    return body_digest("\n".join(sorted(assertion_lines(helpers_in(text, body, legacy, transitive, scoped)))))
+def helper_digest(text, body):
+    return body_digest("\n".join(sorted(assertion_lines(helpers_in(text, body)))))
 
 
 def root_variants(body):
@@ -268,7 +260,11 @@ def moved_path(name, case, digests):
     )
 
 
-def renamed_to(name, case, digest, text, consumed):
+Recorded = collections.namedtuple("Recorded", "name case digest")
+
+
+def renamed_to(recorded, text, consumed):
+    name, case, digest = recorded
     for rev in case_history.revisions(name):
         held = case_history.cases_at(rev, name)
         if case in held and body_digest(held[case]) == digest:
@@ -299,22 +295,14 @@ def _go_siblings(name, paths):
     return [path for path in paths if path != os.path.normpath(name) and path.endswith("_test.go")]
 
 
-def _first_named(texts, body, transitive=True, scoped=True):
-    if transitive:
-        return "\n".join(_walk(texts, body, scoped))
-    seen, helpers = set(), []
-    for text in texts:
-        for helper, definition in _named_helpers(text, body, scoped=scoped):
-            if helper not in seen:
-                seen.add(helper)
-                helpers.append(definition)
-    return "\n".join(helpers)
+def _first_named(texts, body):
+    return "\n".join(_walk(texts, body))
 
 
-def called_helpers(rev, name, body, transitive=True, scoped=True):
+def called_helpers(rev, name, body):
     siblings = _go_siblings(name, case_history.paths_at(rev, os.path.dirname(name)))
     texts = [case_history.text_at(rev, path, quiet=True) for path in [name] + siblings]
-    return _first_named(texts, body, transitive, scoped)
+    return _first_named(texts, body)
 
 
 def tree_text(path):
@@ -325,9 +313,9 @@ def tree_text(path):
         return ""
 
 
-def helper_digest_beside(name, text, body, transitive=True, scoped=True):
+def helper_digest_beside(name, text, body):
     directory = os.path.dirname(name)
     listed = sorted(os.path.normpath(os.path.join(directory, f)) for f in os.listdir(directory or "."))
     siblings = _go_siblings(os.path.normpath(name), listed)
-    helpers = _first_named([text] + [tree_text(path) for path in siblings], body, transitive, scoped)
+    helpers = _first_named([text] + [tree_text(path) for path in siblings], body)
     return body_digest("\n".join(sorted(assertion_lines(helpers))))

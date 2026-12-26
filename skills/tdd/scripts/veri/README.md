@@ -913,8 +913,8 @@ Every query runs in the current directory through `git.git`; a git failure becom
 ## case_identity
 When a case in the tree is the same case as a recorded one; `tests_frozen` and `tests_frozen_rerecord` decide, this module only identifies.
 - `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `assertion_statements(body)`: each assertion line with its continuation lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`. `tree_text(path)`: a tree file's text, `""` when it cannot be read.
-- `helpers_in(text, body, legacy=False, transitive=True, scoped=True)`: the helper text a body calls. `helper_digest(text, body, legacy=False, transitive=True, scoped=True)`: the digest of its assertion lines. `called_helpers(rev, name, body, transitive=True, scoped=True)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body, transitive=True, scoped=True)`: the digest over the helpers beside `name`.
-- `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(name, case, digest, text, consumed)`: the case a rename left. `changed_by_refactor(name, case)`: whether a refactor changed the case.
+- `helpers_in(text, body)`: the helper text a body calls. `helper_digest(text, body)`: the digest of its assertion lines. `called_helpers(rev, name, body)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body)`: the digest over the helpers beside `name`.
+- `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(recorded, text, consumed)`: the case a rename left, where `recorded` is a `Recorded` namedtuple of `(name, case, digest)`. `changed_by_refactor(name, case)`: whether a refactor changed the case.
 
 ## frozen_record
 The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its pass marker.
@@ -954,14 +954,7 @@ The `check-earlier` subcommand and the judgement of a frozen case that `check` s
 The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands, and the readers both modules share; it never imports `tests_frozen`.
 - `is_diff_checked(line)`: bool for a `⟦diff-checked⟧` step. `rerecord_earlier(ledger, step)`, `rerecord_committed(step, root)`: re-record earlier steps' frozen cases; `rerecord_earlier` returns 3 for a step that is not diff-checked, 2 on an unreadable ledger or outside a repo.
 - `rerecord_refactored(ledger, green, check_earlier)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a decision to re-record (the judge's `Decided:` line or the owner's answer) after a `rerecord-refactored` skip or a `rerecord-rebased` refusal, and after a rebase; `rerecord_refactored` closes with `check_earlier(ledger, "", sanctioned=…)`, which `tests_frozen`'s `rerecord-refactored` passes in.
-- `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `rewrite_records(earlier, rewrite)`: `frozen_record`'s, through this module's `open`. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line. `assertions_kept(frozen, new)`: True when every assertion statement of `frozen` is in `new`.
-
-## tests_frozen_rewritten
-The judgement of a frozen record line after the history under it was rewritten; `tests_frozen_rerecord` writes the records.
-- `by_line(rewrite)`: a `rewrite_records` callback that hands `rewrite` one record line, with `owner`, `text` and `frozen` (name, case, digest).
-- `RefactoredRun`, `refactored_rewrite(run)`: the callback after a refactor. `rebased_run(pre, upstream, earlier, ledger_file)`, `rebased_rewrite(run)`: the run and callback after a rebase.
-- `exempt_cases(lines)`, `helpers_recorded_in(earlier)`, `shown_cases(phases)`, `read_verdicts()`: what the ledger, the records and the verify phases hold. `nth(text, case, k)`: the k-th body of `case`, or None.
-- `mark_rerecorded(case, at, commit, reason=None)`, `log_rerecords(green, rerecorded, kept_cases)`, `log_rebased_rerecords(run)`: journal the re-records.
+- `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line. `assertions_kept(frozen, new)`: True when every assertion statement of `frozen` is in `new`.
 
 # GitHub and issues
 

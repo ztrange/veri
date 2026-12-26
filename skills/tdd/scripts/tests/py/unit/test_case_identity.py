@@ -60,14 +60,6 @@ def test_helpers_in_never_collects_a_go_test_function_but_collects_a_go_helper(c
         "func helper(t *testing.T) {\n\tt.Fatal(\"h\")\n}\n\n")
 
 
-def test_helpers_in_legacy_ends_a_helper_only_at_a_go_func_so_a_python_helper_swallows_the_next_def(case_identity):
-    text = "def one():\n    assert 1\n\n\ndef two():\n    assert 2\n\n\ndef test_a():\n    one()\n"
-    body = "def test_a():\n    one()\n"
-
-    assert (case_identity.helpers_in(text, body), case_identity.helpers_in(text, body, legacy=True)) == (
-        "def one():\n    assert 1\n\n\n", text)
-
-
 @pytest.mark.parametrize("opener", ["const sharedBase = () => {", "const sharedBase = async () => {",
                                     "const sharedBase = x => {"])
 def test_helpers_in_takes_an_arrow_const_the_body_calls_for_a_helper(case_identity, opener):
@@ -124,14 +116,6 @@ def test_helper_digest_ignores_the_order_of_a_helpers_assertion_lines_and_sees_a
     digests = [case_identity.helper_digest(text, body) for text in (ordered, reordered, deleted)]
 
     assert (digests[0] == digests[1], digests[0] == digests[2]) == (True, False)
-
-
-def test_helper_digest_legacy_differs_from_the_current_one_when_a_python_helper_is_followed_by_another_def(
-        case_identity):
-    text = "def one():\n    assert 1\n\n\ndef two():\n    assert 2\n\n\ndef test_a():\n    one()\n"
-    body = "def test_a():\n    one()\n"
-
-    assert case_identity.helper_digest(text, body) != case_identity.helper_digest(text, body, legacy=True)
 
 
 def test_root_variants_yields_the_body_then_its_parents_lookup_at_each_depth_0_to_9(case_identity, digest):
@@ -260,12 +244,16 @@ class History:
 OLD = "def test_a():\n    assert 1 == 1\n"
 
 
+def _recorded_test_a(case_identity, digest):
+    return case_identity.Recorded("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"))
+
+
 def test_renamed_to_names_the_case_of_the_current_text_that_is_the_recorded_one_but_for_its_name(
         case_identity, digest, monkeypatch):
     History(monkeypatch, case_identity, {"r1": OLD})
     consumed = set()
 
-    other = case_identity.renamed_to("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"),
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest),
                                      "def test_b():\n    assert 1 == 1\n", consumed)
 
     assert (other, consumed) == ("test_b", {"test_b"})
@@ -275,7 +263,7 @@ def test_renamed_to_answers_none_when_no_revision_held_the_case_under_the_record
         case_identity, digest, monkeypatch):
     History(monkeypatch, case_identity, {"r1": OLD})
 
-    assert case_identity.renamed_to("f.py", "test_a", digest("some other body"),
+    assert case_identity.renamed_to(case_identity.Recorded("f.py", "test_a", digest("some other body")),
                                     "def test_b():\n    assert 1 == 1\n", set()) is None
 
 
@@ -284,7 +272,7 @@ def test_renamed_to_answers_none_for_a_renamed_case_whose_body_changed_with_its_
     History(monkeypatch, case_identity, {"r1": OLD})
     consumed = set()
 
-    other = case_identity.renamed_to("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"),
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest),
                                      "def test_b():\n    assert 1 == 2\n", consumed)
 
     assert (other, consumed) == (None, set())
@@ -295,7 +283,7 @@ def test_renamed_to_skips_a_successor_an_earlier_rename_already_consumed(case_id
     current = "def test_b():\n    assert 1 == 1\n\n\ndef test_c():\n    assert 1 == 1\n"
     consumed = {"test_b"}
 
-    other = case_identity.renamed_to("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"), current, consumed)
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest), current, consumed)
 
     assert (other, consumed) == ("test_c", {"test_b", "test_c"})
 
@@ -304,10 +292,48 @@ def test_renamed_to_uses_the_newest_revision_that_held_the_recorded_body(case_id
     History(monkeypatch, case_identity, {"r2": "def test_a():\n    assert 1 == 1\n\n\ndef test_b():\n    assert 2 == 2\n",
                                          "r1": "def test_a():\n    assert 0 == 0\n"})
 
-    other = case_identity.renamed_to("f.py", "test_a", digest("def test_a():\n    assert 1 == 1"),
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest),
                                      "def test_c():\n    assert 1 == 1\n", set())
 
     assert other == "test_c"
+
+
+@pytest.mark.parametrize("current, before, expected, after", [
+    ("def test_b():\n    assert 1 == 1\n", set(), "test_b", {"test_b"}),
+    ("def test_b():\n    assert 1 == 2\n", set(), None, set()),
+    ("def test_b():\n    assert 1 == 1\n\n\ndef test_c():\n    assert 1 == 1\n", {"test_b"}, "test_c",
+     {"test_b", "test_c"}),
+], ids=["renamed", "body-changed", "successor-consumed"])
+def test_6092_renamed_to_given_a_recorded_answers_the_renamed_case_and_consumes_it(
+        case_identity, digest, monkeypatch, current, before, expected, after):
+    History(monkeypatch, case_identity, {"r1": OLD})
+    consumed = set(before)
+
+    other = case_identity.renamed_to(_recorded_test_a(case_identity, digest), current, consumed)
+
+    assert (other, consumed) == (expected, after)
+
+
+def test_6092_renamed_to_given_a_recorded_answers_none_when_no_revision_held_its_digest(
+        case_identity, digest, monkeypatch):
+    History(monkeypatch, case_identity, {"r1": OLD})
+    consumed = set()
+
+    other = case_identity.renamed_to(case_identity.Recorded("f.py", "test_a", digest("some other body")),
+                                     "def test_b():\n    assert 1 == 1\n", consumed)
+
+    assert (other, consumed) == (None, set())
+
+
+def test_6092_renamed_to_given_a_recorded_reads_the_history_of_the_file_it_names(case_identity, digest, monkeypatch):
+    History(monkeypatch, case_identity, {"r1": OLD})
+    asked = []
+    monkeypatch.setattr(case_identity.case_history, "revisions",
+                        lambda path, since=None: asked.append(path) or ["r1"])
+
+    case_identity.renamed_to(_recorded_test_a(case_identity, digest), "def test_b():\n    assert 1 == 1\n", set())
+
+    assert asked == ["f.py"]
 
 
 def _refactor_history(monkeypatch, case_identity, bodies, subjects):
@@ -375,14 +401,6 @@ def test_helpers_in_ends_on_a_helper_that_calls_itself_and_on_two_helpers_that_c
     pair = case_identity.helpers_in(text, "ping(t)\n")
 
     assert [alone.count('"s"'), pair.count('"p"'), pair.count('"q"')] == [1, 1, 1]
-
-
-def test_helpers_in_without_transitive_keeps_only_the_helpers_the_body_calls_4642(case_identity):
-    text = _go("outer", ["inner"], '"o"') + _go("inner", [], '"i"')
-
-    found = case_identity.helpers_in(text, "outer(t)\n", transitive=False)
-
-    assert (found.count('"o"'), found.count('"i"')) == (1, 0)
 
 
 JS_HELPER = 'const folios = async (t) => {\n  expect(t).toBeDefined();\n  return t.query("DEAL");\n};\n\n'

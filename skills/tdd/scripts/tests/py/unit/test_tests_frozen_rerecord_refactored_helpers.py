@@ -512,7 +512,7 @@ def test_rerecord_refactored_leaves_one_helpers_line_from_head_for_a_go_case_who
         line for line in record.read_text().splitlines(keepends=True) if not line.startswith("body: ")
     ).replace("case: TestX\n", "case: TestX\n" + tests_frozen.body_line("suite_test.go", "TestX", head_body)
               + "\n" + stale))
-    held = case_identity.helper_digest(suite.read_text(), head_body)
+    held: str = "89c6098cd66d9e23a99b94b50087662a42583a955cea3d9c9824516183c31467"
 
     run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
@@ -546,10 +546,9 @@ def test_rerecord_refactored_keeps_a_helpers_line_of_a_later_case_that_does_not_
     later = "case: TestY\nhelpers: suite_test.go\tTestY\t%s\n" % ("8" * 64)
     record.write_text(record.read_text() + later)
     header = record.read_text().split("case: TestX\n")[0]
-    suite = (tmp_path / GO_SUITE).read_text()
-    head_body = case_identity.bodies_of(suite, "TestX")[0]
-    rewritten = "case: TestX\n%s\nhelpers: suite_test.go\tTestX\t%s\n" % (
-        tests_frozen.body_line("suite_test.go", "TestX", head_body), case_identity.helper_digest(suite, head_body))
+    rewritten = ("case: TestX\n"
+                 "body: suite_test.go\tTestX\t21b4c1e5c72520d858800f64f7f7464cd80b974b5c18771845668c41e75be3e8\n"
+                 "helpers: suite_test.go\tTestX\t89c6098cd66d9e23a99b94b50087662a42583a955cea3d9c9824516183c31467\n")
 
     code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
 
@@ -1121,7 +1120,7 @@ def test_rerecord_refactored_writes_the_empty_helpers_digest_for_a_python_case_w
     a.write_text(a.read_text().replace("x = 1", "y = 1").replace("check(x)", "check(y)"))
     repo.commit("A refactor", all=True)
     (tmp_path / VERDICT).write_text("0")
-    nothing = case_identity.helper_digest("", "")
+    nothing = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
     code = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)[0]
 
@@ -1147,50 +1146,6 @@ def test_rerecord_refactored_re_records_a_go_case_whose_direct_helper_call_a_ref
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
 
     assert (code, _skip_lines(err, GO_SUITE + " TestX"), checked) == (0, 0, (0, ""))
-
-
-def test_rerecord_refactored_re_records_a_case_whose_record_holds_the_non_transitive_helpers_digest_4642(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
-    nested = ("func inner(t *testing.T, x int) {\n" + THREE + "}\n\nfunc outer(t *testing.T, x int) {\n\tinner(t, x)\n}\n\n"
-              "func TestX(t *testing.T) {\n\tx := 1\n\touter(t, x)\n" + OWN + "}\n")
-    body = "\n".join(case_identity.bodies_of(nested, "TestX"))
-
-    def as_written_before_the_transitive_walk():
-        record = _record_of(tmp_path)
-        kept = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers:")]
-        record.write_text("".join(kept) + "helpers: %s\tTestX\t%s\n" % (
-            GO_SUITE, case_identity.helper_digest(nested, body, transitive=False)))
-    green = _refactored(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, nested, nested.replace(
-        "outer(t, x)\n" + OWN, "outer(t, x)\n\t// tidied\n" + OWN), edit_record=as_written_before_the_transitive_walk)
-
-    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
-    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
-
-    assert (code, _skip_lines(err, GO_SUITE + " TestX"), checked) == (0, 0, (0, ""))
-
-
-ABOVE_CLASS = ("def helper():\n    assert 1 == 1\n\n\nclass TestA:\n    def test_a(self):\n        helper()\n"
-               "        assert 2 == 2\n\n\ndef other():\n    assert 3 == 3\n")
-
-
-def test_rerecord_refactored_takes_a_helpers_digest_from_before_4868_that_ran_on_through_the_class_below_as_greens_4868(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    """The helper above TestA once ran on to `def other`, through test_a's own assertion: a record holding that digest
-    is green's, not a reason to skip."""
-    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
-
-    def unscoped_helpers():
-        with _record_of(tmp_path).open("a") as handle:
-            handle.write("helpers: %s\ttest_a\t%s\n" % (ROOT_SUITE, tests_frozen.body_digest("assert1==1\nassert2==2")))
-
-    green = _refactored(tmp_path, run_cli, tests_frozen, repo, ROOT_SUITE, ABOVE_CLASS, ABOVE_CLASS + "\n# tidied\n",
-                        edit_record=unscoped_helpers)
-
-    code, _, err = run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
-    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
-
-    assert (code, _skip_lines(err, "%s test_a" % ROOT_SUITE), checked) == (0, 0, (0, ""))
 
 
 def test_rerecord_refactored_then_check_earlier_exits_0_printing_no_skipped_for_a_jest_case_whose_expect_lines_the_refactor_moved_into_a_top_level_assert_helper_5268(
