@@ -695,6 +695,41 @@ def test_6324_surviving_rows_append_a_committed_rebuild_pair_each_before_the_mig
     assert [line for line in events if json.loads(line).get("event") == "bail"] == []
 
 
+def test_6324_commit_that_appends_the_rebuild_pairs_also_commits_the_added_steps_record(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: "survived" if row[1] == "return 2" else "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    built = repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    appending = list(repo.snapshots)[list(repo.snapshots).index(built) + 1:]
+    assert (code, len(appending)) == (1, 1)
+    record = repo.snapshots[appending[0]][1].get(".tdd/issue-7-added.md", "")
+    assert [line.count("component.py | return 2 | return None") for line in record.splitlines()] == [1, 1]
+
+
 def test_6324_surviving_row_whose_rebuild_pair_cannot_be_appended_while_a_verifier_runs_exits_2_and_commits_nothing(
     tmp_path, run_cli, fed_commits, monkeypatch
 ):
