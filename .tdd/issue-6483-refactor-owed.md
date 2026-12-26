@@ -36,3 +36,7 @@
 - Magic Literal: Replace Magic Literal — `judge` in `step_close.py` writes `".tdd/issue-%s-spec.md"` inline, while sibling modules such as `red_half.py` and `refactor_half.py` name it `SPEC`. Name it the same way here.
 - test-only | Duplicated Code: Extract Function — in `test_step_close.py`, the new `Refused` fake opens with the same three lines (class, `__call__`, `answer = super().__call__(...)`) as `RateLimited`. A shared helper for overriding one call's answer would cover both.
 - test-only | Large Module: Extract Class — `test_step_close.py` is longer than 400 lines. Move a group of its cases into a second test file.
+### A case a `skipped:` line names but `rerecord-refactored`'s stdout does not refuse is not among the ids `step-close.sh` sends to `verdict-test-change` ⟦criterion 2⟧
+- Data Clumps: Introduce Parameter Object — `wt, n, step` travel together through `checks`, `judge`, `commit` and `green_commit` in `step_close.py`
+- test-only | Duplicated Code: Extract Function — move the shared ledger, frozen record, spec and branch-base setup and the `Refused` fake of `test_a_rerecord_refactored_exit_1_naming_a_refused_frozen_case_launches_verdict_test_change_and_waits_6483` and `test_a_skipped_case_rerecord_refactored_does_not_refuse_is_not_sent_to_verdict_test_change_6483` in `test_step_close.py` into one helper taking the cases and the skipped names
+- test-only | Large Module: Extract Class — `test_step_close.py` is over 400 lines; move the rerecord-refactored and verdict-test-change cases into their own test file
