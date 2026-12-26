@@ -66,23 +66,21 @@ def probe(row, command):
     return RESULTS.get(ran.returncode, "no-answer")
 
 
-def main(argv):
-    split = argv.index("--") if "--" in argv else len(argv)
-    reports, command = argv[:split], argv[split + 1:]
-    if not reports or not command:
-        entry.write(sys.stderr, USAGE, before=False, after=False)
-        return 2
-    owed, bad = tunables.resolve("VERI_SURROUND_MUTANTS")
-    if bad:
-        return refuse(f"VERI_SURROUND_MUTANTS must be {bad[1]}, got '{bad[0]}'")
+def table_of(reports):
+    """The reports' rows, each once; None, the refusal written, when a report cannot be read."""
     table = []
     for report in reports:
         try:
             with open(report, "rb") as handle:
                 table += rows(handle.read().decode("utf-8", "replace"))
         except OSError as error:
-            return refuse(f"cannot read the report {report}: {error.strerror}")
-    table = list(dict.fromkeys(table))
+            refuse(f"cannot read the report {report}: {error.strerror}")
+            return None
+    return list(dict.fromkeys(table))
+
+
+def verdicts(table, command):
+    """Each row's verdict, in order, each printed as it is reached."""
     results = []
     for row in table:
         if isinstance(row, str):
@@ -93,6 +91,22 @@ def main(argv):
             shown, result = " | ".join(row), UNAPPLIED if unapplicable(read) else probe(read, command)
         results.append(result)
         entry.write(sys.stdout, f"{shown} {result}", before=False, after=False)
+    return results
+
+
+def main(argv):
+    split = argv.index("--") if "--" in argv else len(argv)
+    reports, command = argv[:split], argv[split + 1:]
+    if not reports or not command:
+        entry.write(sys.stderr, USAGE, before=False, after=False)
+        return 2
+    owed, bad = tunables.resolve("VERI_SURROUND_MUTANTS")
+    if bad:
+        return refuse(f"VERI_SURROUND_MUTANTS must be {bad[1]}, got '{bad[0]}'")
+    table = table_of(reports)
+    if table is None:
+        return 2
+    results = verdicts(table, command)
     applied = [result for result in results if result != UNAPPLIED]
     if "no-answer" in results or (results and not applied):
         return 2
