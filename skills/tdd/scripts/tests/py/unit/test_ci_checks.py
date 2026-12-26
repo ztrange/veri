@@ -196,3 +196,15 @@ def test_sha_state_stays_red_naming_every_check_when_a_never_started_one_sits_be
     })
 
     assert checks.sha_state("o/r", SHA)[:2] == ("red", "e2e,unit")
+
+
+def test_sha_state_stays_red_on_a_never_started_check_beside_a_failure_commit_status_issue_6365(
+        checks, fake_processes):
+    annotation = [{"message": "The job was not started because an Actions budget is preventing further use."}]
+    fake_processes.answers({
+        PAGES + "1": (0, json.dumps({"check_runs": [run("e2e", "failure", id=7, output={"annotations_count": 1})]}), ""),
+        STATUS: (0, json.dumps({"statuses": [{"state": "failure"}]}), ""),
+        "gh api repos/o/r/check-runs/7/annotations": (0, json.dumps(annotation), ""),
+    })
+
+    assert checks.sha_state("o/r", SHA)[:2] == ("red", "e2e")
