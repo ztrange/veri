@@ -6,6 +6,7 @@ import os
 import re
 import sys
 
+import case_reader
 import fused_step
 import git
 import run_dir
@@ -79,6 +80,8 @@ def copied_runs(wt, region):
     """(path, first line number, lines) of each run of RUN or more region lines the uncommitted change adds."""
     region = [line.strip() for line in region if line.strip()]
     for path, start, added in added_hunks(wt):
+        if case_reader.is_test_path(path):
+            continue
         kept = [(index, line.strip()) for index, line in enumerate(added) if line.strip()]
         at = 0
         while at < len(kept):
