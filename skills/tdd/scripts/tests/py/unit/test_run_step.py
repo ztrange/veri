@@ -1496,3 +1496,17 @@ def test_6458_a_green_half_resume_whose_generated_title_red_target_is_in_a_chang
     code, out, err, stages = step({"git": (0, " M tests/a.test.js\n")})
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
+
+
+def test_6458_a_step_close_resume_of_a_refactor_pending_step_whose_red_target_test_is_undefined_starts_at_step_close(
+        step):
+    (step.wt / "tests").mkdir()
+    (step.wt / "tests" / "test_a.py").write_text("def test_zero():\n    assert True\n")
+    (step.wt / ".tdd" / "issue-12-step").write_text("stage=step-close\nstep=%s\n" % STEP)
+    (step.wt / ".tdd" / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=tests/test_a.py\ntarget_test=test_one\n"
+        "red_test_id=tests/test_a.py::test_one\nagainst_unmodified=FAILS\n" % STEP)
+
+    code, out, err, stages = step({"git": (0, "")}, ledger=PENDING)
+
+    assert (code, [name for name in stages.names() if name in STAGES]) == (0, ["step-close.sh"]), (out, err)
