@@ -1656,3 +1656,16 @@ def test_drain_6506_whose_listing_of_version_tags_fails_pushes_nothing_posts_no_
     code, out, err = run_cli(module, ["drain"])
 
     assert (code, [c for c in fake.calls if c.startswith(("git tag", "git push"))], seen["writes"]) == (1, [], [])
+
+
+def test_drain_6506_gives_no_version_tag_to_a_taken_name_not_of_the_version_form_though_origin_holds_version_tags(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path,
+                         ["veri-owed: tag nightly %s\nRelease nightly\n" % sha])
+    held = {"nightly": ("b" * 40, "other"), "v9.1": ("c" * 40, "one"), "v9.2": (sha, "two")}
+    origin = _tag_origin(fake_processes, held)
+
+    code, out, err = run_cli(module, ["drain"])
+
+    assert (code, origin, seen["writes"]) == (1, held, [])
