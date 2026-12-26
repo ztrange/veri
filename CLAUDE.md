@@ -54,7 +54,7 @@ Each is stated in full in the file named; `SCRIPTS.md` is `skills/tdd/SCRIPTS.md
 - The developer's and the verifier's models are separate knobs: `SCRIPTS.md` (`run-leaf.sh`).
 - Selection is four bands, one sort key: `SCRIPTS.md` (`solvable-issues.sh`).
 - A candidates issue (`Refactor candidates left by #<n>`) is never taken itself; a run's follow-up, the issue `/vgroom --follow-up` makes of it, is launched next in the same lane: `skills/vgroom/SKILL.md`.
-- An issue labelled `legacy` runs Seam → Surround → Verify: `skills/tdd/LEGACY.md`.
+- An issue labelled `legacy` pins its region, replaces it by TDD, drops the pins: `skills/tdd/LEGACY.md`.
 
 ## Testing idiom
 

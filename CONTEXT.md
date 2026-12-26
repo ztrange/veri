@@ -301,7 +301,8 @@ _Avoid_: test parser, case finder
 
 **Region**:
 Code a legacy step names, as a file and a symbol or line range, which no test covers and which
-is treated as opaque: it is surrounded with tests before it is refactored. PRD 031.
+is treated as opaque: it is surrounded with tests, then replaced in the same run by a
+**replacement component**, and deleted. PRDs 031 and 063.
 _Avoid_: legacy code (unqualified), hotspot
 
 **Seam**:
@@ -312,10 +313,24 @@ _Avoid_: hook, entry point (unqualified)
 
 **Characterization test**:
 A black-box case a legacy step writes around a **region**, driving it only through its **seam**
-and pinning what the unmodified code does. It is in the slow tier and judged by
-verify-surround. Those a coverage issue adds are temporary, deleted by the refactor they were
-written for as its last step; those of a hand-filed `legacy` issue stay. PRD 031.
-_Avoid_: pin (for this), scaffolding test
+and pinning what the unmodified code does; these cases are the region's **pins**. It is in the
+slow tier and judged by verify-surround. Every pin is temporary, a hand-filed `legacy` issue's
+included: the region is replaced in the same run, and the `⟦retire-pins⟧` step of its
+**replacement group** deletes it. PRDs 031 and 063.
+_Avoid_: scaffolding test
+
+**Replacement group**:
+The steps a plan writes for one **region**, in this order: a `⟦phases: seam,surround⟧` step, one
+or more `⟦replacement⟧` Red/Green steps, a `⟦phases: migrate, contract-b⟧` step that moves the
+callers and deletes the region, and a `⟦retire-pins⟧ ⟦diff-checked⟧` step that deletes the
+**pins**. `skills/tdd/LEGACY.md`, PRD 063.
+_Avoid_: legacy plan
+
+**Replacement component**:
+The new code, created using TDD beside a **region**, that takes the region's place in the same
+run: every case of it is seen failing before the code that passes it exists, and it keeps the old
+code's behaviour, odd behaviour included. PRD 063.
+_Avoid_: rewrite, port
 
 ## Scope ladder
 
