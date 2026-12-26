@@ -610,6 +610,31 @@ def test_the_call_after_one_killed_in_the_fast_wait_waits_on_that_suite_and_star
         answer, ("wait", "preflight-fast-12"), set(), False)
 
 
+@pytest.mark.parametrize("answer", [3, 0], ids=["still running", "already ended"])
+def test_the_call_after_one_killed_in_the_full_wait_waits_on_that_suite_and_starts_no_second_one_6346(drive, answer):
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+
+    class Killed(BaseException):
+        pass
+
+    class KilledWaiting(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            if os.path.basename(name) == "detach-command.sh" and args[:2] == ("wait", "preflight-full-12"):
+                raise Killed
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    with pytest.raises(Killed):
+        drive(ledger=True, handed_back=True, fake=KilledWaiting(drive.wt))
+
+    code, _, second = drive(answers={("detach-command.sh", "wait"): (answer, "")})
+
+    set_up = {"ready-check.sh", "issue-worktree.sh", "worktree-setup.sh", "resume-clean.sh",
+              "rebase-onto-default.sh", "requirements-preflight.sh"}
+    started = [c[1][1] for c in second.calls if c[0] == "detach-command.sh" and c[1][0] == "start"]
+    assert (code, second.calls[0][1][:2], set_up & set(second.names()), started) == (
+        answer, ("wait", "preflight-full-12"), set(), [])
+
+
 BOTH=pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 
