@@ -18,7 +18,6 @@ import tunables
 import verify_branch
 
 USAGE = "usage: replacement-proof.sh <n> [--files]"
-CASE_NEEDLES = ("def test_", "func Test", "t(")
 NOTE = ".tdd/replacement-unproven.note"
 REMOVE = "remove the code behind the surviving break "
 
@@ -91,9 +90,10 @@ def case_names(rev, path):
 def cases_added(group, n):
     """What runs the test cases the own commits of <group>'s steps added: a <file>::<case> id per pytest case,
     else the whole file."""
+    case_needles = ("def test_", "func Test", "t(")
     return sorted({f"{path}::{case}" if path.endswith(".py") else path
                    for step in group for sha in case_history.step_commits(step, n)
-                   for needle in CASE_NEEDLES for path in case_history.paths_holding(sha, needle)
+                   for needle in case_needles for path in case_history.paths_holding(sha, needle)
                    for case in (case_names(sha, path) - case_names(sha + "~1", path)) & case_names("HEAD", path)})
 
 
