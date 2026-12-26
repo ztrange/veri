@@ -1,6 +1,7 @@
 """run-step.sh's computation, run in-process: a cycle step's four fused stages in one call, stopping at the first seam
 (PRD 038.2)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import contextlib
 import os
 import re
@@ -47,6 +48,7 @@ GO_RED = "GO-RED.md#A `⟦go-red⟧` step — a mutation probe on its named case
 # A refactor-kind run's procedure: the whole file, which has no heading of its own (#4621).
 REFACTOR_KIND = "REFACTOR-KIND.md"
 SPEC = ".tdd/issue-%s-spec.md"
+StagePlan = collections.namedtuple("StagePlan", "order start")
 RED_HALF = "red-half"
 
 # The stages in the order they run -> (the heading anchor, `<file>#<heading>` under the skill's directory, of the
@@ -171,14 +173,14 @@ def main(argv):
     chosen = stage_plan(wt, n, step, start_at)
     if isinstance(chosen, int):
         return chosen
-    order, start = chosen
-    if not resumes(wt, n, order[start]):
+    if not resumes(wt, n, chosen.order[chosen.start]):
         wait_for_leaf(wt)
-    return run_stages((wt, n, step), order, start, hand, int(raw_slice))
+    return run_stages((wt, n, step), chosen, hand, int(raw_slice))
 
 
 def stage_plan(wt, n, step, start_at):
-    """(the stages <step> runs in order, the index of the one to start at), or the exit code of a stop before any."""
+    """The StagePlan of <step>: its stages in order and the index of the one to start at; or the exit code of a stop
+    before any."""
     kinds = red_half.refused(step)
     if not kinds and takes_refactor_kind(wt, n, step):
         # A refactor-kind run's step takes REFACTOR-KIND.md's Cover → Transform → Verify, never Red/Green (#4621);
@@ -197,7 +199,7 @@ def stage_plan(wt, n, step, start_at):
         start = order.index(start_at)
     else:
         start = 0 if kinds else series_start(wt, n, step, order)
-    return order, start
+    return StagePlan(order, start)
 
 
 def resumes(wt, n, stage):
@@ -234,10 +236,11 @@ def series_start(wt, n, step, order):
     return max(order.index("refactor-half" if pending is not None else RED_HALF), resumed(wt, n, step, order))
 
 
-def run_stages(at, order, i, hand, slice_seconds):
-    """The stages of <order> from index <i> for <at>, (wt, n, step), with their revises and reroutes: the exit of the
+def run_stages(at, plan, hand, slice_seconds):
+    """The stages of <plan> from its start for <at>, (wt, n, step), with their revises and reroutes: the exit of the
     first stop, else finished()'s."""
     step = at[2]
+    order, i = plan
     out, action = "", None
     deadline = time.monotonic() + slice_seconds
     while i < len(order):
