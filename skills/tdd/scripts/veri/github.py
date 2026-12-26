@@ -300,7 +300,11 @@ def trusted_comment(comment):
     COLLABORATOR, or its `user.login` is the authenticated gh user's. Decided from the fields GitHub sets, never from
     the body; fail closed: a record whose author cannot be read (not an object, no user, a deleted user, no login) is
     not trusted, nor is an association the rule does not list."""
-    return github_trust.trusted_comment(comment, _trusting_login)
+    user = comment.get("user") if isinstance(comment, dict) else None
+    login = user.get("login") if isinstance(user, dict) else None
+    if not isinstance(login, str) or not login:
+        return False
+    return trusted_author(comment) or login == _trusting_login()
 
 
 def _quiet_write(*args):
