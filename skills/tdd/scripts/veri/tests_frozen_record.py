@@ -90,7 +90,7 @@ def _kept_cases(recorded, skip=()):
     consumed = set(owned)
     for case, digest in held.items():
         if case not in names:
-            other = case_identity.renamed_to(name, case, digest, text, consumed)
+            other = case_identity.renamed_to(case_identity.Recorded(name, case, digest), text, consumed)
             if other and other in names:
                 owned.add(other)
     extra = [case for case in names - owned - set(skip)] if held and recorded.step else []

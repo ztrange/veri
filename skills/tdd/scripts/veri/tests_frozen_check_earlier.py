@@ -89,7 +89,7 @@ def _current_bodies(key, held, consumed):
             olds = [case_identity.as_recorded(b, digests) for b in olds]
         nows = nows or olds
         if not nows:
-            other = case_identity.renamed_to(name, case, digests[-1], text, consumed)
+            other = case_identity.renamed_to(case_identity.Recorded(name, case, digests[-1]), text, consumed)
             if other:
                 nows = olds = [dict(cut_cases(text))[other].replace(other, case, 1)]
             elif not any(case in case_history.cases_at(rev, name) for rev in case_history.revisions(name)):
