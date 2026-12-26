@@ -1011,6 +1011,25 @@ def test_a_replacement_steps_revise_whose_copied_code_exits_3_goes_on_to_launch_
     assert fake.call("copied-code.sh")[1:3] == (("12",), str(revise.wt))
 
 
+@pytest.mark.parametrize("phase", ["green", "refactor"])
+def test_a_replacement_steps_revise_whose_copied_code_exits_2_stops_at_2_with_no_verifier_and_no_further_attempt_6325(
+        revise, phase):
+    step = "one thing is replaced ⟦replacement⟧ ⟦criterion 2⟧"
+    if phase == "refactor":
+        _refactor(revise)
+        rejected = revise.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+        rejected.write_text(json.dumps(dict(json.loads(rejected.read_text()), step=step)))
+        (revise.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] %s ⟂ refactor pending\n" % step)
+    else:
+        (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    (revise.wt / ".tdd" / "issue-12-red-half").write_text(RED_HALF % step)
+    code, out, err, fake = revise(answers={("copied-code.sh", None): (2, "")}, argv=("12", phase))
+
+    assert (code, fake.launched()) == (2, ["revise-%s-1" % phase]), out + err
+    last = out.splitlines()[-1]
+    assert last.startswith("stopped at ") and last.endswith(" copied-code.sh 12 exit 2"), last
+
+
 # Inner calls REVISE.md does not name, each by name with its reason.
 NAMED_ELSEWHERE = {
     "stop-requested.sh": "FC8: the stop check *Launching a leaf* states before every leaf, which REVISE.md defers to",
