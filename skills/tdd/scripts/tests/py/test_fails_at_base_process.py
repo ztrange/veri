@@ -547,3 +547,13 @@ def test_6336_a_python_run_at_the_base_with_no_case_name_and_no_import_error_nam
 
     assert (result.returncode, result.stderr) == (
         2, "fails-at-base: the run never showed the result of the case test_adds, no answer\n")
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6347_a_jest_suite_failed_to_run_report_under_another_file_still_exits_2_with_the_never_showed_message(tmp_path):
+    result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers",
+                              "echo 'FAIL src/a.test.ts'\necho '  ✕ subtracts two numbers (3 ms)'\n"
+                              "echo 'FAIL src/b.test.ts'\necho '  ● Test suite failed to run'\nexit 1\n")
+
+    assert (result.returncode, result.stderr) == (
+        2, "fails-at-base: the run never showed the result of the case adds two numbers, no answer\n")
