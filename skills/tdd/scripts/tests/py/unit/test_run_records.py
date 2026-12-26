@@ -954,3 +954,53 @@ def test_in_a_cloud_session_a_second_push_reads_unchanged_comments_on_the_first_
     second_reads = [call for call in fake.calls[first_push:] if "issues/7/comments" in call]
     assert (['If-None-Match: W/"c1"' in call for call in second_reads], posted,
             (run / ".tdd" / "issue-7-comments-read").exists()) == ([True], [], True)
+
+
+def test_in_a_cloud_session_a_done_comment_posted_after_the_last_read_is_seen_and_the_move_asked_again_6334(
+        tmp_path, monkeypatch, fake_processes, run_records):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    run = tmp_path / "main" / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
+    (run / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(run)
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "_TAGGED", {})
+    posted = []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append(body.split("\n")[0]))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    move = "move refs/heads/veri-runs/7 refs/veri/runs/7"
+
+    def owner(body):
+        return {"body": body, "author_association": "OWNER", "user": {"login": "owner"}}
+
+    served = {"tag": 'W/"c1"', "comments": [owner("veri-owed: " + move)]}
+
+    def gh(line, **kwargs):
+        body = json.dumps(served["comments"])
+        if " -i " not in line:
+            return 0, body, ""
+        if "If-None-Match: " + served["tag"] in line:
+            return 1, "HTTP/2.0 304 Not Modified\nEtag: %s\n\n" % served["tag"], "gh: HTTP 304\n"
+        return 0, "HTTP/2.0 200 OK\nEtag: %s\n\n%s" % (served["tag"], body), ""
+
+    fake = fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git rev-parse --show-toplevel": (0, "%s\n" % run, ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+        "gh api user": (0, '{"login": "owner"}', ""),
+        "gh api -i ": gh,
+    }, default=gh)
+
+    run_records.after_push()
+    served.update(tag='W/"c2"', comments=served["comments"] + [owner("veri-owed-done: " + move)])
+    github._TAGGED.clear()
+    first_push = len(fake.calls)
+    run_records.after_push()
+
+    second_reads = [call for call in fake.calls[first_push:] if "issues/7/comments" in call]
+    assert (['If-None-Match: W/"c1"' in call for call in second_reads], posted) == ([True], ["veri-owed: " + move])
