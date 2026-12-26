@@ -11,3 +11,4 @@
 - test-only | Duplicated Code: Extract Function — in test_leaf_search_ban.py, the continued-line, escaped-backslash and second-line tests have identical bodies (run the ban, assert exit 2, empty stdout, one stderr line); share that body
 - test-only | Duplicated Code: Extract Function — in test_leaf_search_ban.py, the earlier tests and the fast-search `test_6481_allows_...` case still build the hook's JSON inline; call the existing `_bash_call`
 taken | Leaky Scope: Move Statements into Function — in `leaf_search_ban.py`, `REPEAT` is a module-level name used only by `slow_grep`
+applied | 21154cbbda12f57f546f46dd5c1b8e715fa720f0 | Leaky Scope: Move Statements into Function — in `leaf_search_ban.py`, `REPEAT` is a module-level name used only by `slow_grep`	refactor: Move Statements into Function: the repeat-count pattern moves into slow_grep() (#6481)
