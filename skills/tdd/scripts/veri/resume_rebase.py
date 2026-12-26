@@ -77,13 +77,7 @@ def _rebase_leaves(resume, state):
         elif leaf == "revise-rebase":
             if code != 0:
                 return "rebase-unresolved"
-            if pr_finish.answered(SUBSTEP_4, "git", "status", "--porcelain", "--untracked-files=no", cwd=wt):
-                try:
-                    pr_finish.answered(SUBSTEP_4, "git", "commit", "-a", "-m",
-                                       "fix: repair the rebase (#%s)" % n, cwd=wt)
-                except fused.Stop as stop:
-                    sys.stderr.write("resume-start.sh: %s\n" % stop.what)
-                    raise
+            _commit_repair(n, wt)
         elif code == 0:
             return None
         elif code == 1 and state["rejected"] < int(tunables.get("REVISE_BUDGET")):
@@ -97,6 +91,17 @@ def _rebase_leaves(resume, state):
         else:
             return "rebase-unresolved" if code == 1 else "no-verdict"
         _verify(resume, state)
+
+
+def _commit_repair(n, wt):
+    """Commits the tracked files a revise-rebase leaf left modified, if any."""
+    if not pr_finish.answered(SUBSTEP_4, "git", "status", "--porcelain", "--untracked-files=no", cwd=wt):
+        return
+    try:
+        pr_finish.answered(SUBSTEP_4, "git", "commit", "-a", "-m", "fix: repair the rebase (#%s)" % n, cwd=wt)
+    except fused.Stop as stop:
+        sys.stderr.write("resume-start.sh: %s\n" % stop.what)
+        raise
 
 
 def _develop(resume, state, leaf, prompt):
