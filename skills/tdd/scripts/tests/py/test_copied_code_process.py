@@ -109,3 +109,17 @@ def test_6325_every_copied_run_is_printed_with_its_own_place_and_lines(tmp_path,
     printed = sorted(re.split(r"(?m)^(?=src/)", found.stdout)[1:])
     expected = sorted("src/%s.py:%d-%d\n%s" % (name, first, first + 4, lines) for name, first, lines in runs)
     assert (found.returncode, printed) == (1, expected), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_a_run_of_eight_region_lines_is_printed_once_and_whole(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": TWO_RUN_REGION, "src__store.py": "import os\n",
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    eight = COPIED + "".join(MORE.splitlines(keepends=True)[:3])
+    (repo / "src" / "store.py").write_text("import os\n" + eight)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-9\n" + eight), found.stderr
