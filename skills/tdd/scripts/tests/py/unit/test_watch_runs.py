@@ -1609,3 +1609,30 @@ def test_solvable_issues_raises_queue_unreadable_carrying_ghs_words_when_the_mer
         watch_runs.solvable_issues()
 
     assert (str(raised.value), capsys.readouterr()) == (words, ("", ""))
+
+
+def test_solvable_issues_raises_queue_unreadable_when_the_open_issues_listing_is_not_json(
+        capsys, fake_processes, monkeypatch, tmp_path, watch_runs):
+    monkeypatch.chdir(tmp_path)
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER", "VERI_LABEL", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
+        monkeypatch.delenv(name, raising=False)
+    page = "<html>Bad Gateway</html>\n"
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "worktree %s\n" % tmp_path, "")
+        if args[0] == "ps":
+            return (0, "", "")
+        if args[:2] == ["gh", "api"] and args[-1].startswith(("repos/{owner}/{repo}/issues?state=open",
+                                                              "repos/{owner}/{repo}/pulls?state=open")):
+            return (0, "HTTP/2.0 200 OK\n\n" + page if "-i" in args else page, "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({}, default=answer)
+
+    with pytest.raises(watch_runs.QueueUnreadable) as raised:
+        watch_runs.solvable_issues()
+
+    assert (str(raised.value).startswith("solvable-issues.sh: JSONDecodeError: "), capsys.readouterr()) == (
+        True, ("", ""))
