@@ -1882,3 +1882,14 @@ def test_6357_a_live_verify_pid_with_no_live_conductor_or_an_ancestor_one_insert
 
     uncommitted = (0, [], "- [ ] fix it ⟦added⟧ ⟦criterion 2⟧", NOT_DURABLE)
     assert got == {"no live conductor": uncommitted, "conductor is an ancestor": uncommitted}
+
+
+def test_6422_a_diff_checked_quality_repair_text_after_a_last_step_with_no_criterion_tag_exits_0_inserting_it_with_none(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    untagged = "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [x] rename only ⟦diff-checked⟧\n"
+    ledger.write_bytes(untagged.encode())
+    text = "fix the bug a strengthened test found: x ⟦diff-checked⟧ ⟦quality-repair⟧"
+
+    code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "rename only", text])
+
+    assert (code, out, ledger.read_bytes().decode()) == (0, "", untagged + f"- [ ] {text}\n"), err
