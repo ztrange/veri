@@ -37,8 +37,10 @@ def symbol_lines(source, symbol):
                             r"[\w*]+[ \t]+)*%s[ \t]*(?=[(={])"
                             r"(?:.*[=(,]\n)*(?:.*?\((?:[^()]|\([^()]*\))*\))?.*\{"
                             % symbol.split(".")[-1], source, re.MULTILINE)
-        closing = re.compile(r"^%s\};?$" % opening[1], re.MULTILINE).search(source, opening.end())
-        return source.count("\n", 0, opening.start()) + 1, source.count("\n", 0, closing.start()) + 1
+        end = re.compile(".*").match(source, opening.end()).end()
+        if source.count("{", opening.start(), end) != source.count("}", opening.start(), end):
+            end = re.compile(r"^%s\};?$" % opening[1], re.MULTILINE).search(source, opening.end()).start()
+        return source.count("\n", 0, opening.start()) + 1, source.count("\n", 0, end) + 1
     for name in symbol.split("."):
         node = next(child for child in ast.walk(node) if isinstance(child, DEFINITIONS) and child.name == name)
     return node.lineno, node.end_lineno
