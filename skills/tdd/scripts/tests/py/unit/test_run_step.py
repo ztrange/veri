@@ -1181,8 +1181,7 @@ def test_4707_a_branch_repair_step_without_diff_checked_runs_the_red_green_serie
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
     code, out, err, stages = step(ledger=LEDGER % text)
 
-    assert "diff-step.sh" not in stages.names(), out + err
-    assert "next=%s" % importlib.import_module("veri.run_step").DIFF not in out, out + err
+    assert (code, stages.names()) == (0, list(STAGES)), (stages.names(), out, err)
 
 
 def test_4885_a_revise_green_stop_on_test_text_calls_reroute_on_verify_greens_reason_never_the_revise_report(step):
