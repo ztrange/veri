@@ -5141,3 +5141,23 @@ def test_main_exits_2_naming_the_checks_and_githubs_message_without_a_rerun_on_a
 
     assert (code, captured.out, [c for c in calls if c.startswith("gh run rerun")]) == (2, "", [])
     assert all(word in captured.err for word in ("e2e", "lint", message)), captured.err
+
+
+def test_main_waits_under_a_fresh_deadline_on_checks_running_again_after_a_never_started_stop_issue_6365(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    mark = work / ".tdd" / f"ci-deadline-{FULL_SHA}"
+    mark.write_text("0\n")
+    message = "The job was not started because an Actions budget is preventing further use."
+    stopped = {**check_run("e2e", FULL_SHA, "completed", "failure"), "id": 7, "output": {"annotations_count": 1}}
+    bodies = sha_bodies([[stopped]], [], "pending")
+    bodies["gh api repos/o/r/check-runs/7/annotations"] = json.dumps([{"message": message}])
+    served(fake_processes, bodies)
+    env = {"VERI_POLL": "0"}
+
+    first, _, _ = run_cli(wait_ci, [PR, "60", "600", FULL_SHA], env=env, cwd=work)
+    bodies.update(sha_bodies([[check_run("e2e", FULL_SHA, "in_progress")]], [], "pending"))
+    second, _, err = run_cli(wait_ci, [PR, "60", "600", FULL_SHA], env=env, cwd=work)
+
+    assert (first, second) == (2, 3), err
