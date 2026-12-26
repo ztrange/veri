@@ -133,7 +133,7 @@ def main(argv):
     if not code:
         record_proof(n, migrate)
     survivors = [row for row, result in zip(table, results, strict=True) if result == surround_mutants.SURVIVED]
-    if survivors:
+    if survivors and code != 2:
         failed = bail_unproven(n, survivors) if rebuilt(n, migrate) else append_rebuilds(n, migrate, survivors)
         if failed:
             return 2
