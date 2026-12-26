@@ -489,3 +489,28 @@ def test_6325_the_definition_of_a_braced_symbol_is_found_and_read_to_its_own_clo
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.%s:2-6\n%s" % (suffix, last_five)), found.stderr
+
+
+CALL_WITH_OPTIONS = """read(path, {
+        encoding: "utf8",
+    });
+}
+
+""" + JAVASCRIPT
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("opening", [
+    "async function main(path) {\n    await ",
+    "function main(path) {\n    return ",
+], ids=["awaited-call", "returned-call"])
+def test_6325_a_call_after_another_word_that_opens_a_brace_is_not_taken_for_the_definition(tmp_path, opening):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.js": opening + CALL_WITH_OPTIONS, "src__store.js": "\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("reader.py", "reader.js")})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.js").write_text("\n" + END_OF_READ)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.js:2-6\n" + END_OF_READ), found.stderr
