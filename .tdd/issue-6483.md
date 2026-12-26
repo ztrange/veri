@@ -4,7 +4,7 @@
 - [x] Given several ids, more than the four words other phases take, the `test-change` prompt holds one section per id, in the order given ⟦criterion 1⟧
 - [x] Each section of the `test-change` prompt also carries, beside each body, the helpers that body calls as `case_identity.called_helpers` finds them: the locked body's as they stood at its own revision, the `HEAD` body's as they stand at `HEAD` ⟦criterion 1⟧
 - [x] `build-verify-prompt.sh test-change` exits 2 naming the id when no earlier step's frozen record holds it ⟦criterion 1⟧
-- [ ] `build-verify-prompt.sh test-change` exits 2 naming the id when `HEAD` does not hold the case ⟦criterion 1⟧
+- [x] `build-verify-prompt.sh test-change` exits 2 naming the id when `HEAD` does not hold the case ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `build-verify-prompt.sh test-change` exits 2 naming the id when no revision holds the body its record locked ⟦criterion 1⟧
 - [ ] `build-verify-prompt.sh test-change` exits 2 when it is given `--step`, whose text is not among the phase's inputs ⟦criterion 1⟧
 - [ ] `verify.sh --branch-base <sha> test-change <spec> <id> <id> <id>`, more ids than the four words other phases take, launches one leaf `verify-test-change` over all of them and journals its verdict as a `verdict` event of phase `test-change` ⟦criterion 1⟧
