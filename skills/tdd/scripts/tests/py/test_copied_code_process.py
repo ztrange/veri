@@ -261,3 +261,17 @@ def test_6325_a_region_worded_with_words_between_its_symbol_and_file_is_read_and
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_a_symbol_with_a_signature_over_several_lines_is_read_to_its_last_line(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    region = "def read(\n    path,\n    encoding=None,\n):\n" + COPIED
+    base = commit_all(repo, "base", **{"src__reader.py": region, "src__store.py": "import os\n",
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
