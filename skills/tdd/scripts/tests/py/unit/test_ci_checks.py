@@ -61,7 +61,10 @@ def test_pr_head_raises_on_a_pull_with_no_head_sha_key(checks, fake_processes):
         checks.pr_head("o/r", "1")
 
 
-def test_since_rerun_keeps_every_check_run_with_no_rerun_of_the_head(checks):
+def test_since_rerun_keeps_every_check_run_with_no_rerun_of_the_head(checks, tmp_path):
+    rerun_of(tmp_path, "9")
+    journal = tmp_path / ".tdd" / "events.jsonl"
+    journal.write_text(journal.read_text().replace(SHA, "f" * 40))
     runs = [of_run("gates", "9", "failure", "2000-01-01T00:00:00Z")]
 
     assert checks.since_rerun(SHA, runs) == (runs, False)
