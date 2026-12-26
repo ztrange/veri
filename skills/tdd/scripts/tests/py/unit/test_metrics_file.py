@@ -242,7 +242,10 @@ def test_publish_takes_a_journal_and_writes_the_object_of_its_figures_to_the_tar
                       "estimated": False, "priced": False, "by_phase": None},
         "total": {"turns": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0,
                   "cache_creation_input_tokens": 0, "cost_usd": 0, "includes_conductor": False}}
-    assert target.read_text() == json.dumps(expected, indent=2) + "\n"
+    published = json.loads(target.read_text())
+    assert target.read_text() == json.dumps(published, indent=2) + "\n"
+    published["run"].pop("github_calls", None)
+    assert json.dumps(published) == json.dumps(expected)
     assert [entry.name for entry in target.parent.iterdir()] == ["42.metrics.json"]
 
 
