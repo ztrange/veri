@@ -5161,3 +5161,24 @@ def test_main_waits_under_a_fresh_deadline_on_checks_running_again_after_a_never
     second, _, err = run_cli(wait_ci, [PR, "60", "600", FULL_SHA], env=env, cwd=work)
 
     assert (first, second) == (2, 3), err
+
+
+def test_main_waits_on_checks_queued_again_after_a_never_started_stop_despite_an_older_queued_mark_issue_6365(
+        tmp_path, wait_ci, fake_processes, run_cli):
+    work = tmp_path / "work"
+    (work / ".tdd").mkdir(parents=True)
+    mark = work / ".tdd" / f"ci-queued-{FULL_SHA}"
+    mark.write_text("0\n")
+    message = "The job was not started because an Actions budget is preventing further use."
+    stopped = {**check_run("e2e", FULL_SHA, "completed", "failure"), "id": 7, "output": {"annotations_count": 1}}
+    bodies = sha_bodies([[stopped]], [], "pending")
+    bodies["gh api repos/o/r/check-runs/7/annotations"] = json.dumps([{"message": message}])
+    readings = served(fake_processes, bodies)
+    readings.extend([0] * 100)
+    env = {"VERI_POLL": "0", "VERI_CI_QUEUE_WAIT": "900"}
+
+    first, _, _ = run_cli(wait_ci, [PR, "60", "600", FULL_SHA], env=env, cwd=work)
+    bodies.update(sha_bodies([[check_run("e2e", FULL_SHA, "queued")]], [], "pending"))
+    second, _, err = run_cli(wait_ci, [PR, "60", "600", FULL_SHA], env=env, cwd=work)
+
+    assert (first, second) == (2, 3), err
