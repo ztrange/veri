@@ -38,7 +38,9 @@ def test_cli_exits_2_when_no_mutant_row_can_be_applied_being_malformed_absent_fr
     env = {k: v for k, v in os.environ.items() if k != "VERI_MUTATION_RECORD"}
 
     ran = subprocess.run([str(SCRIPTS / "surround-mutants.sh"), str(report), "--", "grep", "-q", "b = 1", "prog.txt"],
-                         cwd=tmp_path, capture_output=True, stdin=subprocess.DEVNULL,
+                         cwd=tmp_path, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                          env=dict(env, VERI_SURROUND_MUTANTS="1"))
 
-    assert ran.returncode == 2
+    assert (ran.returncode, ran.stdout) == (2, "prog.txt | a = 1 unapplied\n"
+                                               "prog.txt | c = 1 | c = 2 unapplied\n"
+                                               "prog.txt | = 1 | = 2 unapplied\n")
