@@ -1524,12 +1524,14 @@ def test_6438_a_relaunch_hands_run_conductor_veri_new_skill_0_when_the_restarter
     start.mkdir(parents=True)
     (start / ".git").write_text(f"gitdir: {gitdir}\n")
     fake = fake_processes.answers({"": (0, "", "")})
-    monkeypatch.setenv("VERI_NEW_SKILL", "1")
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
     monkeypatch.chdir(start)
 
     restart_conductor.detach_leaf("7")
+    monkeypatch.setenv("VERI_NEW_SKILL", "1")
+    restart_conductor.detach_leaf("7")
 
-    assert [seen.get("VERI_NEW_SKILL") for seen in launched_envs(fake)] == ["0"]
+    assert [seen.get("VERI_NEW_SKILL") for seen in launched_envs(fake)] == ["0", "0"]
 
 
 def test_6183_a_relaunched_conductor_still_starting_under_its_own_pid_for_longer_than_the_launch_wait_is_waited_for_and_watched(tmp_path, run_cli, monkeypatch):
