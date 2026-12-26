@@ -517,18 +517,22 @@ NESTED = ("func inner(t *testing.T, x int) {\n\tif x != 1 {\n\t\tt.Fatal(\"in\")
           "func TestX(t *testing.T) {\n\tx := 1\n\touter(t, x)\n}\n")
 
 
-def _with_helpers_digest(tmp_path, digest):
-    """Rewrites the one record's helpers: line to hold `digest`."""
+def _with_helpers_digest(tmp_path, digest_of):
+    """Rewrites the one record's helpers: line to `digest_of(text, body)` over the case's file."""
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    text = (tmp_path / GO_SUITE).read_text()
+    identity = importlib.import_module("veri.case_identity")
+    body = "\n".join(identity.bodies_of(text, "TestX"))
     kept = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers:")]
-    record.write_text("".join(kept) + "helpers: %s\tTestX\t%s\n" % (GO_SUITE, digest))
+    record.write_text("".join(kept) + "helpers: %s\tTestX\t%s\n" % (GO_SUITE, digest_of(identity, text, body)))
+    return record
 
 
 def test_check_earlier_exits_1_naming_the_case_for_a_helpers_digest_matching_neither_collection_4642(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
     _green(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, NESTED)
-    _with_helpers_digest(tmp_path, tests_frozen.body_digest("neither collection"))
+    _with_helpers_digest(tmp_path, lambda c, text, body: c.body_digest("neither collection"))
 
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)
 
