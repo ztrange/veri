@@ -699,9 +699,6 @@ The one reader of SMELLS.md's smell table.
 - `pin_ids(words)`: `(positionals, test ids)`: for `pin`, the first four words and every word after the spec file; any other phase, `words` and `()`.
 - `pin_ids_refusal(test_ids)`: why the `pin` phase's test ids cannot be judged, or `""` when they can.
 
-## quality_findings
-- `NODE_SEPARATOR`: what parts a test node id, `<file>::<case>`.
-
 ## refactor_owed
 - `NOT_DONE_MARK`: what a `not-done` row of the owed file starts with.
 - `owed_lines(file)`: the owed file's lines, none when `file` is a directory.
