@@ -1,6 +1,5 @@
 """queued-merge.sh's tag cut and cleanup after the online merge: the version tag on the merge commit, the branch, run
 records and worktree removal, and the lock release from a copy of the scripts."""
-import contextlib
 import os
 import re
 import shutil
@@ -134,8 +133,7 @@ def _fast_forward(failed, clone):
         common.say("fast-forward of main to origin/main not done: the main clone is on %s" % current)
         failed.append("fast-forward")
     else:
-        with contextlib.suppress(Exception):
-            import metrics  # noqa: F401
+        event.preload_metrics()
         common.step(failed, "fast-forward of main to origin/main", clone, "pull", "--ff-only", ".", "origin/main",
                     label="fast-forward")
 
