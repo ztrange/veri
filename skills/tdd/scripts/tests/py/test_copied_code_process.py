@@ -428,3 +428,24 @@ def test_6325_a_javascript_symbol_is_read_from_its_own_definition_to_its_own_end
 
     assert (of_read.returncode, of_read.stdout, of_neighbour.returncode, of_neighbour.stdout) == (
         1, "src/store.js:2-6\n" + own, 3, ""), of_read.stderr + of_neighbour.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("step", [
+    "surround `src/reader.py` `Reader.read` through `load`",
+    "surround `src/reader.py`, function `Reader.read`, through `load`",
+], ids=["file-then-symbol", "file-comma-function-symbol"])
+def test_6325_a_method_worded_with_its_file_first_is_read_as_that_method(tmp_path, step):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{
+        "src__reader.py": DECOY + "class Reader:\n" + METHOD + SIBLING, "src__store.py": "import os\n",
+        ".tdd__issue-12.md": LEDGER.replace("surround `src/reader.py::read` through `bin/read`", step)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+    of_read = copied_code(repo, "12")
+    (repo / "src" / "store.py").write_text("import os\n" + MORE)
+    of_parse = copied_code(repo, "12")
+
+    assert (of_read.returncode, of_read.stdout, of_parse.returncode, of_parse.stdout) == (
+        1, "src/store.py:2-6\n" + COPIED, 3, ""), of_read.stderr + of_parse.stderr

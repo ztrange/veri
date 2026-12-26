@@ -21,7 +21,7 @@ REGION_RES = (r"`(?P<path>[^`]+?):" + SPAN + "`",
               "lines `" + SPAN + r"` of `(?P<path>[^`]+)`",
               r"`(?P<path>[^`]+?)::(?P<symbol>[^`]+)`",
               "`" + SYMBOL + r"` (?:in|of) `(?P<path>[^`]+)`",
-              r"`(?P<path>[^`]+)`(?:, function)? `(?P<symbol>\w+)`",
+              r"`(?P<path>[^`]+)`(?:, function)? `" + SYMBOL + "`",
               r"(?P<path>\S+):" + SPAN,
               r"(?P<path>\S+)::" + SYMBOL,
               SYMBOL + r"\(\) in (?P<path>\S+)")
