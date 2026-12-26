@@ -81,3 +81,4 @@ not-done | transform-rejected | Large Module: Extract Class — split `github.py
 taken | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`; move it into that function
 applied | 7d3b3ed9f7839a56e8204e234ccc76bde83be5ae | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`; move it into that function	refactor: Move Statements into Function — _GH_API_VALUE_OPTIONS now lives in github._endpoint (#6311)
 not-done | no-progress | Large Module: Extract Class — split `skills/tdd/scripts/veri/github.py` (1131 lines) by moving the bounded process runners (`bounded`, `bounded_group`, `TimedOut`, `_timed_out`) into a module of their own
+taken | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` into `main`, its only user
