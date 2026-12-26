@@ -144,7 +144,7 @@ def launch_verdict(where, ctx, settled):
     n, wt, step, values = ctx
     fast = settled["fast_cmd"]
     branch_base = fused_step.branch_base(where, wt, n)
-    pre_run(n, wt, step, fast, branch_base)
+    run_ahead(ctx, settled, branch_base)
     fused.launch(where, wt, "verdict-green", "run-verdict.sh", "--step", step, "--fast-cmd", fast,
                  "--branch-base", branch_base, "green", SPEC % n,
                  values["test_path"], values["target_test"], env=fused.step_env(n, step, VERI_TEST_CMD=fast),
