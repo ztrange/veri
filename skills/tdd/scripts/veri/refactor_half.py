@@ -20,6 +20,7 @@ USAGE = "usage: refactor-half.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
 LEDGER = run_dir.ledger("", "%s")
 PAIRS = ".tdd/develop-refactor.pairs"
+OUTPUT = ".tdd/develop-refactor.out"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside); unit/test_refactor_half.py fails when
 # one is a script SKILL.md's Refactor loop section does not name, save one it exempts by name (FC19).
@@ -97,7 +98,7 @@ def develop(n, wt, settled, step, test_path):
     fused.checked("1", fused.script("build-develop-prompt.sh"), "refactor", SPEC % n, step, fast, touched, PAIRS,
                   cwd=wt, out=".tdd/develop-refactor.prompt")
     fused.launch("1", wt, "develop-refactor", "run-leaf.sh", ".tdd/develop-refactor.prompt", "--permission-mode",
-                 "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/develop-refactor.out",
+                 "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=OUTPUT,
                  err=".tdd/develop-refactor.err")
     fused.save_wait(wt, n, NAME, "develop-refactor", values)
     return "develop-refactor", values
@@ -117,7 +118,7 @@ def check(wt, values):
     count = int(fused.checked("2", "git", "rev-list", "--count", span, cwd=wt).strip() or 0)
     got = {"RESULT": [], "CANDIDATES": [], "FLAGS": []}
     if values["ran"]:
-        got = fused.report("2", wt, ".tdd/develop-refactor.out", "RESULT", "CANDIDATES", "FLAGS", every=True)
+        got = fused.report("2", wt, OUTPUT, "RESULT", "CANDIDATES", "FLAGS", every=True)
     owed = []
     for line in got["FLAGS"]:
         if kind(line) == "overfit":
@@ -134,7 +135,7 @@ def check(wt, values):
     elif got["RESULT"] == ["nothing left to tidy"]:
         stopped = "nothing-left"
     else:
-        triage = fused.call(fused.script("refactor-triage.sh"), cwd=wt, stdin=read(wt, ".tdd/develop-refactor.out"))[0]
+        triage = fused.call(fused.script("refactor-triage.sh"), cwd=wt, stdin=read(wt, OUTPUT))[0]
         stopped = {0: "structural-owed", 3: "nothing-structural"}.get(triage, "malformed")
     return {"count": count, "stopped": stopped, "candidates": got["CANDIDATES"], "flags": got["FLAGS"], "owed": owed}
 
@@ -204,7 +205,7 @@ def finish(n, wt, step, values, settled):
     fused.mark("6", wt, n, step, "refactor", "transforms=%d" % values["count"], "budget=%d" % values["budget"],
                "stopped=" + values["stopped"], "pass=1", VERI_PHASE="refactor")
     fused.checked("6", fused.script("refactor-owed.sh"), "append", run_dir.refactor_owed("", n), step,
-                  values["touched"], cwd=wt, stdin=read(wt, ".tdd/develop-refactor.out") if values["ran"] else "")
+                  values["touched"], cwd=wt, stdin=read(wt, OUTPUT) if values["ran"] else "")
     # The verdict's flags and the hash it is named by come from one read of the log (#4029); a skipped verify's log
     # is an earlier step's, so its flags are not this step's.
     verdict_log, verdict_uncovered = fused_step.verdict(wt)
