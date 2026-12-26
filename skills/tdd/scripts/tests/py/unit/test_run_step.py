@@ -1490,3 +1490,16 @@ def test_6458_a_green_half_resume_whose_unreadable_kind_red_target_file_is_uncha
     code, out, err, stages = step({"git": (0, "")})
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES)), (out, err)
+
+
+def test_6458_a_green_half_resume_whose_unreadable_kind_red_target_file_is_changed_starts_at_green_half(step):
+    (step.wt / "tests").mkdir()
+    (step.wt / "tests" / "t.sh").write_text("one() { false; }\n")
+    (step.wt / ".tdd" / "issue-12-step").write_text("stage=green-half\nstep=%s\n" % STEP)
+    (step.wt / ".tdd" / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=tests/t.sh\ntarget_test=one\n"
+        "red_test_id=tests/t.sh::one\nagainst_unmodified=FAILS\n" % STEP)
+
+    code, out, err, stages = step({"git": (0, " M tests/t.sh\n")})
+
+    assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
