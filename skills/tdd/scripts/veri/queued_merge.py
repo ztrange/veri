@@ -11,6 +11,7 @@ import sys
 import ci_on_pr
 import entry
 import event
+import gh_call_log
 import merge_common
 import paths
 import pinned_scripts
@@ -226,7 +227,9 @@ def _locked(run, message, tag, window):
     # with the lock its release expects, and no other merge takes the lock mid-window. A call killed at VERI_GH_TIMEOUT
     # is one that exited non-zero: it may have landed too.
     def merge(*cmd):
-        return common.network_gate(pid, *cmd, keep=True, limit="VERI_GH_TIMEOUT").returncode
+        code = common.network_gate(pid, *cmd, keep=True, limit="VERI_GH_TIMEOUT").returncode
+        gh_call_log.note(cmd, code)
+        return code
 
     count = common.git(worktree, "rev-list", "--count", "%s..%s" % (_BASE, head)).stdout.strip()
     method = "merge" if (entry.whole_number(count) or 0) > 100 else "rebase"
