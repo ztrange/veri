@@ -582,6 +582,16 @@ def test_a_replacement_steps_copied_code_exit_3_goes_on_to_launch_verify_green_6
     assert "copied-code.sh" in fake.names()
 
 
+def test_a_replacement_steps_copied_code_exit_2_stops_at_2_with_no_verifier_and_no_rejected_record_6325(green):
+    step = "one thing is replaced ⟦replacement⟧ ⟦criterion 2⟧"
+    code, out, err, fake = green(step=step, answers={("copied-code.sh", None): (2, "")})
+
+    assert (code, fake.launched()) == (2, ["develop-green"])
+    last = out.splitlines()[-1]
+    assert last.startswith("stopped at ") and last.endswith(" copied-code.sh 12 exit 2"), last
+    assert not (green.wt / ".tdd" / "issue-12-green-half-rejected-wait").exists()
+
+
 @pytest.mark.parametrize("at", ["verdict-green", "skipped"])
 def test_re_entered_after_a_revised_pass_it_finishes_once_without_a_second_verify_comment_4433(green, at):
     """PRD 038.9 RVS5: revise.sh posted verify-revised before re-saving the wait (`revised`)."""
