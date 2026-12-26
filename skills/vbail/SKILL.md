@@ -134,8 +134,8 @@ Budgets and ledger). Each such resume first posts one issue comment carrying `re
 being the count of such comments of this run plus one, counted on each bail, never from memory.
 
 Resume with `$S/detach-leaf.sh $S/run-conductor.sh <n>`, run from the target repository's main
-working tree. If the fix it needs landed after the commit recorded in `.tdd/issue-<n>-skill-commit`,
-set `VERI_NEW_SKILL=1` on that resume so it re-pins the skill; otherwise resume as it was.
+working tree. Set no `VERI_NEW_SKILL` on the resume: it takes the newest skill by itself while git
+can reach origin.
 
 Every resume takes a slot like any launch. Count the live conductors fresh at that moment, by vdev's *Live conductors and the slot decision* (pid answers `kill -0` and its start time matches the pid file's second line), never from a remembered count. Run the resume only
 when that count is fewer than N, an unexpired timed N included, as read from the dev role
