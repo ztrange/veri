@@ -1,4 +1,6 @@
 """Entry-point contract cases for cloud-setup.sh, the shim over veri/cloud_setup.py."""
+import hashlib
+import importlib
 import os
 import subprocess
 import sys
@@ -6,6 +8,7 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import commit_all, git, new_repo
 from stub_script import write_stub
 
 
@@ -25,3 +28,24 @@ def test_its_shim_runs_its_module_on_a_python3_below_the_floor(tmp_path):
                          capture_output=True, text=True)
 
     assert (ran.returncode, ran.stdout, ran.stderr) == (0, "", "")
+
+
+@pytest.mark.process("real git: a clone with no refs/remotes/origin/HEAD, of an origin whose default branch is trunk")
+def test_6495_in_a_cloud_session_it_sets_a_clones_missing_origin_head_to_origins_default_branch(
+        tmp_path, run_cli, monkeypatch):
+    cloud_setup = importlib.import_module("veri.cloud_setup")
+    origin, clone, venv = new_repo(tmp_path / "origin", "trunk"), tmp_path / "clone", tmp_path / "venv"
+    lock = "pytest\n"
+    commit_all(origin, "lock", **{"requirements-dev.txt": lock})
+    git(tmp_path, "clone", "-q", str(origin), str(clone))
+    git(clone, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD")
+    venv.mkdir()
+    (venv / ".veri-lock-sha256").write_text(hashlib.sha256(lock.encode()).hexdigest())
+    monkeypatch.setattr(cloud_setup, "ROOT", str(clone))
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)},
+                             cwd=tmp_path)
+
+    assert code == 0, err
+    assert git(clone, "for-each-ref", "--format=%(symref)", "refs/remotes/origin/HEAD") == "refs/remotes/origin/trunk"

@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import entry
+import git
 import launch_floor
 import paths
 import tunables
@@ -28,6 +29,7 @@ def main(argv):
     code = _build(venv)
     if code:
         return code
+    git.network("remote", "set-head", "origin", "--auto", cwd=ROOT)
     if os.geteuid() == 0:
         try:
             pwd.getpwnam("veri")
