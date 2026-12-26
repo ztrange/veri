@@ -5,3 +5,4 @@
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_refactor_half.py`, which is over 400 lines
 taken | Magic Literal: Replace Magic Literal — name `".tdd/develop-refactor.out"`, written out 4 times in `skills/tdd/scripts/veri/refactor_half.py`
 applied | dd869ca1775cdf4966f0bc44104bd4063be11dd8 | Magic Literal: Replace Magic Literal — name `".tdd/develop-refactor.out"`, written out 4 times in `skills/tdd/scripts/veri/refactor_half.py`	refactor: Replace Magic Literal — name the refactor leaf's report path OUTPUT in refactor_half.py (#6448)
+taken | Long Function: Extract Function — `develop` in `skills/tdd/scripts/veri/refactor_half.py` has a body over 30 lines; extract the leaf launch
