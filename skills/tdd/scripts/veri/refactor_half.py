@@ -153,7 +153,10 @@ def check(wt, values):
 
 def refuse_copied(n, wt, step, values):
     """copied-code.sh's exit 1 as verify-refactor's REJECT, left with a rejected record at `copied-code.sh`."""
-    code, copied, _ = fused.call(fused.script(COPIED_CODE), n, cwd=wt)
+    args = (fused.script(COPIED_CODE), n)
+    code, copied, _ = fused.call(*args, cwd=wt)
+    if code == 2:
+        raise fused.Stop("5", fused.shown(*args) + " exit 2", code)
     if code == 3:
         return
     fused_step.leave_reject(wt, "refactor", copied)
