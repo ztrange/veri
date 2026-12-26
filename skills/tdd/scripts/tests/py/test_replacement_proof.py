@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import subprocess
 
 import pytest
 
@@ -914,3 +915,44 @@ def test_6324_extra_or_unknown_arguments_are_refused_with_the_usage_line_and_exi
                for argv in (["7", "--bogus"], ["7", "--files", "extra"])]
 
     assert answers == [(2, "", "usage: replacement-proof.sh <n> [--files]\n")] * 2
+
+
+@pytest.mark.process("the probe command run for real by sh, through a `veri: one test file:` command")
+def test_6324_probe_command_runs_every_own_case_through_the_one_test_file_command_and_passes_only_when_all_do(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    file = "tests/test_component.py"
+    names = ("test_a", "test_b", "test_c")
+    probed = []
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: probed.append(command) or "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text(
+        "veri: one test file: echo \"$1\" >> ran.log; test \"$1\" != \"$(cat failing)\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / file).write_text("".join(f"def {name}():\n    pass\n\n\n" for name in names), encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add(file, ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result", "result": "MUTANT: component.py | return 1 | return None\n"}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    run_cli(replacement_proof, ["7"], cwd=tmp_path)
+    monkeypatch.undo()
+    own = [f"{file}::{name}" for name in names]
+
+    def run_with(failing):
+        (tmp_path / "failing").write_text(failing, encoding="utf-8")
+        (tmp_path / "ran.log").write_text("", encoding="utf-8")
+        passed = subprocess.run(probed[0], cwd=tmp_path, stdin=subprocess.DEVNULL).returncode == 0
+        return passed, (tmp_path / "ran.log").read_text(encoding="utf-8").splitlines()
+
+    assert run_with("none") == (True, own)
+    assert [run_with(case)[0] for case in own] == [False, False, False]
