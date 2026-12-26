@@ -690,19 +690,20 @@ def test_4918_each_listed_unit_gets_a_recorded_regrade_step_in_the_repair_commit
         added = diff.wt / ".tdd" / "issue-12-added.md"
         events = diff.wt / ".tdd" / "events.jsonl"
         staged = [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("add",)]
-        commits = [c for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)]
+        commits = [sorted(str(a).rsplit("/", 1)[-1] for a in c[1][c[1].index("--") + 1:])
+                   for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)]
         seen[name] = (code, steps[steps.index("- [ ] " + REPAIR) + 1:], added.read_text() if added.exists() else "",
-                      events.read_text().count("step-added") if events.exists() else 0, staged, len(commits))
+                      events.read_text().count("step-added") if events.exists() else 0, staged, commits)
 
     code, after, record, recorded, staged, commits = seen["alive"]
-    assert (code, len(after), commits) == (0, 3, 1)
+    assert (code, len(after), commits) == (0, 3, [["issue-12-added.md", "issue-12.md"]])
     assert [("⟦skill-edit⟧" in s, "⟦added⟧" in s, "`%s`" % u in s) for s, u in zip(after[:2], units, strict=True)] == [(True,) * 3] * 2
     assert after[2].startswith("- [ ] two")
     assert record.splitlines() == after[:2]
     assert recorded == 2
     assert any(a[-1].endswith("issue-12-added.md") for a in staged)
     code, after, record, recorded, staged, commits = seen["failed"]
-    assert (code, len(after), record, commits) == (2, 1, "", 0)
+    assert (code, len(after), record, commits) == (2, 1, "", [])
 
 
 def test_4918_a_fast_tier_failing_besides_prose_owed_appends_no_regrade_step_and_launches_verdict_diff(diff):
