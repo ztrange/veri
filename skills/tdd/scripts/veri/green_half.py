@@ -24,13 +24,12 @@ NAME = "green-half"
 USAGE = "usage: green-half.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
 LEDGER = run_dir.ledger("", "%s")
-COPIED_CODE = "copied-code.sh"
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_green_half.py fails
 # when one is a script SKILL.md's Green section does not name, save two it exempts by name (FC19).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
          "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "suite-reported.sh",
-         "tests-frozen.sh", COPIED_CODE, "event.sh", "timed-test-run.sh", "affected-suites.sh",
+         "tests-frozen.sh", fused_step.COPIED_CODE, "event.sh", "timed-test-run.sh", "affected-suites.sh",
          "run-verdict.sh", "comment.sh", "graded-changed.sh", "grade-prose.sh", "tick-ledger.sh",
          "push-branch.sh", "pr-body.sh")
 
@@ -117,7 +116,9 @@ def verify(n, wt, settled, step, values):
     excepted = [arg for case in rerouted_cases(wt, step) for arg in ("--except", case)]
     fused.checked("1", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step, *excepted, cwd=wt)
     if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
-        refuse_copied(n, wt, step, values)
+        code, copied = fused_step.copied_code("2", wt, n)
+        if code == 1:
+            fused_step.reject_copied(fused_step.StepRun(n, wt, step, values), "green", "2", copied)
     if fused_step.verify_switched_off(wt, n, "green"):
         fused.mark("2", wt, n, step, "verify-green-skipped", "reason=switched-off")
         with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
@@ -126,19 +127,6 @@ def verify(n, wt, settled, step, values):
     launch_verdict("2", n, wt, settled, step, values)
     fused.save_wait(wt, n, NAME, "verdict-green", values)
     return "verdict-green"
-
-
-def refuse_copied(n, wt, step, values):
-    """copied-code.sh's exit 1 as verify-green's REJECT, left with a rejected record at `copied-code.sh`."""
-    args = (fused.script(COPIED_CODE), n)
-    code, copied, _ = fused.call(*args, cwd=wt)
-    if code == 2:
-        raise fused.Stop("2", fused.shown(*args) + " exit 2", code)
-    if code != 1:
-        return
-    fused_step.leave_reject(wt, "green", copied)
-    fused.save_wait(wt, n, NAME + "-rejected", COPIED_CODE, values, step=step)
-    raise fused.Stop("2", COPIED_CODE + " exit 1", 1)
 
 
 def rerouted_cases(wt, step):
