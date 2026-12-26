@@ -79,7 +79,7 @@ import signal
 import subprocess
 
 HANGS = object()
-HEADED_READ = re.compile(r"gh api -i (?:-H If-None-Match: \S+ )?(\S+)")
+HEADED_READ = re.compile(r"gh api -i (?:-H If-None-Match: \S+ )?(\S+(?: [^-\s]\S*)*)")
 UNTAGGED_HEAD = "HTTP/2.0 200 OK\r\nContent-Type: application/json\r\n\r\n"
 
 

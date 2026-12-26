@@ -66,9 +66,9 @@ def _redacted_path(match):
     return "<path>/" + script.group(1) if script else "<path>"
 
 
-def _gh_api_said(path):
+def _gh_api_said(path, reader=None):
     """gh api <path> with its stderr captured and still written to ours, so a caller can read why it failed."""
-    run = gh_api(path, stderr=subprocess.PIPE)
+    run = (reader or gh_api)(path, stderr=subprocess.PIPE)
     sys.stderr.write(run.stderr or "")
     return run
 
@@ -204,7 +204,7 @@ def gh_api_tagged(path, stderr=None):
     if stderr is None:
         sys.stderr.write(run.stderr)
         run.stderr = None
-    head, _, run.stdout = run.stdout.partition("\n\n")
+    head, run.stdout = (re.split(r"\r?\n\r?\n", run.stdout, maxsplit=1) + [""])[:2]
     tag = re.search(r"^Etag: (.+)$", head, re.MULTILINE)
     if tag:
         _TAGGED[path] = (tag.group(1), run.stdout)
@@ -262,9 +262,9 @@ def _page_paths(path):
         page += 1
 
 
-def _pages(path):
+def _pages(path, reader=None):
     for paged in _page_paths(path):
-        yield _gh_api_said(paged)
+        yield _gh_api_said(paged, reader)
 
 
 def _comments(number):
@@ -404,9 +404,9 @@ class GraphQLAdapter:
 
 
 class RestAdapter:
-    def list(self, path, empty=_EMPTY_PAGE):
+    def list(self, path, empty=_EMPTY_PAGE, reader=None):
         answer, read = "", 0
-        for run in _pages(path):
+        for run in _pages(path, reader):
             if run.returncode != 0:
                 raise NoAnswer(answer, run.stderr or "")
             body = run.stdout.rstrip("\n")
@@ -468,8 +468,8 @@ class RestOnlyAdapter:
     def list(self, path, *args):
         return self.rest.list(path)
 
-    def rest_list(self, path, empty=_EMPTY_PAGE):
-        return self.rest.list(path, empty)
+    def rest_list(self, path, empty=_EMPTY_PAGE, reader=None):
+        return self.rest.list(path, empty, reader)
 
     def issue_view(self, number, field):
         return self.rest.issue_view(number, field)
@@ -561,8 +561,8 @@ def _select(operation):
     return RestOnlyAdapter()
 
 
-def gh_rest_list(path, empty=_EMPTY_PAGE):
-    return _select("rest_list").rest_list(path, empty)
+def gh_rest_list(path, empty=_EMPTY_PAGE, reader=None):
+    return _select("rest_list").rest_list(path, empty, reader)
 
 
 def gh_list(path, *args):
@@ -681,7 +681,7 @@ def pull(url_or_number, repo=None):
     over REST under every driver. NoAnswer whose detail is gh's stderr, which it does not echo, when the
     read fails; ValueError when the answer is not JSON."""
     path = "repos/%s/pulls/%s" % (repo or "{owner}/{repo}", str(url_or_number).rsplit("/pull/", 1)[-1])
-    run = gh_api(path, stderr=subprocess.PIPE)
+    run = gh_api_tagged(path, stderr=subprocess.PIPE)
     if run.returncode != 0:
         raise NoAnswer("", run.stderr or "")
     return Pull.from_record(json.loads(run.stdout))
