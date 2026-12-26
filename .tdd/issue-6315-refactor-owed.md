@@ -75,3 +75,4 @@ taken | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is o
 not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is over 400 lines; move one cohesive group, such as the REST and GraphQL adapter classes, into its own module
 taken | Long Parameter List: Introduce Parameter Object — `open_pulls` and `open_pulls_text` in `github.py` each take 6 parameters, and `fields, state, head, limit, repo` travel together through both (also Data Clumps).
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `open_pulls` and `open_pulls_text` in `github.py` each take 6 parameters, and `fields, state, head, limit, repo` travel together through both (also Data Clumps).
+not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is well over 400 lines; the driver adapters (`GraphQLAdapter` through `_select`) could move to their own module.
