@@ -117,9 +117,10 @@ def resume(n, wt, settled, step):
 
 
 def committed_since(n, wt, base):
-    """The paths a commit since <base> changed, the ledger aside."""
+    """The paths a commit since <base> changed, the run's own records aside."""
+    records = {LEDGER % n, added_file(LEDGER % n), OWED % n}
     changed = assertion_change.diff_names(wt, base).splitlines()
-    return [path for path in changed if path != LEDGER % n]
+    return [path for path in changed if path not in records]
 
 
 def reject(step_run, where, reason):
