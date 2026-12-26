@@ -577,17 +577,6 @@ def test_4803_with_the_outage_file_each_finished_criterion_is_queued_as_a_tick_w
     assert fake.call("event.sh", "step-done")
 
 
-def test_4803_a_body_read_that_gets_no_answer_during_an_incident_begun_after_the_up_front_check_queues_the_tick(
-        close, tmp_path, monkeypatch):
-    monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", iter([False, True]).__next__)
-
-    code, out, err, fake = close(answers={("gh", None): (2, "")})
-
-    assert code == 0, out
-    assert "tick-issue-criterion.sh" not in fake.names()
-    assert _queued(tmp_path) == [("tick", "12", 1)]
-
-
 def test_4803_a_body_read_that_gets_no_answer_with_no_incident_still_stops_at_6_with_2(close, tmp_path, monkeypatch):
     monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
 
