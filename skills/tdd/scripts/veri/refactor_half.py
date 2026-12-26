@@ -21,13 +21,13 @@ SPEC = ".tdd/issue-%s-spec.md"
 LEDGER = run_dir.ledger("", "%s")
 PAIRS = ".tdd/develop-refactor.pairs"
 OUTPUT = ".tdd/develop-refactor.out"
-COPIED_CODE = "copied-code.sh"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside); unit/test_refactor_half.py fails when
 # one is a script SKILL.md's Refactor loop section does not name, save those it exempts by name (FC19).
 CALLS = ("event.sh", "refactor-budget.sh", "refactor-touched.sh", "near-duplicates.sh", "build-develop-prompt.sh",
          "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh", "wait-leaf.sh", "extract-result.sh",
-         "refactor-triage.sh", COPIED_CODE, "run-verdict.sh", "baseline-full-tier.sh", "comment.sh", "refactor-owed.sh")
+         "refactor-triage.sh", fused_step.COPIED_CODE, "run-verdict.sh", "baseline-full-tier.sh",
+         "comment.sh", "refactor-owed.sh")
 
 
 def main(argv):
@@ -59,7 +59,9 @@ def run(n):
     if at is None:
         values.update(check(wt, dict(values, n=n, step=step, after=open_after(wt, n, step))))
         if has_kind(step, REPLACEMENT_MARK):
-            refuse_copied(n, wt, step, values)
+            code, copied = fused_step.copied_code("5", wt, n)
+            if code != 3:
+                fused_step.reject_copied(ctx, "refactor", "5", copied)
         at = verify(ctx, settled)
     if at == "verdict-refactor":
         code = fused.wait(wt, n, NAME, "verdict-refactor", rejected_step=step)
@@ -149,19 +151,6 @@ def check(wt, values):
         triage = fused.call(fused.script("refactor-triage.sh"), cwd=wt, stdin=read(wt, OUTPUT))[0]
         stopped = {0: "structural-owed", 3: "nothing-structural"}.get(triage, "malformed")
     return {"count": count, "stopped": stopped, "candidates": got["CANDIDATES"], "flags": got["FLAGS"], "owed": owed}
-
-
-def refuse_copied(n, wt, step, values):
-    """copied-code.sh's exit 1 as verify-refactor's REJECT, left with a rejected record at `copied-code.sh`."""
-    args = (fused.script(COPIED_CODE), n)
-    code, copied, _ = fused.call(*args, cwd=wt)
-    if code == 2:
-        raise fused.Stop("5", fused.shown(*args) + " exit 2", code)
-    if code == 3:
-        return
-    fused_step.leave_reject(wt, "refactor", copied)
-    fused.save_wait(wt, n, NAME + "-rejected", COPIED_CODE, values, step=step)
-    raise fused.Stop("5", COPIED_CODE + " exit 1", 1)
 
 
 def deferred_to(case, spec, step, after):
