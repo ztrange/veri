@@ -72,8 +72,7 @@ def test_every_module_reading_comments_decides_trust_through_github_trusted_comm
 
 @pytest.mark.tree_audit("every module of veri/")
 def test_an_exempt_module_that_no_longer_reads_comments_is_removed_from_the_list(veri_modules_index):
-    absent = {"github_adapters"} - set(veri_modules_index.names)
-    gone = [name for name in EXEMPT if name not in absent and name not in _readers(veri_modules_index)]
+    gone = [name for name in EXEMPT if name not in _readers(veri_modules_index)]
 
     assert not gone, f"{gone} no longer read comments: remove them from EXEMPT"
 
