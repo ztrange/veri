@@ -17,3 +17,7 @@
 - test-only | Duplicated Code: Extract Function — the `test-change` tests in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` repeat the same setup (the three stand-in prompt files, base commit, `record`, ledger tick, locked commit, spec file and `SLOT-BEGIN` partition); move it into one helper
 ### `build-verify-prompt.sh test-change` exits 2 naming the id when `HEAD` does not hold the case ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — the `test-change` cases in test_build_verify_prompt.py repeat the same setup (stand-in prompts directory, base commit, record, ledger, locked commit, spec file); move it into one shared helper
+### `build-verify-prompt.sh test-change` exits 2 naming the id when no revision holds the body its record locked ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `_with_helpers` in `skills/tdd/scripts/veri/verify_prompt_frozen_changes.py` is used only by `test_change`
+- test-only | Duplicated Code: Extract Function — the six `test_test_change_prompt_*_6483` cases in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` repeat the same setup (stand-in prompt files, repository, frozen record, ledger, spec file); move it into one shared helper
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` (3,532 lines) by phase
