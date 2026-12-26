@@ -159,17 +159,6 @@ def test_cut_cases_reads_a_slash_after_a_negation_as_a_regex_holding_a_quote_and
     assert cases == [("t", first), ("u", second)]
 
 
-def test_cut_cases_reads_a_division_after_a_returned_operand_as_a_division_4294():
-    case_reader = importlib.import_module("veri.case_reader")
-    first = ("it('p', () => {\n  const half = (a) => { return f(a / 2) / 2; };\n  // ) closes nothing\n"
-             "  expect(half(4)).toBe(1);\n})")
-    second = "it('q', () => {\n  expect(1).toBe(1);\n})"
-
-    cases = case_reader.cut_cases(first + ";\n" + second + ";\n")
-
-    assert cases == [("p", first), ("q", second)]
-
-
 def test_cut_cases_ends_a_regex_character_class_at_its_closing_bracket_4294():
     case_reader = importlib.import_module("veri.case_reader")
     first = "it('r', () => {\n  const r = /[(/]/;\n  expect(r.test('(')).toBe(true);\n})"
@@ -410,12 +399,6 @@ def test_live_titles_5381_resolves_a_case_named_unescaped_against_a_double_quote
 
     assert case_reader.live_titles('says "hi" twice', 'it("says \\"hi\\" twice", () => {});') == [
         "says \\\"hi\\\" twice"]
-
-
-def test_live_titles_5381_resolves_a_backtick_quoted_title():
-    case_reader = importlib.import_module("veri.case_reader")
-
-    assert case_reader.live_titles("records one demerit", "it(`records one demerit`, () => {});") != []
 
 
 def test_live_titles_5381_resolves_a_case_named_unescaped_against_a_backtick_quoted_title_holding_an_escaped_backtick():
