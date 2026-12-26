@@ -88,3 +88,6 @@
 - Data Clumps: Introduce Parameter Object — `n`, `wt` and `step` travel together through several signatures in `skills/tdd/scripts/veri/green_half.py`
 - test-only | Magic Literal: Replace Magic Literal — name `"copied-code.sh"` once in `skills/tdd/scripts/tests/py/unit/test_green_half.py`
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_green_half.py`, which is over 400 lines
+### On a `⟦replacement⟧` step whose `copied-code.sh` exits 2, `green-half.sh` stops with exit 2 on a line naming that call, with no verifier launched and no rejected record ⟦criterion 2⟧
+- test-only | Magic Literal: Replace Magic Literal — name the step line `"one thing is replaced ⟦replacement⟧ ⟦criterion 2⟧"`, written out in all three `copied-code` cases of `skills/tdd/scripts/tests/py/unit/test_green_half.py`, as one module constant
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_green_half.py` is about 1300 lines, over the 400-line threshold, and was already over it before this step; move the `copied-code` cases and their fixtures to their own test module
