@@ -1,6 +1,7 @@
 """In-process cases for who owns a run worktree's files when veri/run_leaf.py launches a leaf from it."""
 import importlib
 import os
+import pathlib
 
 
 def test_6504_a_launch_from_a_run_worktree_outside_a_cloud_root_run_changes_no_files_owner(
@@ -32,3 +33,31 @@ def test_6504_a_launch_from_a_run_worktree_outside_a_cloud_root_run_changes_no_f
         run_cli(run_leaf, [str(prompt)])
 
     assert ([argv[0] for argv, _ in launched.seen], changed) == (["/stub/claude"] * 2, [])
+
+
+def test_6504_a_launch_from_the_main_working_tree_in_a_cloud_root_run_changes_no_files_owner(
+        monkeypatch, tmp_path, run_cli, fake_processes):
+    run_leaf = importlib.import_module("veri.run_leaf")
+    main_tree = tmp_path / "main"
+    (main_tree / ".git").mkdir(parents=True)
+    (main_tree / "src").mkdir()
+    (main_tree / "src" / "app.py").write_text("x = 1\n")
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true")):
+        monkeypatch.setenv(name, value)
+    for name in ("VERI_ISSUE", "NODE_EXTRA_CA_CERTS"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(main_tree)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    changed = []
+    for name in ("chown", "lchown", "fchown"):
+        monkeypatch.setattr(os, name, lambda target, *_, **__: changed.append(target))
+    launched = fake_processes.answers({"setpriv": FileNotFoundError(2, "No such file or directory")})
+
+    run_cli(run_leaf, [str(prompt)])
+
+    in_tree = [target for target in changed
+               if isinstance(target, int) or pathlib.Path(os.path.abspath(target)).is_relative_to(main_tree)]
+    assert ([argv[0] for argv, _ in launched.seen], in_tree) == (["setpriv"], [])
