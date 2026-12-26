@@ -169,6 +169,14 @@ def _record_diff(record):
 
 
 def section(step, phase):
+    case_history.kept_answers = {}
+    try:
+        return _section(step, phase)
+    finally:
+        case_history.kept_answers = None
+
+
+def _section(step, phase):
     lines = []
     shown = []
     for ledger in (run_dir.ledger("", tunables.read("VERI_ISSUE")), ".tdd/ledger.md"):

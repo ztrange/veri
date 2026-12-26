@@ -111,3 +111,43 @@ def test_6466_a_commit_made_between_two_builds_of_the_section_shows_in_the_secon
     second = frozen_changes.section(CURRENT, "green").decode()
 
     assert (first, "+    factor = 0" in second) == (b"", True)
+
+
+def _asked_once(fake, repeated):
+    """`fake`, appending to `repeated` each question about the history it has been asked before."""
+    asked = set()
+
+    def answer(line, **kwargs):
+        args = line.split()[1:]
+        if args[:2] == ["cat-file", "--batch"]:
+            questions = ["show " + spec for spec in kwargs["input"].decode().replace("\0", "\n").splitlines()]
+        else:
+            questions = [" ".join(args)] if args[0] in ("log", "ls-tree", "show") else []
+        for question in questions:
+            if question in asked:
+                repeated.append(question)
+            asked.add(question)
+        return fake(line, **kwargs)
+    return answer
+
+
+def test_6466_the_section_asks_each_question_about_the_history_once_though_two_frozen_cases_share_the_file(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    suite = SUITE_TEXT + "\n\ndef test_second_6466():\n    assert scaled_6466([0]) == [0]\n"
+    (tmp_path / SUITE).write_text(suite)
+    (tmp_path / HELPER).write_text(HELPER_TEXT.replace("factor = 10", "factor = 0"))
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
+    records = []
+    for case in ("test_pinned_6466", "test_second_6466"):
+        (body,) = case_identity.bodies_of(suite, case)
+        records += frozen_record.case_lines(SUITE, case, body)
+    (tmp_path / frozen_record.record_path(EARLIER)).write_text("".join(records))
+    repeated = []
+    fake_processes.answers({"git": _asked_once(_fake_history({SUITE: suite, HELPER: HELPER_TEXT}, []), repeated)})
+
+    section = frozen_changes.section(CURRENT, "green").decode()
+
+    assert (repeated, section.count("+    factor = 0")) == ([], 2)
