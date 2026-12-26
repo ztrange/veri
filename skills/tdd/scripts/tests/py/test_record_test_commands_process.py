@@ -39,12 +39,12 @@ def pulls(monkeypatch):
         opened.append((head, base, title, body))
         return URL
 
-    def listed(query, *args, **options):
+    def listed(query, reader=None):
         """The PRs opened here (head in this repository), and `opened.fork_heads`' PRs from forks."""
-        head = query.head if isinstance(query, github.PullQuery) else options.get("head")
         own = [(h, False) for h, _, _, _ in opened] + [(h, True) for h in opened.fork_heads]
         return [github.Pull(number=1, url=URL, html_url=URL, draft=False, head_ref=h, head_sha=None, body="",
-                            state="OPEN", labels=(), cross_repository=fork) for h, fork in own if head in (None, h)]
+                            state="OPEN", labels=(), cross_repository=fork)
+                for h, fork in own if query.head in (None, h)]
 
     monkeypatch.setattr(github, "gh_pr_create", create, raising=False)
     monkeypatch.setattr(github, "open_pulls", listed)
