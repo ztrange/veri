@@ -759,3 +759,31 @@ def test_6324_files_prints_the_non_test_files_the_group_replacement_commits_adde
     code, out, _ = run_cli(replacement_proof, ["7", "--files"], cwd=tmp_path)
 
     assert (code, sorted(out.splitlines()), probed) == (0, ["reader.py", "writer.py"], [])
+
+
+def test_6324_report_with_no_mutant_row_exits_2_and_records_no_proof(tmp_path, run_cli, fed_commits, monkeypatch):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", lambda row, command: "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text("def f1():\n    return 1\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    built = repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result", "result": "I found no break to write.\n"}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, ledger.read_text(encoding="utf-8"), repo.head == built) == (
+        2, SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, True)
