@@ -1893,3 +1893,13 @@ def test_6422_a_diff_checked_quality_repair_text_after_a_last_step_with_no_crite
     code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "rename only", text])
 
     assert (code, out, ledger.read_bytes().decode()) == (0, "", untagged + f"- [ ] {text}\n"), err
+
+
+def test_6422_an_ordinary_diff_checked_text_after_a_last_step_with_no_criterion_tag_exits_2_leaving_the_ledger(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    untagged = "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [x] rename only ⟦diff-checked⟧\n".encode()
+    ledger.write_bytes(untagged)
+
+    code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "rename only", "fix the bug: x ⟦diff-checked⟧"])
+
+    assert (code, out, "needs a ⟦criterion k⟧ tag" in err, ledger.read_bytes()) == (2, "", True, untagged), err
