@@ -22,8 +22,8 @@ import urllib.parse
 
 import entry
 import gh_call_log
+import github_trust
 import json_documents
-import run_dir
 import tunables
 from gh_argv_redaction import redacted_argv
 from github_pull import Pull as Pull
@@ -280,53 +280,19 @@ def authenticated_login():
     return login
 
 
-TRUSTED_ASSOCIATIONS = ("OWNER", "COLLABORATOR")
-# Who may author a takeable issue (PRD 022.4, "Author policy at selection"): MEMBER counts here, unlike for comments,
-# since an issue is taken only after someone with triage access applied the opt-in label.
-ISSUE_AUTHOR_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
+TRUSTED_ASSOCIATIONS = github_trust.TRUSTED_ASSOCIATIONS
+ISSUE_AUTHOR_ASSOCIATIONS = github_trust.ISSUE_AUTHOR_ASSOCIATIONS
+author_association = github_trust.author_association
+trusted_author = github_trust.trusted_author
 _TRUSTING_LOGIN = {}
 
 
-def author_association(record):
-    """The REST record's `author_association`, the field GitHub sets, or "unknown" when it cannot be read (no field, not
-    text, not an object)."""
-    association = record.get("author_association") if isinstance(record, dict) else None
-    return association if isinstance(association, str) and association else "unknown"
-
-
-def trusted_author(record, associations=TRUSTED_ASSOCIATIONS):
-    """Whether the REST record's author is trusted by association: its `author_association` is one of <associations>.
-    The one author rule every reader shares; fail closed: an author that cannot be read is not trusted."""
-    return author_association(record) in associations
-
-
-def _login_record():
-    """`<run>/.tdd/issue-<n>-gh-login` of the run's worktree holding the working directory, or None outside one."""
-    root = run_dir.worktree_root_from_files()
-    if run_dir.main_of_worktree(root) is None:
-        return None
-    return run_dir.issue_file(root, os.path.basename(root), "-gh-login")
-
-
 def _trusting_login():
-    """The authenticated gh login trusted_comment compares against, kept once read, in the process and in a run's
-    worktree, so it is read at most once per run; None when gh gave none, so the association alone answers and the
-    caller is not stopped. A failed read is not kept: a long-lived reader (the dispatcher) trusts its own comments
-    again once gh answers."""
-    if "login" not in _TRUSTING_LOGIN:
-        record = _login_record()
-        if record and os.path.exists(record):
-            with open(record) as kept:
-                _TRUSTING_LOGIN["login"] = kept.read()
-        else:
-            try:
-                _TRUSTING_LOGIN["login"] = authenticated_login()
-            except NoAnswer:
-                return None
-            if record:
-                with open(record, "w") as kept:
-                    kept.write(_TRUSTING_LOGIN["login"])
-    return _TRUSTING_LOGIN["login"]
+    """None when gh gave no login, so the association alone answers and the caller is not stopped."""
+    try:
+        return github_trust.trusting_login(_TRUSTING_LOGIN, authenticated_login)
+    except NoAnswer:
+        return None
 
 
 def trusted_comment(comment):
@@ -334,11 +300,7 @@ def trusted_comment(comment):
     COLLABORATOR, or its `user.login` is the authenticated gh user's. Decided from the fields GitHub sets, never from
     the body; fail closed: a record whose author cannot be read (not an object, no user, a deleted user, no login) is
     not trusted, nor is an association the rule does not list."""
-    user = comment.get("user") if isinstance(comment, dict) else None
-    login = user.get("login") if isinstance(user, dict) else None
-    if not isinstance(login, str) or not login:
-        return False
-    return trusted_author(comment) or login == _trusting_login()
+    return github_trust.trusted_comment(comment, _trusting_login)
 
 
 def _quiet_write(*args):
