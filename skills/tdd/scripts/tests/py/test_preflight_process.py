@@ -25,7 +25,7 @@ def detached(tmp_path, monkeypatch):
     monkeypatch.setattr(support, "run_script", run_script)
 
     def call(name, cmd):
-        return support.detached(name, cmd, str(tmp_path), dict(os.environ, VERI_POLL="0.05"))
+        return support.detached(name, cmd, support.Job(str(tmp_path), dict(os.environ, VERI_POLL="0.05")))
 
     call.seen = seen
     return call
