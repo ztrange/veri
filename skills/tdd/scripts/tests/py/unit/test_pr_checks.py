@@ -195,6 +195,23 @@ def test_6270_a_red_lint_after_a_lint_repair_step_says_so_in_its_section_and_the
     assert "The command is not clean after one repair step." in section[len(today):].splitlines()
 
 
+def test_6270_a_red_lint_no_repair_step_could_be_added_for_says_so_in_its_section_and_the_later_checks_run(checks):
+    (checks.wt / ".tdd" / "lint.out").write_text("E1 bad\n")
+    (checks.wt / ".tdd" / "issue-12-lint-unrepaired").write_text("")
+    code, out, err, fake = checks(answers={("detach-command.sh", ("wait", "lint")): (1, "2\n")},
+                                  files={("detach-command.sh", ("wait", "lint")): {".tdd/lint.exit": "2\n"}})
+
+    assert code == 0, out + err
+    assert TIER_CALL in [(c[0], c[1]) for c in fake.calls]
+    assert [name for name in fake.names() if name in ("test-quality.sh", "coupling.sh", "refactor-candidates.sh",
+                                                      "unwired.sh")] == [
+        "test-quality.sh", "coupling.sh", "refactor-candidates.sh", "unwired.sh"]
+    today = "### Lint\n\n`make lint` exited 2. The last 20 lines of its output:\n\n~~~text\nE1 bad\n~~~\n"
+    section = (checks.wt / ".tdd" / "issue-12-lint.md").read_text()
+    assert section.startswith(today)
+    assert "No repair step could be added." in section[len(today):].splitlines()
+
+
 def test_4392_a_coupling_pair_writes_the_coupling_section_then_stops_it_at_coupling_recording_no_row(checks):
     pair = "mutual: src/a.py src/b.py\n"
     code, out, err, fake = checks(answers={("coupling.sh", None): (0, "")},

@@ -146,10 +146,13 @@ def lint(branch):
         unrecorded(branch, command, bound)
         return
     if lint_written(branch, command) != "0":
-        if not any(has_kind(line, "⟦lint-repair⟧") for line in said(branch.wt, LEDGER % branch.n).splitlines()):
+        if any(has_kind(line, "⟦lint-repair⟧") for line in said(branch.wt, LEDGER % branch.n).splitlines()):
+            added = "The command is not clean after one repair step."
+        elif os.path.exists(path(branch.wt, ".tdd/issue-%s-lint-unrepaired" % branch.n)):
+            added = "No repair step could be added."
+        else:
             raise fused.Stop(LINT, fused.shown(*waited, **files) + " exit %d" % waited_code, 1)
-        section = said(branch.wt, ".tdd/issue-%s-lint.md" % branch.n)
-        write_lint_section(branch, section + "The command is not clean after one repair step.\n")
+        write_lint_section(branch, said(branch.wt, ".tdd/issue-%s-lint.md" % branch.n) + added + "\n")
 
 
 def write_lint_section(branch, text):
