@@ -43,3 +43,4 @@ applied | 9edc67d54c51ea97ae5619b14783fcd07c56a654 | Leaky Scope: Move Statement
 taken | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/ci_checks.py`, name the `"pending"` state, written out in 3 or more places, as a module constant beside `CANCELLED`
 applied | 6709ddff3cd69df1e43e39dc5b242c07b767b083 | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/ci_checks.py`, name the `"pending"` state, written out in 3 or more places, as a module constant beside `CANCELLED`	refactor: Replace Magic Literal, naming the pending state PENDING beside CANCELLED (#6365)
 taken | Magic Literal: Replace Magic Literal — name the `"pending"` status string, written out 3 or more times in `ci_checks.py`
+applied | 046d9bb33ba4e8144a56a80464c4cea6cf867868 | Magic Literal: Replace Magic Literal — name the `"pending"` status string, written out 3 or more times in `ci_checks.py`	chore: record the structural pass's taken candidate (#6365)
