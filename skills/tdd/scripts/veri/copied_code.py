@@ -14,8 +14,11 @@ from ledger import has_kind, ledger_steps, read_ledger
 
 USAGE = "usage: copied-code.sh <n>"
 RUN = 5
-RANGE_RES = (r"`(?P<path>[^`]+?):(?P<first>\d+)[-–](?P<last>\d+)`",
-             r"lines `(?P<first>\d+)[-–](?P<last>\d+)` of `(?P<path>[^`]+)`")
+REGION_RES = (r"`(?P<path>[^`]+?):(?P<first>\d+)[-–](?P<last>\d+)`",
+              r"lines `(?P<first>\d+)[-–](?P<last>\d+)` of `(?P<path>[^`]+)`",
+              r"`(?P<path>[^`]+?)::(?P<symbol>[^`]+)`",
+              r"`(?P<symbol>\w+)` in `(?P<path>[^`]+)`",
+              r"`(?P<path>[^`]+)` `(?P<symbol>\w+)`")
 HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
 
 
@@ -24,15 +27,14 @@ def region_lines(n, wt):
     before = itertools.takewhile(lambda record: record.text != step, ledger_steps(read_ledger(run_dir.ledger(wt, n))))
     surround = [record.text for record in before if has_kind(record.text, "⟦phases: seam,surround⟧")][-1]
     base = run_pins.branch_base(n, run_dir.main_tree_from_files(wt))
-    ranged = next(filter(None, (re.search(pattern, surround) for pattern in RANGE_RES)), None)
-    path, symbol = (ranged["path"], None) if ranged else re.search(r"`([^`]+?)::([^`]+)`", surround).groups()
-    source = git.out("show", "%s:%s" % (base, path), cwd=wt)
-    if ranged:
-        first, last = int(ranged["first"]), int(ranged["last"])
-    else:
+    named = next(filter(None, (re.search(pattern, surround) for pattern in REGION_RES))).groupdict()
+    source = git.out("show", "%s:%s" % (base, named["path"]), cwd=wt)
+    if "symbol" in named:
         node = next(node for node in ast.walk(ast.parse(source))
-                    if isinstance(node, ast.FunctionDef) and node.name == symbol)
+                    if isinstance(node, ast.FunctionDef) and node.name == named["symbol"])
         first, last = node.lineno, node.end_lineno
+    else:
+        first, last = int(named["first"]), int(named["last"])
     return source.split("\n")[first - 1:last]
 
 
