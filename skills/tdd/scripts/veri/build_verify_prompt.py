@@ -31,8 +31,8 @@ from prompt_template import (
 )
 from prompt_template import read as _read
 from replaces_case import is_replaces_case_step
+from verify_prompt_frozen_changes import UnheldCase, test_change
 from verify_prompt_frozen_changes import section as frozen_changes
-from verify_prompt_frozen_changes import test_change
 from verify_prompt_pins import HEX_SHA, pin_ids, pin_ids_refusal
 from verify_prompt_touching import touching_cases
 
@@ -341,6 +341,12 @@ def build(request):
             return 2, b""
         lint_repair = _read(f"{PROMPTS}/_verify-diff-lint-repair.md").replace(b"{{LINT_CMD}}", lint) + b"\n"
     out = out.replace(b"{{LINT_REPAIR}}", lint_repair)
+    try:
+        test_changes = [(b"TEST_CHANGES", test_change(test_ids))] if phase == "test-change" else []
+    except UnheldCase as unheld:
+        entry.write(sys.stderr, f"build-verify-prompt: no earlier step's frozen record holds '{unheld}'",
+                    before=False, after=False)
+        return 2, b""
     written = b"**one new failing test**"
     if phase == "red" and is_replaces_case_step(step_arg):
         written = (b"**one replacement case per named case** (judge each of them, not only the target test)")
@@ -370,7 +376,7 @@ def build(request):
                                (b"MUTATION_PROBE", os.fsencode(f"{HERE}/mutation-probe.sh")),
                                (b"DISCARDED_EXIT", os.fsencode(f"{HERE}/discarded-exit.sh")),
                                (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh")),
-                               *([(b"TEST_CHANGES", test_change(test_ids))] if phase == "test-change" else [])))
+                               *test_changes))
     if phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
     if phase in ("green", "refactor"):
