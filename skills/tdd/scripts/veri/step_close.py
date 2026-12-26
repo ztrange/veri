@@ -176,21 +176,22 @@ def checks(wt, n, step, green_sha):
     """6's checks before the clear (CO2, CO3): graded units, the refactored re-record."""
     fused.checked(SUBSTEP, fused.script("graded-changed.sh"), green_sha, cwd=wt)
     rerecord = (fused.script("tests-frozen.sh"), "rerecord-refactored", LEDGER % n, green_sha)
-    code, _, said = fused.call(*rerecord, cwd=wt)
+    code, refused, said = fused.call(*rerecord, cwd=wt)
     if code == 0:
         return
-    skipped = skipped_cases(wt, said) if code == 1 else ()
+    skipped = skipped_cases(wt, refused, said) if code == 1 else ()
     if skipped:
         judge(wt, n, step, skipped)
     raise fused.Stop(SUBSTEP, fused.shown(*rerecord) + " exit %d" % code, code)
 
 
-def skipped_cases(wt, said):
-    """`<file>::<case>` of each frozen case a `skipped:` line of <said> names."""
+def skipped_cases(wt, refused, said):
+    """`<file>::<case>` of each frozen case a `skipped:` line of <said> names and a line of <refused> names."""
     cases = set()
     for path in pathlib.Path(wt, ".tdd").glob("tests-frozen-*.record"):
         for name, case, _ in filter(None, map(body_record, path.read_text().splitlines())):
-            if any(line.startswith("skipped: %s %s (" % (name, case)) for line in said.splitlines()):
+            if (any(line.startswith("skipped: %s %s (" % (name, case)) for line in said.splitlines())
+                    and any(line.startswith(case + " (") for line in refused.splitlines())):
                 cases.add(name + "::" + case)
     return cases
 

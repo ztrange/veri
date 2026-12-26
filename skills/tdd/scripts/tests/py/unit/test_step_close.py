@@ -729,3 +729,30 @@ def test_a_rerecord_refactored_exit_1_naming_a_refused_frozen_case_launches_verd
     judged = launched[0][launched[0].index("test-change"):]
     assert judged == ("test-change", ".tdd/issue-12-spec.md", refused)
     assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
+
+
+def test_a_skipped_case_rerecord_refactored_does_not_refuse_is_not_sent_to_verdict_test_change_6483(close, tmp_path):
+    earlier = "zero works ⟦criterion 9⟧"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\ncase: test_b\n"
+        + "".join("body: tests/test_a.py\t%s\t%s\n" % (case, "0" * 64) for case in ("test_a", "test_b")))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+
+    class Refused(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",):
+                skipped = "".join("skipped: tests/test_a.py %s (an assertion changed)\n" % c
+                                  for c in ("test_a", "test_b"))
+                return 1, "test_a (%s)\n" % earlier, skipped
+            return answer
+
+    code, out, err, fake = close(fake=Refused({("wait-leaf.sh", None): (3, "")}), ledger=ledger)
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-test-change")
+    launched = fake.call("detach-leaf.sh")[1]
+    judged = launched[launched.index("test-change"):]
+    assert judged == ("test-change", ".tdd/issue-12-spec.md", "tests/test_a.py::test_a")
