@@ -15,3 +15,5 @@
 - Long Function: Extract Function — `build` in `skills/tdd/scripts/veri/build_verify_prompt.py` is well over 30 lines; extract the template and fragment reading, or the supersede and lint-repair slots, into functions of their own
 - Long Parameter List: Introduce Parameter Object — `_option_refusal`, `_phase_input_refusal` and `_sha_slots` in `skills/tdd/scripts/veri/build_verify_prompt.py` each take 5 parameters that `Request` already carries in part
 - test-only | Duplicated Code: Extract Function — the `test-change` tests in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` repeat the same setup (the three stand-in prompt files, base commit, `record`, ledger tick, locked commit, spec file and `SLOT-BEGIN` partition); move it into one helper
+### `build-verify-prompt.sh test-change` exits 2 naming the id when `HEAD` does not hold the case ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `test-change` cases in test_build_verify_prompt.py repeat the same setup (stand-in prompts directory, base commit, record, ledger, locked commit, spec file); move it into one shared helper
