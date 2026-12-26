@@ -32,6 +32,7 @@ from prompt_template import (
 from prompt_template import read as _read
 from replaces_case import is_replaces_case_step
 from verify_prompt_frozen_changes import section as frozen_changes
+from verify_prompt_frozen_changes import test_change
 from verify_prompt_pins import HEX_SHA, pin_ids, pin_ids_refusal
 from verify_prompt_touching import touching_cases
 
@@ -172,7 +173,7 @@ def _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
                 " pass one")
     if step_green and phase != "refactor":
         return f"build-verify-prompt: --step-green is the refactor phase's alone, not {phase}'s"
-    if phase not in PHASES + INTERFACE_PHASES + VERIFY_ONLY_PHASES:
+    if phase not in PHASES + INTERFACE_PHASES + VERIFY_ONLY_PHASES + ("test-change",):
         return f"build-verify-prompt: unknown phase '{phase}' (want {WANT_PHASES})"
     return None
 
@@ -368,7 +369,8 @@ def build(request):
                                *zip((b"AFFECTED_RUN_LINE", b"RUN_LINE"), run_lines, strict=True),
                                (b"MUTATION_PROBE", os.fsencode(f"{HERE}/mutation-probe.sh")),
                                (b"DISCARDED_EXIT", os.fsencode(f"{HERE}/discarded-exit.sh")),
-                               (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh"))))
+                               (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh")),
+                               *([(b"TEST_CHANGES", test_change(test_path))] if phase == "test-change" else [])))
     if phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
     if phase in ("green", "refactor"):
