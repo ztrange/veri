@@ -1,6 +1,7 @@
 """In-process cases for veri/github.py's pull request reads: open_pulls, pulls_in, open_pulls_text and closed_issues."""
 import importlib
 import json
+import subprocess
 
 import pytest
 
@@ -242,3 +243,62 @@ def test_gh_pr_create_posts_head_base_title_and_body_to_the_rest_pulls_route_and
 ])
 def test_5145_first_pull_url_answers_the_first_listed_pull_requests_html_url_and_nothing_for_an_empty_list(github, listed, expected):
     assert gh_query(github.FIRST_PULL_URL, json.dumps(listed)) == (0, expected, "")
+
+
+def test_a_pull_query_of_fields_alone_is_open_any_head_up_to_10000_in_this_repository_6472(github):
+    assert github.PullQuery(FIELDS) == github.PullQuery(FIELDS, state="open", head=None, limit=10000, repo=None)
+
+
+@pytest.mark.parametrize("driver, query, command", [
+    ("rest", {}, REST_LIST % 1),
+    ("rest", {"state": "all", "head": "tdd/3-x", "repo": "o/r"},
+     "gh api repos/o/r/pulls?state=all&per_page=100&head={owner}:tdd/3-x&page=1"),
+    ("graphql", {}, "gh pr list --state open --limit 10000 --json " + FIELDS),
+    ("graphql", {"state": "all", "head": "tdd/3-x", "limit": None},
+     "gh pr list --head tdd/3-x --state all --json " + FIELDS),
+    ("graphql", {"limit": 5}, "gh pr list --state open --limit 5 --json " + FIELDS),
+])
+def test_open_pulls_given_a_pull_query_asks_gh_for_what_the_query_says_6472(
+        github, fake_processes, monkeypatch, driver, query, command):
+    monkeypatch.setenv("VERI_GH_DRIVER", driver)
+    fake = fake_processes.answers({"gh ": (0, "[]", "")})
+    assert github.open_pulls(github.PullQuery(FIELDS, **query)) == []
+    assert fake.calls == [command]
+
+
+def test_open_pulls_text_given_a_pull_query_answers_a_fixture_filtered_to_its_head_6472(
+        github, fake_processes, monkeypatch, tmp_path):
+    (tmp_path / "prs.json").write_text(json.dumps([REST_SHAPED, GRAPHQL_SHAPED]))
+    monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
+    fake = fake_processes.answers({})
+    query = github.PullQuery(FIELDS, head="tdd/3-x")
+    assert json.loads(github.open_pulls_text(query)) == [REST_SHAPED]
+    assert [p.number for p in github.open_pulls(query)] == [7]
+    assert fake.calls == []
+
+
+def test_open_pulls_text_given_a_pull_query_carries_the_pages_read_in_the_no_answer_of_a_later_page_6472(
+        github, fake_processes):
+    first = json.dumps(list(range(100)))
+    fake_processes.answers({REST_LIST % 1: (0, first + "\n", ""), REST_LIST % 2: (1, "", "HTTP 500")})
+    with pytest.raises(github.NoAnswer) as refused:
+        github.open_pulls_text(github.PullQuery(FIELDS))
+    assert refused.value.answer == first
+
+
+@pytest.mark.parametrize("call", [
+    lambda github, query, reader: github.open_pulls(query, reader),
+    lambda github, query, reader: github.open_pulls(query, reader=reader),
+    lambda github, query, reader: github.pulls_in(github.open_pulls_text(query, reader)),
+    lambda github, query, reader: github.pulls_in(github.open_pulls_text(query, reader=reader)),
+])
+def test_a_pull_query_read_with_a_reader_reads_the_rest_pages_through_it_6472(github, fake_processes, call):
+    fake = fake_processes.answers({})
+    read = []
+
+    def reader(path, stderr=None):
+        read.append(path)
+        return subprocess.CompletedProcess([], 0, json.dumps([REST_SHAPED]), "")
+
+    assert [p.number for p in call(github, github.PullQuery(FIELDS), reader)] == [7]
+    assert read == [REST_LIST.removeprefix("gh api ") % 1] and fake.calls == []
