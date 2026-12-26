@@ -824,7 +824,6 @@ def test_in_a_cloud_session_two_pushes_from_a_runs_worktree_read_the_gh_login_on
     (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
     (run / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
     monkeypatch.chdir(run)
-    github = importlib.import_module("veri.github")
     owed = [{"body": "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7", "author_association": "NONE",
              "user": {"login": "veri-bot"}}]
     fake = fake_processes.answers({
@@ -840,7 +839,6 @@ def test_in_a_cloud_session_two_pushes_from_a_runs_worktree_read_the_gh_login_on
     })
 
     run_records.after_push()
-    github._TRUSTING_LOGIN.clear()
     importlib.import_module("veri.author_trust")._TRUSTING_LOGIN.clear()
     run_records.after_push()
 
@@ -875,7 +873,6 @@ def test_in_a_cloud_session_park_decision_after_a_push_trusts_the_kept_login_and
     pushing = fake_processes.answers(answers)
     run_records.after_push()
     reads_by_push = pushing.calls.count("gh api user")
-    park_decision.github._TRUSTING_LOGIN.clear()
     importlib.import_module("veri.author_trust")._TRUSTING_LOGIN.clear()
     parked = [mine(park_decision.github.PARKED_HEADING + "\n\nwhich design?"), mine("Take design B.")]
     deciding = fake_processes.answers(

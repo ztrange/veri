@@ -2107,42 +2107,40 @@ def test_fake_gh_answers_a_gh_api_i_call_its_table_spells_with_the_answer_as_wri
 
 
 def test_6334_outside_a_runs_worktree_the_gh_login_is_kept_in_the_process_only_and_a_new_process_asks_again(
-        github, fake_processes, monkeypatch, tmp_path):
+        fake_processes, monkeypatch, tmp_path):
+    author_trust = importlib.import_module("veri.author_trust")
     main = tmp_path / "main"
     (main / ".git").mkdir(parents=True)
     (main / ".tdd").mkdir()
     monkeypatch.chdir(main)
-    monkeypatch.setattr(github, "_TRUSTING_LOGIN", {})
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "_TRUSTING_LOGIN", {})
+    monkeypatch.setattr(author_trust, "_TRUSTING_LOGIN", {})
     fake = fake_processes.answers({"gh api user": (0, '{"login": "veri-bot"}', "")})
     mine = {"author_association": "NONE", "user": {"login": "veri-bot"}}
 
-    first_process = [github.trusted_comment(mine), github.trusted_comment(mine)]
+    first_process = [author_trust.trusted_comment(mine), author_trust.trusted_comment(mine)]
     reads_by_first_process = fake.calls.count("gh api user")
-    github._TRUSTING_LOGIN.clear()
-    importlib.import_module("veri.author_trust")._TRUSTING_LOGIN.clear()
-    second_process = github.trusted_comment(mine)
+    author_trust._TRUSTING_LOGIN.clear()
+    second_process = author_trust.trusted_comment(mine)
 
     assert (first_process, reads_by_first_process, second_process, fake.calls.count("gh api user"),
             [path for path in main.rglob("*") if path.is_file()]) == ([True, True], 1, True, 2, [])
 
 
 def test_6334_in_a_runs_worktree_a_gh_login_read_gh_does_not_answer_is_not_kept_and_the_next_process_asks_again(
-        github, fake_processes, monkeypatch, tmp_path):
+        fake_processes, monkeypatch, tmp_path):
+    author_trust = importlib.import_module("veri.author_trust")
     run = tmp_path / "main" / ".tdd" / "wt" / "7"
     (run / ".tdd").mkdir(parents=True)
     (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
     monkeypatch.chdir(run)
-    monkeypatch.setattr(github, "_TRUSTING_LOGIN", {})
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "_TRUSTING_LOGIN", {})
+    monkeypatch.setattr(author_trust, "_TRUSTING_LOGIN", {})
     mine = {"author_association": "NONE", "user": {"login": "veri-bot"}}
     unanswered = fake_processes.answers({"gh api user": (1, "", "HTTP 502")})
 
-    first_process = github.trusted_comment(mine)
-    github._TRUSTING_LOGIN.clear()
-    importlib.import_module("veri.author_trust")._TRUSTING_LOGIN.clear()
+    first_process = author_trust.trusted_comment(mine)
+    author_trust._TRUSTING_LOGIN.clear()
     answered = fake_processes.answers({"gh api user": (0, '{"login": "veri-bot"}', "")})
-    second_process = github.trusted_comment(mine)
+    second_process = author_trust.trusted_comment(mine)
 
     assert (first_process, unanswered.calls.count("gh api user"),
             second_process, answered.calls.count("gh api user")) == (False, 1, True, 1)

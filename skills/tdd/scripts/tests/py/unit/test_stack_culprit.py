@@ -264,7 +264,6 @@ def test_a_comment_holding_the_same_answer_from_an_untrusted_author_does_not_sto
     run_cli(culprit, [sha(2)])
     second = World(monkeypatch, culprit, ["feat: a (#1)", "feat: b (#2)"], reds={sha(2): (A,)},
                    comments=({"body": first.posted[0][1], "author_association": "NONE", "user": {"login": "stranger"}},))
-    monkeypatch.setattr(culprit.github, "_trusting_login", lambda: "operator")
     monkeypatch.setattr(importlib.import_module("veri.author_trust"), "_trusting_login", lambda: "operator")
 
     run_cli(culprit, [sha(2)])

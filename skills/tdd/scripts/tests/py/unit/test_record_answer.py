@@ -27,7 +27,6 @@ def world(monkeypatch, tmp_path):
     def post(number, body):
         posted.append((number, body))
         comments.append({**ME, "body": body})
-    monkeypatch.setattr(github, "authenticated_login", lambda: "veri-bot")
     monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
     monkeypatch.setattr(github, "issue_comments", lambda number: list(comments))
     monkeypatch.setattr(github, "gh_comment_post", post)

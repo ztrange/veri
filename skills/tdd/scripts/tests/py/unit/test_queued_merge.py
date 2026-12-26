@@ -439,7 +439,6 @@ def test_5636_queued_merge_cuts_the_tag_after_the_highest_of_the_clones_tags_and
         return fake_processes(wrapped)
 
     monkeypatch.setattr(github, "issue_comments", lambda number: [{"body": "veri-owed: tag v0.7 abc1234"}])
-    monkeypatch.setattr(github, "trusted_comment", lambda comment: True)
     monkeypatch.setattr(author_trust, "trusted_comment", lambda comment: True)
     calls = scenario(owed_world, tags="v0.6\nv0.5\n")
 
