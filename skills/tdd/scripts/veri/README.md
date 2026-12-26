@@ -1364,6 +1364,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `run-step.sh`: a cycle step's four fused stages in one call, stopping at the first seam.
 - `step_answers`: what `run-step.sh` answers a REJECT or a Green route with, and the seam record and stage call its series loop shares with that.
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
+- `revise_checks`: `revise.sh`'s checks on what a revise leaf left, before the re-verify (REVISE.md sub-step 4).
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
 - `quality_step`: a ⟦test-quality⟧ step's `POSSIBLE-BUG:` route and flip for `diff_step`.
@@ -1447,6 +1448,19 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
+
+## revise_checks
+- `LEDGER`: `run_dir.ledger`'s path, `%s` for the issue.
+- `checks(ctx, settled)`: sub-step 4 for the attempt in `ctx`: the re-verify's leaf (or `SKIPPED`) once its checks pass, `None` when one spent the attempt.
+
+## revise_verdict
+- `NAME`: the owner of `revise.sh`'s wait record. `SPEC`: the run's spec path, `%s` for the issue. `SKIPPED`: the answer of a re-verify the run switched off. `STAGES`: the stage script of each phase.
+- `read(wt, path)`: a file under the worktree, as text.
+- `verify(ctx, settled, as_phase=None, ids=None)`: the re-verify launched, or `SKIPPED`; `as_phase` `pin` verifies `ids` as a pin.
+- `recorded(ctx)`: a revised red's PASS recorded; `False` when `tests-frozen.sh record` refuses it, `True` for every other phase.
+- `wrote_no_test(values)`: the step's own Red reported HOLDS, so it names no test path.
+- `rerouted_red(wt, n, step)`: red-half's rejected record when `reroute.sh` left it for a rerouted case, else `None`.
+- `finish(ctx, at)`: a PASS's comment, and the phase stage's wait record re-saved at `at`.
 
 ## pr_finish
 - `close(wt, n, url)`: the run's record closed for PR `url` before it is readied: the `⟦full-suite⟧` ticks (under `ci`, or under `local` after a green last full run), the `metrics-cut` mark (never `done`, which `pr-finish.sh` writes once CI's first wait is green), the metrics commit, the tree check and the push; `metrics.sh`'s exit code. `LEDGER`, `METRICS`: the ledger and metrics paths, `%s` for the issue.
