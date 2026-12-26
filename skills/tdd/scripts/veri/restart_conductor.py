@@ -249,6 +249,35 @@ def _exit_on_signals(run):
         signal.signal(signum, on_signal)
 
 
+def _watch_and_relaunch(run, knob):
+    restarts = 0
+    offset = 0
+    refusals = 0
+    while True:
+        watched = _watch(run, knob, offset)
+        if watched is None:
+            return None
+        asked, foreign, reasons, mark, asked_growth = watched
+        for reason in reasons:
+            print(f"{SCRIPT}: conductor read not-live: {reason}")
+        unstopped = not asked or foreign or run_state(run) != "stopped"
+        if asked and unstopped:
+            _clean_up_unstopped_exit(run, mark)
+        refusals, code = _decide_api_error_retry(run, unstopped, restarts, offset, refusals)
+        if code == NO_ANSWER:
+            return None
+        if code == 0:
+            break
+        offset, appeared = _relaunch(run, knob, asked_growth)
+        restarts += 1
+        if not appeared and not _ended_on_api_error_with_no_turn(run, offset):
+            print(f"{SCRIPT}: no conductor was recorded for run {run} within {LAUNCH_WAIT}s"
+                  " of its relaunch",
+                  file=sys.stderr)
+            return None
+    return restarts
+
+
 def main(argv):
     if not argv or not _positive_int(argv[0]):
         print(USAGE, file=sys.stderr)
@@ -262,31 +291,9 @@ def main(argv):
     _exit_on_signals(run)
     if not conductor_alive(run) and not _new_conductor_appears(run):
         return 3
-    restarts = 0
-    offset = 0
-    refusals = 0
-    while True:
-        watched = _watch(run, knob, offset)
-        if watched is None:
-            return NO_ANSWER
-        asked, foreign, reasons, mark, asked_growth = watched
-        for reason in reasons:
-            print(f"{SCRIPT}: conductor read not-live: {reason}")
-        unstopped = not asked or foreign or run_state(run) != "stopped"
-        if asked and unstopped:
-            _clean_up_unstopped_exit(run, mark)
-        refusals, code = _decide_api_error_retry(run, unstopped, restarts, offset, refusals)
-        if code == NO_ANSWER:
-            return NO_ANSWER
-        if code == 0:
-            break
-        offset, appeared = _relaunch(run, knob, asked_growth)
-        restarts += 1
-        if not appeared and not _ended_on_api_error_with_no_turn(run, offset):
-            print(f"{SCRIPT}: no conductor was recorded for run {run} within {LAUNCH_WAIT}s"
-                  " of its relaunch",
-                  file=sys.stderr)
-            return NO_ANSWER
+    restarts = _watch_and_relaunch(run, knob)
+    if restarts is None:
+        return NO_ANSWER
     print(f"restarts {run} {restarts}")
     return 0
 
