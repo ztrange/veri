@@ -161,10 +161,28 @@ def gh_api(path, stderr=None):
 
 
 _TAGGED = {}
+_KEPT_TAGS = None
+
+
+@contextlib.contextmanager
+def conditional_reads(record):
+    """Within it, every read through gh_api_tagged, which rest_items then uses, keeps its answers and their tags in the
+    file <record> instead of in the process."""
+    global _KEPT_TAGS
+    tags = {}
+    if os.path.exists(record):
+        with open(record) as kept:
+            tags = json.load(kept)
+    _KEPT_TAGS = tags
+    yield
+    with open(record, "w") as kept:
+        json.dump(tags, kept)
+    _KEPT_TAGS = None
 
 
 def gh_api_tagged(path, stderr=None):
-    kept = _TAGGED.get(path)
+    tagged = _TAGGED if _KEPT_TAGS is None else _KEPT_TAGS
+    kept = tagged.get(path)
     conditional = ["-H", "If-None-Match: " + kept[0]] if kept else []
     run = run_gh("api", "-i", *conditional, path, stderr=subprocess.PIPE)
     if kept and "HTTP 304" in run.stderr:
@@ -176,9 +194,9 @@ def gh_api_tagged(path, stderr=None):
     head, run.stdout = (re.split(r"\r?\n\r?\n", run.stdout, maxsplit=1) + [""])[:2]
     etag_match = re.search(r"^Etag: (.+)$", head, re.MULTILINE)
     if etag_match:
-        _TAGGED[path] = (etag_match.group(1), run.stdout)
+        tagged[path] = (etag_match.group(1), run.stdout)
     else:
-        _TAGGED.pop(path, None)
+        tagged.pop(path, None)
     return run
 
 
@@ -253,7 +271,7 @@ def rest_items(path):
     detail is that stderr when a page fails."""
     items = []
     for paged in _page_paths(path):
-        run = gh_api(paged, stderr=subprocess.PIPE)
+        run = (gh_api if _KEPT_TAGS is None else gh_api_tagged)(paged, stderr=subprocess.PIPE)
         if run.returncode != 0:
             raise NoAnswer("", run.stderr or "")
         found = json.loads(run.stdout or "[]")
