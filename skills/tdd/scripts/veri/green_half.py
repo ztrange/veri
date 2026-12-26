@@ -55,8 +55,9 @@ def run(n):
         sys.stderr.write("green-half.sh: a step its prose runs: %s\n" % step)
         return 2
     values = {"test_path": red["test_path"], "target_test": red["target_test"]}
+    ctx = fused_step.StepRun(n, wt, step, values)
     resumed = fused.load_wait(wt, n, NAME, step)
-    if resumed is not None and red_redone(wt, n, step):
+    if resumed is not None and red_redone(ctx):
         resumed = None
     ctx = fused_step.StepRun(n, wt, step, values)
     if resumed is None:
@@ -72,8 +73,9 @@ def run(n):
     return finish(ctx, settled)
 
 
-def red_redone(wt, n, step):
-    """True when a red-setup of <step> was recorded after the green half's wait record was written."""
+def red_redone(ctx):
+    """True when a red-setup of the step was recorded after the green half's wait record was written."""
+    n, wt, step, _ = ctx
     written = os.path.getmtime(fused.wait_record(wt, n, NAME))
     return any(e.get("step") == step and e["ts"] > written
                for e in event_log.events(wt, "red-setup"))
@@ -122,7 +124,7 @@ def verify(ctx, settled):
     if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
         code, copied = fused_step.copied_code("2", wt, n)
         if code == 1:
-            fused_step.reject_copied(fused_step.StepRun(n, wt, step, values), "green", "2", copied)
+            fused_step.reject_copied(ctx, "green", "2", copied)
     if fused_step.verify_switched_off(wt, n, "green"):
         fused.mark("2", wt, n, step, "verify-green-skipped", "reason=switched-off")
         with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
@@ -222,7 +224,7 @@ def finish(ctx, settled):
     green_sha = fused.checked("3", "git", "rev-parse", "HEAD", cwd=wt).strip()
     fused.record_green("3", n, wt, settled["fast_cmd"], settled.get("full_cmd", ""))
     fused.checked("3", fused.script("push-branch.sh"), cwd=wt)
-    pr_body(n, wt, step)
+    pr_body(ctx)
     code, said, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)
     if code != 3:
         raise fused.Stop("3", "stop-requested.sh exit %d%s" % (code, " " + said.strip() if said.strip() else ""), code)
@@ -253,11 +255,12 @@ def kind(wt, n):
         return "fix" if "## Bug" in f.read().splitlines() else "feat"
 
 
-def pr_body(n, wt, step):
+def pr_body(ctx):
     """Green 3's PR body, unless GitHub is down (#4803): asked up front (`.tdd/github-outage` in the main working tree,
     else github-status.sh's read), a down GitHub skips the PR read and the body outright, and a read or write that
     gets no answer during an incident begun after that is skipped too; either marks `pr-body-deferred`, and the next
     answered refresh rewrites the whole body, since it is counted afresh."""
+    n, wt, step, _ = ctx
     top = github_queue.root(wt)
     if top is not None and github_queue.down(top):
         return fused.mark("3", wt, n, step, "pr-body-deferred")
