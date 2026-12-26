@@ -30,7 +30,8 @@ USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
 Comment = collections.namedtuple("Comment", "issue kind body")
 Delivery = collections.namedtuple("Delivery", "journaled_url target limit queued")
 VERIFY_REFACTOR = "verify-refactor"
-ENDING_KINDS = ("done", "bailed", "stopped")
+BAILED = "bailed"
+ENDING_KINDS = ("done", BAILED, "stopped")
 
 
 def read_steps(issue):
@@ -286,12 +287,12 @@ def post_bailed(issue, note_file, pr=False):
         if not head_ref().startswith("ref: "):
             print("comment.sh: HEAD is on no branch, so no PR can have it as its head", file=sys.stderr)
             return 2
-        queued = github_queue.QueuedComment(issue, "bailed", with_note(heading, note_file), head=current_branch())
+        queued = github_queue.QueuedComment(issue, BAILED, with_note(heading, note_file), head=current_branch())
         return queue(top, queued)
     target = run_pr_number() if pr else None
     if pr and target is None:
         return 2
-    return post_and_record(Comment(issue, "bailed", with_note(heading, note_file)), target=target)
+    return post_and_record(Comment(issue, BAILED, with_note(heading, note_file)), target=target)
 
 
 def restart_pending():
@@ -324,9 +325,9 @@ def post_step_done(issue, note_file=None):
 
 
 def main(argv):
-    if len(argv) == 5 and argv[1:4] == ["bailed", "--pr", "--note-file"]:
+    if len(argv) == 5 and argv[1:4] == [BAILED, "--pr", "--note-file"]:
         return post_bailed(argv[0], argv[4], pr=True)
-    if len(argv) == 4 and argv[1] == "bailed" and argv[2] == "--note-file":
+    if len(argv) == 4 and argv[1] == BAILED and argv[2] == "--note-file":
         return post_bailed(argv[0], argv[3])
     if argv[1:] == ["verify-plan"]:
         return post_verify_plan(argv[0])
