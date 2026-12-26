@@ -177,15 +177,17 @@ def read_observation(repo, pr, want, on_limit):
     if isinstance(found, int):
         return found
     mergeable, head, draft = found
-    checks, cancelled = (None, "", False), []
+    checks, cancelled, messages = (None, "", False), [], []
     if head:
         checks = attempt_read(
-            lambda: ci_checks.sha_state(repo, head, lambda err: on_limit(err, want or head, draft), cancelled),
+            lambda: ci_checks.sha_state(repo, head, lambda err: on_limit(err, want or head, draft), cancelled,
+                                        messages),
             head, checks)
         if isinstance(checks, int):
             return checks
     state, failed, queued = checks
-    return Observation(state, head, failed, queued, mergeable, draft, cancelled=tuple(cancelled))
+    return Observation(state, head, failed, queued, mergeable, draft, cancelled=tuple(cancelled),
+                       message="".join(messages[:1]))
 
 
 def reready_stalled(observation, decision, now, options):
