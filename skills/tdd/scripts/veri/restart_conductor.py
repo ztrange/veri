@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 
 import entry
 import event
@@ -213,11 +214,19 @@ def _relaunch(run, knob, asked_growth):
     return offset, appeared
 
 
-def _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals):
-    refused = restarts and _ended_on_api_error_with_no_turn(run, offset)
-    refusals = refusals + 1 if refused else 0
-    if unstopped and 0 < refusals <= API_ERROR_RETRIES:
-        restart_marker.claim(_run_dir(run), os.getpid())
+class _Exit(NamedTuple):
+    run: str
+    unstopped: bool
+    restarts: int
+    offset: int
+    refusals: int
+
+
+def _count_refusals_and_hold_retry(ended):
+    refused = ended.restarts and _ended_on_api_error_with_no_turn(ended.run, ended.offset)
+    refusals = ended.refusals + 1 if refused else 0
+    if ended.unstopped and 0 < refusals <= API_ERROR_RETRIES:
+        restart_marker.claim(_run_dir(ended.run), os.getpid())
         sleep(API_ERROR_RETRY_WAIT)
     return refusals
 
@@ -234,9 +243,9 @@ def _exit_code_unless_retrying(run, offset, refusals):
     return None if refusals else 0
 
 
-def _decide_api_error_retry(run, unstopped, restarts, offset, refusals):
-    refusals = _count_refusals_and_hold_retry(run, unstopped, restarts, offset, refusals)
-    code = _exit_code_unless_retrying(run, offset, refusals) if unstopped else None
+def _decide_api_error_retry(ended):
+    refusals = _count_refusals_and_hold_retry(ended)
+    code = _exit_code_unless_retrying(ended.run, ended.offset, refusals) if ended.unstopped else None
     return refusals, code
 
 
@@ -263,7 +272,7 @@ def _watch_and_relaunch(run, knob):
         unstopped = not asked or foreign or run_state(run) != "stopped"
         if asked and unstopped:
             _clean_up_unstopped_exit(run, mark)
-        refusals, code = _decide_api_error_retry(run, unstopped, restarts, offset, refusals)
+        refusals, code = _decide_api_error_retry(_Exit(run, unstopped, restarts, offset, refusals))
         if code == NO_ANSWER:
             return None
         if code == 0:
