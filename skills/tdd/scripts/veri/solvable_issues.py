@@ -12,15 +12,13 @@ import pid_file
 import run_dir
 import stack_branch
 import tunables
+from author_trust import ISSUE_AUTHOR_ASSOCIATIONS, author_association, trusted_author
 from github import (
-    ISSUE_AUTHOR_ASSOCIATIONS,
     NoAnswer,
-    author_association,
     closed_issues,
     gh_json_page,
     joined_issues,
     pulls_in,
-    trusted_author,
 )
 from json_documents import items
 
@@ -66,7 +64,7 @@ def author_label():
 
 
 def author_read(issue, label):
-    """Whether <issue>'s author may have it taken: an OWNER, MEMBER or COLLABORATOR (github.trusted_author), or it
+    """Whether <issue>'s author may have it taken: an OWNER, MEMBER or COLLABORATOR (author_trust.trusted_author), or it
     carries <label>, the operator's mark that a stranger's issue was read."""
     return trusted_author(issue, ISSUE_AUTHOR_ASSOCIATIONS) or carries(issue, label)
 

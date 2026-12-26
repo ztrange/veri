@@ -4,6 +4,7 @@ import calendar
 import json
 import time
 
+import author_trust
 import event
 import event_log
 import github
@@ -19,9 +20,9 @@ def closed(issue):
 
 
 def verdict_posted(issue):
-    """Whether a trusted (github.trusted_comment) `### ✅ Done` or `### ⏸ Parked` comment was posted since the last
-    resume; None when GitHub gave no answer. An untrusted one counts as absent: a stranger's comment cannot silence
-    the bail."""
+    """Whether a trusted (author_trust.trusted_comment) `### ✅ Done` or `### ⏸ Parked` comment was posted since
+    the last resume; None when GitHub gave no answer. An untrusted one counts as absent: a stranger's comment cannot
+    silence the bail."""
     since = last_resume(issue)
     number = 1
     while True:
@@ -33,7 +34,8 @@ def verdict_posted(issue):
         bodies = thread.get("comments", []) if isinstance(thread, dict) else thread
         if not isinstance(bodies, list):
             return None
-        if any(github.trusted_comment(c) and str(c.get("body", "")).startswith(("### ✅ Done", github.PARKED_HEADING))
+        if any(author_trust.trusted_comment(c)
+               and str(c.get("body", "")).startswith(("### ✅ Done", github.PARKED_HEADING))
                and posted_at(c) >= since for c in bodies):
             return True
         if len(bodies) < 100:

@@ -7,6 +7,7 @@ import re
 import sys
 import time
 
+import author_trust
 import entry
 import git
 import github
@@ -91,13 +92,13 @@ def _classify(comment):
     done_move = re.match(DONE + r"(move refs/heads/veri-runs/\d+ refs/veri/runs/\d+)$", line)
     bot = (comment.get("user") or {}).get("login") == BOT
     kind, value = _owed_line(body)
-    if kind and not bot and github.trusted_comment(comment):
+    if kind and not bot and author_trust.trusted_comment(comment):
         return kind, value
-    if done_tag and (bot or github.trusted_comment(comment)):
+    if done_tag and (bot or author_trust.trusted_comment(comment)):
         return DONE_TAG, done_tag.groups()
-    if done_move and (bot or github.trusted_comment(comment)):
+    if done_move and (bot or author_trust.trusted_comment(comment)):
         return "done_move", done_move.group(1)
-    if answered and (bot or github.trusted_comment(comment)):
+    if answered and (bot or author_trust.trusted_comment(comment)):
         return "answered", answered.group(1)
     return None, None
 
@@ -161,9 +162,9 @@ def _held(issue, operation):
     for comment in github.issue_comments(issue):
         line = (comment.get("body") or "").split("\n")[0]
         bot = (comment.get("user") or {}).get("login") == BOT
-        if line == OWED + operation and not bot and github.trusted_comment(comment):
+        if line == OWED + operation and not bot and author_trust.trusted_comment(comment):
             held = True
-        elif line == DONE + operation and (bot or github.trusted_comment(comment)):
+        elif line == DONE + operation and (bot or author_trust.trusted_comment(comment)):
             held = False
     return held
 

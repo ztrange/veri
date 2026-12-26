@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import re
 import sys
 
+import author_trust
 import github
 import markdown_sections
 import run_dir
@@ -99,7 +100,7 @@ def main(argv):
     if comments is None:
         sys.stderr.write("record-answer.sh: no answer from gh reading the comments of issue #%s\n" % number)
         return 2
-    if any(github.trusted_comment(c) and c["body"].strip() == github.published(body).strip() for c in comments):
+    if any(author_trust.trusted_comment(c) and c["body"].strip() == github.published(body).strip() for c in comments):
         sys.stderr.write("record-answer.sh: issue #%s already has this answer\n" % number)
         return 3
     try:

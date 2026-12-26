@@ -35,6 +35,7 @@ from random import uniform
 from time import sleep
 from time import time as now
 
+import author_trust
 import close_landed
 import entry
 import github
@@ -241,7 +242,7 @@ def _comment_write(e, read):
         e["issue"] = pulls[0]["number"]
     if e["issue"] not in read:
         read[e["issue"]] = [c.get("body") or "" for c in github.issue_comments(e["issue"])
-                            if github.trusted_comment(c)]
+                            if author_trust.trusted_comment(c)]
     if any(marker in body for body in read[e["issue"]]):
         return None
 

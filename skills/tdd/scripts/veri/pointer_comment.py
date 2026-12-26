@@ -6,6 +6,7 @@ import json
 import os
 import sys
 
+import author_trust
 import entry
 import event_log
 import git
@@ -108,7 +109,7 @@ def write(issue, pushed_at=None):
     try:
         if pushed_at and os.path.exists(remembered) and edit_remembered(issue, pushed_at, remembered):
             return 0
-        login = github.login_once_per_run()
+        login = author_trust.login_once_per_run()
         held = [c for c in github.issue_comments(issue)
                 if (c.get("body") or "").startswith(HEADING) and (c.get("user") or {}).get("login") == login]
         body = render(issue, pushed_at or last_push(held[0]["body"] if held else ""))
