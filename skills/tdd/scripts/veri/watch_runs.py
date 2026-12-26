@@ -60,12 +60,15 @@ class QueueUnreadable(Exception):
 
 
 def solvable_issues():
-    out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        code = entry.exit_code(selection.main, ["--not-running"])
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        try:
+            code, numbers = selection.listed(not_running=True)
+        except Exception as exc:
+            raise QueueUnreadable(entry.refusal(selection.listed, exc)) from exc
     if code != 0:
         raise QueueUnreadable(err.getvalue())
-    return out.getvalue().split()
+    return [str(number) for number in numbers]
 
 
 _pause = None

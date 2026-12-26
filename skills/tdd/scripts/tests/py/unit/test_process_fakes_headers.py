@@ -10,7 +10,8 @@ def test_a_gh_api_i_key_answers_headers_and_exit_code_as_written_and_records_eac
     plain = ["gh", "api", "-i", "repos/o/r/pulls"]
     tagged = plain + ["-H", 'If-None-Match: W/"abc"']
 
-    answers = [subprocess.run(argv, capture_output=True, text=True) for argv in (plain, tagged)]
+    run = subprocess.run
+    answers = [run(argv, capture_output=True, text=True) for argv in (plain, tagged)]
 
     assert [(a.returncode, a.stdout, a.stderr) for a in answers] == [(0, TAGGED, ""), (1, NOT_MODIFIED, "gh: HTTP 304\n")]
     assert fake.calls == ["gh api -i repos/o/r/pulls", 'gh api -i repos/o/r/pulls -H If-None-Match: W/"abc"']
@@ -23,7 +24,8 @@ def test_a_gh_api_i_call_no_key_spells_is_answered_and_recorded_as_the_plain_rea
     failed = (1, "", "gh: Not Found (HTTP 404)\n")
 
     def read():
-        answers = [subprocess.run(argv, capture_output=True, text=True) for argv in asked]
+        run = subprocess.run
+        answers = [run(argv, capture_output=True, text=True) for argv in asked]
         return [(a.returncode, a.stdout, a.stderr) for a in answers]
 
     def assert_headed(answer):

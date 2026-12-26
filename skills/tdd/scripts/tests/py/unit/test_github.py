@@ -2100,6 +2100,7 @@ def test_fake_gh_answers_a_gh_api_i_call_its_table_spells_with_the_answer_as_wri
     written = (0, 'HTTP/2.0 200 OK\r\nEtag: W/"abc"\r\n\r\n[{"number": 1}]', "")
     fake_gh(fake_processes, {tuple(argv): written})
 
-    done = subprocess.run(argv, capture_output=True, text=True)
+    run = subprocess.run
+    done = run(argv, capture_output=True, text=True)
 
     assert (done.returncode, done.stdout, done.stderr) == written

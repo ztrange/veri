@@ -250,26 +250,31 @@ def running_numbers():
 
 
 def main(argv):
-    skip = set()
     rest = [word for word in argv if word != "--not-running"]
     if (argv.count("--not-running") > 1 or "--repo" in argv[:-1] and argv[argv.index("--repo") + 1] == "--not-running"
             or len(rest) not in (0, 2) or (rest and (rest[0] != "--repo" or rest[1] == ""))):
         print(USAGE, file=sys.stderr)
         return 2
-    repo = rest[1] if rest else None
-    if len(rest) != len(argv):
+    code, numbers = listed(rest[1] if rest else None, not_running=len(rest) != len(argv))
+    for number in numbers:
+        print(number)
+    return code
+
+
+def listed(repo=None, not_running=False):
+    """(exit code, the numbers the command line prints) for the configured scope."""
+    skip = set()
+    if not_running:
         main_tree = run_dir.main_tree(missing="")
         starting = pid_file.runs_with_directory(main_tree)
         skip = running_numbers() | {int(number) for number in starting}
     labels = scope_labels()
     if labels is None:
-        return 2
+        return 2, []
     label, priority, _ = labels
     code, numbers = select(label, priority, repo)
     numbers = [number for number in numbers if int(number) not in skip]
-    for number in numbers:
-        print(number)
-    return code if numbers or code != 0 else 3
+    return (code if numbers or code != 0 else 3), numbers
 
 
 if __name__ == "__main__":
