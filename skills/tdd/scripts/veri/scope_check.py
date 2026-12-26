@@ -98,7 +98,7 @@ def replacement_group_refusal(steps):
     wanted = (
         lambda text: ledger.has_kind(text, ledger.REPLACEMENT_MARK),
         lambda text: ledger.listed_phases(text) == ["migrate", "contract-b"],
-        lambda text: ledger.has_kind(text, "⟦retire-pins⟧") and ledger.has_kind(text, ledger.DIFF_CHECKED_MARK),
+        lambda text: ledger.has_kind(text, ledger.RETIRE_PINS_MARK) and ledger.has_kind(text, ledger.DIFF_CHECKED_MARK),
     )
     for start, end in zip(seams, seams[1:] + [len(texts)], strict=False):
         group = iter(texts[start + 1:end])

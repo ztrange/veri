@@ -322,7 +322,7 @@ def diff_checks(ctx, settled):
     fused.checked(CHECKS, fused.script("suite-reported.sh"), leaf, cwd=wt, err=".tdd/suite-reported.err")
     fused.checked(CHECKS, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
-    if ledger.has_kind(step, "⟦retire-pins⟧"):
+    if ledger.has_kind(step, ledger.RETIRE_PINS_MARK):
         reason = diff_step.pins_left(wt, values["step_base"])
         if reason:
             with open(os.path.join(wt, ".tdd", "verify-diff.reason"), "w") as f:

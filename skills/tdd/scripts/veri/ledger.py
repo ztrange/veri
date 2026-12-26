@@ -189,6 +189,7 @@ def carries_mark(text, name):
 SKILL_EDIT_MARK = "⟦skill-edit⟧"
 OWED_REFACTOR_MARK = "⟦owed-refactor⟧"
 REPLACEMENT_MARK = "⟦replacement⟧"
+RETIRE_PINS_MARK = "⟦retire-pins⟧"
 
 
 def has_kind(step, mark):

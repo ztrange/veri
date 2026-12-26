@@ -193,7 +193,7 @@ def diff_gate(words, options, usage):
     deleted = deleted_cases(branch, step_base, tip)
     if deleted is None:
         return entry.refuse("verify: cannot read the test files at %s, %s or HEAD" % (branch, step_base), usage=usage)
-    if ledger.carries_mark(ledger.trailing_markers(options["--step"]), "retire-pins"):
+    if ledger.has_kind(options["--step"], ledger.RETIRE_PINS_MARK):
         deleted = sorted(set(deleted) - surround_added())
     if deleted:
         search = RenameSearch(step_base, {other for _, other in cases_at_commit(step_base)}, tip)

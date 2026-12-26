@@ -18,7 +18,16 @@ import run_dir
 import run_line
 import run_start
 import tunables
-from ledger import DIFF_CHECKED_MARK, OWED_REFACTOR_MARK, STEP_RE, added_file, handed_out, has_kind, read_ledger
+from ledger import (
+    DIFF_CHECKED_MARK,
+    OWED_REFACTOR_MARK,
+    RETIRE_PINS_MARK,
+    STEP_RE,
+    added_file,
+    handed_out,
+    has_kind,
+    read_ledger,
+)
 from quality_findings import NODE_SEPARATOR
 
 NAME = "diff-step"
@@ -242,7 +251,7 @@ def verify(step_run, settled):
                                                or assertion_change.changed_assertions(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
         return "undone"
-    if has_kind(step, "⟦retire-pins⟧"):
+    if has_kind(step, RETIRE_PINS_MARK):
         reject_pins_left(step_run)
     judged = text_to_judge(step_run)
     if judged is None:
