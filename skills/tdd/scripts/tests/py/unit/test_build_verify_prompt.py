@@ -3272,3 +3272,23 @@ def test_green_and_refactor_prompts_carry_an_earlier_frozen_js_cases_value_chang
         results.append((code, [line for line in ("-" + old, "+" + new) if line not in section.splitlines()]))
 
     assert results == [(0, []), (0, [])]
+
+
+def test_the_affected_suites_command_of_the_real_red_prompt_lists_the_steps_uncommitted_red_test_6418(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+    red_test = "skills/tdd/scripts/tests/py/unit/test_zorblat.py"
+    (tmp_path / red_test).parent.mkdir(parents=True)
+    (tmp_path / red_test).write_bytes(b"")
+    assert build_verify_prompt.main(["red", str(spec), red_test, "test_zorblat"]) == 0
+    command = re.search(rf"`{re.escape(str(SCRIPTS))}/affected-suites\.sh([^`]*)`",
+                        capsysbinary.readouterr()[0].decode("utf-8", "surrogateescape"))
+    fake_processes.answers({"git rev-parse": (0, b"abc\n", b""), "git cat-file -t": (0, b"tree\n", b""),
+                            "git diff --name-only": (0, b"", b""),
+                            "git ls-files --others": (0, f"{red_test}\n".encode(), b"")})
+    monkeypatch.chdir(tmp_path)
+
+    code = importlib.import_module("veri.affected_suites").main(command[1].split())
+
+    assert (code, capsysbinary.readouterr()[0]) == (0, f"{red_test}\n".encode())
