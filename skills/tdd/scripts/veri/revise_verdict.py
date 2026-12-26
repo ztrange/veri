@@ -92,7 +92,7 @@ def frozen(ctx):
     code, said, _ = fused.call(fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
                                *paths, cwd=wt)
     if code == 1:
-        with open(os.path.join(wt, ".tdd", "verify-red.reason"), "w") as f:
+        with open(os.path.join(wt, red_half.RED_REASON), "w") as f:
             f.write(said)
         return False
     if code != 0:
