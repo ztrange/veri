@@ -14,6 +14,7 @@ from ledger import has_kind, ledger_steps, read_ledger
 
 USAGE = "usage: copied-code.sh <n>"
 RUN = 5
+DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 SPAN = r"(?P<first>\d+)[-–](?P<last>\d+)"
 REGION_RES = (r"`(?P<path>[^`]+?):" + SPAN + "`",
               "lines `" + SPAN + r"` of `(?P<path>[^`]+)`",
@@ -34,8 +35,10 @@ def region_lines(n, wt):
     named = next(filter(None, (re.search(pattern, surround) for pattern in REGION_RES))).groupdict()
     source = git.out("show", "%s:%s" % (base, named["path"]), cwd=wt)
     if "symbol" in named:
-        node = next(node for node in ast.walk(ast.parse(source))
-                    if isinstance(node, ast.FunctionDef) and node.name == named["symbol"])
+        node = ast.parse(source)
+        for name in named["symbol"].split("."):
+            node = next(child for child in ast.walk(node)
+                        if isinstance(child, DEFINITIONS) and child.name == name)
         first, last = node.lineno, node.end_lineno
     else:
         first, last = int(named["first"]), int(named["last"])
