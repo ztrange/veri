@@ -14,6 +14,7 @@ RETRY_CAP = 60
 UNREAD_LIMIT = 3
 NO_ANSWER = 2
 CANCELLED = "cancelled"
+PENDING = "pending"
 
 
 @dataclass(frozen=True)
