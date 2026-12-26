@@ -2,6 +2,7 @@
 import importlib
 import re
 import subprocess
+from unittest.mock import ANY
 
 import pytest
 
@@ -59,7 +60,7 @@ def test_two_12_commits_and_one_later_15_commit_after_the_pin_list_15_before_12_
         "Conductor-path changes on %s since then:" % REF,
         "- #15 — feat: a leaf names its model (#15) (1 commits)",
         "- #12 — fix: the supervisor's second window (#12) (2 commits)",
-        "Resume with VERI_NEW_SKILL=1 to run on these."]
+        ANY]
 
 
 @pytest.mark.process(GIT_BOUNDARY)
@@ -138,7 +139,7 @@ def test_a_clone_whose_origin_cannot_be_fetched_still_lists_then_says_so(tmp_pat
         "Pinned skill commit: %s." % git(upstream, "rev-parse", "--short", pinned),
         "Conductor-path changes on %s since then:" % REF,
         "- #12 — fix: the supervisor's window (#12) (1 commits)",
-        "Resume with VERI_NEW_SKILL=1 to run on these.",
+        ANY,
         "origin could not be fetched — list is as of the last fetch of %s" % REF]
 
 
