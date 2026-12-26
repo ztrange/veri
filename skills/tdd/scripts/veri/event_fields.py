@@ -102,7 +102,7 @@ def launch_sums(marks):
     last_start = max((i for i, m in enumerate(marks) if m.get(EVENT) == "conductor-start"), default=-1)
     names = [m.get(EVENT) for m in marks]
     for index, mark in enumerate(marks):
-        starts = names[index] == "skill-repin" or (
+        starts = names[index:index + 2] == ["skill-repin", "conductor-start"] or (
             names[index] == "conductor-start" and names[:index][-1:] != ["skill-repin"])
         resumed = (index > last_start and mark.get(EVENT) == "resume"
                    and any(m.get(EVENT) in MARKS for m in launches[-1]))
