@@ -954,6 +954,13 @@ The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rereco
 - `rerecord_refactored(ledger, green, check_earlier)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a decision to re-record (the judge's `Decided:` line or the owner's answer) after a `rerecord-refactored` skip or a `rerecord-rebased` refusal, and after a rebase; `rerecord_refactored` closes with `check_earlier(ledger, "", sanctioned=…)`, which `tests_frozen`'s `rerecord-refactored` passes in.
 - `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `rewrite_records(earlier, rewrite)`: `frozen_record`'s, through this module's `open`. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line. `assertions_kept(frozen, new)`: True when every assertion statement of `frozen` is in `new`.
 
+## tests_frozen_rewritten
+The judgement of a frozen record line after the history under it was rewritten; `tests_frozen_rerecord` writes the records.
+- `by_line(rewrite)`: a `rewrite_records` callback that hands `rewrite` one record line, with `owner`, `text` and `frozen` (name, case, digest).
+- `RefactoredRun`, `refactored_rewrite(run)`: the callback after a refactor. `rebased_run(pre, upstream, earlier, ledger_file)`, `rebased_rewrite(run)`: the run and callback after a rebase.
+- `exempt_cases(lines)`, `helpers_recorded_in(earlier)`, `shown_cases(phases)`, `read_verdicts()`: what the ledger, the records and the verify phases hold. `nth(text, case, k)`: the k-th body of `case`, or None.
+- `mark_rerecorded(case, at, commit, reason=None)`, `log_rerecords(green, rerecorded, kept_cases)`, `log_rebased_rerecords(run)`: journal the re-records.
+
 # GitHub and issues
 
 gh access, issue selection (solvable, parked, blocked), claiming and releasing issues, specs captured from issues and ticking an issue's criteria. Builds on Ledger and plan, Run state and journal, Target suites and tiers, Prompts and leaf reports (the smell catalogue a filed refactor row is matched by, `tidy_first`) and Foundations.

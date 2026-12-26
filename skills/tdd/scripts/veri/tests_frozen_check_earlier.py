@@ -21,6 +21,7 @@ from frozen_record import (
     write_pass_marker,
 )
 from tests_frozen_rerecord import USAGE, earlier_records, issue, rewrite_records
+from tests_frozen_rewritten import by_line
 from tests_frozen_shared import (
     NoAnswer,
     fixture_file,
@@ -196,11 +197,12 @@ def _judge_earlier(step, latest, helper_digests, spared):
 
 def _rerecord_helpers(lines, step, releg):
     """Write the helpers digests `releg` into the earlier records; False when they cannot be rewritten."""
-    def rewrite(_, record, name, case, __):
+    def rewrite(line):
+        name, case, _ = line.frozen
         if (name, case) in releg:
-            return record + "\n" + frozen_record.helpers_line(name, case, releg[(name, case)])
-        return record
-    if not rewrite_records(earlier_records(lines, step), rewrite):
+            return line.text + "\n" + frozen_record.helpers_line(name, case, releg[(name, case)])
+        return line.text
+    if not rewrite_records(earlier_records(lines, step), by_line(rewrite)):
         return False
     for name, case in releg:
         write(sys.stderr, "tests-frozen.sh: %s (%s): its helpers digest was re-recorded from the legacy formula"
