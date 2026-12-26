@@ -321,3 +321,25 @@ def test_6325_a_region_symbol_that_is_a_class_an_async_def_or_a_method_is_read_t
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
+
+
+SIBLING = "\n    def parse(self, rows):\n" + "".join("    " + line for line in MORE.splitlines(keepends=True))
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("step", [
+    "surround `Reader.read` in `src/reader.py` through `load`",
+    "surround Reader.read() in src/reader.py through bin/load",
+    "surround src/reader.py::Reader.read through bin/load",
+], ids=["backquoted-symbol-in-file", "call-in-file", "file-colons-symbol"])
+def test_6325_a_method_worded_class_dot_method_is_read_as_that_method_in_every_other_wording(tmp_path, step):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{
+        "src__reader.py": DECOY + "class Reader:\n" + METHOD + SIBLING, "src__store.py": "import os\n",
+        ".tdd__issue-12.md": LEDGER.replace("surround `src/reader.py::read` through `bin/read`", step)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED + APART + MORE)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
