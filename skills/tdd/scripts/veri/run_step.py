@@ -234,8 +234,8 @@ def series_start(at, order):
         # step seam recorded, and a green-half REJECT from before it is answered, so green-half then starts afresh.
         reroute_stage.answered(wt, n)
         return order.index(RED_HALF)
-    if fused.load_wait(wt, n, "green-half") is not None:
-        return order.index("green-half")
+    if fused.load_wait(wt, n, GREEN_HALF) is not None:
+        return order.index(GREEN_HALF)
     return max(order.index(REFACTOR_HALF if pending is not None else RED_HALF), resumed(at, order))
 
 
