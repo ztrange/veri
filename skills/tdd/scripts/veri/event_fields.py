@@ -100,10 +100,13 @@ def launch_sums(marks):
     from run_end import MARKS
     launches = [[]]
     last_start = max((i for i, m in enumerate(marks) if m.get(EVENT) == "conductor-start"), default=-1)
+    names = [m.get(EVENT) for m in marks]
     for index, mark in enumerate(marks):
+        starts = names[index] == "skill-repin" or (
+            names[index] == "conductor-start" and names[:index][-1:] != ["skill-repin"])
         resumed = (index > last_start and mark.get(EVENT) == "resume"
                    and any(m.get(EVENT) in MARKS for m in launches[-1]))
-        if launches[-1] and (mark.get(EVENT) == "conductor-start" or resumed):
+        if launches[-1] and (starts or resumed):
             launches.append([])
         launches[-1].append(mark)
     closings = (next((m for m in launch if m.get(EVENT) in MARKS),
