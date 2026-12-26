@@ -2861,3 +2861,23 @@ def test_6362_queued_merge_whose_leased_push_is_refused_says_the_lock_is_kept_an
     ran = [c for c in calls if any(needle in c for needle in (
         "wait-ci.sh", "pr merge", "pulls/7/merge", "merge-lock.sh release"))]
     assert (code, ran, len(said)) == (1, [], 1), err
+
+
+def test_6313_the_merge_call_queued_merge_makes_is_noted_once_under_an_unchanged_gate_output_and_exit_code(
+        fake_processes, run_cli, tmp_path):
+    merge = ("merge-lock.sh gate --keep --pid %s -- gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=rebase -f sha=%s"
+             % (PID, PUSHED_HEAD))
+
+    def merge_exits_4(answer):
+        return fake_processes(lambda line, **kw: (4, "", "") if line == merge else answer(line, **kw))
+
+    calls = scenario(merge_exits_4)
+
+    code, _, err = run_cli(queued_merge, ARGV, env={"VERI_GH_DRIVER": "rest", "VERI_MERGE_SETTLE_READS": "1",
+                                                    "VERI_MERGE_SETTLE_SLEEP": "0"})
+
+    noted = [json.loads(line) for file in (tmp_path / "gh-calls").glob("*") for line in file.read_text().splitlines()]
+    merges = [(call["method"], call["path"], call["exit"]) for call in noted if call["path"].endswith("/merge")]
+    refusal = "%s did not read merged after the merge call exited 4; nothing tagged or cleaned up" % PR
+    assert (merges, [c for c in calls if "pulls/7/merge" in c], refusal in err, code) == (
+        [("PUT", "repos/{owner}/{repo}/pulls/{n}/merge", 4)], [merge], True, 4)
