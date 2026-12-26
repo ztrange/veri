@@ -871,3 +871,41 @@ def test_in_a_cloud_session_two_pushes_from_a_runs_worktree_read_the_gh_login_on
     run_records.after_push()
 
     assert fake.calls.count("gh api user") == 1
+
+
+def test_in_a_cloud_session_park_decision_after_a_push_trusts_the_kept_login_and_asks_no_more_6334(
+        tmp_path, monkeypatch, fake_processes, run_cli, run_records):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    run = tmp_path / "main" / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
+    (run / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(run)
+    park_decision = importlib.import_module("veri.park_decision")
+
+    def mine(body):
+        return {"body": body, "author_association": "NONE", "user": {"login": "veri-bot"}}
+
+    owed = [mine("veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7")]
+    answers = {
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git rev-parse --show-toplevel": (0, "%s\n" % run, ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+        "gh api repos/{owner}/{repo}/issues/7/comments": (0, json.dumps(owed), ""),
+        "gh api user": (0, '{"login": "veri-bot"}', ""),
+    }
+    pushing = fake_processes.answers(answers)
+    run_records.after_push()
+    reads_by_push = pushing.calls.count("gh api user")
+    park_decision.github._TRUSTING_LOGIN.clear()
+    parked = [mine(park_decision.github.PARKED_HEADING + "\n\nwhich design?"), mine("Take design B.")]
+    deciding = fake_processes.answers(
+        {**answers, "gh api repos/{owner}/{repo}/issues/7/comments": (0, json.dumps(parked), "")})
+
+    decided = run_cli(park_decision, ["7"])
+
+    assert (reads_by_push, decided, deciding.calls.count("gh api user")) == (1, (0, "Take design B.\n", ""), 0)
