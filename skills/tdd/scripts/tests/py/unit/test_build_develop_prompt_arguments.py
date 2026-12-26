@@ -21,6 +21,12 @@ def test_a_short_argument_count_is_refused_naming_the_phase_and_the_count_it_nee
     assert (refusal.message, refusal.code) == ("build-develop-prompt: green needs 7 arguments, got 4", 2)
 
 
+def test_a_breaks_call_short_of_its_component_files_is_refused_saying_breaks_needs_5_arguments(bdp):
+    refusal = bdp.arguments(["breaks", "spec", "step", "cmd"])
+
+    assert (refusal.message, refusal.code) == ("build-develop-prompt: breaks needs 5 arguments, got 4", 2)
+
+
 def test_the_first_empty_required_argument_is_refused_by_its_name(bdp):
     refusal = bdp.arguments(["revise", "diff", "spec", "step", "cmd", "reason.md"])
 
