@@ -1360,7 +1360,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `getpass.getuser()`, when at least 3 characters; the name `veri` is never redacted. A journal line that is not JSON is not carried. The records commit is by `veri <veri@localhost>`, its
   author and committer dates in UTC (`+0000`). The push ends after `VERI_GIT_NETWORK_TIMEOUT` seconds. `metrics.sh <n>` reads that ref's events when the
   local journal has none for the issue, and `run-conductor.sh <n>`, on a first launch with no local
-  `.tdd/issue-<n>-skill-commit`, takes the newest skill over the commit the ref records, as over a recorded one;
+  `.tdd/issue-<n>-skill-commit`, takes the newest skill over the commit the ref records, logging a `skill-repin` event;
   with `VERI_NEW_SKILL=0` it pins the run to the carried commit for that launch, so a run resumed on another machine
   can execute the snapshot it started on. Either way the carried pin counts only when that commit is an ancestor of the skill clone's origin default
   branch as just fetched: `refs/veri/*` lies outside that branch's protection, so any other carried pin is named in one
