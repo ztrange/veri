@@ -413,7 +413,21 @@ def test_4023_a_red_tier_on_a_resume_stops_with_the_waits_code_and_runs_no_red_s
     assert not (drive.wt / ".tdd" / "issue-12-preflight").exists()
 
 
-BOTH = pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
+@pytest.mark.parametrize("ends", ["green", "red"])
+@pytest.mark.parametrize("tier", ["fast", "full"])
+def test_a_picked_up_wait_whose_suite_ends_leaves_no_wait_record_6346(drive, tier, ends):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+    waiting = (Fake(drive.wt, {("detach-command.sh", "wait"): (3, "")}) if tier == "fast"
+               else _waiting_on_full(drive.wt))
+    first_code, _, _ = drive(fake=waiting)
+    assert (first_code, record.exists()) == (3, True)
+
+    code, _, _ = drive(fake=None if ends == "green" else _red(tier)(drive.wt))
+
+    assert (code, record.exists()) == (0 if ends == "green" else 1, False)
+
+
+BOTH =pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 
 EXPECTED_EXIT_LINES = {

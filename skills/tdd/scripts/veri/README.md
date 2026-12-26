@@ -1511,7 +1511,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `SCRIPTS`: the scripts directory. `script(name)`: the path of `<name>` in it. `run_script(name, *args, cwd, env)`: one process, `(code, stdout, stderr)`. `label(name, *args)`: the call as printed. `call(name, *args, cwd, env)`: `run_script` printed as an inner call with its exit code. `checked(step, name, *args, ok, **kw)`: `call`'s stdout, raising `Stop(step, what, code)` on an exit not in `ok`.
 - `detached(name, cmd, wt, env, alone)`, `wait_on(name, wt, env, alone)`: a command started through `detach-command.sh` and waited on; the wait's exit code.
 - `issue_body(n, wt)`: a temporary file holding the issue's body.
-- `CARRIED`: what one run of `preflight` settles for the rest of it. `save_pending(wt, n, *fields)`, `load_pending(wt, n)`: the wait record preflight exits 3 on. `carried_lines()`: its `stray=` and `rebased_from=` lines. `stopped(step, what, code)`: prints them and `stopped at <step> <what>`, returning `code`.
+- `CARRIED`: what one run of `preflight` settles for the rest of it. `save_pending(wt, n, *fields)`, `load_pending(wt, n)`: the wait record preflight exits 3 on; `drop_pending(wt, n)` removes it. `carried_lines()`: its `stray=` and `rebased_from=` lines. `stopped(step, what, code)`: prints them and `stopped at <step> <what>`, returning `code`.
 - `leased_push(wt, pre)`: publish a resume rebase that moved the branch, from a clean tree.
 
 ## run_start
