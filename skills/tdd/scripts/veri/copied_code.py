@@ -31,11 +31,11 @@ def region_lines(n, wt):
 
 def added_hunks(wt):
     """(path, first line number, lines) of each block of lines the uncommitted change adds."""
-    for path in git.out("diff", "--name-only", "HEAD", cwd=wt).splitlines():
-        for start, body in HUNK_RE.findall(git.out("diff", "-U0", "HEAD", "--", path, cwd=wt)):
+    for path in filter(None, git.out("diff", "--name-only", "-z", "HEAD", cwd=wt).split("\0")):
+        for start, body in HUNK_RE.findall(git.out("diff", "-U0", "HEAD", "--", path, cwd=wt, errors="replace")):
             yield path, int(start), [line[1:] for line in body.split("\n") if line.startswith("+")]
-    for path in git.out("ls-files", "--others", "--exclude-standard").splitlines():
-        with open(path) as new:
+    for path in filter(None, git.out("ls-files", "-z", "--others", "--exclude-standard").split("\0")):
+        with open(path, errors="replace") as new:
             yield path, 1, new.read().split("\n")
 
 

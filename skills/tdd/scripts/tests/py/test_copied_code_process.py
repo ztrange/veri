@@ -173,3 +173,30 @@ def test_6325_a_run_of_five_differing_in_edge_whitespace_or_blank_lines_only_exi
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout.startswith("src/store.py:")) == (1, True), found.stdout + found.stderr
+
+
+IMAGE = b"\x89PNG\r\n\x1a\n\xff\xfe\n"
+
+ACCENTED = "src/dépôt store.py"
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("name, tracked, images", [
+    ("src/store.py", True, True),
+    (ACCENTED, True, False),
+    (ACCENTED, False, False),
+], ids=["beside-a-new-and-a-changed-image", "tracked-name-with-space-and-accent", "new-name-with-space-and-accent"])
+def test_6325_five_copied_lines_exit_1_whatever_files_the_step_touched(tmp_path, name, tracked, images):
+    repo = new_repo(tmp_path / "repo")
+    (repo / "logo.png").write_bytes(IMAGE)
+    before = {name.replace("/", "__"): "import os\n"} if tracked else {}
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, ".tdd__issue-12.md": LEDGER}, **before)
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / name).write_text("import os\n" + COPIED)
+    if images:
+        (repo / "logo.png").write_bytes(IMAGE + IMAGE)
+        (repo / "icon.png").write_bytes(IMAGE)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "%s:2-6\n%s" % (name, COPIED)), found.stderr
