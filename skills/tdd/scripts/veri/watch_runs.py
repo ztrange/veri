@@ -10,7 +10,6 @@ import time
 
 import entry
 import github
-import paths  # noqa: F401
 import pid_file
 import restart_marker
 import run_dir
