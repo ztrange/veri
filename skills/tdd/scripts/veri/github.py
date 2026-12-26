@@ -87,9 +87,6 @@ def refusal_retries():
     return wait_seconds("VERI_GH_REFUSAL_RETRIES", 0)
 
 
-_GH_API_BODY_OPTION = re.compile(r"-[fF].*|--(?:field|raw-field|input)(?:=.*)?")
-
-
 def bounded(argv, run=None, **kwargs):
     """(run or subprocess.run)(argv, **kwargs), killed after VERI_GH_TIMEOUT seconds and then answered as a failed
     call: exit 124, with a line naming the command and the limit on the stream the caller captures (written to ours
@@ -113,13 +110,14 @@ def bounded(argv, run=None, **kwargs):
 
 
 def _method(argv):
+    body_option = re.compile(r"-[fF].*|--(?:field|raw-field|input)(?:=.*)?")
     for before, word in zip(argv, argv[1:], strict=False):
         if before in ("-X", "--method"):
             return word
         glued = re.fullmatch(r"(?:-X|--method=)(.+)", word)
         if glued:
             return glued[1]
-    return "POST" if any(_GH_API_BODY_OPTION.fullmatch(word) for word in argv) else "GET"
+    return "POST" if any(body_option.fullmatch(word) for word in argv) else "GET"
 
 
 def _endpoint(argv):
