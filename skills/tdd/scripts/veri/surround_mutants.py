@@ -12,6 +12,7 @@ import tunables
 USAGE = "usage: surround-mutants.sh <report-file>… -- <command…>"
 MUTANT = re.compile(r"^MUTANT:[ \t]*(.*?)[ \t\r]*$((?:\n(?![ \t\r]*$)(?![A-Z][A-Za-z_]*:).*)*)", re.MULTILINE)
 RESULTS = {0: "red", 1: "survived"}
+UNAPPLIED = "unapplied"
 
 
 def rows(text):
@@ -86,13 +87,13 @@ def main(argv):
     for row in table:
         if isinstance(row, str):
             refuse(f"a MUTANT: line needs three non-empty fields, <file> | <old> | <new>: MUTANT: {row}")
-            shown, result = row, "unapplied"
+            shown, result = row, UNAPPLIED
         else:
             read = as_in_file(row)
-            shown, result = " | ".join(row), "unapplied" if unapplicable(read) else probe(read, command)
+            shown, result = " | ".join(row), UNAPPLIED if unapplicable(read) else probe(read, command)
         results.append(result)
         entry.write(sys.stdout, f"{shown} {result}", before=False, after=False)
-    applied = [result for result in results if result != "unapplied"]
+    applied = [result for result in results if result != UNAPPLIED]
     if "no-answer" in results or (results and not applied):
         return 2
     if "survived" in results:
