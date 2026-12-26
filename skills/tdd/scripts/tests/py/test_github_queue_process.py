@@ -85,7 +85,6 @@ class Hub:
         monkeypatch.setattr(self.github, "gh_api", self.gh_api)
         monkeypatch.setattr(self.github, "issue_comments", lambda number: list(self.comments.get(str(number), [])))
         monkeypatch.setattr(self.github, "gh_issue_comment", self.gh_issue_comment)
-        monkeypatch.setattr(self.github, "trusted_comment", lambda comment: True)
         monkeypatch.setattr(importlib.import_module("veri.author_trust"), "trusted_comment", lambda comment: True)
         monkeypatch.setattr(self.queue, "sleep", lambda seconds: None, raising=False)
 

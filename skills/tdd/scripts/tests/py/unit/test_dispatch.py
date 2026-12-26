@@ -22,7 +22,7 @@ def _tick(live, gone=True, alive=()):
     return {"live": live, "queue": ["12"], "closing": {"7": "done 7 https://github.com/o/r/pull/9"},
             "alive": list(alive), **({"no_worktree": ["7"]} if gone else {})}
 
-# The author fields of a comment github.trusted_comment trusts: veri's own exit comments carry them (#3969).
+# The author fields of a comment author_trust.trusted_comment trusts: veri's own exit comments carry them (#3969).
 _OWNER = {"author_association": "OWNER", "user": {"login": "veri-operator"}}
 
 
@@ -3938,7 +3938,6 @@ def test_exit_line_skips_an_untrusted_done_comment_after_a_trusted_bailed_one_an
         _authored("OWNER", "### ⛔ Bailed — green (process failure)\n\nbody", login="veri-operator"),
         _authored("NONE", "### ✅ Done — https://github.com/o/r/pull/666"),
     ]
-    monkeypatch.setattr(dispatch.github, "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_rest_list", lambda path, *args: json.dumps(comments), raising=False)
 
@@ -3952,7 +3951,6 @@ def test_exit_line_prints_silent_exit_when_the_only_outcome_comment_is_untrusted
         _authored("MEMBER", outcome),
         _authored("NONE", "a stranger's note"),
     ]
-    monkeypatch.setattr(dispatch.github, "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_rest_list", lambda path, *args: json.dumps(comments), raising=False)
 
@@ -3977,7 +3975,6 @@ def test_exit_line_reads_every_page_so_the_newest_trusted_outcome_on_page_2_deci
         read.append(page)
         return subprocess.CompletedProcess(["gh", "api", path], 0, json.dumps(pages[page]), "")
 
-    monkeypatch.setattr(dispatch.github, "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_api", gh_api)
 

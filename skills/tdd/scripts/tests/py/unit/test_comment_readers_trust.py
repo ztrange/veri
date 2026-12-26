@@ -1,4 +1,4 @@
-"""A ratchet: every module of veri/ that reads issue or PR comments decides who may speak through github.trusted_comment.
+"""A ratchet: every module of veri/ that reads issue or PR comments decides who may speak through author_trust.trusted_comment.
 
 The rule a comment must meet to change what a run, the dispatcher or the operator's release does lives in one function
 (PRD 022.3, "Where the comment-trust rule lives"); a reader with its own copy, or none, lets a stranger's comment steer a
@@ -17,7 +17,7 @@ import pytest
 # Modules of veri/ (by stem, sorted, ONE per line) that read comments and need not go through trusted_comment, each with
 # why. A listed module that no longer reads comments fails the second case below.
 EXEMPT = {
-    "github": "the home of the readers and of trusted_comment itself",
+    "github": "the home of the readers",
     "github_adapters": "the port behind github's readers; decides nothing",
     "plan_publish": "posts step 2b's start comment through the comments path; reads no comment",
     "pointer_comment": "matches only its own pointer comment, by the gh login alone (stricter than trust): it edits it",
@@ -66,7 +66,7 @@ def test_every_module_reading_comments_decides_trust_through_github_trusted_comm
 
     assert set(KNOWN_READERS) <= set(readers), f"the detector no longer finds {sorted(set(KNOWN_READERS) - set(readers))}"
     assert not bypassing, (
-        f"{bypassing} read issue or PR comments without github.trusted_comment: filter the comments through it, so a "
+        f"{bypassing} read issue or PR comments without author_trust.trusted_comment: filter the comments through it, so a "
         f"stranger's comment cannot speak for a run, or list the module in EXEMPT with why it need not")
 
 

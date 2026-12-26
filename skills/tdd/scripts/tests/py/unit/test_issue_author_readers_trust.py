@@ -1,7 +1,7 @@
-"""A ratchet: every module of veri/ that lists issues decides whose issue may be taken through github.trusted_author.
+"""A ratchet: every module of veri/ that lists issues decides whose issue may be taken through author_trust.trusted_author.
 
 The rule an issue's author must meet before its body reaches a leaf lives in one function (PRD 022.4, AU1), shared with
-the comment rule (github.trusted_comment calls it); a lister with its own copy, or none, lets a stranger's issue that
+the comment rule (author_trust.trusted_comment calls it); a lister with its own copy, or none, lets a stranger's issue that
 someone labelled be taken. "Lists issues" is read with `ast`, by what a module names: the fixture name `issues.json`, or
 a string holding a REST issue listing path (`…/issues?…`). "Goes through the rule" is a call of `trusted_author`.
 
@@ -58,7 +58,7 @@ def test_every_module_listing_issues_decides_their_author_through_github_trusted
 
     assert set(KNOWN_READERS) <= set(readers), f"the detector no longer finds {sorted(set(KNOWN_READERS) - set(readers))}"
     assert not bypassing, (
-        f"{bypassing} list issues without github.trusted_author: take an issue only when its author is trusted, so a "
+        f"{bypassing} list issues without author_trust.trusted_author: take an issue only when its author is trusted, so a "
         f"stranger's labelled issue is not taken, or list the module in EXEMPT with why it need not")
 
 
