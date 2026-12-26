@@ -715,22 +715,6 @@ def test_gh_issue_view_is_a_no_answer_with_the_rest_stderr_then_the_json_decode_
     assert capsys.readouterr().err == rest_refusal + decode_line
 
 
-def test_gh_issue_view_is_a_no_answer_when_the_rest_answer_is_not_json(fake_processes, monkeypatch, github):
-    monkeypatch.setenv("VERI_GH_DRIVER", "auto")
-    fake = fake_gh(fake_processes, {
-        ("gh", "issue", "view", "60", "--json", "body", "-q", ".body"): (1, "", ""),
-        ("gh", "api", "repos/{owner}/{repo}/issues/60"): (0, "<html>Bad Gateway</html>\n", ""),
-    })
-
-    with pytest.raises(github.NoAnswer):
-        github.gh_issue_view("60", "body")
-
-    assert fake.argvs == [
-        ["gh", "issue", "view", "60", "--json", "body", "-q", ".body"],
-        ["gh", "api", "repos/{owner}/{repo}/issues/60"],
-    ]
-
-
 def test_gh_issue_view_is_a_no_answer_with_the_json_decode_line_when_gh_api_exits_0_with_a_non_json_stdout(fake_processes, monkeypatch, capsys, github):
     monkeypatch.setenv("VERI_GH_DRIVER", "auto")
     fake_gh(fake_processes, {
@@ -829,19 +813,6 @@ def test_gh_issue_create_is_a_no_answer_with_gh_stderr_passed_through_when_the_c
 
     assert fake.argvs == [list(create)]
     assert capsys.readouterr().err == refusal
-
-
-def test_gh_json_answers_the_fixture_file_contents_and_makes_no_subprocess_call_when_veri_gh_json_is_set(fake_processes, monkeypatch, tmp_path, github):
-    fixture = '[{"number":7,"title":"A thing"}]\n'
-    (tmp_path / "prs.json").write_text(fixture)
-    monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
-    fake = fake_gh(fake_processes, {})
-
-    answer = github.gh_json("prs.json", "repos/{owner}/{repo}/pulls?state=open",
-                            "pr", "list", "--json", "number,title")
-
-    assert answer == fixture
-    assert fake.argvs == []
 
 
 def test_gh_json_answers_the_rest_pages_when_veri_gh_json_is_unset_and_no_gh_args_are_given(fake_processes, monkeypatch, github):

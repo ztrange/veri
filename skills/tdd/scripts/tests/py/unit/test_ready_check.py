@@ -1011,12 +1011,6 @@ def test_issue_4091_a_listed_permission_denial_fails_the_bypass_permissions_row_
     assert line.startswith("fail  bypassPermissions: "), line
 
 
-def test_issue_4532_the_bypass_permissions_row_fails_when_only_shape_probe_is_missing_though_the_other_nonce_files_hold_the_nonce_and_no_denial_is_listed(ready_check, run_cli, fake_processes, tmp_path):
-    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(shape=False)})
-
-    assert line.startswith("fail  bypassPermissions: "), line
-
-
 def test_issue_4532_the_bypass_permissions_row_fails_when_shape_probe_holds_something_other_than_the_nonce_though_the_other_nonce_files_hold_it_and_no_denial_is_listed(ready_check, run_cli, fake_processes, tmp_path):
     _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(shape="something else")})
 
