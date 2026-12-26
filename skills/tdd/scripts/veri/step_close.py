@@ -186,6 +186,7 @@ def checks(wt, n, step, green_sha):
     if verdict:
         raise fused.Stop(SUBSTEP, "verdict-test-change exit %d" % verdict, verdict)
     approve(wt, n, skipped)
+    fused.checked(SUBSTEP, *rerecord, cwd=wt)
 
 
 def skipped_cases(wt, refused, said):

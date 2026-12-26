@@ -802,7 +802,8 @@ def test_a_verdict_test_change_pass_rerecords_the_judged_cases_as_approved_then_
     class Refused(Fake):
         def __call__(self, name, *args, **kw):
             answer = super().__call__(name, *args, **kw)
-            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",):
+            approved = any(c[1][:1] == ("rerecord-approved",) for c in self.calls)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",) and not approved:
                 return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
             return answer
 
@@ -812,7 +813,8 @@ def test_a_verdict_test_change_pass_rerecords_the_judged_cases_as_approved_then_
     approved = [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("rerecord-approved",)]
     assert [(args[:3], args[3].strip(), args[4:]) for args in approved] == [
         (("rerecord-approved", ".tdd/issue-12.md", "--approval"), reason.strip(), ("tests/test_a.py::test_a",))]
-    steps = [("tests-frozen.sh", ("rerecord-approved",)), ("clear-refactor-pending.sh", (".tdd/issue-12.md",)),
+    refactored, approval = ("tests-frozen.sh", ("rerecord-refactored",)), ("tests-frozen.sh", ("rerecord-approved",))
+    steps = [refactored, approval, refactored, ("clear-refactor-pending.sh", (".tdd/issue-12.md",)),
              ("git", ("commit",))]
     assert [call for call in _named(fake) if call in steps] == steps
 
@@ -838,3 +840,31 @@ def test_a_verdict_test_change_exit_2_stops_step_close_with_2_rerecording_and_cl
     assert code == 2, out
     assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("rerecord-approved",)] == []
     assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
+
+
+def test_after_rerecord_approved_it_runs_rerecord_refactored_again_before_the_clear_6483(close, tmp_path):
+    earlier = "zero works ⟦criterion 9⟧"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+    (close.wt / ".tdd" / "verify-test-change.reason").write_text("acceptable\nVERDICT: PASS\n")
+
+    class RefusedUntilApproved(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            approved = any(c[1][:1] == ("rerecord-approved",) for c in self.calls)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",) and not approved:
+                return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            return answer
+
+    code, out, err, fake = close(fake=RefusedUntilApproved(), ledger=ledger)
+
+    assert code == 0, out
+    steps = [("tests-frozen.sh", ("rerecord-refactored",)), ("tests-frozen.sh", ("rerecord-approved",)),
+             ("clear-refactor-pending.sh", (".tdd/issue-12.md",))]
+    assert [call for call in _named(fake) if call in steps] == [steps[0], steps[1], steps[0], steps[2]]
+    again = [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("rerecord-refactored",)]
+    assert again == [("rerecord-refactored", ".tdd/issue-12.md", GREEN_SHA)] * 2
