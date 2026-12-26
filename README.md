@@ -199,22 +199,26 @@ launch check stops an ordinary edit before the next leaf runs; the exit check ca
 run, an edit still in place when the conductor exits, whatever file the leaf also rewrote. The record is run state and is git-ignored. Two cases refuse rather than guess:
 
 - **A recorded commit the launching clone cannot resolve** (a second clone, a shallow one, a
-  pruned branch) is exit 2, never a silent re-pin to whatever the clone holds.
+  pruned branch) is exit 2 under `VERI_NEW_SKILL=0`, the one launch from outside that meets this
+  refusal, never a silent re-pin to whatever the clone holds. A launch without it takes the
+  newest skill.
 - **An `origin` remote with `refs/remotes/origin/HEAD` absent** (a cloud clone): the launch
   resolves the default branch from the remote itself (`git ls-remote --symref origin HEAD`)
   and pins to that branch's tip; when the remote's default cannot be resolved that way it is
   exit 2, stderr naming `refs/remotes/origin/HEAD`, never an unpinned run.
-- **Taking the new skill is an explicit act:** `VERI_NEW_SKILL=1` on a resume replaces the
-  recorded commit with the fresh tip and writes a `skill-repin` event to the run worktree's
-  `.tdd/events.jsonl`, where `metrics.sh` reads it. So does the first launch after a successful
-  `release-issue.sh <n>`, which leaves the marker `.tdd/issue-<n>-released` that the launch
-  consumes, since the issue waited for a fix the old pin lacks.
+- **A launch from outside takes the newest skill:** over a recorded commit, or one carried on
+  origin's `refs/veri/runs/<n>`, it pins the fresh tip, and over a recorded one writes a
+  `skill-repin` event to the run worktree's `.tdd/events.jsonl`, where `metrics.sh` reads it.
+  `VERI_NEW_SKILL=0` keeps the recorded or carried commit for that one launch. An automatic
+  restart (`restart-conductor.sh`) keeps it too. While git cannot reach origin, a recorded
+  commit the clone holds is kept, with one stderr line saying so.
 - **`VERI_SKIP_VERIFY` is pinned the same way:** `.tdd/issue-<n>-skip-verify` is written on a run's first launch
-  and re-pinned by `VERI_NEW_SKILL=1` or a release marker, exactly as the skill commit is; a resume reads that file and ignores the environment.
+  and re-pinned whenever the skill commit is; a launch that keeps the commit reads that file and ignores the environment.
 - **A fetch of origin that fails** before the snapshot is exit 2, since the tip it would pin
-  may be stale. The one exception is `cannot lock ref`, which a parallel conductor's fetch of the
+  may be stale. One exception is `cannot lock ref`, which a parallel conductor's fetch of the
   same clone causes: that is retried, up to 60 fetches in all, `VERI_FETCH_RETRY_SLEEP` seconds
-  apart (default 1, so about a minute).
+  apart (default 1, so about a minute). The other is a run with a recorded commit, whose fetch
+  failing for any other reason counts as git not reaching origin.
 
 **Disk: a per-launch `TMPDIR`, and a free-space check.** `run-conductor.sh` starts the conductor
 with `TMPDIR` set to a fresh `veri-run-<n>-…` directory inside the inherited one, so whatever a
@@ -236,7 +240,7 @@ naming the path, the free GB and the variable, and so is a value that is not a w
 `run-conductor.sh` keeps `.tdd/issue-<n>-skill-commit` when `.tdd/wt/<n>` is registered as a
 git worktree or a local `tdd/<n>-*` branch exists — what step 1.2, the first thing after
 preflight, creates — and removes it otherwise, whatever the conductor's exit code. An
-unregistered `.tdd/wt/<n>` directory, such as the one `VERI_NEW_SKILL=1` leaves, does not
+unregistered `.tdd/wt/<n>` directory, such as the one a re-pin leaves, does not
 count. So a launch that stopped at preflight pins nothing, and the next launch takes the
 fresh tip.
 
