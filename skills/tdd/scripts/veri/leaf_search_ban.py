@@ -104,7 +104,7 @@ def refuse(message):
 def main(argv):
     call = json.loads(sys.stdin.read())
     try:
-        parts = segments(call["tool_input"]["command"])
+        parts = segments(call["tool_input"]["command"].replace("\\\n", ""))
     except ValueError:
         return refuse(MESSAGE + " (the command does not parse)")
     if any(wide(words) for words in parts):
