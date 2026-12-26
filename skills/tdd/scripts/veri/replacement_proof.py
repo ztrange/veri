@@ -18,11 +18,12 @@ import tunables
 import verify_branch
 
 USAGE = "usage: replacement-proof.sh <n> [--files]"
+CHECKOUT = "."
 NOTE = ".tdd/replacement-unproven.note"
 REMOVE = "remove the code behind the surviving break "
 
 
-def ready_group(n, wt="."):
+def ready_group(n, wt=CHECKOUT):
     """The open step, its own group's ⟦replacement⟧ steps and surround steps when it is at its migrate phase,
     else (None, [], [])."""
     steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
@@ -38,7 +39,7 @@ def ready_group(n, wt="."):
 
 def record_proof(n, migrate):
     """End <migrate>'s ledger line with the proof mark and commit the ledger."""
-    path = run_dir.ledger(".", n)
+    path = run_dir.ledger(CHECKOUT, n)
     lines = ledger.read_ledger(path).split("\n")
     lines[lines.index(ledger.open_step_line(migrate.text))] += ledger.mark("proof", "done")
     ledger.rewrite_ledger(path, "\n".join(lines))
@@ -47,7 +48,7 @@ def record_proof(n, migrate):
 
 def rebuilt(n, migrate):
     """True when the steps of <migrate>'s own group already hold a rebuild pair."""
-    steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))
+    steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n)))
     for step in reversed(steps[:steps.index(migrate)]):
         if "migrate" in ledger.listed_phases(step.text):
             break
@@ -65,7 +66,7 @@ def bail_unproven(n, survivors):
 
 def append_rebuilds(n, migrate, survivors):
     """Append a rebuild pair per surviving row before <migrate> and commit; non-zero when not appended."""
-    path = run_dir.ledger(".", n)
+    path = run_dir.ledger(CHECKOUT, n)
     texts = [text % verify_branch.flat(" | ".join(row))
              for row in survivors
              for text in (REMOVE + "%s " + ledger.DIFF_CHECKED_MARK,
@@ -120,7 +121,7 @@ def main(argv):
         return 0
     with open(".tdd/develop-breaks.out") as handle:
         table = surround_mutants.rows(extract_result.extract(handle.read()))
-    one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
+    one = os.fsdecode(detect_test_command.resolved("one test file", None, CHECKOUT))
     own = cases_added(group, n)
     mixed = sorted(set(own) & set(cases_added(pins, n)))
     if mixed:
