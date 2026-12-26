@@ -1592,3 +1592,18 @@ def test_drain_6506_replays_an_owed_tag_whose_name_is_taken_under_the_next_free_
     answers = [body.partition("\n") for kind, *_, body in seen["writes"] if kind == "comment"]
     assert (tags, [(first, "v9.11" in rest) for first, _, rest in answers]) == (
         {**held, "v9.11": (sha, "Release v9.1\n\nfixes the thing")}, [("veri-owed-done: tag v9.1 %s" % sha, True)])
+
+
+def test_drain_6506_pushes_no_tag_for_a_taken_name_when_origin_already_holds_another_version_tag_on_the_commit(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path,
+                         ["veri-owed: tag v9.1 %s\nRelease v9.1\n" % sha])
+    held = {"v9.1": ("b" * 40, "other"), "v9.9": (sha, "Release v9.1"), "v9.10": ("d" * 40, "ten")}
+    origin = _tag_origin(fake_processes, held)
+
+    code, out, err = run_cli(module, ["drain"])
+
+    answers = [body.partition("\n") for kind, *_, body in seen["writes"] if kind == "comment"]
+    assert (origin, [(first, "v9.9" in rest) for first, _, rest in answers]) == (
+        held, [("veri-owed-done: tag v9.1 %s" % sha, True)])
