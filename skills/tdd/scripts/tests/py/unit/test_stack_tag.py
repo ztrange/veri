@@ -325,6 +325,7 @@ def test_the_next_name_is_past_every_undrained_owed_tag_and_not_past_a_drained_o
     monkeypatch.setattr(github, "gh_api", gh_api)
     monkeypatch.setattr(github, "issue_comments", lambda number: comments[number])
     monkeypatch.setattr(github, "trusted_comment", lambda comment: True)
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "trusted_comment", lambda comment: True)
 
     code, out, err = run_cli(stack_tag, [PR])
 

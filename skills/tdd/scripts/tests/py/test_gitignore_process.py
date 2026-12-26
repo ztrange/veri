@@ -31,6 +31,7 @@ def test_6314_the_file_a_push_remembers_its_pointer_comment_in_is_ignored_by_the
     monkeypatch.chdir(tmp_path)
     github = importlib.import_module("veri.github")
     monkeypatch.setattr(github, "authenticated_login", lambda: "veri-bot")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
     monkeypatch.setattr(github, "issue_comments", lambda issue: [])
     monkeypatch.setattr(github, "gh_comment_post", lambda issue, body: '{"id": 100}')
 

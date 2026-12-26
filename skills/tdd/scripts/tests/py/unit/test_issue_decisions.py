@@ -15,6 +15,7 @@ def decisions(monkeypatch):
     issue_decisions = importlib.import_module("veri.issue_decisions")
     answer = {"comments": []}
     monkeypatch.setattr(issue_decisions.github, "authenticated_login", lambda: "veri-bot")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
     monkeypatch.setattr(issue_decisions.github, "issue_comments", lambda number: answer["comments"])
     return issue_decisions, lambda comments: answer.update(comments=comments)
 
