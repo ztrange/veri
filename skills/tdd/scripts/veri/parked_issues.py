@@ -94,6 +94,36 @@ def blockers_status(blocked_by):
     return status
 
 
+def issue_record(issue):
+    """The record each_record takes for <issue>; None once gh gives no answer or its parked comment is missing or
+    malformed (stderr written)."""
+    number = issue["number"]
+    raw = read(github.gh_rest_list, "repos/{owner}/{repo}/issues/%d/comments?per_page=100" % number,
+               "reading the comments of issue #%d" % number)
+    if raw is None:
+        return None
+    comments = comment_records(raw)
+    if comments is None:
+        sys.stderr.write("parked-issues.sh: no answer from gh to reading the comments of issue #%d\n" % number)
+        return None
+    # Only a trusted comment (github.trusted_comment) is the parked record: a stranger's cannot change the answer.
+    bodies = [c["body"] for c in comments if github.trusted_comment(c)
+              and str(c.get("body") or "").startswith(github.PARKED_HEADING)]
+    if not bodies:
+        sys.stderr.write("parked-issues.sh: issue #%d has no parked comment\n" % number)
+        return None
+    body = bodies[-1]
+    cause, unblock = field(body, "Cause"), field(body, "Unblock")
+    if cause is None or unblock is None:
+        sys.stderr.write("parked-issues.sh: issue #%d's parked comment lacks its Cause or Unblock line\n" % number)
+        return None
+    blocked_by = field(body, "Blocked by")
+    status = blockers_status(blocked_by)
+    if status is None:
+        return None
+    return number, issue["title"], cause, unblock, status, open_question(comments)
+
+
 def each_record(take, tagged=False):
     """take((number, title, cause, unblock, blockers status, question)) per open parked issue, in listing order; the
     exit code parked-issues.sh gives: 0, 3 when no issue is parked, 2 once gh gives no answer or a parked comment is
@@ -108,31 +138,10 @@ def each_record(take, tagged=False):
     if not issues:
         return 3
     for issue in issues:
-        number = issue["number"]
-        raw = read(github.gh_rest_list, "repos/{owner}/{repo}/issues/%d/comments?per_page=100" % number,
-                   "reading the comments of issue #%d" % number)
-        if raw is None:
+        record = issue_record(issue)
+        if record is None:
             return 2
-        comments = comment_records(raw)
-        if comments is None:
-            sys.stderr.write("parked-issues.sh: no answer from gh to reading the comments of issue #%d\n" % number)
-            return 2
-        # Only a trusted comment (github.trusted_comment) is the parked record: a stranger's cannot change the answer.
-        bodies = [c["body"] for c in comments if github.trusted_comment(c)
-                  and str(c.get("body") or "").startswith(github.PARKED_HEADING)]
-        if not bodies:
-            sys.stderr.write("parked-issues.sh: issue #%d has no parked comment\n" % number)
-            return 2
-        body = bodies[-1]
-        cause, unblock = field(body, "Cause"), field(body, "Unblock")
-        if cause is None or unblock is None:
-            sys.stderr.write("parked-issues.sh: issue #%d's parked comment lacks its Cause or Unblock line\n" % number)
-            return 2
-        blocked_by = field(body, "Blocked by")
-        status = blockers_status(blocked_by)
-        if status is None:
-            return 2
-        take((number, issue["title"], cause, unblock, status, open_question(comments)))
+        take(record)
     return 0
 
 
