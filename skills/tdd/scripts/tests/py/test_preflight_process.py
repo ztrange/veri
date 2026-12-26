@@ -46,7 +46,7 @@ def test_a_compound_tier_command_is_run_by_the_real_detach_command_through_a_she
 def test_a_tier_command_that_fails_comes_back_non_zero_from_the_real_detach_command(tmp_path, detached):
     code = detached("red", "sh -c 'exit 7'")
 
-    assert (code != 0, (tmp_path / ".tdd" / "red.exit").read_text().strip()) == (True, "7")
+    assert (code, (tmp_path / ".tdd" / "red.exit").read_text().strip()) == (1, "7")
 
 
 def set_up_in(repo, monkeypatch):
