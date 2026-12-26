@@ -24,6 +24,7 @@ from ci_decision import (
     Need,
     Observation,
     Options,
+    Reading,
     Record,
     Sleep,
     decide,
@@ -232,7 +233,7 @@ def decide_and_apply(answered):
     marks = ci_marks.load(RUN, options.want or head, head)
     now = None
     while True:
-        decision = decide(observation, marks, now, answered.loop, options)
+        decision = decide(Reading(observation, marks, now, options), answered.loop)
         if not isinstance(decision.outcome, Need):
             break
         if decision.outcome.what == "workflow":
