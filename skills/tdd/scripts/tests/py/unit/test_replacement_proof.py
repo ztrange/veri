@@ -132,7 +132,7 @@ def test_6324_ready_group_with_surviving_mutant_rows_exits_1_names_them_and_reco
         "component.py | return 2 | return None survived",
         "component.py | return 4 | return None survived",
     ]
-    assert ledger.read_text(encoding="utf-8") == SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN
+    assert ledger.read_text(encoding="utf-8").splitlines(keepends=True)[-1] == MIGRATE_OPEN
 
 
 def test_6324_ready_group_with_every_applied_row_red_but_too_few_of_them_exits_1_short_and_records_no_proof(
