@@ -427,6 +427,27 @@ def test_a_picked_up_wait_whose_suite_ends_leaves_no_wait_record_6346(drive, tie
     assert (code, record.exists()) == (0 if ends == "green" else 1, False)
 
 
+@pytest.mark.parametrize("tier", ["fast", "full"])
+def test_a_picked_up_wait_that_runs_out_again_keeps_the_record_for_a_third_call_6346(drive, tier):
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+
+    def waiting():
+        return (Fake(drive.wt, {("detach-command.sh", "wait"): (3, "")}) if tier == "fast"
+                else _waiting_on_full(drive.wt))
+
+    first_code, _, _ = drive(fake=waiting())
+    second_code, _, _ = drive(fake=waiting())
+    assert (first_code, second_code, record.exists()) == (3, 3, True)
+
+    code, _, third = drive()
+
+    started = [c[1][1] for c in third.calls if c[0] == "detach-command.sh" and c[1][0] == "start"]
+    assert (code, third.calls[0][0], third.calls[0][1][:2]) == (
+        0, "detach-command.sh", ("wait", "preflight-%s-12" % tier))
+    assert started == (["preflight-full-12"] if tier == "fast" else [])
+
+
 BOTH =pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 
