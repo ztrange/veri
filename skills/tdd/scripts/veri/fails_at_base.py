@@ -123,13 +123,12 @@ def uncoloured(output):
 
 def shows_load_failure(output, path):
     """Whether <output> holds Jest's report that the test file <path> could not load."""
-    lines = [line.strip() for line in uncoloured(output).splitlines()]
     bullet = "● Test suite failed to run".encode()
     own = False
-    for line in lines:
-        if line.startswith(b"FAIL "):
+    for line in uncoloured(output).splitlines():
+        if re.match(rb" ?FAIL ", line):
             own = line.endswith(b" " + path.encode())
-        elif own and line == bullet:
+        elif own and line.strip() == bullet:
             return True
     return False
 
