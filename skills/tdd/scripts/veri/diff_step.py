@@ -4,7 +4,6 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
-from dataclasses import dataclass
 
 import add_ledger_step
 import assertion_change
@@ -46,14 +45,6 @@ CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supe
          "prose-owed.sh", "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
 
 
-@dataclass(frozen=True)
-class StepRun:
-    n: str
-    wt: str
-    step: str
-    values: dict
-
-
 def main(argv):
     return fused.entry(argv, NAME + ".sh", run)
 
@@ -75,16 +66,16 @@ def run(n):
             raise fused.Stop(DEVELOP, "wait-leaf.sh %s exit %d" % (DEVELOP_DIFF, code), code)
         fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                       err=".tdd/suite-reported.err")
-        at = verify(StepRun(n, wt, step, values), settled)
-    undone = at == "undone" or at == VERDICT_DIFF and await_verdict(StepRun(n, wt, step, values))
+        at = verify(fused_step.StepRun(n, wt, step, values), settled)
+    undone = at == "undone" or at == VERDICT_DIFF and await_verdict(fused_step.StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
         found = quality_step.possible_bug(wt, values["leaf"])
         if found:
             quality_step.route_possible_bug(n, wt, found)
         else:
-            quality_step.flip(StepRun(n, wt, step, values), reject)
+            quality_step.flip(fused_step.StepRun(n, wt, step, values), reject)
     if has_kind(step, OWED_REFACTOR_MARK):
-        (record_failed if undone else record_applied)(StepRun(n, wt, step, values))
+        (record_failed if undone else record_applied)(fused_step.StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
 
@@ -112,8 +103,8 @@ def resume(n, wt, settled, step):
     if at != DEVELOP_DIFF_KILLED:
         return at, values
     if committed_since(n, wt, values["step_base"]):
-        return verify(StepRun(n, wt, step, values), settled), values
-    return develop(StepRun(n, wt, step, values), settled)
+        return verify(fused_step.StepRun(n, wt, step, values), settled), values
+    return develop(fused_step.StepRun(n, wt, step, values), settled)
 
 
 def committed_since(n, wt, base):
