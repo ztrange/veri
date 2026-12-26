@@ -129,7 +129,7 @@ def choose_snapshot(issue, base, judged):
     if status is not None:
         return None, None, status
     if head_rev is None:
-        head_rev, git_down = "HEAD", True
+        head_rev, git_down = conductor_pin.HEAD, True
     if carried:
         mode = adopt_carried_pin(issue, base, head_rev, carried, conductor_common.record_path(issue),
                                    conductor_launch.restore_carried_timeout)
