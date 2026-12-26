@@ -984,6 +984,16 @@ def test_a_replacement_steps_revise_whose_copied_code_exits_1_spends_the_attempt
     assert "copied-code.sh" in importlib.import_module("veri.revise").CALLS
 
 
+@pytest.mark.parametrize("phase", ["green", "refactor"])
+def test_an_unmarked_steps_revise_never_calls_copied_code_and_launches_its_verifier_6325(revise, phase):
+    if phase == "refactor":
+        _refactor(revise)
+    code, out, err, fake = revise(answers={("copied-code.sh", None): (1, "src/new.py:3-7\n")}, argv=("12", phase))
+
+    assert (code, fake.launched()) == (0, ["revise-%s-1" % phase, "verdict-%s" % phase]), out + err
+    assert "copied-code.sh" not in fake.names()
+
+
 # Inner calls REVISE.md does not name, each by name with its reason.
 NAMED_ELSEWHERE = {
     "stop-requested.sh": "FC8: the stop check *Launching a leaf* states before every leaf, which REVISE.md defers to",
