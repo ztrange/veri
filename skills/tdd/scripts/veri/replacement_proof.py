@@ -26,14 +26,16 @@ REMOVE = "remove the code behind the surviving break "
 
 
 def ready_group(n):
-    """The open step, the ⟦replacement⟧ steps and the surround steps before it when it is at its migrate phase,
+    """The open step, its own group's ⟦replacement⟧ steps and surround steps when it is at its migrate phase,
     else (None, [], [])."""
     steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))
     current = next((at for at, step in enumerate(steps) if step.state == ledger.STATE_OPEN), None)
     if current is None or ledger.next_phase(steps[current].text) != "migrate":
         return None, [], []
-    group = [step.text for step in steps[:current] if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
-    pins = [step.text for step in steps[:current] if "surround" in ledger.listed_phases(step.text)]
+    start = max(at for at in range(current) if "seam" in ledger.listed_phases(steps[at].text))
+    own = steps[start:current]
+    group = [step.text for step in own if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
+    pins = [step.text for step in own if "surround" in ledger.listed_phases(step.text)]
     return steps[current], group, pins
 
 

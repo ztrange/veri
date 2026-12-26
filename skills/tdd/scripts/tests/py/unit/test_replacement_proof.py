@@ -573,3 +573,55 @@ def test_6324_row_surviving_a_group_that_had_its_rebuild_round_bails_replacement
     for _, note in bails:
         for row in ("return 2", "return 4"):
             assert any("component.py" in line and row in line and "return None" in line for line in note.splitlines())
+
+
+def test_6324_later_group_runs_only_its_own_cases_and_is_not_refused_for_an_earlier_groups_pin(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    ran = []
+
+    def probe(row, command):
+        ran.append([argument for argument in command if argument.endswith(".test.js")])
+        return "red"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: run-tests \"$1\"\n", encoding="utf-8")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    ledger = records / "issue-7.md"
+    done = [line.replace(old, new)
+            for old, new in (("parse", "load"), ("parse", "parse"))
+            for line in (SEAM_DONE, REPLACEMENT_DONE.replace("a plan", f"a plan to {new}"),
+                         MIGRATE_DONE.replace("the region", f"the {new} region"))]
+    lines = [line.replace("[x]", "[ ]").split(" ⟂ ")[0].rstrip("\n") + "\n" for line in done]
+    ledger.write_text("".join(lines), encoding="utf-8")
+    repo.add("CLAUDE.md", "component.py", ".tdd/issue-7.md")
+    repo.commit("plan")
+
+    def case(name):
+        return f'test("{name}", () => {{\n  expect({name}()).toBe(1);\n}});\n'
+
+    shared, earlier, pins = "tests/component.test.js", "tests/earlier.test.js", "tests/pins.test.js"
+    written = [(shared, case("earlierPin")), (earlier, case("earlierOwn")), None,
+               (pins, case("laterPin")), (shared, case("earlierPin") + "\n" + case("laterOwn"))]
+    for at, change in enumerate(written):
+        lines[at] = done[at]
+        ledger.write_text("".join(lines), encoding="utf-8")
+        if change:
+            (tmp_path / change[0]).write_text(change[1], encoding="utf-8")
+            repo.add(change[0])
+        repo.add(".tdd/issue-7.md")
+        repo.commit(f"step {at + 1}")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, err, ran) == (0, "", [[shared]] * 5)
