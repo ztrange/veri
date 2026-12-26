@@ -1574,3 +1574,38 @@ def test_solvable_issues_raises_queue_unreadable_carrying_ghs_words_when_the_ope
         watch_runs.solvable_issues()
 
     assert (str(raised.value), capsys.readouterr()) == (words, ("", ""))
+
+
+def test_solvable_issues_raises_queue_unreadable_carrying_ghs_words_when_the_merged_pull_requests_read_is_refused(
+        capsys, fake_processes, monkeypatch, tmp_path, watch_runs):
+    (tmp_path / "CLAUDE.md").write_text("veri: stack branch: stack\n")
+    monkeypatch.chdir(tmp_path)
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER", "VERI_LABEL", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
+        monkeypatch.delenv(name, raising=False)
+    words = "gh: Server Error (HTTP 502)\n"
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "worktree %s\n" % tmp_path, "")
+        if args[0] == "ps":
+            return (0, "", "")
+        if line.startswith("git check-ref-format --branch"):
+            return (0, "stack\n", "")
+        if line.startswith(("git symbolic-ref", "git ls-remote --symref")):
+            return (0, "origin/trunk\n" if args[1] == "symbolic-ref" else "ref: refs/heads/trunk\tHEAD\n", "")
+        if "--base" in args or "state=closed&base=stack" in args[-1]:
+            return (1, "", words)
+        if args[:2] == ["gh", "api"] and args[-1].startswith(("repos/{owner}/{repo}/issues?state=open",
+                                                              "repos/{owner}/{repo}/pulls?state=open")):
+            return (0, "HTTP/2.0 200 OK\n\n[]" if "-i" in args else "[]", "")
+        if args[:3] == ["gh", "pr", "list"]:
+            return (0, "[]", "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({}, default=answer)
+
+    with pytest.raises(watch_runs.QueueUnreadable) as raised:
+        watch_runs.solvable_issues()
+
+    assert (str(raised.value), capsys.readouterr()) == (words, ("", ""))
