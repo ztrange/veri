@@ -971,6 +971,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `capture-spec.sh`: capture an issue as a spec file.
 - `count-criteria.sh`: count the acceptance criteria of an issue body, the checkbox lines `issue_body.criteria` reads.
 - `coverage-blocker.sh`: file a coverage issue and block the refactor issue on it.
+- `author_trust`: whose comments and issues veri trusts: the authenticated gh login, read once per run, and the author-association rules; it imports `github`.
 - `gh_argv_redaction`: a `gh` command line redacted, the files it hands `gh` included, for `github.bounded`.
 - `gh-calls.sh`: the operator's view of the GitHub calls `github.bounded` notes under `$VERI_HOME/gh-calls/`: `[--minutes <n>]` (default 60) prints the number of calls, a count per kind and per script, and the account's `gh api rate_limit` figure; exit 0 printed, 2 a bad argument, 3 no call noted in that time.
 - `published_comment`: the headings veri's comments open with (`PARKED_HEADING`, `VERI_COMMENT_PREFIXES`) and the redaction of a comment's body (`published`); `github` imports it and re-exports all three.
