@@ -180,3 +180,19 @@ def test_sha_state_stays_red_on_a_failure_whose_annotations_do_not_say_github_ne
     })
 
     assert checks.sha_state("o/r", SHA)[:2] == ("red", "unit")
+
+
+def test_sha_state_stays_red_naming_every_check_when_a_never_started_one_sits_beside_a_failed_one_issue_6365(
+        checks, fake_processes):
+    never_started = [{"message": "The job was not started because an Actions budget is preventing further use."}]
+    failed = [{"message": "Process completed with exit code 1."}]
+    fake_processes.answers({
+        PAGES + "1": (0, json.dumps({"check_runs": [
+            run(name, "failure", id=number, output={"annotations_count": 1})
+            for number, name in ((7, "e2e"), (8, "unit"))]}), ""),
+        STATUS: (0, json.dumps({"statuses": []}), ""),
+        "gh api repos/o/r/check-runs/7/annotations": (0, json.dumps(never_started), ""),
+        "gh api repos/o/r/check-runs/8/annotations": (0, json.dumps(failed), ""),
+    })
+
+    assert checks.sha_state("o/r", SHA)[:2] == ("red", "e2e,unit")
