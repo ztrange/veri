@@ -11,9 +11,10 @@ import revise as revise_stage
 GREEN = "GREEN.md"
 REVISE = "REVISE.md#Revising on a REJECT"
 GREEN_HALF = "green-half"
+REFACTOR_HALF = "refactor-half"
 # The phase stages -> the phase a verifier judges: a REJECT there (`.tdd/verdict-<phase>.exit` holding 1)
 # is revise.sh's.
-PHASES = {"red-half": "red", GREEN_HALF: "green", "refactor-half": "refactor", "diff-step": "diff"}
+PHASES = {"red-half": "red", GREEN_HALF: "green", REFACTOR_HALF: "refactor", "diff-step": "diff"}
 # A green-half stop on a report line wrong-test-route.sh answers (two of green_half.ROUTES; SPLIT and TIDY_FIRST keep
 # their seam), and the green report reroute.sh is then handed (PRD 038.10 RRT8).
 ROUTED = re.compile(r"stopped at \d+ (WRONG_TEST|SUPERSEDED): ")
