@@ -35,3 +35,4 @@
 taken | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` in `skills/tdd/scripts/veri/ci_decision.py` takes 5 parameters; the signature predates this cycle and `wait_ci.py` calls it
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` in `skills/tdd/scripts/veri/ci_decision.py` takes 5 parameters; the signature predates this cycle and `wait_ci.py` calls it
 taken | Leaky Scope: Move Statements into Function — `NEVER_STARTED` in `skills/tdd/scripts/veri/ci_checks.py` is read by `never_started` only; move it into that function
+applied | 21785d99b3393c2243bdfe79c0b65a82a4b5c9b5 | Leaky Scope: Move Statements into Function — `NEVER_STARTED` in `skills/tdd/scripts/veri/ci_checks.py` is read by `never_started` only; move it into that function	refactor: move the never-started message prefix into never_started (#6365)
