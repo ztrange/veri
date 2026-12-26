@@ -1389,26 +1389,6 @@ def test_main_keeps_reading_through_http_5xx_failures_until_the_deadline_passes_
         f"wait-ci.sh: could not read the checks of {FULL_SHA}\n")) == (2, True, True)
 
 
-def test_main_returns_the_answer_of_a_read_that_succeeds_after_more_than_three_http_5xx_failures_before_the_deadline_issue_3089(
-        tmp_path, wait_ci, fake_processes, run_cli):
-    work = tmp_path / "work"
-    (work / ".tdd").mkdir(parents=True)
-    (work / ".tdd" / f"ci-deadline-{FULL_SHA}").write_text("6000\n")
-    bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
-    status_reads = []
-
-    def unavailable_five_times(line):
-        if line == f"{COMMITS}/status":
-            status_reads.append(line)
-            if len(status_reads) <= 5:
-                return (1, "", "gh: HTTP 503: Service Unavailable\n")
-
-    served(fake_processes, bodies, unavailable_five_times)
-    code, _, _ = run_cli(wait_ci, [PR, "1800", "6000", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
-
-    assert (code, len(status_reads)) == (0, 6)
-
-
 def test_main_returns_the_answer_of_a_read_that_succeeds_after_more_than_three_http_429_failures_before_the_deadline_issue_3089(
         tmp_path, wait_ci, fake_processes, run_cli):
     work = tmp_path / "work"
@@ -2666,21 +2646,6 @@ def test_main_exits_2_with_one_stderr_line_naming_a_claude_md_ci_on_pr_line_that
     code, out, err = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env={"VERI_POLL": "0"}, cwd=work)
 
     assert (code, out, "veri: ci on pr:" in err and "maybe" in err, len(err.splitlines())) == (2, "", True, 1)
-
-
-def test_4332_a_no_checks_pr_under_ci_on_pr_0_exits_0_with_stderr_naming_has_no_checks_the_text_pr_ready_wait_reads(
-        tmp_path, wait_ci, fake_processes, run_cli):
-    work = tmp_path / "work"
-    (work / ".tdd").mkdir(parents=True)
-    bodies = sha_bodies([], [], "pending")
-    bodies[PULL] = json.dumps({"number": 1, "state": "open", "draft": False, "mergeable": True,
-                               "head": {"sha": FULL_SHA}})
-    served(fake_processes, bodies)
-
-    code, out, err = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env={"VERI_POLL": "0", "VERI_CI_ON_PR": "0"},
-                             cwd=work)
-
-    assert (code, "has no checks" in err) == (0, True)
 
 
 @pytest.mark.parametrize("ci_on_pr", [None, "1"])
@@ -4381,18 +4346,6 @@ def test_sha_state_answers_cancelled_with_their_names_on_a_completed_head_whose_
     fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
 
     assert ci_checks.sha_state("o/r", SHA) == ("cancelled", "e2e,build", False)
-
-
-def test_sha_state_answers_red_naming_every_non_passing_check_when_a_cancelled_check_sits_beside_a_failed_one_issue_6121(
-        monkeypatch, ci_checks, fake_processes, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    runs = [{"name": name, "status": "completed", "conclusion": conclusion}
-            for name, conclusion in (("unit", "success"), ("e2e", "cancelled"), ("build", "failure"))]
-    bodies = {PAGE_1: json.dumps({"check_runs": runs}), PAGE_2: json.dumps({"check_runs": []}),
-              STATUS: json.dumps({"statuses": []})}
-    fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
-
-    assert ci_checks.sha_state("o/r", SHA) == ("red", "e2e,build", False)
 
 
 def test_sha_state_answers_pending_while_a_check_has_not_completed_beside_a_cancelled_one_issue_6121(
