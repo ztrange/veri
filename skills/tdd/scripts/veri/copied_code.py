@@ -17,24 +17,15 @@ from next_pending_refactor import refactor_pending
 USAGE = "usage: copied-code.sh <n>"
 RUN = 5
 NEWLINE = "\n"
-DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 SPAN = r"(?P<first>\d+)[-–](?P<last>\d+)"
 SYMBOL = r"(?P<symbol>\w+(?:\.\w+)*)"
 QUOTED_PATH = r"`(?P<path>[^`]+)`"
 BARE_PATH = r"(?P<path>\S+)"
-REGION_RES = (r"`(?P<path>[^`]+?):" + SPAN + "`",
-              "lines `" + SPAN + "` of " + QUOTED_PATH,
-              r"`(?P<path>[^`]+?)::(?P<symbol>[^`]+)`",
-              "`" + SYMBOL + "` (?:in|of) " + QUOTED_PATH,
-              QUOTED_PATH + "(?:, function)? `" + SYMBOL + "`",
-              BARE_PATH + ":" + SPAN,
-              BARE_PATH + "::" + SYMBOL,
-              SYMBOL + r"\(\) in " + BARE_PATH)
-HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
 
 
 def symbol_lines(source, symbol):
     """(first, last) line numbers of <symbol> in Python or, failing that parse, in braces closed at its indent."""
+    definitions = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
     try:
         node = ast.parse(source)
     except SyntaxError:
@@ -47,11 +38,19 @@ def symbol_lines(source, symbol):
             end = re.compile(r"^%s\};?$" % opening[1], re.MULTILINE).search(source, opening.end()).start()
         return source.count(NEWLINE, 0, opening.start()) + 1, source.count(NEWLINE, 0, end) + 1
     for name in symbol.split("."):
-        node = next(child for child in ast.walk(node) if isinstance(child, DEFINITIONS) and child.name == name)
+        node = next(child for child in ast.walk(node) if isinstance(child, definitions) and child.name == name)
     return node.lineno, node.end_lineno
 
 
 def region_lines(n, wt):
+    region_res = (r"`(?P<path>[^`]+?):" + SPAN + "`",
+                  "lines `" + SPAN + "` of " + QUOTED_PATH,
+                  r"`(?P<path>[^`]+?)::(?P<symbol>[^`]+)`",
+                  "`" + SYMBOL + "` (?:in|of) " + QUOTED_PATH,
+                  QUOTED_PATH + "(?:, function)? `" + SYMBOL + "`",
+                  BARE_PATH + ":" + SPAN,
+                  BARE_PATH + "::" + SYMBOL,
+                  SYMBOL + r"\(\) in " + BARE_PATH)
     step = fused_step.open_step(wt, n)
     before = itertools.takewhile(lambda record: record.text != step, ledger_steps(read_ledger(run_dir.ledger(wt, n))))
     surrounds = [record.text for record in before if has_kind(record.text, "⟦phases: seam,surround⟧")]
@@ -60,7 +59,7 @@ def region_lines(n, wt):
     surround = surrounds[-1]
     base = run_pins.branch_base(n, run_dir.main_tree_from_files(wt))
     try:
-        named = next(filter(None, (re.search(pattern, surround) for pattern in REGION_RES))).groupdict()
+        named = next(filter(None, (re.search(pattern, surround) for pattern in region_res))).groupdict()
         source = git.out("show", "%s:%s" % (base, named["path"]), cwd=wt)
         lines = source.split(NEWLINE)
         if "symbol" in named:
@@ -85,8 +84,9 @@ def step_base(n, wt):
 
 def added_hunks(wt, base):
     """(path, first line number, lines) of each block of lines added since <base>, uncommitted ones included."""
+    hunk_re = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
     for path in filter(None, git.out("diff", "--name-only", "-z", base, cwd=wt).split("\0")):
-        for start, body in HUNK_RE.findall(git.out("diff", "-U0", base, "--", path, cwd=wt, errors="replace")):
+        for start, body in hunk_re.findall(git.out("diff", "-U0", base, "--", path, cwd=wt, errors="replace")):
             yield path, int(start), [line[1:] for line in body.split(NEWLINE) if line.startswith("+")]
     for path in filter(None, git.out("ls-files", "-z", "--others", "--exclude-standard").split("\0")):
         with open(path, errors="replace") as new:
