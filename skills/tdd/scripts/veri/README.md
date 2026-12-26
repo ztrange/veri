@@ -1341,6 +1341,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
 - `no-product-caller.sh`: scan for callers of a product name.
+- `copied-code.sh`: print the runs of a replaced region's lines a `⟦replacement⟧` step's uncommitted change copied.
 - `parallel-conductors.sh`: launch conductors in parallel up to the cap.
 - `prd_report`: report.sh's renderer, run in-process.
 - `preflight-refused.sh`: record that preflight refused an issue.
@@ -1363,6 +1364,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `run-step.sh`: a cycle step's four fused stages in one call, stopping at the first seam.
 - `step_answers`: what `run-step.sh` answers a REJECT or a Green route with, and the seam record and stage call its series loop shares with that.
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
+- `revise_checks`: `revise.sh`'s checks on what a revise leaf left, before the re-verify (REVISE.md sub-step 4).
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
 - `quality_step`: a ⟦test-quality⟧ step's `POSSIBLE-BUG:` route and flip for `diff_step`.
@@ -1398,7 +1400,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `watch-runs.sh`: watch the runs of a queue.
 
 ## fused_step
-- `StepRun(n, wt, step, values)`: one stage call's run context, which `red-half.sh`'s and `revise.sh`'s stage functions take whole.
+- `StepRun(n, wt, step, values)`: one stage call's run context, which `red-half.sh`'s, `green-half.sh`'s and `revise.sh`'s stage functions take whole.
 - `inputs(name, n, *files)`: the settled preflight values and worktree once every input exists, else `None`, each missing one on stderr (FC15). `first_step(wt, n, chosen)`: the first ledger step a predicate takes. `open_step(wt, n)`: the step a run works on now, the one rule `run-step.sh` and `revise.sh` share: the refactor-pending step, else the first unchecked one (#4734).
 - `cost_check(wt, step)`: *The step's cost check*, stopping at `cost-check`. `verify_switched_off(wt, n, phase)`: the run's pinned `VERI_SKIP_VERIFY` names the phase.
 - `summary(step)`: the step's ledger text without its trailing markers, as a commit subject reads it (the #431/#437 rule).
@@ -1412,11 +1414,13 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `record(here, step, facts=())`: the record `read_by` names, its step and each `(key, value)` of `facts` refreshed from their committed sources, one `record-refreshed` event per rewritten key (PRD 038.1 SC1-SC4, SC8); `None`, the `seam=<stage> code=1 reason=record next=seam-settle.sh …` line printed for the first stage it reads, when no record it reads names the step. A missing record is the seam; one that cannot be read raises `OSError` (exit 2).
 - `append_repair(here, texts, subject)`: `texts` appended as steps after the ledger's last one through `add-ledger-step.sh`, the ledger and its added-steps record committed as one plan: commit, `subject`; stopping at `here.stage`; returns `add-ledger-step.sh`'s exit code, nothing committed unless 0 (`verify_branch`'s `⟦branch-repair⟧`, `quality_step`'s `⟦quality-repair⟧`, #4760).
 - `kind(line)`: a `FLAGS:` or `CANDIDATES:` value's class, its first word. `detail(line, last=False)`: what it names after its class, the text after the first `|` (the last with `last`).
+- `leave_reject(wt, phase, reason)`: a REJECT left as verify-`phase`'s, `.tdd/verdict-<phase>.exit` holding 1 and `reason` in `.tdd/verify-<phase>.reason`.
+- `copied_code(where, wt, n)`: `(code, stdout)` of `copied-code.sh` (`COPIED_CODE`), its exit 2 a `Stop` at `where`. `reject_copied(run, phase, where, copied)`: `copied` left as verify-`phase`'s REJECT with the half's rejected record, then a `Stop` at `where` with exit 1. The green and refactor halves share both.
 - `verdict(wt)`: `(hash, flags)` from one read of `.tdd/verify-refactor.log`: its sha256 (`none` without one), the verdict a refactor-half file was settled after, and its `uncovered-spec` flags as `uncovered_spec=` values; every record naming `verdict_log=` takes both from it (#4029).
 
 ## green_half
 - `run(n)`: green-half.sh's stage, which `seam-settle.sh green-half` runs through `fused.entry` to finish Green 3 from the wait record a revise.sh PASS re-saved with `revised` (#4551).
-- `launch_verdict(where, n, wt, settled, step, values)`: verdict-green's launch, the one set of `run-verdict.sh` arguments green-half.sh and `revise.sh`'s re-verify share (PRD 038.9 RVS13).
+- `launch_verdict(where, ctx, settled)`: verdict-green's launch, the one set of `run-verdict.sh` arguments green-half.sh and `revise.sh`'s re-verify share (PRD 038.9 RVS13).
   Before the launch it calls `pre_run` with the issue, worktree, step, fast tier and branch base, which makes verify-green's fast run and, when `affected-suites.sh HEAD` prints test files, its changed run through `timed-test-run.sh` outside any leaf (#4860), their output in `.tdd/green-pre-run-fast.out`, `.tdd/green-pre-run-affected.out` and `.tdd/green-pre-run-changed.out`, so a green run is on record for the verifier's matching runs to reuse; no exit of theirs stops it. `changed_command` builds the changed run's argv from the line `run_line.run_lines` gives for the branch base, `<those paths>` replaced by the paths (space-joined in veri's own tree, shell-quoted elsewhere), and gives `None`, no changed run, when the base does not resolve or the repository declares no one-file command.
 - `rerouted_cases(wt, step)`: the cases the step's reroute events name, once each, in journal order, each event's `case` split into its cases, for `revise.sh`'s tests-frozen exemptions.
 
@@ -1444,6 +1448,15 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
+
+## revise_verdict
+- `NAME`: the owner of `revise.sh`'s wait record. `SPEC`: the run's spec path, `%s` for the issue. `SKIPPED`: the answer of a re-verify the run switched off. `STAGES`: the stage script of each phase.
+- `read(wt, path)`: a file under the worktree, as text.
+- `verify(ctx, settled, as_phase=None, ids=None)`: the re-verify launched, or `SKIPPED`; `as_phase` `pin` verifies `ids` as a pin.
+- `recorded(ctx)`: a revised red's PASS recorded; `False` when `tests-frozen.sh record` refuses it, `True` for every other phase.
+- `wrote_no_test(values)`: the step's own Red reported HOLDS, so it names no test path.
+- `rerouted_red(wt, n, step)`: red-half's rejected record when `reroute.sh` left it for a rerouted case, else `None`.
+- `finish(ctx, at)`: a PASS's comment, and the phase stage's wait record re-saved at `at`.
 
 ## pr_finish
 - `close(wt, n, url)`: the run's record closed for PR `url` before it is readied: the `⟦full-suite⟧` ticks (under `ci`, or under `local` after a green last full run), the `metrics-cut` mark (never `done`, which `pr-finish.sh` writes once CI's first wait is green), the metrics commit, the tree check and the push; `metrics.sh`'s exit code. `LEDGER`, `METRICS`: the ledger and metrics paths, `%s` for the issue.

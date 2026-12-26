@@ -306,6 +306,8 @@ def stage_answer(at, stage, code, out):
     wt, n, step = at
     if code == 1 and stage == GREEN_HALF and ROUTED.match((out.splitlines() or [""])[-1]):
         return ("reroute", GREEN_REPORT)
+    if code == 1 and (fused_step.rejected(wt, n, stage, step) or ("",))[0] == "copied-code.sh":
+        return ("revise",)
     if code == 1 and stage in PHASES and (verdict(wt, PHASES[stage]) == "1" or stage in (RED_HALF,) + KIND_STAGES
                                           and fused_step.rejected(wt, n, stage, step) is not None):
         # diff-step's flip REJECT leaves its rejected record with the verifier's PASS in place.

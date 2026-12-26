@@ -12,7 +12,7 @@ import run_dir
 import tunables
 from fused_step import detail, kind
 from later_owner import IDENTIFIER, later_owner, later_owner_by_id
-from ledger import ledger_steps, read_ledger
+from ledger import REPLACEMENT_MARK, has_kind, ledger_steps, read_ledger
 from next_pending_refactor import refactor_pending
 
 NAME = "refactor-half"
@@ -26,7 +26,8 @@ OUTPUT = ".tdd/develop-refactor.out"
 # one is a script SKILL.md's Refactor loop section does not name, save those it exempts by name (FC19).
 CALLS = ("event.sh", "refactor-budget.sh", "refactor-touched.sh", "near-duplicates.sh", "build-develop-prompt.sh",
          "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh", "wait-leaf.sh", "extract-result.sh",
-         "refactor-triage.sh", "run-verdict.sh", "baseline-full-tier.sh", "comment.sh", "refactor-owed.sh")
+         "refactor-triage.sh", fused_step.COPIED_CODE, "run-verdict.sh", "baseline-full-tier.sh",
+         "comment.sh", "refactor-owed.sh")
 
 
 def main(argv):
@@ -57,6 +58,7 @@ def run(n):
         at = None
     if at is None:
         values.update(check(wt, dict(values, n=n, step=step, after=open_after(wt, n, step))))
+        refuse_copied(ctx)
         at = verify(ctx, settled)
     if at == "verdict-refactor":
         code = fused.wait(wt, n, NAME, "verdict-refactor", rejected_step=step)
@@ -83,20 +85,26 @@ def develop(here, settled, test_path):
         raise fused.Stop("1", "no green tick in " + LEDGER % n, 2)
     if fused_step.read_by(NAME, wt, n, step) == "green-half":
         fused_step.refresh(here, "green-half", {"green_sha": green_sha})
-    code, said, _ = fused.call(fused.script("refactor-budget.sh"), "0", cwd=wt)
-    if code not in (0, 3):
-        raise fused.Stop("1", "refactor-budget.sh 0 exit %d" % code, code)
-    found = re.search(r"refactor \d+/(\d+)", said)
-    if found is None:
-        raise fused.Stop("1", "refactor-budget.sh 0 printed no budget", 2)
+    code, budget = first_budget(wt)
     touched = fused.checked("1", fused.script("refactor-touched.sh"), step_green, cwd=wt, ok=(0, 3)).strip()
-    values = {"green_sha": green_sha, "step_green": step_green, "budget": int(found.group(1)), "touched": touched,
+    values = {"green_sha": green_sha, "step_green": step_green, "budget": budget, "touched": touched,
               "test_path": test_path, "ran": code == 0}
     if code == 3:
         return None, values
     launch_develop(here, settled, values)
     fused.save_wait(wt, n, NAME, "develop-refactor", values)
     return "develop-refactor", values
+
+
+def first_budget(wt):
+    """refactor-budget.sh asked with a count of 0: its exit, 0 or 3, and the budget it printed."""
+    code, said, _ = fused.call(fused.script("refactor-budget.sh"), "0", cwd=wt)
+    if code not in (0, 3):
+        raise fused.Stop("1", "refactor-budget.sh 0 exit %d" % code, code)
+    found = re.search(r"refactor \d+/(\d+)", said)
+    if found is None:
+        raise fused.Stop("1", "refactor-budget.sh 0 printed no budget", 2)
+    return code, int(found.group(1))
 
 
 def launch_develop(here, settled, values):
@@ -146,6 +154,15 @@ def check(wt, values):
         triage = fused.call(fused.script("refactor-triage.sh"), cwd=wt, stdin=read(wt, OUTPUT))[0]
         stopped = {0: "structural-owed", 3: "nothing-structural"}.get(triage, "malformed")
     return {"count": count, "stopped": stopped, "candidates": got["CANDIDATES"], "flags": got["FLAGS"], "owed": owed}
+
+
+def refuse_copied(here):
+    """On a `⟦replacement⟧` step, copied-code.sh's exit 1 as verify-refactor's REJECT."""
+    if not has_kind(here.step, REPLACEMENT_MARK):
+        return
+    code, copied = fused_step.copied_code("5", here.wt, here.n)
+    if code != 3:
+        fused_step.reject_copied(here, "refactor", "5", copied)
 
 
 def deferred_to(case, spec, step, after):

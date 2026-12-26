@@ -29,8 +29,8 @@ LEDGER = run_dir.ledger("", "%s")
 # when one is a script SKILL.md's Green section does not name, save two it exempts by name (FC19).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
          "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "suite-reported.sh",
-         "tests-frozen.sh", "event.sh", "timed-test-run.sh", "affected-suites.sh", "run-verdict.sh", "comment.sh",
-         "graded-changed.sh", "grade-prose.sh", "tick-ledger.sh",
+         "tests-frozen.sh", fused_step.COPIED_CODE, "event.sh", "timed-test-run.sh", "affected-suites.sh",
+         "run-verdict.sh", "comment.sh", "graded-changed.sh", "grade-prose.sh", "tick-ledger.sh",
          "push-branch.sh", "pr-body.sh")
 
 
@@ -55,40 +55,44 @@ def run(n):
         sys.stderr.write("green-half.sh: a step its prose runs: %s\n" % step)
         return 2
     values = {"test_path": red["test_path"], "target_test": red["target_test"]}
+    ctx = fused_step.StepRun(n, wt, step, values)
     resumed = fused.load_wait(wt, n, NAME, step)
-    if resumed is not None and red_redone(wt, n, step):
+    if resumed is not None and red_redone(ctx):
         resumed = None
     if resumed is None:
-        at = develop(n, wt, settled, step, values)
+        at = develop(ctx, settled)
     else:
         at = resumed[0]
         values.update(resumed[1])  # a revise.sh re-save carries `revised` (PRD 038.9 RVS5)
     if at == "develop-green":
-        waited(wt, n, "1", "develop-green", step)
-        at = verify(n, wt, settled, step, values)
+        waited(ctx, "1", "develop-green")
+        at = verify(ctx, settled)
     if at == "verdict-green":
-        waited(wt, n, "2", "verdict-green", step)
-    return finish(n, wt, step, values, settled)
+        waited(ctx, "2", "verdict-green")
+    return finish(ctx, settled)
 
 
-def red_redone(wt, n, step):
-    """True when a red-setup of <step> was recorded after the green half's wait record was written."""
+def red_redone(ctx):
+    """True when a red-setup of the step was recorded after the green half's wait record was written."""
+    n, wt, step, _ = ctx
     written = os.path.getmtime(fused.wait_record(wt, n, NAME))
     return any(e.get("step") == step and e["ts"] > written
                for e in event_log.events(wt, "red-setup"))
 
 
-def waited(wt, n, where, name, step):
+def waited(ctx, where, name):
     """A leaf's wait, then the step's cost check (RH4); a leaf's 1 or 2 stops it at <where> before that check, which
     the conductor's prose then makes."""
+    n, wt, step, _ = ctx
     code = fused.wait(wt, n, NAME, name, rejected_step=step)
     if code != 0:
         raise fused.Stop(where, "wait-leaf.sh %s exit %d" % (name, code), code)
     fused_step.cost_check(wt, step)
 
 
-def develop(n, wt, settled, step, values):
+def develop(ctx, settled):
     """Green 1's launch (GH2): the green prompt from the Red values and the fast tier, no owed cases."""
+    n, wt, step, values = ctx
     fast = settled["fast_cmd"]
     fused.checked("1", fused.script("build-develop-prompt.sh"), "green", SPEC % n, step, fast, values["test_path"],
                   values["target_test"], fast, cwd=wt, out=".tdd/develop-green.prompt")
@@ -103,10 +107,11 @@ def develop(n, wt, settled, step, values):
 ROUTES = ("WRONG_TEST", "SUPERSEDED", "SPLIT", "TIDY_FIRST")
 
 
-def verify(n, wt, settled, step, values):
+def verify(ctx, settled):
     """Green 1's checks, then Green 2's verifier (GH3-GH6): the route lines first, since a split or wrong-test report
     carries no SUITE: line by design, then suite-reported.sh and the two frozen-test checks, then verdict-green, or its
     recorded skip with `green` switched off. The leaf it launched, or None."""
+    n, wt, step, values = ctx
     got = fused.report("1", wt, ".tdd/develop-green.out", *ROUTES)
     for key in ROUTES:
         if got[key] is not None:
@@ -115,12 +120,16 @@ def verify(n, wt, settled, step, values):
     fused.checked("1", fused.script("tests-frozen.sh"), "check", "--step", step, cwd=wt)
     excepted = [arg for case in rerouted_cases(wt, step) for arg in ("--except", case)]
     fused.checked("1", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step, *excepted, cwd=wt)
+    if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
+        code, copied = fused_step.copied_code("2", wt, n)
+        if code == 1:
+            fused_step.reject_copied(ctx, "green", "2", copied)
     if fused_step.verify_switched_off(wt, n, "green"):
         fused.mark("2", wt, n, step, "verify-green-skipped", "reason=switched-off")
         with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
             f.write("skipped\n")
         return None
-    launch_verdict("2", n, wt, settled, step, values)
+    launch_verdict("2", ctx, settled)
     fused.save_wait(wt, n, NAME, "verdict-green", values)
     return "verdict-green"
 
@@ -134,9 +143,10 @@ def rerouted_cases(wt, step):
     return list(dict.fromkeys(case for field in named for case in shlex.split(field)))
 
 
-def launch_verdict(where, n, wt, settled, step, values):
+def launch_verdict(where, ctx, settled):
     """verdict-green's launch, stopping at <where>: the one set of run-verdict.sh arguments green-half.sh and
     revise.sh's re-verify share (PRD 038.9 RVS13)."""
+    n, wt, step, values = ctx
     fast = settled["fast_cmd"]
     branch_base = fused_step.branch_base(where, wt, n)
     pre_run(n, wt, step, fast, branch_base)
@@ -189,9 +199,10 @@ def _quietly(wt, env, out, name, *args):
         return code, ""
 
 
-def finish(n, wt, step, values, settled):
+def finish(ctx, settled):
     """Green 3 on a PASS (GH7-GH12): both comments, the graded check, the frozen tests once more, the atomic
     tick-and-commit (ADR-0007), the push, the PR body, the stop ask, and the settled file."""
+    n, wt, step, values = ctx
     fused.checked("3", fused.script("comment.sh"), n, "green", cwd=wt)
     if not values.get("revised"):  # revise.sh posted verify-revised in its place
         fused.checked("3", fused.script("comment.sh"), n, "verify-green", cwd=wt)
@@ -209,7 +220,7 @@ def finish(n, wt, step, values, settled):
     green_sha = fused.checked("3", "git", "rev-parse", "HEAD", cwd=wt).strip()
     fused.record_green("3", n, wt, settled["fast_cmd"], settled.get("full_cmd", ""))
     fused.checked("3", fused.script("push-branch.sh"), cwd=wt)
-    pr_body(n, wt, step)
+    pr_body(ctx)
     code, said, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)
     if code != 3:
         raise fused.Stop("3", "stop-requested.sh exit %d%s" % (code, " " + said.strip() if said.strip() else ""), code)
@@ -223,10 +234,7 @@ def grade(wt, twin):
     args = (fused.script("grade-prose.sh"), graded_file.requirements_beside(twin), twin)
     code, out, _ = fused.call(*args, cwd=wt)
     if code == 1:
-        with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
-            f.write("1\n")
-        with open(os.path.join(wt, ".tdd", "verify-green.reason"), "w") as f:
-            f.write(out)
+        fused_step.leave_reject(wt, "green", out)
     if code != 0:
         raise fused.Stop("3", fused.shown(*args, cwd=wt) + " exit " + str(code), code)
 
@@ -243,11 +251,12 @@ def kind(wt, n):
         return "fix" if "## Bug" in f.read().splitlines() else "feat"
 
 
-def pr_body(n, wt, step):
+def pr_body(ctx):
     """Green 3's PR body, unless GitHub is down (#4803): asked up front (`.tdd/github-outage` in the main working tree,
     else github-status.sh's read), a down GitHub skips the PR read and the body outright, and a read or write that
     gets no answer during an incident begun after that is skipped too; either marks `pr-body-deferred`, and the next
     answered refresh rewrites the whole body, since it is counted afresh."""
+    n, wt, step, _ = ctx
     top = github_queue.root(wt)
     if top is not None and github_queue.down(top):
         return fused.mark("3", wt, n, step, "pr-body-deferred")

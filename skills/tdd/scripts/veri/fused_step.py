@@ -14,9 +14,11 @@ import ledger
 import run_dir
 import run_pins
 import run_start
-from fused import Stop, call, checked, label, quiet, read_settled, script
+from fused import Stop, call, checked, label, quiet, read_settled, save_wait, script, shown
 from ledger import STEP_RE, added_file, ledger_steps, read_ledger
 from next_pending_refactor import refactor_pending
+
+COPIED_CODE = "copied-code.sh"
 
 
 class StepRun(NamedTuple):
@@ -107,6 +109,31 @@ def summary(step):
     """The step's ledger text without its trailing markers, read as data (the #431/#437 rule)."""
     text = ledger.body(step)
     return text[:len(text) - len(ledger.trailing_markers(text))].rstrip()
+
+
+def leave_reject(wt, phase, reason):
+    """A REJECT left as verify-<phase>'s: `.tdd/verdict-<phase>.exit` holding 1, <reason> in
+    `.tdd/verify-<phase>.reason`."""
+    with open(os.path.join(wt, ".tdd", "verdict-%s.exit" % phase), "w") as f:
+        f.write("1\n")
+    with open(os.path.join(wt, ".tdd", "verify-%s.reason" % phase), "w") as f:
+        f.write(reason)
+
+
+def copied_code(where, wt, n):
+    """(exit code, stdout) of copied-code.sh; its exit 2 stops <where>."""
+    args = (script(COPIED_CODE), n)
+    code, copied, _ = call(*args, cwd=wt)
+    if code == 2:
+        raise Stop(where, shown(*args) + " exit 2", code)
+    return code, copied
+
+
+def reject_copied(run, phase, where, copied):
+    """<copied> left as verify-<phase>'s REJECT, with a rejected record at `copied-code.sh`; stops <where>."""
+    leave_reject(run.wt, phase, copied)
+    save_wait(run.wt, run.n, phase + "-half-rejected", COPIED_CODE, run.values, step=run.step)
+    raise Stop(where, COPIED_CODE + " exit 1", 1)
 
 
 def verdict(wt):

@@ -22,6 +22,13 @@
    `⟦replacement⟧` step, a Red reporting `PASSES`, or `HOLDS` naming a case no earlier
    `⟦replacement⟧` step of the run added, is rejected and revised, and never pinned.
 
+   **No copied code.** On every `⟦replacement⟧` step, `$S/copied-code.sh <n>` runs before its Green
+   and its Refactor are verified, a revise of either included. Five or more consecutive lines taken
+   over from the region are a REJECT (the script's exit 1) on `REVISE_BUDGET`: the lines it prints
+   are the reason, and no verifier is launched on them. Its exit 3, no such run of lines, goes on;
+   exit 2 is no answer and stops the step. `green-half.sh`, `refactor-half.sh` and `revise.sh` make
+   this call themselves.
+
    **Behaviour stays.** The pins stay unchanged and green from Surround until the `⟦retire-pins⟧`
    step deletes them. A step that changes behaviour comes after its region's whole group. Odd
    behaviour of the old code is kept in the component and listed in the pull request's body.
