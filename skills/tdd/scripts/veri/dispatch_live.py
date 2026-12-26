@@ -116,7 +116,7 @@ def release_ready_parks(held=frozenset()):
         why = lines[-1] if lines else "no stderr"
         failed.append((issue, "dispatch.sh: release-issue.sh %s exited %d, retried at the next release: %s\n"
                        % (issue, code, why), False))
-    parked_issues.each_record(take, tagged=True)
+    parked_issues.each_record(take, reader=github.gh_api_tagged)
     return failed
 
 
