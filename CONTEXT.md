@@ -149,8 +149,8 @@ All four hold at once or the issue is not solvable. The claim is an open pull re
 `Closes #<n>` — the one mark of a run every machine can see, since veri is developed from more
 than one computer and `origin` is all they share. The conductor opens that draft PR as the
 first act after its plan commit, so it stands for the whole run rather than for its last
-minutes, and a bailed run leaves it open: the issue stays claimed until a human looks, which is
-what a bail is for. A human hands it back with `release-issue.sh`, which restores the opt-in
+minutes, and a bailed run leaves it open: the issue stays claimed until the bail is settled, by
+a resume or a park. `release-issue.sh` hands a parked or bailed issue back, restoring the opt-in
 label: from then its own draft PR, on `tdd/<n>-…`, claims nothing, and the resume continues it,
 re-claiming the issue; once readied, not a draft, that PR claims it again (ADR-0036). The lock `.tdd/wt/<n>/.tdd/conductor.pid` is not a second claim but the
 worktree **guard**, and only on the one machine that wrote it: while the pid in there still
