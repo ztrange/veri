@@ -109,6 +109,15 @@ def summary(step):
     return text[:len(text) - len(ledger.trailing_markers(text))].rstrip()
 
 
+def leave_reject(wt, phase, reason):
+    """A REJECT left as verify-<phase>'s: `.tdd/verdict-<phase>.exit` holding 1, <reason> in
+    `.tdd/verify-<phase>.reason`."""
+    with open(os.path.join(wt, ".tdd", "verdict-%s.exit" % phase), "w") as f:
+        f.write("1\n")
+    with open(os.path.join(wt, ".tdd", "verify-%s.reason" % phase), "w") as f:
+        f.write(reason)
+
+
 def verdict(wt):
     """(hash, flags) of `.tdd/verify-refactor.log` as it now stands, from one read: its sha256, or `none` without one,
     which verify-refactor verdict a refactor-half record was settled after; and the `uncovered-spec` FLAGS of that

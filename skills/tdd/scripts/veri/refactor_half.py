@@ -154,10 +154,7 @@ def check(wt, values):
 def refuse_copied(n, wt, step, values):
     """copied-code.sh's exit 1 as verify-refactor's REJECT, left with a rejected record at `copied-code.sh`."""
     copied = fused.call(fused.script(COPIED_CODE), n, cwd=wt)[1]
-    with open(os.path.join(wt, ".tdd", "verdict-refactor.exit"), "w") as f:
-        f.write("1\n")
-    with open(os.path.join(wt, ".tdd", "verify-refactor.reason"), "w") as f:
-        f.write(copied)
+    fused_step.leave_reject(wt, "refactor", copied)
     fused.save_wait(wt, n, NAME + "-rejected", COPIED_CODE, values, step=step)
     raise fused.Stop("5", COPIED_CODE + " exit 1", 1)
 
