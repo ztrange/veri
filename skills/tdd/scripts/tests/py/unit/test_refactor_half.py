@@ -664,6 +664,7 @@ def test_6404_a_failing_green_tick_git_log_stops_at_1_with_its_exit_code_and_lau
 # Inner calls the Refactor loop section does not name, each by name with its reason.
 NAMED_ELSEWHERE = {
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
+    "baseline-full-tier.sh": "PF70: PREFLIGHT.md names its --record-green for a verify-refactor PASS",
 }
 
 
