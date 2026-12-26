@@ -21,19 +21,19 @@ Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
 def pin_mode(record, released):
     """Whether a launch resumes its pinned skill or takes the current one, from the run's files and env.
 
-    | record readable | VERI_NEW_SKILL=1 | released marker | mode       |
+    | record readable | VERI_NEW_SKILL   | released marker | mode       |
     |-----------------|------------------|-----------------|------------|
     | no              | any              | any             | "first"    |
-    | yes             | yes              | any             | "env"      |
+    | yes             | "1"              | any             | "env"      |
     | yes             | "0"              | any             | "resume"   |
     | yes             | neither "1", "0" | exists          | "released" |
-    | yes             | neither "1", "0" | absent          | "resume"   |
+    | yes             | neither "1", "0" | absent          | "env"      |
     """
     if not os.access(record, os.R_OK):
         return "first"
-    if tunables.get("VERI_NEW_SKILL") == "1":
-        return "env"
-    return "released" if tunables.get("VERI_NEW_SKILL") != "0" and os.path.exists(released) else "resume"
+    if tunables.get("VERI_NEW_SKILL") == "0":
+        return "resume"
+    return "released" if tunables.get("VERI_NEW_SKILL") != "1" and os.path.exists(released) else "env"
 
 
 def skill_snapshot(base, head_rev, record, mode, git=None):
