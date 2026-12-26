@@ -1,4 +1,4 @@
-"""The pull request record a GitHub answer is read into, and the issues a body closes; github.py re-exports both."""
+"""The pull request record a GitHub answer is read into, and the issues a body closes; github.py re-exports them."""
 import re
 from typing import NamedTuple, Optional
 
@@ -32,6 +32,16 @@ class Pull(NamedTuple):
                    body=raw.get("body") or "", state=str(raw.get("state", "")).upper(),
                    labels=tuple(label.get("name") for label in raw.get("labels") or []),
                    mergeable=raw.get("mergeable"), cross_repository=_cross_repository(raw))
+
+
+class PullQuery(NamedTuple):
+    """What a pull request listing asks for. <fields> are the GraphQL --json fields, <state> "all" adds the closed,
+    <head> one branch, <limit> gh's --limit (None leaves gh's default), <repo> owner/name (None: this repository)."""
+    fields: str
+    state: str = "open"
+    head: Optional[str] = None
+    limit: Optional[int] = 10000
+    repo: Optional[str] = None
 
 
 def _cross_repository(raw):
