@@ -6648,6 +6648,30 @@ def test_main_in_a_git_operations_outage_with_veri_new_skill_unset_and_an_unheld
         0, False, head + "\n", [("HEAD", head)])
 
 
+def test_main_in_a_git_operations_outage_with_veri_new_skill_unset_launches_from_the_held_recorded_commit_and_says_so_6438(
+        tmp_path, monkeypatch, capfdbinary):
+    past_the_guards(monkeypatch)
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    head, held = "1" * 40, "2" * 40
+    record = tmp_path / ".tdd" / "issue-4242-skill-commit"
+    record.parent.mkdir()
+    record.write_text(held + "\n")
+    (tmp_path / ".tdd" / "github-outage").write_text(
+        "Incident with Git\tGit Operations\t2026-11-16 05:59\t42\nhttps://example.invalid/o/r/pull/7\n")
+    calls = fake_refusing_origin(monkeypatch, head)
+    _, launches = fake_snapshot(monkeypatch, calls, 0, 0)
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    code = run_conductor.main(["4242"])
+
+    err = capfdbinary.readouterr().err.decode()
+    assert (code, [launch["VERI_SKILL_COMMIT"] for launch in launches], record.read_text(),
+            ["cannot reach origin" in line for line in err.splitlines() if held in line]) == (
+        0, [held], held + "\n", [True])
+
+
 @pytest.mark.process("run-conductor.sh refusing a bad free-space knob as a real process, before any launch")
 def test_run_conductor_sh_hands_its_arguments_to_main(tmp_path, monkeypatch):
     monkeypatch.setenv("VERI_MIN_FREE_GB", "x")

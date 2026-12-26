@@ -117,6 +117,12 @@ def preflight_and_launch(argv, claim=None):
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
     snap = skill_snapshot(base, head_rev, conductor_common.record_path(issue), mode, git=conductor_common.git)
+    if git_down:
+        held = skill_snapshot(base, head_rev, conductor_common.record_path(issue), "resume", git=conductor_common.git)
+        if held.kind == "kept":
+            snap = held
+            sys.stderr.write("run-conductor: git cannot reach origin — keeping the recorded skill commit %s\n"
+                             % held.commit)
     if snap.kind == "unpinned":
         sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
