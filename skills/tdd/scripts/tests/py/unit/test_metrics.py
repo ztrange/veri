@@ -124,9 +124,11 @@ def test_a_journal_with_no_bail_or_vish_takeover_prints_no_bail_or_switch_line_a
 
 def test_each_bail_prints_its_ts_and_cause_right_after_lane_in_journal_order_6224(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP + [
-        {"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200},
+        {"event": "bail", "cause": "stuck", "classification": "system",
+         "phase": "green", "step": "1", "ts": 1790000200},
         {"event": "resume", "ts": 1790000300},
-        {"event": "bail", "cause": "revise-exhausted", "classification": "process", "ts": 1790000400},
+        {"event": "bail", "cause": "revise-exhausted", "classification": "process",
+         "phase": "refactor", "step": "2", "ts": 1790000400},
         {"event": "done", "pr": "https://github.com/o/r/pull/7", "ts": 1790000500}])
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("VERI_LABEL", raising=False)
@@ -136,7 +138,8 @@ def test_each_bail_prints_its_ts_and_cause_right_after_lane_in_journal_order_622
 
     at = lines.index("Lane: ready-for-agent") + 1
     assert lines[at:at + 2] == ["Bail: 1790000200 stuck", "Bail: 1790000400 revise-exhausted"]
-    assert [sorted(bail) for bail in bails] == [["cause", "classification", "phase", "step"]] * 2
+    assert bails == [{"cause": "stuck", "classification": "system", "phase": "green", "step": "1"},
+                     {"cause": "revise-exhausted", "classification": "process", "phase": "refactor", "step": "2"}]
 
 
 def test_a_vish_takeover_prints_a_switch_line_among_the_bail_lines_after_lane_in_journal_order_6224(tmp_path, monkeypatch, capsys, metrics):
