@@ -8,7 +8,7 @@ import entry
 from git import GitFailed, git, symref_default
 from git import default_branch as local_default_branch
 from git import out as git_value
-from github import NoAnswer, gh_json, open_pulls_text, pulls_in
+from github import NoAnswer, PullQuery, gh_json, open_pulls_text, pulls_in
 from json_documents import items
 
 
@@ -85,7 +85,7 @@ def main(argv):
         issues_text = gh_json("issues.json", "repos/{owner}/{repo}/issues?state=all&per_page=100",
                               "issue", "list", "--state", "all", "--limit", "10000",
                               "--json", "number,state")
-        prs_text = open_pulls_text("headRefName,headRefOid,state", state="all")
+        prs_text = open_pulls_text(PullQuery("headRefName,headRefOid,state", state="all"))
     except (NoAnswer, OSError):
         print("invisible-work.sh: cannot read issues and PRs from gh (unauthenticated?)",
               file=sys.stderr)

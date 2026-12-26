@@ -504,7 +504,8 @@ def open_pulls_text(*args, **kwargs):
 
 def open_pulls(*args, **kwargs):
     """The open pull requests (<state> "all" adds the closed) as Pull records; arguments as open_pulls_text."""
-    return pulls_in(open_pulls_text(*args, **kwargs))
+    query, reader = _pull_call(*args, **kwargs)
+    return pulls_in(open_pulls_text(query, reader=reader))
 
 
 def pull(url_or_number, repo=None):

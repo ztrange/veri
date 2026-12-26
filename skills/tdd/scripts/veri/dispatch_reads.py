@@ -197,9 +197,8 @@ def run_prs():
     if listed is None or clock() - listed[0] >= int(overlap_poll()):
         prs = []
         parked = via("parked_issues")()
-        for pr in answered("the open PR list", github.open_pulls,
-                           "number,url,isDraft,headRefName,headRefOid,labels,isCrossRepository", limit=None,
-                           reader=github.gh_api_tagged):
+        query = github.PullQuery("number,url,isDraft,headRefName,headRefOid,labels,isCrossRepository", limit=None)
+        for pr in answered("the open PR list", github.open_pulls, query, reader=github.gh_api_tagged):
             if "parked" in pr.labels or head_issue(pr.head_ref) in parked:
                 continue
             if pr.draft is True and pr.head_ref.startswith("tdd/") and not pr.cross_repository:
