@@ -277,6 +277,15 @@ def test_is_test_path_reads_a_path_under_each_test_folder_name_as_a_test_file_64
     assert answers == {path: True for path in answers}
 
 
+def test_is_test_path_reads_a_path_under_no_test_folder_name_as_no_test_file_6442():
+    case_reader = importlib.import_module("veri.case_reader")
+    names = ("src/testing/client.py", "contest/score.py", "latest/index.ts")
+
+    answers = {path: case_reader.is_test_path(path) for name in names for path in (name, name.encode())}
+
+    assert answers == {path: False for path in answers}
+
+
 def test_file_defines_5224_finds_a_js_title_between_a_string_holding_a_comment_opener_and_one_holding_a_closer(tmp_path):
     case_reader = importlib.import_module("veri.case_reader")
     (tmp_path / "foo.spec.ts").write_text(
