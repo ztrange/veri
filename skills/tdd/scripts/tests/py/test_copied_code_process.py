@@ -669,3 +669,24 @@ def test_6325_five_region_lines_an_earlier_done_steps_commit_added_exit_3_on_a_s
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (3, ""), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("region", [
+    "src/later.py::read",
+    "src/reader.py::parse",
+    "src/reader.py:2-20",
+], ids=["file-not-at-base", "symbol-not-in-file", "range-past-the-end"])
+def test_6325_a_region_that_cannot_be_read_at_the_branch_base_exits_2_naming_its_step(tmp_path, region):
+    repo = new_repo(tmp_path / "repo")
+    step = "surround `%s` through `bin/read`" % region
+    base = commit_all(repo, "base", **{
+        "src__reader.py": REGION, "src__store.py": "import os\n",
+        ".tdd__issue-12.md": LEDGER.replace("surround `src/reader.py::read` through `bin/read`", step)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "later.py").write_text(REGION)
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout, step in found.stderr) == (2, "", True), found.stderr
