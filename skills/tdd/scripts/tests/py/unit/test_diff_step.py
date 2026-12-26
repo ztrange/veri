@@ -814,6 +814,17 @@ def test_5071_on_a_resumed_run_with_no_wait_record_a_committed_diff_checked_step
     assert code == 3, err
 
 
+def test_6416_a_resume_over_commits_of_only_the_runs_own_records_launches_develop_diff(diff):
+    """A step with no wait record, the only paths committed since the step base the run's added-steps and owed-refactor
+    records: no develop-diff has run, so the call launches one and no verdict-diff."""
+    records = {("git", "diff"): (0, ".tdd/issue-12-added.md\n.tdd/issue-12-refactor-owed.md\n")}
+
+    code, out, err, fake = diff(answers={("wait-leaf.sh", "develop-diff"): (3, ""), **records})
+
+    assert fake.launched() == ["develop-diff"]
+    assert (code, out.splitlines()[-1]) == (3, "waiting on develop-diff"), err
+
+
 def test_5083_fast_tier_clean_hands_a_chained_fast_line_to_timed_test_run_as_sh_c(diff):
     chained = "npm run lint && npm run typecheck && npm test"
     (diff.wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=%s\n" % (diff.wt, chained))
