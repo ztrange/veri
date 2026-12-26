@@ -937,8 +937,8 @@ class Trees:
 
 def test_5135_after_pre_run_whose_runs_each_create_a_file_the_verifiers_fast_and_changed_calls_reuse_and_start_nothing(
         tmp_path, monkeypatch, capfd, fake_processes):
-    green_half, fused, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
-        "green_half", "fused", "timed_test_run", "run_line"))
+    green_half, fused, fused_step, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
+        "green_half", "fused", "fused_step", "timed_test_run", "run_line"))
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "CLAUDE.md").write_text('veri: one test file: run-one "$1"\n')
@@ -968,7 +968,7 @@ def test_5135_after_pre_run_whose_runs_each_create_a_file_the_verifiers_fast_and
         return code, "", ""
 
     monkeypatch.setattr(fused, "run_script", run_script)
-    green_half.pre_run("12", str(tmp_path), STEP, "make unit", "")
+    green_half.run_ahead(fused_step.StepRun("12", str(tmp_path), STEP, {}), {"fast_cmd": "make unit"}, "")
     assert len(started) == 2, started
     changed = run_line.run_lines(str(tmp_path), "")[0].decode().replace("<those paths>", " ".join(paths))
     capfd.readouterr()
@@ -984,8 +984,8 @@ def test_5135_after_pre_run_whose_runs_each_create_a_file_the_verifiers_fast_and
 
 def test_5135_after_pre_run_whose_changed_run_edits_a_tracked_file_the_later_fast_call_reruns(
         tmp_path, monkeypatch, capfd, fake_processes):
-    green_half, fused, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
-        "green_half", "fused", "timed_test_run", "run_line"))
+    green_half, fused, fused_step, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
+        "green_half", "fused", "fused_step", "timed_test_run", "run_line"))
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "CLAUDE.md").write_text('veri: one test file: run-one "$1"\n')
@@ -1022,7 +1022,7 @@ def test_5135_after_pre_run_whose_changed_run_edits_a_tracked_file_the_later_fas
         return code, "", ""
 
     monkeypatch.setattr(fused, "run_script", run_script)
-    green_half.pre_run("12", str(tmp_path), STEP, "make unit", "")
+    green_half.run_ahead(fused_step.StepRun("12", str(tmp_path), STEP, {}), {"fast_cmd": "make unit"}, "")
     assert (started, recorded) == (["fast", "changed"], [True])
     capfd.readouterr()
 
@@ -1034,8 +1034,8 @@ def test_5135_after_pre_run_whose_changed_run_edits_a_tracked_file_the_later_fas
 
 def test_5135_after_pre_run_with_a_tracked_edit_before_a_changed_run_that_creates_a_file_the_later_fast_call_reruns(
         tmp_path, monkeypatch, capfd, fake_processes):
-    green_half, fused, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
-        "green_half", "fused", "timed_test_run", "run_line"))
+    green_half, fused, fused_step, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
+        "green_half", "fused", "fused_step", "timed_test_run", "run_line"))
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "CLAUDE.md").write_text('veri: one test file: run-one "$1"\n')
@@ -1073,7 +1073,7 @@ def test_5135_after_pre_run_with_a_tracked_edit_before_a_changed_run_that_create
         return code, "", ""
 
     monkeypatch.setattr(fused, "run_script", run_script)
-    green_half.pre_run("12", str(tmp_path), STEP, "make unit", "")
+    green_half.run_ahead(fused_step.StepRun("12", str(tmp_path), STEP, {}), {"fast_cmd": "make unit"}, "")
     assert (started, recorded) == (["fast", "changed"], [True])
     capfd.readouterr()
 
@@ -1085,8 +1085,8 @@ def test_5135_after_pre_run_with_a_tracked_edit_before_a_changed_run_that_create
 
 def test_5135_after_pre_run_with_a_stray_file_before_a_changed_run_that_creates_a_file_the_later_fast_call_reruns(
         tmp_path, monkeypatch, capfd, fake_processes):
-    green_half, fused, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
-        "green_half", "fused", "timed_test_run", "run_line"))
+    green_half, fused, fused_step, timed_test_run, run_line = (importlib.import_module("veri." + name) for name in (
+        "green_half", "fused", "fused_step", "timed_test_run", "run_line"))
     (tmp_path / ".git").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "CLAUDE.md").write_text('veri: one test file: run-one "$1"\n')
@@ -1123,7 +1123,7 @@ def test_5135_after_pre_run_with_a_stray_file_before_a_changed_run_that_creates_
         return code, "", ""
 
     monkeypatch.setattr(fused, "run_script", run_script)
-    green_half.pre_run("12", str(tmp_path), STEP, "make unit", "")
+    green_half.run_ahead(fused_step.StepRun("12", str(tmp_path), STEP, {}), {"fast_cmd": "make unit"}, "")
     assert (started, recorded) == (["fast", "changed"], [True])
     capfd.readouterr()
 
