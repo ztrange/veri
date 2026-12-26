@@ -53,13 +53,19 @@ def region_lines(n, wt):
     before = itertools.takewhile(lambda record: record.text != step, ledger_steps(read_ledger(run_dir.ledger(wt, n))))
     surround = [record.text for record in before if has_kind(record.text, "⟦phases: seam,surround⟧")][-1]
     base = run_pins.branch_base(n, run_dir.main_tree_from_files(wt))
-    named = next(filter(None, (re.search(pattern, surround) for pattern in REGION_RES))).groupdict()
-    source = git.out("show", "%s:%s" % (base, named["path"]), cwd=wt)
-    if "symbol" in named:
-        first, last = symbol_lines(source, named["symbol"])
-    else:
-        first, last = int(named["first"]), int(named["last"])
-    return source.split("\n")[first - 1:last]
+    try:
+        named = next(filter(None, (re.search(pattern, surround) for pattern in REGION_RES))).groupdict()
+        source = git.out("show", "%s:%s" % (base, named["path"]), cwd=wt)
+        lines = source.split("\n")
+        if "symbol" in named:
+            first, last = symbol_lines(source, named["symbol"])
+        else:
+            first, last = int(named["first"]), int(named["last"])
+            if last > len(lines):
+                raise IndexError("line %d is past the file's end" % last)
+    except Exception as error:
+        raise ValueError("no region at the branch base for step: %s" % surround) from error
+    return lines[first - 1:last]
 
 
 def step_base(n, wt):
