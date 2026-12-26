@@ -45,6 +45,16 @@ def test_a_readable_record_with_neither_resumes(rc, tmp_path, monkeypatch):
     assert rc.pin_mode(str(record), str(tmp_path / "released")) == "resume"
 
 
+def test_a_readable_record_with_veri_new_skill_0_resumes_despite_a_released_marker(rc, tmp_path, monkeypatch):
+    record = tmp_path / "record"
+    record.write_text("abc\n")
+    released = tmp_path / "released"
+    released.write_text("")
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
+
+    assert rc.pin_mode(str(record), str(released)) == "resume"
+
+
 def test_a_head_that_does_not_resolve_is_unpinned_whatever_the_mode(rc, fake_processes):
     fake_processes.answers({"git -C /b rev-parse HEAD": (1, "", "")})
 
