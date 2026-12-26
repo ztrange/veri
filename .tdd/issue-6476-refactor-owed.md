@@ -6,3 +6,4 @@
 - Long Function: Extract Function — `_rebase_leaves` in `skills/tdd/scripts/veri/resume_rebase.py` is over 30 lines; extract the per-leaf branches, starting with the repair commit
 - test-only | Duplicated Code: Extract Function — the three `test_6476_*` cases in `skills/tdd/scripts/tests/py/test_resume_start_process.py` repeat the same repository and `.tdd` record setup, the `resolve()` stand-in and the `answer()` fake; move them into one shared helper, keeping each case's `revise-rebase` action and assertions in the case
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/test_resume_start_process.py` is over 400 lines; move the rebase-resume cases and their helpers into their own test file
+taken | Long Function: Extract Function — move the `revise-rebase` branch's status check and commit in `_rebase_leaves` (`skills/tdd/scripts/veri/resume_rebase.py`) into a helper such as `_commit_repair(n, wt)`, bringing the body back to 30 lines or fewer
