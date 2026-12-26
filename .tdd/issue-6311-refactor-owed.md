@@ -83,7 +83,6 @@ not-done | no-progress | Large Module: Extract Class — split `skills/tdd/scrip
 taken | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` into `main`, its only user
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` into `main`, its only user
 taken | Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; move `_GH_API_VALUE_OPTIONS`, `_method` and `_endpoint` into `gh_call_log.py`, so `bounded` hands it the argv
-not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; move `_GH_API_VALUE_OPTIONS`, `_method` and `_endpoint` into `gh_call_log.py`, so `bounded` hands it the argv
 taken | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `github.py` is used only by `_endpoint`
 applied | 4d5bd8e17845f2bf2cd9f5211e8927d3f0b10715 | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `github.py` is used only by `_endpoint`	chore: record the structural pass's taken candidate (#6311)
 taken | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`
@@ -112,3 +111,4 @@ taken | Deep Nesting: Extract Function — in `skills/tdd/scripts/veri/gh_call_l
 not-done | transform-rejected | Deep Nesting: Extract Function — in `skills/tdd/scripts/veri/gh_call_log.py`, `counts_since` puts its statements five blocks deep (`for`, `with`, `for`, `with`, `if`); move the reading and parsing of the call files into a helper that yields the calls
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` is a module-level name that only `main` uses
 not-done | step-failed | Large Module: Extract Class — split `github.py` (1122 lines) by moving the bounded process runners (`bounded`, `bounded_group`, `TimedOut`, `_timed_out`) into a module of their own
+applied | b4f047cdde | Large Module: Move Function — `skills/tdd/scripts/veri/github.py` is over 400 lines; move `_GH_API_VALUE_OPTIONS`, `_method` and `_endpoint` into `gh_call_log.py`, so `bounded` hands it the argv	chore: diff-checked — move the gh argv reading into gh_call_log, so bounded hands it the argv (#6311)
