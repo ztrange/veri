@@ -1,0 +1,1 @@
+- [ ] fix the branch-checks failure (`make test PY_SELECT='-m tree_audit'`): skills/tdd/scripts/tests/py/test_fast_tier_guard.py — FAILED skills/tdd/scripts/tests/py/test_fast_tier_guard.py::test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line - As... ⟦suite-repair⟧ ⟦criterion 3⟧
