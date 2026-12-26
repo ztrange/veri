@@ -1149,8 +1149,8 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `RUN`: the run directory `wait-ci.sh` keeps its marks under, `""`, the current one.
 
 ## ci_decision
-- `decide(obs, marks, now, loop, opts)`: the `Decision` on one poll's `Observation`; its outcome is an `Exit`, a `Sleep`, a `Need` or a `Crash`, and its effects are `Record` or `Remove` of a mark. An `unstarted` head is an `Exit` 2 naming the checks and GitHub's message, with the deadline and queued marks removed; a head other than the expected one is judged as pending.
-- `Loop`: what one wait carries between polls. `Options`: the wait's arguments and tunables.
+- `decide(reading, loop)`: the `Decision` on one poll's `Observation`; its outcome is an `Exit`, a `Sleep`, a `Need` or a `Crash`, and its effects are `Record` or `Remove` of a mark. An `unstarted` head is an `Exit` 2 naming the checks and GitHub's message, with the deadline and queued marks removed; a head other than the expected one is judged as pending.
+- `Reading(obs, marks, now, opts)`: what one poll judges. `Loop`: what one wait carries between polls. `Options`: the wait's arguments and tunables.
 - `CANCELLED`: the state of a head whose only non-passing outcome is `cancelled`; `ci_checks` answers it.
 - `PENDING`: the state of a head whose checks have not all finished; `ci_checks` answers it.
 - `UNREAD_LIMIT`: the unanswered reads in a row after which a spent deadline ends the wait.

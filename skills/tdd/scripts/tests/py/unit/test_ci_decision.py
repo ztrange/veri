@@ -9,6 +9,7 @@ from veri.ci_decision import (
     Need,
     Observation,
     Options,
+    Reading,
     Record,
     Remove,
     Sleep,
@@ -42,7 +43,7 @@ def pending_loop(**fields):
 
 
 def run(observation, marks=NO_MARKS, loop=FRESH, now=NOW, **options):
-    return decide(observation, marks, now, loop, dataclasses.replace(OPTS, **options))
+    return decide(Reading(observation, marks, now, dataclasses.replace(OPTS, **options)), loop)
 
 
 ROWS = {

@@ -1,8 +1,8 @@
 """What a pull request head's CI state means for wait-ci.sh: values in, a decision out, no I/O.
 
-`decide(observation, marks, now, loop, options)` maps one answered read of the head, the marks kept on disk for
-it, the clock (None until a `Need("now")` asks for it) and what earlier polls of this call carried (`Loop`) to a
-`Decision`: the marks to write or remove,
+`decide(reading, loop)` maps a `Reading` (one answered read of the head, the marks kept on disk for it, the clock,
+None until a `Need("now")` asks for it, and the call's options) and what earlier polls of this call carried (`Loop`)
+to a `Decision`: the marks to write or remove,
 then the outcome (`Exit`, `Sleep`, a `Need` to answer first, or a `Crash`) and the `Loop` for the next poll.
 Reading GitHub, the marks and the clock, and sleeping, are wait_ci's, ci_checks's, ci_rate_limit's, ci_wait_bound's
 and ci_marks's."""
@@ -282,11 +282,11 @@ def _settled_answer(obs, opts):
     return (), None
 
 
-def decide(obs, marks, now, loop, opts):
+def decide(reading, loop):
+    obs, marks, now, opts = reading
     mismatched = bool(opts.want and obs.head != opts.want)
     cleared = (Remove("head", opts.want),) if opts.want and marks.head is not None else ()
     matched = () if mismatched else cleared
-    reading = Reading(obs, marks, now, opts)
     early = _early_decision(reading, cleared, loop)
     if early:
         return early
