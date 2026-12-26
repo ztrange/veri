@@ -525,3 +525,25 @@ def test_6336_a_python_run_at_the_base_whose_import_error_names_the_test_file_an
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+@pytest.mark.parametrize("output", [
+    "Segmentation fault",
+    "ModuleNotFoundError: No module named 'yaml'",
+    "crashed while running tests/test_calc.py",
+], ids=["says-nothing", "import-error-not-naming-the-file", "file-named-with-no-import-error"])
+def test_6336_a_python_run_at_the_base_with_no_case_name_and_no_import_error_naming_the_test_file_exits_2(
+        tmp_path, output):
+    claude = "veri: one test file: echo \"%s\"; exit 1\n" % output
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"tests/test_calc.py": "def test_adds():\n    pass\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_calc.py::test_adds"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert (result.returncode, result.stderr) == (
+        2, "fails-at-base: the run never showed the result of the case test_adds, no answer\n")
