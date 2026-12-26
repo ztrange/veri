@@ -15,6 +15,7 @@ import surround_mutants
 import tunables
 
 USAGE = "usage: replacement-proof.sh <n>"
+CASE_NEEDLES = ("def test_", "func Test", "t(")
 EACH_FILE = 'one=$1; shift; for case; do sh -c "$one" sh "$case" || exit; done'
 REPORT = ".tdd/develop-breaks.out"
 
@@ -38,17 +39,21 @@ def record_proof(n, migrate):
     git.out("commit", "-m", "plan: replacement group proven (#%s)" % n, "--", path)
 
 
-def python_cases(rev, path):
-    """The pytest ids, without the file, of the cases the file at <rev> defines."""
-    return set(case_reader.pytest_ids(case_history.text_at(rev, path, quiet=True)))
+def case_names(rev, path):
+    """The cases the file at <rev> defines; a pytest file's as their ids without the file."""
+    text = case_history.text_at(rev, path, quiet=True)
+    if path.endswith(".py"):
+        return set(case_reader.pytest_ids(text))
+    return {name for name, _ in case_reader.cut_cases(text)}
 
 
 def cases_added(group, n):
-    """The <file>::<case> ids of the test cases the own commits of <group>'s steps added."""
-    return sorted({f"{path}::{case}"
+    """What runs the test cases the own commits of <group>'s steps added: a <file>::<case> id per pytest case,
+    else the whole file."""
+    return sorted({f"{path}::{case}" if path.endswith(".py") else path
                    for step in group for sha in case_history.step_commits(step, n)
-                   for path in case_history.paths_holding(sha, "def test_")
-                   for case in (python_cases(sha, path) - python_cases(sha + "~1", path)) & python_cases("HEAD", path)})
+                   for needle in CASE_NEEDLES for path in case_history.paths_holding(sha, needle)
+                   for case in (case_names(sha, path) - case_names(sha + "~1", path)) & case_names("HEAD", path)})
 
 
 def main(argv):

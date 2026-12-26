@@ -324,3 +324,45 @@ def test_6324_ready_group_whose_rows_give_no_answer_exits_2_and_records_no_proof
     code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
 
     assert (code, ledger.read_text(encoding="utf-8")) == (2, SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN)
+
+
+@pytest.mark.parametrize("file, cases", [
+    ("tests/component.test.js",
+     'test("f1", () => {\n  expect(f1()).toBe(1);\n});\n\ntest("f2", () => {\n  expect(f2()).toBe(2);\n});\n'),
+    ("component_test.go",
+     "func TestF1(t *testing.T) {\n\tcheck(t, f1(), 1)\n}\n\nfunc TestF2(t *testing.T) {\n\tcheck(t, f2(), 2)\n}\n"),
+], ids=["js", "go"])
+def test_6324_js_or_go_test_file_the_group_added_cases_to_is_run_as_the_whole_file_once_per_row(
+    tmp_path, run_cli, fed_commits, monkeypatch, file, cases
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    ran = []
+
+    def probe(row, command):
+        ran.append([argument for argument in command if argument.startswith(file)])
+        return "red"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: run-tests \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / file).write_text(cases, encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", file, ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, ran) == (0, [[file]] * 5)
