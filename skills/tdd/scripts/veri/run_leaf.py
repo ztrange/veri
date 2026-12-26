@@ -21,6 +21,7 @@ import leaf_timeout
 import paths
 import pinned_scripts
 import redaction
+import run_dir
 import run_pins
 import tunables
 from context_limits import context_limits
@@ -335,6 +336,8 @@ def run_prompted(extra, prompt):
         launch = decided_launch(environ, extra, git_path, tree)
         if launch is None:
             return 2
+        if tree is not None and run_dir.main_of_worktree(tree) is not None:
+            pinned_scripts.hand_to_leaf_user(tree)
         warn_leaf_env()
         relayed = relayed_stream(launch, prompt, stream_fd, stream_path)
         if relayed is None:

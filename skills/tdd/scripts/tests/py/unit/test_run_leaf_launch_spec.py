@@ -400,6 +400,7 @@ def test_5866_a_root_cloud_launch_hands_the_token_to_the_dropped_claude_through_
                         ("CLAUDE_CODE_REMOTE", "true"), ("VERI_OAUTH_TOKEN", token)):
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     launched = fake_processes.answers({"setpriv": FileNotFoundError(2, "No such file or directory")})
 
@@ -424,6 +425,7 @@ def test_5866_a_root_cloud_launch_names_a_non_root_readable_git_config_with_sign
     for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
                         ("CLAUDE_CODE_REMOTE", "true")):
         monkeypatch.setenv(name, value)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     seen = []
 
@@ -540,6 +542,7 @@ def test_6004_a_root_cloud_leaf_with_no_node_extra_ca_certs_is_launched_with_no_
         monkeypatch.setenv(name, value)
     for name in (*names, "VERI_LEAF_ENV"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     launched = fake_processes.answers({"setpriv": FileNotFoundError(2, "No such file or directory")})
 
@@ -564,6 +567,7 @@ def test_6004_a_root_cloud_leaf_gets_all_five_ca_bundle_variables_naming_one_rea
                         ("CLAUDE_CODE_REMOTE", "true"), ("NODE_EXTRA_CA_CERTS", str(bundle))):
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("VERI_LEAF_ENV", raising=False)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     names = ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE")
     seen = []
@@ -596,6 +600,7 @@ def test_6004_the_ca_bundle_copy_of_a_root_cloud_leaf_is_there_while_it_runs_and
                         ("CLAUDE_CODE_REMOTE", "true"), ("NODE_EXTRA_CA_CERTS", str(bundle))):
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("VERI_LEAF_ENV", raising=False)
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     output = tmp_path / "leaf-output"
     output.write_text('{"type": "result", "result": "done"}\n')
