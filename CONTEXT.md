@@ -302,13 +302,16 @@ _Avoid_: test parser, case finder
 **Region**:
 Code a legacy step names, as a file and a symbol or line range, which no test covers and which
 is treated as opaque: it is surrounded with tests, then replaced in the same run by a
-**replacement component**, and deleted. PRDs 031 and 063.
+**replacement component**, and deleted; the `⟦retire-pins⟧` step then deletes its **pins**, a
+hand-filed `legacy` issue's included. PRDs 031 and 063.
 _Avoid_: legacy code (unqualified), hotspot
 
 **Seam**:
 A command or callable a test can drive from outside a **region** without editing it: an
 entry-point CLI, an exported function, an HTTP handler. The plan step names it; veri detects
-none per language. PRD 031.
+none per language. The **pins** drive the region through it until the region is replaced, in the
+same run, and the `⟦retire-pins⟧` step deletes them, a hand-filed `legacy` issue's included.
+PRDs 031 and 063.
 _Avoid_: hook, entry point (unqualified)
 
 **Characterization test**:
