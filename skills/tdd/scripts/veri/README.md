@@ -1449,6 +1449,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `answered(wt, n)`: a verify-green REJECT a reroute answered: `.tdd/verdict-green.exit` and green-half's rejected record removed.
 - `pending(wt, n, step)`: the reroute's wait record when it names `step`, else `None`, a record another step left removed.
 
+## assertion_change
+- `diff_names(wt, base, *flags)`: what `git diff --name-only` prints for the commits since `base`.
+- `committed_since(n, wt, base)`: the paths a commit since `base` changed, the run's own records aside; `diff_step` and `removal_proof` share it.
+- `changed_assertions(wt, base)`: whether the commits since `base` changed an assertion statement or a case in the test files they touch.
+
 ## retire_pins
 - `reject_wrong_deletions(step_run, reject)`: calls `reject(step_run, "verify", reason)` when `pins_left` gives a reason; `diff_step` passes its own `reject`.
 - `pins_left(wt, base)`: the REJECT reason of a ⟦retire-pins⟧ step whose commits since `base` left a Surround case or test file, or removed any other case, else `None`; `reject_wrong_deletions` and `revise.sh`'s diff phase share it.

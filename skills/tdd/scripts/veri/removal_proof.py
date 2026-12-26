@@ -4,6 +4,7 @@ import os
 import re
 from dataclasses import dataclass
 
+import assertion_change
 import fused
 from quality_findings import NODE_SEPARATOR
 
@@ -28,6 +29,22 @@ def removal_pairs(step):
 def named_pairs(step):
     case = r"([^\s`]+::[\w\-.:]*\w(?:\[.*?\](?=[,:]?\s))?)"
     return list(re.finditer(case + ", covered by (?:kept )?" + case, step))
+
+
+def naming_only(step, cases):
+    """<step> without the clause, from its pair to the next one, of each deleted case not in <cases>."""
+    found = named_pairs(step)
+    tail = re.search(r"(?:; delete only [^;⟦]*?)?(?: ?⟦[^⟧]*⟧)*$", step).start()
+    ends = [pair.start() for pair in found[1:]] + [tail]
+    clauses = [step[pair.start():end].rstrip("; ") for pair, end in zip(found, ends, strict=True) if pair[1] in cases]
+    return step[:found[0].start()] + "; ".join(clauses) + step[tail:]
+
+
+def only_case_file(step_run):
+    """True when no commit since the step base changes any file but those of the cases <step> deletes."""
+    suites = [deleted.partition(NODE_SEPARATOR)[0] for deleted, _ in removal_pairs(step_run.step)]
+    changed = assertion_change.committed_since(step_run.n, step_run.wt, step_run.values["step_base"])
+    return all(path in suites for path in changed)
 
 
 def prove_removal(step_run):
