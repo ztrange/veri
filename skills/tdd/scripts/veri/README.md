@@ -1449,10 +1449,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
 
-## revise_checks
-- `LEDGER`: `run_dir.ledger`'s path, `%s` for the issue.
-- `checks(ctx, settled)`: sub-step 4 for the attempt in `ctx`: the re-verify's leaf (or `SKIPPED`) once its checks pass, `None` when one spent the attempt.
-
 ## revise_verdict
 - `NAME`: the owner of `revise.sh`'s wait record. `SPEC`: the run's spec path, `%s` for the issue. `SKIPPED`: the answer of a re-verify the run switched off. `STAGES`: the stage script of each phase.
 - `read(wt, path)`: a file under the worktree, as text.
