@@ -42,7 +42,7 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     wt, n = ".", argv[0]
-    code = 0
+    code = 3
     for path, first, lines in copied_runs(wt, region_lines(n, wt)):
         print("%s:%d-%d" % (path, first, first + len(lines) - 1), *lines, sep="\n")
         code = 1
