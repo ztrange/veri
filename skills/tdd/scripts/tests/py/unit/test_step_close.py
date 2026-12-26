@@ -785,3 +785,33 @@ def test_step_close_called_again_while_verdict_test_change_runs_waits_for_it_and
     assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-test-change"]
     assert [c[1] for c in fake.calls[first_call:] if c[0] == "wait-leaf.sh"] == [("verdict-test-change",)]
     assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-test-change")
+
+
+def test_a_verdict_test_change_pass_rerecords_the_judged_cases_as_approved_then_clears_and_commits_6483(
+        close, tmp_path):
+    earlier = "zero works ⟦criterion 9⟧"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+    reason = "the lost check is still made by tests/test_b.py::test_b\nVERDICT: PASS\n"
+    (close.wt / ".tdd" / "verify-test-change.reason").write_text(reason)
+
+    class Refused(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",):
+                return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            return answer
+
+    code, out, err, fake = close(fake=Refused(), ledger=ledger)
+
+    assert code == 0, out
+    approved = [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("rerecord-approved",)]
+    assert [(args[:3], args[3].strip(), args[4:]) for args in approved] == [
+        (("rerecord-approved", ".tdd/issue-12.md", "--approval"), reason.strip(), ("tests/test_a.py::test_a",))]
+    steps = [("tests-frozen.sh", ("rerecord-approved",)), ("clear-refactor-pending.sh", (".tdd/issue-12.md",)),
+             ("git", ("commit",))]
+    assert [call for call in _named(fake) if call in steps] == steps
