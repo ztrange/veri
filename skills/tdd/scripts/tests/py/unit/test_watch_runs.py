@@ -1354,7 +1354,7 @@ def test_5448_main_with_target_exits_2_at_once_without_a_second_queue_read_when_
 
 
 def test_5448_main_with_target_reads_the_queue_again_after_a_transient_failure_that_follows_a_no_read_stretch_longer_than_the_bound(
-        monkeypatch, capsys, watch_runs, fake_time):
+        monkeypatch, capsys, tmp_path, watch_runs, fake_time):
     now, advance = fake_time(sleep_advances=True)
     reads = []
 
@@ -1371,7 +1371,8 @@ def test_5448_main_with_target_reads_the_queue_again_after_a_transient_failure_t
     monkeypatch.setenv("VERI_WATCH_QUEUE_INTERVAL", "1")
     monkeypatch.setattr(watch_runs, "wait", lambda: advance(2))
     monkeypatch.setattr(watch_runs, "live_conductors", live)
-    monkeypatch.setattr(watch_runs, "_report_ended_run", lambda *_: None)
+    monkeypatch.setattr(watch_runs.run_dir, "main_tree", lambda **_: str(tmp_path))
+    monkeypatch.setattr(watch_runs, "run_state", lambda issue: "running")
     monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
 
     code = watch_runs.main(["--target", "2"])
