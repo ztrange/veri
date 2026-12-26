@@ -182,12 +182,18 @@ def _with_helpers(rev, name, body):
     return "\n".join([body, case_identity.called_helpers(rev, name, body)])
 
 
+class UnheldCase(Exception):
+    pass
+
+
 def test_change(test_ids):
     records = (frozen_record.body_record(line) for _, _, held in earlier_records(_ledger_lines(), "") for line in held)
     digests = {(r[0], r[1]): r[2] for r in records if r}
     parts = []
     for test_id in test_ids:
         name, _, case = test_id.partition("::")
+        if (name, case) not in digests:
+            raise UnheldCase(test_id)
         rev, locked, _ = _frozen(_Record(name, case, digests[name, case]))
         now = dict(case_reader.cut_cases(case_history.text_at("HEAD", name)))[case]
         parts.append("#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n```\n%s\n```"
