@@ -152,11 +152,17 @@ def launch_verdict(where, ctx, settled):
 
 
 def pre_run(n, wt, step, fast, branch_base):
+    run_ahead(fused_step.StepRun(n, wt, step, {}), {"fast_cmd": fast}, branch_base)
+
+
+def run_ahead(ctx, settled, branch_base):
     """verify-green's fast and `changed` runs made first, on the worktree, outside any leaf (#4860), so the
     verifier's identical runs find timed-test-run.sh's green record instead of rerunning: develop-green's own records
     are dropped when it exits, since no record a developer leaf leaves is trusted. Each is a best effort, its output
     in a `.tdd/` file: a non-zero exit, a failed affected-suites.sh or a command it cannot build only leaves the
     verifier to make the run itself, so none stops the half."""
+    n, wt, step, _ = ctx
+    fast = settled["fast_cmd"]
     env = fused.step_env(n, step, VERI_TEST_CMD=fast)
     _quietly(wt, env, ".tdd/green-pre-run-fast.out", ("timed-test-run.sh", "fast", "", *run_line.argv(fast)))
     code, out = _quietly(wt, env, ".tdd/green-pre-run-affected.out", ("affected-suites.sh", "HEAD"))
