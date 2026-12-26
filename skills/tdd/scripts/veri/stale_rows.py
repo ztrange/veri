@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-import git
+import case_history
 import github
 import grade_prose
 
@@ -28,11 +28,7 @@ def marked_units(body):
 
 
 def default_branch_text(file):
-    name = git.default_branch(remote=False)
-    if name is None:
-        raise git.GitFailed(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], None,
-                            "no refs/remotes/origin/HEAD", "refs/remotes/origin/HEAD is not set")
-    head = "origin/" + name
+    head = "origin/" + case_history.default_branch()
     return subprocess.run(["git", "show", "%s:%s" % (head, file)],
                           capture_output=True, text=True, check=True).stdout
 

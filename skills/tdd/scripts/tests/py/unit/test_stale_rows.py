@@ -305,7 +305,7 @@ def test_default_branch_text_without_origin_head_says_the_ref_is_not_set_not_tha
     monkeypatch.chdir(tmp_path)
     fake_processes.answers({"git symbolic-ref --quiet --short refs/remotes/origin/HEAD": (1, "", "")})
 
-    with pytest.raises(stale_rows.git.GitFailed) as raised:
+    with pytest.raises(stale_rows.case_history.git.GitFailed) as raised:
         stale_rows.default_branch_text("skills/marked.md")
 
     message = str(raised.value)
