@@ -131,3 +131,52 @@ def test_6504_a_launch_from_a_run_worktree_in_a_cloud_root_run_first_hands_every
     entries = {str(path) for path in (worktree, worktree / ".git", worktree / "README.md", worktree / "src",
                                       worktree / "src" / "app.py")}
     assert [sorted(entries - at_launch) for at_launch in handed_at_launch] == [[]]
+
+
+def test_6504_a_file_that_disappears_while_its_owner_is_changed_does_not_stop_the_launch(
+        monkeypatch, tmp_path, run_cli, fake_processes):
+    run_leaf = importlib.import_module("veri.run_leaf")
+    main_tree = tmp_path / "main"
+    worktree = main_tree / ".tdd" / "wt" / "12"
+    (main_tree / ".git" / "worktrees" / "12").mkdir(parents=True)
+    (worktree / "src").mkdir(parents=True)
+    (worktree / ".git").write_text(f"gitdir: {main_tree}/.git/worktrees/12\n")
+    (worktree / "one.md").write_text("one\n")
+    (worktree / "two.md").write_text("two\n")
+    (worktree / "src" / "app.py").write_text("x = 1\n")
+    prompt = tmp_path / "leaf.prompt"
+    prompt.write_text("hello")
+    for name, value in (("HOME", str(tmp_path)), ("TMPDIR", str(tmp_path)), ("CLAUDE_BIN", "/stub/claude"),
+                        ("CLAUDE_CODE_REMOTE", "true")):
+        monkeypatch.setenv(name, value)
+    for name in ("VERI_ISSUE", "NODE_EXTRA_CA_CERTS"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(worktree)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    handed, vanished = set(), []
+
+    def record(target, uid, gid, **_):
+        path = pathlib.Path(os.path.abspath(target))
+        if not vanished and path.parent == worktree and path.suffix == ".md":
+            path.unlink()
+            vanished.append(str(path))
+            raise FileNotFoundError(2, "No such file or directory", str(path))
+        if uid == 1000:
+            handed.add(str(path))
+
+    for name in ("chown", "lchown"):
+        monkeypatch.setattr(os, name, record)
+    handed_at_launch = []
+
+    def launch(line, **_):
+        handed_at_launch.append(set(handed))
+        raise FileNotFoundError(2, "No such file or directory")
+
+    fake_processes.answers({"setpriv": launch})
+
+    run_cli(run_leaf, [str(prompt)])
+
+    entries = {str(path) for path in (worktree, worktree / ".git", worktree / "one.md", worktree / "two.md",
+                                      worktree / "src", worktree / "src" / "app.py")}
+    assert (len(vanished), [sorted(entries - at_launch - set(vanished)) for at_launch in handed_at_launch]) == (
+        1, [[]])

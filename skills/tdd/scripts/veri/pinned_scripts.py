@@ -1,5 +1,6 @@
 """pinned-scripts.sh: the directory holding a run's pinned scripts."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import errno
 import hashlib
 import os
@@ -36,7 +37,8 @@ def hand_to_leaf_user(path):
     os.chown(path, CLOUD_UID, CLOUD_UID)
     for directory, names, files in os.walk(path):
         for name in names + files:
-            os.chown(os.path.join(directory, name), CLOUD_UID, CLOUD_UID, follow_symlinks=False)
+            with contextlib.suppress(FileNotFoundError):
+                os.chown(os.path.join(directory, name), CLOUD_UID, CLOUD_UID, follow_symlinks=False)
 
 
 def share_with_leaf_user(tree):
