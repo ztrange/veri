@@ -87,6 +87,7 @@ def _launch_env(run):
            if not k.startswith("VERI_") or run_pins.credential_shaped(k)}
     recorded = run_pins.launch_env(run, _main_tree()) or {}
     env.update((k, v) for k, v in recorded.items() if not run_pins.credential_shaped(k))
+    env["VERI_NEW_SKILL"] = "0"
     return env
 
 
