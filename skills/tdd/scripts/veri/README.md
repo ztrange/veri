@@ -973,8 +973,8 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `gh_argv_redaction`: a `gh` command line redacted, the files it hands `gh` included, for `github.bounded`.
 - `gh-calls.sh`: the operator's view of the GitHub calls `github.bounded` notes under `$VERI_HOME/gh-calls/`: `[--minutes <n>]` (default 60) prints the number of calls, a count per kind and per script, and the account's `gh api rate_limit` figure; exit 0 printed, 2 a bad argument, 3 no call noted in that time.
 - `published_comment`: the headings veri's comments open with (`PARKED_HEADING`, `VERI_COMMENT_PREFIXES`) and the redaction of a comment's body (`published`); `github` imports it and re-exports all three.
+- `github_adapters`: one adapter class per route an operation takes through gh (GraphQL, REST, REST only, GraphQL only, fallback, fixture) and `select`, which picks one, handed the helpers that reach gh as `GhCalls`; `github` imports it.
 - `github_pull`: the pull request record a GitHub answer is read into (`Pull`, its `cross_repository` rule) and the issues a body closes; `github` imports it and re-exports `Pull`, `pulls_in` and `closed_issues`.
-- `github_refusal`: `NoAnswer`, `refusal_kind` and `RATE_LIMIT`, what gh's words say of a failed call; `github` re-exports them.
 - `github-status.sh`: whether GitHub's status page has an incident, open long enough, on the components veri needs; `wait` blocks, polling, until none counts (exit 3: call again).
 - `github-outage.sh`: the dev session's local mode during a GitHub outage: the outage file of held PRs, the merging list and the one detached status wait per main working tree, each verb under one lock; the status read runs in-process through `github_status`.
 - `github-queue.sh`: the issue writes queued while GitHub is down, `.tdd/github-queue` in the main working tree under one lock: `comment.sh` appends comments and step-close ticks, `replay` lands them in file order and stops at the first with no answer; `close-landed <tip-sha>` queues and replays a `### ✅ Landed` comment per issue an offline join landed, each run credited only the commits its own join added, from its `Veri-Joined-Onto` trailer.
@@ -1050,6 +1050,11 @@ Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed 
 - `run_failed_log(run_id, attempt=None)`: the failed-job log of a workflow run (`gh run view <id> --log-failed`, `--attempt <n>` when given) as gh prints it; `NoAnswer` for a run id that is not a whole number, before any call, or a call that fails. `stack-culprit.sh`'s read.
 - `rate_limit_reset(run=None)`: the epoch second the core rate limit resets, `None` when unreadable. `rate_limit_core()`: the account's core allowance as `gh api rate_limit` gives it (`used`, `limit`, `reset`), `None` when the call fails. `refusal_retries()`: how many rate-limit refusals a read waits out (`VERI_GH_REFUSAL_RETRIES`); NoAnswer when invalid. `PARKED_HEADING`: the `### ⏸ Parked` heading.
 - `refusal_kind` and `NoAnswer.kind` (of its `detail`, else its `answer`): what kind of refusal gh's words describe, `RATE_LIMIT`, the string `"rate-limit"` (`rate limit`, a `Retry-After` or exhausted `X-RateLimit-Remaining` header), `"transient"` (`HTTP 5…`, `error connecting to api.github.com`, `connection reset by peer`, `i/o timeout`, `TLS handshake timeout`, `unexpected EOF`, `": EOF`) or `"refused"`; a rate limit outranks a transient marker. The one marker set: callers ask it and keep their own waiting policy, never matching stderr words themselves. `VERI_GH_REFUSAL_RETRIES` is spent inside `github`'s own reads (60 s sleeps) and again by `dispatch` (waits for the reset), each layer counting on its own.
+
+## github_refusal
+What gh's words say of a failed call; `github` and `github_adapters` import it, and `github` re-exports its names.
+- `NoAnswer`: the exception a failed call raises.
+- `refusal_kind(text)`, `RATE_LIMIT`: what kind of refusal gh's words describe, and the value saying it is the rate limit.
 
 ## github_status
 The read of GitHub's status page behind `github-status.sh`; `github_outage` and `github_queue` share it.
