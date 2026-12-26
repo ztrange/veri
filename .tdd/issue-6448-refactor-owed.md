@@ -1,0 +1,5 @@
+### With `VERI_REFACTOR_BUDGET=0` (`refactor-budget.sh 0` exits 3, so no refactor leaf is launched) and no `.tdd/develop-refactor.out`, `refactor-half.sh` settles the step with exit 0, where `comment.sh <n> refactor` exits 2 for want of that report as the real one does ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name `".tdd/develop-refactor.out"`, written out 4 times in `skills/tdd/scripts/veri/refactor_half.py`
+- Long Function: Extract Function — `develop` in `skills/tdd/scripts/veri/refactor_half.py` has a body over 30 lines; extract the leaf launch
+- Long Parameter List: Introduce Parameter Object — `develop`, `verify`, `launch_verdict` and `finish` in `skills/tdd/scripts/veri/refactor_half.py` each take more than 4 parameters
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_refactor_half.py`, which is over 400 lines
