@@ -6,7 +6,7 @@
 - [x] `build-verify-prompt.sh test-change` exits 2 naming the id when no earlier step's frozen record holds it ⟦criterion 1⟧
 - [x] `build-verify-prompt.sh test-change` exits 2 naming the id when `HEAD` does not hold the case ⟦criterion 1⟧
 - [x] `build-verify-prompt.sh test-change` exits 2 naming the id when no revision holds the body its record locked ⟦criterion 1⟧
-- [x] `build-verify-prompt.sh test-change` exits 2 when it is given `--step`, whose text is not among the phase's inputs ⟦criterion 1⟧ ⟂ refactor pending
+- [x] `build-verify-prompt.sh test-change` exits 2 when it is given `--step`, whose text is not among the phase's inputs ⟦criterion 1⟧
 - [ ] `verify.sh --branch-base <sha> test-change <spec> <id> <id> <id>`, more ids than the four words other phases take, launches one leaf `verify-test-change` over all of them and journals its verdict as a `verdict` event of phase `test-change` ⟦criterion 1⟧
 - [ ] Launched as `supervise.sh verdict-test-change run-verdict.sh … test-change <spec> <id>`, the verdict's exit code lands in `.tdd/verdict-test-change.exit` (a medium case, real processes, a stub leaf and a prompt template of the case's own; the steps before it make this hold) ⟦criterion 1⟧
 - [ ] `comment.sh <n> test-change <id>…` posts one comment naming each case and carrying the reason in `.tdd/verify-test-change.reason`, its journaled kind `test-change`; the step adds the kind to `veri/event_table.py` and to the two rows of `skills/tdd/JOURNAL.md` a test pins equal to it ⟦criterion 2⟧
