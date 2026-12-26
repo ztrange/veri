@@ -193,6 +193,19 @@ def test_a_cancelled_head_is_exit_2_with_one_stderr_line_naming_the_checks_and_c
     assert all(word in outcome.err for word in ("e2e", "lint", "cancelled")), outcome.err
 
 
+def test_an_unstarted_head_is_exit_2_with_one_stderr_line_naming_the_checks_and_githubs_message_issue_6365():
+    message = "The job was not started because an Actions budget is preventing further use."
+
+    unexplained = run(obs("unstarted", failed="e2e,lint")).outcome
+    assert isinstance(unexplained, Exit), unexplained
+
+    outcome = run(obs("unstarted", failed="e2e,lint", message=message)).outcome
+
+    assert isinstance(outcome, Exit), outcome
+    assert (outcome.code, outcome.out, outcome.err.count("\n"), outcome.err.endswith("\n")) == (2, "", 1, True)
+    assert all(word in outcome.err for word in (PR, "e2e", "lint", "GitHub", "never started", message)), outcome.err
+
+
 def test_a_mismatched_head_first_seen_records_a_head_mark_and_one_seen_differing_for_the_head_wait_is_exit_2_naming_both_shas_issue_3978():
     first = run(obs(), want=OTHER)
     later = run(obs(), dataclasses.replace(NO_MARKS, head=NOW - 600), want=OTHER, head_wait=600)
