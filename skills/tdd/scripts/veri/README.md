@@ -1006,7 +1006,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 ## gh_call_log
 The file of the `gh` calls veri made, under `$VERI_HOME/gh-calls/`; `github` writes it and `gh_calls` reads it.
 - `note(method, path, code)`: append one line for a call; a line that cannot be written is dropped.
-- `kinds_since(start)`: the calls noted at or after `start`, in epoch seconds, counted by kind.
+- `counts_since(start)`: the calls noted at or after `start`, in epoch seconds, counted by kind and by script.
 
 ## github
 Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed call raises `NoAnswer`.

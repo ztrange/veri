@@ -166,3 +166,23 @@ def test_6311_after_the_total_each_kind_of_call_has_a_line_with_its_count_larges
     shown = [(kind, str(count) in line.replace(kind, "").split())
              for (kind, count), line in zip(expected, lines, strict=False) if kind in line]
     assert shown == [(kind, True) for kind, _ in expected], out
+
+
+def test_6311_after_the_kinds_each_script_has_a_line_with_its_count_largest_first_equal_counts_in_name_order(
+        tmp_path, run_cli, fake_processes, monkeypatch):
+    core = {"limit": 5000, "used": 1234, "remaining": 3766, "reset": 1767230625}
+    fake_processes.answers({"gh api rate_limit": (0, json.dumps({"resources": {"core": core}, "rate": core}), "")})
+    scripts = ["probe-d.py", "probe-b.sh", "probe-c.py", "probe-a.py", "probe-c.py", "probe-b.sh", "probe-a.py", "probe-c.py"]
+    noted = {"ts": 1767227370, "issue": "", "method": "GET", "path": "rate_limit", "exit": 0}
+    (tmp_path / "gh-calls").mkdir()
+    (tmp_path / "gh-calls" / "2026-01-01.jsonl").write_text(
+        "".join(json.dumps({**noted, "script": script}) + "\n" for script in scripts))
+    monkeypatch.setattr(time, "time", lambda: 1767227400.0)
+
+    _, out, _ = run_cli(importlib.import_module("veri.gh_calls"), [], cwd=tmp_path)
+
+    expected = [("probe-c.py", 3), ("probe-a.py", 2), ("probe-b.sh", 2), ("probe-d.py", 1)]
+    lines = out.splitlines()[2:2 + len(expected)]
+    shown = [(script, str(count) in line.replace(script, "").split())
+             for (script, count), line in zip(expected, lines, strict=False) if script in line]
+    assert shown == [(script, True) for script, _ in expected], out

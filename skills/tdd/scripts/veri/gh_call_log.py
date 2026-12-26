@@ -24,8 +24,8 @@ def _directory():
     return os.path.join(journal_files.veri_home(), "gh-calls")
 
 
-def kinds_since(start):
-    kinds = collections.Counter()
+def counts_since(start):
+    kinds, scripts = collections.Counter(), collections.Counter()
     for name in glob.glob(os.path.join(_directory(), "*.jsonl")):
         with open(name) as handle:
             for line in handle:
@@ -33,7 +33,8 @@ def kinds_since(start):
                     call = json.loads(line)
                     if call["ts"] >= start:
                         kinds[(call["method"] + " " + call["path"]).lstrip()] += 1
-    return kinds
+                        scripts[call["script"]] += 1
+    return kinds, scripts
 
 
 def note(method, path, code):
