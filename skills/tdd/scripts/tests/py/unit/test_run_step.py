@@ -1589,3 +1589,17 @@ def test_6483_a_step_close_reject_leaving_a_refactor_half_rejected_record_calls_
     assert stages.names() == list(STAGES) + ["revise.sh", "refactor-half.sh", "step-close.sh"], (out, err)
     assert stages.calls[4][1] == ("12", "refactor")
     assert (code, out.splitlines()[-1]) == (0, "next=cycle")
+
+
+def test_6483_a_step_close_exit_1_leaving_no_rejected_record_calls_no_revise_and_ends_on_its_seam(step):
+    class RefusedOnce(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "step-close.sh" and self.names().count("step-close.sh") == 1:
+                return 1, "stopped at 6 rerecord-refactored exit 1\n", ""
+            return code, out, err
+
+    code, out, err, stages = step(stages=RefusedOnce())
+
+    assert stages.names() == list(STAGES), (out, err)
+    assert (code, out.splitlines()[-1]) == (1, "seam=step-close code=1 next=" + REFACTOR)
