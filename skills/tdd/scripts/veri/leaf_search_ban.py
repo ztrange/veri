@@ -23,8 +23,9 @@ ROOTS = ("/", "~", "$HOME", "/Users", "/System", "/private", "/Volumes")
 PREFIXES = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
 XARGS_VALUED = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
 SEPARATORS = "();<>|&\n"
+REPEAT_LIMIT = 500
 MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
-SLOW_MESSAGE = ("leaf-search-ban: a repeat count over 500 can take minutes on long lines; "
+SLOW_MESSAGE = (f"leaf-search-ban: a repeat count over {REPEAT_LIMIT} can take minutes on long lines; "
                 "run it again with LC_ALL=C before grep")
 
 
@@ -88,7 +89,7 @@ def slow_grep(words):
     args = command[1:]
     if any(arg == "--perl-regexp" or re.match(r"-[^-e]*[FP]", arg) for arg in args):
         return False
-    return any(int(count) > 500 for arg in args for count in re.findall(repeat, arg))
+    return any(int(count) > REPEAT_LIMIT for arg in args for count in re.findall(repeat, arg))
 
 
 def wide(words):
