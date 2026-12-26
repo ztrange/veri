@@ -190,6 +190,30 @@ def report_inherited(ordered, bands, origin):
             print("#%d inherits %s from #%d" % (n, ("priority bug", "priority")[bands[n]], origin[n]), file=sys.stderr)
 
 
+def claimed_issues(prs, main_tree, repo):
+    """The issue numbers an open pull request or the stack branch claims; None when the stack's cannot be read."""
+    claimed = {int(n) for pr in pulls_in(prs) if pr.state == "OPEN" and not pr.cross_repository
+               for n in closed_issues(pr.body)
+               if not own_run_branch(pr, n) or pr.draft is False}
+    try:
+        stack = stack_branch.named(main_tree or ".")
+        if stack and repo:
+            local = github_repository(main_tree or ".")
+            if local is None:
+                print("solvable-issues: a stack branch is named, but origin of %s names no GitHub repository to compare"
+                      " with --repo %s" % (main_tree or ".", repo), file=sys.stderr)
+                return None
+            stack = stack if local == repo.lower() else None
+        if stack:
+            claimed |= joined_issues(stack, repo)
+    except stack_branch.Refused as refused:
+        print("solvable-issues: %s" % refused, file=sys.stderr)
+        return None
+    except NoAnswer:
+        return None
+    return claimed
+
+
 def select(label, priority="priority", repo=None):
     """(exit code, the solvable issue numbers in selection order) for the opt-in <label>."""
     author = tunables.get("VERI_AUTHOR_LABEL")
@@ -203,29 +227,13 @@ def select(label, priority="priority", repo=None):
     except NoAnswer:
         return 2, []
     issues = [issue for issue in items(issues) if "pull_request" not in issue]
-    claimed = {int(n) for pr in pulls_in(prs) if pr.state == "OPEN" and not pr.cross_repository
-               for n in closed_issues(pr.body)
-               if not own_run_branch(pr, n) or pr.draft is False}
     open_issues = {issue["number"] for issue in issues if is_open(issue)}
     blockers = {issue["number"]: blocked_by.blockers(issue.get("body") or "", repo or "") for issue in issues}
     bands = {issue["number"]: band(issue, priority) for issue in issues}
     origin = inherit_bands(issues, blockers, bands)
     main_tree = run_dir.main_tree(missing="")
-    try:
-        stack = stack_branch.named(main_tree or ".")
-        if stack and repo:
-            local = github_repository(main_tree or ".")
-            if local is None:
-                print("solvable-issues: a stack branch is named, but origin of %s names no GitHub repository to compare"
-                      " with --repo %s" % (main_tree or ".", repo), file=sys.stderr)
-                return 2, []
-            stack = stack if local == repo.lower() else None
-        if stack:
-            claimed |= joined_issues(stack, repo)
-    except stack_branch.Refused as refused:
-        print("solvable-issues: %s" % refused, file=sys.stderr)
-        return 2, []
-    except NoAnswer:
+    claimed = claimed_issues(prs, main_tree, repo)
+    if claimed is None:
         return 2, []
     otherwise = [issue for issue in issues
                  if is_open(issue) and carries(issue, label) and not taken(issue)
