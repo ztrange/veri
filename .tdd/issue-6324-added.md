@@ -33,3 +33,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: a case a replacement step added inside nested test classes is run by its full class-chain id ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: replacement-proof.sh exits 2 and records no proof when VERI_SURROUND_MUTANTS is not a whole number of at least 1 and every row is red ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: replacement-proof.sh's answer in a repository that declares no `veri: one test file:` command (today exit 2 from an internal error, with no probe run) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the commit that appends the rebuild pairs also commits `.tdd/issue-<n>-added.md`, the record of the added steps ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the `replacement-unproven` bail passes `replacement-proof` as `bail.sh`'s phase argument, and its note writes each surviving row on one line with ledger marks neutralised ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `build-develop-prompt.sh breaks` given fewer than 5 arguments is refused with "breaks needs 5 arguments" ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
