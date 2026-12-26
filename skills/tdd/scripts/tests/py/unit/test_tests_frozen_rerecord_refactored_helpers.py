@@ -512,7 +512,7 @@ def test_rerecord_refactored_leaves_one_helpers_line_from_head_for_a_go_case_who
         line for line in record.read_text().splitlines(keepends=True) if not line.startswith("body: ")
     ).replace("case: TestX\n", "case: TestX\n" + tests_frozen.body_line("suite_test.go", "TestX", head_body)
               + "\n" + stale))
-    held = case_identity.helper_digest(suite.read_text(), head_body)
+    held = "89c6098cd66d9e23a99b94b50087662a42583a955cea3d9c9824516183c31467"
 
     run_cli(tests_frozen, ["rerecord-refactored", PLAN_LEDGER, green], cwd=tmp_path)
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)[:2]
