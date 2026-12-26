@@ -949,9 +949,12 @@ def test_in_a_cloud_session_a_second_push_reads_unchanged_comments_on_the_first_
     }, default=gh)
 
     run_records.after_push()
-    for name in [name for name in sys.modules if name == "veri" or name.startswith("veri.")]:
-        monkeypatch.delitem(sys.modules, name)
+    veri = Path(run_records.__file__).parent
+    for name, module in list(sys.modules.items()):
+        if name == "veri" or Path(getattr(module, "__file__", None) or "").parent == veri:
+            monkeypatch.delitem(sys.modules, name)
     next_process = importlib.import_module("veri.run_records")
+    assert next_process.github is not run_records.github
     record_posts(next_process.github)
     first_push = len(fake.calls)
     next_process.after_push()
