@@ -393,3 +393,38 @@ def test_6325_a_symbol_written_with_braces_is_read_to_its_last_line(tmp_path, su
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.%s:2-6\n%s" % (suffix, last_five)), found.stderr
+
+
+NEIGHBOUR = """    const first = items[0];
+    const rest = items.slice(1);
+    const names = first.split(",");
+    const table = rest.map((item) => item.split(","));
+    table.sort();
+"""
+
+END_OF_READ = "".join(JAVASCRIPT.splitlines(keepends=True)[-5:])
+
+METHOD_OF_A_CLASS = "".join("    " + line for line in JAVASCRIPT.replace("function ", "").splitlines(keepends=True))
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("source, own", [
+    ("function main(path) {\n    const items = read(path);\n" + NEIGHBOUR + "    return table;\n}\n\n" + JAVASCRIPT,
+     END_OF_READ),
+    ("function load_read(items) {\n" + NEIGHBOUR + "    return table;\n}\n\n" + JAVASCRIPT, END_OF_READ),
+    ("class Reader {\n" + METHOD_OF_A_CLASS + "\n    parse(items) {\n" + NEIGHBOUR + "        return table;\n"
+     "    }\n}\n", "".join(METHOD_OF_A_CLASS.splitlines(keepends=True)[-5:])),
+], ids=["called-above", "longer-name-above", "method-before-a-method"])
+def test_6325_a_javascript_symbol_is_read_from_its_own_definition_to_its_own_end(tmp_path, source, own):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.js": source, "src__store.js": "\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("reader.py", "reader.js")})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+
+    (repo / "src" / "store.js").write_text("\n" + own)
+    of_read = copied_code(repo, "12")
+    (repo / "src" / "store.js").write_text("\n" + NEIGHBOUR)
+    of_neighbour = copied_code(repo, "12")
+
+    assert (of_read.returncode, of_read.stdout, of_neighbour.returncode, of_neighbour.stdout) == (
+        1, "src/store.js:2-6\n" + own, 3, ""), of_read.stderr + of_neighbour.stderr
