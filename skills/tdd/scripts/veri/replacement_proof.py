@@ -37,7 +37,7 @@ def cases_added(group, n):
     return sorted({f"{path}::{case}"
                    for step in group for sha in case_history.step_commits(step, n)
                    for path in case_history.paths_holding(sha, "def test_")
-                   for case in python_cases(sha, path) - python_cases(sha + "~1", path)})
+                   for case in (python_cases(sha, path) - python_cases(sha + "~1", path)) & python_cases("HEAD", path)})
 
 
 def main(argv):

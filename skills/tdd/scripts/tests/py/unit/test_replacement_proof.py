@@ -186,3 +186,45 @@ def test_6324_row_only_a_pin_goes_red_on_survives_when_the_pin_shares_the_pytest
 
     assert (code, [line for line in out.splitlines() if line.endswith(" survived")]) == (
         1, ["component.py | return 2 | return None survived"])
+
+
+def test_6324_case_a_replacement_commit_added_that_is_gone_at_head_is_not_run_and_rows_red_on_the_rest_exit_0(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    file = "tests/test_component.py"
+    kept = "def test_kept():\n    assert f1() == 1\n"
+
+    def probe(row, command):
+        ids = [argument for argument in command if argument.startswith(f"{file}::")]
+        defined = (tmp_path / file).read_text(encoding="utf-8")
+        return "red" if all(f"def {one.split('::')[1]}(" in defined for one in ids) else "no-answer"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / file).write_text(kept + "\n\ndef test_gone():\n    assert f2() == 2\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", file, ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (tmp_path / file).write_text(kept, encoding="utf-8")
+    repo.add(file)
+    repo.commit("refactor: drop a case")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, out, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, out.splitlines()) == (
+        0, [f"component.py | return {number} | return None red" for number in range(1, 6)])
