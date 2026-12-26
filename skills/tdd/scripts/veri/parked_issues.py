@@ -4,6 +4,7 @@ import json
 import re
 import sys
 
+import author_trust
 import github
 import markdown_sections
 from json_documents import documents, items
@@ -30,7 +31,7 @@ def open_question(comments):
     """`question` when the newest trusted parked comment among <comments> holds an unfenced `#### Question` line and
     no trusted comment after it is an answer (park-decision.sh's rule: not one of veri's headed comments, and words of
     its own outside quotes and fences), else `-`: a question the human has not answered."""
-    trusted = [c for c in comments if github.trusted_comment(c)]
+    trusted = [c for c in comments if author_trust.trusted_comment(c)]
     park = max(i for i, c in enumerate(trusted) if str(c.get("body") or "").startswith(github.PARKED_HEADING))
     if not any(line.rstrip() == "#### Question" for _, line in markdown_sections.unfenced(trusted[park]["body"])):
         return "-"
@@ -108,8 +109,8 @@ def issue_record(issue, reader):
     if comments is None:
         sys.stderr.write("parked-issues.sh: no answer from gh to reading the comments of issue #%d\n" % number)
         return None
-    # Only a trusted comment (github.trusted_comment) is the parked record: a stranger's cannot change the answer.
-    bodies = [c["body"] for c in comments if github.trusted_comment(c)
+    # Only a trusted comment (author_trust.trusted_comment) is the parked record: a stranger's cannot change the answer.
+    bodies = [c["body"] for c in comments if author_trust.trusted_comment(c)
               and str(c.get("body") or "").startswith(github.PARKED_HEADING)]
     if not bodies:
         sys.stderr.write("parked-issues.sh: issue #%d has no parked comment\n" % number)

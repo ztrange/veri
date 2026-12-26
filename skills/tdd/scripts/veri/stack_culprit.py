@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 
+import author_trust
 import ci_flake
 import detect_test_command
 import entry
@@ -183,14 +184,15 @@ def _search(path, command, ends, before, red, cases):
 
 def _comment(stack, default, body):
     """Add <body> as a comment on the stack's one open tracking pull request, unless a trusted comment there
-    (github.trusted_comment) already holds exactly <body> as github.published posts it: a stranger's copy never stops
-    it. With none open, or several, nothing is posted and stderr says so. NoAnswer from GitHub passes up."""
+    (author_trust.trusted_comment) already holds exactly <body> as github.published posts it: a stranger's copy
+    never stops it. With none open, or several, nothing is posted and stderr says so. NoAnswer from GitHub passes
+    up."""
     pulls = github.stack_pulls(stack, default)
     if len(pulls) != 1:
         print("stack-culprit: %d open pull requests track %s; no comment posted" % (len(pulls), stack), file=sys.stderr)
         return
     number = pulls[0].number
-    if any(comment.get("body") == github.published(body) and github.trusted_comment(comment)
+    if any(comment.get("body") == github.published(body) and author_trust.trusted_comment(comment)
            for comment in github.issue_comments(number)):
         return
     github.gh_comment_post(number, github.published(body))

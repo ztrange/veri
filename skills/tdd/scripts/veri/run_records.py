@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 
+import author_trust
 import event_log
 import git
 import github
@@ -231,7 +232,7 @@ def _move_unanswered(issue):
     with github.conditional_reads(run_dir.issue_file(".", issue, "-comments-read")):
         comments = github.issue_comments(issue)
     for comment in comments:
-        if not github.trusted_comment(comment):
+        if not author_trust.trusted_comment(comment):
             continue
         for line in (comment.get("body") or "").splitlines():
             if line.strip() == owed:

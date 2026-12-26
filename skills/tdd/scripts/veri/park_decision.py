@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import re
 import sys
 
+import author_trust
 import github
 import markdown_sections
 
@@ -40,7 +41,7 @@ def main(argv):
     comments = records(number)
     if comments is None:
         return 2
-    comments = [c for c in comments if github.trusted_comment(c)]
+    comments = [c for c in comments if author_trust.trusted_comment(c)]
     parks = [i for i, c in enumerate(comments) if c["body"].startswith(github.PARKED_HEADING)]
     if not parks:
         sys.stderr.write("park-decision.sh: issue #%s has no parked comment\n" % number)

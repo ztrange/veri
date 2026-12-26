@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import re
 import sys
 
+import author_trust
 import github
 from park_decision import own_words
 
@@ -27,9 +28,10 @@ def records(number):
 
 def decision(comment):
     """`owner: <words>` or `judge: <words>` for a comment that counts as a decision, else None: a trusted comment
-    (github.trusted_comment) that is not one of veri's own headed comments, its quoted lines and fences dropped."""
+    (author_trust.trusted_comment) that is not one of veri's own headed comments, its quoted lines and fences
+    dropped."""
     body = comment["body"]
-    if not github.trusted_comment(comment) or body.startswith(github.VERI_COMMENT_PREFIXES):
+    if not author_trust.trusted_comment(comment) or body.startswith(github.VERI_COMMENT_PREFIXES):
         return None
     words = own_words(body)
     if not words.strip():

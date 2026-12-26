@@ -8,6 +8,7 @@ import subprocess
 import sys
 from typing import NamedTuple
 
+import author_trust
 import entry
 import git
 import github
@@ -160,7 +161,7 @@ def undrained_tags(repo):
         for issue in listed:
             pending = []
             for comment in github.issue_comments(issue["number"]):
-                if not github.trusted_comment(comment):
+                if not author_trust.trusted_comment(comment):
                     continue
                 line = (comment.get("body") or "").split("\n")[0]
                 tag = owed_ops.OWED_TAG.match(line)
