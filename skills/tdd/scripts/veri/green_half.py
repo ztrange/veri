@@ -136,17 +136,9 @@ def refuse_copied(n, wt, step, values):
         raise fused.Stop("2", fused.shown(*args) + " exit 2", code)
     if code != 1:
         return
-    leave_reject(wt, copied)
+    fused_step.leave_reject(wt, "green", copied)
     fused.save_wait(wt, n, NAME + "-rejected", COPIED_CODE, values, step=step)
     raise fused.Stop("2", COPIED_CODE + " exit 1", 1)
-
-
-def leave_reject(wt, reason):
-    """A REJECT left as verify-green's: `.tdd/verdict-green.exit` holding 1, <reason> in `.tdd/verify-green.reason`."""
-    with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
-        f.write("1\n")
-    with open(os.path.join(wt, ".tdd", "verify-green.reason"), "w") as f:
-        f.write(reason)
 
 
 def rerouted_cases(wt, step):
@@ -247,7 +239,7 @@ def grade(wt, twin):
     args = (fused.script("grade-prose.sh"), graded_file.requirements_beside(twin), twin)
     code, out, _ = fused.call(*args, cwd=wt)
     if code == 1:
-        leave_reject(wt, out)
+        fused_step.leave_reject(wt, "green", out)
     if code != 0:
         raise fused.Stop("3", fused.shown(*args, cwd=wt) + " exit " + str(code), code)
 
