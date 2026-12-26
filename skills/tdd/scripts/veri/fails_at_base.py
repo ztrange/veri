@@ -117,13 +117,24 @@ def shows_mark(results, name, bare_marks, path_marks):
                for mark, separator in path_marks for r in results)
 
 
+def uncoloured(output):
+    return re.sub(rb"\x1b\[[\d;]+m", b"", output)
+
+
+def shows_load_failure(output, path):
+    """Whether <output> holds Jest's report that the test file <path> could not load."""
+    lines = [line.strip() for line in uncoloured(output).splitlines()]
+    bullet = "● Test suite failed to run".encode()
+    return any(header.split(None, 1) == [b"FAIL", path.encode()] and below == bullet
+               for header, below in zip(lines, lines[1:], strict=False))
+
+
 def read_marks(ran, case):
     """(name, passed, failed, refusal) from the case's own result lines in <ran>; the refusal is an
     exit code when they show it both ways, else None."""
     name = case.rsplit(CASE_SEPARATOR, 1)[-1]
     suffix = rb"( \(retry #\d+\))? (\((\d+(\.\d+)? ?ms|\d+\.\d+[sm])\)|\d+ms)$"
-    plain = re.sub(rb"\x1b\[[\d;]+m", b"", ran.stdout)
-    results = {re.sub(suffix, b"", line.strip()) for line in plain.splitlines()}
+    results = {re.sub(suffix, b"", line.strip()) for line in uncoloured(ran.stdout).splitlines()}
     passed_mark = "✓ "
     tap_name = name.replace("\\", "\\\\").replace("#", "\\#")
     tap_passed = re.compile(rb"ok \d+ - " + re.escape(tap_name.encode()))
@@ -180,7 +191,8 @@ def read_file_result(ran, case):
         advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
         return refuse_unshown(name, "" if failed else advice)
     go_build_failed = re.search(rb"^FAIL\t\S+ \[build failed\]$", ran.stdout, re.MULTILINE)
-    file_failed = read_marks(ran, case.split(CASE_SEPARATOR, 1)[0])[2]
+    path = case.split(CASE_SEPARATOR, 1)[0]
+    file_failed = read_marks(ran, path)[2] or shows_load_failure(ran.stdout, path)
     return answer(ran.returncode, name, passed, failed or go_build_failed or file_failed)
 
 
