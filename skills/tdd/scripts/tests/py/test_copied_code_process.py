@@ -529,3 +529,30 @@ def test_6325_a_call_after_another_word_that_opens_a_brace_is_not_taken_for_the_
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.js:2-6\n" + END_OF_READ), found.stderr
+
+
+SIGNATURE_WITH_CALLS = JAVASCRIPT.replace("function read(path) {",
+                                          "function read(\n    path,\n    limit = count(),\n) {")
+
+MENTIONED_ABOVE = """let read = 0;
+
+function main(items) {
+    if (read) {
+        return 0;
+    }
+""" + NEIGHBOUR + "    return table;\n}\n\n" + JAVASCRIPT
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("source", [SIGNATURE_WITH_CALLS, MENTIONED_ABOVE],
+                         ids=["signature-holding-parentheses", "name-mentioned-above"])
+def test_6325_a_braced_definition_is_read_past_parentheses_in_its_signature_and_mentions_above_it(tmp_path, source):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.js": source, "src__store.js": "\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("reader.py", "reader.js")})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.js").write_text("\n" + END_OF_READ)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.js:2-6\n" + END_OF_READ), found.stderr
