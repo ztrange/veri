@@ -5,7 +5,7 @@
 - [x] `ci_checks.sha_state` answers `unstarted` with the checks' names, not `red`, for a head whose checks are all completed and whose only non-passing ones are check runs concluded `failure`, with an `output.annotations_count` above 0, whose annotations (`repos/<repo>/check-runs/<id>/annotations`) hold a message starting `The job was not started because` ⟦criterion 1⟧
 - [x] `ci_checks.sha_state` still answers `red`, naming the check, for a head whose `failure` check run has annotations of which none starts `The job was not started because` (such as `Process completed with exit code 1.`) ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] `ci_checks.sha_state` still answers `red`, naming every non-passing check, for a head with a check GitHub never started beside a check that failed ⟦passes-at-base⟧ ⟦criterion 1⟧
-- [ ] `ci_checks.sha_state` still answers `red` for a head with a check GitHub never started beside a commit status that is `failure` ⟦passes-at-base⟧ ⟦criterion 1⟧
+- [x] `ci_checks.sha_state` still answers `red` for a head with a check GitHub never started beside a commit status that is `failure` ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] `ci_checks.sha_state` answers `pending` for a head with a check GitHub never started while another check run of it has not completed, since that one may still fail ⟦criterion 1⟧
 - [ ] `ci_checks.sha_state` answers `pending` for a head with a check GitHub never started while a commit status of it is `pending` ⟦criterion 1⟧
 - [ ] `ci_checks.sha_state` answers `unstarted`, naming both, for a completed head whose only non-passing checks are one GitHub never started and one `cancelled`, since neither is a failed check ⟦criterion 1⟧
