@@ -1475,3 +1475,18 @@ def test_6458_a_step_close_resume_of_a_refactor_pending_step_whose_red_target_te
     code, out, err, stages = step({"git": (0, "")}, ledger=PENDING)
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, ["step-close.sh"]), (out, err)
+
+
+@pytest.mark.parametrize("content", ["one() { false; }\n", None], ids=["present-unchanged", "absent"])
+def test_6458_a_green_half_resume_whose_unreadable_kind_red_target_file_is_unchanged_starts_at_red_half(step, content):
+    (step.wt / "tests").mkdir()
+    if content is not None:
+        (step.wt / "tests" / "t.sh").write_text(content)
+    (step.wt / ".tdd" / "issue-12-step").write_text("stage=green-half\nstep=%s\n" % STEP)
+    (step.wt / ".tdd" / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=tests/t.sh\ntarget_test=one\n"
+        "red_test_id=tests/t.sh::one\nagainst_unmodified=FAILS\n" % STEP)
+
+    code, out, err, stages = step({"git": (0, "")})
+
+    assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES)), (out, err)
