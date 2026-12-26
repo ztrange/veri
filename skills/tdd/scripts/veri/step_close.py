@@ -217,6 +217,7 @@ def approve(wt, n, cases):
         reason = f.read()
     fused.checked(SUBSTEP, fused.script("tests-frozen.sh"), "rerecord-approved", LEDGER % n, "--approval", reason,
                   *cases, cwd=wt)
+    fused.checked(SUBSTEP, fused.script("comment.sh"), n, "test-change", *cases, cwd=wt)
 
 
 def commit(wt, n, step):

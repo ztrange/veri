@@ -868,3 +868,35 @@ def test_after_rerecord_approved_it_runs_rerecord_refactored_again_before_the_cl
     assert [call for call in _named(fake) if call in steps] == [steps[0], steps[1], steps[0], steps[2]]
     again = [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("rerecord-refactored",)]
     assert again == [("rerecord-refactored", ".tdd/issue-12.md", GREEN_SHA)] * 2
+
+
+def test_a_verdict_test_change_pass_posts_the_test_change_comment_with_the_judged_ids_after_rerecord_approved_6483(
+        close, tmp_path):
+    earlier = "zero works ⟦criterion 9⟧"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\ncase: test_b\n"
+        + "".join("body: tests/test_a.py\t%s\t%s\n" % (case, "0" * 64) for case in ("test_a", "test_b")))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+    (close.wt / ".tdd" / "verify-test-change.reason").write_text("acceptable\nVERDICT: PASS\n")
+
+    class RefusedUntilApproved(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            approved = any(c[1][:1] == ("rerecord-approved",) for c in self.calls)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",) and not approved:
+                skipped = "".join("skipped: tests/test_a.py %s (an assertion changed)\n" % c
+                                  for c in ("test_a", "test_b"))
+                return 1, "test_a (%s)\ntest_b (%s)\n" % (earlier, earlier), skipped
+            return answer
+
+    code, out, err, fake = close(fake=RefusedUntilApproved(), ledger=ledger)
+
+    assert code == 0, out
+    told = [("rerecord-approved",) if c[0] == "tests-frozen.sh" else c[1][:2] + tuple(sorted(c[1][2:]))
+            for c in fake.calls
+            if c[1][:1] == ("rerecord-approved",) or c[0] == "comment.sh" and c[1][1:2] == ("test-change",)]
+    assert told == [("rerecord-approved",),
+                    ("12", "test-change", "tests/test_a.py::test_a", "tests/test_a.py::test_b")]
