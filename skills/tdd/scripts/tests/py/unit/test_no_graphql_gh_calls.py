@@ -42,7 +42,7 @@ def starts_gh(node):
     if not isinstance(node, ast.Call):
         return False
     func = ast.unparse(node.func)
-    if func == "subprocess.run":
+    if func in ("subprocess.run", "subprocess.Popen", "subprocess.check_output", "subprocess.check_call", "subprocess.call"):
         return any(isinstance(a, ast.Tuple) and any(map(is_gh, a.elts[:1])) for a in node.args[:1])
     bounded = any(k.arg == "run" and ast.unparse(k.value) == "github.bounded" for k in node.keywords)
     return func in ("fused.call", "fused.checked") and any(map(is_gh, node.args)) and not bounded
