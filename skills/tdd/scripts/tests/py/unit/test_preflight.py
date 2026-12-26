@@ -1388,7 +1388,7 @@ def test_4228_preflight_runs_as_stage_preflight_and_its_baseline_suite_as_stage_
     assert all(line["secs"].isdigit() for line in lines if line["event"] == "stage-end")
 
 
-def _staged_run(monkeypatch, run_cli, tmp_path, answers, saved=None):
+def _staged_run(monkeypatch, run_cli, tmp_path, answers, saved=None, calls=None):
     """Drive preflight for issue 12 from a worktree a conductor's launch made (its .tdd/ present), <saved> its
     preflight-wait file when given, <answers> overriding (script, first argument) -> (code, stdout); returns the exit
     code and the (event, stage, status) of each stage line."""
@@ -1402,6 +1402,8 @@ def _staged_run(monkeypatch, run_cli, tmp_path, answers, saved=None):
 
     def run_script(name, *args, **kwargs):
         base = os.path.basename(name)
+        if calls is not None:
+            calls.append((base, args))
         for (script, first), (code, out) in answers.items():
             if base == script and (first is None or args[:1] == (first,)):
                 return code, out, ""
@@ -1436,14 +1438,20 @@ def test_4228_a_preflight_whose_wait_ran_out_ends_both_stages_with_status_3(monk
                                  ("stage-end", "baseline", "3"), ("stage-end", "preflight", "3")])
 
 
-@pytest.mark.parametrize("saved", ["fast\nmake unit\nmake test TESTS=$1", "full\n8\nmake test\nmake unit\nmake test TESTS=$1"],
-                         ids=["a saved fast-tier wait", "a saved full-tier wait"])
+@pytest.mark.parametrize("saved, suite_calls", [
+    ("fast\nmake unit\nmake test TESTS=$1",
+     [("wait", "preflight-fast-12"), ("start", "preflight-full-12"), ("wait", "preflight-full-12")]),
+    ("full\n8\nmake test\nmake unit\nmake test TESTS=$1", [("wait", "preflight-full-12")]),
+], ids=["a saved fast-tier wait", "a saved full-tier wait"])
 def test_4228_a_preflight_called_again_after_a_wait_marks_both_stages_again_and_ends_them_with_its_code(
-        monkeypatch, run_cli, tmp_path, saved):
-    code, lines = _staged_run(monkeypatch, run_cli, tmp_path, {}, saved=saved)
+        monkeypatch, run_cli, tmp_path, saved, suite_calls):
+    calls = []
+    code, lines = _staged_run(monkeypatch, run_cli, tmp_path, {}, saved=saved, calls=calls)
 
     assert (code, lines) == (0, [("stage-start", "preflight", None), ("stage-start", "baseline", None),
                                  ("stage-end", "baseline", "0"), ("stage-end", "preflight", "0")])
+    assert [args[:2] for base, args in calls if base == "detach-command.sh"] == suite_calls
+    assert "issue-worktree.sh" not in [base for base, _ in calls]
 
 
 SHA_4337 = "c" * 40
