@@ -26,15 +26,23 @@ def region_lines(n, wt):
     return source.split("\n")[node.lineno - 1:node.end_lineno]
 
 
-def copied_runs(wt, region):
-    """(path, first line number, lines) of each run of RUN or more region lines the uncommitted change adds."""
+def added_hunks(wt):
+    """(path, first line number, lines) of each block of lines the uncommitted change adds."""
     for path in git.out("diff", "--name-only", "HEAD", cwd=wt).splitlines():
         for start, body in HUNK_RE.findall(git.out("diff", "-U0", "HEAD", "--", path, cwd=wt)):
-            added = [line[1:] for line in body.split("\n") if line.startswith("+")]
-            matcher = difflib.SequenceMatcher(None, region, added)
-            for _, at, size in matcher.get_matching_blocks():
-                if size >= RUN:
-                    yield path, int(start) + at, added[at:at + size]
+            yield path, int(start), [line[1:] for line in body.split("\n") if line.startswith("+")]
+    for path in git.out("ls-files", "--others", "--exclude-standard").splitlines():
+        with open(path) as new:
+            yield path, 1, new.read().split("\n")
+
+
+def copied_runs(wt, region):
+    """(path, first line number, lines) of each run of RUN or more region lines the uncommitted change adds."""
+    for path, start, added in added_hunks(wt):
+        matcher = difflib.SequenceMatcher(None, region, added)
+        for _, at, size in matcher.get_matching_blocks():
+            if size >= RUN:
+                yield path, start + at, added[at:at + size]
 
 
 def main(argv):
