@@ -126,7 +126,7 @@ def choose_snapshot(issue, base, judged):
     updated = not git_down and (mode != RESUME or tunables.get("VERI_NEW_SKILL") != "0")
     if updated:
         update_veri(here)
-    has_record = os.access(conductor_common.record_path(issue), os.R_OK)
+    has_record = bool(carried) or os.access(conductor_common.record_path(issue), os.R_OK)
     head_rev, status = conductor_pin.fetch_stage(base, git_down, has_record)
     if status is not None:
         return None, None, status

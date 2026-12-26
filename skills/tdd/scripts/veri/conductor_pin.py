@@ -27,8 +27,8 @@ HEAD = "HEAD"
 
 def fetch_stage(base, git_down, has_record=False):
     """(head_rev, None) naming the revision of <base> a fresh pin takes, origin fetched first when it has one and git
-    can reach it; (None, status) when the launch ends here; (None, None) when a run with a record had its fetch fail on
-    no ref lock."""
+    can reach it; (None, status) when the launch ends here; (None, None) when a run with a recorded or carried commit
+    had its fetch fail on no ref lock."""
     if git_down or conductor_common.git(base, "remote", "get-url", "origin",
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         return HEAD, None

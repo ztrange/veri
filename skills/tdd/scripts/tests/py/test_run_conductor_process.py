@@ -6720,6 +6720,35 @@ def test_main_with_an_unheld_recorded_commit_and_a_failed_non_lock_fetch_of_orig
         0, False, head + "\n", [("HEAD", head)])
 
 
+def test_main_with_no_local_record_and_a_failed_non_lock_fetch_of_origin_launches_from_the_carried_commit_and_says_so_6438(
+        tmp_path, monkeypatch, capfdbinary):
+    past_the_guards(monkeypatch)
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    head, carried = "1" * 40, "2" * 40
+    calls = fake_pin(monkeypatch, head, {carried + "^{commit}"}, carried=carried)
+    _, launches = fake_snapshot(monkeypatch, calls, 0, 0)
+    run = subprocess.run
+
+    def origin_refuses_the_fetch(args, *a, **kwargs):
+        if list(args)[3:] == ["remote", "get-url", "origin"]:
+            return subprocess.CompletedProcess(list(args), 0, "https://example.invalid/skill.git\n", "")
+        if list(args)[3:] == ["fetch", "-q", "origin"]:
+            return subprocess.CompletedProcess(list(args), 128, "", "fatal: unable to access 'origin': no route\n")
+        return run(args, *a, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", origin_refuses_the_fetch)
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    code = run_conductor.main(["4242"])
+
+    err = capfdbinary.readouterr().err.decode()
+    assert (code, [launch["VERI_SKILL_COMMIT"] for launch in launches],
+            ["cannot reach origin" in line for line in err.splitlines() if carried in line]) == (
+        0, [carried], [True])
+
+
 @pytest.mark.process("run-conductor.sh refusing a bad free-space knob as a real process, before any launch")
 def test_run_conductor_sh_hands_its_arguments_to_main(tmp_path, monkeypatch):
     monkeypatch.setenv("VERI_MIN_FREE_GB", "x")
