@@ -1,4 +1,5 @@
 """Cases for copied-code.sh (PRD 063.1) that drive a real git repository."""
+import re
 import subprocess
 
 import pytest
@@ -71,3 +72,40 @@ def test_6325_five_region_lines_in_a_new_untracked_file_exit_1_and_are_printed_w
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/loader.py:2-6\n" + COPIED), found.stderr
+
+
+MORE = """    head = rows[0]
+    tail = rows[1:]
+    keys = head.split(",")
+    pairs = [dict(zip(keys, row.split(","))) for row in tail]
+    pairs.sort(key=str)
+"""
+
+TWO_RUN_REGION = "def read(path):\n" + COPIED + MORE + "    return pairs\n"
+
+APART = "    path = None\n"
+
+FILLER = "".join("    value_%d = %d\n%s" % (i, i, THIRD) for i in range(50))
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("added, runs", [
+    ({"store": COPIED + APART + MORE}, [("store", 2, COPIED), ("store", 8, MORE)]),
+    ({"store": COPIED, "writer": MORE}, [("store", 2, COPIED), ("writer", 2, MORE)]),
+    ({"store": MORE + APART + COPIED}, [("store", 2, MORE), ("store", 8, COPIED)]),
+    ({"store": COPIED + APART + COPIED}, [("store", 2, COPIED), ("store", 8, COPIED)]),
+    ({"store": FILLER + COPIED + FILLER}, [("store", 102, COPIED)]),
+], ids=["two-in-one-file", "one-in-each-of-two-files", "opposite-order", "same-run-twice", "in-a-long-block"])
+def test_6325_every_copied_run_is_printed_with_its_own_place_and_lines(tmp_path, added, runs):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": TWO_RUN_REGION, "src__store.py": "import os\n",
+                                       "src__writer.py": "import os\n", ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    for name, body in added.items():
+        (repo / "src" / (name + ".py")).write_text("import os\n" + body)
+
+    found = copied_code(repo, "12")
+
+    printed = sorted(re.split(r"(?m)^(?=src/)", found.stdout)[1:])
+    expected = sorted("src/%s.py:%d-%d\n%s" % (name, first, first + 4, lines) for name, first, lines in runs)
+    assert (found.returncode, printed) == (1, expected), found.stderr

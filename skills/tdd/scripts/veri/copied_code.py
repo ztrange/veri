@@ -1,7 +1,7 @@
 """copied-code.sh's comparison of a replacement step's added lines with the region it replaces, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
-import difflib
+import os
 import re
 import sys
 
@@ -36,13 +36,22 @@ def added_hunks(wt):
             yield path, 1, new.read().split("\n")
 
 
+def run_length(region, added):
+    """How many of the leading added lines stand consecutively somewhere in the region."""
+    return max(len(os.path.commonprefix([region[i:], added])) for i in range(len(region)))
+
+
 def copied_runs(wt, region):
     """(path, first line number, lines) of each run of RUN or more region lines the uncommitted change adds."""
     for path, start, added in added_hunks(wt):
-        matcher = difflib.SequenceMatcher(None, region, added)
-        for _, at, size in matcher.get_matching_blocks():
+        at = 0
+        while at < len(added):
+            size = run_length(region, added[at:])
             if size >= RUN:
                 yield path, start + at, added[at:at + size]
+                at += size
+            else:
+                at += 1
 
 
 def main(argv):
