@@ -17,7 +17,8 @@ import tunables
 from event_fields import done_fields, escape, journal_marks, structural_pass_refusal
 
 USAGE = "usage: event.sh <event> [key=value …]\n".encode()
-CONTEXT = ((b"issue", b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VERI_PHASE"),
+ISSUE = b"issue"
+CONTEXT = ((ISSUE, b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VERI_PHASE"),
            (b"step", b"VERI_STEP"), (b"event", None), (b"attempt", b"VERI_ATTEMPT"),
            (b"skill_commit", b"VERI_SKILL_COMMIT"))
 DOT_GIT = ".git"
@@ -178,10 +179,10 @@ def append_at(place, event, fields=(), ts=None):
     journal = journal_files.write_journal(top, context, text)
     METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
     if journal and (args[0] in METRICS_EVENTS or (args[0], context.get(b"actor")) == (b"usage", b"conductor")):
-        write_metrics(top, os.fsdecode(context[b"issue"]), journal, run=local)
-        run_mirror.replace_run_record(top, os.fsdecode(context[b"issue"]), ts, args[0])
+        write_metrics(top, os.fsdecode(context[ISSUE]), journal, run=local)
+        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, args[0])
     elif journal and args[0] == b"run-alive":
-        run_mirror.replace_run_record(top, os.fsdecode(context[b"issue"]), ts, args[0])
+        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, args[0])
     run_mirror.state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
     return 0
 
@@ -259,10 +260,10 @@ def main(argv):
         sys.stderr.buffer.write(USAGE)
         return 2
     context = {key: tunables.read_bytes(name) for key, name in CONTEXT if name}
-    context[b"issue"] = context[b"issue"] or tunables.read_bytes("VERI_STATE_LABEL_ISSUE")
+    context[ISSUE] = context[ISSUE] or tunables.read_bytes("VERI_STATE_LABEL_ISSUE")
     if os.fsdecode(argv[0]) == "merged":
         fields = dict(os.fsdecode(a).partition("=")[::2] for a in argv[1:])
-        return record_merged("", os.fsdecode(context[b"issue"]), fields["pr"])
+        return record_merged("", os.fsdecode(context[ISSUE]), fields["pr"])
     return append_at(RunPlace("", context), argv[0], argv[1:])
 
 
