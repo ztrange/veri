@@ -16,7 +16,7 @@ def test_6135_with_claude_code_remote_unset_an_origin_accepting_the_veri_ref_get
     writes_made = []
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: writes_made.append(("comment", number, body)))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: writes_made.append(("label", number, label)))
-    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(github, "issue_comments", lambda number, **kwargs: [])
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     origin = tmp_path / "origin.git"
     repo = tmp_path / "run"
