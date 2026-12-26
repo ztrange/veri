@@ -2,3 +2,9 @@
 - Long Function: Extract Function — move the body of `_drain`'s `for name, sha, message in tags` loop in `skills/tdd/scripts/veri/owed_ops.py` into a `_replay_owed_tag(number, name, sha, message)` function that returns whether it was replayed; `_drain`'s body is 31 lines
 - test-only | Long Function: Extract Function — lift the `ls_remote`, `tag` and `push` fakes out of `_tag_origin` in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py`; its body is 50 lines
 - test-only | Large Module: Move Function — split the owed-tag cases and their fakes out of `skills/tdd/scripts/tests/py/unit/test_owed_ops.py`, which is about 1590 lines
+### When `owed-ops.sh drain` replays an owed `tag <name> <sha>` whose `vN.M` name origin holds on another commit and origin already holds another `vN.M` tag on `<sha>` (as after a drain that pushed the new name and stopped before its answer), it makes and pushes no tag and posts that same answer, first line `veri-owed-done: tag <name> <sha>`, its following text naming the tag origin holds on `<sha>` ⟦criterion 2⟧
+- Long Function: Extract Function — `_drain` in `skills/tdd/scripts/veri/owed_ops.py` is over 30 lines; extract its owed-tag replay loop into its own function
+- Magic Literal: Replace Magic Literal — `"ls-remote"` is written out 3 times in `skills/tdd/scripts/veri/owed_ops.py` (twice in `_replay_tag`, once in `_prunable_refs`)
+- test-only | Duplicated Code: Extract Function — the two `test_drain_6506_*` cases in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py` repeat the same run-the-drain-and-collect-answers lines (`_tag_origin`, `run_cli`, `answers = …`); move them into one helper
+- test-only | Long Function: Extract Function — `_tag_origin` in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py` is over 30 lines; lift its faked `ls-remote`, `tag` and `push` handlers out
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_owed_ops.py` is over 400 lines
