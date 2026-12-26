@@ -1431,10 +1431,12 @@ def test_main_with_target_0_is_accepted_and_launches_nothing_appending_no_launch
 
 def test_main_with_target_0_an_empty_queue_and_no_live_run_prints_no_queue_empty_and_keeps_waiting_issue_3520(
         monkeypatch, capsys, tmp_path, dispatch):
-    import subprocess
     (tmp_path / ".tdd").mkdir()
     launches = []
     waits = []
+
+    def solvable():
+        raise dispatch.watch_runs.QueueUnreadable("")
 
     def wait():
         waits.append(1)
@@ -1443,8 +1445,7 @@ def test_main_with_target_0_an_empty_queue_and_no_live_run_prints_no_queue_empty
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(dispatch, "live_conductors", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
-    monkeypatch.setattr(dispatch.watch_runs.subprocess, "run",
-                        lambda argv, **kw: subprocess.CompletedProcess(argv, 3, stdout="", stderr=""))
+    monkeypatch.setattr(dispatch, "solvable_issues", solvable, raising=False)
     monkeypatch.setattr(dispatch, "launch", launches.append, raising=False)
     monkeypatch.setattr(dispatch, "wait", wait, raising=False)
 
