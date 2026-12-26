@@ -311,6 +311,7 @@ GH_SITES = {
     ("github.py", "rate_limit_reset"): "through bounded",
     ("plan_publish.py", "gh_call"): "through bounded (fused.run_script's run hook)",
     ("preflight_support.py", "issue_body"): "a read of the issue body",
+    ("preflight_support.py", "run_script"): "through github.bounded",
     ("preflight_readiness.py", "check_environment"): "gh api user, a read",
     ("preflight_baseline.py", "finish"): "a read of the default branch",
     ("preflight_baseline.py", "ci_green"): "gh run list, a read of CI runs on the baselined commit",
