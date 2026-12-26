@@ -1,19 +1,21 @@
 ### 📊 Metrics — issue 6438
 
-Wall time for the issue: 9126 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 9728 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 16 of 18 planned.
 Outcome: the run bailed — row-untraced, a process failure.
 Lane: ready-for-agent
 Bail: 1798258760 row-untraced
+Bail: 1798259465 row-untraced
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $12.76 over 163 turns, in 5 sessions, on opus (estimate).
+Conductor own spending: $11.93 over 185 turns, in 6 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22012 tokens, largest 201238 tokens
 Conductor context: first turn 22012 tokens, largest 135902 tokens
 Conductor context: first turn 22012 tokens, largest 138151 tokens
 Conductor context: first turn 22012 tokens, largest 141097 tokens
-Conductor context: first turn 22012 tokens, largest 128205 tokens
+Conductor context: first turn 22012 tokens, largest 131429 tokens
+Conductor context: first turn 22013 tokens, largest 82920 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -95,26 +97,38 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 73 | $0.06 | 134339 |
 | 74 | $0.10 | 139778 |
 | 75 | $-0.02 | 141097 |
-| 76 | $0.03 | 22012 |
-| 77 | $0.10 | 24091 |
-| 78 | $0.41 | 36609 |
-| 79 | $0.16 | 39983 |
-| 80 | $0.43 | 52378 |
-| 81 | $0.38 | 62482 |
-| 82 | $0.14 | 64097 |
-| 83 | $0.17 | 66494 |
-| 84 | $0.15 | 68260 |
-| 85 | $0.50 | 81552 |
-| 86 | $0.47 | 93146 |
-| 87 | $0.27 | 97560 |
-| 88 | $0.20 | 99280 |
-| 89 | $0.23 | 102004 |
-| 90 | $0.32 | 107461 |
-| 91 | $0.22 | 109263 |
-| 92 | $0.30 | 113739 |
-| 93 | $0.21 | 115045 |
-| 94 | $0.44 | 124082 |
-| 95 | $0.31 | 128205 |
+| 76 | $-0.17 | 22012 |
+| 77 | $-0.10 | 24091 |
+| 78 | $0.21 | 36609 |
+| 79 | $-0.04 | 39983 |
+| 80 | $0.23 | 52378 |
+| 81 | $0.18 | 62482 |
+| 82 | $-0.05 | 64097 |
+| 83 | $-0.04 | 66494 |
+| 84 | $-0.04 | 68260 |
+| 85 | $0.30 | 81552 |
+| 86 | $0.27 | 93146 |
+| 87 | $0.07 | 97560 |
+| 88 | $0.00 | 99280 |
+| 89 | $0.03 | 102004 |
+| 90 | $0.12 | 107461 |
+| 91 | $0.01 | 109263 |
+| 92 | $0.10 | 113739 |
+| 93 | $0.01 | 115045 |
+| 94 | $0.25 | 124082 |
+| 95 | $0.11 | 128205 |
+| 96 | $0.05 | 130274 |
+| 97 | $0.03 | 131429 |
+| 98 | $0.53 | 22013 |
+| 99 | $0.21 | 27805 |
+| 100 | $0.44 | 41077 |
+| 101 | $0.32 | 49776 |
+| 102 | $0.45 | 62401 |
+| 103 | $0.20 | 65933 |
+| 104 | $0.14 | 67456 |
+| 105 | $0.13 | 68546 |
+| 106 | $0.38 | 77763 |
+| 107 | $0.27 | 82920 |
 
 #### Conductor comments, by family
 
@@ -139,13 +153,13 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 65 | 6.11 |
+| between | 77 | 6.88 |
 | plan | 10 | 2.66 |
 | verify-plan | 2 | -0.02 |
-| untimed | 68 | 0.00 |
-| refactor-loop | 15 | 3.31 |
+| untimed | 78 | 0.00 |
+| refactor-loop | 15 | 1.91 |
 | develop-green | 2 | 0.48 |
-| verify-diff | 1 | 0.22 |
+| verify-diff | 1 | 0.02 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -161,9 +175,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | cover | 5 | 0 | 0 | 0 | 239 | 77 | 35 | 66 | 11182 | 685625 | 111488 | 0.46 |
 | structural | 5 | 0 | 0 | 0 | 298 | 110 | 43 | 66 | 17113 | 796890 | 120275 | 0.55 |
 | pin | 4 | 4 | 0 | 0 | 102 | 61 | 18 | 36 | 9252 | 315388 | 83655 | 0.33 |
-| prose | 3 | 0 | 0 | 0 | 21 | 15 | 3 | 6 | 2440 | 6506 | 6822 | 0.04 |
-| skill-edit | 1 | 0 | 0 | 0 | 13 | 11 | 6 | 8 | 1717 | 52073 | 12365 | 0.05 |
-| trace-rows | 1 | 0 | 0 | 0 | 25 | 22 | 8 | 16 | 2959 | 197914 | 35651 | 0.14 |
+| prose | 6 | 0 | 0 | 0 | 45 | 33 | 6 | 12 | 5425 | 12952 | 13524 | 0.09 |
+| skill-edit | 2 | 0 | 0 | 0 | 29 | 24 | 12 | 18 | 3694 | 130391 | 34960 | 0.14 |
+| trace-rows | 2 | 0 | 0 | 0 | 47 | 41 | 17 | 30 | 5884 | 344024 | 73007 | 0.28 |
 
 #### REJECT outcomes
 
@@ -176,7 +190,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 30 | 27 | 2 | 0 | 2897 | 707 | 226 | 326 | 106376 | 4515943 | 1167656 | 4.44 |
+| verifier | claude-sonnet-5-6 | 31 | 27 | 2 | 0 | 2919 | 726 | 235 | 340 | 109301 | 4662053 | 1205012 | 4.57 |
 | developer | claude-sonnet-5-6 | 41 | 0 | 0 | 0 | 2493 | 881 | 325 | 552 | 134355 | 7748507 | 1263516 | 5.28 |
 | developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 544 | 74 | 21 | 32 | 11379 | 629956 | 99763 | 0.54 |
 
@@ -258,19 +272,19 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 5 | 5 | 0 | 0 | 0 | 0 | 358 |
-| baseline | 5 | 5 | 0 | 0 | 0 | 0 | 247 |
+| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 838 |
+| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 708 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 232 |
-| push | 32 | 32 | 0 | 0 | 0 | 0 | 47 |
+| push | 33 | 33 | 0 | 0 | 0 | 0 | 48 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 4 | 3 | 0 | 0 | 1 | 0 | 14 |
+| rebase | 5 | 3 | 0 | 1 | 1 | 0 | 14 |
 | refactor-loop | 8 | 8 | 0 | 0 | 0 | 0 | 1255 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 724 | 1074 | 331346 | 20139183 | 3095747 | 23.11 (estimate) |
+| total | 774 | 1148 | 354538 | 22130042 | 3271817 | 22.54 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -280,10 +294,10 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 30 | 353088 | 191774 | 60 |
+| verifier | claude-sonnet-5-6 | 31 | 358342 | 198384 | 62 |
 | developer | claude-sonnet-5-6 | 42 | 436781 | 277746 | 84 |
 | developer | claude-opus-5-6 | 1 | 14611 | 0 | 2 |
-| grader | claude-sonnet-5-5 | 3 | 6822 | 6506 | 6 |
-| author | claude-sonnet-5-6 | 1 | 5703 | 6610 | 2 |
+| grader | claude-sonnet-5-5 | 6 | 13524 | 12952 | 12 |
+| author | claude-sonnet-5-6 | 2 | 11350 | 13220 | 4 |
 
-Gradings: 1, PASS 0, REJECT 1, cost $0.02, efforts default
+Gradings: 2, PASS 0, REJECT 2, cost $0.04, efforts default
