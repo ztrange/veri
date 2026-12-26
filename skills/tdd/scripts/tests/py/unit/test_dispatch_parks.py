@@ -242,3 +242,40 @@ def test_an_issue_parked_between_two_release_passes_is_released_by_the_second_ov
     assert reads == [200, 200]
     assert sorted(path.rsplit("/labels/", 1)[1] for path in gh.deleted if "/issues/7/labels/" in path) == [
         "bailed", "parked", "taken:main"]
+
+
+def test_the_second_release_pass_of_unchanged_waiting_parks_has_every_read_answered_304_6335(gh, monkeypatch):
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "_TAGGED", {})
+    gh.comment["body"] = PARKED_COMMENT["body"].replace("Blocked by: #9", "Blocked by: #9, #12")
+    gh.blockers["9"] = "open"
+    pull_blocker = {"issues/12": {"number": 12, "state": "closed", "pull_request": {}}, "pulls/12": {"merged": False}}
+    answer = github.run_gh
+    requests = []
+
+    def run_gh(*args, stderr=None):
+        path = next(arg for arg in args if arg.startswith("repos/"))
+        short = path.split("repos/{owner}/{repo}/", 1)[1].split("?")[0]
+        tag = 'W/"%s"' % short
+        if "If-None-Match: " + tag in args:
+            requests.append((short, 304))
+            return subprocess.CompletedProcess([], 1, "HTTP/2.0 304 Not Modified\n\n", "gh: HTTP 304\n")
+        requests.append((short, 200))
+        run = answer(*args, stderr=stderr)
+        if short in pull_blocker:
+            head = run.stdout.split("\r\n\r\n", 1)[0] + "\r\n\r\n" if "-i" in args else ""
+            run.stdout = head + json.dumps(pull_blocker[short])
+        if "-i" in args:
+            run.stdout = run.stdout.replace("\r\n\r\n", '\r\nEtag: %s\r\n\r\n' % tag, 1)
+        return run
+
+    monkeypatch.setattr(github, "run_gh", run_gh)
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+
+    dispatch_live.release_ready_parks()
+    first = len(requests)
+    dispatch_live.release_ready_parks()
+
+    assert requests[first:] == [("issues", 304), ("issues/7/comments", 304), ("issues/9", 304), ("issues/12", 304),
+                                ("pulls/12", 304)]
+    assert gh.deleted == []
