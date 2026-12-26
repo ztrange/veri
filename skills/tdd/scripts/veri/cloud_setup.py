@@ -29,7 +29,8 @@ def main(argv):
     code = _build(venv)
     if code:
         return code
-    git.network("remote", "set-head", "origin", "--auto", cwd=ROOT)
+    if git.default_branch(cwd=ROOT, remote=False) is None:
+        git.network("remote", "set-head", "origin", "--auto", cwd=ROOT)
     if os.geteuid() == 0:
         try:
             pwd.getpwnam("veri")
