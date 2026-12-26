@@ -19,7 +19,6 @@ import verify_branch
 
 USAGE = "usage: replacement-proof.sh <n> [--files]"
 CHECKOUT = "."
-NOTE = ".tdd/replacement-unproven.note"
 REMOVE = "remove the code behind the surviving break "
 
 
@@ -59,9 +58,11 @@ def rebuilt(n, migrate):
 
 def bail_unproven(n, survivors):
     """Bail replacement-unproven with a note naming each of <survivors>; bail.sh's exit code."""
-    with open(NOTE, "w", encoding="utf-8") as note:
+    note_file = ".tdd/replacement-unproven.note"
+    with open(note_file, "w", encoding="utf-8") as note:
         note.write("".join("survived: %s\n" % verify_branch.flat(" | ".join(row)) for row in survivors))
-    return fused.call(fused.script("bail.sh"), n, "replacement-unproven", "replacement-proof", "--note-file", NOTE)[0]
+    return fused.call(fused.script("bail.sh"), n, "replacement-unproven", "replacement-proof",
+                      "--note-file", note_file)[0]
 
 
 def append_rebuilds(n, migrate, survivors):
