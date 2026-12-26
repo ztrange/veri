@@ -157,13 +157,13 @@ SPACED = "\n".join(LINES)
 
 
 @pytest.mark.process("copied-code.sh and git on a real throwaway repository")
-@pytest.mark.parametrize("body, added", [
-    (COPIED, "".join("    " + line for line in LINES)),
-    (COPIED, "".join(line.replace("\n", "  \t\n") for line in LINES)),
-    (COPIED, SPACED),
-    (SPACED, COPIED),
+@pytest.mark.parametrize("body, added, last", [
+    (COPIED, "".join("    " + line for line in LINES), 6),
+    (COPIED, "".join(line.replace("\n", "  \t\n") for line in LINES), 6),
+    (COPIED, SPACED, 10),
+    (SPACED, COPIED, 6),
 ], ids=["leading-whitespace", "trailing-whitespace", "blank-lines-in-the-added-only", "blank-lines-in-the-region-only"])
-def test_6325_a_run_of_five_differing_in_edge_whitespace_or_blank_lines_only_exits_1(tmp_path, body, added):
+def test_6325_a_run_of_five_differing_in_edge_whitespace_or_blank_lines_only_exits_1(tmp_path, body, added, last):
     repo = new_repo(tmp_path / "repo")
     base = commit_all(repo, "base", **{"src__reader.py": "def read(path):\n" + body + "    return rows\n",
                                        "src__store.py": "import os\n", ".tdd__issue-12.md": LEDGER})
@@ -172,7 +172,7 @@ def test_6325_a_run_of_five_differing_in_edge_whitespace_or_blank_lines_only_exi
 
     found = copied_code(repo, "12")
 
-    assert (found.returncode, found.stdout.startswith("src/store.py:")) == (1, True), found.stdout + found.stderr
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-%d\n" % last + added), found.stderr
 
 
 IMAGE = b"\x89PNG\r\n\x1a\n\xff\xfe\n"
