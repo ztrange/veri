@@ -46,7 +46,7 @@ def main(argv):
     one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
     results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *files_given_cases(group, n)])
     owed, _ = tunables.resolve("VERI_SURROUND_MUTANTS")
-    return 1 if "survived" in results or surround_mutants.short(results, owed) else 0
+    return 1 if surround_mutants.SURVIVED in results or surround_mutants.short(results, owed) else 0
 
 
 if __name__ == "__main__":

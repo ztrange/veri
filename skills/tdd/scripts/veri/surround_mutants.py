@@ -11,7 +11,8 @@ import tunables
 
 USAGE = "usage: surround-mutants.sh <report-file>… -- <command…>"
 MUTANT = re.compile(r"^MUTANT:[ \t]*(.*?)[ \t\r]*$((?:\n(?![ \t\r]*$)(?![A-Z][A-Za-z_]*:).*)*)", re.MULTILINE)
-RESULTS = {0: "red", 1: "survived"}
+SURVIVED = "survived"
+RESULTS = {0: "red", 1: SURVIVED}
 UNAPPLIED = "unapplied"
 
 
@@ -119,7 +120,7 @@ def main(argv):
     applied = [result for result in results if result != UNAPPLIED]
     if "no-answer" in results or (results and not applied):
         return 2
-    if "survived" in results:
+    if SURVIVED in results:
         return 1
     return 1 if short(results, owed) else 0
 
