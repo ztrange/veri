@@ -874,3 +874,15 @@ def test_6305_naming_only_keeps_the_delete_only_clause_and_marks_after_the_kept_
 
     assert removal_proof.naming_only(step, ["t.py::test_a"]) == (
         "delete the redundant cases t.py::test_a, covered by kept t.py::test_b: same sum" + tail)
+
+
+def test_6305_naming_only_separates_two_kept_clauses_with_a_semicolon():
+    removal_proof = importlib.import_module("veri.removal_proof")
+    tail = "; delete only those cases, no production code ⟦redundant-case⟧"
+    step = ("delete the redundant cases t.py::test_a, covered by kept t.py::test_b: same sum; "
+            "t.py::test_c, covered by kept t.py::test_d: same product; "
+            "t.py::test_e, covered by kept t.py::test_f: same quotient" + tail)
+
+    assert removal_proof.naming_only(step, ["t.py::test_a", "t.py::test_e"]) == (
+        "delete the redundant cases t.py::test_a, covered by kept t.py::test_b: same sum; "
+        "t.py::test_e, covered by kept t.py::test_f: same quotient" + tail)
