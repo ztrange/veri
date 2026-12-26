@@ -6,6 +6,8 @@ import sys
 
 import fused
 import fused_step
+import ledger
+import run_dir
 import tunables
 
 LEAF = "verdict-branch"
@@ -80,8 +82,12 @@ def repair(n, wt):
     except OSError:
         reason = ""
     unpinned = [line for line in reason.split("\n") if UNPINNED_RE.match(line)]
-    steps = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ ⟦branch-repair⟧" % unmarked(behaviour)
-             for behaviour in unpinned] or [
+    held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
+    templates = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ ⟦branch-repair⟧"]
+    if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
+        templates = ["remove the code of what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧",
+                     "build again what verify-branch rejected: %s ⟦replacement⟧ ⟦branch-repair⟧"]
+    steps = [template % unmarked(behaviour) for behaviour in unpinned for template in templates] or [
         "fix what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧" % (
             flat(reason) or "see .tdd/verify-branch.reason")]
     here = fused_step.StageRun("1", wt, n)
