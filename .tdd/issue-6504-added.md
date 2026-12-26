@@ -1,0 +1,1 @@
+- [ ] deviated from tests-frozen at step 4: re-recorded the frozen tests after a blind verify-diff PASS on the edit to test_run_leaf_launch_spec.py — five older fake-root cases need chdir(tmp_path) so the new hand-over does not reach the real run worktree; no assertion changed, blind verify-diff PASS ⟦human-owed⟧ ⟦deviation tests-frozen⟧ ⟦added⟧ ⟦criterion 1⟧
