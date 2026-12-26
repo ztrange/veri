@@ -111,7 +111,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   is refused with exit **2**, naming it, before any launch. Every leaf's merged `--settings` also
   carries a `PreToolUse` hook matching `Bash` (`veri/leaf_search_ban.py`) that refuses (exit 2, telling
   the leaf to bail) a filesystem-wide search: a `find` or `fd` from a root such as `/` or `~`, or `locate`
-  or `mdfind`.
+  or `mdfind`. It also refuses a `grep` or `egrep` whose pattern has a repeat count over 500, unless it
+  runs under `LC_ALL=C` or with `-P` or `-F`; that one line tells the leaf to put `LC_ALL=C` before `grep`,
+  not to bail.
   It always sets `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` in `claude`'s environment, and sets
   `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` to the leaf's effective timeout, the one
   `supervise.sh` enforces (`VERI_TIMEOUT`, else the run's `.tdd/issue-<n>-timeout`, else 900 s),

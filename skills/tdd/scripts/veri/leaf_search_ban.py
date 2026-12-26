@@ -1,12 +1,14 @@
-"""The PreToolUse hook command that refuses a Bash command that searches the whole disk.
+"""The PreToolUse hook command that refuses a Bash command that searches the whole disk or a slow grep.
 
 Reads the tool call Claude Code hands it as JSON on stdin;
 exit 2 with one stderr line for a `find` or `fd` from a root, or a `locate` or `mdfind`,
-in any segment of the line, behind a path, `sudo` or `VAR=`; else 0.
+in any segment of the line, behind a path, `sudo` or `VAR=`; exit 2 too for a `grep` or `egrep`
+whose pattern has a repeat count over 500, unless it runs under `LC_ALL=C` or with `-P` or `-F`,
+the one line saying to put `LC_ALL=C` before `grep`, not to bail; else 0.
 
 Interface:
   ROOTS        the words a find may not take as a path operand
-  main(argv)   reads the call on stdin; 2 for a wide find, else 0
+  main(argv)   reads the call on stdin; 2 for a wide find or a slow grep, else 0
 """
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
