@@ -5,6 +5,6 @@
 #
 # usage: replacement-proof.sh <n>
 #
-# exit:    2 no group is ready to prove, or bad arguments (a usage line)
+# exit:    0 every MUTANT: row of .tdd/develop-breaks.out was probed · 2 no group is ready to prove, or bad arguments (a usage line)
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/replacement_proof.py" "$@"
