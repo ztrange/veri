@@ -165,16 +165,8 @@ def _confirmed(repo, pr, stack, window):
 def join(run, stack, window):
     """Join <run> to <stack> under the merge lock, released on every exit path."""
     pid, repo, pr, worktree, branch = run
-    code = common.take_lock(pid, pr, worktree)
-    if code:
-        return code
-    try:
-        code = _joined(pid, repo, pr, worktree, branch, stack)
-        code = code or _confirmed(repo, pr, stack, window)
-    except checks.Stop as stop:
-        code = stop.code
-    finally:
-        released = common.release(pid)
+    code, released = checks.under_lock(
+        run, lambda: _joined(pid, repo, pr, worktree, branch, stack) or _confirmed(repo, pr, stack, window))
     if code:
         return code
     tracked, said = _track(worktree)

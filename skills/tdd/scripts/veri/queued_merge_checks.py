@@ -28,6 +28,22 @@ def passed(code):
         raise Stop(code)
 
 
+def under_lock(run, joining):
+    """Run <joining> under the merge lock taken for <run>, released on every exit path: (its code or a Stop's, what the
+    release answered). A lock not taken answers (its code, 0) with <joining> never run."""
+    pid, _, pr, worktree, _ = run
+    code = common.take_lock(pid, pr, worktree)
+    if code:
+        return code, 0
+    try:
+        code = joining()
+    except Stop as stop:
+        code = stop.code
+    finally:
+        released = common.release(pid)
+    return code, released
+
+
 def tip(worktree, undone):
     """The sha of <worktree>'s HEAD; one that does not resolve ends the join, <undone> saying what was not done."""
     return common.rev(worktree, "HEAD") or refuse("the worktree's HEAD does not resolve; " + undone)
