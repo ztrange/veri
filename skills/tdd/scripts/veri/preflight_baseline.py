@@ -96,9 +96,7 @@ def ci_green(wt):
 def start_fast(n, wt, fast, body_file, detect, env):
     alone = checked(3, detect, "--tier", ONE_FILE_TIER, "--issue", body_file, wt, cwd=wt).strip()
     fast_began = time.monotonic()
-    code = detached(FAST_JOB + n, fast, wt, env, alone)
-    if code == 3:
-        save_pending(wt, n, "fast", fast, alone)
+    code = detached(FAST_JOB + n, fast, wt, env, alone, started=lambda: save_pending(wt, n, "fast", fast, alone))
     return fast_began, code, alone
 
 

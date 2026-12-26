@@ -54,8 +54,9 @@ def wait_on(name, wt, env, alone=None):
     return call(DETACH, "wait", name, *extra, cwd=wt, env=env)[0]
 
 
-def detached(name, cmd, wt, env, alone=None):
+def detached(name, cmd, wt, env, alone=None, started=lambda: None):
     checked(3, DETACH, "start", name, "sh", "-c", cmd, cwd=wt, env=env)
+    started()
     return wait_on(name, wt, env, alone)
 
 
