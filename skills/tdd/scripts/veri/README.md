@@ -721,7 +721,7 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `same-reject.sh`: compare two rejects.
 - `verify.sh`: run a verify leg and decide its verdict.
 - `verifier_write_ban`: the PreToolUse hook command a verifier leaf's settings carry; blocks a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call (exit 2), lets any other through.
-- `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), lets any other call through.
+- `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), or a `grep` or `egrep` whose pattern has a repeat count over 500 unless it runs under `LC_ALL=C` or with `-P` or `-F` (exit 2, one line telling the leaf to put `LC_ALL=C` before `grep`, not to bail), lets any other call through.
 - `discarded-exit.sh`: name each added `.py` line of `git diff HEAD` that discards an exit code; verify-green's omission check.
 
 ## case_deletions
