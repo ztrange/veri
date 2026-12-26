@@ -88,3 +88,4 @@ not-done | transform-rejected | Large Module: Move Function — `skills/tdd/scri
 taken | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `github.py` is used only by `_endpoint`
 applied | 4d5bd8e17845f2bf2cd9f5211e8927d3f0b10715 | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `github.py` is used only by `_endpoint`	chore: record the structural pass's taken candidate (#6311)
 taken | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`
+applied | a360c1216cc0b900914ff5b33ee196389363609d | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`	chore: record the structural pass's taken candidate (#6311)
