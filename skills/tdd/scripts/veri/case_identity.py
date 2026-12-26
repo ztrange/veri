@@ -47,12 +47,14 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           Reads the tree's files; UnclosedCase from case_reader when `name` cannot be
                                           cut.
 
-  renamed_to(name, case, digest, text, consumed)
-                                          the case of `text` that is the recorded `case` of file `name` but for its
-                                          name: the case_history revision (newest first) that held `case` at `digest`
-                                          is compared with `text` by renamed_case, skipping names that revision held
-                                          and names in `consumed`; the answer is added to `consumed`. None when no
-                                          revision held that body or no case of `text` fits. Asks case_history.
+  Recorded(name, case, digest)            a recorded case: its file, name and body digest.
+  renamed_to(recorded, text, consumed)    the case of `text` that is `recorded.case` of file `recorded.name` but for
+                                          its name: the case_history revision (newest first) that held it at
+                                          `recorded.digest` is compared with `text` by renamed_case, skipping names
+                                          that revision held and names in `consumed`; the answer is added to
+                                          `consumed`. None when no revision held that body or no case of `text` fits.
+                                          Also takes renamed_to(name, case, digest, text, consumed). Asks
+                                          case_history.
   changed_by_refactor(name, case)         True when the newest commit that changed `case` in `name` has a subject
                                           starting "refactor:". False when `case` is not at HEAD, was never changed,
                                           or the history cannot be read (OSError). Asks case_history.
@@ -74,6 +76,7 @@ Error modes: only changed_by_refactor catches anything (OSError from case_histor
 case_reader's UnclosedCase, a file's OSError and case_history's OSError through to the caller, who decides.
 """
 import ast
+import collections
 import os
 import re
 
@@ -258,7 +261,17 @@ def moved_path(name, case, digests):
     )
 
 
-def renamed_to(name, case, digest, text, consumed):
+Recorded = collections.namedtuple("Recorded", "name case digest")
+
+
+def renamed_to(*args):
+    if not isinstance(args[0], Recorded):
+        args = (Recorded(*args[:3]), *args[3:])
+    return _renamed_to(*args)
+
+
+def _renamed_to(recorded, text, consumed):
+    name, case, digest = recorded
     for rev in case_history.revisions(name):
         held = case_history.cases_at(rev, name)
         if case in held and body_digest(held[case]) == digest:
