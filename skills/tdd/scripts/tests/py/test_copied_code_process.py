@@ -690,3 +690,20 @@ def test_6325_a_region_that_cannot_be_read_at_the_branch_base_exits_2_naming_its
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout, step in found.stderr) == (2, "", True), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("ledger", [
+    LEDGER.replace(" ⟦replacement⟧", ""),
+    "".join(line for line in LEDGER.splitlines(keepends=True) if "⟦phases: seam,surround⟧" not in line),
+], ids=["not-a-replacement-step", "no-surround-step-before-it"])
+def test_6325_an_open_step_with_no_region_to_compare_with_exits_2_saying_so(tmp_path, ledger):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, "src__store.py": "import os\n",
+                                       ".tdd__issue-12.md": ledger})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout, "no region" in found.stderr) == (2, "", True), found.stderr
