@@ -133,7 +133,7 @@ def choose_snapshot(issue, base, judged):
     if head_rev is None:
         head_rev, git_down = conductor_pin.HEAD, True
     if carried:
-        target = PinTarget(base, head_rev, conductor_common.record_path(issue))
+        target = PinTarget(base, head_rev, conductor_common.record_path(issue), git_down)
         mode = adopt_carried_pin(issue, target, carried, conductor_launch.restore_carried_timeout)
         if mode == "first" and not git_down and not updated:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
