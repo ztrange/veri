@@ -234,6 +234,24 @@ def test_4028_a_spent_budget_launches_no_refactor_leaf(tidy):
     assert fake.call("refactor-owed.sh")[4]["stdin"] == ""
 
 
+class ReportWanting(Fake):
+    """A Fake whose `comment.sh <n> refactor` exits 2 when .tdd/develop-refactor.out is absent, as comment.sh does."""
+
+    def __call__(self, name, *args, cwd=None, env=None, **kw):
+        answer = super().__call__(name, *args, cwd=cwd, env=env, **kw)
+        report = os.path.join(cwd or "", ".tdd", "develop-refactor.out")
+        if os.path.basename(name) == "comment.sh" and args[1:2] == ("refactor",) and not os.path.exists(report):
+            return 2, "", "comment.sh: .tdd/develop-refactor.out is missing\n"
+        return answer
+
+
+def test_6448_a_refactor_budget_of_0_settles_the_step_without_a_refactor_leafs_report(tidy):
+    code, out, err, fake = tidy(missing=("out",), fake=ReportWanting(
+        {("refactor-budget.sh", None): (3, "refactor 0/0 — budget spent\n")}, count="0\n", subjects=""))
+
+    assert (code, fake.launched()) == (0, []), out
+
+
 def test_4028_a_refactor_budget_exit_2_stops_it(tidy):
     code, out, err, fake = tidy(answers={("refactor-budget.sh", None): (2, "")})
 
