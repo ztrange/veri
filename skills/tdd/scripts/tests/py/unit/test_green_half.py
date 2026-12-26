@@ -1277,3 +1277,49 @@ def test_outside_a_cloud_root_run_green_half_changes_no_ownership_issue_6158(gre
     assert code == 0, out
     assert [args[0] for args, _, _ in _pre_runs(fake)] == ["fast", "changed"]
     assert chowned == []
+
+
+def _run_ahead(monkeypatch, tmp_path, fake, branch_base=BRANCH_BASE):
+    """run_ahead called directly, the worktree <tmp_path> and `make unit` the settled fast tier."""
+    fused, fused_step, green_half = (importlib.import_module("veri." + name)
+                                     for name in ("fused", "fused_step", "green_half"))
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setattr(fused, "run_script", fake)
+    ctx = fused_step.StepRun("12", str(tmp_path), STEP, {})
+    green_half.run_ahead(ctx, {"fast_cmd": "make unit"}, branch_base)
+
+
+def test_6204_run_ahead_makes_the_fast_then_the_changed_run_for_the_ctx_step_with_the_settled_fast_cmd(
+        monkeypatch, tmp_path):
+    fused, run_line = (importlib.import_module("veri." + name) for name in ("fused", "run_line"))
+    bases = []
+
+    def lines(root=".", branch_base=""):
+        bases.append((root, branch_base))
+        return run_line.OWN
+    monkeypatch.setattr(run_line, "run_lines", lines)
+    fake = Writes({("affected-suites.sh", None): (0, "tests/a.py\ntests/b.py\n")})
+
+    _run_ahead(monkeypatch, tmp_path, fake)
+
+    assert [(c[0], c[1], c[2], c[4]["out"]) for c in fake.calls] == [
+        ("timed-test-run.sh", ("fast", "", "make", "unit"), str(tmp_path), ".tdd/green-pre-run-fast.out"),
+        ("affected-suites.sh", ("HEAD",), str(tmp_path), ".tdd/green-pre-run-affected.out"),
+        ("timed-test-run.sh", ("changed", "tests/a.py tests/b.py", "make", "test", "TESTS=tests/a.py tests/b.py"),
+         str(tmp_path), ".tdd/green-pre-run-changed.out")]
+    env = fused.step_env("12", STEP, VERI_TEST_CMD="make unit")
+    assert [c[3] for c in fake.calls] == [env, env, env]
+    assert bases == [(str(tmp_path), BRANCH_BASE)]
+
+
+def test_6204_run_ahead_returns_after_red_runs_and_then_hands_the_ctx_worktree_to_the_leaf_user(
+        monkeypatch, tmp_path):
+    _lines(monkeypatch, run_line_own())
+    fake = Writes({("timed-test-run.sh", None): (1, "red\n"), ("affected-suites.sh", None): (0, "tests/a.py\n")})
+    handed = []
+    monkeypatch.setattr(importlib.import_module("veri.pinned_scripts"), "hand_to_leaf_user",
+                        lambda wt: handed.append((wt, [c[0] for c in fake.calls])))
+
+    _run_ahead(monkeypatch, tmp_path, fake)
+
+    assert handed == [(str(tmp_path), ["timed-test-run.sh", "affected-suites.sh", "timed-test-run.sh"])]
