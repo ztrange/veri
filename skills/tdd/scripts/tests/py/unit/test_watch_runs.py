@@ -1491,3 +1491,30 @@ def test_solvable_issues_raises_queue_unreadable_naming_the_label_variable_that_
         watch_runs.solvable_issues()
 
     assert str(raised.value) == "solvable-issues: %s is set but empty: name a label or leave it unset\n" % name
+
+
+def test_solvable_issues_raises_queue_unreadable_saying_why_the_stack_branch_is_refused(
+        fake_processes, monkeypatch, tmp_path, watch_runs):
+    (tmp_path / "issues.json").write_text("[]")
+    (tmp_path / "prs.json").write_text("[]")
+    (tmp_path / "CLAUDE.md").write_text("veri: stack branch: <name>\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
+    for name in ("VERI_LABEL", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
+        monkeypatch.delenv(name, raising=False)
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "worktree %s\n" % tmp_path, "")
+        if args[0] == "ps":
+            return (0, "", "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({}, default=answer)
+
+    with pytest.raises(watch_runs.QueueUnreadable) as raised:
+        watch_runs.solvable_issues()
+
+    assert str(raised.value) == ("solvable-issues: %s: the line 'veri: stack branch: <name>' holds a placeholder,"
+                                 " not a branch name\n" % (tmp_path / "CLAUDE.md"))
