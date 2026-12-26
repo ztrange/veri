@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 
+from case_history import unquoted
+
 SCRIPTS = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
 
 
@@ -289,4 +291,4 @@ def changed_paths(where, wt):
     """The paths `git status --porcelain --untracked-files=all` lists, each file in a new directory by its own path and
     a rename by its new path."""
     listed = checked(where, "git", "status", "--porcelain", "--untracked-files=all", cwd=wt).splitlines()
-    return [line[3:].split(" -> ")[-1].strip('"') for line in listed if line.strip()]
+    return [unquoted(os.fsencode(line[3:].split(" -> ")[-1])) for line in listed if line.strip()]

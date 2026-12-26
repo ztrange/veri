@@ -908,6 +908,7 @@ Every query runs in the current directory through `git.git`; a git failure becom
 - `paths_holding(rev, needle)`: the files at `rev` containing the literal `needle`; [] when none does or git cannot search.
 - `paths_holding_escaped(rev, needle)`: the same, plus the files spelling `needle` with a backslash before any character.
 - `changed_test_files()`: test files that differ from HEAD; raises OSError when a listing fails. `changed_files()`: every file that differs from HEAD, the same way. `step_commits(step, issue)`, `commit_of(rev)`, `same_outside_tdd(tree, rev)`, `first_revision_with(needle, path)`: a step's own commits, a rev's sha, whether `rev` differs from `tree` only under `.tdd/`, the oldest commit touching `needle`.
+- `unquoted(line)`: a path as git listed it, in bytes, C-quoted or not, as `str`.
 
 ## case_identity
 When a case in the tree is the same case as a recorded one; `tests_frozen` and `tests_frozen_rerecord` decide, this module only identifies.
