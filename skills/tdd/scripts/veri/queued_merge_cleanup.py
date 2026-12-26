@@ -17,6 +17,7 @@ import tunables
 from github import TimedOut
 
 FETCH_ATTEMPTS = 5
+REMOTE = "origin"
 
 RELEASE_FILES = ("merge-lock.sh", "lib/shim-python.sh", "lib/venv-python.sh", "veri/merge_lock.py",
                  "veri/tunables.py", "veri/entry.py", "veri/pycache_prefix.py")
@@ -42,7 +43,7 @@ def _merge_commit(merged):
     for attempt in range(FETCH_ATTEMPTS):
         if attempt:
             time.sleep(float(tunables.get("VERI_FETCH_RETRY_SLEEP", unless_empty=True)))
-        fetch = common.network_git(worktree, "fetch", "origin")
+        fetch = common.network_git(worktree, "fetch", REMOTE)
         if isinstance(fetch, TimedOut):
             break  # the retries wait for a merge commit not yet visible, not out a hung network
         if not fetch.returncode and not common.git(worktree, "cat-file", "-e", sha + "^{commit}").returncode:
@@ -60,7 +61,7 @@ def _tag(failed, merged):
     target = _merge_commit(merged)
     if not target:
         return False
-    common.network_git(worktree, "fetch", "--tags", "origin")
+    common.network_git(worktree, "fetch", "--tags", REMOTE)
     tags = common.git(worktree, "tag", "--sort=-v:refname").stdout.split()
     tags += stack_tag.undrained_tags(common.repo(merged.pr)) + owed_ops.kept_tags(worktree)
     name = merged.assigned or stack_tag.next_tag(sorted(tags, reverse=True, key=stack_tag.version_key))
@@ -80,7 +81,7 @@ def _tag(failed, merged):
 def _push_tag(failed, worktree, name, oid):
     """Push the tag just cut: <name>, or False when publishing raised; a refused push names "tag" in <failed>."""
     try:
-        pushed = common.network_git(worktree, "push", "origin", name)
+        pushed = common.network_git(worktree, "push", REMOTE, name)
     except Exception as error:
         # Raised after the cut: the tag this run cut must not outlive it unnamed.
         common.say("publishing tag %s raised %s: %s; tag %s cut, may have been published, and %s" % (
