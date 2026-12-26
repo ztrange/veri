@@ -12,7 +12,7 @@
 - [x] `comment.sh <n> test-change <id>…` posts one comment naming each case and carrying the reason in `.tdd/verify-test-change.reason`, its journaled kind `test-change`; the step adds the kind to `veri/event_table.py` and to the two rows of `skills/tdd/JOURNAL.md` a test pins equal to it ⟦criterion 2⟧
 - [x] `step-close.sh`, when `tests-frozen.sh rerecord-refactored` exits 1 with a `skipped:` line naming a frozen case its stdout refuses, launches `verdict-test-change` over that case as `<file>::<case>`, resolved from the frozen records, and exits 3 `waiting on verdict-test-change` while it runs; an exit 1 naming no case still stops as the committed `test_4029_a_check_clear_commit_or_push_that_is_not_clean_stops_it_with_its_code_and_runs_nothing_later` pins ⟦criterion 2⟧
 - [x] A case a `skipped:` line names but `rerecord-refactored`'s stdout does not refuse is not among the ids `step-close.sh` sends to `verdict-test-change` ⟦criterion 2⟧
-- [x] `step-close.sh` called again by the same conductor while `verdict-test-change` runs waits for that leaf and launches no second one ⟦criterion 2⟧ ⟂ refactor pending
+- [x] `step-close.sh` called again by the same conductor while `verdict-test-change` runs waits for that leaf and launches no second one ⟦criterion 2⟧
 - [ ] On verdict 0 `step-close.sh` runs `tests-frozen.sh rerecord-approved` with the verifier's reason as `--approval` and the judged ids, and goes on to the clear and the commit ⟦criterion 2⟧
 - [ ] A `verdict-test-change` that exits 2 stops `step-close.sh` with exit 2, re-recording and clearing nothing ⟦criterion 2⟧
 - [ ] After that `rerecord-approved`, and before the clear, `step-close.sh` runs `rerecord-refactored` again, so the other cases its exit 1 restored are re-recorded too ⟦criterion 2⟧
