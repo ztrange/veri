@@ -359,6 +359,10 @@ def render(parsed, chosen):
     except IncludeRefused as refusal:
         return Refusal(refusal.args[0], usage=False)
     values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
+    if (phase, revised_phase) == ("revise", "refactor") and re.search(
+            rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
+        values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason name, "
+                                   b"and the helpers they call, only to put the lost check back.")
     values["REPLACES_CASE"] += _replaces_case_addendum(parsed, chosen, step)
     values.update(_run_values(spec, step, args[2]))
     if b"{{SMELL_NAMES}}" in text:
