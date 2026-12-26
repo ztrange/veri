@@ -8,3 +8,6 @@
 - Long Parameter List: Introduce Parameter Object — `_option_refusal`, `_phase_input_refusal` and `_sha_slots` in `skills/tdd/scripts/veri/build_verify_prompt.py` take 5 parameters each
 - test-only | Duplicated Code: Extract Function — the two `test-change` cases in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` repeat the same setup (template directory, repository, frozen record, ledger, spec file); move it into one shared helper
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` (3,384 lines) by phase
+### Each section of the `test-change` prompt also carries, beside each body, the helpers that body calls as `case_identity.called_helpers` finds them: the locked body's as they stood at its own revision, the `HEAD` body's as they stand at `HEAD` ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `_with_helpers` in `skills/tdd/scripts/veri/verify_prompt_frozen_changes.py` is used only by `test_change`
+- test-only | Duplicated Code: Extract Function — the three `test_test_change_prompt_*_6483` cases in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` repeat the stand-in template setup, the repository and frozen-record setup, and the spec write, run and SLOT section cut; a shared helper would hold them
