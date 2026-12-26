@@ -170,17 +170,19 @@ def main(argv):
     if step is None:
         sys.stderr.write("run-step.sh: no open step in %s\n" % (LEDGER % n))
         return 3
-    chosen = stage_plan(wt, n, step, start_at)
+    at = (wt, n, step)
+    chosen = stage_plan(at, start_at)
     if isinstance(chosen, int):
         return chosen
     if not resumes(wt, n, chosen.order[chosen.start]):
         wait_for_leaf(wt)
-    return run_stages((wt, n, step), chosen, hand, int(raw_slice))
+    return run_stages(at, chosen, hand, int(raw_slice))
 
 
-def stage_plan(wt, n, step, start_at):
-    """The StagePlan of <step>: its stages in order and the index of the one to start at; or the exit code of a stop
-    before any."""
+def stage_plan(at, start_at):
+    """The StagePlan of <at>'s step, <at> being (wt, n, step): its stages in order and the index of the one to start at;
+    or the exit code of a stop before any."""
+    wt, n, step = at
     kinds = red_half.refused(step)
     if not kinds and takes_refactor_kind(wt, n, step):
         # A refactor-kind run's step takes REFACTOR-KIND.md's Cover → Transform → Verify, never Red/Green (#4621);
@@ -198,7 +200,7 @@ def stage_plan(wt, n, step, start_at):
     if start_at is not None:
         start = order.index(start_at)
     else:
-        start = 0 if kinds else series_start(wt, n, step, order)
+        start = 0 if kinds else series_start(at, order)
     return StagePlan(order, start)
 
 
@@ -223,8 +225,9 @@ def wait_for_leaf(wt):
     sys.stdout.flush()
 
 
-def series_start(wt, n, step, order):
+def series_start(at, order):
     """The index in <order>, the series, of the stage a call with no --from starts at."""
+    wt, n, step = at
     pending = fused_step.first_step(wt, n, refactor_pending)
     if pending is None and fused_step.rejected(wt, n, RED_HALF, step) is not None:
         # A reroute's `route=revise phase=red` outside this call (#4613): red is revised first, whatever stage the
@@ -233,7 +236,7 @@ def series_start(wt, n, step, order):
         return order.index(RED_HALF)
     if fused.load_wait(wt, n, "green-half") is not None:
         return order.index("green-half")
-    return max(order.index("refactor-half" if pending is not None else RED_HALF), resumed(wt, n, step, order))
+    return max(order.index("refactor-half" if pending is not None else RED_HALF), resumed(at, order))
 
 
 def run_stages(at, plan, hand, slice_seconds):
@@ -333,9 +336,10 @@ def finished(at, stage, out):
     return 0
 
 
-def resumed(wt, n, step, order):
-    """The index in <order> of the stage .tdd/issue-<n>-step recorded, when it names <step> (ledger.same_step);
+def resumed(at, order):
+    """The index in <order> of the stage .tdd/issue-<n>-step recorded, when it names <at>'s step (ledger.same_step);
     else 0."""
+    wt, n, step = at
     try:
         seam = fused.read_settled(fused.settled_file(wt, n, "step"))
     except OSError:
