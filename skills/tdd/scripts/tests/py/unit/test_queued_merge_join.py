@@ -341,6 +341,16 @@ def test_a_stack_line_that_cannot_be_a_stack_exits_2_naming_it_before_the_lock_i
     assert (code, taken, "veri: stack branch:" in err) == (2, [], True), err
 
 
+def test_a_join_whose_merge_lock_is_not_taken_exits_with_the_takes_code_and_never_runs(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = World(tmp_path, lock=1).install(fake_processes, monkeypatch)
+
+    code, _, err = join(run_cli, world)
+
+    after = world.calls[next(i for i, c in enumerate(world.calls) if c.startswith("merge-lock.sh take")) + 1:]
+    assert (code, after) == (1, []), err
+
+
 def test_after_a_joins_exit_0_the_runs_remote_branch_is_deleted_and_its_worktree_removed_the_main_clone_not_moved(
         tmp_path, fake_processes, monkeypatch, run_cli):
     world = World(tmp_path).install(fake_processes, monkeypatch)
