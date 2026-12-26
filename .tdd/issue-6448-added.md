@@ -1,0 +1,1 @@
+- [ ] Long Parameter List: Introduce Parameter Object — `develop`, `verify`, `launch_verdict` and `finish` in `skills/tdd/scripts/veri/refactor_half.py` each take more than 4 parameters; behaviour stays unchanged, no test assertion changes, and a test file changes only to follow a name this refactoring moved or changed ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧
