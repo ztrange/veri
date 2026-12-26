@@ -13,11 +13,6 @@ import paths
 import pid_file as pids
 import pinned_scripts
 import run_records as run_records
-from skill_pin import RESUME as RESUME
-from skill_pin import adopt_carried_pin as adopt_carried_pin
-from skill_pin import carried_pin as carried_pin
-from skill_pin import pin_mode as pin_mode
-from skill_pin import skill_snapshot as skill_snapshot
 
 # Only the entry-point run switches bytecode off; an importer keeps its own setting.
 sys.dont_write_bytecode = sys.dont_write_bytecode or __name__ == "__main__"
@@ -31,6 +26,12 @@ import launch_floor
 import run_end as run_end
 import tunables
 from issue_thread import run_worktree
+from skill_pin import RESUME as RESUME
+from skill_pin import PinTarget
+from skill_pin import adopt_carried_pin as adopt_carried_pin
+from skill_pin import carried_pin as carried_pin
+from skill_pin import pin_mode as pin_mode
+from skill_pin import skill_snapshot as skill_snapshot
 
 USAGE = "usage: run-conductor.sh <issue>"
 
@@ -131,12 +132,12 @@ def choose_snapshot(issue, base, judged):
     if head_rev is None:
         head_rev, git_down = conductor_pin.HEAD, True
     if carried:
-        mode = adopt_carried_pin(issue, base, head_rev, carried, conductor_common.record_path(issue),
-                                   conductor_launch.restore_carried_timeout)
+        target = PinTarget(base, head_rev, conductor_common.record_path(issue))
+        mode = adopt_carried_pin(issue, target, carried, conductor_launch.restore_carried_timeout)
         if mode == "first" and not git_down:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
-    snap = skill_snapshot(base, head_rev, conductor_common.record_path(issue), mode, git=conductor_common.git)
+    snap = skill_snapshot(base, head_rev, conductor_common.record_path(issue), mode)
     if git_down:
         snap = keep_recorded_commit(issue, base, head_rev, snap)
     return head_rev, snap, None
@@ -144,7 +145,7 @@ def choose_snapshot(issue, base, judged):
 
 def keep_recorded_commit(issue, base, head_rev, snap):
     """The recorded commit's snapshot, said in one line, when the clone holds it; <snap> otherwise."""
-    held = skill_snapshot(base, head_rev, conductor_common.record_path(issue), RESUME, git=conductor_common.git)
+    held = skill_snapshot(base, head_rev, conductor_common.record_path(issue), RESUME)
     if held.kind != "kept":
         return snap
     sys.stderr.write("run-conductor: git cannot reach origin — keeping the recorded skill commit %s\n" % held.commit)
