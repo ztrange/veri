@@ -184,15 +184,21 @@ def checks(wt, n, step, green_sha):
         raise fused.Stop(SUBSTEP, fused.shown(*rerecord) + " exit %d" % code, code)
     verdict = judge(wt, n, step, skipped)
     if verdict == 1:
-        leave_rejected(wt, n, step, green_sha)
+        leave_rejected(wt, n, step, green_sha, skipped)
     if verdict:
         raise fused.Stop(SUBSTEP, "verdict-test-change exit %d" % verdict, verdict)
     approve(wt, n, skipped)
     fused.checked(SUBSTEP, *rerecord, cwd=wt)
 
 
-def leave_rejected(wt, n, step, green_sha):
-    """refactor-half's rejected record, which `revise.sh <n> refactor` starts from."""
+def leave_rejected(wt, n, step, green_sha, cases):
+    """refactor-half's rejected record and verify-refactor reason, which `revise.sh <n> refactor` starts from."""
+    reason = ""
+    with contextlib.suppress(FileNotFoundError):
+        reason = test_change_reason(wt)
+    reason += "".join("\nTEST_CHANGE: %s" % case for case in cases)
+    with open(os.path.join(wt, ".tdd", "verify-refactor.reason"), "w") as f:
+        f.write(reason)
     half = fused.read_settled(os.path.join(wt, REFACTOR_HALF % n))
     green = fused_step.record(fused_step.StageRun("refactor-half", wt, n), step)
     values = {"green_sha": green_sha, "step_green": green_sha, "test_path": green["test_path"],
@@ -225,11 +231,14 @@ def judge(wt, n, step, cases):
 
 def approve(wt, n, cases):
     """<cases> re-recorded with the verify-test-change reason as the approval."""
-    with open(os.path.join(wt, ".tdd", "verify-test-change.reason")) as f:
-        reason = f.read()
-    fused.checked(SUBSTEP, fused.script("tests-frozen.sh"), "rerecord-approved", LEDGER % n, "--approval", reason,
-                  *cases, cwd=wt)
+    fused.checked(SUBSTEP, fused.script("tests-frozen.sh"), "rerecord-approved", LEDGER % n, "--approval",
+                  test_change_reason(wt), *cases, cwd=wt)
     fused.checked(SUBSTEP, fused.script("comment.sh"), n, "test-change", *cases, cwd=wt)
+
+
+def test_change_reason(wt):
+    with open(os.path.join(wt, ".tdd", "verify-test-change.reason")) as f:
+        return f.read()
 
 
 def commit(wt, n, step):

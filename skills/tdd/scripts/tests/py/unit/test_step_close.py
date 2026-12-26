@@ -957,3 +957,36 @@ def test_a_verdict_test_change_reject_leaves_the_refactor_half_rejected_record_a
     assert {name: rejected[1].get(name) for name in expected} == expected
     assert [c[1][0] for c in fake.calls if c[0] == "tests-frozen.sh"] == ["rerecord-refactored"]
     assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
+
+
+def test_a_verdict_test_change_reject_writes_the_reason_and_a_test_change_line_per_judged_case_for_the_revise_6483(
+        close, tmp_path):
+    earlier = "zero works ⟦criterion 9⟧"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\ncase: test_b\nbody: tests/test_a.py\ttest_a\t%s\nbody: tests/test_b.py\ttest_b\t%s\n"
+        % ("0" * 64, "1" * 64))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (close.wt / ".tdd" / "issue-12-green-half").write_text("step=%s\ntest_path=tests/test_a.py\n" % STEP)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+    reason = "test_a no longer checks the empty input\nVERDICT: REJECT"
+    (close.wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\n")
+
+    class Refused(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",):
+                return (1, "test_a (%s)\ntest_b (%s)\n" % (earlier, earlier),
+                        "skipped: tests/test_a.py test_a (an assertion changed)\n"
+                        "skipped: tests/test_b.py test_b (an assertion changed)\n")
+            return answer
+
+    code, out, err, fake = close(fake=Refused({("wait-leaf.sh", None): (1, "")}), ledger=ledger)
+
+    assert code == 1, out
+    path = close.wt / ".tdd" / "verify-refactor.reason"
+    written = path.read_text() if path.exists() else ""
+    assert reason in written
+    assert sorted(line for line in written.splitlines() if line.startswith("TEST_CHANGE:")) == [
+        "TEST_CHANGE: tests/test_a.py::test_a", "TEST_CHANGE: tests/test_b.py::test_b"]
