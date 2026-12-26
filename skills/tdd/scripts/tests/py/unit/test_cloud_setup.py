@@ -412,3 +412,18 @@ def test_5923_with_the_veri_user_already_existing_it_exits_0_calling_no_useradd_
     assert [argv for argv, kwargs in processes.seen if os.path.basename(argv[0]) == "useradd"] == []
     assert (user_home / ".gitconfig").read_text() == "[commit]\n\tgpgsign = false\n"
     assert (user_home / ".git-credentials").read_text() == "https://x:tok@github.com\n"
+
+
+def test_6495_in_a_cloud_session_with_no_origin_head_and_an_origin_naming_no_default_branch_it_exits_2_naming_the_ref(
+        tmp_path, run_cli, cloud_setup, monkeypatch, fake_processes):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    monkeypatch.setattr(cloud_setup.shutil, "which", lambda name: "/fake/" + name if name == "python3" else None)
+    fake_processes.answers({
+        "git symbolic-ref": (1, "", ""),
+        "git remote set-head origin --auto": (1, "", "error: Cannot determine remote HEAD\n"),
+    }, default=(0, "3.12.7\n", ""))
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(tmp_path / "venv")})
+
+    assert (code, out) == (2, "")
+    assert "refs/remotes/origin/HEAD" in err

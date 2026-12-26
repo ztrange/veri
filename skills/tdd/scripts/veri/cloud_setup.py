@@ -30,7 +30,8 @@ def main(argv):
     if code:
         return code
     if git.default_branch(cwd=ROOT, remote=False) is None:
-        git.network("remote", "set-head", "origin", "--auto", cwd=ROOT)
+        if git.network("remote", "set-head", "origin", "--auto", cwd=ROOT).returncode:
+            return entry.refuse("cloud-setup: could not set refs/remotes/origin/HEAD")
     if os.geteuid() == 0:
         try:
             pwd.getpwnam("veri")
