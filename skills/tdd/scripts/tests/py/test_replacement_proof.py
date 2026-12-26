@@ -956,3 +956,39 @@ def test_6324_probe_command_runs_every_own_case_through_the_one_test_file_comman
 
     assert run_with("none") == (True, own)
     assert [run_with(case)[0] for case in own] == [False, False, False]
+
+
+@pytest.mark.process("the probe command run for real by sh, through a `veri: one test file:` command")
+def test_6324_probe_command_stops_at_the_first_failing_case_and_returns_its_exit_status(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    file = "tests/test_component.py"
+    names = ("test_a", "test_b", "test_c")
+    probed = []
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: probed.append(command) or "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text(
+        f"veri: one test file: echo \"$1\" >> ran.log; test \"$1\" != {file}::test_b || exit 3\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / file).write_text("".join(f"def {name}():\n    pass\n\n\n" for name in names), encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add(file, ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result", "result": "MUTANT: component.py | return 1 | return None\n"}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    run_cli(replacement_proof, ["7"], cwd=tmp_path)
+    monkeypatch.undo()
+
+    code = subprocess.run(probed[0], cwd=tmp_path, stdin=subprocess.DEVNULL).returncode
+
+    ran = (tmp_path / "ran.log").read_text(encoding="utf-8").splitlines()
+    assert (code, ran) == (3, [f"{file}::test_a", f"{file}::test_b"])
