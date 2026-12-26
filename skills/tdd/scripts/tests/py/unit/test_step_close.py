@@ -607,6 +607,28 @@ def test_4803_a_body_read_refused_with_exit_1_during_an_incident_begun_after_the
     assert not (tmp_path / ".tdd" / "github-queue").exists()
 
 
+@pytest.mark.parametrize("refused, inner, github_calls", [
+    ("gh", 1, ["gh"]),
+    ("tick-issue-criterion.sh", 2, ["gh", "tick-issue-criterion.sh"]),
+], ids=["body-read", "tick"])
+def test_6331_a_tick_refused_by_a_rate_limit_queues_it_and_every_later_one_holds_the_queue_and_marks_step_done(
+        close, tmp_path, refused, inner, github_calls):
+    class RateLimited(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == refused:
+                return inner, "", "gh: You have exceeded a secondary rate limit (HTTP 403)\n"
+            return answer
+
+    code, out, err, fake = close(step="one thing works ⟦criterion 1⟧ ⟦criterion 3⟧", fake=RateLimited())
+
+    assert code == 0, out
+    assert [name for name in fake.names() if name in ("gh", "tick-issue-criterion.sh")] == github_calls
+    assert _queued(tmp_path) == [("tick", "12", 1), ("tick", "12", 3)]
+    assert importlib.import_module("veri.github_queue").on_hold(str(tmp_path))
+    assert fake.call("event.sh", "step-done")
+
+
 def test_4803_during_an_incident_with_no_outage_file_each_finished_criterion_is_queued_without_reading_the_body(
         close, tmp_path, monkeypatch):
     monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: True)

@@ -9,8 +9,8 @@ import time
 
 import fused
 import fused_step
+import github
 import github_queue
-import plan_publish
 import run_dir
 import tunables
 from ledger import PENDING_MARK
@@ -105,7 +105,8 @@ def mirror(wt, n, step):
     (#4803) a finished criterion is queued as a `tick` for `github-queue.sh replay` instead, reading no issue body:
     GitHub is asked once per step, up front at the first finished criterion (`.tdd/github-outage` in the main working
     tree, else github-status.sh's read), and an incident begun after that is caught by a body read or tick that got no
-    answer while github-status reports one, which queues that criterion and every later one."""
+    answer while github-status reports one, which queues that criterion and every later one. A body read or tick a
+    rate limit refused queues them the same way and starts the queue's hold."""
     fused.checked(SUBSTEP, fused.script("comment.sh"), n, "step-done", cwd=wt)
     top = github_queue.root(wt)
     down = None
@@ -120,17 +121,21 @@ def mirror(wt, n, step):
             try:
                 tick(wt, n, k)
             except fused.Stop as stop:
-                if stop.code != 2 or top is None or not github_queue.incident():
+                limited = github.refusal_kind(stop.stderr) == github.RATE_LIMIT
+                if top is None or not (limited or stop.code == 2 and github_queue.incident()):
                     raise
                 down = True
                 github_queue.queue_tick(top, n, k)
+                if limited:
+                    github_queue.hold_queue(top)
     done = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=ledger_text(wt, n))
     fused.mark(SUBSTEP, wt, n, done.strip(), "step-done")
 
 
 def tick(wt, n, k):
     """Criterion k's first line in the issue body, ticked with tick-issue-criterion.sh, whose 3 goes on like its 0."""
-    body = plan_publish.gh(SUBSTEP, "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", wt=wt)
+    body = fused.checked(SUBSTEP, "gh", "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", cwd=wt,
+                         run=github.bounded)
     line = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "criterion", k, cwd=wt, stdin=body).strip()
     fused.checked(SUBSTEP, fused.script("tick-issue-criterion.sh"), n, line, ok=(0, 3), cwd=wt)
 

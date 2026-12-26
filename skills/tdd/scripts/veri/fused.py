@@ -62,16 +62,16 @@ def call(name, *args, **kw):
 class Stop(Exception):
     """The first outcome that is not clean: where it is stated, what it was, and the inner code (FC3)."""
 
-    def __init__(self, where, what, code):
+    def __init__(self, where, what, code, stderr=""):
         super().__init__(where, what, code)
-        self.where, self.what, self.code = where, what, code
+        self.where, self.what, self.code, self.stderr = where, what, code, stderr
 
 
 def checked(where, name, *args, ok=(0,), **kw):
     """call(), raising Stop at <where> on an exit outside <ok>; its stdout otherwise."""
-    code, out, _ = call(name, *args, **kw)
+    code, out, err = call(name, *args, **kw)
     if code not in ok:
-        raise Stop(where, shown(name, *args, **kw) + " exit " + str(code), code)
+        raise Stop(where, shown(name, *args, **kw) + " exit " + str(code), code, err)
     return out
 
 
