@@ -120,7 +120,7 @@ def main(argv):
             print(path)
         return 0
     with open(".tdd/develop-breaks.out") as handle:
-        table = surround_mutants.rows(extract_result.extract(handle.read()))
+        table = list(dict.fromkeys(surround_mutants.rows(extract_result.extract(handle.read()))))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, CHECKOUT))
     own = cases_added(group, n)
     mixed = sorted(set(own) & set(cases_added(pins, n)))

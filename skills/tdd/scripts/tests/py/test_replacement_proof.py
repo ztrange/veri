@@ -169,6 +169,36 @@ def test_6324_ready_group_with_every_applied_row_red_but_too_few_of_them_exits_1
     assert {path.name: path.read_bytes() for path in records.iterdir()} == recorded
 
 
+def test_6324_one_mutant_row_repeated_five_times_counts_as_one_break_exits_1_short_and_records_no_proof(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", lambda row, command: "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text("def f1():\n    return 1\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result", "result": "MUTANT: component.py | return 1 | return None\n" * 5}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, out, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, out.splitlines()[-1], ledger.read_text(encoding="utf-8")) == (
+        1, "short 1 of 5", SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN)
+
+
 def test_6324_row_only_a_pin_goes_red_on_survives_when_the_pin_shares_the_pytest_file(
     tmp_path, run_cli, fed_commits, monkeypatch
 ):
