@@ -393,16 +393,20 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    [ "$rc" != 2 ] || { $S/adjudicate.sh left <n> && { echo "adjudicate step-add-refused"; exit 0; }; VERI_ISSUE=<n> VERI_ACTOR=conductor $S/event.sh bail cause=step-add-refused classification="$($S/classify-bail.sh step-add-refused)"; }
    [ "$rc" != 0 ] || { step="$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)"; VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$step" $S/event.sh step-added anchor="$(printf %s "$step")" added=1; }
    [ "$rc" != 0 ] || { git add .tdd/issue-<n>.md .tdd/issue-<n>-added.md && git commit -m "plan: repair the lint findings (#<n>)"; }
+   [ "$rc" != 1 ] || { : > .tdd/issue-<n>-lint-unrepaired; $S/pr-checks.sh <n>; }
    ```
    Exit **0** returns to step 3, *The cycle loop*: the step runs as any `⟦diff-checked⟧` step does
    (`Read` `<base directory>/DIFF-CHECKED.md`), and the run comes back to this step and runs the
    lint again. Exit **2** bails `step-add-refused`, adjudicated first exactly as the full-suite
    repair block's exit 2 is (`Read` `<base directory>/BAIL.md`). Exit **1** appends no step and
    writes no bail, since a lint finding is not a broken product and a bail at the last step would
-   lose a finished run: it is the one repair per run already spent (`.tdd/add-ledger-step.err`
-   names `already inserted a lint-repair step`), and the section gains the line `The command is
-   not clean after one repair step.`; on any other exit 1 the section gains
-   `No repair step could be added.`; either way the step goes on.
+   lose a finished run. Where no repair step could be added (that exit 1 on the append), the block
+   writes the empty file `.tdd/issue-<n>-lint-unrepaired` and runs `$S/pr-checks.sh <n>` again, which
+   then says in the `### Lint` section that no repair step could be added, and goes on to the branch
+   checks and the checks after them; its exits are handled as at its first call.
+   A non-zero lint exit after the `⟦lint-repair⟧` step's cycle appends no step, writes no bail and
+   stops no later check: `pr-checks.sh` itself writes in the `### Lint` section that the command is
+   not clean after one repair step, and goes on to the branch checks and the checks after them.
    **The branch checks.** Right after the lint run (or its skip), `pr-checks.sh` runs the target repository's branch
    checks, the command `$S/detect-test-command.sh --tier "branch checks"` prints from the `veri: branch checks:` line in
    its `CLAUDE.md`, only when `$S/branch-suite.sh` prints `ci`. With no such line, or when it prints `local`, none run.
