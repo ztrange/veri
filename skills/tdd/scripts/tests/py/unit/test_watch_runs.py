@@ -1666,3 +1666,44 @@ def test_live_conductors_answers_a_running_runs_issue_and_makes_no_gh_call_with_
     live = watch_runs.live_conductors()
 
     assert (live, gh_calls) == (["5"], [])
+
+
+def test_solvable_issues_second_read_of_an_unchanged_queue_sends_each_lists_tag_and_answers_the_same_over_304s_6315(
+        fake_processes, monkeypatch, tmp_path, watch_runs):
+    monkeypatch.chdir(tmp_path)
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER", "VERI_LABEL", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(watch_runs.github, "_TAGGED", {})
+    issues = [{"number": number, "title": "issue %d" % number, "state": "open", "author_association": "OWNER",
+               "labels": [{"name": "ready-for-agent"}], "body": ""} for number in (5, 7)]
+    pulls = [{"number": 9, "state": "open", "draft": False, "body": "Closes #7",
+              "head": {"ref": "other", "repo": {"full_name": "o/r"}}, "base": {"repo": {"full_name": "o/r"}}}]
+    lists = {"repos/{owner}/{repo}/issues?": ('W/"issues"', json.dumps(issues)),
+             "repos/{owner}/{repo}/pulls?": ('W/"pulls"', json.dumps(pulls))}
+    reads = []
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "worktree %s\n" % tmp_path, "")
+        if args[0] == "ps":
+            return (0, "", "")
+        if args[:2] == ["gh", "api"]:
+            for prefix, (tag, body) in lists.items():
+                if args[-1].startswith(prefix):
+                    head = "HTTP/2.0 %%s\nContent-Type: application/json\nEtag: %s\n\n" % tag
+                    if "If-None-Match: " + tag in args:
+                        reads.append((prefix, 304))
+                        return (1, head % "304 Not Modified", "gh: HTTP 304\n")
+                    reads.append((prefix, 200))
+                    return (0, (head % "200 OK" if "-i" in args else "") + body, "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({"gh api -i ": answer}, default=answer)
+
+    first = watch_runs.solvable_issues()
+    second = watch_runs.solvable_issues()
+
+    issues_list, pulls_list = lists
+    assert (first, second, reads) == (
+        ["5"], ["5"], [(issues_list, 200), (pulls_list, 200), (issues_list, 304), (pulls_list, 304)])

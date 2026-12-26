@@ -490,7 +490,7 @@ class RestOnlyAdapter:
         return self.rest_list(path)
 
     def page(self, fixture, path, *args):
-        run = _gh_api_said(path)
+        run = _gh_api_said(path, gh_api_tagged if "?state=open&" in path else None)
         if run.returncode != 0:
             raise NoAnswer("")
         return run.stdout
