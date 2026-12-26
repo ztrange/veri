@@ -50,6 +50,15 @@ def as_in_file(row):
     return file, old.replace(escaped, "|"), new.replace(escaped, "|")
 
 
+def absent(row):
+    file, old, _ = row
+    try:
+        with open(file, "rb") as handle:
+            return old.encode() not in handle.read()
+    except OSError:
+        return False
+
+
 def probe(row, command):
     """'red', 'survived' or 'no-answer': mutation-probe.sh's answer for one row, its stderr relayed."""
     ran = subprocess.run([os.path.join(paths.scripts_of(__file__), "mutation-probe.sh"), *row, "--", *command],
@@ -80,14 +89,16 @@ def main(argv):
     table = list(dict.fromkeys(table))
     results = []
     for row in table:
-        results.append(probe(as_in_file(row), command))
+        read = as_in_file(row)
+        results.append("unapplied" if absent(read) else probe(read, command))
         entry.write(sys.stdout, f"{' | '.join(row)} {results[-1]}", before=False, after=False)
+    applied = [result for result in results if result != "unapplied"]
     if "no-answer" in results:
         return 2
     if "survived" in results:
         return 1
-    if len(table) < owed:
-        entry.write(sys.stdout, f"short {len(table)} of {owed}", before=False, after=False)
+    if len(applied) < owed:
+        entry.write(sys.stdout, f"short {len(applied)} of {owed}", before=False, after=False)
         return 1
     return 0
 

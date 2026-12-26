@@ -233,3 +233,18 @@ def test_main_runs_a_new_holding_backslash_pipes_as_plain_pipes_when_old_is_in_a
                          cwd=str(tmp_path))
 
     assert ([argv[1:4] for argv in probes.argvs], code) == ([["f.txt", "a && b", "a || b"]], 0)
+
+
+def test_main_prints_unapplied_for_a_row_whose_old_is_not_in_its_file_and_decides_the_exit_by_the_other_rows_6332(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    fake_processes.answers({probe("f.txt", "x = 1", "x = 2"): (0, "", "")},
+                           default=(2, "", "mutation-probe.sh: file not mutated\n"), exact=True)
+    (tmp_path / "f.txt").write_text("x = 1\n")
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: f.txt | y = 1 | y = 2\nMUTANT: f.txt | x = 1 | x = 2\n")
+
+    code, out, _ = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "2"},
+                           cwd=str(tmp_path))
+
+    assert (out.splitlines(), code) == (
+        ["f.txt | y = 1 | y = 2 unapplied", "f.txt | x = 1 | x = 2 red", "short 1 of 2"], 1)
