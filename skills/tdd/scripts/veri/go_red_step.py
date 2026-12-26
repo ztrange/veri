@@ -89,11 +89,12 @@ def committed_case(wt, case):
 
 
 def defining_file(wt, case):
-    """The repo-relative path of the one test file under the worktree, outside `.git` and `.tdd` and not ignored by git,
-    defining <case>: a Go test file (`*_test.go`) holding `func <case>` as a whole name, a node test file (`*.test.mjs`)
-    holding `test(` with <case> as its whole quoted first argument, or a Python test file (`test_*.py`) holding `def
-    <case>` as a whole name. A <case> no such file defines passes unchanged when it is a `<file>::<name>` id, or neither
-    a bare name nor a title holding whitespace; otherwise, or when several files define it, it stops at probe (exit 2).
+    """The repo-relative path of the one test file under the worktree, outside `.git` and `.tdd`, defining <case>
+    (a file git ignores is no candidate, an untracked file git does not ignore is one): a Go test file (`*_test.go`)
+    holding `func <case>` as a whole name, a node test file (`*.test.mjs`) holding `test(` with <case> as its whole
+    quoted first argument, or a Python test file (`test_*.py`) holding `def <case>` as a whole name. A <case> no such
+    file defines passes unchanged when it is a `<file>::<name>` id, or neither a bare name nor a title holding
+    whitespace; otherwise, or when several files define it, it stops at probe (exit 2).
     A file that cannot be read is skipped."""
     if os.path.exists(os.path.join(wt, case)):
         return case
