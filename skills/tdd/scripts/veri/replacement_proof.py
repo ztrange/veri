@@ -43,8 +43,8 @@ def main(argv):
     with open(REPORT) as handle:
         table = surround_mutants.rows(extract_result.extract(handle.read()))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
-    surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *files_given_cases(group, n)])
-    return 0
+    results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *files_given_cases(group, n)])
+    return 1 if "survived" in results else 0
 
 
 if __name__ == "__main__":
