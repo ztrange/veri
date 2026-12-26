@@ -151,10 +151,6 @@ def launch_verdict(where, ctx, settled):
                  out=".tdd/verify-green.reason", err=".tdd/verify-green.err")
 
 
-def pre_run(n, wt, step, fast, branch_base):
-    run_ahead(fused_step.StepRun(n, wt, step, {}), {"fast_cmd": fast}, branch_base)
-
-
 def run_ahead(ctx, settled, branch_base):
     """verify-green's fast and `changed` runs made first, on the worktree, outside any leaf (#4860), so the
     verifier's identical runs find timed-test-run.sh's green record instead of rerunning: develop-green's own records
