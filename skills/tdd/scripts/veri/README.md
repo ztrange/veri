@@ -1340,6 +1340,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
+- `quality_step`: a ⟦test-quality⟧ step's `POSSIBLE-BUG:` route and flip for `diff_step`.
 - `assertion_change`: `diff_step`'s check that an ⟦owed-refactor⟧ step changed no assertion and no case.
 - `removal_proof`: `diff_step`'s proof of a removal step, keeping the proven deletions and restoring the rest.
 - `go-red-step.sh`: a ⟦go-red⟧ step's one stage, a mutation probe on its named case, ending on `step-tick.sh`.
@@ -1384,7 +1385,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `read_by(stage, wt, n, step)`: the first stage of `seam_contract.READS[stage]` whose record names `step` by `ledger.same_step`, or `None`.
 - `rejected(wt, n, stage, step)`: `(at, values)` of the stage's `<stage>-rejected` wait record when it names `step` by `ledger.same_step`, else `None`, a record naming another step or none removed (S1).
 - `record(here, step, facts=())`: the record `read_by` names, its step and each `(key, value)` of `facts` refreshed from their committed sources, one `record-refreshed` event per rewritten key (PRD 038.1 SC1-SC4, SC8); `None`, the `seam=<stage> code=1 reason=record next=seam-settle.sh …` line printed for the first stage it reads, when no record it reads names the step. A missing record is the seam; one that cannot be read raises `OSError` (exit 2).
-- `append_repair(here, texts, subject)`: `texts` appended as steps after the ledger's last one through `add-ledger-step.sh`, the ledger and its added-steps record committed as one plan: commit, `subject`; stopping at `here.stage`; returns `add-ledger-step.sh`'s exit code, nothing committed unless 0 (`verify_branch`'s `⟦branch-repair⟧`, `diff_step`'s `⟦quality-repair⟧`, #4760).
+- `append_repair(here, texts, subject)`: `texts` appended as steps after the ledger's last one through `add-ledger-step.sh`, the ledger and its added-steps record committed as one plan: commit, `subject`; stopping at `here.stage`; returns `add-ledger-step.sh`'s exit code, nothing committed unless 0 (`verify_branch`'s `⟦branch-repair⟧`, `quality_step`'s `⟦quality-repair⟧`, #4760).
 - `kind(line)`: a `FLAGS:` or `CANDIDATES:` value's class, its first word. `detail(line, last=False)`: what it names after its class, the text after the first `|` (the last with `last`).
 - `verdict(wt)`: `(hash, flags)` from one read of `.tdd/verify-refactor.log`: its sha256 (`none` without one), the verdict a refactor-half file was settled after, and its `uncovered-spec` flags as `uncovered_spec=` values; every record naming `verdict_log=` takes both from it (#4029).
 
