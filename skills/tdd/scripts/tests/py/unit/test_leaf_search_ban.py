@@ -155,10 +155,12 @@ def test_6481_blocks_a_search_on_the_line_after_an_escaped_backslash_with_exit_2
     assert (code, out, err.count("\n")) == (2, "", 1)
 
 
-@pytest.mark.parametrize("command", ["cd x\nfind / -name y", "cd x\ngrep -oE '.{0,900}x' f"])
-def test_6481_blocks_a_search_on_the_second_line_of_a_command_with_exit_2_and_one_line_on_stderr(command, run_cli):
+@pytest.mark.parametrize("command,told", [
+    ("cd x\nfind / -name y", (False, True, False)), ("cd x\ngrep -oE '.{0,900}x' f", (True, False, False))])
+def test_6481_blocks_a_search_on_the_second_line_of_a_command_with_exit_2_and_one_line_on_stderr(
+        command, told, run_cli):
     ban = importlib.import_module("veri.leaf_search_ban")
 
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
-    assert (code, out, err.count("\n")) == (2, "", 1)
+    assert (code, out, err.count("\n"), "LC_ALL=C" in err, "bail" in err, "parse" in err) == (2, "", 1, *told)
