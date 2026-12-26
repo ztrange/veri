@@ -6,4 +6,4 @@
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `naming_only` keeps the step's tail (the `; delete only …` clause and `[…]` marks) after the kept clauses; dropping `+ step[tail:]` fails no case. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `naming_only` strips the trailing `; ` from each kept clause before joining them; removing `.rstrip("; ")` fails no case. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ ⟂ retired already holds
-- [ ] fix what verify-branch rejected: UNPINNED: `naming_only` treats the `; delete only …` clause as tail rather than part of the last pair's clause, so it survives when the last pair is unproven; removing that group from the tail regex fails no case. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: `naming_only` treats the `; delete only …` clause as tail rather than part of the last pair's clause, so it survives when the last pair is unproven; removing that group from the tail regex fails no case. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ ⟂ retired already holds
