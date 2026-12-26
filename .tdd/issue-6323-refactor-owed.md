@@ -63,7 +63,6 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/test_retire_pins_process.py` is 657 lines; after the shared setup is extracted into a `tests/` helper, split the cases if it is still over 400
 ### `build-verify-prompt.sh plan` fills the legacy slot with `_verify-plan-legacy.md` when the spec has no `## Legacy` section and the ledger holds a step listing `⟦phases: seam,surround⟧` (a ledger with no such step leaves it empty, as `test_4106_plan_fills_the_legacy_slot_with_the_legacy_fragment_for_a_legacy_spec_alone_and_with_no_new_input` pins) ⟦criterion 4⟧
 - test-only | Large Module: Extract Class — `test_build_verify_prompt.py` is longer than 400 lines and could be split by phase
-not-done | out-of-bounds | skills/tdd/scripts/veri/build_verify_prompt.py | Long Parameter List: Introduce Parameter Object — `build` takes more than 4 parameters
 taken | Long Function: Extract Function — move the refactor-kind condition in `run_step.main` (the `⟦ci-repair⟧`, `⟦branch-repair⟧`, `⟦replacement⟧` exemptions plus `refactor_kind`) into a predicate beside `refactor_kind`
 applied | 3f0c87ccb235f06eb9963e39b3317d8388ec357a | Long Function: Extract Function — move the refactor-kind condition in `run_step.main` (the `⟦ci-repair⟧`, `⟦branch-repair⟧`, `⟦replacement⟧` exemptions plus `refactor_kind`) into a predicate beside `refactor_kind`	refactor: Extract Function: run_step.takes_refactor_kind holds the refactor-kind condition (#6323)
 taken | Magic Literal: Replace Magic Literal — name `develop-red` and `.tdd/develop-red.out` once each in `red_half.py`
@@ -94,3 +93,4 @@ not-done | budget-spent | Mysterious Name: Change Function Declaration — renam
 not-done | budget-spent | Large Module: Move Function — `skills/tdd/scripts/veri/diff_step.py` is 425 lines; move the `⟦retire-pins⟧` check (`reject_pins_left`) or the test-quality flip group (`flip`, `checked_flip`, `parse_flip`) to a module of its own
 not-done | budget-spent | Large Module: Move Function — `skills/tdd/scripts/veri/diff_step.py` is 433 lines (403 at the branch base); move `pins_left` to `case_deletions.py`
 not-done | budget-spent | Magic Literal: Replace Magic Literal — give `⟦retire-pins⟧` one constant in `ledger.py`, beside `REPLACEMENT_MARK`, and use it in `diff_step.py`, `revise.py`, `scope_check.py` and `case_deletions.py`
+applied | 541d3e37ac | skills/tdd/scripts/veri/build_verify_prompt.py | Long Parameter List: Introduce Parameter Object — `build` takes more than 4 parameters	refactor: pass build_verify_prompt.build a Request parameter object (#6323)
