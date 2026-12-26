@@ -1707,3 +1707,58 @@ def test_solvable_issues_second_read_of_an_unchanged_queue_sends_each_lists_tag_
     issues_list, pulls_list = lists
     assert (first, second, reads) == (
         ["5"], ["5"], [(issues_list, 200), (pulls_list, 200), (issues_list, 304), (pulls_list, 304)])
+
+
+@pytest.mark.parametrize("change, before, after", [
+    ("opened", ["5"], ["5", "6"]),
+    ("closed", ["5", "6"], ["5"]),
+    ("relabelled", ["5", "6"], ["6", "5"]),
+])
+def test_solvable_issues_second_read_sees_a_change_to_the_open_issues_over_a_200_beside_a_304_for_the_pulls_6315(
+        change, before, after, fake_processes, monkeypatch, tmp_path, watch_runs):
+    monkeypatch.chdir(tmp_path)
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER", "VERI_LABEL", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(watch_runs.github, "_TAGGED", {})
+
+    def issue(number, *labels):
+        return {"number": number, "title": "issue %d" % number, "state": "open", "author_association": "OWNER",
+                "labels": [{"name": name} for name in ("ready-for-agent", *labels)], "body": ""}
+
+    pulls = [{"number": 9, "state": "open", "draft": False, "body": "Closes #7",
+              "head": {"ref": "other", "repo": {"full_name": "o/r"}}, "base": {"repo": {"full_name": "o/r"}}}]
+    all_three = [issue(5), issue(6), issue(7)]
+    first_issues, second_issues = {
+        "opened": ([issue(5), issue(7)], all_three),
+        "closed": (all_three, [issue(5), issue(7)]),
+        "relabelled": (all_three, [issue(5), issue(6, "priority"), issue(7)]),
+    }[change]
+    issues_list, pulls_list = "repos/{owner}/{repo}/issues?", "repos/{owner}/{repo}/pulls?"
+    lists = {issues_list: ('W/"first"', json.dumps(first_issues)), pulls_list: ('W/"pulls"', json.dumps(pulls))}
+    reads = []
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:4] == ["git", "worktree", "list", "--porcelain"]:
+            return (0, "worktree %s\n" % tmp_path, "")
+        if args[0] == "ps":
+            return (0, "", "")
+        if args[:2] == ["gh", "api"]:
+            for prefix, (tag, body) in lists.items():
+                if args[-1].startswith(prefix):
+                    head = "HTTP/2.0 %%s\nContent-Type: application/json\nEtag: %s\n\n" % tag
+                    if "If-None-Match: " + tag in args:
+                        reads.append((prefix, 304))
+                        return (1, head % "304 Not Modified", "gh: HTTP 304\n")
+                    reads.append((prefix, 200))
+                    return (0, (head % "200 OK" if "-i" in args else "") + body, "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({"gh api -i ": answer}, default=answer)
+
+    first = watch_runs.solvable_issues()
+    lists[issues_list] = ('W/"second"', json.dumps(second_issues))
+    second = watch_runs.solvable_issues()
+
+    assert (first, second, reads) == (
+        before, after, [(issues_list, 200), (pulls_list, 200), (issues_list, 200), (pulls_list, 304)])
