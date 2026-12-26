@@ -68,18 +68,20 @@ def read_or_no_answer(path, on_limit):
 
 def never_started(repo, run, on_limit):
     if not (run.get("output") or {}).get("annotations_count"):
-        return False
+        return ""
     read = read_or_no_answer("repos/%s/check-runs/%s/annotations" % (repo, run.get("id")), on_limit)
-    return any((a.get("message") or "").startswith(NEVER_STARTED) for page in documents(read.stdout) for a in page)
+    messages = (a.get("message") or "" for page in documents(read.stdout) for a in page)
+    return next((m for m in messages if m.startswith(NEVER_STARTED)), "")
 
 
-def sha_state(repo, sha, on_limit=None, cancelled=None):
+def sha_state(repo, sha, on_limit=None, cancelled=None, messages=None):
     """(state, the comma-joined names of the non-passing check runs of a `red` or `cancelled` state, else empty, and
     whether a `pending` state has checks queued and none in progress, else False) of <sha>; raises NoAnswer when a
     read fails. Check runs are those since_rerun keeps; when it says the re-run has no check listed yet, a state
     neither `red` nor `cancelled` is `pending`, with False. The state is `cancelled` when every check run completed,
     no commit status is pending, and the only non-passing outcome is `cancelled` (the cancelled check runs are then
-    added to the <cancelled> list, when given); `red` when a check run or status failed with any other outcome; else
+    added to the <cancelled> list, when given; GitHub's message for a check run it never started is added to the
+    <messages> list, when given); `red` when a check run or status failed with any other outcome; else
     `none`, `skipped`, `pending` or `green`."""
     try:
         runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]',
@@ -89,8 +91,14 @@ def sha_state(repo, sha, on_limit=None, cancelled=None):
             on_limit(error.detail or "")
         raise
     status = read_or_no_answer("repos/%s/commits/%s/status" % (repo, sha), on_limit)
-    return classify_checks(sha, documents(runs + status.stdout), cancelled,
-                           lambda run: never_started(repo, run, on_limit))
+
+    def unstarted(run):
+        message = never_started(repo, run, on_limit)
+        if message and messages is not None:
+            messages.append(message)
+        return message
+
+    return classify_checks(sha, documents(runs + status.stdout), cancelled, unstarted)
 
 
 def classify_checks(sha, docs, cancelled, unstarted=lambda run: False):

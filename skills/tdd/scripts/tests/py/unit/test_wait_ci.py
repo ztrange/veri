@@ -5113,3 +5113,31 @@ def test_main_exits_1_at_the_second_check_when_its_check_runs_read_alone_is_answ
 
     assert (code, answered, captured.out, captured.err) == (
         1, [(pull, 200), (runs, 200), (status, 200), (pull, 304), (runs, 200), (status, 304)], "gates\n", "")
+
+
+def test_main_exits_2_naming_the_checks_and_githubs_message_without_a_rerun_on_a_head_github_never_started_issue_6365(
+        monkeypatch, capsys, tmp_path, wait_ci, fake_processes):
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "6365")
+    message = "The job was not started because an Actions budget is preventing further use."
+    runs = [{"id": number, "name": name, "status": "completed", "conclusion": "failure",
+             "details_url": f"https://github.com/o/r/actions/runs/55/job/{number}",
+             "output": {"annotations_count": 1}}
+            for number, name in ((7, "e2e"), (8, "lint"))]
+    bodies = {
+        PULL: json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+        PAGE_1: json.dumps({"check_runs": runs}),
+        PAGE_2: json.dumps({"check_runs": []}),
+        STATUS: json.dumps({"statuses": []}),
+        "gh api repos/o/r/check-runs/7/annotations": json.dumps([{"message": message}]),
+        "gh api repos/o/r/check-runs/8/annotations": json.dumps([{"message": message}]),
+        "date +%s": "1000\n",
+    }
+    calls = fake_processes(lambda line, **_: (0, bodies.get(line, ""), ""))
+
+    code = wait_ci.main([PR, "60", "120", SHA])
+    captured = capsys.readouterr()
+
+    assert (code, captured.out, [c for c in calls if c.startswith("gh run rerun")]) == (2, "", [])
+    assert all(word in captured.err for word in ("e2e", "lint", message)), captured.err
