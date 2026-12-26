@@ -1,5 +1,5 @@
-"""In-process check-earlier case on an edited python case whose recorded helpers: digest is the legacy stop-at-func
-value (#3164), on a history committed through fed_commits (PRD 017.8)."""
+"""In-process check-earlier cases on a python case whose recorded helpers: digest only an older formula gives
+(#3164, #4642, #4868), on a history committed through fed_commits (PRD 017.8)."""
 import importlib
 
 import pytest
@@ -56,3 +56,35 @@ def test_check_earlier_exits_1_and_leaves_a_legacy_helpers_line_as_recorded_when
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=tmp_path)
 
     assert (code, "test_a" in out, record.read_text()) == (1, True, before)
+
+
+# (suite text under OLDER, the assertion lines the older formula digested)
+OLDER_FORMULAS = {
+    "stop_at_func": ("def helper():\n    assert 1 == 1\n\n\ndef test_a():\n    helper()\n\n\n"
+                     "def other():\n    assert 2 == 2\n",
+                     "assert1==1\nassert2==2"),
+    "non_transitive": ("def inner():\n    assert 1 == 1\n\n\ndef outer():\n    assert 2 == 2\n    inner()\n\n\n"
+                       "def test_a():\n    outer()\n\n\ndef other():\n    assert 3 == 3\n",
+                       "assert2==2"),
+    "uncut": ("def helper():\n    assert 1 == 1\n\n\nclass TestA:\n    def test_a(self):\n        helper()\n"
+              "        assert 2 == 2\n\n\ndef other():\n    assert 3 == 3\n",
+              "assert1==1\nassert2==2"),
+}
+
+
+@pytest.mark.parametrize("text, digested", OLDER_FORMULAS.values(), ids=OLDER_FORMULAS)
+def test_check_earlier_exits_1_and_leaves_the_record_when_only_an_older_formula_gives_its_helpers_digest_6092(
+        tmp_path, run_cli, tests_frozen, based, text, digested):
+    suite = tmp_path / SUITE
+    suite.write_text(OLDER + "\n\n" + text)
+    run_cli(tests_frozen, ["record", "--step", EARLIER, SUITE], cwd=tmp_path)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    kept = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers:")]
+    record.write_text("".join(kept) + "helpers: %s\ttest_a\t%s\n" % (SUITE, tests_frozen.body_digest(digested)))
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
+    before = record.read_bytes()
+
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=tmp_path)
+
+    assert (code, "test_a" in out, record.read_bytes()) == (1, True, before)
