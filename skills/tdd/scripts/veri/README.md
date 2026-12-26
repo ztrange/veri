@@ -1518,7 +1518,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `read_snapshot()`, `snapshot_line()`, `eta_range(count)`: the report cache's reads and its status line.
 - `status_last_path()`, `status_last_queue()`, `status_last_time()`: the last-status file's path, queue and time.
 - `printed_field(text)`: `text` as a log line prints it, bounded.
-- `ISO_UTC`: the UTC timestamp format of the report cache and the last-status file, which `gh_calls` prints the reset time in.
 - `unjournaled_notes()`, `refresh_if_stale()`, `zone_line()`: the unjournaled-notes, refresh and time-zone readers `status` renders.
 
 ## status
