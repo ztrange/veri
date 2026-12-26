@@ -7,7 +7,6 @@
 - Mysterious Name: Rename Variable — in `gh_api_tagged` in `skills/tdd/scripts/veri/github.py`, the second `tag` holds the `Etag` header's regex match, not the tag; rename it to `etag_match`
 - Leaky Scope: Encapsulate Variable — the module-level `_TAGGED` in `skills/tdd/scripts/veri/github.py` is used only by `gh_api_tagged`; it has to outlive each call, so any encapsulation must keep it for the life of the process
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_github.py` is over 400 lines (1865); move cohesive groups of cases into their own test files
-not-done | out-of-bounds | in-step | skills/tdd/scripts/veri/github.py | Large Module: Extract Class — `github.py` is over 400 lines (1138); move a cohesive group of its GitHub operations into its own module. It was already over the limit, and the split goes beyond this issue
 ### A path whose last answer carried no `ETag` is read plainly each time, with no `If-None-Match`, also when an earlier answer to it did carry one ⟦criterion 1⟧
 - Mysterious Name: Rename Variable — in `gh_api_tagged` in `skills/tdd/scripts/veri/github.py`, `tag` holds the `Etag` header's regex match on the storing path, not the tag; rename that one to `etag_match`
 - Leaky Scope: Encapsulate Variable — the module-level `_TAGGED` in `skills/tdd/scripts/veri/github.py` is used only by `gh_api_tagged`; it has to outlive each call, so any encapsulation must keep it for the life of the process
@@ -81,3 +80,4 @@ taken | Long Parameter List: Introduce Parameter Object — `github.open_pulls_t
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `github.open_pulls_text` and `github.open_pulls` take `fields, state, head, limit, repo, tagged`
 not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is over 400 lines; its tagged read (`_TAGGED`, `gh_api_tagged`) could move to a module of its own, but the issue places the read function in `github.py`
 not-done | step-failed | in-step | skills/tdd/scripts/veri/github.py | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is 1124 lines (limit 400); move a cohesive group of its GitHub operations into its own module. The file was already over the limit, and the split goes beyond this issue.
+not-done | step-failed | in-step | skills/tdd/scripts/veri/github.py | Large Module: Extract Class — `github.py` is over 400 lines (1138); move a cohesive group of its GitHub operations into its own module. It was already over the limit, and the split goes beyond this issue
