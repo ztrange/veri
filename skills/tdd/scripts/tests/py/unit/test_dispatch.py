@@ -2719,8 +2719,11 @@ def test_5448_main_with_a_malformed_transient_bound_names_the_variable_on_one_st
 
 def _serve_pulls(monkeypatch, dispatch, read):
     """github.open_pulls answering the raw pull requests <read>(fields, **options) returns, as the records the code reads."""
-    monkeypatch.setattr(dispatch.github, "open_pulls",
-                        lambda fields, **options: dispatch.github.pulls_in(json.dumps(read(fields, **options))))
+    def serve(query, *args, **options):
+        fields = query.fields if isinstance(query, dispatch.github.PullQuery) else query
+        return dispatch.github.pulls_in(json.dumps(read(fields, **options)))
+
+    monkeypatch.setattr(dispatch.github, "open_pulls", serve)
 
 
 def _real_overlap_reads(monkeypatch, dispatch, prs, bodies, diffs):
