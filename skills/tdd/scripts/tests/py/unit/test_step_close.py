@@ -629,6 +629,18 @@ def test_6331_a_tick_refused_by_a_rate_limit_queues_it_and_every_later_one_holds
     assert fake.call("event.sh", "step-done")
 
 
+def test_6331_while_the_queue_hold_is_on_each_finished_criterion_is_queued_as_a_tick_with_no_github_call(
+        close, tmp_path):
+    (tmp_path / ".tdd").mkdir(exist_ok=True)
+    importlib.import_module("veri.github_queue").hold_queue(str(tmp_path))
+
+    code, out, err, fake = close(step="one thing works ⟦criterion 1⟧ ⟦criterion 3⟧")
+
+    assert code == 0, out
+    assert [name for name in fake.names() if name in ("gh", "tick-issue-criterion.sh")] == []
+    assert _queued(tmp_path) == [("tick", "12", 1), ("tick", "12", 3)]
+
+
 def test_4803_during_an_incident_with_no_outage_file_each_finished_criterion_is_queued_without_reading_the_body(
         close, tmp_path, monkeypatch):
     monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: True)
