@@ -168,3 +168,15 @@ def test_sha_state_answers_unstarted_with_their_names_on_a_head_whose_only_failu
     })
 
     assert checks.sha_state("o/r", SHA)[:2] == ("unstarted", "e2e,lint")
+
+
+def test_sha_state_stays_red_on_a_failure_whose_annotations_do_not_say_github_never_started_it_issue_6365(
+        checks, fake_processes):
+    annotation = [{"message": "Process completed with exit code 1."}]
+    fake_processes.answers({
+        PAGES + "1": (0, json.dumps({"check_runs": [run("unit", "failure", id=7, output={"annotations_count": 1})]}), ""),
+        STATUS: (0, json.dumps({"statuses": []}), ""),
+        "gh api repos/o/r/check-runs/7/annotations": (0, json.dumps(annotation), ""),
+    })
+
+    assert checks.sha_state("o/r", SHA)[:2] == ("red", "unit")
