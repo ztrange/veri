@@ -123,3 +123,17 @@ def test_a_slot_whose_fragment_is_missing_exits_2_naming_its_path_where_the_pres
 
     assert (present, absent) == ((0, b"[PRESENT-RULE]\n", b""),
                                  (2, b"", b"missing partial: " + str(fragment).encode() + b"\n"))
+
+
+def test_green_fills_the_guard_probe_timeout_slot_with_the_mutation_probe_timeout_6414(
+        tmp_path, capsysbinary, monkeypatch):
+    module, prompts, spec = scripts_tree(tmp_path)
+    (prompts / "develop-green.md").write_bytes(b"[{{GUARD_PROBE_TIMEOUT}}]\n")
+    (prompts / FREEZE).write_bytes(b"freeze\n")
+
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    unset = render_green(module, spec, "step", capsysbinary)
+    monkeypatch.setenv("VERI_MUTATION_PROBE_TIMEOUT", "45")
+    set_to_45 = render_green(module, spec, "step", capsysbinary)
+
+    assert (unset, set_to_45) == ((0, b"[600]\n", b""), (0, b"[45]\n", b""))
