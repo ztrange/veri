@@ -111,3 +111,4 @@ applied | 88c53a0581194f62c8b4cae539e4344151caa5c1 | Deep Nesting: Extract Funct
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` is a module-level name used only by `main`.
 taken | Deep Nesting: Extract Function — in `skills/tdd/scripts/veri/gh_call_log.py`, `counts_since` puts its statements five blocks deep (`for`, `with`, `for`, `with`, `if`); move the reading and parsing of the call files into a helper that yields the calls
 not-done | transform-rejected | Deep Nesting: Extract Function — in `skills/tdd/scripts/veri/gh_call_log.py`, `counts_since` puts its statements five blocks deep (`for`, `with`, `for`, `with`, `if`); move the reading and parsing of the call files into a helper that yields the calls
+not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` is a module-level name that only `main` uses
