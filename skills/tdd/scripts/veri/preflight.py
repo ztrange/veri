@@ -209,6 +209,7 @@ def run(argv, wt):
         wt, fast, body_file = ready
     got = {}
     leaf_env = leaf_launch_env.leaf_environment(env)
+    pinned_scripts.trust(leaf_env, pinned_scripts.safe_directories(env))
     if conductor_launch.BASELINE_TMPDIR in env:
         leaf_env["TMPDIR"] = env[conductor_launch.BASELINE_TMPDIR]
     code = event.stage("baseline",
