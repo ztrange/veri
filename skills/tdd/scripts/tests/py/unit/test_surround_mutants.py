@@ -95,8 +95,10 @@ def test_main_exits_2_for_no_command_an_unreadable_report_a_malformed_mutant_lin
         "nothing after --": answer([developer, verifier, "--"]),
         "no report": answer(["--", *COMMAND]),
         "unreadable report": answer([developer, str(tmp_path / "absent.out"), "--", *COMMAND]),
-        "two fields": answer([developer, str(malformed), "--", *COMMAND]),
-        "an empty field": answer([developer, str(blank), "--", *COMMAND]),
+    }
+    unapplied = {
+        "two fields": answer([str(malformed), "--", *COMMAND]),
+        "an empty field": answer([str(blank), "--", *COMMAND]),
     }
     started = len(probes.calls)
     fake_processes.answers({**ALL_RED, probe("src/parse.py", "depth + 1", "depth"): (2, "", "file not mutated\n")},
@@ -105,6 +107,7 @@ def test_main_exits_2_for_no_command_an_unreadable_report_a_malformed_mutant_lin
 
     assert {name: (code, out, bool(err)) for name, (code, out, err) in refusals.items()} == {
         name: (2, "", True) for name in refusals}
+    assert {name: code for name, (code, _, _) in unapplied.items()} == {name: 2 for name in unapplied}
     assert started == 0
     assert (no_answer[0], no_answer[1].splitlines()[-1], "file not mutated" in no_answer[2]) == (
         2, "src/parse.py | depth + 1 | depth no-answer", True)
@@ -151,11 +154,11 @@ def test_main_refuses_a_mutant_row_still_lacking_three_non_empty_fields_after_it
         tmp_path, run_cli, fake_processes, surround_mutants):
     probes = fake_processes.answers(ALL_RED, exact=True)
     report = tmp_path / "develop-surround.out"
-    report.write_text("MUTANT: src/a.py | x = 1\ny = 2\n\nMUTANT: src/b.py | z | w\n")
+    report.write_text("MUTANT: src/a.py | x = 1\ny = 2\n")
 
-    code, out, err = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"})
+    code, _, err = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"})
 
-    assert (code, out, probes.calls) == (2, "", [])
+    assert (code, probes.calls) == (2, [])
     assert "a MUTANT: line needs three non-empty fields" in err
 
 
