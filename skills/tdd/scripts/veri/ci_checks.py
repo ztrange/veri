@@ -14,6 +14,7 @@ from json_documents import documents
 
 PASSING = ("success", "neutral", "skipped")
 RUN = ""
+NEVER_STARTED = "The job was not started because"
 
 
 def pr_head(repo, pr, on_limit=None):
@@ -54,6 +55,13 @@ def since_rerun(sha, check_runs):
     return kept, dropped and not any(marker in (r.get("details_url") or "") for r in kept)
 
 
+def never_started(repo, run):
+    if not (run.get("output") or {}).get("annotations_count"):
+        return False
+    read = gh_api_tagged("repos/%s/check-runs/%s/annotations" % (repo, run.get("id")))
+    return any((a.get("message") or "").startswith(NEVER_STARTED) for page in documents(read.stdout) for a in page)
+
+
 def sha_state(repo, sha, on_limit=None, cancelled=None):
     """(state, the comma-joined names of the non-passing check runs of a `red` or `cancelled` state, else empty, and
     whether a `pending` state has checks queued and none in progress, else False) of <sha>; raises NoAnswer when a
@@ -76,10 +84,10 @@ def sha_state(repo, sha, on_limit=None, cancelled=None):
         if on_limit:
             on_limit(status.stderr or "")
         raise NoAnswer("permanent" if refused and refused.group(1) not in ("403", "429") else "")
-    return classify_checks(sha, documents(runs + status.stdout), cancelled)
+    return classify_checks(sha, documents(runs + status.stdout), cancelled, lambda run: never_started(repo, run))
 
 
-def classify_checks(sha, docs, cancelled):
+def classify_checks(sha, docs, cancelled, unstarted=lambda run: False):
     """sha_state's answer from <docs>, the check-run pages of <sha> followed by its commit status."""
     states = [s["state"] for s in docs[-1].get("statuses") or []]
     check_runs, emptied = since_rerun(sha, [r for p in docs[:-1] for r in p.get("check_runs") or []])
@@ -91,6 +99,9 @@ def classify_checks(sha, docs, cancelled):
         if cancelled is not None:
             cancelled.extend(r for r in check_runs if r.get("conclusion") == CANCELLED)
         return CANCELLED, ",".join(failed), False
+    if unpassed == {"failure"} and all(s == "success" for s in states) and all(
+            unstarted(r) for r in check_runs if r.get("conclusion") not in PASSING):
+        return "unstarted", ",".join(failed), False
     if unpassed - {None, CANCELLED}:
         return "red", ",".join(failed), False
     if emptied:
