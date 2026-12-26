@@ -143,3 +143,13 @@ def test_6481_blocks_a_search_continued_onto_the_next_line_with_exit_2_and_one_l
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
     assert (code, out, err.count("\n")) == (2, "", 1)
+
+
+@pytest.mark.parametrize("command", ["echo a \\\\\nfind / -name y", "echo a \\\\\ngrep -oE '.{0,900}x' f"])
+def test_6481_blocks_a_search_on_the_line_after_an_escaped_backslash_with_exit_2_and_one_line_on_stderr(
+        command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call(command))
+
+    assert (code, out, err.count("\n")) == (2, "", 1)
