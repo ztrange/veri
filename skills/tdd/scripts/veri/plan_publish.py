@@ -1,6 +1,7 @@
 """plan-publish.sh's computation, run in-process: SKILL.md step 2's fixed tail once the plan is written (sub-steps 2-4,
 step 2b, and step 2c up to its PASS branch), made in one call (PRD 027.3)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import contextlib
 import json
 import math
@@ -23,6 +24,7 @@ USAGE = "usage: plan-publish.sh <n> <title-file>"
 # when one is a script SKILL.md steps 2, 2b and 2c do not name, save two it exempts by name (FC19).
 CALLS = ("scope-check.sh", "ledger-steps.sh", "push-branch.sh", "stack-branch.sh", "event.sh", "comment.sh",
          "refresh-spec.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-verdict.sh", "wait-leaf.sh")
+DraftPr = collections.namedtuple("DraftPr", "title k branch")
 
 
 def inputs(n, title_file):
@@ -95,7 +97,7 @@ def run(n, settled, title):
     plan_sha, k = commit_plan(n, wt, ledger)
     fused.checked("2.3", fused.script("push-branch.sh"), cwd=wt)
     branch = fused.checked("2.3", "git", "branch", "--show-current", cwd=wt).strip()
-    pr_url = draft_pr(n, wt, settled, title, k, branch)
+    pr_url = draft_pr(n, wt, settled, DraftPr(title, k, branch))
     fused.checked("2.4", fused.script("comment.sh"), n, "plan", cwd=wt)
     gh("2b", "api", "repos/{owner}/{repo}/issues/%s/comments" % n,
        "-f", "body=" + github.published(start_comment(n, k, branch)), wt=wt)
@@ -195,11 +197,11 @@ def commit_plan(n, wt, ledger):
     return plan_sha, k
 
 
-def draft_pr(n, wt, settled, title, k, branch):
-    """Step 2.3's draft PR, opened only when <branch> has none (PT4); its url."""
+def draft_pr(n, wt, settled, draft):
+    """Step 2.3's draft PR, opened only when <draft>'s branch has none (PT4); its url."""
     if github_outage.pull_requests_down(wt):
         return "issue#%s" % n
-    found = gh("2.3", "api", github.head_pulls_path(branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
+    found = gh("2.3", "api", github.head_pulls_path(draft.branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
     if found:
         return found
     code, out, _ = fused.call(fused.script("stack-branch.sh"), cwd=wt)
@@ -208,7 +210,8 @@ def draft_pr(n, wt, settled, title, k, branch):
     base = out.strip() if code == 0 else settled["default_branch"]
     event(wt, n, "stage-start", "stage=draft-pr")
     began = time.monotonic()
-    code, out, _, shown = gh_call(*pr_body.draft_args(base, branch, title, pr_body.draft_body(n, k)), wt=wt)
+    body = pr_body.draft_body(n, draft.k)
+    code, out, _, shown = gh_call(*pr_body.draft_args(base, draft.branch, draft.title, body), wt=wt)
     event(wt, n, "stage-end", "stage=draft-pr", "status=%d" % code, "secs=%d" % math.ceil(time.monotonic() - began))
     if code != 0:
         raise fused.Stop("2.3", shown + " exit %d" % code, code)
