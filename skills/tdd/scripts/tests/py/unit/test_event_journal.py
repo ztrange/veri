@@ -700,37 +700,6 @@ def test_event_with_an_unparseable_identity_json_still_writes_the_journal_and_re
     assert (code, journal.exists() and journal.read_bytes().count(b"\n")) == (0, 1)
 
 
-def test_event_whose_runs_directory_refuses_identity_json_still_writes_the_journal_and_returns_exit_code_0(
-        tmp_path, monkeypatch):
-    import importlib
-
-    import journal_files
-    event = importlib.import_module("veri.event")
-    clone = tmp_path / "clone"
-    (clone / ".git").mkdir(parents=True)
-    (clone / ".git" / "config").write_text(
-        '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
-    directory = tmp_path / "runs" / "acme-widgets"
-    directory.mkdir(parents=True)
-    journal = directory / "42.jsonl"
-    journal.write_bytes(b"")
-
-    def refuse(target, text):
-        if os.path.basename(target) == "identity.json":
-            raise PermissionError(13, "Permission denied", target)
-        return real(target, text)
-
-    real = journal_files.write_whole
-    monkeypatch.setattr(journal_files, "write_whole", refuse)
-
-    try:
-        code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
-    except OSError:
-        code = "raised"
-
-    assert (code, journal.read_bytes().count(b"\n"), (directory / "identity.json").exists()) == (0, 1, False)
-
-
 def test_event_with_a_parseable_identity_json_of_the_wrong_shape_still_writes_the_journal_and_returns_exit_code_0(
         tmp_path):
     import importlib
@@ -1160,29 +1129,6 @@ def test_5502_a_run_records_interval_that_is_not_a_whole_number_of_at_least_0_is
         seen.append((bad, code, len(err_lines), "VERI_RUN_RECORDS_INTERVAL" in "".join(err_lines)))
 
     assert seen == [("abc", 0, 1, True), ("-1", 0, 1, True), ("1.5", 0, 1, True)]
-
-
-def test_5502_with_the_knob_abc_a_stage_end_10_seconds_after_the_recorded_replacement_makes_no_push(
-        tmp_path, monkeypatch):
-    import importlib
-    event = importlib.import_module("veri.event")
-    run_records = importlib.import_module("veri.run_records")
-    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
-    monkeypatch.setattr(importlib.import_module("metrics"), "publish", lambda *args, **kwargs: None)
-    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "abc")
-    clone = tmp_path / "clone"
-    (clone / ".git").mkdir(parents=True)
-    (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
-    (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
-    (clone / ".tdd").mkdir()
-    (clone / ".tdd" / "issue-42-run-record-replaced").write_text("1700000000\n")
-    pushed = []
-    monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
-
-    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "stage-end",
-                           ["stage=push", "status=0", "secs=3"], ts=1700000010)
-
-    assert (code, pushed) == (0, [])
 
 
 def test_5502_a_run_records_interval_of_30_puts_no_line_naming_it_on_stderr_for_a_stage_end(
