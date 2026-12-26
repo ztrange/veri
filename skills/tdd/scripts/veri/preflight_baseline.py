@@ -30,6 +30,7 @@ from preflight_support import (
 BASELINE_FULL_TIER = script("baseline-full-tier.sh")
 FAST_JOB = "preflight-fast-"
 FULL_JOB = "preflight-full-"
+REV_PARSE = "rev-parse"
 HEAD_TREE = "HEAD^{tree}"
 TIER_FLAG = "--tier"
 ISSUE_FLAG = "--issue"
@@ -55,7 +56,7 @@ class Tiers:
 
 def recorded_green(n, wt, fast, body_file, detect):
     """Whether this machine records a green baseline of the tree under test with these commands."""
-    tree = call("git", "rev-parse", HEAD_TREE, cwd=wt)[1].strip()
+    tree = call("git", REV_PARSE, HEAD_TREE, cwd=wt)[1].strip()
     full = checked(3, detect, TIER_FLAG, ALL_TIER, ISSUE_FLAG, body_file, wt, cwd=wt).strip()
     out = call(BASELINE_FULL_TIER, "--green", n, tree, fast, full, cwd=wt)[1]
     return out.strip() == "skip"
@@ -79,7 +80,7 @@ def ci_green(wt):
     tree, and while the main working tree's .tdd/github-outage names Actions no run is read."""
     if "Actions" in (github_outage.components_named(run_dir.main_tree_from_files(wt)) or []):
         return False
-    sha = call("git", "rev-parse", "HEAD", cwd=wt)[1].strip()
+    sha = call("git", REV_PARSE, "HEAD", cwd=wt)[1].strip()
     workflow = push_workflow_name(wt)
     if workflow is None:
         return False
@@ -193,9 +194,9 @@ def finish(n, wt, baseline, full, fast, alone, reused, full_secs):
 def verified_relaunch(n, wt):
     """The marked sha when it is HEAD and the journal holds a verify-green PASS on HEAD's tree, else None."""
     marked = restart_marker.sha(wt)
-    if not marked or call("git", "rev-parse", "HEAD", cwd=wt)[1].strip() != marked:
+    if not marked or call("git", REV_PARSE, "HEAD", cwd=wt)[1].strip() != marked:
         return None
-    tree = call("git", "rev-parse", HEAD_TREE, cwd=wt)[1].strip()
+    tree = call("git", REV_PARSE, HEAD_TREE, cwd=wt)[1].strip()
     journal = journal_files.journal_path(run_dir.main_tree_from_files(wt), n)
     try:
         with open(journal) as f:
@@ -235,7 +236,7 @@ def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
     # Only a baseline whose fast tier ran green, in this call or one a wait carried over, is recorded: one skipped on
     # CI's word or the record's never is, even once its full tier is waited on to green.
     if code == 0 and CARRIED.get("fast_ran"):
-        tree = call("git", "rev-parse", HEAD_TREE, cwd=wt)[1].strip()
+        tree = call("git", REV_PARSE, HEAD_TREE, cwd=wt)[1].strip()
         call(BASELINE_FULL_TIER, "--record-green", n, tree, tiers.fast, tiers.full, cwd=wt)
     return code
 
