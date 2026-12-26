@@ -196,6 +196,18 @@ def test_while_the_outage_file_exists_a_stacked_run_joins_the_local_stack_with_n
         wt + "update-ref refs/heads/stack %s %s" % (world.head[-1], LOCAL_STACK), "merge-lock.sh release --pid %s" % PID]), err
 
 
+def test_an_offline_join_whose_lock_release_fails_is_exit_2_naming_release_6473(
+        tmp_path, fake_processes, monkeypatch, run_cli):
+    world = Offline(tmp_path)
+    answer = world.answer
+    world.answer = lambda line, **kw: (1, "", "") if line.startswith("merge-lock.sh release") else answer(line, **kw)
+    world.install(fake_processes, monkeypatch)
+
+    code, _, err = join(run_cli, world)
+
+    assert (code, "cleanup failed: release" in err) == (2, True), err
+
+
 def test_an_offline_join_whose_cut_recorded_the_stack_sha_replays_only_the_runs_commits_onto_the_local_stack(
         tmp_path, fake_processes, monkeypatch, run_cli):
     world = Offline(tmp_path, base_sha=BASE_SHA).install(fake_processes, monkeypatch)

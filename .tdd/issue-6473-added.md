@@ -1,2 +1,2 @@
 - [x] fix what verify-branch rejected: UNPINNED: a merge lock that is not taken answers its exit code and the join is never run (`skills/tdd/scripts/veri/queued_merge_checks.py:35-37`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `under_lock` answers a failed release, so the online or offline join exits 2 naming `release` (`skills/tdd/scripts/veri/queued_merge_checks.py:43-44`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: `under_lock` answers a failed release, so the online or offline join exits 2 naming `release` (`skills/tdd/scripts/veri/queued_merge_checks.py:43-44`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
