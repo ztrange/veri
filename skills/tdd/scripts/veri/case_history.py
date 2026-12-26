@@ -44,6 +44,7 @@ paths_holding_escaped, subject, same_outside_tdd and first_revision_with turn a 
 [] / "" and raise only OSError when git cannot start. Every query runs in the current directory and runs git
 through git.git, the runner veri shares, untouched: the caller owns the working directory.
 """
+import codecs
 import os
 import subprocess
 
@@ -143,7 +144,11 @@ def paths_at(rev, directory):
 def _list_paths(rev, directory):
     listed = git.git("ls-tree", "--name-only", rev, "--", os.path.join(directory, "") or ".", stdout=subprocess.PIPE,
                      stderr=subprocess.DEVNULL)
-    return os.fsdecode(listed.stdout).splitlines() if listed.returncode == 0 else []
+    return [_unquoted(line) for line in listed.stdout.splitlines()] if listed.returncode == 0 else []
+
+
+def _unquoted(line):
+    return os.fsdecode(codecs.escape_decode(line[1:-1])[0] if line.startswith(b'"') else line)
 
 
 def _escaped_spellings(needle):

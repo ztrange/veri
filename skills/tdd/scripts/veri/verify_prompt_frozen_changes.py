@@ -2,6 +2,7 @@
 import ast
 import collections
 import difflib
+import os
 import re
 
 import case_history
@@ -137,7 +138,8 @@ def _helper_paths(name, text):
 def _case_diff(frozen, body, text, name):
     rev, old_body, old_text = frozen
     paths = _helper_paths(name, text)
-    old_texts = [old_text, *(case_history.text_at(rev, path, quiet=True) for path in paths)]
+    held = {p for folder in {os.path.dirname(path) for path in paths} for p in case_history.paths_at(rev, folder)}
+    old_texts = [old_text, *(case_history.text_at(rev, path, quiet=True) if path in held else "" for path in paths)]
     texts = [text, *map(case_identity.tree_text, paths)]
     old_words, words = _reach(old_body, old_texts), _reach(body, texts)
     diff = _diff(old_body, body, name)
