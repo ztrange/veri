@@ -1321,6 +1321,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `metrics.sh`: a run's metrics report.
 - `metrics_fold`: a run's journal read into the figures of its metrics report: `Fold`, `fold`, `session_spend` and `Journal(issue, path, ledger, run=BESIDE)`, which says what `fold(journal, cut=False)` reads (`run` `None`: the journal alone); `metrics` imports it.
 - `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts` (and the `FIRST` and `RESUME` mode names and the `NEW_SKILL` setting name), which `run_conductor` and `conductor_pin` import.
+- `metrics_refactor`: the refactor and structural pass figures of a metrics report; `metrics_fold` imports it.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
