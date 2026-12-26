@@ -2104,3 +2104,22 @@ def test_fake_gh_answers_a_gh_api_i_call_its_table_spells_with_the_answer_as_wri
     done = run(argv, capture_output=True, text=True)
 
     assert (done.returncode, done.stdout, done.stderr) == written
+
+
+def test_6334_outside_a_runs_worktree_the_gh_login_is_kept_in_the_process_only_and_a_new_process_asks_again(
+        github, fake_processes, monkeypatch, tmp_path):
+    main = tmp_path / "main"
+    (main / ".git").mkdir(parents=True)
+    (main / ".tdd").mkdir()
+    monkeypatch.chdir(main)
+    monkeypatch.setattr(github, "_TRUSTING_LOGIN", {})
+    fake = fake_processes.answers({"gh api user": (0, '{"login": "veri-bot"}', "")})
+    mine = {"author_association": "NONE", "user": {"login": "veri-bot"}}
+
+    first_process = [github.trusted_comment(mine), github.trusted_comment(mine)]
+    reads_by_first_process = fake.calls.count("gh api user")
+    github._TRUSTING_LOGIN.clear()
+    second_process = github.trusted_comment(mine)
+
+    assert (first_process, reads_by_first_process, second_process, fake.calls.count("gh api user"),
+            [path for path in main.rglob("*") if path.is_file()]) == ([True, True], 1, True, 2, [])
