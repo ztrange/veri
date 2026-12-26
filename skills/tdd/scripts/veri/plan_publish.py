@@ -25,6 +25,7 @@ USAGE = "usage: plan-publish.sh <n> <title-file>"
 CALLS = ("scope-check.sh", "ledger-steps.sh", "push-branch.sh", "stack-branch.sh", "event.sh", "comment.sh",
          "refresh-spec.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-verdict.sh", "wait-leaf.sh")
 DraftPr = collections.namedtuple("DraftPr", "title k branch")
+LEDGER_STEP, PR_STEP, VERDICT_STEP = "2.2", "2.3", "2c"
 
 
 def inputs(n, title_file):
@@ -85,7 +86,7 @@ def event(wt, n, *fields):
 
 
 def fused_where(fields):
-    return "2.2" if "stage=plan" in fields else "2.3"
+    return LEDGER_STEP if "stage=plan" in fields else PR_STEP
 
 
 def run(n, settled, title):
@@ -95,8 +96,8 @@ def run(n, settled, title):
         return verdict(n, wt, waited)
     ledger = os.path.relpath(run_dir.ledger(".", n))
     plan_sha, k = commit_plan(n, wt, ledger)
-    fused.checked("2.3", fused.script("push-branch.sh"), cwd=wt)
-    branch = fused.checked("2.3", "git", "branch", "--show-current", cwd=wt).strip()
+    fused.checked(PR_STEP, fused.script("push-branch.sh"), cwd=wt)
+    branch = fused.checked(PR_STEP, "git", "branch", "--show-current", cwd=wt).strip()
     pr_url = draft_pr(n, wt, settled, DraftPr(title, k, branch))
     fused.checked("2.4", fused.script("comment.sh"), n, "plan", cwd=wt)
     gh("2b", "api", "repos/{owner}/{repo}/issues/%s/comments" % n,
@@ -141,7 +142,7 @@ LEAF = "verdict-plan"
 
 def refresh_spec(n, wt):
     """Step 2c's refresh before the launch: 0, 2 and 3 go on; 1, a changed criteria count, stops it (PT6)."""
-    fused.checked("2c", fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt, ok=(0, 2, 3))
+    fused.checked(VERDICT_STEP, fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt, ok=(0, 2, 3))
 
 
 def launch_verdict_plan(n, wt, settled):
@@ -150,13 +151,13 @@ def launch_verdict_plan(n, wt, settled):
     code, out, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)
     mode = out.strip()
     if code not in (0, 3) or (code == 0 and mode != "at-ledger"):
-        raise fused.Stop("2c", "stop-requested.sh exit %d%s" % (code, " " + mode if mode else ""), code)
+        raise fused.Stop(VERDICT_STEP, "stop-requested.sh exit %d%s" % (code, " " + mode if mode else ""), code)
     for name in (LEAF + ".exit", LEAF + ".pid"):
         with contextlib.suppress(FileNotFoundError):
             os.remove(run_dir.run_file(wt, name))
-    fused.checked("2c", fused.script("detach-leaf.sh"), fused.script("supervise.sh"), LEAF,
-                  fused.script("run-verdict.sh"), "--branch-base", fused_step.branch_base("2c", wt, n), "plan",
-                  SPEC % n, os.path.relpath(run_dir.ledger(".", n)), cwd=wt,
+    fused.checked(VERDICT_STEP, fused.script("detach-leaf.sh"), fused.script("supervise.sh"), LEAF,
+                  fused.script("run-verdict.sh"), "--branch-base", fused_step.branch_base(VERDICT_STEP, wt, n),
+                  "plan", SPEC % n, os.path.relpath(run_dir.ledger(".", n)), cwd=wt,
                   env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
                   out=".tdd/verify-plan.reason", err=".tdd/verify-plan.err")
 
@@ -171,24 +172,25 @@ def verdict(n, wt, lines):
     with contextlib.suppress(FileNotFoundError):
         os.remove(wait_record(wt, n))
     if code != 0:
-        raise fused.Stop("2c", "wait-leaf.sh %s exit %d" % (LEAF, code), code)
-    fused.checked("2c", fused.script("comment.sh"), n, "verify-plan", cwd=wt)
+        raise fused.Stop(VERDICT_STEP, "wait-leaf.sh %s exit %d" % (LEAF, code), code)
+    fused.checked(VERDICT_STEP, fused.script("comment.sh"), n, "verify-plan", cwd=wt)
     return fused.settle(wt, n, "plan-publish", lines + ["verify_plan=PASS"])
 
 
 def commit_plan(n, wt, ledger):
     """Step 2.2: the scope check, then the ledger committed alone from a tree listing nothing else (PT1, PT2, PT8);
     (plan sha, step count)."""
-    fused.checked("2.2", fused.script("scope-check.sh"), ledger, ".", cwd=wt)
+    fused.checked(LEDGER_STEP, fused.script("scope-check.sh"), ledger, ".", cwd=wt)
     with open(os.path.join(wt, ledger)) as f:
-        steps = fused.checked("2.2", fused.script("ledger-steps.sh"), cwd=wt, stdin=f.read())
+        steps = fused.checked(LEDGER_STEP, fused.script("ledger-steps.sh"), cwd=wt, stdin=f.read())
     k = len([line for line in steps.splitlines() if line.strip()])
-    listed = fused.checked("2.2", "git", "status", "--porcelain", "--untracked-files=all", cwd=wt).splitlines()
+    listed = fused.checked(LEDGER_STEP, "git", "status", "--porcelain", "--untracked-files=all",
+                           cwd=wt).splitlines()
     if [line for line in listed if line[3:] != ledger]:
-        raise fused.Stop("2.2", "tree-check", 1)
-    fused.checked("2.2", "git", "add", ledger, cwd=wt)
-    fused.checked("2.2", "git", "commit", "-m", "plan: scope #%s into %d steps (#%s)" % (n, k, n), cwd=wt)
-    plan_sha = fused.checked("2.2", "git", "rev-parse", "HEAD", cwd=wt).strip()
+        raise fused.Stop(LEDGER_STEP, "tree-check", 1)
+    fused.checked(LEDGER_STEP, "git", "add", ledger, cwd=wt)
+    fused.checked(LEDGER_STEP, "git", "commit", "-m", "plan: scope #%s into %d steps (#%s)" % (n, k, n), cwd=wt)
+    plan_sha = fused.checked(LEDGER_STEP, "git", "rev-parse", "HEAD", cwd=wt).strip()
     began = os.path.join(wt, ".tdd", "stage-plan.t")
     if os.path.exists(began):
         with open(began) as f:
@@ -201,12 +203,12 @@ def draft_pr(n, wt, settled, draft):
     """Step 2.3's draft PR, opened only when <draft>'s branch has none (PT4); its url."""
     if github_outage.pull_requests_down(wt):
         return "issue#%s" % n
-    found = gh("2.3", "api", github.head_pulls_path(draft.branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
+    found = gh(PR_STEP, "api", github.head_pulls_path(draft.branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
     if found:
         return found
     code, out, _ = fused.call(fused.script("stack-branch.sh"), cwd=wt)
     if code not in (0, 3):
-        raise fused.Stop("2.3", "stack-branch.sh exit %d" % code, code)
+        raise fused.Stop(PR_STEP, "stack-branch.sh exit %d" % code, code)
     base = out.strip() if code == 0 else settled["default_branch"]
     event(wt, n, "stage-start", "stage=draft-pr")
     began = time.monotonic()
@@ -214,7 +216,7 @@ def draft_pr(n, wt, settled, draft):
     code, out, _, shown = gh_call(*pr_body.draft_args(base, draft.branch, draft.title, body), wt=wt)
     event(wt, n, "stage-end", "stage=draft-pr", "status=%d" % code, "secs=%d" % math.ceil(time.monotonic() - began))
     if code != 0:
-        raise fused.Stop("2.3", shown + " exit %d" % code, code)
+        raise fused.Stop(PR_STEP, shown + " exit %d" % code, code)
     return out.strip()
 
 
