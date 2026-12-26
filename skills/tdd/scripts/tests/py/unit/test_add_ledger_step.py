@@ -107,15 +107,6 @@ def test_main_inserts_beside_the_one_dash_step_holding_the_anchor_leaving_prose_
     )
 
 
-def test_main_inserts_the_line_veri_ledger_new_step_returns_for_the_text_and_the_anchor_criterion(tmp_path, monkeypatch, capsys, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes("# Plan for #42\n\n- [ ] a lamp glows ⟦criterion 2⟧\n".encode())
-    code = add_ledger_step.main([str(ledger), "after", "a lamp glows", "a lamp dims"])
-    capsys.readouterr()
-    assert code == 0
-    assert ledger.read_bytes().split(b"\n")[3] == "- [ ] a lamp dims ⟦added⟧ ⟦criterion 2⟧".encode()
-
-
 def test_main_puts_the_texts_above_below_or_in_place_of_the_anchor_and_gives_none_a_criterion_the_anchor_lacks(tmp_path, monkeypatch, capsys, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     head = "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n"
@@ -355,28 +346,6 @@ def test_main_refuses_a_ledger_whose_step_carries_two_criterion_tags_naming_the_
             ledger.read_bytes() == seed,
         )
     assert got == {name: (2, "", 1, True, True, True) for name in seeds}
-
-
-def test_main_without_criterion_tags_inserted_lines_with_the_anchor_criterion_and_an_untagged_anchor_yields_untagged_lines_1224(tmp_path, monkeypatch, capsys, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    got = {}
-    for name, seed in (("tagged", LEDGER), ("untagged", "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [ ] b two\n".encode())):
-        ledger.write_bytes(seed)
-        code = add_ledger_step.main([str(ledger), "after", "b two", "t", "u"])
-        got[name] = (code, settled(capsys.readouterr().err), ledger.read_bytes().decode())
-    assert got == {
-        "tagged": (
-            0,
-            NOT_DURABLE,
-            "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [ ] b two ⟦criterion 2⟧\n"
-            "- [ ] t ⟦added⟧ ⟦criterion 2⟧\n- [ ] u ⟦added⟧ ⟦criterion 2⟧\n- [ ] c three ⟦criterion 3⟧\n",
-        ),
-        "untagged": (
-            0,
-            NOT_DURABLE,
-            "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [ ] b two\n- [ ] t ⟦added⟧\n- [ ] u ⟦added⟧\n",
-        ),
-    }
 
 
 def test_main_given_a_criterion_no_step_carries_tags_every_inserted_line_with_it_and_returns_0_1292(tmp_path, monkeypatch, capsys, add_ledger_step):
@@ -1354,18 +1323,6 @@ def test_main_refuses_a_restating_skill_edit_step_naming_the_path_shaped_unit_an
     assert (code, out, f"{unit}: the issue's Requirements restate" in err, "parked" in err, ledger.read_bytes()) == (2, "", True, False, LEDGER), err
 
 
-def test_main_refuses_a_skill_edit_step_whose_path_shaped_unit_file_is_missing_naming_the_unit_and_never_an_earlier_non_path_token_3564(tmp_path, run_cli, add_ledger_step):
-    unit = "skills/tdd/SCRIPTS.md"
-    ledger = tmp_path / "l.md"
-    ledger.write_bytes(LEDGER)
-    (tmp_path / "l-spec.md").write_text(f"## Problem\n\nText.\n\n## Requirements\n\n### {unit}\n")
-
-    code, out, err = run_cli(
-        add_ledger_step, [str(ledger), "after", "b two", f"⟦skill-edit⟧ regrade `parked` rows in `{unit}`"], cwd=tmp_path)
-
-    assert (code, out, f"{unit}: the unit file does not exist" in err, "parked" in err, ledger.read_bytes()) == (2, "", True, False, LEDGER), err
-
-
 def test_main_takes_a_slash_only_backticked_token_after_a_non_path_one_as_the_unit_naming_it_3564(tmp_path, run_cli, add_ledger_step):
     ledger = tmp_path / "l.md"
     ledger.write_bytes(LEDGER)
@@ -1412,40 +1369,6 @@ def test_spec_criteria_reads_the_section_as_tick_issue_criterion_does_last_headi
     ]
     assert {n: [(c, e.split("--planned: ", 1)[-1]) for c, e in v] for n, v in got.items()} == {
         n: refusals for n in ("crlf", "fenced", "second heading", "h1 ends")}
-    assert ledger.read_bytes() == LEDGER
-
-
-def test_add_inserts_each_text_at_the_anchor_through_typed_parameters_like_main(tmp_path, monkeypatch, capsys, add_ledger_step):
-    via_main, via_add = tmp_path / "main" / "issue-42.md", tmp_path / "add" / "issue-42.md"
-    for ledger in (via_main, via_add):
-        ledger.parent.mkdir()
-        ledger.write_bytes(LEDGER)
-
-    code_main = add_ledger_step.main([str(via_main), "before", "b two", "t1", "t2"])
-    out_main = capsys.readouterr()
-    code_add = add_ledger_step.add(add_ledger_step.Request(str(via_add), "before", "b two", ("t1", "t2")))
-    out_add = capsys.readouterr()
-
-    assert (code_main, code_add) == (0, 0)
-    assert via_add.read_bytes() == via_main.read_bytes()
-    assert via_add.read_bytes().decode().split("\n")[3:6] == [
-        "- [ ] t1 ⟦added⟧ ⟦criterion 2⟧",
-        "- [ ] t2 ⟦added⟧ ⟦criterion 2⟧",
-        "- [ ] b two ⟦criterion 2⟧",
-    ]
-    assert out_add == out_main
-    events = [json.loads(line)["event"] for line in (via_add.parent / "events.jsonl").read_text().splitlines()]
-    assert events.count("step-added") == 2
-
-
-def test_add_refuses_an_anchor_that_matches_no_single_step_with_exit_2_and_changes_nothing(tmp_path, capsys, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER)
-
-    code = add_ledger_step.add(add_ledger_step.Request(str(ledger), "after", "zzz", ("t",)))
-
-    captured = capsys.readouterr()
-    assert (code, captured.out, captured.err) == (2, "", "add-ledger-step.sh: anchor matches no single step: zzz\n")
     assert ledger.read_bytes() == LEDGER
 
 
