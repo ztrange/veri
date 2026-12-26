@@ -32,7 +32,7 @@ def test_6311_with_no_argument_the_last_line_is_the_accounts_used_limit_and_utc_
         time.tzset()
 
     last = out.rstrip("\n").split("\n")[-1]
-    assert (code, [part for part in ("1234", "5000", "01:23") if part not in last]) == (0, []), last
+    assert (code, last) == (0, "used 1234 of 5000, resets 2026-01-01T01:23:45Z"), last
 
 
 def test_6311_when_gh_api_rate_limit_gives_no_answer_the_last_line_says_the_figure_could_not_be_read_and_exits_0(
