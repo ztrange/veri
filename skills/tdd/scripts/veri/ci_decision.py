@@ -35,11 +35,13 @@ class Options:
 @dataclass(frozen=True)
 class Observation:
     """One read of the head that answered: <state> is none, skipped, pending, green, red, cancelled (the only
-    non-passing checks are cancelled ones) or unstarted (checks GitHub never started); <state> is None, and this
-    no answer, when the check read failed.
+    non-passing checks are cancelled ones) or unstarted (the only failures are jobs GitHub never started, any
+    cancelled checks beside them, and nothing is unfinished); <state> is None, and this no answer, when the check
+    read failed.
     <failed> is the comma-joined names of the non-passing check runs of a red, cancelled or unstarted state, else
     empty, <cancelled> the cancelled check runs of a cancelled state, else empty, and <message> GitHub's message
-    for an unstarted state, else empty.
+    for the first never-started job the read looked at, else empty; a red or pending state can carry one too, and
+    only an unstarted one uses it.
     <no_workflow> is None until the probe for a pull_request workflow was made."""
     state: str
     head: str

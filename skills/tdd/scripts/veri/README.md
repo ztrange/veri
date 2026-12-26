@@ -1145,11 +1145,11 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base.
 
 ## ci_checks
-- `pr_head(repo, pr, on_limit=None)`: `(mergeable, head, draft)` of the pull request. `sha_state(repo, sha, on_limit=None, cancelled=None, messages=None)`: the state of a head's checks, its non-passing check names and whether all are queued. Both hand a refused read's stderr to `on_limit`.
+- `pr_head(repo, pr, on_limit=None)`: `(mergeable, head, draft)` of the pull request. `sha_state(repo, sha, on_limit=None, cancelled=None, messages=None)`: the state of a head's checks, its non-passing check names and whether all are queued. The state is `unstarted` when the only failures are jobs GitHub never started (`cancelled` checks may sit beside them), every check run completed and every commit status is `success`; GitHub's message for each never-started job looked at goes to `messages`, which a state other than `unstarted` can fill too. Both hand a refused read's stderr to `on_limit`.
 - `RUN`: the run directory `wait-ci.sh` keeps its marks under, `""`, the current one.
 
 ## ci_decision
-- `decide(obs, marks, now, loop, opts)`: the `Decision` on one poll's `Observation`; its outcome is an `Exit`, a `Sleep`, a `Need` or a `Crash`, and its effects are `Record` or `Remove` of a mark.
+- `decide(obs, marks, now, loop, opts)`: the `Decision` on one poll's `Observation`; its outcome is an `Exit`, a `Sleep`, a `Need` or a `Crash`, and its effects are `Record` or `Remove` of a mark. An `unstarted` head is an `Exit` 2 naming the checks and GitHub's message, with the deadline and queued marks removed; a head other than the expected one is judged as pending.
 - `Loop`: what one wait carries between polls. `Options`: the wait's arguments and tunables.
 - `CANCELLED`: the state of a head whose only non-passing outcome is `cancelled`; `ci_checks` answers it.
 - `UNREAD_LIMIT`: the unanswered reads in a row after which a spent deadline ends the wait.

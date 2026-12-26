@@ -75,14 +75,17 @@ def never_started(repo, run, on_limit):
 
 
 def sha_state(repo, sha, on_limit=None, cancelled=None, messages=None):
-    """(state, the comma-joined names of the non-passing check runs of a `red` or `cancelled` state, else empty, and
-    whether a `pending` state has checks queued and none in progress, else False) of <sha>; raises NoAnswer when a
-    read fails. Check runs are those since_rerun keeps; when it says the re-run has no check listed yet, a state
-    neither `red` nor `cancelled` is `pending`, with False. The state is `cancelled` when every check run completed,
-    no commit status is pending, and the only non-passing outcome is `cancelled` (the cancelled check runs are then
-    added to the <cancelled> list, when given; GitHub's message for a check run it never started is added to the
-    <messages> list, when given); `red` when a check run or status failed with any other outcome; else
-    `none`, `skipped`, `pending` or `green`."""
+    """(state, the comma-joined names of the non-passing check runs of a `red`, `cancelled` or `unstarted` state, else
+    empty, and whether a `pending` state has checks queued and none in progress, else False) of <sha>; raises NoAnswer
+    when a read fails. Check runs are those since_rerun keeps; when it says the re-run has no check listed yet, a
+    state none of `red`, `cancelled` and `unstarted` is `pending`, with False. The state is `cancelled` when every
+    check run completed, no commit status is pending, and the only non-passing outcome is `cancelled` (the cancelled
+    check runs are then added to the <cancelled> list, when given). A check run GitHub never started is one concluded
+    `failure` with an annotation beginning NEVER_STARTED. The state is `unstarted` when there is at least one, every
+    other non-passing check run is `cancelled`, every check run completed and every commit status is `success`; with
+    a check run not completed or a status `pending` such a head is `pending`. It is `red` when a check run or status
+    failed otherwise; else `none`, `skipped`, `pending` or `green`. GitHub's message for each never-started check run
+    looked at is added to the <messages> list, when given, whatever the state turns out to be."""
     try:
         runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]',
                             gh_api_tagged)
