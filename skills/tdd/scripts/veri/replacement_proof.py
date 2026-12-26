@@ -19,8 +19,6 @@ import verify_branch
 
 USAGE = "usage: replacement-proof.sh <n> [--files]"
 CASE_NEEDLES = ("def test_", "func Test", "t(")
-EACH_FILE = 'one=$1; shift; for case; do sh -c "$one" sh "$case" || exit; done'
-REPORT = ".tdd/develop-breaks.out"
 NOTE = ".tdd/replacement-unproven.note"
 REMOVE = "remove the code behind the surviving break "
 
@@ -120,14 +118,15 @@ def main(argv):
         for path in files_added(group, n):
             print(path)
         return 0
-    with open(REPORT) as handle:
+    with open(".tdd/develop-breaks.out") as handle:
         table = surround_mutants.rows(extract_result.extract(handle.read()))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
     own = cases_added(group, n)
     mixed = sorted(set(own) & set(cases_added(pins, n)))
     if mixed:
         return entry.refuse("replacement-proof.sh: %s also holds a pin, so its own cases cannot run alone" % mixed[0])
-    results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *own])
+    each_file = 'one=$1; shift; for case; do sh -c "$one" sh "$case" || exit; done'
+    results = surround_mutants.verdicts(table, ["sh", "-c", each_file, "sh", one, *own])
     owed, _ = tunables.resolve("VERI_SURROUND_MUTANTS")
     code = surround_mutants.exit_code(results, owed) if results else 2
     if not code:
