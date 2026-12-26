@@ -667,7 +667,11 @@ def test_6324_files_prints_the_non_test_files_the_group_replacement_commits_adde
 
     def diff(line, **kwargs):
         revs = [word for part in line.split()[2:] for word in part.split("..") if word[:1] == "c" or word[:4] == "HEAD"]
-        return listed(line, set(tree(revs[1])) - set(tree(revs[0])))
+        before, after = tree(revs[0]), tree(revs[1])
+        paths = set(after) - set(before)
+        if "--diff-filter=A" not in line.split():
+            paths |= {path for path in before if before[path] != after.get(path)}
+        return listed(line, paths)
 
     fake_processes.answers({
         **repo.git_answers(),
