@@ -634,7 +634,9 @@ case "$1 $2" in
   "issue list") issues ;;
   "pr list") prs ;;
   "api "*)
-    case "$2" in
+    shift
+    [ "$1" = -i ] && { printf 'HTTP/2.0 200 OK\\r\\n\\r\\n'; shift; }
+    case "$1" in
       */issues\\?*) issues ;;
       */pulls\\?*page=[2-9]*) echo '[]' ;;
       */pulls\\?*) prs ;;
