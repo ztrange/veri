@@ -23,6 +23,7 @@ from step_answers import (
     GREEN_HALF,
     NEXT_SCRIPTS,
     PHASES,
+    REFACTOR_HALF,
     RESTART,
     REVISE,
     ROUTED,
@@ -54,7 +55,7 @@ RED_HALF = "red-half"
 # section whose prose takes over at a stop there (S4); the marks of the step kinds it does not handle (S3, RN6): it
 # stops before such a stage without calling it). green-half's reason is specs/prd-027.md GH1.
 STAGES = {RED_HALF: (RED, ()), GREEN_HALF: (GREEN, ("⟦ci-repair⟧", "⟦replaces-case⟧")),
-          "refactor-half": (REFACTOR, ()), "step-close": (REFACTOR, ()), "revise": (REVISE, ()),
+          REFACTOR_HALF: (REFACTOR, ()), "step-close": (REFACTOR, ()), "revise": (REVISE, ()),
           "diff-step": (DIFF, ()), "reroute": (GREEN, ()), "go-red-step": (GO_RED, ()),
           "skill-edit-half": ("SKILL-EDIT.md#The skill-edit step", ())}
 # The stages run in series; revise runs only on a half's REJECT and reroute only on a Green route, each a stage only
@@ -235,7 +236,7 @@ def series_start(at, order):
         return order.index(RED_HALF)
     if fused.load_wait(wt, n, "green-half") is not None:
         return order.index("green-half")
-    return max(order.index("refactor-half" if pending is not None else RED_HALF), resumed(at, order))
+    return max(order.index(REFACTOR_HALF if pending is not None else RED_HALF), resumed(at, order))
 
 
 def run_stages(at, plan, hand, slice_seconds):
