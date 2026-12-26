@@ -512,6 +512,16 @@ def test_a_first_call_whose_full_suite_ends_red_after_a_green_fast_one_leaves_no
     assert (code, waited, record.exists()) == (1, ["preflight-fast-12", "preflight-full-12"], False)
 
 
+def test_a_first_call_whose_fast_suite_is_green_and_full_tier_time_is_reused_leaves_no_wait_record_6346(drive):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+
+    code, _, fake = drive(answers={("baseline-full-tier.sh", None): (0, "reuse 40\n")})
+
+    ran = [c[1][:2] for c in fake.calls if c[0] == "detach-command.sh"]
+    assert (code, ran, record.exists()) == (
+        0, [("start", "preflight-fast-12"), ("wait", "preflight-fast-12")], False)
+
+
 @pytest.mark.parametrize("failing, stopped_at, waits", [
     ("baseline-full-tier.sh", "baseline-full-tier.sh 12 make test", ["preflight-fast-12"]),
     ("full-tier-time.sh", "full-tier-time.sh --record 0 make test", ["preflight-fast-12", "preflight-full-12"]),

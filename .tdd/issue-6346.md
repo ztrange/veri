@@ -9,7 +9,7 @@
 - [x] A first preflight call whose fast suite ends green and whose full suite ends red within it leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [x] A first preflight call whose fast suite ends green and which is then stopped by a failing call, before the full tier starts or after it ended green (`full-tier-time.sh --record` fails), leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [x] A first preflight call whose fast or full suite ended with no answer (the wait exits 2: no recorded exit, or a `now` stop) stops with exit 2 and leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
-- [ ] A first preflight call whose fast suite ends green and whose full tier's time is reused (`baseline-full-tier.sh` answers `reuse`, so no full suite starts) leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [x] A first preflight call whose fast suite ends green and whose full tier's time is reused (`baseline-full-tier.sh` answers `reuse`, so no full suite starts) leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [ ] The fast suite's wait record exists before the wait on it starts, so a first preflight call killed during that wait (the faked `detach-command.sh wait` raises) leaves the record naming the fast suite ⟦criterion 1⟧
 - [ ] The full suite's wait record exists before the wait on it starts, so a preflight call killed during that wait (the faked `detach-command.sh wait` raises) leaves the record naming the full suite ⟦criterion 1⟧
 - [ ] After a call killed during the fast wait, the next call by the same conductor waits on that fast suite, still running or already ended, repeating no set-up call and starting no second fast suite: already holds once the fast record is written before the wait, adds one case ⟦criterion 2⟧
