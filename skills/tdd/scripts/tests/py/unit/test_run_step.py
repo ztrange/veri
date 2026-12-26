@@ -204,6 +204,17 @@ def test_6323_a_replacement_step_under_a_refactor_spec_runs_the_cycle_from_red_h
     assert (code, stages.names()) == (0, list(STAGES)), out + err
 
 
+def test_6324_an_unproven_replacement_groups_migrate_step_stops_on_the_unproven_seam_calling_no_stage(step):
+    ledger = ("# Plan for #12\n\n"
+              "- [x] pin the parser ⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done ⟂ surround done\n"
+              "- [x] the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧\n"
+              "- [ ] move the callers ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧\n")
+
+    code, out, err, stages = step(ledger=ledger)
+
+    assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=unproven next=LEGACY.md\n"), err
+
+
 def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_section_so_the_cycle_still_runs(step):
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Fix the parser.\n\n## Refactoring notes\n\nNone.\n\n### Refactor\n\nNone.\n")
 

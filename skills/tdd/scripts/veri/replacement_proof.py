@@ -25,14 +25,14 @@ NOTE = ".tdd/replacement-unproven.note"
 REMOVE = "remove the code behind the surviving break "
 
 
-def ready_group(n):
+def ready_group(n, wt="."):
     """The open step, its own group's ⟦replacement⟧ steps and surround steps when it is at its migrate phase,
     else (None, [], [])."""
-    steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))
+    steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
     current = next((at for at, step in enumerate(steps) if step.state == ledger.STATE_OPEN), None)
     if current is None or ledger.next_phase(steps[current].text) != "migrate":
         return None, [], []
-    start = max(at for at in range(current) if "seam" in ledger.listed_phases(steps[at].text))
+    start = max((at for at in range(current) if "seam" in ledger.listed_phases(steps[at].text)), default=current)
     own = steps[start:current]
     group = [step.text for step in own if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
     pins = [step.text for step in own if "surround" in ledger.listed_phases(step.text)]
