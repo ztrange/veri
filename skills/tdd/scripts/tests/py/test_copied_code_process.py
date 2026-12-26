@@ -219,3 +219,27 @@ def test_6325_a_region_worded_as_a_line_range_is_read(tmp_path, region):
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
+
+
+SEAM = "def load(path):\n    return tuple(read(path))\n\n\n"
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("step", [
+    "surround `read` in `src/reader.py` through `load`",
+    "surround `src/reader.py` `read` through `load`",
+    "through `load`, surround `read` in `src/reader.py`",
+    "through `load`, surround `src/reader.py` `read`",
+], ids=["symbol-before-seam-after", "symbol-after-seam-after",
+        "symbol-before-seam-first", "symbol-after-seam-first"])
+def test_6325_a_region_worded_as_a_symbol_beside_its_file_is_read_and_never_the_seam(tmp_path, step):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{
+        "src__reader.py": SEAM + REGION, "src__store.py": "import os\n",
+        ".tdd__issue-12.md": LEDGER.replace("surround `src/reader.py::read` through `bin/read`", step)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
