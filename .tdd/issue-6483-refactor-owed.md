@@ -64,3 +64,7 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_step_close.py`, give the `verdict-test-change` cases one shared helper for their setup (`earlier`, the two-done-step ledger, the frozen record, the spec and the branch-base file)
 - test-only | Duplicated Code: Extract Function — in the same cases, replace the repeated `Refused` and `RefusedUntilApproved` subclasses of `Fake` with one refusing fake
 - test-only | Large Module: Extract Class — `test_step_close.py` is longer than 400 lines; move the `verdict-test-change` cases and their helpers to their own test file
+### `run-step.sh`, when `step-close.sh` exits 1 leaving a refactor-half rejected record that names the step, calls `revise.sh <n> refactor`, then `refactor-half.sh` and `step-close.sh` again ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — name the `"revise"` stage and action string in `skills/tdd/scripts/veri/run_step.py` (the `STAGES` key, the `SERIES` exclusion and the `("revise",)` returns in `call_stage`, `under_way` and `stage_answer`)
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_run_step.py`, share one "reject once at stage X, unlink on revise" stand-in between `RejectedRed` and this step's `RejectedAtClose`
+- test-only | Large Module: Move Function — split `skills/tdd/scripts/tests/py/unit/test_run_step.py`, which is about 1590 lines
