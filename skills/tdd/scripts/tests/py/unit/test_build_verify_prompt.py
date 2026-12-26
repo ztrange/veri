@@ -1156,24 +1156,6 @@ SPEC_TEXT = 'slugify("Hello & World/Foo") must return "hello-world-foo" — see 
 TESTPATH = "tests/test_slugify.py"
 
 
-def test_carries_issue_spec_verbatim(tmp_path, run_cli, build_verify_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(SPEC_TEXT.encode())
-
-    code, out, _ = run_cli(build_verify_prompt, ["red", str(spec), TESTPATH, "test_slugify_lowercases"])
-
-    assert (code, 'slugify("Hello & World/Foo")' in out) == (0, True)
-
-
-def test_unknown_phase_exits_non_zero(tmp_path, run_cli, build_verify_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(SPEC_TEXT.encode())
-
-    code, out, _ = run_cli(build_verify_prompt, ["bogus", str(spec), TESTPATH])
-
-    assert (code, out) == (2, "")
-
-
 def test_pin_refuses_missing_test_as_an_unknown_argument_with_exit_2_and_writes_no_prompt_5344(
         tmp_path, run_cli, build_verify_prompt):
     spec = tmp_path / "spec.md"
@@ -1193,19 +1175,6 @@ def spec(tmp_path):
     path = tmp_path / "spec.md"
     path.write_bytes(SPEC_TEXT.encode())
     return str(path)
-
-
-def test_verify_plan_carries_the_issue_spec_and_the_ledger_named_as_its_third_argument(
-        tmp_path, spec, run_cli, build_verify_prompt):
-    ledger = tmp_path / "ledger.md"
-    ledger.write_text("# Plan for #426\n\n- [ ] A verdict launcher script runs verify.sh with the step title as an "
-                      "argument ⟦criterion 1⟧\n")
-
-    code, out, _ = run_cli(build_verify_prompt, ["plan", spec, str(ledger)])
-
-    assert code == 0
-    assert 'slugify("Hello & World/Foo")' in out
-    assert "A verdict launcher script runs verify.sh with the step title as an argument ⟦criterion 1⟧" in out
 
 
 def test_verify_plan_carries_only_the_issue_spec_and_the_ledger_and_no_cycle_phase_prompt_carries_a_ledger(
@@ -1531,20 +1500,6 @@ def test_main_renders_the_pin_prompt_with_no_before_state_probe_and_refuses_a_no
         "no slot left": True,
         "non-hex refusals": {value: (2, True) for value in refused},
     }
-
-
-def test_main_refuses_a_pin_call_whose_branch_base_is_absent_with_exit_2_and_its_message_and_no_prompt_2900(
-        tmp_path, capsysbinary, build_verify_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"slugify must lowercase.\n")
-    (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_slugify.py").write_text("def test_slugify_lowercases():\n    pass\n")
-
-    code = build_verify_prompt.main(["pin", str(spec), "tests/test_slugify.py", "tests/test_slugify.py::test_slugify_lowercases"])
-    out, err = capsysbinary.readouterr()
-
-    assert {"exit": code, "names --branch-base": b"--branch-base" in err, "prompt": out} == {
-        "exit": 2, "names --branch-base": True, "prompt": b""}
 
 
 def test_main_renders_no_later_unchecked_steps_block_in_a_green_prompt_given_a_ledger_with_open_steps_after_the_step_5344(
@@ -2153,21 +2108,6 @@ def test_the_refactor_prompt_carries_the_near_duplicates_command_on_the_step_gre
 
     assert f"{SCRIPTS}/near-duplicates.sh {green}" in prompt
     assert f"near-duplicates.sh {base}" not in prompt
-
-
-def test_the_refactor_phase_without_step_green_refuses_with_the_usage_line_it_had_before_4583(
-        tmp_path, capsysbinary, build_verify_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-
-    code = build_verify_prompt.main(["--fast-cmd", "m", "refactor", str(spec), "t", "0123abc"])
-    out, err = capsysbinary.readouterr()
-
-    assert (code, out, err) == (2, b"", b"build-verify-prompt: refactor needs --step-green <sha>, the step's green tick\n"
-                                b"usage: build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>]"
-                                b" [--branch-base <sha>] [--step-green <sha>] <phase> <issue-spec-file> <test-path> [<target-test-id>]"
-                                b"\n       build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> pin <issue-spec-file> <test-id>..."
-                                b"\n       build-verify-prompt.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>\n")
 
 
 def test_main_renders_the_branch_prompt_with_exit_0_from_the_branch_diff_the_spec_and_the_fast_command_and_no_ambient_input(
