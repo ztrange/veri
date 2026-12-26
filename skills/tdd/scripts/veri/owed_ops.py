@@ -19,6 +19,7 @@ import tunables
 USAGE = "usage: owed-ops.sh drain | prune | record <issue> <operation> [<message-file>]\n"
 LABEL = "veri-owed"
 REMOTE = "origin"
+LS_REMOTE = "ls-remote"
 BOT = "github-actions[bot]"
 OWED = "veri-owed: "
 DONE = "veri-owed-done: "
@@ -35,7 +36,7 @@ def _replay_tag(name, sha, message):
     owed) when origin holds another kind of <name> elsewhere, ls-remote or the push fails, or a local tag of the pushed
     name points at another commit."""
     ref = "refs/tags/%s" % name
-    listed = git.network("ls-remote", REMOTE, ref, ref + "^{}")
+    listed = git.network(LS_REMOTE, REMOTE, ref, ref + "^{}")
     if listed.returncode:
         return None
     refs = dict(reversed(line.split("\t", 1)) for line in listed.stdout.splitlines() if "\t" in line)
@@ -46,7 +47,7 @@ def _replay_tag(name, sha, message):
         return _push_tag(name, sha, message)
     if not stack_tag.VERSION.fullmatch(name):
         return None
-    listed = git.network("ls-remote", REMOTE, "refs/tags/v*")
+    listed = git.network(LS_REMOTE, REMOTE, "refs/tags/v*")
     commits = {ref.partition("refs/tags/")[2].partition("^")[0]: commit
                for commit, _, ref in (line.partition("\t") for line in listed.stdout.splitlines())}
     names = [tag for tag in commits if stack_tag.VERSION.fullmatch(tag)]
@@ -267,7 +268,7 @@ def _stale_sessions(sessions):
 
 
 def _prunable_refs():
-    listed = git.network("ls-remote", REMOTE)
+    listed = git.network(LS_REMOTE, REMOTE)
     if listed.returncode:
         sys.stderr.write("owed-ops.sh: listing origin's refs failed: no answer from origin\n")
         return None
