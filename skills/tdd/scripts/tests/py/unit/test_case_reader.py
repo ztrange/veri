@@ -435,7 +435,7 @@ def test_live_titles_5425_resolves_a_case_named_as_the_source_spells_an_escaped_
 def test_live_titles_5425_resolves_a_case_named_as_the_source_spells_an_escaped_backslash():
     case_reader = importlib.import_module("veri.case_reader")
 
-    assert case_reader.live_titles("a\\\\b", "it('a\\\\b', () => {});") != []
+    assert case_reader.live_titles("a\\\\b", "it('a\\\\b', () => {});") == ["a\\\\b"]
 
 
 @pytest.mark.parametrize("case, title", [("\\d matches", "d matches"), ("a\\b", "ab"), ("it\\s x", "its x")])
