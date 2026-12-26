@@ -1163,6 +1163,33 @@ def test_main_with_veri_new_skill_unset_and_no_local_record_re_pins_to_the_newes
     assert (record.read_text() if record.is_file() else None, events.records(worktree), code) == (head + "\n", [repin], 0)
 
 
+def test_main_with_veri_new_skill_unset_over_a_carried_pin_updates_veris_clone_before_it_takes_the_newest_skill_6438(
+        tmp_path, monkeypatch, capfdbinary):
+    past_the_guards(monkeypatch)
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    old, new, carried = "1" * 40, "2" * 40, "3" * 40
+    calls = fake_pin(monkeypatch, old, {new + "^{commit}", carried + "^{commit}"}, carried=carried)
+    unupdated = subprocess.run
+
+    def updating(args, *a, **kwargs):
+        done = unupdated(args, *a, **kwargs)
+        updated = any(str(call[0]).endswith("update-veri.sh") for call in calls)
+        if updated and list(args)[3:] == ["rev-parse", "HEAD"]:
+            done.stdout = new + "\n" if isinstance(done.stdout, str) else (new + "\n").encode()
+        return done
+
+    monkeypatch.setattr(subprocess, "run", updating)
+    monkeypatch.chdir(tmp_path)
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    run_conductor.main(["4242"])
+    capfdbinary.readouterr()
+
+    record = tmp_path / ".tdd" / "issue-4242-skill-commit"
+    assert (record.read_text() if record.is_file() else None) == new + "\n"
+
+
 def test_main_ignores_a_carried_skill_pin_that_is_not_an_ancestor_of_the_skill_clones_default_naming_it_and_pins_fresh(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
