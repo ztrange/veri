@@ -106,36 +106,38 @@ def _titles(repo, issues, messages):
             ["title"] for issue in issues}
 
 
+def _read_slice(pr, repo, number, messages):
+    """The _Slice of pull request <pr>, number <number> of <repo>; None when no issue of it owes a tag. _NotMerged,
+    _Unanswered or UnknownType as _merged_pull, _titles and owing raise them."""
+    pull, subjects = _merged_pull(pr, repo, number, git.default_branch(cwd="."))
+    owed = owing(subjects)
+    if not owed:
+        return None
+    return _Slice(pull["merge_commit_sha"], subjects, owed, _titles(repo, owed, messages))
+
+
 def main(argv):
     parsed = arguments(argv)
     if parsed is None:
         return entry.refuse(usage=USAGE)
     pr, messages = parsed
     repo, number = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)
-    default = git.default_branch(cwd=".")
     try:
-        pull, subjects = _merged_pull(pr, repo, number, default)
+        slice_ = _read_slice(pr, repo, number, messages)
     except (_NotMerged, _Unanswered) as refused:
         return entry.refuse("%s; nothing tagged" % refused, prefix=PREFIX)
-    try:
-        owed = owing(subjects)
     except UnknownType as unknown:
         return entry.refuse("the commit '%s' of %s has a type that is neither %s nor %s; nothing tagged"
                             % (unknown, pr, ", ".join(TAGGED), ", ".join(UNTAGGED)), prefix=PREFIX)
-    if not owed:
+    if slice_ is None:
         print("%sno issue of %s owes a tag: none has a commit of type %s" % (PREFIX, pr, " or ".join(TAGGED)),
               file=sys.stderr)
         return 3
-    try:
-        titles = _titles(repo, owed, messages)
-    except _Unanswered as unanswered:
-        return entry.refuse("%s; nothing tagged" % unanswered, prefix=PREFIX)
     code, _ = stack_fix.script("merge-lock.sh", "take", "--pid", str(os.getpid()))
     if code:
         return entry.refuse("merge-lock.sh take exits %d: nothing fetched or tagged" % code, prefix=PREFIX)
     try:
-        return _tag(_Slice(pull["merge_commit_sha"], subjects, owed, titles),
-                    undrained_tags(repo) + owed_ops.kept_tags("."))
+        return _tag(slice_, undrained_tags(repo) + owed_ops.kept_tags("."))
     finally:
         stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
 
