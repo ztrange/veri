@@ -122,3 +122,15 @@ def test_6481_blocks_a_grep_with_a_repeat_count_over_500_with_exit_2_and_one_lin
 
     assert (code, out, err.count("\n"), "minutes" in err, "long lines" in err, "LC_ALL=C" in err, "grep" in err,
             "bail" in err) == (2, "", 1, True, True, True, True, False)
+
+
+@pytest.mark.parametrize("command", [
+    'git commit -m "a\nfind / -name y"', """git commit -m "a\ngrep -oE '.{0,900}x' f\"""",
+    "echo a \\\nfind / -name y", "echo a \\\ngrep -oE '.{0,900}x' f"])
+def test_6481_allows_a_search_on_a_line_that_is_only_the_rest_of_another_command_with_exit_0_and_no_output(
+        command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call(command))
+
+    assert (code, out, err) == (0, "", "")
