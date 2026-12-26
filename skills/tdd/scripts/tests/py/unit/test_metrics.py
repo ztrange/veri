@@ -1443,7 +1443,7 @@ def test_issue_454_every_by_step_column_that_existed_before_and_every_other_sect
     code, out, err = run_cli(metrics, ["108"], cwd=tmp_path)
 
     assert (code, err) == (0, "")
-    lines = out.split("\n")
+    lines = [line for line in out.split("\n") if not line.startswith("GitHub calls:")]
     at = lines.index("#### By step") + 2
     drop = [cell.strip() for cell in lines[at].strip("|").split("|")].index("kind")
     end = at
