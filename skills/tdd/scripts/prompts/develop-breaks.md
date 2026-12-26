@@ -10,7 +10,7 @@ not you, applies each break and runs the component's own cases against it.
 
 {{STEP}}
 
-### The files the group added for the new component
+### The files the group's `⟦replacement⟧` steps added for the new component
 
 {{COMPONENT_FILES}}
 
