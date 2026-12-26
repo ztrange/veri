@@ -9,6 +9,11 @@ The ledger may hold ticked steps (`- [x]`): work already done and verified. Read
 as delivering what it states toward its criterion, and never REJECT a plan for a ticked step's
 size, order or shape.
 
+Judge the plan from the ledger, the spec and the code as it stands. Never run the repository's
+all-tests command (the `veri: all tests:` line of `CLAUDE.md`), on the tree or on any copy, and
+never run a command on a tree you patched. You may read any suite and run one existing suite,
+unchanged, through the one-test-file command (the `veri: one test file:` line).
+
 ### The issue's behavior spec
 
 {{ISSUE_SPEC}}
