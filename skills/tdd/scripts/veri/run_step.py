@@ -341,7 +341,7 @@ def resumed(wt, n, step, order):
     except OSError:
         return 0
     if seam.get("stage") in order and ledger.same_step(seam.get("step", ""), step):
-        if red_test_discarded(wt, n):
+        if seam["stage"] == GREEN_HALF and red_test_discarded(wt, n):
             return 0
         return order.index(seam["stage"])
     return 0
