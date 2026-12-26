@@ -38,6 +38,28 @@ ALL_TIER = "all"
 ONE_FILE_TIER = "one test file"
 
 
+@dataclass(frozen=True)
+class Launch:
+    """What one preflight hands its baseline; `fast` and `body_file` are None when it resumes a wait."""
+    n: str
+    wt: str
+    fast: str
+    body_file: str
+    detect: str
+    env: dict
+
+
+@dataclass(frozen=True)
+class Settled:
+    """What a passed baseline settles for preflight's printed lines."""
+    baseline: int
+    full: str
+    fast: str
+    alone: str
+    reused: int
+    full_secs: int
+
+
 @dataclass
 class Tiers:
     """One preflight's baseline: what both tiers are run with, and what starting them found."""
@@ -54,8 +76,9 @@ class Tiers:
     code: int = None
 
 
-def recorded_green(n, wt, fast, body_file, detect):
+def recorded_green(launch):
     """Whether this machine records a green baseline of the tree under test with these commands."""
+    n, wt, fast, body_file, detect = launch.n, launch.wt, launch.fast, launch.body_file, launch.detect
     tree = call("git", REV_PARSE, HEAD_TREE, cwd=wt)[1].strip()
     full = checked(3, detect, TIER_FLAG, ALL_TIER, ISSUE_FLAG, body_file, wt, cwd=wt).strip()
     out = call(BASELINE_FULL_TIER, "--green", n, tree, fast, full, cwd=wt)[1]
@@ -96,7 +119,9 @@ def ci_green(wt):
         return False
 
 
-def start_fast(n, wt, fast, body_file, detect, env):
+def start_fast(launch):
+    n, wt, fast, body_file, detect, env = (
+        launch.n, launch.wt, launch.fast, launch.body_file, launch.detect, launch.env)
     alone = checked(3, detect, TIER_FLAG, ONE_FILE_TIER, ISSUE_FLAG, body_file, wt, cwd=wt).strip()
     fast_began = time.monotonic()
     code = detached(FAST_JOB + n, fast, wt, env, alone, started=lambda: save_pending(wt, n, "fast", fast, alone))
@@ -171,7 +196,9 @@ def checked_models(wt):
             for leaf in ("develop-red", "revise-green", "verify-green")]
 
 
-def finish(n, wt, baseline, full, fast, alone, reused, full_secs):
+def finish(n, wt, settled):
+    baseline, full, fast, alone, reused, full_secs = (
+        settled.baseline, settled.full, settled.fast, settled.alone, settled.reused, settled.full_secs)
     branch = checked(4, "gh", "api", "repos/{owner}/{repo}", "-q", ".default_branch", cwd=wt)
     models = checked_models(wt)
     if isinstance(models, int):
@@ -211,23 +238,24 @@ def verified_relaunch(n, wt):
     return None
 
 
-def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
+def baseline_suite(launch, saved, got):
     """Stage `baseline`: the fast tier, then the full tier (or its reused time), from wherever a waiting preflight left
     them; 0 with `got` filled once both passed, else the exit code preflight stops with (3: still waiting)."""
+    n, wt, detect = launch.n, launch.wt, launch.detect
     marked = verified_relaunch(n, wt) if saved is None else None
     if marked:
         sys.stdout.write("baseline: skip (relaunch at %s)\n" % marked)
         checked(3, script("event.sh"), "baseline-skipped", "sha=" + marked, cwd=wt,
                 env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
-        body_file = body_file or issue_body(n, wt)
+        body_file = launch.body_file or issue_body(n, wt)
         full = checked(3, detect, TIER_FLAG, ALL_TIER, ISSUE_FLAG, body_file, wt, cwd=wt).strip()
         alone = checked(3, detect, TIER_FLAG, ONE_FILE_TIER, ISSUE_FLAG, body_file, wt, cwd=wt).strip()
-        got.update(baseline=0, full=full, fast=fast, alone=alone, reused=None, full_secs=0)
+        got.update(baseline=0, full=full, fast=launch.fast, alone=alone, reused=None, full_secs=0)
         return 0
     if saved is not None:
-        tiers = resumed_tiers(n, wt, saved, detect, env)
+        tiers = resumed_tiers(launch, saved)
     else:
-        tiers = fresh_tiers(n, wt, fast, body_file, detect, env)
+        tiers = fresh_tiers(launch)
     if isinstance(tiers, int):
         return tiers
     code, full_secs = full_result(tiers)
@@ -241,9 +269,10 @@ def baseline_suite(n, wt, saved, fast, body_file, detect, env, got):
     return code
 
 
-def resumed_tiers(n, wt, saved, detect, env):
+def resumed_tiers(launch, saved):
     """The tiers a waiting preflight saved: its full tier waited on, or its fast tier waited on and the full tier
     started after it; a `Tiers`, else the exit code preflight stops with."""
+    n, wt, detect, env = launch.n, launch.wt, launch.detect, launch.env
     if saved[0] == "full":
         baseline, full, fast, alone = int(saved[1]), saved[2], saved[3], saved[4]
         began = time.monotonic()
@@ -257,12 +286,14 @@ def resumed_tiers(n, wt, saved, detect, env):
     return start_full(Tiers(n, wt, env, detect, fast), None, fast_began, code)
 
 
-def fresh_tiers(n, wt, fast, body_file, detect, env):
+def fresh_tiers(launch):
     """A fresh launch's tiers: the fast tier skipped on a recorded green or CI's word, else started, then the full tier
     started after it; a `Tiers`, else the exit code preflight stops with."""
-    if recorded_green(n, wt, fast, body_file, detect) or ci_green(wt):
+    n, wt, fast, body_file, detect, env = (
+        launch.n, launch.wt, launch.fast, launch.body_file, launch.detect, launch.env)
+    if recorded_green(launch) or ci_green(wt):
         fast_began, code, alone = None, 0, None
     else:
-        fast_began, code, alone = start_fast(n, wt, fast, body_file, detect, env)
+        fast_began, code, alone = start_fast(launch)
         CARRIED["fast_ran"] = code == 0
     return start_full(Tiers(n, wt, env, detect, fast, alone=alone), body_file, fast_began, code)
