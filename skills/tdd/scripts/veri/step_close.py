@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import collections
 import contextlib
 import os
+import pathlib
 import re
 import sys
 import time
@@ -15,6 +16,7 @@ import github_queue
 import plan_publish
 import run_dir
 import tunables
+from frozen_record import body_record
 from ledger import PENDING_MARK
 from next_pending_refactor import refactor_pending
 
@@ -26,9 +28,10 @@ REFACTOR_HALF = ".tdd/issue-%s-refactor-half"
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_step_close.py fails
 # when one is a script SKILL.md's Refactor loop section does not name (FC19).
-CALLS = ("graded-changed.sh", "tests-frozen.sh", "clear-refactor-pending.sh", "push-branch.sh",
-         "event.sh", "comment.sh", "criterion-finished.sh", "ledger-steps.sh",
-         "tick-issue-criterion.sh", "stop-requested.sh", "next-unchecked.sh", "run-affordable.sh")
+CALLS = ("graded-changed.sh", "tests-frozen.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
+         "run-verdict.sh", "wait-leaf.sh", "clear-refactor-pending.sh", "push-branch.sh", "event.sh", "comment.sh",
+         "criterion-finished.sh", "ledger-steps.sh", "tick-issue-criterion.sh", "next-unchecked.sh",
+         "run-affordable.sh")
 Criterion = collections.namedtuple("Criterion", "wt n k")
 
 
@@ -52,7 +55,7 @@ def run(n):
         raise fused.Stop(SUBSTEP, "uncovered_spec=" + uncovered, 1)
     green_sha = green_commit(wt, n, step)
     fused_step.refresh(here, "refactor-half", {"green_sha": green_sha})
-    checks(wt, n, green_sha)
+    checks(wt, n, step, green_sha)
     # Past the checks the push may have landed: an unforeseen error names 6, so the conductor goes on from 6
     # rather than redoing the branch from its start, which would end the stage and post step-done twice.
     with unforeseen_stops(SUBSTEP):
@@ -169,10 +172,73 @@ def asked(name, *args, **kw):
     return code
 
 
-def checks(wt, n, green_sha):
+def checks(wt, n, step, green_sha):
     """6's checks before the clear (CO2, CO3): graded units, the refactored re-record."""
     fused.checked(SUBSTEP, fused.script("graded-changed.sh"), green_sha, cwd=wt)
-    fused.checked(SUBSTEP, fused.script("tests-frozen.sh"), "rerecord-refactored", LEDGER % n, green_sha, cwd=wt)
+    rerecord = (fused.script("tests-frozen.sh"), "rerecord-refactored", LEDGER % n, green_sha)
+    code, refused, said = fused.call(*rerecord, cwd=wt)
+    if code == 0:
+        return
+    skipped = skipped_cases(wt, refused, said) if code == 1 else ()
+    if not skipped:
+        raise fused.Stop(SUBSTEP, fused.shown(*rerecord) + " exit %d" % code, code)
+    verdict = judge(wt, n, step, skipped)
+    if verdict == 1:
+        leave_rejected(wt, n, step, green_sha, skipped)
+    if verdict:
+        raise fused.Stop(SUBSTEP, "verdict-test-change exit %d" % verdict, verdict)
+    approve(wt, n, skipped)
+    fused.checked(SUBSTEP, *rerecord, cwd=wt)
+
+
+def leave_rejected(wt, n, step, green_sha, cases):
+    """refactor-half's rejected record and verify-refactor reason, which `revise.sh <n> refactor` starts from."""
+    reason = ""
+    with contextlib.suppress(FileNotFoundError):
+        reason = test_change_reason(wt)
+    reason += "".join("\nTEST_CHANGE: %s" % case for case in cases)
+    with open(os.path.join(wt, ".tdd", "verify-refactor.reason"), "w") as f:
+        f.write(reason)
+    half = fused.read_settled(os.path.join(wt, REFACTOR_HALF % n))
+    green = fused_step.record(fused_step.StageRun("refactor-half", wt, n), step)
+    values = {"green_sha": green_sha, "step_green": green_sha, "test_path": green["test_path"],
+              "count": int(half["count"]), "budget": int(half["budget"]), "stopped": half["stopped"],
+              "touched": half["touched"], "ran": False, "candidates": [], "flags": []}
+    fused.save_wait(wt, n, "refactor-half-rejected", "verdict-refactor", values, step)
+
+
+def skipped_cases(wt, refused, said):
+    """`<file>::<case>` of each frozen case a `skipped:` line of <said> names and a line of <refused> names."""
+    cases = set()
+    for path in pathlib.Path(wt, ".tdd").glob("tests-frozen-*.record"):
+        for name, case, _ in filter(None, map(body_record, path.read_text().splitlines())):
+            if (any(line.startswith("skipped: %s %s (" % (name, case)) for line in said.splitlines())
+                    and any(line.startswith(case + " (") for line in refused.splitlines())):
+                cases.add(name + "::" + case)
+    return cases
+
+
+def judge(wt, n, step, cases):
+    """verdict-test-change over <cases>, launched unless this conductor already has, and waited on: its code."""
+    leaf = "verdict-test-change"
+    if fused.load_wait(wt, n, NAME) is None:
+        fused.launch(SUBSTEP, wt, leaf, "run-verdict.sh", "--branch-base", fused_step.branch_base(SUBSTEP, wt, n),
+                     "test-change", ".tdd/issue-%s-spec.md" % n, *cases, env=fused.step_env(n, step),
+                     out=".tdd/verify-test-change.reason", err=".tdd/verify-test-change.err")
+        fused.save_wait(wt, n, NAME, leaf, {})
+    return fused.wait(wt, n, NAME, leaf)
+
+
+def approve(wt, n, cases):
+    """<cases> re-recorded with the verify-test-change reason as the approval."""
+    fused.checked(SUBSTEP, fused.script("tests-frozen.sh"), "rerecord-approved", LEDGER % n, "--approval",
+                  test_change_reason(wt), *cases, cwd=wt)
+    fused.checked(SUBSTEP, fused.script("comment.sh"), n, "test-change", *cases, cwd=wt)
+
+
+def test_change_reason(wt):
+    with open(os.path.join(wt, ".tdd", "verify-test-change.reason")) as f:
+        return f.read()
 
 
 def commit(wt, n, step):

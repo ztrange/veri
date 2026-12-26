@@ -210,6 +210,12 @@ def post_verify_skipped():
     return hold(VERIFY_REFACTOR, f"### 🔎 {VERIFY_REFACTOR} — SKIPPED (nothing landed)")
 
 
+def post_test_change(issue, ids):
+    cases = "".join(f"- {case}\n" for case in ids)
+    body = f"### 🔎 verify-test-change — PASS\n\n{cases}\n{verdict_reason('test-change')}"
+    return post_and_record(Comment(issue, "test-change", body))
+
+
 def post_plan(issue):
     steps = read_steps(issue)
     with tempfile.TemporaryDirectory() as scratch:
@@ -339,6 +345,8 @@ def main(argv):
         return post_plan(argv[0])
     if argv[1:] == [VERIFY_REFACTOR, "--skipped"]:
         return post_verify_skipped()
+    if argv[1:2] == ["test-change"]:
+        return post_test_change(argv[0], argv[2:])
     if len(argv) == 4 and argv[1] == "revise":
         return post_revise(argv[0], argv[2], argv[3])
     if len(argv) == 3 and argv[1] == "verify-revised":

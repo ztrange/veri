@@ -1,12 +1,17 @@
 """Cases for step-close.sh (PRD 027.8, #4029) that start a real process: the shim's usage, and the clear, the
 `chore: refactor verified` commit and its push made by the real clear-refactor-pending.sh, git and push-branch.sh."""
 import importlib
+import json
 import os
+import shlex
+import shutil
 import subprocess
 
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import commit_all, git, new_repo, origin_head_at
+from stub_script import write_stub
 
 STEP = "one thing works ⟦criterion 1⟧"
 IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
@@ -70,3 +75,75 @@ def test_4029_the_clear_commit_and_push_land_the_cleared_ledger_and_the_owed_fil
     assert git("rev-parse", "work", cwd=origin) == git("rev-parse", "HEAD", cwd=wt)
     assert out.splitlines()[-1] == "next=cycle"
     assert git("status", "--porcelain", cwd=wt) == ""
+
+
+@pytest.mark.process("run-step.sh, step-close.sh, tests-frozen.sh, supervise.sh, verify.sh and git, all real, over a"
+                     " bare origin, with a stub claude and a stub gh")
+@pytest.mark.tree_audit("the scripts directory, copied so the case can give the copy its own prompt template")
+def test_6483_run_step_from_step_close_re_records_a_check_helper_case_on_a_pass_and_check_earlier_then_exits_0(
+        tmp_path):
+    scripts = tmp_path / "scripts"
+    shutil.copytree(SCRIPTS, scripts, ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    (scripts / "prompts" / "verify-test-change.md").write_text("{{SHARED}}\n{{TEST_CHANGES}}\n")
+    reply = {"type": "result", "subtype": "success", "is_error": False,
+             "result": "VERDICT: PASS\nthe case makes every check it made"}
+    claude = write_stub(tmp_path / "claude", f"printf '%s\\n' {shlex.quote(json.dumps(reply))}\n")
+    (tmp_path / "bin").mkdir()
+    write_stub(tmp_path / "bin" / "gh", "exit 0\n")
+    env = {k: v for k, v in os.environ.items() if k == "VERI_VENV" or not k.startswith(("VERI_", "CLAUDE_"))}
+    env.update(HOME=str(tmp_path), CLAUDE_BIN=str(claude), VERI_ISSUE="12", VERI_STUCK_RETRIES="0",
+               VERI_NO_VERDICT_RETRIES="0", VERI_POLL="0.02", PATH=f"{tmp_path / 'bin'}{os.pathsep}{env['PATH']}",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="t",
+               GIT_COMMITTER_EMAIL="t@example.com")
+    earlier = "step one adds a case ⟦criterion 1⟧"
+    step = "the sum is tidied ⟦criterion 2⟧"
+    helper = "def check(got, want):\n    if got != want:\n        raise AssertionError(got)\n\n\n"
+    locked = helper + "def test_sum():\n    check(1 + 2, 3)\n"
+    ignored = "".join(line + "\n" for line in importlib.import_module("veri.ensure_run_state_ignored").RULE)
+
+    def run(script, *args, cwd):
+        return subprocess.run([str(scripts / script), *args], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=60)
+
+    git(tmp_path, "init", "-q", "--bare", "origin.git")
+    main = new_repo(tmp_path / "main")
+    base = commit_all(main, "base", **{".gitignore": ignored, "spec.md": "## Problem\n\nx\n"})
+    git(main, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    git(main, "push", "-q", "-u", "origin", "main")
+    origin_head_at(main)
+    wt = main / ".tdd" / "wt" / "12"
+    git(main, "worktree", "add", "-q", "-b", "tdd/12-tidy", str(wt))
+    (main / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd").mkdir(exist_ok=True)
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("## Problem\n\nx\n")
+
+    def plan(first, second, subject):
+        (wt / ".tdd" / "issue-12.md").write_text(
+            "# Plan for #12\n\n- %s\n- %s\n- [ ] a later step ⟦criterion 2⟧\n" % (first % earlier, second % step))
+        git(wt, "add", "-f", ".tdd/issue-12.md")
+        return commit_all(wt, subject, allow_empty=True)
+
+    plan("[ ] %s", "[ ] %s", "plan")
+    (wt / "tests").mkdir()
+    suite = wt / "tests" / "test_suite.py"
+    suite.write_text(locked)
+    recorded = run("tests-frozen.sh", "record", "--step", earlier, "tests/test_suite.py", cwd=wt)
+    assert recorded.returncode == 0, recorded.stderr
+    commit_all(wt, "red")
+    plan("[x] %s", "[ ] %s", "green one")
+    green = plan("[x] %s", "[x] %s ⟂ refactor pending", "green two")
+    suite.write_text(locked.replace("check(1 + 2, 3)", "got = 1 + 2\n    check(got, 3)"))
+    commit_all(wt, "refactor")
+    (wt / ".tdd" / "verdict-refactor.exit").write_text("0")
+    (wt / ".tdd" / "issue-12-refactor-half").write_text("step=%s\ngreen_sha=%s\nverdict_log=none\n" % (step, green))
+    (wt / ".tdd" / "stage-rl.t").write_text("100\n")
+
+    done = run("run-step.sh", "12", "--from", "step-close", cwd=wt)
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "verdict-test-change" in done.stdout
+    assert "rerecord-approved" in done.stdout
+    assert done.stdout.splitlines()[-1] == "next=cycle"
+    checked = run("tests-frozen.sh", "check-earlier", ".tdd/issue-12.md", "--step", "a later step ⟦criterion 2⟧", cwd=wt)
+    assert (checked.returncode, checked.stdout) == (0, ""), checked.stderr
