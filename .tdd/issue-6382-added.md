@@ -1,0 +1,1 @@
+- [ ] fix what verify-branch rejected: UNPINNED: the helpers re-record keeps, unchanged, each earlier record line whose case needs no new helpers digest (`return line.text` in the callback of `_rerecord_helpers`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
