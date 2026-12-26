@@ -43,12 +43,12 @@ import tunables
 
 
 class GitFailed(Exception):
-    def __init__(self, args_, returncode, stderr):
+    def __init__(self, args_, returncode, stderr, message=None):
         self.args_ = tuple(args_)
         self.returncode = returncode
         self.stderr = stderr
         how = "exit %s" % returncode if returncode is not None else "could not start"
-        super().__init__("git %s failed (%s)" % (" ".join(self.args_), how))
+        super().__init__(message or "git %s failed (%s)" % (" ".join(self.args_), how))
 
 
 def git(*args, **kwargs):
