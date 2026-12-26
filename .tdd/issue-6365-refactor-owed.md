@@ -33,3 +33,4 @@
 - test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_wait_ci.py`, the "The job was not started because an Actions budget is preventing further use." message is written out in 3 cases; name it once as a test constant
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is over 5000 lines; move cohesive groups of its cases into separate test modules
 taken | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` in `skills/tdd/scripts/veri/ci_decision.py` takes 5 parameters; the signature predates this cycle and `wait_ci.py` calls it
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` in `skills/tdd/scripts/veri/ci_decision.py` takes 5 parameters; the signature predates this cycle and `wait_ci.py` calls it
