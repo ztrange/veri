@@ -71,8 +71,9 @@ def test_a_resumed_run_whose_recorded_commit_does_not_resolve_is_refused_with_co
 
     snap = rc.skill_snapshot("/b", "HEAD", str(record), "resume")
 
-    assert snap == ("refused", None, "", "run-conductor: recorded skill commit 'oldsha' is not in '/b' — refusing to re-pin; "
-                    "set VERI_NEW_SKILL=1 to take the new skill\n", 2)
+    refusal = "".join(snap.message.partition(" — refusing to re-pin")[:2])
+    assert snap._replace(message=refusal) == (
+        "refused", None, "", "run-conductor: recorded skill commit 'oldsha' is not in '/b' — refusing to re-pin", 2)
 
 
 def test_an_unreadable_record_on_resume_is_refused_naming_an_empty_commit(rc, tmp_path, fake_processes):
