@@ -26,6 +26,8 @@ from json_documents import items
 
 USAGE = "usage: solvable-issues.sh [--repo owner/name] [--not-running]"
 PAGE_SIZE = 100
+REPO_FLAG = "--repo"
+NOT_RUNNING_FLAG = "--not-running"
 
 
 def in_flight(main_tree, number):
@@ -217,7 +219,7 @@ def claimed_issues(prs, main_tree, repo):
 def select(label, priority="priority", repo=None):
     """(exit code, the solvable issue numbers in selection order) for the opt-in <label>."""
     author = tunables.get("VERI_AUTHOR_LABEL")
-    scope = ["--repo", repo] if repo else []
+    scope = [REPO_FLAG, repo] if repo else []
     prefix = "repos/%s" % (repo or "{owner}/{repo}")
     try:
         # Over REST under every driver: gh issue list --json has no author_association, which the author rule reads.
@@ -263,9 +265,10 @@ def running_numbers():
 
 
 def main(argv):
-    rest = [word for word in argv if word != "--not-running"]
-    if (argv.count("--not-running") > 1 or "--repo" in argv[:-1] and argv[argv.index("--repo") + 1] == "--not-running"
-            or len(rest) not in (0, 2) or (rest and (rest[0] != "--repo" or rest[1] == ""))):
+    rest = [word for word in argv if word != NOT_RUNNING_FLAG]
+    if (argv.count(NOT_RUNNING_FLAG) > 1
+            or REPO_FLAG in argv[:-1] and argv[argv.index(REPO_FLAG) + 1] == NOT_RUNNING_FLAG
+            or len(rest) not in (0, 2) or (rest and (rest[0] != REPO_FLAG or rest[1] == ""))):
         print(USAGE, file=sys.stderr)
         return 2
     code, numbers = listed(rest[1] if rest else None, not_running=len(rest) != len(argv))
