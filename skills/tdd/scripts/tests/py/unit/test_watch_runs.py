@@ -282,7 +282,7 @@ def test_main_with_target_and_max_wait_in_either_order_prints_slot_free_and_retu
 
 
 def test_main_with_target_exits_2_and_passes_on_stderr_when_solvable_issues_exits_non_zero_1930(
-        monkeypatch, capsys, watch_runs, fake_processes):
+        monkeypatch, capsys, watch_runs):
     waits = []
 
     def wait():
@@ -290,7 +290,10 @@ def test_main_with_target_exits_2_and_passes_on_stderr_when_solvable_issues_exit
         if len(waits) > 3:
             raise RuntimeError("waited on after the queue read failed")
 
-    fake_processes.answers({"": (1, "", "gh: not logged in\n")})
+    def solvable():
+        raise watch_runs.QueueUnreadable("gh: not logged in\n")
+
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
     monkeypatch.setattr(watch_runs, "wait", wait)
 
@@ -368,23 +371,6 @@ def test_main_keeps_watching_when_a_conductor_live_at_start_drops_out_of_the_run
     code = watch_runs.main(["--max-wait", "5"])
 
     assert (code, capsys.readouterr().out) == (3, "timeout\n")
-
-
-def test_solvable_issues_asks_the_solvable_issues_script_beside_watch_runs_through_an_unresolved_symlinked_directory(
-        fake_processes, tmp_path):
-    import importlib.util
-    import pathlib
-    real_scripts = pathlib.Path(__file__).resolve().parents[3]
-    link = tmp_path / "scripts"
-    link.symlink_to(real_scripts)
-    spec = importlib.util.spec_from_file_location("watch_runs_via_symlink", link / "veri" / "watch_runs.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    fake = fake_processes.answers({"solvable-issues.sh": (0, "", "")})
-
-    module.solvable_issues()
-
-    assert [argv for argv, _ in fake.seen] == [[f"{link}/veri/../solvable-issues.sh", "--not-running"]]
 
 
 def test_2545_main_keeps_watching_when_a_run_not_live_at_start_has_its_worktree_removed_mid_read(
@@ -866,13 +852,13 @@ def test_main_with_target_waits_for_the_rate_limit_reset_without_a_gh_call_then_
             {"resources": {"core": {"remaining": 0, "reset": reset}}})
         return 0, body + "\n", ""
 
-    def read(line, **kwargs):
+    def solvable():
         reads.append(now[0])
         if epoch + now[0] < reset:
-            return 2, "", "gh: API rate limit exceeded for user ID 1 (HTTP 403)\n"
-        return 0, "12 title\n", ""
+            raise watch_runs.QueueUnreadable("gh: API rate limit exceeded for user ID 1 (HTTP 403)\n")
+        return ["12"]
 
-    fake = fake_processes.answers({"gh ": gh}, default=read)
+    fake = fake_processes.answers({"gh ": gh})
 
     def wait():
         now[0] += 2
@@ -883,6 +869,7 @@ def test_main_with_target_waits_for_the_rate_limit_reset_without_a_gh_call_then_
         ticks.append(now[0])
         return ["5"]
 
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", live)
 
@@ -901,19 +888,20 @@ def test_main_with_target_waits_for_the_rate_limit_reset_after_an_http_429_refus
     now, _ = fake_time(epoch)
     reads = []
 
-    def read(line, **kwargs):
+    def solvable():
         reads.append(now[0])
         if epoch + now[0] < reset:
-            return 2, "", "gh: Too many requests: API rate limit exceeded (HTTP 429)\n"
-        return 0, "12 title\n", ""
+            raise watch_runs.QueueUnreadable("gh: Too many requests: API rate limit exceeded (HTTP 429)\n")
+        return ["12"]
 
-    fake_processes.answers({"gh ": (0, str(reset) + "\n", "")}, default=read)
+    fake_processes.answers({"gh ": (0, str(reset) + "\n", "")})
 
     def wait():
         now[0] += 2
         if now[0] > 200:
             raise RuntimeError("never printed slot-free")
 
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
 
@@ -925,8 +913,11 @@ def test_main_with_target_waits_for_the_rate_limit_reset_after_an_http_429_refus
 
 def test_main_with_target_exits_2_naming_the_rate_limit_and_the_missing_reset_when_no_reset_time_can_be_obtained_2958(
         monkeypatch, capsys, watch_runs, fake_processes):
-    fake_processes.answers({"gh ": (1, "", "gh: unreachable\n")},
-                           default=(2, "", "gh: API rate limit exceeded for user ID 1 (HTTP 403)\n"))
+    def solvable():
+        raise watch_runs.QueueUnreadable("gh: API rate limit exceeded for user ID 1 (HTTP 403)\n")
+
+    fake_processes.answers({"gh ": (1, "", "gh: unreachable\n")})
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
     monkeypatch.setattr(watch_runs, "wait", lambda: None)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
 
@@ -944,14 +935,17 @@ def test_main_with_target_and_max_wait_exits_2_at_once_naming_the_rate_limit_and
     reset = epoch + 300
     now, _ = fake_time(epoch)
 
-    fake_processes.answers({"gh ": (0, str(reset) + "\n", "")},
-                           default=(2, "", "gh: API rate limit exceeded for user ID 1 (HTTP 403)\n"))
+    fake_processes.answers({"gh ": (0, str(reset) + "\n", "")})
+
+    def solvable():
+        raise watch_runs.QueueUnreadable("gh: API rate limit exceeded for user ID 1 (HTTP 403)\n")
 
     def wait():
         now[0] += 2
         if now[0] > 200:
             raise RuntimeError("never exited")
 
+    monkeypatch.setattr(watch_runs, "solvable_issues", solvable)
     monkeypatch.setattr(watch_runs, "wait", wait)
     monkeypatch.setattr(watch_runs, "live_conductors", lambda: ["5"])
 

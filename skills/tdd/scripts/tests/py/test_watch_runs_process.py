@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from conftest import SCRIPTS
+from conftest import SCRIPTS, issues_listing
 
 SHIM = SCRIPTS / "watch-runs.sh"
 
@@ -127,18 +127,12 @@ def test_it_exits_only_when_the_second_of_two_running_conductors_exits_printing_
     assert (watcher.returncode, out.strip()) == (0, "exited 103 stale"), err
 
 
-@pytest.mark.process("watch-runs.sh as a real process over real conductor pid files and a stub solvable-issues.sh")
+@pytest.mark.process("watch-runs.sh as a real process over real conductor pid files and a VERI_GH_JSON listing")
 def test_target_slot_is_free_only_below_target_asking_for_not_running_issues_1930(tmp_path):
-    scripts = tmp_path / "scripts"
-    (scripts / "veri").mkdir(parents=True)
-    shutil.copy(SCRIPTS / "veri" / "watch_runs.py", scripts / "veri" / "watch_runs.py")
-    shutil.copy(SCRIPTS / "veri" / "pycache_prefix.py", scripts / "veri" / "pycache_prefix.py")
-    shutil.copy(SHIM, scripts / "watch-runs.sh")
-    (scripts / "lib").symlink_to(SCRIPTS / "lib")
-    calls = tmp_path / "calls"
-    stub = scripts / "solvable-issues.sh"
-    stub.write_text('#!/bin/sh\necho "$*" >> "%s"\necho "777 next one"\necho "888 next two"\n' % calls)
-    stub.chmod(0o755)
+    listing = tmp_path / "listing"
+    listing.mkdir()
+    (listing / "issues.json").write_text(issues_listing([101, 777, 888]))
+    (listing / "prs.json").write_text("[]")
     repo = tmp_path / "repo"
     repo.mkdir()
     subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
@@ -151,9 +145,9 @@ def test_target_slot_is_free_only_below_target_asking_for_not_running_issues_193
         make_run(repo, 103, reused.pid, started=RECYCLED)
 
         def watch(*args, timeout=30):
-            return subprocess.run([str(scripts / "watch-runs.sh"), *args], cwd=repo, stdin=subprocess.DEVNULL,
+            return subprocess.run([str(SHIM), *args], cwd=repo, stdin=subprocess.DEVNULL,
                                   capture_output=True, text=True, timeout=timeout,
-                                  env={**os.environ, "PYTHONPATH": str(SCRIPTS / "veri"), "VERI_WATCH_POLL": "0.1"})
+                                  env={**os.environ, "VERI_GH_JSON": str(listing), "VERI_WATCH_POLL": "0.1"})
 
         full = watch("--target", "2", "--max-wait", "1")
         second.terminate()
@@ -171,7 +165,6 @@ def test_target_slot_is_free_only_below_target_asking_for_not_running_issues_193
     assert reported.returncode == 0 and reported.stdout.startswith("exited 102 "), reported.stderr
     assert below.stdout.strip() != "timeout", "the watcher timed out before observing the exit: %s" % below.stderr
     assert (below.returncode, below.stdout.strip()) == (0, "slot-free 1/2 next 777"), below.stderr
-    assert calls.read_text().split("\n")[:-1] == ["--not-running"]
 
 
 @pytest.mark.process("watch-runs.sh as a real process over a live conductor whose run directory has no events or pid file, and a stub solvable-issues.sh")

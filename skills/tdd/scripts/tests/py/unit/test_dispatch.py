@@ -1288,9 +1288,11 @@ def test_main_with_a_non_integer_stall_window_prints_the_usage_on_stderr_and_exi
 
 def test_main_prints_queue_empty_and_exits_3_when_solvable_issues_exits_3_and_no_conductor_is_live(
         monkeypatch, capsys, tmp_path, dispatch):
-    import subprocess
     (tmp_path / ".tdd").mkdir()
     launches = []
+
+    def solvable():
+        raise dispatch.watch_runs.QueueUnreadable("")
 
     def wait():
         raise _StopWaiting
@@ -1298,8 +1300,7 @@ def test_main_prints_queue_empty_and_exits_3_when_solvable_issues_exits_3_and_no
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(dispatch, "live_conductors", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
-    monkeypatch.setattr(dispatch.watch_runs.subprocess, "run",
-                        lambda argv, **kw: subprocess.CompletedProcess(argv, 3, stdout="", stderr=""))
+    monkeypatch.setattr(dispatch, "solvable_issues", solvable, raising=False)
     monkeypatch.setattr(dispatch, "launch", launches.append, raising=False)
     monkeypatch.setattr(dispatch, "wait", wait, raising=False)
 
@@ -1313,9 +1314,12 @@ def test_main_prints_queue_empty_and_exits_3_when_solvable_issues_exits_3_and_no
 
 def test_main_prints_nothing_and_keeps_waiting_when_solvable_issues_exits_3_while_a_conductor_is_live(
         monkeypatch, capsys, tmp_path, dispatch):
-    import subprocess
     (tmp_path / ".tdd").mkdir()
     launches = []
+
+    def solvable():
+        raise dispatch.watch_runs.QueueUnreadable("")
+
     waits = []
 
     def wait():
@@ -1325,8 +1329,7 @@ def test_main_prints_nothing_and_keeps_waiting_when_solvable_issues_exits_3_whil
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(dispatch, "live_conductors", lambda: ["5"], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
-    monkeypatch.setattr(dispatch.watch_runs.subprocess, "run",
-                        lambda argv, **kw: subprocess.CompletedProcess(argv, 3, stdout="", stderr=""))
+    monkeypatch.setattr(dispatch, "solvable_issues", solvable, raising=False)
     monkeypatch.setattr(dispatch, "launch", launches.append, raising=False)
     monkeypatch.setattr(dispatch, "wait", wait, raising=False)
 
@@ -1340,15 +1343,16 @@ def test_main_prints_nothing_and_keeps_waiting_when_solvable_issues_exits_3_whil
 
 def test_main_writes_the_stderr_of_an_unreadable_queue_and_exits_2_when_solvable_issues_fails_without_a_rate_limit(
         monkeypatch, tmp_path, run_cli, dispatch):
-    import subprocess
     (tmp_path / ".tdd").mkdir()
     launches = []
+
+    def solvable():
+        raise dispatch.watch_runs.QueueUnreadable("gh: boom\n")
 
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(dispatch, "live_conductors", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
-    monkeypatch.setattr(dispatch.watch_runs.subprocess, "run",
-                        lambda argv, **kw: subprocess.CompletedProcess(argv, 1, stdout="", stderr="gh: boom\n"))
+    monkeypatch.setattr(dispatch, "solvable_issues", solvable, raising=False)
     monkeypatch.setattr(dispatch, "launch", launches.append, raising=False)
     monkeypatch.setattr(dispatch, "wait", lambda: (_ for _ in ()).throw(_StopWaiting), raising=False)
 
@@ -2365,9 +2369,11 @@ def test_main_has_the_stalled_line_in_a_block_buffered_redirected_stdout_file_wh
 
 def test_main_has_the_queue_empty_line_in_a_block_buffered_redirected_stdout_file_when_main_returns_issue_3613(
         monkeypatch, tmp_path, dispatch):
-    import subprocess
     (tmp_path / ".tdd").mkdir()
     out = tmp_path / "dispatch.out"
+
+    def solvable():
+        raise dispatch.watch_runs.QueueUnreadable("")
 
     def wait():
         pass
@@ -2375,8 +2381,7 @@ def test_main_has_the_queue_empty_line_in_a_block_buffered_redirected_stdout_fil
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
     monkeypatch.setattr(dispatch, "live_conductors", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
-    monkeypatch.setattr(dispatch.watch_runs.subprocess, "run",
-                        lambda argv, **kw: subprocess.CompletedProcess(argv, 3, stdout="", stderr=""))
+    monkeypatch.setattr(dispatch, "solvable_issues", solvable, raising=False)
     monkeypatch.setattr(dispatch, "launch", lambda issue: None, raising=False)
     monkeypatch.setattr(dispatch, "wait", wait, raising=False)
     with open(out, "w", buffering=8192) as redirected:
