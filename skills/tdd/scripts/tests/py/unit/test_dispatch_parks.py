@@ -210,3 +210,35 @@ def test_the_second_release_pass_of_an_unchanged_parked_listing_sends_its_tag_an
     dispatch_live.release_ready_parks()
 
     assert (reads, gh.issue_reads) == ([200, 304], 2)
+
+
+def test_an_issue_parked_between_two_release_passes_is_released_by_the_second_over_a_200_6315(gh, monkeypatch):
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "_TAGGED", {})
+    answer = github.run_gh
+    parked, reads = [], []
+
+    def run_gh(*args, stderr=None):
+        run = answer(*args, stderr=stderr)
+        if any("labels=parked" in arg for arg in args):
+            tag = 'W/"%d"' % len(parked)
+            if "If-None-Match: " + tag in args:
+                reads.append(304)
+                return subprocess.CompletedProcess([], 1, "HTTP/2.0 304 Not Modified\n\n", "gh: HTTP 304\n")
+            reads.append(200)
+            head, body = run.stdout.split("\r\n\r\n", 1)
+            run.stdout = "%s\r\nEtag: %s\r\n\r\n%s" % (head, tag, body if parked else "[]")
+        return run
+
+    monkeypatch.setattr(github, "run_gh", run_gh)
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+
+    dispatch_live.release_ready_parks()
+    assert gh.deleted == []
+
+    parked.append(7)
+    dispatch_live.release_ready_parks()
+
+    assert reads == [200, 200]
+    assert sorted(path.rsplit("/labels/", 1)[1] for path in gh.deleted if "/issues/7/labels/" in path) == [
+        "bailed", "parked", "taken:main"]
