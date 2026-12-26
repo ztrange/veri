@@ -6361,6 +6361,44 @@ def test_main_runs_the_procedure_from_the_recorded_skill_commit_refuses_an_unres
     }
 
 
+def test_main_over_a_readable_record_with_veri_new_skill_unset_updates_veri_then_re_pins_the_record_and_skip_verify_and_logs_one_skill_repin_6438(
+        tmp_path, monkeypatch, capfdbinary, events):
+    past_the_guards(monkeypatch)
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    monkeypatch.setenv("VERI_SKIP_VERIFY", "refactor")
+    scratch_tmpdir(tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    recorded, before_update, newest = "2" * 40, "1" * 40, "3" * 40
+    record = tmp_path / ".tdd" / "issue-4242-skill-commit"
+    record.parent.mkdir()
+    record.write_text(recorded + "\n")
+    skip = tmp_path / ".tdd" / "issue-4242-skip-verify"
+    skip.write_text("pin\n")
+    calls = fake_pin(monkeypatch, before_update, {recorded + "^{commit}"})
+    events.refuse_event_sh()
+    _, launches = fake_snapshot(monkeypatch, calls, 0, 0)
+    run, updated = subprocess.run, []
+
+    def update_moves_head(args, *a, **kwargs):
+        line = [str(word) for word in args]
+        if any("update-veri" in word for word in line):
+            updated.append(line)
+        elif updated and line[:1] == ["git"] and line[3:] == ["rev-parse", "HEAD"]:
+            return subprocess.CompletedProcess(line, 0, newest + "\n", "")
+        return run(args, *a, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", update_moves_head)
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    code = run_conductor.main(["4242"])
+
+    capfdbinary.readouterr()
+    repins = [(e["event"], e["commit"]) for e in events.records(tmp_path / ".tdd" / "wt" / "4242")]
+    assert (code, len(updated), record.read_text(), repins, skip.read_text(),
+            [launch["VERI_SKILL_COMMIT"] for launch in launches]) == (
+        0, 1, newest + "\n", [("skill-repin", newest)], "refactor\n", [newest])
+
+
 def test_main_on_a_fresh_launch_seeds_a_gitignore_listing_issue_star_skip_verify(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
