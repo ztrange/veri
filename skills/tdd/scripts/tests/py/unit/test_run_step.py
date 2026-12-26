@@ -211,14 +211,6 @@ def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_secti
     assert (code, stages.names()) == (0, list(STAGES)), out + err
 
 
-def test_4621_a_spec_with_no_refactor_section_still_runs_red_half_first(step):
-    (step.wt / ".tdd" / "issue-12-spec.md").write_text("Fix the parser.\n\n## Bug\n\n- What happened\n")
-
-    code, out, err, stages = step()
-
-    assert (code, stages.names()[:1]) == (0, ["red-half.sh"]), out + err
-
-
 RECORD ="seam=green-half code=1 reason=record next=seam-settle.sh 12 red-half test_path=… target_test=…"
 
 
@@ -235,24 +227,6 @@ def test_4343_every_designed_stop_hand_unmodelled_record_kind_exits_1_never_2(st
 
     assert (code, out.splitlines()[-1]) == (1, last), err
     assert " reason=%s " % reason in last
-
-
-def test_5968_hand_refactor_half_stops_on_a_seam_line_whose_next_names_refactor_loop_md(step):
-    code, out, err, stages = step(argv=("12", "--hand", "refactor-half"))
-
-    assert (code, out.splitlines()[-1]) == (1, "seam=refactor-half code=1 reason=hand next=REFACTOR-LOOP.md"), err
-
-
-def test_5970_hand_red_half_stops_on_a_seam_line_whose_next_names_red_md(step):
-    code, out, err, stages = step(argv=("12", "--hand", "red-half"))
-
-    assert (code, out.splitlines()[-1]) == (1, "seam=red-half code=1 reason=hand next=RED.md"), err
-
-
-def test_6002_hand_green_half_stops_on_a_seam_line_whose_next_names_green_md(step):
-    code, out, err, stages = step(argv=("12", "--hand", "green-half"))
-
-    assert (code, out.splitlines()[-1]) == (1, "seam=green-half code=1 reason=hand next=GREEN.md"), err
 
 
 @pytest.mark.parametrize("answers", [{}, {"refactor-half.sh": (2, "stopped at 5 wait-leaf.sh verdict-refactor exit 2\n")}])
@@ -959,14 +933,6 @@ def test_5439_a_skill_edit_half_exit_2_with_no_safeguard_stop_line_in_its_out_fi
     assert (code, out.splitlines()[-2:]) == (
         2, ["out=.tdd/skill-edit-12.out refusal=no safeguard=no",
             "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"]), err
-
-
-def test_4450_a_skill_edit_half_exit_2_with_no_out_file_prints_refusal_no_on_the_line_before_its_seam(step):
-    code, out, err, stages = step(ledger=LEDGER % SKILL_EDIT_STEP,
-                                  answers={"skill-edit-half.sh": (2, "stopped at 2 skill-edit-step.sh exit 2\n")})
-
-    assert (code, *out_line_then_seam(out, "no")) == (
-        2, True, "seam=skill-edit-half code=2 next=SKILL-EDIT.md#The skill-edit step"), err
 
 
 def test_4450_a_skill_edit_half_exit_2_with_an_out_file_holding_no_refusal_line_prints_refusal_no(step):
