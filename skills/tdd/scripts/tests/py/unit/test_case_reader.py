@@ -267,6 +267,16 @@ def test_is_test_path_still_reads_a_veri_unit_test_file_as_a_test_in_the_veri_tr
     assert case_reader.is_test_path("skills/tdd/scripts/tests/py/unit/test_x.py") is True
 
 
+def test_is_test_path_reads_a_path_under_each_test_folder_name_as_a_test_file_6442():
+    case_reader = importlib.import_module("veri.case_reader")
+    names = ("site/test/load-format.mjs", "scripts/backend_tests/harness.py", "e2e/core/group-quote.ts",
+             "web/__tests__/render.js", "tests/helper.py")
+
+    answers = {path: case_reader.is_test_path(path) for name in names for path in (name, name.encode())}
+
+    assert answers == {path: True for path in answers}
+
+
 def test_file_defines_5224_finds_a_js_title_between_a_string_holding_a_comment_opener_and_one_holding_a_closer(tmp_path):
     case_reader = importlib.import_module("veri.case_reader")
     (tmp_path / "foo.spec.ts").write_text(

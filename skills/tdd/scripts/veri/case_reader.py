@@ -10,7 +10,8 @@ from js_tests import CALL
 
 JS_EXT = r"\.(?:jsx?|tsx?|mjs|cjs)$"
 
-_TEST_PATTERN = r"(^|/)tests/|\.test\.|\.spec\.(?:jsx?|tsx?|mjs|cjs)$|_test\.go$|(^|/)test_[^/]*\.py$|_test\.py$"
+_TEST_PATTERN = (r"(^|/)(?:tests?|__tests__|e2e|[^/]*_tests)/|\.test\.|\.spec\.(?:jsx?|tsx?|mjs|cjs)$|"
+                 r"_test\.go$|(^|/)test_[^/]*\.py$|_test\.py$")
 _TEST_FILE = re.compile(_TEST_PATTERN)
 _TEST_FILE_BYTES = re.compile(_TEST_PATTERN.encode())
 # In veri's own tree the pytest leg is the code `make test` runs to decide a suite passed, not a test (#4262).
