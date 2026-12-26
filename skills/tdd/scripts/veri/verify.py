@@ -311,11 +311,10 @@ def main(argv):
     # The commit a verifier reads its run lines, and whether it is veri's own tree, at (#4263): the `--branch-base` the
     # conductor recorded (#4375, #4376), never a merge base with a remote-tracking ref a leaf could rewrite.
     base = options["--branch-base"]
-    code, built = build_verify_prompt.build(options["--step"], options["--fast-cmd"], *words, branch_base=base,
-                                            root=event.toplevel() or ".",
-                                            supersede_base=options["--supersede-base"],
-                                            step_green=options["--step-green"],
-                                            frozen_edit=options["--frozen-edit"], test_ids=test_ids)
+    code, built = build_verify_prompt.build(build_verify_prompt.Request(
+        options["--step"], options["--fast-cmd"], *words, branch_base=base, root=event.toplevel() or ".",
+        supersede_base=options["--supersede-base"], step_green=options["--step-green"],
+        frozen_edit=options["--frozen-edit"], test_ids=test_ids))
     if code:
         return entry.to_contract(code)
     gate = PHASE_GATES.get(words[0])

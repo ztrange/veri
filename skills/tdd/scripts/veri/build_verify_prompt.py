@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
+from dataclasses import dataclass
 
 import detect_test_command
 import entry
@@ -112,6 +113,22 @@ def _author_less_block(issue):
             "is not a shortfall:\n\n" + "\n".join(f"- {unit}" for unit in units)).encode()
 
 
+@dataclass(frozen=True)
+class Request:
+    step_arg: str
+    fast_cmd: str
+    phase: str
+    spec_arg: str
+    test_path: str
+    test_id: str = ""
+    branch_base: str = ""
+    supersede_base: str = ""
+    root: str = "."
+    step_green: str = ""
+    frozen_edit: str = ""
+    test_ids: tuple = ()
+
+
 def main(argv):
     options = dict.fromkeys((*verify_flags.VALUE_FLAGS, "--ledger"), "")
     while argv[:1] and argv[0] in options:
@@ -131,9 +148,10 @@ def main(argv):
     base = options["--supersede-base"]
     if base and not HEX_SHA.fullmatch(base):
         return refuse(f"build-verify-prompt: --supersede-base needs 7-40 lowercase hex characters, got '{base}'")
-    code, out = build(options["--step"], options["--fast-cmd"], *argv, branch_base=options["--branch-base"],
-                      supersede_base=options["--supersede-base"],
-                      step_green=options["--step-green"], frozen_edit=options["--frozen-edit"], test_ids=test_ids)
+    code, out = build(Request(options["--step"], options["--fast-cmd"], *argv, branch_base=options["--branch-base"],
+                              supersede_base=options["--supersede-base"],
+                              step_green=options["--step-green"], frozen_edit=options["--frozen-edit"],
+                              test_ids=test_ids))
     sys.stdout.buffer.write(out)
     return code
 
@@ -235,8 +253,11 @@ def _ledger_fragments(ledger):
     return {}
 
 
-def build(step_arg, fast_cmd, phase, spec_arg, test_path, test_id="", branch_base="", supersede_base="",
-          root=".", step_green="", frozen_edit="", test_ids=()):
+def build(request):
+    step_arg, fast_cmd, phase, spec_arg = request.step_arg, request.fast_cmd, request.phase, request.spec_arg
+    test_path, test_id, root, test_ids = request.test_path, request.test_id, request.root, request.test_ids
+    branch_base, supersede_base = request.branch_base, request.supersede_base
+    step_green, frozen_edit = request.step_green, request.frozen_edit
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
     if refused is not None:
         return _refused(refused)

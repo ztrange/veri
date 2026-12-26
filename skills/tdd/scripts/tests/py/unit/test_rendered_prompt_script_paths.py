@@ -42,9 +42,10 @@ def rendered(tmp_path, fake_processes, monkeypatch):
         prompts.append((f"develop {' '.join(argv[:2])}", text))
     for phase in bvp.PHASES + bvp.INTERFACE_PHASES + bvp.VERIFY_ONLY_PHASES:
         test_path = {"diff": SHA, "rebase": SHA, "branch": ""}.get(phase, str(extra))
-        code, text = bvp.build("the step", "" if phase == "surround" else "make unit", phase, str(spec), test_path,
-                               "" if phase == "diff" else SHA, branch_base=SHA,
-                               step_green=SHA if phase == "refactor" else "", root=str(tmp_path))
+        code, text = bvp.build(bvp.Request(
+            "the step", "" if phase == "surround" else "make unit", phase, str(spec), test_path,
+            "" if phase == "diff" else SHA, branch_base=SHA, step_green=SHA if phase == "refactor" else "",
+            root=str(tmp_path)))
         if code:
             refused.append(phase)
         else:
