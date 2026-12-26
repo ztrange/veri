@@ -13,8 +13,8 @@ import git
 import github
 import run_dir
 import run_records
-import stack_tag
 import tunables
+import version_tag
 
 USAGE = "usage: owed-ops.sh drain | prune | record <issue> <operation> [<message-file>]\n"
 LABEL = "veri-owed"
@@ -45,16 +45,16 @@ def _replay_tag(name, sha, message):
         return name
     if not held:
         return _push_tag(name, sha, message)
-    if not stack_tag.VERSION.fullmatch(name):
+    if not version_tag.VERSION.fullmatch(name):
         return None
     listed = git.network(LS_REMOTE, REMOTE, "refs/tags/v*")
     commits = {ref.partition("refs/tags/")[2].partition("^")[0]: commit
                for commit, _, ref in (line.partition("\t") for line in listed.stdout.splitlines())}
-    names = [tag for tag in commits if stack_tag.VERSION.fullmatch(tag)]
+    names = [tag for tag in commits if version_tag.VERSION.fullmatch(tag)]
     for tag in names:
         if commits[tag] == sha:
             return tag
-    free = stack_tag.next_tag(sorted(names, key=stack_tag.version_key, reverse=True))
+    free = version_tag.next_tag(sorted(names, key=version_tag.version_key, reverse=True))
     return free and _push_tag(free, sha, message)
 
 

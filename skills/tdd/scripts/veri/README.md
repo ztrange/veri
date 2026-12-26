@@ -20,7 +20,7 @@ about twelve lines.
 
 # Groups
 
-- **Foundations**: What every module stands on: the one `__main__` path and exit contract, script paths, the `VERI_*` tunables, git, starting a process detached, the bash and Python floors, the session environment, JSON/Markdown reading, the reading of a leaf report's `KEY:` lines and the reading of test and requirements sources, and the `bypassPermissions` probe and the permission settings it reads.
+- **Foundations**: What every module stands on: the one `__main__` path and exit contract, script paths, the `VERI_*` tunables, git, starting a process detached, the bash and Python floors, the session environment, JSON/Markdown reading, the reading of a leaf report's `KEY:` lines and the reading of test and requirements sources, version tag names, and the `bypassPermissions` probe and the permission settings it reads.
 - **Run state and journal**: Where a run lives on disk, its journal of events and its pin files, the redaction of secrets from text veri hands GitHub, whether it is live, stuck or ended, and how it is stopped.
 - **Ledger and plan**: The ledger of a run: reading its steps and finding the next one to do, growing, dropping and reordering them, the replaces-case steps, and checks of the plan itself. Ticking a step is in Frozen tests and case history (`tick_ledger` imports `tests_frozen`, which this group may not).
 - **Leaf launch and supervision**: How a leaf is launched through the supervisor, detached, waited for and timed, and how its stream log is read.
@@ -329,6 +329,10 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_WATCH_POLL` | `2` | its readers' own words |
 | `VERI_WATCH_QUEUE_INTERVAL` | `60` | its readers' own words |
 | `VERI_WORKQUEUE_LOCK_WAIT` | `30` | its readers' own words |
+
+## version_tag
+- `VERSION`: the pattern of a `vN.M` tag name, its groups N and M; `queued_merge` refuses a `--tag` value it does not match.
+- `next_tag(tags)`: the `vN.M` after the first of `tags` that is one, `None` when none is. `version_key(tag)`: the sort key of a tag by N, then M.
 
 # Run state and journal
 
@@ -1228,11 +1232,6 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 
 ## stack_green
 - `named(subject)`: the issue numbers a commit subject names in the parenthesised group or groups it ends with. `issue_ends(subjects)`: per subject, whether its commit is an issue end. `tested(runs)`: whether check runs `[(status, conclusion)]` call a commit tested. `ENDS_READ`: the newest issue ends read.
-
-## stack_tag
-- `VERSION`: the pattern of a `vN.M` tag name, its groups N and M; `queued_merge` refuses a `--tag` value it does not match.
-- `next_tag(tags)`: the `vN.M` after the first of `tags` that is one, `None` when none is. `version_key(tag)`: the sort key of a tag by N, then M.
-- `undrained_tags(repo)`: the names of the tags recorded owed on `repo`'s `veri-owed` issues and not yet answered done.
 
 ## issue_claims
 - `remote_issue_branch(issue)`: the first branch on origin matching `<issue>-*`, `""` when there is none, `None` when origin gave no answer.

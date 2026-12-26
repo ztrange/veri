@@ -15,12 +15,12 @@ import github
 import owed_ops
 import stack_fix
 import stack_green
+import version_tag
 
 PREFIX = "stack-tag: "
 USAGE = "usage: stack-tag.sh <slice-pr-url> [--message <n>=<text>]..."
 TAGGED = ("feat", "fix")  # a commit type that changes behaviour: its issue owes a tag
 UNTAGGED = ("docs", "test", "refactor", "chore", "plan")  # a commit type that changes no behaviour
-VERSION = re.compile(r"v([0-9]+)\.([0-9]+)")
 _TYPE = re.compile(r"(\w+)(?:\([^()]*\))?!?:")
 
 
@@ -140,15 +140,6 @@ def main(argv):
         stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
 
 
-def next_tag(tags):
-    """The vN.M after the first of <tags> (`git tag --sort=-v:refname`'s lines) that is one; None when none is."""
-    for tag in tags:
-        version = VERSION.fullmatch(tag)
-        if version:
-            return "v%s.%d" % (version[1], int(version[2]) + 1)
-    return None
-
-
 def undrained_tags(repo):
     """The names of the tags recorded owed on issues labelled veri-owed that no later `veri-owed-done:` comment
     answers."""
@@ -173,11 +164,6 @@ def undrained_tags(repo):
         if len(listed) < 100:
             return names
         page += 1
-
-
-def version_key(tag):
-    found = VERSION.fullmatch(tag)
-    return (int(found[1]), int(found[2])) if found else (-1, -1)
 
 
 class _Slice(NamedTuple):
@@ -224,8 +210,8 @@ def _tag(slice_, owed_names):
         print(PREFIX + "every owed tag is already there; nothing tagged", file=sys.stderr)
         return 3
     for issue in commit:
-        name = next_tag(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names, reverse=True,
-                            key=version_key))
+        name = version_tag.next_tag(sorted(git.out("tag", "--sort=-v:refname", cwd=".").split() + owed_names,
+                                        reverse=True, key=version_tag.version_key))
         if name is None:
             return entry.refuse("the repository has no vN.M tag to bump from; #%s and after not tagged" % issue,
                                 prefix=PREFIX)
