@@ -126,13 +126,19 @@ def test_5215_a_blocker_read_gh_fails_counts_as_waiting_and_the_park_keeps_its_l
 
 def test_5215_a_release_that_exits_non_zero_is_one_stderr_line_retried_at_the_next_release(gh):
     gh.issue_fails = True
-    dispatch_live = importlib.import_module("veri.dispatch_live")
+    dispatch = importlib.import_module("veri.dispatch")
+    world = real_release_world({"clock": 0}, {"clock": 300})
+    state = dispatch.State(target=0)
 
-    failed = dispatch_live.release_ready_parks()
+    for _ in range(2):
+        state, _ = dispatch.step(state, world)
+        world.wait()
 
-    assert [(issue, held) for issue, _, held in failed] == [("7", False)]
-    assert failed[0][1].startswith("dispatch.sh: release-issue.sh 7 exited 2, retried at the next release: ")
-    assert failed[0][1].count("\n") == 1
+    failed = [line for line in world.complained if "release-issue.sh 7" in line]
+    assert [line.startswith("dispatch.sh: release-issue.sh 7 exited 2, retried at the next release: ")
+            for line in failed] == [True, True]
+    assert [line.count("\n") for line in failed] == [1, 1]
+    assert gh.issue_reads == 2
 
 
 def test_5215_a_dispatch_poll_releases_a_ready_park_through_the_real_world(gh):
