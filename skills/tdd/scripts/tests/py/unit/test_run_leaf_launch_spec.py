@@ -223,14 +223,12 @@ def test_a_verify_leaf_gets_the_tools_value_a_develop_leaf_gets_and_no_disallowe
 
 
 def test_every_json_object_a_caller_passes_as_settings_is_merged_into_the_one_settings_flag(run_leaf):
-    argv, _ = spec(run_leaf, extra=["--settings", '{"hooks": {"PreToolUse": []}}', "--x",
+    caller_entry = {"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}
+    argv, _ = spec(run_leaf, extra=["--settings", json.dumps({"hooks": {"PreToolUse": [caller_entry]}}), "--x",
                                     "--settings", '{"env": {"A": "1"}}'])
     [settings] = leaf_settings(argv)
-    caller_entry = {"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}
-    argv2, _ = spec(run_leaf, extra=["--settings", json.dumps({"hooks": {"PreToolUse": [caller_entry]}})])
-    [settings2] = leaf_settings(argv2)
-    assert caller_entry in settings2["hooks"]["PreToolUse"]
-    assert (settings["env"], settings["autoMemoryEnabled"], argv[-1]) == ({"A": "1"}, False, "--x")
+    kept = caller_entry in settings["hooks"]["PreToolUse"]
+    assert (kept, settings["env"], settings["autoMemoryEnabled"], argv[-1]) == (True, {"A": "1"}, False, "--x")
 
 
 @pytest.mark.parametrize("value", ["/etc/leaf-settings.json", "[1]", "{not json"])
