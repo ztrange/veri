@@ -53,8 +53,7 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           `recorded.digest` is compared with `text` by renamed_case, skipping names
                                           that revision held and names in `consumed`; the answer is added to
                                           `consumed`. None when no revision held that body or no case of `text` fits.
-                                          Also takes renamed_to(name, case, digest, text, consumed). Asks
-                                          case_history.
+                                          Asks case_history.
   changed_by_refactor(name, case)         True when the newest commit that changed `case` in `name` has a subject
                                           starting "refactor:". False when `case` is not at HEAD, was never changed,
                                           or the history cannot be read (OSError). Asks case_history.
@@ -264,13 +263,7 @@ def moved_path(name, case, digests):
 Recorded = collections.namedtuple("Recorded", "name case digest")
 
 
-def renamed_to(*args):
-    if not isinstance(args[0], Recorded):
-        args = (Recorded(*args[:3]), *args[3:])
-    return _renamed_to(*args)
-
-
-def _renamed_to(recorded, text, consumed):
+def renamed_to(recorded, text, consumed):
     name, case, digest = recorded
     for rev in case_history.revisions(name):
         held = case_history.cases_at(rev, name)
