@@ -252,6 +252,13 @@ def test_6448_a_refactor_budget_of_0_settles_the_step_without_a_refactor_leafs_r
     assert (code, fake.launched()) == (0, []), out
 
 
+def test_6448_a_budget_above_0_still_stops_at_2_when_the_launched_refactor_leafs_report_is_missing(tidy):
+    code, out, err, fake = tidy(missing=("out",))
+
+    assert (fake.launched(), code, out.splitlines()[-1]) == (
+        ["develop-refactor"], 2, "stopped at 2 no .tdd/develop-refactor.out"), err
+
+
 def test_4028_a_refactor_budget_exit_2_stops_it(tidy):
     code, out, err, fake = tidy(answers={("refactor-budget.sh", None): (2, "")})
 
