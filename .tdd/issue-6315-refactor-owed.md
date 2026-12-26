@@ -59,3 +59,4 @@ not-done | out-of-bounds | in-step | skills/tdd/scripts/veri/github.py,skills/td
 - test-only | Long Function: Extract Function — move the fake `gh api` answering (`run_gh` and `plain`) out of the `gh` fixture body at `skills/tdd/scripts/tests/py/unit/test_dispatch_parks.py:31`
 taken | Leaky Scope: Encapsulate Variable — the module-level `_TAGGED` in `skills/tdd/scripts/veri/github.py` is used only by `gh_api_tagged`; it has to outlive each call, so any encapsulation must keep it for the life of the process
 not-done | transform-rejected | Leaky Scope: Encapsulate Variable — the module-level `_TAGGED` in `skills/tdd/scripts/veri/github.py` is used only by `gh_api_tagged`; it has to outlive each call, so any encapsulation must keep it for the life of the process
+taken | Mysterious Name: Rename Variable — in `gh_api_tagged` in `skills/tdd/scripts/veri/github.py`, `tag` holds the `Etag` header's regex match, not the tag; rename it to `etag_match`
