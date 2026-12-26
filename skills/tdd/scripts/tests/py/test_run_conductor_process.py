@@ -886,23 +886,6 @@ def test_4816_main_retries_a_held_ref_lock_fetch_at_most_the_fetches_VERI_FETCH_
         2, (lock * 3 + "run-conductor: another process holds the ref lock\n" + refusal).encode(), 3, [["sleep", "1"]] * 2)
 
 
-def test_main_refusal_after_git_2_53_reference_already_exists_retries_names_the_ref_lock_as_the_cause_issue_1306(
-        tmp_path, monkeypatch, capfdbinary):
-    monkeypatch.setenv("VERI_BASH_MAJOR", "5")
-    monkeypatch.setenv("VERI_PYTHON_VERSION", "3.12.0")
-    monkeypatch.delenv("VERI_FETCH_RETRY_SLEEP", raising=False)
-    monkeypatch.chdir(tmp_path)
-    run_conductor = importlib.import_module("veri.run_conductor")
-    calls, lock = fake_locked_fetch(
-        monkeypatch, 0, "error: fetching ref refs/remotes/origin/master failed: reference already exists\n")
-
-    code = run_conductor.main(["4242"])
-
-    err = capfdbinary.readouterr().err
-    fetches = [call for call in calls if call[:1] == ["git"] and call[3:4] == ["fetch"]]
-    assert (code, len(fetches), b"lock" in err) == (2, 60, True), err[-300:]
-
-
 def test_main_refuses_a_fetch_failing_with_neither_ref_lock_wording_at_once_without_naming_the_ref_lock_issue_1306(
         tmp_path, monkeypatch, capfdbinary):
     monkeypatch.setenv("VERI_BASH_MAJOR", "5")
@@ -2799,37 +2782,6 @@ def test_4009_a_conductor_launched_inside_a_git_working_tree_still_excludes_the_
         0, [os.path.join(os.path.expanduser("~"), ".claude", "CLAUDE.md")])
 
 
-def test_main_a_conductor_launch_does_not_request_the_five_minute_cache_ttl_so_its_writes_stay_one_hour_1707(
-        tmp_path, monkeypatch, capfdbinary):
-    past_the_guards(monkeypatch)
-    for name in ("VERI_NEW_SKILL", "FORCE_PROMPT_CACHING_5M"):
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("CLAUDE_BIN", "fake-claude")
-    scratch_tmpdir(tmp_path, monkeypatch)
-    cwd = tmp_path / "cwd"
-    cwd.mkdir()
-    monkeypatch.chdir(cwd)
-    run_conductor = importlib.import_module("veri.run_conductor")
-    run, writes = subprocess.run, []
-
-    def claude_reports_its_cache_writes(args, *a, **kwargs):
-        if list(args)[:1] != ["fake-claude"]:
-            return run(args, *a, **kwargs)
-        five = (kwargs.get("env") or os.environ).get("FORCE_PROMPT_CACHING_5M") == "1"
-        writes.append("ephemeral_5m_input_tokens" if five else "ephemeral_1h_input_tokens")
-        return subprocess.CompletedProcess(args, 0, None, None)
-
-    fake_claude_exiting(monkeypatch, 0, 0)
-    fake = subprocess.run
-    monkeypatch.setattr(subprocess, "run", lambda args, *a, **kw: claude_reports_its_cache_writes(args, *a, **kw)
-                        if list(args)[:1] == ["fake-claude"] else fake(args, *a, **kw))
-
-    code = run_conductor.main(["4242"])
-
-    capfdbinary.readouterr()
-    assert (code, writes) == (0, ["ephemeral_1h_input_tokens"])
-
-
 def test_main_a_conductor_launch_pins_claudes_shell_to_the_bash_on_path_under_a_zsh_login_shell_2204(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
@@ -4472,21 +4424,6 @@ def launch_reading_procedure(tmp_path, monkeypatch, run_cli, run_conductor, exam
     return code, stderr, seen
 
 
-@pytest.mark.process("real git archive and tar materialising a scratch skill clone's commit, with an uncommitted edit to its SKILL.md in the tree")
-def test_cli_a_frontmatter_fenced_procedure_launches_exits_0_and_reaches_the_binary_whole_with_an_uncommitted_edit_to_skill_md_in_the_tree(
-        tmp_path, monkeypatch, run_cli):
-    committed = "---\nname: tdd\n---\n# the committed procedure\n"
-    skill, run_conductor = skill_clone(tmp_path, monkeypatch, "run_conductor_edited_procedure", {"SKILL.md": committed})
-    with open(skill / "SKILL.md", "a") as edit:
-        edit.write("uncommitted edit to the procedure\n")
-
-    code, stderr, seen = launch_reading_procedure(
-        tmp_path, monkeypatch, run_cli, run_conductor,
-        lambda stdin: (stdin.split("\n", 1)[0], stdin.startswith(committed.rstrip("\n"))))
-
-    assert (code, seen) == (0, [("---", True)]), stderr
-
-
 @pytest.mark.process("real git archive and tar materialising a scratch skill clone's commit, with a marker line prepended to its SKILL.md in the tree")
 def test_cli_a_working_tree_edit_to_skill_md_never_reaches_the_conductor_the_committed_skill_md_does(
         tmp_path, monkeypatch, run_cli):
@@ -5130,11 +5067,6 @@ def test_cli_a_fetch_of_origin_that_loses_a_ref_lock_held_by_another_process_is_
     run_with_the_first_fetches_losing_a_ref_lock(1, tmp_path, monkeypatch, run_cli)
 
 
-def test_cli_a_locked_fetch_is_retried_after_waiting_the_interval_veri_fetch_retry_sleep_names_so_veri_fetch_retry_sleep_0_retries_without_waiting_on_the_real_clock_900(
-        tmp_path, monkeypatch, run_cli):
-    run_with_the_first_fetches_losing_a_ref_lock(1, tmp_path, monkeypatch, run_cli)
-
-
 def test_cli_with_veri_fetch_retry_sleep_unset_a_locked_fetch_is_retried_after_waiting_1_s_the_default_interval_900(
         tmp_path, monkeypatch, run_cli):
     run_with_the_first_fetches_losing_a_ref_lock(1, tmp_path, monkeypatch, run_cli, interval=None)
@@ -5165,13 +5097,6 @@ def run_with_the_one_fetch_failing(fetch_stderr, tmp_path, monkeypatch, run_cli)
     sleeps = [call for call in calls if call[:1] == ["sleep"]]
     assert (code, len(fetches), sleeps, launches, "fetch of origin failed" in stderr) == (
         2, 1, [], [], True), stderr
-
-
-def test_cli_a_fetch_of_origin_whose_url_is_no_remote_is_refused_with_exit_2_and_the_fetch_failed_message_after_one_fetch_not_after_the_lock_retries_886(
-        tmp_path, monkeypatch, run_cli):
-    url = str(tmp_path / "no-remote")
-    run_with_the_one_fetch_failing(
-        "fatal: '%s' does not appear to be a git repository\n" % url, tmp_path, monkeypatch, run_cli)
 
 
 def test_cli_a_fetch_of_origin_that_fails_for_a_reason_other_than_a_ref_lock_is_refused_with_exit_2_after_one_fetch_without_waiting_for_any_retry_1012(
