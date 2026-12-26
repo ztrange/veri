@@ -11,7 +11,8 @@ import tunables
 
 USAGE = "usage: surround-mutants.sh <report-file>… -- <command…>"
 MUTANT = re.compile(r"^MUTANT:[ \t]*(.*?)[ \t\r]*$((?:\n(?![ \t\r]*$)(?![A-Z][A-Za-z_]*:).*)*)", re.MULTILINE)
-RESULTS = {0: "red", 1: "survived"}
+SURVIVED = "survived"
+RESULTS = {0: "red", 1: SURVIVED}
 UNAPPLIED = "unapplied"
 
 
@@ -94,6 +95,22 @@ def verdicts(table, command):
     return results
 
 
+def short(results, owed):
+    """Whether fewer than <owed> of the rows were applied, the `short <k> of <N>` line then printed."""
+    applied = sum(result != UNAPPLIED for result in results)
+    if applied >= owed:
+        return False
+    entry.write(sys.stdout, f"short {applied} of {owed}", before=False, after=False)
+    return True
+
+
+def exit_code(results, owed):
+    """2 no answer, 1 a row survived or fewer than <owed> applied, else 0."""
+    if "no-answer" in results or (results and all(result == UNAPPLIED for result in results)):
+        return 2
+    return 1 if SURVIVED in results or short(results, owed) else 0
+
+
 def main(argv):
     split = argv.index("--") if "--" in argv else len(argv)
     reports, command = argv[:split], argv[split + 1:]
@@ -106,16 +123,7 @@ def main(argv):
     table = table_of(reports)
     if table is None:
         return 2
-    results = verdicts(table, command)
-    applied = [result for result in results if result != UNAPPLIED]
-    if "no-answer" in results or (results and not applied):
-        return 2
-    if "survived" in results:
-        return 1
-    if len(applied) < owed:
-        entry.write(sys.stdout, f"short {len(applied)} of {owed}", before=False, after=False)
-        return 1
-    return 0
+    return exit_code(verdicts(table, command), owed)
 
 
 if __name__ == "__main__":

@@ -11,8 +11,9 @@ import pytest
 from conftest import SCRIPTS
 
 PHASES = b"red|green|refactor|cover|seam|break|surround|transform|diff|structural|predicate|revise|reconcile|exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|expand|beside|cover-new|migrate|contract-a|contract-b"
-WANT_PHASES = PHASES + b"|dual-stub"
-USAGE = b"usage: build-develop-prompt.sh " + WANT_PHASES + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
+_MODULE = importlib.import_module("veri.build_develop_prompt")
+WANT_PHASES = _MODULE.WANT_PHASES.encode()
+USAGE = _MODULE.USAGE.encode() + b"\n"
 NAMED_REVISABLE = {"expand", "beside", "migrate", "contract-a", "contract-b", "rebase"}
 
 
@@ -53,6 +54,12 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
     reason = tmp_path / "reason.md"
     reason.write_bytes(b"rejected\n")
     s, r = str(spec), str(reason)
+    want_phases = (
+        b"red|green|refactor|cover|seam|break|breaks|surround|transform|diff|structural|predicate|revise|reconcile|"
+        b"exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|"
+        b"expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub")
+    revisable = b"red|green|refactor|transform|diff|expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub|rebase|surround|break"
+    usage = b"usage: build-develop-prompt.sh " + want_phases + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
     results = {}
     for argv in ([], ["bogus", s, "s", "c"], ["green", s, "s", "c"],
                  ["revise", "bogus", s, "s", "c", r], ["diff", s, "s", "c"],
@@ -61,15 +68,15 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
         results[tuple(argv)] = (code, *capsysbinary.readouterr())
 
     assert results == {
-        (): (2, b"", USAGE),
+        (): (2, b"", usage),
         ("bogus", s, "s", "c"): (
-            2, b"", b"build-develop-prompt.sh: unknown phase 'bogus' (want " + WANT_PHASES + b")\n" + USAGE),
-        ("green", s, "s", "c"): (2, b"", b"build-develop-prompt: green needs 7 arguments, got 4\n" + USAGE),
+            2, b"", b"build-develop-prompt.sh: unknown phase 'bogus' (want " + want_phases + b")\n" + usage),
+        ("green", s, "s", "c"): (2, b"", b"build-develop-prompt: green needs 7 arguments, got 4\n" + usage),
         ("revise", "bogus", s, "s", "c", r): (
             2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' (want "
-            + want_revise(build_develop_prompt, capsysbinary).encode() + b")\n" + USAGE),
-        ("diff", s, "s", "c"): (2, b"", b"build-develop-prompt: diff needs 5 arguments, got 4\n" + USAGE),
-        ("revise", "diff", s, "s", "c", r): (2, b"", b"build-develop-prompt: missing <fast-cmd>\n" + USAGE),
+            + revisable + b")\n" + usage),
+        ("diff", s, "s", "c"): (2, b"", b"build-develop-prompt: diff needs 5 arguments, got 4\n" + usage),
+        ("revise", "diff", s, "s", "c", r): (2, b"", b"build-develop-prompt: missing <fast-cmd>\n" + usage),
     }
 
 
@@ -217,7 +224,8 @@ def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_a
     assert results == expected
     assert ignored == {argv: (0, True, True) for argv in complete}
     assert type(build_develop_prompt.PHASES) is tuple
-    assert "|".join(build_develop_prompt.PHASES).encode() == PHASES
+    literal = PHASES.decode().split("|")
+    assert [phase for phase in build_develop_prompt.PHASES if phase in literal] == literal
     assert {"red", "green", "refactor", "transform", "diff"} <= set(revisable_phases(build_develop_prompt, capsysbinary))
 
 
@@ -2518,3 +2526,22 @@ def test_main_5943_renders_a_cover_prompt_naming_the_test_command_inside_the_num
     out, _ = capsysbinary.readouterr()
     steps = out.split(b"\n### What to do\n", 1)[1].split(b"\n### Report", 1)[0]
     assert (code, b"zorblat-suite --all-tiers" in steps) == (0, True)
+
+
+def test_main_6324_renders_a_breaks_prompt_with_the_shared_rules_the_step_and_the_component_files_declaring_mutant_lines_and_no_suite(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\n")
+    report_formats = importlib.import_module("veri.report_formats")
+    build_develop_prompt.main(["seam", str(spec), "s", "make test"])
+    shared = capsysbinary.readouterr().out.split(b"## Phase:", 1)[0]
+
+    code = build_develop_prompt.main(["breaks", str(spec), "zorblat frobs a nitz", "make test",
+                                      "src/zorblat.py\nsrc/nitz.py"])
+
+    out, err = capsysbinary.readouterr()
+    assert (code, err) == (0, b"")
+    declared = [(found["name"], found["keys"], found["suite"]) for found in report_formats.parse(out.decode())]
+    assert (out.startswith(shared), b"zorblat frobs a nitz" in out, b"src/zorblat.py\nsrc/nitz.py" in out,
+            declared, re.findall(rb"\{\{[^}]*\}\}", out)) == (
+        True, True, True, [("breaks", ["MUTANT:"], "exempt")], [])

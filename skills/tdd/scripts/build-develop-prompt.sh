@@ -13,6 +13,7 @@
 #   build-develop-prompt.sh green    <issue-spec-file> <step-text> <test-cmd> <test-path> <target> <fast-cmd>
 #   build-develop-prompt.sh refactor <issue-spec-file> <step-text> <test-cmd> <touched-files> [<pairs-file>]
 #   build-develop-prompt.sh cover     <issue-spec-file> <step-text> <test-cmd>
+#   build-develop-prompt.sh breaks    <issue-spec-file> <step-text> <test-cmd> <component-files>
 #   build-develop-prompt.sh transform <issue-spec-file> <step-text> <test-cmd>
 #   build-develop-prompt.sh diff      <issue-spec-file> <step-text> <test-cmd> <fast-cmd>
 #   build-develop-prompt.sh structural <issue-spec-file> <candidate> <test-cmd> <issue-touched-files>

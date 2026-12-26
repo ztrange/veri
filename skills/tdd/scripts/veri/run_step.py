@@ -12,6 +12,7 @@ import fused
 import fused_step
 import ledger
 import red_half
+import replacement_proof
 import replaces_case
 import reroute as reroute_stage
 import revise as revise_stage
@@ -116,6 +117,12 @@ def takes_refactor_kind(wt, n, step):
             and refactor_kind(wt, n))
 
 
+def unproven(wt, n):
+    """Whether the open step is a replacement group's migrate step with no recorded proof."""
+    migrate, group, _ = replacement_proof.ready_group(n, wt)
+    return bool(group) and ledger.mark("proof", "done") not in migrate.text
+
+
 def out_holds(wt, n, wanted):
     """Whether a line of .tdd/skill-edit-<n>.out satisfies `wanted`; False when there is no such file."""
     try:
@@ -188,6 +195,9 @@ def stage_plan(at, start_at):
         # A refactor-kind run's step takes REFACTOR-KIND.md's Cover → Transform → Verify, never Red/Green (#4621);
         # a special kind keeps its own route there, ⟦diff-checked⟧'s diff-step included.
         sys.stdout.write("seam=none code=1 reason=kind next=%s\n" % REFACTOR_KIND)
+        return 1
+    if "⟦phases:" in kinds and unproven(wt, n):
+        sys.stdout.write("seam=none code=1 reason=unproven next=LEGACY.md\n")
         return 1
     for kind in kinds:
         if KINDS[kind][1] is None:

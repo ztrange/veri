@@ -786,3 +786,41 @@ def test_6243_with_veri_branch_repairs_unset_and_one_repair_round_since_the_bran
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     repairs = (wt / ".tdd" / "issue-12.md").read_text().count("⟦branch-repair⟧")
     assert (code, "bail.sh" in calls, repairs) == (1, False, 1)
+
+
+def test_6324_in_a_run_with_a_replacement_step_each_unpinned_line_appends_a_removal_and_replacement_pair_in_one_commit(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    ledger = importlib.import_module("veri.ledger")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "two guards went missing\nUNPINNED: a gear meshes\nUNPINNED: a spring recoils\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] build the gear again ⟦replacement⟧ ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    gits = []
+
+    def run_script(name, *args, **kw):
+        if name == "git":
+            gits.append(list(args))
+        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
+
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "run_script", run_script)
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    added = (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1]
+    kinds = ("⟦diff-checked⟧", "⟦replacement⟧", "⟦branch-repair⟧", "⟦passes-at-base⟧")
+    appended = [([b for b in ("a gear meshes", "a spring recoils") if b in line],
+                 [kind for kind in kinds if kind in ledger.trailing_markers(line)]) for line in added]
+    messages = [a[a.index("-m") + 1] for a in gits if "commit" in a and "-m" in a]
+    assert (appended, messages) == ([
+        (["a gear meshes"], ["⟦diff-checked⟧", "⟦branch-repair⟧"]),
+        (["a gear meshes"], ["⟦replacement⟧", "⟦branch-repair⟧"]),
+        (["a spring recoils"], ["⟦diff-checked⟧", "⟦branch-repair⟧"]),
+        (["a spring recoils"], ["⟦replacement⟧", "⟦branch-repair⟧"]),
+    ], ["plan: verify-branch repair step"])
