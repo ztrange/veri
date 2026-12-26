@@ -28,16 +28,8 @@ def offline_stack(worktree):
 def join_offline(run, stack, skip=None):
     """The offline join (PRD 033.2a): onto the local <stack> under the merge lock, released on every exit path, with no
     call to GitHub. Returns an exit code."""
-    pid, _, pr, worktree, branch = run
-    code = common.take_lock(pid, pr, worktree)
-    if code:
-        return code
-    try:
-        code = _joined_offline(pr, worktree, branch, stack, skip)
-    except checks.Stop as stop:
-        code = stop.code
-    finally:
-        released = common.release(pid)
+    _, _, pr, worktree, branch = run
+    code, released = checks.under_lock(run, lambda: _joined_offline(pr, worktree, branch, stack, skip))
     if code:
         return code
     return _offline_cleanup(worktree, branch, released)

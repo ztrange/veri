@@ -1176,7 +1176,8 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 
 ## queued_merge_checks
 The content and tip checks both of `queued_merge`'s joins share.
-- `Stop`: raised to end a join, its reason already said; `code` is the join's exit code. `refuse(message, code=2)`: says `message` and raises it. `passed(code)`: raises it on a check's exit code other than 0.
+- `refuse(message, code=2)`: says `message` and raises `Stop` to end a join, its `code` the join's exit code. `passed(code)`: raises it on a check's exit code other than 0.
+- `under_lock(run, joining)`: runs `joining` under the merge lock taken for `run`, released on every exit path: `(its code or a Stop's, what the release answered)`; a lock not taken answers `(its code, 0)`, `joining` never run.
 - `tip(worktree, undone)`: the sha of HEAD there; refuses, naming what was `undone`, when it does not resolve.
 - `unchecked_steps(worktree, branch)`: 0 when the run's committed ledger has no unticked line but its `⟦full-suite⟧` ones, 1 naming the first other one, 2 when the ledger cannot be read.
 - `base_sha(worktree, branch)`: the sha the run's cut recorded, `None` when there is no record; a record that is not one commit sha ends the join through `refuse`.
