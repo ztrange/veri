@@ -162,7 +162,8 @@ def resume(root, default, held, tip, tree, wanted):
     os.chdir(root)
     try:
         # A fork's PR from a branch of the same name is not this repository's branch, so it counts for nothing.
-        ours = [p for p in github.open_pulls("number,url,isCrossRepository", head=BRANCH) if not p.cross_repository]
+        query = github.PullQuery("number,url,isCrossRepository", head=BRANCH)
+        ours = [p for p in github.open_pulls(query) if not p.cross_repository]
     except (github.NoAnswer, ValueError) as unread:
         raise Refused("cannot tell whether a pull request from %s is open" % BRANCH) from unread
     if ours:

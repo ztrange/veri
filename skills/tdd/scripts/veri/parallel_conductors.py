@@ -15,7 +15,7 @@ import run_dir
 import tunables
 from context_budget import START, watch
 from event import toplevel
-from github import NoAnswer, closed_issues, open_pulls_text, pulls_in
+from github import NoAnswer, PullQuery, closed_issues, open_pulls_text, pulls_in
 from run_end import run_end
 from solvable_issues import solvable_in_scope
 
@@ -77,7 +77,7 @@ class _Conductor:
 
 
 def _prs_json():
-    return open_pulls_text("body,isDraft,url,isCrossRepository")
+    return open_pulls_text(PullQuery("body,isDraft,url,isCrossRepository"))
 
 
 def _finish_prs_json():

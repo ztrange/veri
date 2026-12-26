@@ -33,7 +33,7 @@ def claiming_pr(issue, url):
     if not github_origin(url):
         return ""
     try:
-        prs = github.open_pulls("body,state,url,isCrossRepository")
+        prs = github.open_pulls(github.PullQuery("body,state,url,isCrossRepository"))
     except (NoAnswer, OSError):
         return None
     for pr in prs:
