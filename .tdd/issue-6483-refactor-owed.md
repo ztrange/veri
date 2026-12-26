@@ -2,3 +2,9 @@
 - Long Function: Extract Function — move the `fill` substitution list out of `build` (121 lines) in `skills/tdd/scripts/veri/build_verify_prompt.py` into a function of its own
 - Long Parameter List: Introduce Parameter Object — `_option_refusal`, `_phase_input_refusal` and `_sha_slots` in `skills/tdd/scripts/veri/build_verify_prompt.py` take 5 parameters each
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` (over 3,000 lines) by phase
+### Given several ids, more than the four words other phases take, the `test-change` prompt holds one section per id, in the order given ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `"test-change"` phase string once and use it at its 3 sites: two in `skills/tdd/scripts/veri/build_verify_prompt.py` (`_option_refusal`, `build`) and one in `skills/tdd/scripts/veri/verify_prompt_pins.py` (`pin_ids`)
+- Long Function: Extract Function — move the `fill` substitution list out of `build` in `skills/tdd/scripts/veri/build_verify_prompt.py` into a function of its own
+- Long Parameter List: Introduce Parameter Object — `_option_refusal`, `_phase_input_refusal` and `_sha_slots` in `skills/tdd/scripts/veri/build_verify_prompt.py` take 5 parameters each
+- test-only | Duplicated Code: Extract Function — the two `test-change` cases in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` repeat the same setup (template directory, repository, frozen record, ledger, spec file); move it into one shared helper
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` (3,384 lines) by phase
