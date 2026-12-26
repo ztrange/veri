@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 import time
+from dataclasses import dataclass, field
 
 import ci_flake
 import ci_marks
@@ -13,6 +14,12 @@ from github import NoAnswer, gh_api_tagged, gh_rest_list, pull
 from json_documents import documents
 
 RUN = ""
+
+
+@dataclass
+class Collected:
+    cancelled: list = field(default_factory=list)
+    messages: list = field(default_factory=list)
 
 
 def pr_head(repo, pr, on_limit=None):
@@ -73,18 +80,19 @@ def never_started(repo, run, on_limit):
     return next((m for m in messages if m.startswith(prefix)), "")
 
 
-def sha_state(repo, sha, on_limit=None, cancelled=None, messages=None):
+def sha_state(repo, sha, on_limit=None, collected=None):
     """(state, the comma-joined names of the non-passing check runs of a `red`, `cancelled` or `unstarted` state, else
     empty, and whether a `pending` state has checks queued and none in progress, else False) of <sha>; raises NoAnswer
     when a read fails. Check runs are those since_rerun keeps; when it says the re-run has no check listed yet, a
     state none of `red`, `cancelled` and `unstarted` is `pending`, with False. The state is `cancelled` when every
     check run completed, no commit status is pending, and the only non-passing outcome is `cancelled` (the cancelled
-    check runs are then added to the <cancelled> list, when given). A check run GitHub never started is one concluded
+    check runs are then added to <collected>.cancelled, when given). A check run GitHub never started is one concluded
     `failure` with an annotation never_started returns. The state is `unstarted` when there is at least one, every
     other non-passing check run is `cancelled`, every check run completed and every commit status is `success`; with
     a check run not completed or a status `pending` such a head is `pending`. It is `red` when a check run or status
     failed otherwise; else `none`, `skipped`, `pending` or `green`. GitHub's message for each never-started check run
-    looked at is added to the <messages> list, when given, whatever the state turns out to be."""
+    looked at is added to <collected>.messages, when given, whatever the state turns out to be."""
+    collected = collected or Collected()
     try:
         runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]',
                             gh_api_tagged)
@@ -96,11 +104,11 @@ def sha_state(repo, sha, on_limit=None, cancelled=None, messages=None):
 
     def unstarted(run):
         message = never_started(repo, run, on_limit)
-        if message and messages is not None:
-            messages.append(message)
+        if message:
+            collected.messages.append(message)
         return message
 
-    return classify_checks(sha, documents(runs + status.stdout), cancelled, unstarted)
+    return classify_checks(sha, documents(runs + status.stdout), collected.cancelled, unstarted)
 
 
 def classify_checks(sha, docs, cancelled, unstarted=lambda run: False):
