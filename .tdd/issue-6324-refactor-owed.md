@@ -69,3 +69,4 @@ taken | Leaky Scope: Move Statements into Function — `USAGE`, `CASE_NEEDLES`, 
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE`, `CASE_NEEDLES`, `EACH_FILE` and `REPORT` in `skills/tdd/scripts/veri/replacement_proof.py` are module-level names each used by one function only
 taken | Leaky Scope: Move Statements into Function — `NOTE` in `skills/tdd/scripts/veri/replacement_proof.py` is used only by `bail_unproven`, so it could move inside that function
 applied | a575b83d068bd39ca18b716bd2c9c258582aa9e6 | Leaky Scope: Move Statements into Function — `NOTE` in `skills/tdd/scripts/veri/replacement_proof.py` is used only by `bail_unproven`, so it could move inside that function	refactor: Move Statements into Function for the unproven note path (#6324)
+taken | Magic Literal: Replace Magic Literal — the repository root `"."` is written out at each `run_dir.ledger(".", n)` call in `skills/tdd/scripts/veri/replacement_proof.py`
