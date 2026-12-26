@@ -266,33 +266,39 @@ def _early_decision(reading, cleared, loop):
     return None
 
 
+def _settled_answer(obs, opts):
+    """The marks to drop and the Exit of a settled state, else no marks and None."""
+    if obs.state == "green":
+        return (), Exit(0)
+    if obs.state == "red":
+        return (), Exit(1, obs.failed + "\n" if obs.failed else "")
+    if obs.state == CANCELLED:
+        return (), Exit(NO_ANSWER, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed)))
+    if obs.state == "unstarted":
+        dropped = tuple(Remove(kind, opts.want or obs.head) for kind in ("deadline", "queued"))
+        return dropped, Exit(NO_ANSWER, "", _warn("checks of %s were never started by GitHub: %s: %s"
+                                                  % (opts.pr, obs.failed, obs.message)))
+    return (), None
+
+
 def decide(obs, marks, now, loop, opts):
-    state, head = obs.state, obs.head
-    mismatched = bool(opts.want and head != opts.want)
+    mismatched = bool(opts.want and obs.head != opts.want)
     cleared = (Remove("head", opts.want),) if opts.want and marks.head is not None else ()
     matched = () if mismatched else cleared
     reading = Reading(obs, marks, now, opts)
     early = _early_decision(reading, cleared, loop)
     if early:
         return early
-    none = state == "none"
-    effects = ([] if none else [Remove("none", head)]) + list(matched)
-    if state == "skipped" or mismatched:
-        state = "pending"
+    none = obs.state == "none"
+    effects = ([] if none else [Remove("none", obs.head)]) + list(matched)
 
     def done(outcome):
         return Decision(outcome, tuple(effects), loop)
 
-    if state == "green":
-        return done(Exit(0))
-    if state == "red":
-        return done(Exit(1, obs.failed + "\n" if obs.failed else ""))
-    if state == CANCELLED:
-        return done(Exit(NO_ANSWER, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed))))
-    if state == "unstarted":
-        effects.extend(Remove(kind, opts.want or head) for kind in ("deadline", "queued"))
-        return done(Exit(NO_ANSWER, "", _warn("checks of %s were never started by GitHub: %s: %s"
-                                              % (opts.pr, obs.failed, obs.message))))
+    written, outcome = ((), None) if mismatched else _settled_answer(obs, opts)
+    effects.extend(written)
+    if outcome:
+        return done(outcome)
     if now is None:
         return Decision(Need("now"), (), loop)
     waits = [_mismatch_wait] if mismatched else []
