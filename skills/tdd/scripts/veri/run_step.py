@@ -7,6 +7,7 @@ import re
 import sys
 import time
 
+import covering_tests
 import fused
 import fused_step
 import ledger
@@ -321,8 +322,19 @@ def resumed(wt, n, step, order):
     except OSError:
         return 0
     if seam.get("stage") in order and ledger.same_step(seam.get("step", ""), step):
+        if red_test_discarded(wt, n):
+            return 0
         return order.index(seam["stage"])
     return 0
+
+
+def red_test_discarded(wt, n):
+    """True when .tdd/issue-<n>-red-half names a target test its test file in <wt> does not define."""
+    try:
+        red = fused.read_settled(fused.settled_file(wt, n, "red-half"))
+    except OSError:
+        return False
+    return covering_tests.undefined_case(red.get("red_test_id", ""), wt)
 
 
 if __name__ == "__main__":
