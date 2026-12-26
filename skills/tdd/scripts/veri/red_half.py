@@ -27,7 +27,7 @@ LEAF = "develop-red"
 LEAF_OUT = ".tdd/develop-red.out"
 VERDICT_RED = "verdict-red"
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
-REFUSED = ("⟦diff-checked⟧", ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
+REFUSED = (ledger.DIFF_CHECKED_MARK, ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
 
 def refused(step):

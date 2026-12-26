@@ -67,7 +67,7 @@ CALLS = tuple(stage + ".sh" for stage in SERIES)
 # The kinds that are not a cycle step, red_half.REFUSED's (RN7) -> (the anchor of the prose that runs them, the stage
 # that runs them as the step's one stage in place of the series, or None): a step of a kind no stage runs stops
 # before any stage on `seam=none` (038.3 DST8; 038.4 adds ⟦skill-edit⟧'s).
-KINDS = {"⟦diff-checked⟧": (DIFF, "diff-step"), ledger.GO_RED_MARK: (GO_RED, "go-red-step"),
+KINDS = {ledger.DIFF_CHECKED_MARK: (DIFF, "diff-step"), ledger.GO_RED_MARK: (GO_RED, "go-red-step"),
          "⟦phases:": ("SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier",
                       None),
          "⟦skill-edit⟧": ("SKILL-EDIT.md#The skill-edit step", "skill-edit-half"), "⟦fixture-repair⟧": (RED, None)}

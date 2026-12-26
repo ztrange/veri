@@ -134,7 +134,7 @@ def _end_step_diff(n, wt, pre):
     import ledger as ledger_module
     ledger = os.path.relpath(run_dir.ledger(".", n))
     step = fused_step.first_step(wt, n, ledger_module.handed_out)
-    if step is None or not ledger_module.has_kind(step, "⟦diff-checked⟧"):
+    if step is None or not ledger_module.has_kind(step, ledger_module.DIFF_CHECKED_MARK):
         return
     with open(os.path.join(wt, ledger)) as f:
         if fused.call(fused.script(NEXT_PENDING), cwd=wt, stdin=f.read())[0] != 3:

@@ -71,7 +71,7 @@ def row_move_refusal(steps, root):
         if unit is None:
             continue
         earlier_checked = [plain for plain in texts[:later]
-                           if not ledger.is_skill_edit(plain) and ledger.has_kind(plain, "⟦diff-checked⟧")]
+                           if not ledger.is_skill_edit(plain) and ledger.has_kind(plain, ledger.DIFF_CHECKED_MARK)]
         for row_id in signed_rows(root, unit):
             plain = first_naming(earlier_checked, r"(?<!\w)" + re.escape(row_id) + r"(?!\w)")
             if plain:
@@ -98,7 +98,7 @@ def replacement_group_refusal(steps):
     wanted = (
         lambda text: ledger.has_kind(text, ledger.REPLACEMENT_MARK),
         lambda text: ledger.listed_phases(text) == ["migrate", "contract-b"],
-        lambda text: ledger.has_kind(text, "⟦retire-pins⟧") and ledger.has_kind(text, "⟦diff-checked⟧"),
+        lambda text: ledger.has_kind(text, "⟦retire-pins⟧") and ledger.has_kind(text, ledger.DIFF_CHECKED_MARK),
     )
     for start, end in zip(seams, seams[1:] + [len(texts)], strict=False):
         group = iter(texts[start + 1:end])

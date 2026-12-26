@@ -18,7 +18,7 @@ import run_dir
 import run_line
 import run_start
 import tunables
-from ledger import OWED_REFACTOR_MARK, STEP_RE, added_file, handed_out, has_kind, read_ledger
+from ledger import DIFF_CHECKED_MARK, OWED_REFACTOR_MARK, STEP_RE, added_file, handed_out, has_kind, read_ledger
 from quality_findings import NODE_SEPARATOR
 
 NAME = "diff-step"
@@ -26,7 +26,6 @@ USAGE = "usage: diff-step.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
 REPORT = ".tdd/%s.out"
 LEDGER = run_dir.ledger("", "%s")
-KIND = "⟦diff-checked⟧"
 OWED = run_dir.refactor_owed("", "%s")
 OWED_SCRIPT = "refactor-owed.sh"
 DEVELOP = "develop"
@@ -60,8 +59,8 @@ def run(n):
         return 2
     settled, wt = given
     step = fused_step.first_step(wt, n, handed_out)
-    if step is None or not has_kind(step, KIND):
-        sys.stderr.write("diff-step.sh: no open %s step in %s\n" % (KIND, LEDGER % n))
+    if step is None or not has_kind(step, DIFF_CHECKED_MARK):
+        sys.stderr.write("diff-step.sh: no open %s step in %s\n" % (DIFF_CHECKED_MARK, LEDGER % n))
         return 2
     at, values = resume(n, wt, settled, step)
     if at == DEVELOP_DIFF:

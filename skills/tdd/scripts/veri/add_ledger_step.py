@@ -26,6 +26,7 @@ from event_log import read_events
 from ledger import (
     ADDED_MARK,
     CRITERION_TAG,
+    DIFF_CHECKED_MARK,
     added_file,
     carries_mark,
     has_kind,
@@ -226,7 +227,7 @@ def untagged_diff_checked(lines, anchor, inserted_lines):
     beside_repair = (ledger_steps(anchor_line)[0].state == "open"
                      and has_mark(anchor_line, ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR)))
     return next((line for line in inserted_lines
-                 if not beside_repair and has_kind(line, "⟦diff-checked⟧") and CRITERION_TAG not in line
+                 if not beside_repair and has_kind(line, DIFF_CHECKED_MARK) and CRITERION_TAG not in line
                  and not has_mark(line, (BRANCH_REPAIR, SUITE_REPAIR, "quality-repair"))), None)
 
 

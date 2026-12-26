@@ -208,6 +208,7 @@ def is_skill_edit(step):
     return has_kind(step, SKILL_EDIT_MARK)
 
 
+DIFF_CHECKED_MARK = "⟦diff-checked⟧"
 GO_RED_MARK = "⟦go-red⟧"
 GO_RED_PROBE_RE = re.compile(r"probe `([^`]+)` `([^`]+)` → `([^`]*)` on `([^`]+)`")
 
