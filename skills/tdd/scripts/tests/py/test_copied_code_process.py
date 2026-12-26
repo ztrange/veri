@@ -572,3 +572,17 @@ def test_6325_a_braced_definition_is_read_past_parentheses_in_its_signature_and_
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.js:2-6\n" + END_OF_READ), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_five_lines_of_the_regions_file_just_after_its_last_line_exit_3_and_print_nothing(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{
+        "src__reader.py": REGION + MORE, "src__store.py": "import os\n",
+        ".tdd__issue-12.md": LEDGER.replace("`src/reader.py::read`", "`src/reader.py:1-7`")})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + MORE)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (3, ""), found.stderr
