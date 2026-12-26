@@ -200,3 +200,22 @@ def test_6325_five_copied_lines_exit_1_whatever_files_the_step_touched(tmp_path,
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "%s:2-6\n%s" % (name, COPIED)), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("region", [
+    "`src/reader.py:5-9`",
+    "`src/reader.py:5\u20139`",
+    "lines `5-9` of `src/reader.py`",
+    "lines `5\u20139` of `src/reader.py`",
+], ids=["colon-hyphen", "colon-en-dash", "lines-of-hyphen", "lines-of-en-dash"])
+def test_6325_a_region_worded_as_a_line_range_is_read(tmp_path, region):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": "import os\n\n\n" + REGION, "src__store.py": "import os\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("`src/reader.py::read`", region)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
