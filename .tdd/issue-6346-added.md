@@ -1,0 +1,2 @@
+- [ ] A first preflight call whose fast suite ends green and whose full suite ends red within it leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [ ] A first preflight call whose fast suite ends green and which is then stopped by a failing call before the full tier starts leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
