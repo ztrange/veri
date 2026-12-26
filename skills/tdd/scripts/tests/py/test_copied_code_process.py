@@ -123,3 +123,29 @@ def test_6325_a_run_of_eight_region_lines_is_printed_once_and_whole(tmp_path):
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-9\n" + eight), found.stderr
+
+
+TWO_GROUP_LEDGER = """# Issue 12: replace the reader and the parser
+
+- [x] surround `src/reader.py::read` through `bin/read` ⟦phases: seam,surround⟧ ⟦criterion 1⟧
+- [x] the store loads the rows of a file ⟦replacement⟧ ⟦criterion 1⟧
+- [x] surround `src/parser.py::parse` through `bin/parse` ⟦phases: seam,surround⟧ ⟦criterion 1⟧
+- [ ] the writer pairs the rows with their keys ⟦replacement⟧ ⟦criterion 1⟧
+"""
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("copied, code, printed", [
+    (MORE, 1, "src/store.py:2-6\n" + MORE),
+    (COPIED, 3, ""),
+], ids=["lines-of-the-second-region", "lines-of-the-first-region"])
+def test_6325_a_step_of_the_second_group_is_compared_with_the_second_region_only(tmp_path, copied, code, printed):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, "src__parser.py": "def parse(rows):\n" + MORE,
+                                       "src__store.py": "import os\n", ".tdd__issue-12.md": TWO_GROUP_LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + copied)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (code, printed), found.stderr
