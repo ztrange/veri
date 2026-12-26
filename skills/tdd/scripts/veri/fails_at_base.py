@@ -125,8 +125,13 @@ def shows_load_failure(output, path):
     """Whether <output> holds Jest's report that the test file <path> could not load."""
     lines = [line.strip() for line in uncoloured(output).splitlines()]
     bullet = "● Test suite failed to run".encode()
-    return any(header.startswith(b"FAIL ") and header.endswith(b" " + path.encode()) and below == bullet
-               for header, below in zip(lines, lines[1:], strict=False))
+    own = False
+    for line in lines:
+        if line.startswith(b"FAIL "):
+            own = line.endswith(b" " + path.encode())
+        elif own and line == bullet:
+            return True
+    return False
 
 
 def read_marks(ran, case):
