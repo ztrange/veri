@@ -20,7 +20,10 @@ Judge the cases of the files above by the catalogue's **Rules for test code**.
 2. Report each case of those files that is one of these kinds, each on its own line:
    - `weak-assertion`: the case asserts less than its criterion's observable. The why field
      of its `FINDING:` line names the production bug the case would let through; a case with
-     no nameable bug is no finding.
+     no nameable bug is no finding. A case whose only stronger assertion would be the wording
+     (a sentence, a phrase, or a checksum of its text or of a render that includes it) of a unit
+     with a requirements list, a unit some `REQUIREMENTS.md` has a `## <path>` heading for, is
+     no finding.
    - `redundant`: the case asserts nothing another case of those files does not. The why field
      of its `FINDING:` line opens with the kept case that covers it, written `<file>::<case>`, a
      case of the files above other than the redundant one, followed by a space and the reason.
