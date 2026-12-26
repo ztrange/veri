@@ -847,3 +847,20 @@ def test_5083_fast_tier_clean_hands_a_chained_fast_line_to_timed_test_run_as_sh_
 
     assert code == 0, err
     assert [c[1] for c in fake.calls if c[0] == "timed-test-run.sh"] == [("fast", "", "sh", "-c", chained)]
+
+
+def test_6204_the_owed_refactor_steps_judged_text_goes_to_verdict_diff_and_not_into_its_saved_wait_record(diff):
+    candidate = "extract the sum — src/calc.py"
+    named = "extract the sum, as Extract Function — src/calc.py"
+    step = "apply %s ⟦owed-refactor⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12-refactor-owed.md").write_text("not-done | transform-rejected | %s\n" % candidate)
+    answers = {("git", "diff"): (0, "src/calc.py\n"), ("refactor-owed.sh", "step"): (0, named + "\n")}
+    diff(step=step % candidate, answers={**answers, ("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=step % candidate,
+                                answers={**answers, ("wait-leaf.sh", "verdict-diff"): (3, "")})
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-diff"), err
+    launch = fake.call("detach-leaf.sh")[1]
+    assert launch[launch.index("--step") + 1] == step % named
+    record = json.loads((diff.wt / ".tdd" / "issue-12-diff-step-wait").read_text())
+    assert record["values"] == {"step_base": STEP_BASE, "leaf": "develop-diff"}
