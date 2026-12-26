@@ -8,7 +8,7 @@ import time
 import ci_flake
 import ci_marks
 import event_log
-from ci_decision import CANCELLED
+from ci_decision import CANCELLED, PENDING
 from github import NoAnswer, gh_api_tagged, gh_rest_list, pull
 from json_documents import documents
 
@@ -112,26 +112,26 @@ def classify_checks(sha, docs, cancelled, unstarted=lambda run: False):
     failed = [r.get("name", "") for r in check_runs
               if r.get("conclusion") and r["conclusion"].lower() not in passing]
     unpassed = {o for o in outcomes if o not in passing} | {s for s in states if s in ("failure", "error")}
-    if unpassed == {CANCELLED} and "pending" not in states:
+    if unpassed == {CANCELLED} and PENDING not in states:
         if cancelled is not None:
             cancelled.extend(r for r in check_runs if r.get("conclusion") == CANCELLED)
         return CANCELLED, ",".join(failed), False
     only_unstarted = (unpassed - {None, CANCELLED} == {"failure"}
-                      and all(s in ("success", "pending") for s in states)
+                      and all(s in ("success", PENDING) for s in states)
                       and all(unstarted(r) for r in check_runs
                               if r.get("conclusion") not in passing + (None, CANCELLED)))
-    if only_unstarted and None not in outcomes and "pending" not in states:
+    if only_unstarted and None not in outcomes and PENDING not in states:
         return "unstarted", ",".join(failed), False
     if unpassed - {None, CANCELLED} and not only_unstarted:
         return "red", ",".join(failed), False
     if emptied:
-        return "pending", "", False
+        return PENDING, "", False
     if not check_runs and not states:
         return "none", "", False
     only_skipped = all(o == "skipped" for o in outcomes)
     if only_skipped and not states:
         return "skipped", "", False
-    if None in outcomes or only_skipped or "pending" in states:
+    if None in outcomes or only_skipped or PENDING in states:
         statuses_of = [r.get("status") for r in check_runs]
-        return "pending", "", "queued" in statuses_of and "in_progress" not in statuses_of
+        return PENDING, "", "queued" in statuses_of and "in_progress" not in statuses_of
     return "green", "", False
