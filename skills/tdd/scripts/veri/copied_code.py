@@ -18,7 +18,10 @@ REGION_RES = (r"`(?P<path>[^`]+?):(?P<first>\d+)[-–](?P<last>\d+)`",
               r"lines `(?P<first>\d+)[-–](?P<last>\d+)` of `(?P<path>[^`]+)`",
               r"`(?P<path>[^`]+?)::(?P<symbol>[^`]+)`",
               r"`(?P<symbol>\w+)` (?:in|of) `(?P<path>[^`]+)`",
-              r"`(?P<path>[^`]+)`(?:, function)? `(?P<symbol>\w+)`")
+              r"`(?P<path>[^`]+)`(?:, function)? `(?P<symbol>\w+)`",
+              r"(?P<path>\S+):(?P<first>\d+)[-–](?P<last>\d+)",
+              r"(?P<path>\S+)::(?P<symbol>\w+)",
+              r"(?P<symbol>\w+)\(\) in (?P<path>\S+)")
 HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
 
 
