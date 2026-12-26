@@ -72,3 +72,4 @@ not-done | transform-rejected | Dead Code: Remove Dead Code — `skills/tdd/scri
 taken | Long Function: Extract Function — `watch_runs.main` is over 30 lines; extract its polling loop into its own function
 applied | 33bbbcceac0f64cd781899429c2bcfd4ca297290 | Long Function: Extract Function — `watch_runs.main` is over 30 lines; extract its polling loop into its own function	chore: record the structural pass's taken candidate (#6315)
 taken | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is over 400 lines; move one cohesive group, such as the REST and GraphQL adapter classes, into its own module
+not-done | transform-rejected | Large Module: Extract Class — `skills/tdd/scripts/veri/github.py` is over 400 lines; move one cohesive group, such as the REST and GraphQL adapter classes, into its own module
