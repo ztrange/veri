@@ -829,3 +829,12 @@ def test_6324_report_with_no_mutant_row_exits_2_and_records_no_proof(tmp_path, r
 
     assert (code, ledger.read_text(encoding="utf-8"), repo.head == built) == (
         2, SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, True)
+
+
+def test_6324_extra_or_unknown_arguments_are_refused_with_the_usage_line_and_exit_2(tmp_path, run_cli):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+
+    answers = [run_cli(replacement_proof, argv, cwd=tmp_path)
+               for argv in (["7", "--bogus"], ["7", "--files", "extra"])]
+
+    assert answers == [(2, "", "usage: replacement-proof.sh <n> [--files]\n")] * 2
