@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-import case_history
+import git
 import github
 import grade_prose
 
@@ -28,7 +28,7 @@ def marked_units(body):
 
 
 def default_branch_text(file):
-    head = "origin/" + case_history.default_branch()
+    head = "origin/" + git.required_default_branch()
     return subprocess.run(["git", "show", "%s:%s" % (head, file)],
                           capture_output=True, text=True, check=True).stdout
 

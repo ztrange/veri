@@ -126,8 +126,8 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `whole_number(text, minimum=1)`: the int of `text` when it is ASCII digits only (leading zeros allowed; no sign, space or non-ASCII digit) and at least `minimum`, else `None`.
 
 ## git
-- `ORIGIN_HEAD`: the ref name `refs/remotes/origin/HEAD`.
 - `git(*args, **kwargs)`: `subprocess.run(["git", *args], **kwargs)`; the CompletedProcess, never raises on a non-zero exit.
+- `required_default_branch()`: the branch `refs/remotes/origin/HEAD` names, asking no remote; raises `GitFailed` saying the ref is not set when it names none.
 - `symref_default(answer)`: the default branch named in `ls-remote --symref` output, `None` when absent.
 - `out(*args, cwd=None, errors=None)`: stdout as str, trailing newlines stripped, `errors` the decoder's handler for undecodable bytes; raises `GitFailed` on a non-zero exit or a missing git.
 - `tracked_files(cwd=None)`: the tracked files' names, NUL-split, a trailing empty string included when there is one; raises `GitFailed` as `out` does.

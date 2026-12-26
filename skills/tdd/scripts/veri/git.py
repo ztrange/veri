@@ -14,6 +14,8 @@ Interface:
   default_branch(cwd=None, remote=True)
                                 the repository's default branch name, or None when it
                                 cannot be told. Never raises.
+  required_default_branch()     the branch refs/remotes/origin/HEAD names, asking no remote; raises
+                                GitFailed saying the ref is not set when it names none.
   symref_default(answer)        the branch a `git ls-remote --symref` answer names, or None.
   network(*args, cwd=None, limit_name="VERI_GIT_NETWORK_TIMEOUT")
                                 a call that talks to a remote, bounded: its whole process
@@ -118,6 +120,14 @@ def default_branch(cwd=None, remote=True):
     if not remote:
         return None
     return symref_default(network("ls-remote", "--symref", "origin", "HEAD", cwd=cwd).stdout or "")
+
+
+def required_default_branch():
+    default = default_branch(remote=False)
+    if default is None:
+        raise GitFailed(["symbolic-ref", "--short", ORIGIN_HEAD], None,
+                        "no %s" % ORIGIN_HEAD, "%s is not set" % ORIGIN_HEAD)
+    return default
 
 
 def symref_default(answer):
