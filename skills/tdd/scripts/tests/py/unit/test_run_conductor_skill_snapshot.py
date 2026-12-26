@@ -94,6 +94,18 @@ def test_a_resumed_run_whose_recorded_commit_does_not_resolve_is_refused_with_co
         "refused", None, "", "run-conductor: recorded skill commit 'oldsha' is not in '/b' — refusing to re-pin", 2)
 
 
+def test_the_refusal_names_veri_new_skill_0_as_what_keeps_the_recorded_commit(rc, tmp_path, fake_processes):
+    record = tmp_path / "record"
+    record.write_text("oldsha\n")
+    fake_processes.answers({"git -C /b rev-parse HEAD": (0, "newsha\n", ""),
+                            "git -C /b cat-file -e oldsha^{commit}": (128, "", "")})
+
+    advice = rc.skill_snapshot("/b", "HEAD", str(record), "resume").message.partition("refusing to re-pin")[2]
+
+    said = ("VERI_NEW_SKILL=0", "keeps the recorded commit", "without it", "newest skill", "VERI_NEW_SKILL=1")
+    assert [phrase for phrase in said if phrase in advice] == list(said[:-1])
+
+
 def test_an_unreadable_record_on_resume_is_refused_naming_an_empty_commit(rc, tmp_path, fake_processes):
     fake_processes.answers({"git -C /b rev-parse HEAD": (0, "newsha\n", ""),
                             "git -C /b cat-file -e ^{commit}": (128, "", "")})
