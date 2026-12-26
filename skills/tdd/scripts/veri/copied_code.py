@@ -1,8 +1,6 @@
 """copied-code.sh's comparison of a replacement step's added lines with the region it replaces, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
-import contextlib
-import io
 import itertools
 import os
 import re
@@ -66,9 +64,10 @@ def region_lines(n, wt):
 
 def step_base(n, wt):
     """The commit the open step's change is read from: before its green tick once that is committed, else HEAD."""
-    if fused_step.first_step(wt, n, refactor_pending):
-        with contextlib.redirect_stdout(io.StringIO()):
-            return fused_step.green_tick("copied-code", wt, n, "HEAD") + "^"
+    step = fused_step.first_step(wt, n, refactor_pending)
+    if step:
+        tick = git.out("log", "-1", "--format=%H", "-S- [x] " + step, cwd=wt)
+        return tick + "^"
     return "HEAD"
 
 

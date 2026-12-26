@@ -633,3 +633,22 @@ def test_6325_five_lines_the_steps_green_and_refactor_commits_added_exit_1_on_a_
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:5-9\n" + COPIED), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_five_lines_the_green_commit_added_exit_1_after_a_later_commit_added_a_ledger_step(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, "src__store.py": "import os\n",
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    pending = LEDGER.replace("- [ ] the store loads the rows of a file ⟦replacement⟧ ⟦criterion 1⟧",
+                             "- [x] the store loads the rows of a file ⟦replacement⟧ ⟦criterion 1⟧ ⟂ refactor pending")
+    commit_all(repo, "feat: the store loads the rows of a file (#12)",
+               **{"src__store.py": "import os\n\n\ndef load(path):\n" + COPIED + "    return tuple(rows)\n",
+                  ".tdd__issue-12.md": pending})
+    commit_all(repo, "plan: add a step while the conductor is live (#12)",
+               **{".tdd__issue-12.md": pending + "- [ ] the store skips a comment row ⟦criterion 1⟧\n"})
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:5-9\n" + COPIED), found.stderr
