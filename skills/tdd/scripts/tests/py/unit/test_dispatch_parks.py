@@ -279,3 +279,32 @@ def test_the_second_release_pass_of_unchanged_waiting_parks_has_every_read_answe
     assert requests[first:] == [("issues", 304), ("issues/7/comments", 304), ("issues/9", 304), ("issues/12", 304),
                                 ("pulls/12", 304)]
     assert gh.deleted == []
+
+
+def test_a_park_whose_last_blocker_closed_since_the_last_pass_is_released_by_the_next_6335(gh, monkeypatch):
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "_TAGGED", {})
+    gh.blockers["9"] = "open"
+    answer = github.run_gh
+
+    def run_gh(*args, stderr=None):
+        run = answer(*args, stderr=stderr)
+        if "-i" not in args:
+            return run
+        head, body = run.stdout.split("\r\n\r\n", 1)
+        tag = 'W/"%d"' % hash(body)
+        if "If-None-Match: " + tag in args:
+            return subprocess.CompletedProcess([], 1, "HTTP/2.0 304 Not Modified\n\n", "gh: HTTP 304\n")
+        run.stdout = "%s\r\nEtag: %s\r\n\r\n%s" % (head, tag, body)
+        return run
+
+    monkeypatch.setattr(github, "run_gh", run_gh)
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+
+    dispatch_live.release_ready_parks()
+    assert gh.deleted == []
+
+    gh.blockers["9"] = "closed"
+    dispatch_live.release_ready_parks()
+
+    assert "parked" in [path.rsplit("/labels/", 1)[1] for path in gh.deleted if "/issues/7/labels/" in path]
