@@ -30,6 +30,7 @@ RENAMED = "step renamed and changed test cases, so the step must be split"
 SPEC = revise_verdict.SPEC
 LEDGER = run_dir.ledger("", "%s")
 CHECKS = "4"
+REVISE_RED_OUT = ".tdd/revise-red-%d.out"
 
 # The $S/ scripts this call makes, in the order each is first made.
 CALLS = ("build-develop-prompt.sh", "comment.sh", "event.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
@@ -238,7 +239,7 @@ def revised_red(ctx, settled):
     past its empty-diff gate), anything else takes the prediction gate. A ⟦replacement⟧ step's PASSES, or HOLDS naming
     a case no earlier ⟦replacement⟧ step added, spends the attempt instead (None)."""
     n, wt, step, values = ctx
-    got = fused.report(CHECKS, wt, ".tdd/revise-red-%d.out" % values["k"], "AGAINST_UNMODIFIED", "COVERING_TESTS",
+    got = fused.report(CHECKS, wt, REVISE_RED_OUT % values["k"], "AGAINST_UNMODIFIED", "COVERING_TESTS",
                        "TEST_PATH", "TARGET_TEST")
     if revise_verdict.wrote_no_test(values) and got["AGAINST_UNMODIFIED"] != "HOLDS":
         values.update(written(wt, values["k"]))
@@ -271,7 +272,7 @@ def written(wt, k):
     """The test a HOLDS step's revise leaf wrote, from its report's TEST_PATH: and TARGET_TEST: lines, which a revise
     report carries on a red revise (REVISE.md RV114): the step's own develop-red.out names none. A missing line stops
     with exit 2, no test to verify."""
-    out = ".tdd/revise-red-%d.out" % k
+    out = REVISE_RED_OUT % k
     got = fused.report(CHECKS, wt, out, "TEST_PATH", "TARGET_TEST")
     for key in ("TEST_PATH", "TARGET_TEST"):
         if not got[key]:
@@ -358,7 +359,7 @@ def red_checks(ctx, settled):
     attempt, exit 0 or 2 (a divergence, or no readable prediction) marked `prediction-diverged` with its tree
     preserved, best-effort (RVS4)."""
     n, wt, step, values = ctx
-    out = ".tdd/revise-red-%d.out" % values["k"]
+    out = REVISE_RED_OUT % values["k"]
     gate = fused.call(fused.script("red-divergence.sh"), ".tdd/red-prediction.md", ".tdd/red-run-output.txt", cwd=wt,
                       stdin=revise_verdict.read(wt, out), out=red_half.RED_REASON)[0]
     if gate == 3:
