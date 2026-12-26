@@ -385,8 +385,9 @@ def test_6110_a_root_cloud_leaf_with_veri_venv_set_keeps_it_and_gets_its_bin_rig
                                    "CLAUDE_CODE_REMOTE": "true", "VERI_VENV": "/opt/veri-venv"},
                                   run_leaf.LeafCommand("claude"),
                                   run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
+    guard = os.path.normpath(os.path.join(os.path.realpath(__file__), "..", "..", "..", "..", "leaf-guard"))
     assert (env.get("VERI_VENV"), env["PATH"].split(os.pathsep)) == (
-        "/opt/veri-venv", [run_leaf.GUARD, "/opt/veri-venv/bin"] + session_path)
+        "/opt/veri-venv", [guard, "/opt/veri-venv/bin"] + session_path)
 
 
 def test_5866_a_root_cloud_launch_hands_the_token_to_the_dropped_claude_through_its_env_alone(
