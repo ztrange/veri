@@ -34,8 +34,8 @@ REVISE_RED_OUT = ".tdd/revise-red-%d.out"
 
 # The $S/ scripts this call makes, in the order each is first made.
 CALLS = ("build-develop-prompt.sh", "comment.sh", "event.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
-         "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "tests-frozen.sh", "run-verdict.sh",
-         "same-reject.sh", "restore-production.sh", "extract-result.sh", "red-divergence.sh",
+         "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "tests-frozen.sh", fused_step.COPIED_CODE,
+         "run-verdict.sh", "same-reject.sh", "restore-production.sh", "extract-result.sh", "red-divergence.sh",
          "preserve-attempt.sh", "red-setup.sh")
 
 
@@ -209,7 +209,8 @@ def attempt(ctx, settled):
 
 
 def checks(ctx, settled):
-    """REVISE.md sub-step 4: red's prediction gate, green's tests-frozen.sh check, before any verifier. A check that
+    """REVISE.md sub-step 4: red's prediction gate, green's tests-frozen.sh check, a ⟦replacement⟧ step's
+    copied-code.sh on green and refactor, before any verifier. A check that
     spends attempt k as a REJECT does leaves its reason in the reason file and launches no verifier (None); otherwise
     the re-verify is launched (its leaf, or SKIPPED)."""
     n, wt, step, values = ctx
@@ -220,6 +221,8 @@ def checks(ctx, settled):
         if fused.changed_paths(CHECKS, wt):
             fused.checked(CHECKS, "git", "add", "-A", cwd=wt)
             fused.checked(CHECKS, "git", "commit", "-m", "refactor: %s (#%s)" % (fused_step.summary(step), n), cwd=wt)
+        if copied_spends(ctx):
+            return None
         return revise_verdict.verify(ctx, settled)
     if values["phase"] == "diff":
         return diff_checks(ctx, settled)
@@ -234,7 +237,22 @@ def checks(ctx, settled):
         return None
     check_earlier(ctx, list(dict.fromkeys(green_half.rerouted_cases(wt, step)
                                                   + (replaces_case.parse(step) or ([], ""))[0])))
+    if copied_spends(ctx):
+        return None
     return revise_verdict.verify(ctx, settled)
+
+
+def copied_spends(ctx):
+    """On a `⟦replacement⟧` step, copied-code.sh's exit 1 spends the attempt, the lines it printed the reason (True)."""
+    n, wt, step, values = ctx
+    if not ledger.has_kind(step, ledger.REPLACEMENT_MARK):
+        return False
+    code, copied = fused_step.copied_code(CHECKS, wt, n)
+    if code != 1:
+        return False
+    with open(os.path.join(wt, ".tdd", "verify-%s.reason" % values["phase"]), "w") as f:
+        f.write(copied)
+    return True
 
 
 def revised_red(ctx, settled):

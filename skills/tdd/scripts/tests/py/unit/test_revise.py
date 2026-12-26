@@ -961,11 +961,35 @@ def test_it_prints_one_line_per_call_and_never_a_calls_output_or_the_reason_file
     assert all(line.rsplit(" exit ", 1)[-1].isdigit() for line in lines)
 
 
+@pytest.mark.parametrize("phase", ["green", "refactor"])
+def test_a_replacement_steps_revise_whose_copied_code_exits_1_spends_the_attempt_and_launches_the_next_never_a_verifier_6325(
+        revise, phase):
+    """PRD 063.1: the revise leaf's tree is checked before the re-verify, and the copied lines are the reason."""
+    step = "one thing is replaced ⟦replacement⟧ ⟦criterion 2⟧"
+    copied = "src/new.py:3-7\na = 1\nb = 2\nc = 3\nd = 4\ne = 5\n"
+    if phase == "refactor":
+        _refactor(revise)
+        rejected = revise.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+        rejected.write_text(json.dumps(dict(json.loads(rejected.read_text()), step=step)))
+        (revise.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] %s ⟂ refactor pending\n" % step)
+    else:
+        (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    (revise.wt / ".tdd" / "issue-12-red-half").write_text(RED_HALF % step)
+    code, out, err, fake = revise(answers={("copied-code.sh", None): (1, copied),
+                                           ("wait-leaf.sh", "revise-%s-2" % phase): (3, "")}, argv=("12", phase))
+
+    assert (code, fake.launched()) == (3, ["revise-%s-1" % phase, "revise-%s-2" % phase]), out + err
+    assert fake.call("copied-code.sh")[1:3] == (("12",), str(revise.wt))
+    assert copied.strip() in (revise.wt / ".tdd" / ("verify-%s.reason" % phase)).read_text()
+    assert "copied-code.sh" in importlib.import_module("veri.revise").CALLS
+
+
 # Inner calls REVISE.md does not name, each by name with its reason.
 NAMED_ELSEWHERE = {
     "stop-requested.sh": "FC8: the stop check *Launching a leaf* states before every leaf, which REVISE.md defers to",
     "step-budget.sh": "RH4: the budget *The step's cost check* weighs step-cost.sh's figure against",
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
+    "copied-code.sh": "PRD 063.1: LEGACY.md names it, a replacement step being its only caller",
 }
 
 
