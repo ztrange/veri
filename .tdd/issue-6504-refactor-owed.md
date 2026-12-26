@@ -2,3 +2,8 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_run_leaf_hand_over.py`, move the launch setup repeated across the four cases (prompt file, `HOME`/`TMPDIR`/`CLAUDE_BIN` and cloud variables, chdir) into one helper
 - test-only | Duplicated Code: Extract Function — in the same file, move the run-worktree layout built in both worktree cases (`.git/worktrees/12`, the `.git` pointer file, `src/app.py`) into one helper
 - test-only | Duplicated Code: Extract Function — in the same file, move the repeated recording of `chown`, `lchown` and `fchown` targets into one helper
+### a file that disappears from the run worktree while its owner is being changed does not stop the launch: in a cloud-root run the leaf still starts, with every remaining file handed to uid 1000; a small case in `skills/tdd/scripts/tests/py/unit/test_run_leaf_hand_over.py`, no real process ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — in `test_run_leaf_hand_over.py`, move the run-worktree fixture (main tree, `.git/worktrees/12`, `.git` pointer file, sample files), repeated in three cases, into one builder
+- test-only | Duplicated Code: Extract Function — in `test_run_leaf_hand_over.py`, move the repeated prompt file, environment and `geteuid` setup of the cloud-root cases into one helper
+- test-only | Duplicated Code: Extract Function — in `test_run_leaf_hand_over.py`, share the `record` and `launch` stand-in arrangement between the two cases that record what was handed to uid 1000 before launch
+- test-only | Long Function: Extract Function — in `test_run_leaf_hand_over.py`, shorten the two hand-over cases whose bodies exceed 30 lines, using the same helpers
