@@ -275,3 +275,25 @@ def test_6325_a_symbol_with_a_signature_over_several_lines_is_read_to_its_last_l
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("step", [
+    "wrap parse() in src/parse.py:10-80 through bin/parse",
+    "wrap parse() in src/parse.py:10\u201380 through bin/parse",
+    "surround parse() in src/parse.py through bin/parse",
+    "surround src/parse.py::parse through bin/parse",
+], ids=["line-range-hyphen", "line-range-en-dash", "call-in-file", "file-colons-symbol"])
+def test_6325_a_region_worded_without_backquotes_is_read_and_never_the_seam(tmp_path, step):
+    repo = new_repo(tmp_path / "repo")
+    region = "def parse(path):\n" + COPIED + "".join("    pad_%d = %d\n" % (i, i) for i in range(65))
+    base = commit_all(repo, "base", **{
+        "src__parse.py": "import os\n" * 9 + region, "src__store.py": "import os\n",
+        "bin__parse": "exec python3 src/parse.py\n",
+        ".tdd__issue-12.md": LEDGER.replace("surround `src/reader.py::read` through `bin/read`", step)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
