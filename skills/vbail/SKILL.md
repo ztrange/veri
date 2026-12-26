@@ -44,37 +44,43 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
   its mutation probe outlived its cap (#5352), a `process` bail, never
   `transient`: its commands do not finish in the time the verifier is given, so a resume repeats the kill;
 - `revise-exhausted`: revise-exhausted (`REVISE_BUDGET`, or a ⟦skill-edit⟧ step's budget);
-- `needs-user` with `classification` `process`: a ledger question. Quote it from that run's
-  `### ⛔ Bailed — <phase> (process failure)` comment and take it to `vdev` or the human
-  (see Budgets and ledger), save two: one whose only unblock is another issue landing is parked
-  at once with `--blocked-by` (see A second bail: park), and one whose unblock is a decision
-  passes `vjudge` first (see A second bail: park);
+- `needs-user` with `classification` `process`: a question. Quote it from that run's
+  `### ⛔ Bailed — <phase> (process failure)` comment and take it to `vjudge` (see A second bail:
+  park), save one whose only unblock is another issue landing, which is parked at once with
+  `--blocked-by` (see A second bail: park);
 - `needs-user` with no `classification` field: the conductor stopped unmarked (a red baseline
   or any other preflight stop, with the issue comment `needs-user: the conductor stopped
-  without a verdict.`). No source tells these apart, so ask the human which;
-- `needs-user` at verify-refactor whose cause is a `rerecord-refactored` skip (the `skipped: <file> <case>`
-  lines), once the human answers re-record: carry it out with
-  `$S/tests-frozen.sh rerecord-approved .tdd/issue-<n>.md --approval "<the human's answer>" <case>...`,
-  naming the cases the human approved, never by hand through the Python record functions; it runs in the run's
-  worktree `.tdd/wt/<n>` (so the ledger path is `.tdd/issue-<n>.md` there), since the script reads the repository
-  from the current directory. A revert answer needs no such call;
-- `unwired`: a file nothing names, which only a human can wire, remove or accept. Do not
-  resume it: a resume without `release-issue.sh` bails `unwired` again. Park it at once
-  (see A second bail: park), the unblock naming the listed files and that a release accepts them;
+  without a verdict.`). No source tells these apart, so one subagent reads the run's conductor log
+  and says which, and the run is then treated as a bail of that cause;
+- `needs-user` over a locked test that changed (a `rerecord-refactored` skip, the `skipped: <file>
+  <case>` lines, or a `rerecord-rebased` refusal): take it to `vjudge` at once with the diff of each
+  named case. Re-record each case it accepts with
+  `$S/tests-frozen.sh rerecord-approved .tdd/issue-<n>.md --approval "<the Decided: line>" <case>...`
+  (for a question the judge surfaced, the approval is the owner's answer), never by hand through the
+  Python record functions; it runs in the run's worktree `.tdd/wt/<n>` (so the ledger path is
+  `.tdd/issue-<n>.md` there), since the script reads the repository from the current directory. A
+  case it does not accept gets a ledger step that puts the lost check back. Then resume the run (see
+  A second bail: park);
+- `unwired`: a file nothing names. Take to `vjudge` at once the question whether each listed file
+  is wired by a new ledger step, removed by one, or accepted as it stands. On accept,
+  `$S/release-issue.sh <n>` accepts the files and the run is resumed; otherwise add the step (see
+  Budgets and ledger) and resume the run (see A second bail: park). Never resume it without one of
+  these, since it would bail `unwired` again;
 - `uncovered`: the run's region lacks the coverage a coverage issue is to supply. It is neither
   resumed, parked (`release-covered.sh` releases only a `bailed` issue, so it stays `bailed`) nor
   handed to a vish fallback. Report the coverage issue its `## Blocked by` lists, and say that the
   coverage run's `release-covered.sh <coverage issue>` (or, by hand once that issue has landed,
   `$S/release-covered.sh <coverage issue>`) re-queues it;
 - `criterion-already-met`: the run's red test passed at the branch base too. It is neither resumed
-  as it is nor handed to a vish fallback. On the first bail it passes `vjudge` at once (see A second
-  bail: park), the question being whether the run may pin the case its reason names, which passed at
-  the branch base too, as an already-holding step. On a `Decided:` yes, append the step's ledger
+  as it is nor handed to a vish fallback on a bail that asks a new question: it passes `vjudge` at
+  once (see A second bail: park), the question being whether the run may pin the case its reason
+  names, which passed at the branch base too, as an already-holding step. On a `Decided:` yes, append the step's ledger
   text, as the bail's reason names it, to `.tdd/wt/<n>/.tdd/issue-<n>-already-met-accepted` and
-  resume the run once (see A first real bail, or a later one, for the command and the slot). A question the judge surfaces instead (the run needs
+  resume the run once, as one of its four resumes (see A first real bail, or a later one, for the
+  command and the slot). A question the judge surfaces instead (the run needs
   attention: the case may pin a criterion the run was to build) is parked with `$S/park-issue.sh`,
   with `--question-file` naming the judge's question file, as a decision park is. A bail after that
-  resume is parked without a second judgment;
+  resume that repeats an earlier one takes the route of A second bail: park;
 - any other cause: a real bail of that cause and its classify-bail category.
 
 ## A `system` bail: diagnose it
@@ -87,7 +93,8 @@ and `.tdd/wt/<n>/.tdd/events.jsonl`. It returns exactly one of:
 - `transient`: a cause outside veri's code that a rerun of the same tree can pass, such as a
   network or API error or a CI infrastructure failure;
 - `veri-bug`: veri's scripts, prompts or skills misbehaved; it names the file and the evidence;
-- `needs-user`: take it to `vdev` or the human.
+- `needs-user`: take it to `vdev` or the human, a decision passing `vjudge` first (see A second bail:
+  park).
 
 **`transient`** is resumed without spending one of the run's four resumes (see A first real bail,
 or a later one, for the command and the slot). Before the resume, count the issue's comments carrying
@@ -157,12 +164,13 @@ fallback fails.
 A `transient` bail resumed under A `system` bail: diagnose it, within `VERI_TRANSIENT_RETRIES`,
 counts neither as a repeat nor among the four resumes, and goes to no fallback.
 
-Three parks skip the fallback, since vish can neither answer the human's question nor make a
+Three routes skip the fallback, since vish can neither answer the human's question nor make a
 blocker land: a park whose unblock is a decision passes `vjudge` before it is parked (below), a
 bail of any kind but `uncovered`, not only `needs-user`, whose only unblock is another issue landing is parked at once with
-`--blocked-by` (below), and an `unwired` bail is parked at once (see Classify first). None of
-the three goes to a fallback; each is parked through `$S/park-issue.sh`. An `uncovered` bail goes
-to none of these routes: it stays `bailed` (see Classify first).
+`--blocked-by` (below), and an `unwired` bail goes to `vjudge` at once and the run resumes on the
+answer (see Classify first). None of the three goes to a fallback, save a bail that repeats an
+earlier one after its question was decided; each park among them goes through `$S/park-issue.sh`.
+An `uncovered` bail goes to none of these routes: it stays `bailed` (see Classify first).
 
 When what would unblock it is another issue landing (a bug the run hit, filed or already open),
 add `--blocked-by <that issue>`: the parked issue then lists it under `## Blocked by`, so the
@@ -173,15 +181,17 @@ nor handed to a vish fallback, nor asked. An `uncovered` bail is not parked: it 
 which `release-covered.sh` requires to release it.
 
 A park whose unblock is a decision (neither another issue landing nor an act only the human
-can do) first passes the question to `vjudge` (P22). Only a question the judge surfaces is
-parked, with `--question-file` naming the judge's question file. A question the judge decides
-is answered by its `Decided:` comment on the issue, and the run is resumed once more on that
-answer; a bail after that resume is parked without a second judgment.
+can do) first passes the question to `vjudge` (P22), on every bail that asks a new question. Only a
+question the judge surfaces is parked, with `--question-file` naming the judge's question file. A
+question the judge decides is answered by its `Decided:` comment on the issue, and the run is resumed
+on that answer, as one of its four resumes, with that resume's `resume <k>/4` comment (see A first
+real bail, or a later one). A bail that repeats an earlier one after its question was decided is
+not judged again: it is `fallback <n>`, as above.
 
 ## Budgets and ledger
 
-Raise a budget only on the human's word, never on your own. The raise applies to that one resume and
-is not kept.
+You may raise a budget to at most twice its default without asking, for that one resume; the raise
+is not kept. More than that is a question for `vjudge` (see A second bail: park).
 
 Amend the ledger without asking when the change is the fix the bail comment states: add, reword, split
 or replace steps not yet done. This holds for a `needs-user` bail too. Never change, drop or weaken an
