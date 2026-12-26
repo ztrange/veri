@@ -142,3 +142,15 @@ def test_check_earlier_accepts_an_unscoped_helpers_digest_and_re_records_it_to_t
     held = [line.split("\t")[-1] for line in record.read_text().splitlines() if line.startswith("helpers: ")]
 
     assert (code, out, held) == (0, "", [tests_frozen.body_digest("assert1==1")])
+
+
+def test_check_earlier_keeps_every_non_helpers_record_line_unchanged_when_it_re_records_one_cases_helpers_digest_6382(
+        tmp_path, run_cli, tests_frozen, based):
+    record, ledger = _legacy_recorded(tmp_path, run_cli, tests_frozen, WITH_TEST_B)
+    before = record.read_text().splitlines()
+
+    code = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", CURRENT], cwd=tmp_path)[0]
+    after = record.read_text().splitlines()
+
+    assert (code, [line for line in after if not line.startswith("helpers: ")], after != before) == (
+        0, [line for line in before if not line.startswith("helpers: ")], True)
