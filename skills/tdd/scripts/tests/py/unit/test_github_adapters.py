@@ -145,7 +145,8 @@ def test_rest_only_adapter_reads_an_open_pulls_page_tagged_and_any_other_plain_6
     with pytest.raises(adapters.NoAnswer):
         adapter.page("f", "pulls/1")
 
-    assert [made[0] for made in gh.made] == ["gh_api_tagged", "api_said", "api_said"]
+    assert gh.made == [("gh_api_tagged", "pulls?state=open&x"), ("api_said", "pulls?state=all&x"),
+                       ("api_said", "pulls/1")]
 
 
 def test_graphql_only_adapter_runs_the_gh_arguments_and_reads_rest_when_given_none_6472(adapters):
