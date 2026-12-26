@@ -72,7 +72,7 @@ def default_branch():
     default = git.default_branch(remote=False)
     if default is None:
         raise git.GitFailed(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], None,
-                            "no refs/remotes/origin/HEAD")
+                            "no refs/remotes/origin/HEAD", "refs/remotes/origin/HEAD is not set")
     return default
 
 

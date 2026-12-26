@@ -54,6 +54,16 @@ def test_current_branch_is_empty_when_git_cannot_say(case_history, runs):
     assert case_history.current_branch() == ""
 
 
+def test_default_branch_without_origin_head_says_the_ref_is_not_set_not_that_git_could_not_start_6495(
+        case_history, runs):
+    runs({("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"): (1, "", "")})
+    with pytest.raises(case_history.git.GitFailed) as raised:
+        case_history.default_branch()
+    message = str(raised.value)
+    assert "refs/remotes/origin/HEAD is not set" in message
+    assert "could not start" not in message
+
+
 SUITE = "def test_a():\n    assert 1\n\n\ndef test_b():\n    assert 2\n"
 
 
