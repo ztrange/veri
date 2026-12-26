@@ -1,21 +1,25 @@
 ### 📊 Metrics — issue 6438
 
-Wall time for the issue: 9728 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 16 of 18 planned.
-Outcome: the run bailed — row-untraced, a process failure.
+Wall time for the issue: 17710 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 2 s, excluded from it.
+Steps done: 25 of 25 planned.
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6443.
 Lane: ready-for-agent
 Bail: 1798258760 row-untraced
 Bail: 1798259465 row-untraced
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $11.93 over 185 turns, in 6 sessions, on opus (estimate).
+Conductor own spending: $21.49 over 320 turns, in 10 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22012 tokens, largest 201238 tokens
 Conductor context: first turn 22012 tokens, largest 135902 tokens
 Conductor context: first turn 22012 tokens, largest 138151 tokens
 Conductor context: first turn 22012 tokens, largest 141097 tokens
 Conductor context: first turn 22012 tokens, largest 131429 tokens
-Conductor context: first turn 22013 tokens, largest 82920 tokens
+Conductor context: first turn 22013 tokens, largest 87359 tokens
+Conductor context: first turn 22020 tokens, largest 165250 tokens
+Conductor context: first turn 22020 tokens, largest 147045 tokens
+Conductor context: first turn 22020 tokens, largest 144466 tokens
+Conductor context: first turn 22020 tokens, largest 153624 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -119,16 +123,102 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 95 | $0.11 | 128205 |
 | 96 | $0.05 | 130274 |
 | 97 | $0.03 | 131429 |
-| 98 | $0.53 | 22013 |
-| 99 | $0.21 | 27805 |
-| 100 | $0.44 | 41077 |
-| 101 | $0.32 | 49776 |
-| 102 | $0.45 | 62401 |
-| 103 | $0.20 | 65933 |
-| 104 | $0.14 | 67456 |
-| 105 | $0.13 | 68546 |
-| 106 | $0.38 | 77763 |
-| 107 | $0.27 | 82920 |
+| 98 | $0.32 | 22013 |
+| 99 | $-0.01 | 27805 |
+| 100 | $0.23 | 41077 |
+| 101 | $0.11 | 49776 |
+| 102 | $0.25 | 62401 |
+| 103 | $-0.02 | 65933 |
+| 104 | $-0.06 | 67456 |
+| 105 | $-0.08 | 68546 |
+| 106 | $0.17 | 77763 |
+| 107 | $0.06 | 82920 |
+| 108 | $0.03 | 86635 |
+| 109 | $-0.06 | 87359 |
+| 110 | $0.27 | 22020 |
+| 111 | $-0.10 | 26291 |
+| 112 | $-0.04 | 32006 |
+| 113 | $0.11 | 42773 |
+| 114 | $0.07 | 51382 |
+| 115 | $-0.10 | 54324 |
+| 116 | $-0.03 | 59023 |
+| 117 | $-0.06 | 62764 |
+| 118 | $0.29 | 77903 |
+| 119 | $0.15 | 87584 |
+| 120 | $0.02 | 92203 |
+| 121 | $0.35 | 108097 |
+| 122 | $0.11 | 114706 |
+| 123 | $0.04 | 118853 |
+| 124 | $0.07 | 123931 |
+| 125 | $0.16 | 131516 |
+| 126 | $0.06 | 135737 |
+| 127 | $0.17 | 143205 |
+| 128 | $0.29 | 154110 |
+| 129 | $0.00 | 155116 |
+| 130 | $0.16 | 161002 |
+| 131 | $0.07 | 164095 |
+| 132 | $0.03 | 165250 |
+| 133 | $-0.20 | 22020 |
+| 134 | $-0.05 | 26832 |
+| 135 | $0.03 | 34255 |
+| 136 | $0.16 | 45637 |
+| 137 | $0.35 | 62563 |
+| 138 | $-0.09 | 64179 |
+| 139 | $0.06 | 70712 |
+| 140 | $0.19 | 80909 |
+| 141 | $0.13 | 88918 |
+| 142 | $0.03 | 93347 |
+| 143 | $0.07 | 98620 |
+| 144 | $0.11 | 105032 |
+| 145 | $0.03 | 108381 |
+| 146 | $0.07 | 113066 |
+| 147 | $0.00 | 115193 |
+| 148 | $0.08 | 119529 |
+| 149 | $0.04 | 122698 |
+| 150 | $0.44 | 139070 |
+| 151 | $0.01 | 139842 |
+| 152 | $0.05 | 142461 |
+| 153 | $0.09 | 146024 |
+| 154 | $0.02 | 147045 |
+| 155 | $-0.21 | 22020 |
+| 156 | $-0.07 | 26330 |
+| 157 | $0.16 | 38351 |
+| 158 | $-0.13 | 40000 |
+| 159 | $0.24 | 53913 |
+| 160 | $-0.06 | 57190 |
+| 161 | $-0.03 | 61373 |
+| 162 | $0.34 | 77615 |
+| 163 | $0.03 | 82634 |
+| 164 | $0.26 | 95186 |
+| 165 | $0.09 | 101392 |
+| 166 | $0.43 | 118478 |
+| 167 | $0.16 | 125966 |
+| 168 | $0.00 | 127456 |
+| 169 | $0.03 | 130179 |
+| 170 | $-0.01 | 131355 |
+| 171 | $0.22 | 139757 |
+| 172 | $0.01 | 141240 |
+| 173 | $0.07 | 144466 |
+| 174 | $0.03 | 22020 |
+| 175 | $0.17 | 26579 |
+| 176 | $0.23 | 32765 |
+| 177 | $0.41 | 44840 |
+| 178 | $0.27 | 51437 |
+| 179 | $0.11 | 52479 |
+| 180 | $0.22 | 57226 |
+| 181 | $0.52 | 71705 |
+| 182 | $0.17 | 73738 |
+| 183 | $0.17 | 75880 |
+| 184 | $0.19 | 78336 |
+| 185 | $0.50 | 91121 |
+| 186 | $1.01 | 120250 |
+| 187 | $0.22 | 121674 |
+| 188 | $0.63 | 136728 |
+| 189 | $0.37 | 142151 |
+| 190 | $0.29 | 144703 |
+| 191 | $0.36 | 149566 |
+| 192 | $0.28 | 151382 |
+| 193 | $0.29 | 153624 |
 
 #### Conductor comments, by family
 
@@ -153,13 +243,18 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 77 | 6.88 |
+| between | 155 | 14.41 |
 | plan | 10 | 2.66 |
 | verify-plan | 2 | -0.02 |
-| untimed | 78 | 0.00 |
+| untimed | 127 | 0.00 |
 | refactor-loop | 15 | 1.91 |
 | develop-green | 2 | 0.48 |
 | verify-diff | 1 | 0.02 |
+| develop-predicate | 1 | 0.16 |
+| develop-cover | 1 | 0.07 |
+| structural | 3 | 0.82 |
+| verify-transform | 1 | 0.28 |
+| verify-green | 2 | 0.71 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -167,31 +262,36 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 2 | 1 | 1 | 0 | 1118 | 182 | 31 | 36 | 27250 | 1153132 | 423291 | 1.45 |
-| diff | 10 | 4 | 1 | 0 | 1547 | 307 | 109 | 156 | 46946 | 2565612 | 422315 | 1.90 |
-| red | 20 | 8 | 0 | 0 | 1075 | 431 | 174 | 280 | 66351 | 4300409 | 692331 | 2.82 |
-| green | 16 | 8 | 0 | 0 | 1255 | 336 | 118 | 192 | 50956 | 2345523 | 390269 | 1.72 |
-| refactor | 10 | 2 | 0 | 0 | 275 | 136 | 36 | 62 | 20101 | 533913 | 251660 | 0.88 |
-| cover | 5 | 0 | 0 | 0 | 239 | 77 | 35 | 66 | 11182 | 685625 | 111488 | 0.46 |
-| structural | 5 | 0 | 0 | 0 | 298 | 110 | 43 | 66 | 17113 | 796890 | 120275 | 0.55 |
+| plan | 5 | 3 | 2 | 0 | 1218 | 265 | 48 | 62 | 39452 | 1730812 | 619285 | 2.12 |
+| diff | 16 | 6 | 1 | 0 | 2338 | 435 | 157 | 240 | 66388 | 3619005 | 590248 | 2.62 |
+| red | 26 | 11 | 0 | 0 | 1492 | 586 | 237 | 378 | 90569 | 5894555 | 913341 | 3.78 |
+| green | 22 | 11 | 0 | 0 | 1958 | 470 | 168 | 266 | 71616 | 3259041 | 568791 | 2.46 |
+| refactor | 13 | 2 | 0 | 0 | 431 | 229 | 63 | 102 | 33816 | 1204229 | 384363 | 1.42 |
+| cover | 15 | 0 | 0 | 0 | 907 | 245 | 104 | 204 | 35812 | 2051650 | 330640 | 1.39 |
+| structural | 15 | 0 | 0 | 0 | 1222 | 389 | 156 | 240 | 59944 | 2990068 | 404275 | 1.91 |
 | pin | 4 | 4 | 0 | 0 | 102 | 61 | 18 | 36 | 9252 | 315388 | 83655 | 0.33 |
-| prose | 6 | 0 | 0 | 0 | 45 | 33 | 6 | 12 | 5425 | 12952 | 13524 | 0.09 |
-| skill-edit | 2 | 0 | 0 | 0 | 29 | 24 | 12 | 18 | 3694 | 130391 | 34960 | 0.14 |
-| trace-rows | 2 | 0 | 0 | 0 | 47 | 41 | 17 | 30 | 5884 | 344024 | 73007 | 0.28 |
+| prose | 14 | 0 | 0 | 0 | 116 | 91 | 14 | 28 | 15462 | 34364 | 52536 | 0.29 |
+| skill-edit | 4 | 0 | 0 | 0 | 60 | 51 | 24 | 38 | 7258 | 296422 | 76933 | 0.29 |
+| trace-rows | 4 | 0 | 0 | 0 | 84 | 73 | 35 | 54 | 10201 | 600882 | 136819 | 0.50 |
+| predicate | 10 | 0 | 0 | 0 | 102 | 81 | 34 | 68 | 11499 | 455855 | 137450 | 0.50 |
+| transform | 10 | 10 | 0 | 0 | 1014 | 113 | 59 | 100 | 16379 | 768627 | 139035 | 0.59 |
+| test-quality | 1 | 0 | 0 | 0 | 75 | 72 | 15 | 12 | 11488 | 775272 | 307678 | 0.96 |
+| branch | 2 | 1 | 1 | 0 | 501 | 109 | 31 | 38 | 17005 | 1257724 | 220157 | 0.85 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| plan | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | diff | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| branch | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 31 | 27 | 2 | 0 | 2919 | 726 | 235 | 340 | 109301 | 4662053 | 1205012 | 4.57 |
-| developer | claude-sonnet-5-6 | 41 | 0 | 0 | 0 | 2493 | 881 | 325 | 552 | 134355 | 7748507 | 1263516 | 5.28 |
+| verifier | claude-sonnet-5-6 | 56 | 48 | 4 | 0 | 5383 | 1207 | 417 | 608 | 181055 | 8334021 | 2037257 | 7.74 |
+| developer | claude-sonnet-5-6 | 85 | 0 | 0 | 0 | 5517 | 1847 | 687 | 1160 | 280987 | 15959131 | 2698717 | 11.15 |
 | developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 544 | 74 | 21 | 32 | 11379 | 629956 | 99763 | 0.54 |
 
 #### Rework and waste, by phase
@@ -209,6 +309,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| transform | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -230,6 +334,14 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | the stderr refusal of a recorded commit the clone does not hold says that VERI_NEW_SKILL=0 is what keeps the recorded commit and that a launch without it takes the newest skill, and no longer advises VERI_NEW_SKILL=1 ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 60 | 25 | 38 | 9306 | 336908 | 102411 | 0.38 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | the last line of the block skill-drift.sh prints when there are changes says that a resume runs on them by itself and that VERI_NEW_SKILL=0 keeps the pinned commit, in place of "Resume with VERI_NEW_SKILL=1 to run on these." ⟦criterion 4⟧ | 8 | 3 | 0 | 0 | 0 | 0 | 92 | 40 | 74 | 13768 | 649711 | 142298 | 0.56 | unknown | unknown | 1/5 | nothing-left |  |  | full |
 | README.md (Launching the conductor), skills/tdd/JOURNAL.md (the skill-repin row), skills/tdd/SCRIPTS.md (run-conductor.sh, restart-conductor.sh, release-issue.sh, the refs/veri/runs/<n> paragraph and skill-drift.sh where they speak of the pin), skills/tdd/scripts/veri/README.md and the header of skills/tdd/scripts/run-conductor.sh say what the code now does: a launch from outside takes the newest skill over a recorded or carried commit, VERI_NEW_SKILL=0 keeps it for that one launch and alone meets the refusal of a commit the clone does not hold, a restart keeps it, and while git cannot reach origin a recorded commit is kept with one line saying so ⟦diff-checked⟧ ⟦criterion 4⟧ | 4 | 1 | 1 | 0 | 0 | 0 | 173 | 54 | 66 | 26839 | 1423797 | 259608 | 1.17 | unknown | 1/2 | unknown | unknown |  |  | full |
+| `skills/vbail/SKILL.md` carries its Requirements row B4 as the issue rewords it ⟦skill-edit⟧ ⟦criterion 4⟧ | 32 | 8 | 0 | 0 | 0 | 0 | 545 | 230 | 392 | 81200 | 4019470 | 649444 | 2.84 | unknown | unknown | unknown | unknown |  |  | full |
+| Long Parameter List: Introduce Parameter Object — `adopt_carried_pin` takes 7 parameters and `skill_snapshot` takes 5; both signatures predate this cycle; behaviour stays unchanged, no test assertion changes, and a test file changes only to follow a name this refactoring moved or changed ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 17 | 8 | 14 | 2367 | 146940 | 24876 | 0.10 | 130 | n/a | n/a | n/a |  |  | full |
+| Data Clumps: Introduce Parameter Object — `base`, `head_rev` and `record` travel together through `skill_snapshot` and `adopt_carried_pin`; behaviour stays unchanged, no test assertion changes, and a test file changes only to follow a name this refactoring moved or changed ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 0 | 0 | 0 | 0 | 0 | 91 | 22 | 26 | 14579 | 936836 | 334534 | 1.08 | 130 | unknown | unknown | unknown |  |  | full |
+| delete the redundant cases skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_main_refusal_after_git_2_53_reference_already_exists_retries_names_the_ref_lock_as_the_cause_issue_1306, covered by kept skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_main_retries_git_2_53_reference_already_exists_fetch_as_a_held_ref_lock_at_most_60_fetches_and_59_sleeps_then_refuses_issue_1306: has the same setup and asserts the exact stderr, including the ref-lock line, with the same exit code and fetch count; skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_locked_fetch_is_retried_after_waiting_the_interval_veri_fetch_retry_sleep_names_so_veri_fetch_retry_sleep_0_retries_without_waiting_on_the_real_clock_900, covered by kept skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_fetch_of_origin_that_loses_a_ref_lock_held_by_another_process_is_retried_once_the_lock_is_released_and_the_conductor_starts_886: makes the identical helper call with identical arguments; skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_fetch_of_origin_whose_url_is_no_remote_is_refused_with_exit_2_and_the_fetch_failed_message_after_one_fetch_not_after_the_lock_retries_886, covered by kept skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_fetch_of_origin_that_fails_for_a_reason_other_than_a_ref_lock_is_refused_with_exit_2_after_one_fetch_without_waiting_for_any_retry_1012: runs the same non-lock path through the same assertions, and only the unmatched stderr text differs; skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_frontmatter_fenced_procedure_launches_exits_0_and_reaches_the_binary_whole_with_an_uncommitted_edit_to_skill_md_in_the_tree, covered by kept skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_cli_a_working_tree_edit_to_skill_md_never_reaches_the_conductor_the_committed_skill_md_does: asserts the committed, frontmatter-fenced procedure arrives and the edit does not, while an appended edit would pass this case's prefix check even if it leaked; skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_main_a_conductor_launch_does_not_request_the_five_minute_cache_ttl_so_its_writes_stay_one_hour_1707, covered by kept skills/tdd/scripts/tests/py/test_run_conductor_process.py::test_main_a_parent_environment_asking_for_the_five_minute_cache_ttl_reaches_the_leaf_but_not_the_conductor_1738: asserts the conductor gets no FORCE_PROMPT_CACHING_5M even when the parent sets it; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 60 | 20 | 32 | 9249 | 517090 | 74714 | 0.33 | 361 | n/a | n/a | n/a |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_restart_conductor.py::test_6438_a_relaunch_hands_run_conductor_veri_new_skill_0_when_the_restarters_own_environment_asks_for_a_new_skill: it only sets VERI_NEW_SKILL=1, so a `_launch_env` that writes 0 only when the variable is already set would pass, and a normal restart with it unset would re-pin to the newest skill mid-run; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 32 | 13 | 24 | 4735 | 227799 | 41487 | 0.17 | 325 | n/a | n/a | n/a |  |  | full |
+| fix what verify-branch rejected: UNPINNED: with `VERI_NEW_SKILL` unset, a launch over a pin carried on origin (no local record) updates veri's clone before it takes the newest skill (also unmet) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 118 | 41 | 68 | 17740 | 963862 | 166170 | 0.69 | 764 | unknown | 0/5 | nothing-left |  |  | full |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record, `.tdd/github-outage` naming Git Operations and an accepted commit carried on the local refs/veri/runs/<n> that the clone holds launches from the carried commit and says so in one stderr line naming that commit and that git cannot reach origin, instead of re-pinning to the clone's own HEAD ⟦branch-repair⟧ ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 163 | 59 | 86 | 25036 | 1490474 | 198046 | 0.89 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record, no `.tdd/github-outage`, an accepted carried commit the clone holds and a `git fetch` of origin that fails for a reason other than a held ref lock launches from the carried commit with the same one stderr line, instead of exiting 2 (with no carried commit and no record it still exits 2, pinned by the existing case test_cli_a_failed_fetch_of_origin_exits_2_before_any_conductor_is_launched…) ⟦branch-repair⟧ ⟦criterion 4⟧ | 13 | 4 | 0 | 0 | 0 | 0 | 197 | 85 | 146 | 29956 | 1487859 | 298212 | 1.19 | 671 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -245,6 +357,13 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | run_conductor.main over a recorded commit the clone holds, whose `git fetch` of origin fails for a reason other than a held ref lock, launches from the recorded commit with the same one stderr line instead of exiting 2 (with no recorded commit a failed fetch still exits 2, pinned by the existing case test_cli_a_failed_fetch_of_origin_exits_2_before_any_conductor_is_launched…) ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.13 |
 | the stderr refusal of a recorded commit the clone does not hold says that VERI_NEW_SKILL=0 is what keeps the recorded commit and that a launch without it takes the newest skill, and no longer advises VERI_NEW_SKILL=1 ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.08 |
 | the last line of the block skill-drift.sh prints when there are changes says that a resume runs on them by itself and that VERI_NEW_SKILL=0 keeps the pinned commit, in place of "Resume with VERI_NEW_SKILL=1 to run on these." ⟦criterion 4⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 83 | 0.14 |
+| fix what verify-branch rejected: UNPINNED: with `VERI_NEW_SKILL` unset, a launch over a pin carried on origin (no local record) updates veri's clone before it takes the newest skill (also unmet) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 96 | 0.19 |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record, `.tdd/github-outage` naming Git Operations and an accepted commit carried on the local refs/veri/runs/<n> that the clone holds launches from the carried commit and says so in one stderr line naming that commit and that git cannot reach origin, instead of re-pinning to the clone's own HEAD ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 37 | 0.22 |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record, no `.tdd/github-outage`, an accepted carried commit the clone holds and a `git fetch` of origin that fails for a reason other than a held ref lock launches from the carried commit with the same one stderr line, instead of exiting 2 (with no carried commit and no record it still exits 2, pinned by the existing case test_cli_a_failed_fetch_of_origin_exits_2_before_any_conductor_is_launched…) ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 23 | 0.12 |
+
+#### Structural pass
+
+Stopped: nothing-structural
 
 #### Refactor totals
 
@@ -258,33 +377,38 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | run_conductor.main over a recorded commit the clone holds, whose `git fetch` of origin fails for a reason other than a held ref lock, launches from the recorded commit with the same one stderr line instead of exiting 2 (with no recorded commit a failed fetch still exits 2, pinned by the existing case test_cli_a_failed_fetch_of_origin_exits_2_before_any_conductor_is_launched…) ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | the stderr refusal of a recorded commit the clone does not hold says that VERI_NEW_SKILL=0 is what keeps the recorded commit and that a launch without it takes the newest skill, and no longer advises VERI_NEW_SKILL=1 ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | the last line of the block skill-drift.sh prints when there are changes says that a resume runs on them by itself and that VERI_NEW_SKILL=0 keeps the pinned commit, in place of "Resume with VERI_NEW_SKILL=1 to run on these." ⟦criterion 4⟧ | 1 | 1 | 0 | nothing-left 1 |
-| issue | 8 | 3 | 6 | nothing-left 8 |
+| fix what verify-branch rejected: UNPINNED: with `VERI_NEW_SKILL` unset, a launch over a pin carried on origin (no local record) updates veri's clone before it takes the newest skill (also unmet) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record, `.tdd/github-outage` naming Git Operations and an accepted commit carried on the local refs/veri/runs/<n> that the clone holds launches from the carried commit and says so in one stderr line naming that commit and that git cannot reach origin, instead of re-pinning to the clone's own HEAD ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record, no `.tdd/github-outage`, an accepted carried commit the clone holds and a `git fetch` of origin that fails for a reason other than a held ref lock launches from the carried commit with the same one stderr line, instead of exiting 2 (with no carried commit and no record it still exits 2, pinned by the existing case test_cli_a_failed_fetch_of_origin_exits_2_before_any_conductor_is_launched…) ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 12 | ? | ? | nothing-left 11, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 58 | 51 | 42 | 43 | 42 | 45 | 42 | 45 | 0 | 40 | 42 | 0 | 45 | 46 | 45 | 0 | 42 | 42 | 44 | 0 | 42 | 44 | 0 | 41 | 42 | 47 | 0 | 43 | 50 | 0 | 43 | 45 | 0 | 46 | 51 | 51 | 53 | 44 | 52 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 17 | 13 | 11 | 11 | 9 | 12 | 9 | 11 | 38 | 39 | 0 | 40 | 41 | 43 | 9 | 8 | 8 | 9 | 0 | 6 | 39 | 40 | 39 | 11 | 9 | 9 | 38 | 38 | 0 | 12 | 12 | 3 | 9 | 12 | 11 | 38 | 37 | 37 | 0 | 11 | 12 | 39 | 39 | 0 | 11 | 11 | 39 | 39 | 39 | 0 | 11 | 8 | 9 | 41 | 39 | 0 | 6 | 6 | 10 | 9 | 0 | 6 | 41 | 11 | 102 | 107 | 102 | 42 | 97 |
-| target | 3 | 2 | 3 | 3 | 2 | 3 | 3 | 3 | 2 | 2 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 58 | 51 | 42 | 43 | 42 | 45 | 42 | 45 | 0 | 40 | 42 | 0 | 45 | 46 | 45 | 0 | 42 | 42 | 44 | 0 | 42 | 44 | 0 | 41 | 42 | 47 | 0 | 43 | 50 | 0 | 43 | 45 | 0 | 46 | 51 | 51 | 53 | 44 | 52 | 46 | 46 | 45 | 52 | 41 | 49 | 47 | 45 | 46 | 42 | 42 | 43 | 43 | 43 | 42 | 44 | 0 | 42 | 42 | 44 | 0 | 41 | 43 | 45 | 0 | 44 | 42 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 17 | 13 | 11 | 11 | 9 | 12 | 9 | 11 | 38 | 39 | 0 | 40 | 41 | 43 | 9 | 8 | 8 | 9 | 0 | 6 | 39 | 40 | 39 | 11 | 9 | 9 | 38 | 38 | 0 | 12 | 12 | 3 | 9 | 12 | 11 | 38 | 37 | 37 | 0 | 11 | 12 | 39 | 39 | 0 | 11 | 11 | 39 | 39 | 39 | 0 | 11 | 8 | 9 | 41 | 39 | 0 | 6 | 6 | 10 | 9 | 0 | 6 | 41 | 11 | 102 | 107 | 102 | 42 | 97 | 40 | 39 | 6 | 38 | 40 | 38 | 37 | 37 | 40 | 40 | 40 | 39 | 44 | 39 | 40 | 39 | 36 | 42 | 35 | 36 | 35 | 40 | 37 | 40 | 40 | 38 | 39 | 38 | 38 | 38 | 39 | 11 | 122 | 9 | 130 | 12 | 11 | 38 | 39 | 40 | 42 | 11 | 11 | 12 | 11 | 40 | 39 | 40 | 40 | 13 | 12 | 39 | 39 | 39 | 0 | 40 | 36 | 38 | 40 | 37 | 39 | 39 | 37 |
+| target | 3 | 2 | 3 | 3 | 2 | 3 | 3 | 3 | 2 | 2 | 3 | 3 | 3 | 2 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 838 |
-| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 708 |
+| preflight | 9 | 9 | 0 | 0 | 0 | 0 | 1061 |
+| baseline | 10 | 10 | 0 | 0 | 0 | 0 | 856 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 232 |
-| push | 33 | 33 | 0 | 0 | 0 | 0 | 48 |
+| push | 52 | 52 | 0 | 0 | 0 | 0 | 77 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 5 | 3 | 0 | 1 | 1 | 0 | 14 |
-| refactor-loop | 8 | 8 | 0 | 0 | 0 | 0 | 1255 |
+| rebase | 18 | 6 | 0 | 5 | 7 | 0 | 38 |
+| refactor-loop | 11 | 11 | 0 | 0 | 0 | 0 | 1507 |
+| structural | 2 | 2 | 0 | 0 | 0 | 0 | 2991 |
+| branch-checks | 4 | 4 | 0 | 0 | 0 | 0 | 213 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 774 | 1148 | 354538 | 22130042 | 3271817 | 22.54 (estimate) |
+| total | 1463 | 2212 | 635820 | 40534108 | 6110874 | 41.51 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -294,10 +418,10 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 31 | 358342 | 198384 | 62 |
-| developer | claude-sonnet-5-6 | 42 | 436781 | 277746 | 84 |
+| verifier | claude-sonnet-5-6 | 56 | 659482 | 363703 | 112 |
+| developer | claude-sonnet-5-6 | 86 | 841619 | 562105 | 172 |
 | developer | claude-opus-5-6 | 1 | 14611 | 0 | 2 |
-| grader | claude-sonnet-5-5 | 6 | 13524 | 12952 | 12 |
-| author | claude-sonnet-5-6 | 2 | 11350 | 13220 | 4 |
+| grader | claude-sonnet-5-5 | 14 | 52536 | 34364 | 28 |
+| author | claude-sonnet-5-6 | 4 | 30492 | 26440 | 8 |
 
-Gradings: 2, PASS 0, REJECT 2, cost $0.04, efforts default
+Gradings: 6, PASS 2, REJECT 4, cost $0.18, efforts default
