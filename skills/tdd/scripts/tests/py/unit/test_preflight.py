@@ -1,5 +1,4 @@
 """In-process cases for veri/preflight.py, the module preflight.sh is a shim over."""
-import contextlib
 import hashlib
 import importlib
 import json
@@ -2066,11 +2065,11 @@ def test_5983_a_preflight_outside_a_cloud_root_session_refuses_nothing_for_paths
 
 
 def drive_gh_api_user(wt):
-    importlib.import_module("veri.preflight_readiness").check_environment()
+    return importlib.import_module("veri.preflight_readiness").check_environment()
 
 
 def drive_issue_body(wt):
-    importlib.import_module("veri.preflight_support").issue_body("12", wt)
+    return importlib.import_module("veri.preflight_support").issue_body("12", wt)
 
 
 def drive_gh_run_list(wt):
@@ -2078,33 +2077,35 @@ def drive_gh_run_list(wt):
     os.makedirs(workflows)
     with open(os.path.join(workflows, "test.yml"), "w") as workflow:
         workflow.write("name: Test\non: [push]\njobs: {}\n")
-    importlib.import_module("veri.preflight_baseline").ci_green(wt)
+    return importlib.import_module("veri.preflight_baseline").ci_green(wt)
 
 
 def drive_default_branch(wt):
-    importlib.import_module("veri.preflight_baseline").finish("12", wt, 0, "make test", "make unit", "", None, 0)
+    return importlib.import_module("veri.preflight_baseline").finish("12", wt, 0, "make test", "make unit", "", None, 0)
 
 
-@pytest.mark.parametrize("drive, command, method, path", [
-    (drive_gh_api_user, "gh api user", "GET", "user"),
-    (drive_issue_body, "gh api repos/{owner}/{repo}/issues/12 -q .body", "GET", "repos/{owner}/{repo}/issues/{n}"),
+@pytest.mark.parametrize("drive, command, method, path, outcome", [
+    (drive_gh_api_user, "gh api user", "GET", "user", ("returned", 4)),
+    (drive_issue_body, "gh api repos/{owner}/{repo}/issues/12 -q .body", "GET", "repos/{owner}/{repo}/issues/{n}", ("stopped", 4)),
     (drive_gh_run_list,
      "gh run list --workflow Test --event push --commit %s --limit 1 --json headSha,status,conclusion,event" % ("a" * 40),
-     "", "run list"),
-    (drive_default_branch, "gh api repos/{owner}/{repo} -q .default_branch", "GET", "repos/{owner}/{repo}"),
+     "", "run list", ("returned", False)),
+    (drive_default_branch, "gh api repos/{owner}/{repo} -q .default_branch", "GET", "repos/{owner}/{repo}", ("stopped", 4)),
 ], ids=["gh-api-user", "issue-body", "gh-run-list", "default-branch"])
 def test_6313_each_gh_call_preflight_makes_is_noted_once_and_prints_its_line_output_and_exit_code(
-        fake_processes, monkeypatch, capsys, tmp_path, drive, command, method, path):
+        fake_processes, monkeypatch, capsys, tmp_path, drive, command, method, path, outcome):
     fake_processes.answers({"gh": (4, "answered\n", "refused\n"), "git rev-parse HEAD": (0, "a" * 40 + "\n", "")},
                            default=(0, "", ""))
     wt = str(tmp_path / "wt")
     os.makedirs(wt)
     monkeypatch.chdir(wt)
 
-    with contextlib.suppress(importlib.import_module("veri.preflight_support").Stop):
-        drive(wt)
+    try:
+        ended = ("returned", drive(wt))
+    except importlib.import_module("veri.preflight_support").Stop as stop:
+        ended = ("stopped", stop.code)
 
     out, err = capsys.readouterr()
     noted = [json.loads(line) for file in (tmp_path / "gh-calls").glob("*") for line in file.read_text().splitlines()]
     assert ([(call["method"], call["path"], call["exit"]) for call in noted],
-            command + " exit 4\nanswered\n" in out, err) == ([(method, path, 4)], True, "refused\n")
+            command + " exit 4\nanswered\n" in out, err, ended) == ([(method, path, 4)], True, "refused\n", outcome)
