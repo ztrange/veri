@@ -123,7 +123,8 @@ def choose_snapshot(issue, base, judged):
     here = paths.scripts_of(__file__)
     mode, carried = judged
     git_down = github_outage.git_operations_down(event.toplevel() or ".")
-    if mode != RESUME and not git_down:
+    updated = not git_down and (mode != RESUME or tunables.get("VERI_NEW_SKILL") != "0")
+    if updated:
         update_veri(here)
     has_record = os.access(conductor_common.record_path(issue), os.R_OK)
     head_rev, status = conductor_pin.fetch_stage(base, git_down, has_record)
@@ -134,7 +135,7 @@ def choose_snapshot(issue, base, judged):
     if carried:
         target = PinTarget(base, head_rev, conductor_common.record_path(issue))
         mode = adopt_carried_pin(issue, target, carried, conductor_launch.restore_carried_timeout)
-        if mode == "first" and not git_down:
+        if mode == "first" and not git_down and not updated:
             # A rejected carried pin leaves a fresh launch, which updates veri's clone first; that runs here instead.
             update_veri(here)
     snap = skill_snapshot(base, head_rev, conductor_common.record_path(issue), mode)
