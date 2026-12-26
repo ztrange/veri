@@ -714,6 +714,7 @@ The one reader of SMELLS.md's smell table.
 
 The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`), Frozen tests and case history (which commits are a step's own) and Foundations.
 
+- `replacement-proof.sh`: prove that a replacement group's own cases notice its breaks.
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
 - `exhausted-outcome.sh`: transform a develop-exhausted leaf's outcome.
