@@ -6,6 +6,7 @@ import sys
 import tempfile
 
 import fused
+import github
 import run_dir
 
 SCRIPTS = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
@@ -16,7 +17,8 @@ def script(name):
 
 
 def run_script(name, *args, cwd=None, env=None):
-    proc = subprocess.run([name, *args], capture_output=True, text=True, cwd=cwd, env=env)
+    run = github.bounded if name == "gh" else subprocess.run
+    proc = run([name, *args], capture_output=True, text=True, cwd=cwd, env=env)
     return proc.returncode, proc.stdout, proc.stderr
 
 
