@@ -54,6 +54,12 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
     reason = tmp_path / "reason.md"
     reason.write_bytes(b"rejected\n")
     s, r = str(spec), str(reason)
+    want_phases = (
+        b"red|green|refactor|cover|seam|break|breaks|surround|transform|diff|structural|predicate|revise|reconcile|"
+        b"exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|"
+        b"expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub")
+    revisable = b"red|green|refactor|transform|diff|expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub|rebase|surround|break"
+    usage = b"usage: build-develop-prompt.sh " + want_phases + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
     results = {}
     for argv in ([], ["bogus", s, "s", "c"], ["green", s, "s", "c"],
                  ["revise", "bogus", s, "s", "c", r], ["diff", s, "s", "c"],
@@ -62,15 +68,15 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
         results[tuple(argv)] = (code, *capsysbinary.readouterr())
 
     assert results == {
-        (): (2, b"", USAGE),
+        (): (2, b"", usage),
         ("bogus", s, "s", "c"): (
-            2, b"", b"build-develop-prompt.sh: unknown phase 'bogus' (want " + WANT_PHASES + b")\n" + USAGE),
-        ("green", s, "s", "c"): (2, b"", b"build-develop-prompt: green needs 7 arguments, got 4\n" + USAGE),
+            2, b"", b"build-develop-prompt.sh: unknown phase 'bogus' (want " + want_phases + b")\n" + usage),
+        ("green", s, "s", "c"): (2, b"", b"build-develop-prompt: green needs 7 arguments, got 4\n" + usage),
         ("revise", "bogus", s, "s", "c", r): (
             2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' (want "
-            + want_revise(build_develop_prompt, capsysbinary).encode() + b")\n" + USAGE),
-        ("diff", s, "s", "c"): (2, b"", b"build-develop-prompt: diff needs 5 arguments, got 4\n" + USAGE),
-        ("revise", "diff", s, "s", "c", r): (2, b"", b"build-develop-prompt: missing <fast-cmd>\n" + USAGE),
+            + revisable + b")\n" + usage),
+        ("diff", s, "s", "c"): (2, b"", b"build-develop-prompt: diff needs 5 arguments, got 4\n" + usage),
+        ("revise", "diff", s, "s", "c", r): (2, b"", b"build-develop-prompt: missing <fast-cmd>\n" + usage),
     }
 
 
