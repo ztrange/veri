@@ -222,6 +222,12 @@ def _locked(run, message, tag, window):
         return 2, RELEASE
     if stop:
         return stop
+    return _merge_and_settle(run, head, message, tag, window)
+
+
+def _merge_and_settle(run, head, message, tag, window):
+    """Merge the pushed head and clean up once it reads merged: returns (exit code, RELEASE | LEAVE), as _locked."""
+    pid, repo, pr, worktree, branch = run
     # The merge call keeps the lock even when it errors: an errored call may have landed, and the
     # settle window below re-reads the PR while still holding it, so a landed merge reaches cleanup.cleanup
     # with the lock its release expects, and no other merge takes the lock mid-window. A call killed at VERI_GH_TIMEOUT
