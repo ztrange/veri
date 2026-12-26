@@ -9,4 +9,4 @@
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_author_trust.py::test_trusting_login_keeps_an_answer_but_not_a_failed_read: it calls the private `_trusting_login` and asserts the contents of the private cache `_TRUSTING_LOGIN`; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_author_trust.py::test_trusted_comment_trusts_by_association_or_the_authenticated_login: it replaces the private `_trusting_login` instead of the public `authenticated_login`; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_author_trust.py::test_login_record_names_the_runs_gh_login_file: it calls and asserts on the private helper `_login_record`; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
-- [ ] `make test` passes, its `tree_audit` cases included ⟦full-suite⟧ ⟦criterion 3⟧
+- [x] `make test` passes, its `tree_audit` cases included ⟦full-suite⟧ ⟦criterion 3⟧
