@@ -21,3 +21,9 @@
 - Leaky Scope: Move Statements into Function — `_with_helpers` in `skills/tdd/scripts/veri/verify_prompt_frozen_changes.py` is used only by `test_change`
 - test-only | Duplicated Code: Extract Function — the six `test_test_change_prompt_*_6483` cases in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` repeat the same setup (stand-in prompt files, repository, frozen record, ledger, spec file); move it into one shared helper
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` (3,532 lines) by phase
+### `build-verify-prompt.sh test-change` exits 2 when it is given `--step`, whose text is not among the phase's inputs ⟦criterion 1⟧
+- Large Module: Extract Class — `skills/tdd/scripts/veri/build_verify_prompt.py` is 402 lines; move the slot-building helpers (`_content_slots`, `_command_slots`, `_filled`) or the spec-row helpers into a module of their own
+- Long Parameter List: Introduce Parameter Object — `_option_refusal`, `_phase_input_refusal` and `_sha_slots` in `skills/tdd/scripts/veri/build_verify_prompt.py` take 5 parameters each
+- Magic Literal: Replace Magic Literal — name the `"test-change"` phase string once and use it at its 4 sites: three in `skills/tdd/scripts/veri/build_verify_prompt.py` (`_option_refusal`, `_sha_slots`, `_filled`) and one in `skills/tdd/scripts/veri/verify_prompt_pins.py` (`pin_ids`)
+- test-only | Duplicated Code: Extract Function — the `test_test_change_prompt_*_6483` cases in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` repeat the same setup (stand-in prompt files, repository, frozen record, ledger, spec file); move it into one shared helper
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` (3,568 lines) by phase
