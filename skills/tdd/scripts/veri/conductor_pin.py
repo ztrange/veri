@@ -21,15 +21,19 @@ from skill_pin import snapshot_change
 
 HELD_REF_LOCK = ("cannot lock ref", "reference already exists")
 SNAPSHOT_WAIT_SECONDS = 60
+UNREACHABLE = "unreachable"
 
 
-def fetch_stage(base, git_down):
+def fetch_stage(base, git_down, has_record=False):
     """(head_rev, None) naming the revision of <base> a fresh pin takes, origin fetched first when it has one and git
-    can reach it; (None, status) when the launch ends here."""
+    can reach it; (None, status) when the launch ends here; (None, None) when a run with a record had its fetch fail on
+    no ref lock."""
     if git_down or conductor_common.git(base, "remote", "get-url", "origin",
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         return "HEAD", None
-    status = fetch_origin(base)
+    status = fetch_origin(base, has_record)
+    if status == UNREACHABLE:
+        return None, None
     if status is not None:
         return None, status
     head_rev = "refs/remotes/origin/HEAD"
@@ -48,8 +52,9 @@ def fetch_stage(base, git_down):
     return head_rev, None
 
 
-def fetch_origin(base):
-    """None once origin is fetched into <base>, a held ref lock retried; else the launch's exit status."""
+def fetch_origin(base, has_record=False):
+    """None once origin is fetched into <base>, a held ref lock retried; UNREACHABLE when <has_record> and it failed
+    on no ref lock; else the launch's exit status."""
     fetches = 0
     while True:
         fetch = conductor_common.git(base, "fetch", "-q", "origin",
@@ -65,6 +70,8 @@ def fetch_origin(base):
             continue
         if held:
             sys.stderr.write("run-conductor: another process holds the ref lock\n")
+        elif has_record:
+            return UNREACHABLE
         sys.stderr.write("run-conductor: fetch of origin failed in '%s'"
                          " — refusing to run a skill that may be stale\n" % base)
         return 2

@@ -107,9 +107,12 @@ def preflight_and_launch(argv, claim=None):
     git_down = github_outage.git_operations_down(event.toplevel() or ".")
     if mode != "resume" and not git_down:
         update_veri(here)
-    head_rev, status = conductor_pin.fetch_stage(base, git_down)
+    has_record = os.access(conductor_common.record_path(issue), os.R_OK)
+    head_rev, status = conductor_pin.fetch_stage(base, git_down, has_record)
     if status is not None:
         return status
+    if head_rev is None:
+        head_rev, git_down = "HEAD", True
     if carried:
         mode = adopt_carried_pin(issue, base, head_rev, carried, conductor_common.record_path(issue),
                                    conductor_launch.restore_carried_timeout)
