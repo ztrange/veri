@@ -41,3 +41,19 @@ def test_a_tuple_argv_of_gh_handed_to_popen_check_output_check_call_or_call_is_n
 
     assert sorted(f.split(" ")[0] for f in gh_starts(tmp_path)) == [
         "offender.py:3", "offender.py:4", "offender.py:5", "offender.py:6"]
+
+
+RUN_SCRIPT = """\
+import fused
+import github
+
+fused.run_script("gh", "api", "user")
+fused.run_script("gh", "api", "user", run=github.bounded)
+"""
+
+
+def test_a_run_script_start_of_gh_without_github_bounded_is_named_by_file_and_line(tmp_path):
+    """Its subject is source text: a planted package, read as text."""
+    (tmp_path / "offender.py").write_text(RUN_SCRIPT, encoding="utf-8")
+
+    assert [f.split(" ")[0] for f in gh_starts(tmp_path)] == ["offender.py:4"]
