@@ -467,10 +467,12 @@ def test_4816_main_pauses_between_polls_the_seconds_VERI_WATCH_POLL_sets(monkeyp
 def test_wait_called_before_any_watch_pauses_the_seconds_VERI_WATCH_POLL_sets(monkeypatch, watch_runs):
     slept = []
     monkeypatch.setenv("VERI_WATCH_POLL", "0.05")
-    monkeypatch.setattr(watch_runs, "_pause", None)
-    monkeypatch.setattr(watch_runs.time, "sleep", slept.append)
+    spec = importlib.util.spec_from_file_location("unwatched_watch_runs", watch_runs.__file__)
+    unwatched = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(unwatched)
+    monkeypatch.setattr(unwatched.time, "sleep", slept.append)
 
-    watch_runs.wait()
+    unwatched.wait()
 
     assert slept == [0.05]
 
