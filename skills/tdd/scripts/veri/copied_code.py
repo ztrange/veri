@@ -1,6 +1,7 @@
 """copied-code.sh's comparison of a replacement step's added lines with the region it replaces, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
+import itertools
 import os
 import re
 import sys
@@ -9,7 +10,7 @@ import fused_step
 import git
 import run_dir
 import run_pins
-from ledger import has_kind
+from ledger import has_kind, ledger_steps, read_ledger
 
 USAGE = "usage: copied-code.sh <n>"
 RUN = 5
@@ -17,8 +18,10 @@ HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE
 
 
 def region_lines(n, wt):
-    step = fused_step.first_step(wt, n, lambda record: has_kind(record.text, "⟦phases: seam,surround⟧"))
-    path, symbol = re.search(r"`([^`]+?)::([^`]+)`", step).groups()
+    step = fused_step.open_step(wt, n)
+    before = itertools.takewhile(lambda record: record.text != step, ledger_steps(read_ledger(run_dir.ledger(wt, n))))
+    surround = [record.text for record in before if has_kind(record.text, "⟦phases: seam,surround⟧")][-1]
+    path, symbol = re.search(r"`([^`]+?)::([^`]+)`", surround).groups()
     base = run_pins.branch_base(n, run_dir.main_tree_from_files(wt))
     source = git.out("show", "%s:%s" % (base, path), cwd=wt)
     node = next(node for node in ast.walk(ast.parse(source))
