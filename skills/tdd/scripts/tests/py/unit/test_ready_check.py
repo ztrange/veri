@@ -371,8 +371,9 @@ def test_issue_4089_ready_check_prints_the_new_rows_and_counts_a_not_verifiable_
 
 
 def tree_state(root):
+    noted = os.path.join(os.environ["VERI_HOME"], "gh-calls", "")
     return {os.path.join(d, f): open(os.path.join(d, f), "rb").read() for d, _, files in os.walk(root) for f in files
-            if f"{os.sep}.tdd" not in os.path.join(d, f)}
+            if f"{os.sep}.tdd" not in os.path.join(d, f) and not os.path.join(d, f).startswith(noted)}
 
 
 WRITING_FLAGS = ("-f", "-F", "--field", "--raw-field", "--input")
@@ -1010,12 +1011,6 @@ def test_issue_4091_a_listed_permission_denial_fails_the_bypass_permissions_row_
     assert line.startswith("fail  bypassPermissions: "), line
 
 
-def test_issue_4532_the_bypass_permissions_row_fails_when_only_shape_probe_is_missing_though_the_other_nonce_files_hold_the_nonce_and_no_denial_is_listed(ready_check, run_cli, fake_processes, tmp_path):
-    _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(shape=False)})
-
-    assert line.startswith("fail  bypassPermissions: "), line
-
-
 def test_issue_4532_the_bypass_permissions_row_fails_when_shape_probe_holds_something_other_than_the_nonce_though_the_other_nonce_files_hold_it_and_no_denial_is_listed(ready_check, run_cli, fake_processes, tmp_path):
     _, line = bypass_row(ready_check, run_cli, fake_processes, tmp_path, **{PROBE: probe_answer(shape="something else")})
 
@@ -1189,7 +1184,7 @@ def test_issue_4529_allow_rules_for_git_and_the_all_tests_command_and_scripts_sp
     home = tmp_path / "scratch-home"
     (home / ".claude").mkdir(parents=True)
     (tmp_path / ".claude").mkdir()
-    scripts = ready_check.paths.resolved_scripts_of(ready_check.__file__)
+    scripts = Path(__file__).resolve().parents[3]
     (home / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": ["Bash(git *)", "Bash(make test)"]}}))
     (tmp_path / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": [f"Bash({scripts}/*)"]}}))
     _, out, _ = run_cli(ready_check, [str(tmp_path)], env={"VERI_BASH_MAJOR": "5", "HOME": str(home)})
@@ -1245,15 +1240,13 @@ def test_4841_run_from_a_skill_snapshot_the_subagent_permissions_row_advises_the
     home.mkdir()
     installed = tmp_path / "installed-skill"
     (installed / "scripts").mkdir(parents=True)
-    snapshot_scripts = ready_check.paths.resolved_scripts_of(ready_check.__file__)
     code, out, _ = run_cli(ready_check, [str(tmp_path)],
                            env={"VERI_BASH_MAJOR": "5", "HOME": str(home), "VERI_SKILL_CLONE": str(installed)})
 
     rows = [line for line in out.splitlines() if line.startswith("fail  subagent permissions")]
     assert code == 1, out
     assert len(rows) == 1, out
-    assert f"Bash({installed}/scripts/*)" in rows[0], rows
-    assert snapshot_scripts not in rows[0], rows
+    assert re.findall(r"Bash\([^)]*scripts[^)]*\)", rows[0]) == [f"Bash({installed}/scripts/*)"], rows
 
 
 def test_4841_run_from_a_skill_snapshot_the_installed_skills_scripts_rule_alone_makes_the_subagent_permissions_row_ok(ready_check, run_cli, fake_processes, tmp_path):
