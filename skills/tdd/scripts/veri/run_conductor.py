@@ -26,8 +26,8 @@ import launch_floor
 import run_end as run_end
 import tunables
 from issue_thread import run_worktree
+from skill_pin import NEW_SKILL, PinTarget
 from skill_pin import RESUME as RESUME
-from skill_pin import PinTarget
 from skill_pin import adopt_carried_pin as adopt_carried_pin
 from skill_pin import carried_pin as carried_pin
 from skill_pin import pin_mode as pin_mode
@@ -123,7 +123,7 @@ def choose_snapshot(issue, base, judged):
     here = paths.scripts_of(__file__)
     mode, carried = judged
     git_down = github_outage.git_operations_down(event.toplevel() or ".")
-    updated = not git_down and (mode != RESUME or tunables.get("VERI_NEW_SKILL") != "0")
+    updated = not git_down and (mode != RESUME or tunables.get(NEW_SKILL) != "0")
     if updated:
         update_veri(here)
     has_record = bool(carried) or os.access(conductor_common.record_path(issue), os.R_OK)
