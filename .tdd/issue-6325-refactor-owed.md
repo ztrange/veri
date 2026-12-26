@@ -49,3 +49,6 @@
 - Leaky Scope: Move Statements into Function — `DEFINITIONS`, `REGION_RES` and `HUNK_RE` in `copied_code.py` are module-level names that only one function each uses
 - test-only | Duplicated Code: Extract Function — the repo setup (`new_repo`, `commit_all`, write `issue-12-branch-base`) is repeated across the cases of `test_copied_code_process.py`, including this step's `test_6325_the_definition_of_a_braced_symbol_is_found_and_read_to_its_own_closing_brace`
 - test-only | Large Module: Move Function — `test_copied_code_process.py` is over 400 lines; the braced-symbol cases and their sources could move to their own test file
+### `copied-code.sh <n>` reads a symbol written with braces whose signature spans several lines (`function read(`, `path,`, `) {`) to its last line, exiting 1 on the last five lines of the symbol copied ⟦added⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — `skills/tdd/scripts/tests/py/test_copied_code_process.py` repeats the setup of new repo, base commit, branch-base write and `src/store` write in most of its cases, including this step's multi-line braced signature case; move it into one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/test_copied_code_process.py` is longer than 400 lines; move the braced-symbol cases into their own test file
