@@ -248,3 +248,17 @@ def test_main_prints_unapplied_for_a_row_whose_old_is_not_in_its_file_and_decide
 
     assert (out.splitlines(), code) == (
         ["f.txt | y = 1 | y = 2 unapplied", "f.txt | x = 1 | x = 2 red", "short 1 of 2"], 1)
+
+
+def test_main_prints_unapplied_for_a_row_whose_old_is_in_its_file_more_than_once_and_decides_the_exit_by_the_other_rows_6332(
+        tmp_path, run_cli, fake_processes, surround_mutants):
+    fake_processes.answers({probe("f.txt", "b = 1", "b = 3"): (0, "", "")},
+                           default=(2, "", "mutation-probe.sh: = 1 has 2 occurrences, not one\n"), exact=True)
+    (tmp_path / "f.txt").write_text("a = 1\nb = 1\n")
+    report = tmp_path / "develop-surround.out"
+    report.write_text("MUTANT: f.txt | = 1 | = 2\nMUTANT: f.txt | b = 1 | b = 3\n")
+
+    code, out, _ = run_cli(surround_mutants, [str(report), "--", *COMMAND], env={"VERI_SURROUND_MUTANTS": "1"},
+                           cwd=str(tmp_path))
+
+    assert (out.splitlines(), code) == (["f.txt | = 1 | = 2 unapplied", "f.txt | b = 1 | b = 3 red"], 0)

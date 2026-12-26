@@ -50,11 +50,11 @@ def as_in_file(row):
     return file, old.replace(escaped, "|"), new.replace(escaped, "|")
 
 
-def absent(row):
+def unapplicable(row):
     file, old, _ = row
     try:
         with open(file, "rb") as handle:
-            return old.encode() not in handle.read()
+            return handle.read().count(old.encode()) != 1
     except OSError:
         return False
 
@@ -90,7 +90,7 @@ def main(argv):
     results = []
     for row in table:
         read = as_in_file(row)
-        results.append("unapplied" if absent(read) else probe(read, command))
+        results.append("unapplied" if unapplicable(read) else probe(read, command))
         entry.write(sys.stdout, f"{' | '.join(row)} {results[-1]}", before=False, after=False)
     applied = [result for result in results if result != "unapplied"]
     if "no-answer" in results:
