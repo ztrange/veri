@@ -20,7 +20,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: `replacement-proof.sh` exits 2 when the `bail.sh` it runs for `replacement-unproven` fails ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `replacement-proof.sh` refuses extra or unknown arguments with a usage line and exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the proof runs a test method added inside a pytest class by its class-qualified id ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the proof finds an added pytest case defined inside a nested statement such as an `if` block ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the proof finds an added pytest case defined inside a nested statement such as an `if` block ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `pytest_ids` returns no ids for a source that does not parse ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] `replacement-proof.sh <n>` that exits 2 because one row got no answer from `mutation-probe.sh` appends no rebuild pair, commits nothing and runs no `bail.sh`, even when another row of the same report survived: today the surviving row is acted on although the exit says there is no answer ⟦added⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the five-break floor counts distinct breaks, so repeated `MUTANT:` rows do not satisfy `VERI_SURROUND_MUTANTS` or record the group as proven (the code currently gets this wrong) ⟦branch-repair⟧ ⟦criterion 4⟧
