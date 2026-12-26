@@ -611,7 +611,7 @@ def _search_issues(args):
     return json.dumps(issues)
 
 
-def gh_issue_list(*args, tagged=False):
+def gh_issue_list(*args, reader=None):
     if type(_select("list")) is not GraphQLOnlyAdapter:
         if "--search" in args:
             return _search_issues(args)
@@ -620,7 +620,7 @@ def gh_issue_list(*args, tagged=False):
         if "--label" in args:
             query += "&labels=%s" % args[args.index("--label") + 1]
         path = "%s?%s" % (_ISSUES, query)
-        for run in _pages(path, gh_api_tagged if tagged else None):
+        for run in _pages(path, reader):
             if run.returncode != 0:
                 raise NoAnswer("", run.stderr or "")
             page = json.loads(run.stdout)
@@ -650,19 +650,19 @@ def head_pulls_path(branch, query=""):
     return "repos/{owner}/{repo}/pulls?%shead={owner}:%s" % (query, branch)
 
 
-def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None, tagged=False):
+def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None, reader=None):
     """The pull request listing as text, REST pages concatenated, for a caller that decides over a
     partial answer (NoAnswer.answer) or a list that is not JSON; open_pulls reads it. <fields> are the
     GraphQL --json fields, <limit> its --limit (None leaves gh's default), <repo> owner/name (default:
     this repository), <head> one branch. With VERI_GH_JSON set it is prs.json, filtered to <head> by the
-    REST shape's head.ref. <tagged> reads the rest driver's pages through gh_api_tagged."""
+    REST shape's head.ref. <reader>, when given, reads the rest driver's pages."""
     path = "repos/%s/pulls?state=%s&%s" % (repo or "{owner}/{repo}", state, _PER_PAGE)
     if head:
         path += "&head={owner}:" + head
     args = ["pr", "list", *(["--head", head] if head else []), "--state", state,
             *(["--limit", str(limit)] if limit else []), "--json", fields]
-    if tagged and type(_select("json")) is RestOnlyAdapter:
-        answer = gh_rest_list(path, reader=gh_api_tagged)
+    if reader and type(_select("json")) is RestOnlyAdapter:
+        answer = gh_rest_list(path, reader=reader)
     else:
         answer = gh_json("prs.json", path, *args)
     if head and tunables.read("VERI_GH_JSON"):
@@ -670,9 +670,9 @@ def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None, tag
     return answer
 
 
-def open_pulls(fields, state="open", head=None, limit=10000, repo=None, tagged=False):
+def open_pulls(fields, state="open", head=None, limit=10000, repo=None, reader=None):
     """The open pull requests (<state> "all" adds the closed) as Pull records; arguments as open_pulls_text."""
-    return pulls_in(open_pulls_text(fields, state, head, limit, repo, tagged))
+    return pulls_in(open_pulls_text(fields, state, head, limit, repo, reader))
 
 
 def pull(url_or_number, repo=None):

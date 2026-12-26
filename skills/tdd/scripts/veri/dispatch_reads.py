@@ -177,7 +177,8 @@ def blocked_by(run, issue):
 def parked_issues():
     """The numbers of the open issues labelled parked, as strings."""
     listed = answered("the parked issue list", github.gh_issue_list,
-                      "--state", "open", "--label", "parked", "--limit", "1000", "--json", "number", tagged=True)
+                      "--state", "open", "--label", "parked", "--limit", "1000", "--json", "number",
+                      reader=github.gh_api_tagged)
     return {str(item["number"]) for item in json.loads(listed)}
 
 
@@ -198,7 +199,7 @@ def run_prs():
         parked = via("parked_issues")()
         for pr in answered("the open PR list", github.open_pulls,
                            "number,url,isDraft,headRefName,headRefOid,labels,isCrossRepository", limit=None,
-                           tagged=True):
+                           reader=github.gh_api_tagged):
             if "parked" in pr.labels or head_issue(pr.head_ref) in parked:
                 continue
             if pr.draft is True and pr.head_ref.startswith("tdd/") and not pr.cross_repository:
