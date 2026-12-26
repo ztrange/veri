@@ -9,3 +9,4 @@
 - test-only | Long Function: Extract Function — `_tag_origin` in `skills/tdd/scripts/tests/py/unit/test_owed_ops.py` is over 30 lines; lift its faked `ls-remote`, `tag` and `push` handlers out
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_owed_ops.py` is over 400 lines
 taken | Long Function: Extract Function — move the body of `_drain`'s `for name, sha, message in tags` loop in `skills/tdd/scripts/veri/owed_ops.py` into a `_replay_owed_tag(number, name, sha, message)` function that returns whether it was replayed; `_drain`'s body is 31 lines
+applied | 38b8fd9d21ddc3a3bd1d7a388ee1a3cec6368616 | Long Function: Extract Function — move the body of `_drain`'s `for name, sha, message in tags` loop in `skills/tdd/scripts/veri/owed_ops.py` into a `_replay_owed_tag(number, name, sha, message)` function that returns whether it was replayed; `_drain`'s body is 31 lines	refactor: Extract Function _replay_owed_tag from _drain (#6506)
