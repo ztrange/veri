@@ -3,3 +3,4 @@
 - Long Function: Extract Function — `develop` in `skills/tdd/scripts/veri/refactor_half.py` has a body over 30 lines; extract the leaf launch
 - Long Parameter List: Introduce Parameter Object — `develop`, `verify`, `launch_verdict` and `finish` in `skills/tdd/scripts/veri/refactor_half.py` each take more than 4 parameters
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_refactor_half.py`, which is over 400 lines
+taken | Magic Literal: Replace Magic Literal — name `".tdd/develop-refactor.out"`, written out 4 times in `skills/tdd/scripts/veri/refactor_half.py`
