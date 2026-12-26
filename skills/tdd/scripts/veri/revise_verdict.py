@@ -12,8 +12,14 @@ import report as leaf_report
 
 NAME = "revise"
 SPEC = ".tdd/issue-%s-spec.md"
+
+
+def launch_refactor(where, n, wt, settled, step, values):
+    refactor_half.launch_verdict(where, fused_step.StepRun(n, wt, step, values), settled)
+
+
 LAUNCH = {"red": red_half.launch_verdict, "green": green_half.launch_verdict,
-          "refactor": refactor_half.launch_verdict, "diff": diff_step.launch_verdict}
+          "refactor": launch_refactor, "diff": diff_step.launch_verdict}
 SKIPPED = "skipped"  # a re-verify the run switched off
 STAGES = {"red": "red-half", "green": "green-half", "refactor": "refactor-half", "diff": "diff-step"}
 

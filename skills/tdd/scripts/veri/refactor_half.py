@@ -47,7 +47,9 @@ def run(n):
     if green is None:
         return 1
     resumed = fused.load_wait(wt, n, NAME)
-    at, values = resumed if resumed is not None else develop(n, wt, settled, step, green["test_path"])
+    at, values = resumed if resumed is not None else develop(
+        fused_step.StageRun(NAME, wt, n, step), settled, green["test_path"])
+    ctx = fused_step.StepRun(n, wt, step, values)
     if at == "develop-refactor":
         code = fused.wait(wt, n, NAME, "develop-refactor")
         if code != 0:
@@ -55,18 +57,19 @@ def run(n):
         at = None
     if at is None:
         values.update(check(wt, dict(values, n=n, step=step, after=open_after(wt, n, step))))
-        at = verify(n, wt, settled, step, values)
+        at = verify(ctx, settled)
     if at == "verdict-refactor":
         code = fused.wait(wt, n, NAME, "verdict-refactor", rejected_step=step)
         if code != 0:
             raise fused.Stop("5", "wait-leaf.sh verdict-refactor exit %d" % code, code)
         values["verdict_flags"] = fused.report("5", wt, ".tdd/verify-refactor.log", "FLAGS", every=True)["FLAGS"]
-    return finish(n, wt, step, values, settled)
+    return finish(ctx, settled)
 
 
-def develop(n, wt, settled, step, test_path):
+def develop(here, settled, test_path):
     """The stage's start and Refactor 1 (RL2): the budget asked with a count of 0; exit 0 launches develop-refactor
     over the green commit's touched files, exit 3 launches nothing. (at, values) for the wait."""
+    n, wt, step = here.n, here.wt, here.step
     fused.checked("1", fused.script("event.sh"), "stage-start", "stage=refactor-loop", cwd=wt,
                   env=tunables.with_values(VERI_ISSUE=n))
     with open(os.path.join(wt, ".tdd", "stage-rl.t"), "w") as f:
@@ -79,7 +82,6 @@ def develop(n, wt, settled, step, test_path):
     if step_green is None:
         raise fused.Stop("1", "no green tick in " + LEDGER % n, 2)
     if fused_step.read_by(NAME, wt, n, step) == "green-half":
-        here = fused_step.StageRun(NAME, wt, n)
         fused_step.refresh(here, "green-half", {"green_sha": green_sha})
     code, said, _ = fused.call(fused.script("refactor-budget.sh"), "0", cwd=wt)
     if code not in (0, 3):
@@ -92,7 +94,7 @@ def develop(n, wt, settled, step, test_path):
               "test_path": test_path, "ran": code == 0}
     if code == 3:
         return None, values
-    launch_develop(fused_step.StageRun(NAME, wt, n, step), settled, values)
+    launch_develop(here, settled, values)
     fused.save_wait(wt, n, NAME, "develop-refactor", values)
     return "develop-refactor", values
 
@@ -163,10 +165,11 @@ def open_after(wt, n, step):
     return [s.text for s in steps[names.index(step) + 1:] if s.state == "open"] if step in names else []
 
 
-def verify(n, wt, settled, step, values):
+def verify(ctx, settled):
     """Refactor 5 (RL6): either skip marks it and writes `skipped` to verdict-refactor.exit, replacing an earlier
     step's verdict (#4555); nothing landed posts the skipped comment, `refactor` switched off posts verify-refactor
     once; otherwise verdict-refactor is launched. The leaf launched, or None."""
+    n, wt, step, values = ctx
     if values["count"] == 0 or fused_step.verify_switched_off(wt, n, "refactor"):
         reason = "nothing-landed" if values["count"] == 0 else "switched-off"
         fused.mark("5", wt, n, step, "verify-refactor-skipped", "reason=" + reason)
@@ -177,14 +180,15 @@ def verify(n, wt, settled, step, values):
                       *(("--skipped",) if reason == "nothing-landed" else ()), cwd=wt)
         values["posted"] = True
         return None
-    launch_verdict("5", n, wt, settled, step, values)
+    launch_verdict("5", ctx, settled)
     fused.save_wait(wt, n, NAME, "verdict-refactor", values)
     return "verdict-refactor"
 
 
-def launch_verdict(where, n, wt, settled, step, values):
+def launch_verdict(where, ctx, settled):
     """verdict-refactor's launch, stopping at <where>: the one set of run-verdict.sh arguments refactor-half.sh and
     revise.sh's re-verify share (PRD 038.9 RVS13)."""
+    n, wt, step, values = ctx
     fast = settled["fast_cmd"]
     # A wait record saved before #4544 holds no step_green: its bounds fall back to green_sha, as they were.
     fused.launch(where, wt, "verdict-refactor", "run-verdict.sh", "--step", step, "--fast-cmd", fast,
@@ -194,9 +198,10 @@ def launch_verdict(where, n, wt, settled, step, values):
                  out=".tdd/verify-refactor.reason", err=".tdd/verify-refactor.err")
 
 
-def finish(n, wt, step, values, settled):
+def finish(ctx, settled):
     """Refactor 6 up to its PASS branch (RL7-RL10): the noted Refactor comment, verify-refactor's unless the skip
     posted it, the `refactor` mark, the leftovers recorded, and the settled file."""
+    n, wt, step, values = ctx
     if not values.get("posted"):
         tree_check(wt)
     fused.record_green("6", n, wt, settled["fast_cmd"], settled.get("full_cmd", ""))
