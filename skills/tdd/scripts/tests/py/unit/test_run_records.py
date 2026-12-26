@@ -1057,3 +1057,55 @@ def test_in_a_cloud_session_a_comments_read_answered_200_replaces_the_kept_answe
 
     third_reads = [call for call in fake.calls[first_push:] if "issues/7/comments" in call]
     assert (['If-None-Match: W/"c2"' in call for call in third_reads], posted) == ([True], ["veri-owed: " + move])
+
+
+def test_in_a_cloud_session_a_kept_comments_read_cut_short_is_read_again_plainly_and_kept_for_the_push_after_6334(
+        tmp_path, monkeypatch, fake_processes, run_records):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    run = tmp_path / "main" / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
+    (run / ".tdd" / "events.jsonl").write_text('{"issue": "7", "event": "start"}\n')
+    monkeypatch.chdir(run)
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "_TAGGED", {})
+    posted = []
+    monkeypatch.setattr(github, "gh_comment_post", lambda number, body: posted.append(body.split("\n")[0]))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    body = json.dumps([{"body": "veri-owed: move refs/heads/veri-runs/7 refs/veri/runs/7",
+                        "author_association": "OWNER", "user": {"login": "owner"}}])
+
+    def gh(line, **kwargs):
+        if " -i " not in line:
+            return 0, body, ""
+        if 'If-None-Match: W/"c1"' in line:
+            return 1, 'HTTP/2.0 304 Not Modified\nEtag: W/"c1"\n\n', "gh: HTTP 304\n"
+        return 0, 'HTTP/2.0 200 OK\nEtag: W/"c1"\n\n' + body, ""
+
+    fake = fake_processes.answers({
+        "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
+        "git rev-parse --show-toplevel": (0, "%s\n" % run, ""),
+        "git hash-object": (0, "b" * 40 + "\n", ""),
+        "git mktree": (0, "c" * 40 + "\n", ""),
+        "git commit-tree": (0, "d" * 40 + "\n", ""),
+        "git push": (0, "", ""),
+        "metrics.sh 7 --json": (0, "{}\n", ""),
+        "gh api user": (0, '{"login": "owner"}', ""),
+        "gh api -i ": gh,
+    }, default=gh)
+
+    run_records.after_push()
+    record = run / ".tdd" / "issue-7-comments-read"
+    kept = record.read_text()
+    record.write_text(kept[:len(kept) // 2])
+    github._TAGGED.clear()
+    first_push = len(fake.calls)
+    run_records.after_push()
+    github._TAGGED.clear()
+    second_push = len(fake.calls)
+    run_records.after_push()
+
+    second_reads = [call for call in fake.calls[first_push:second_push] if "issues/7/comments" in call]
+    third_reads = [call for call in fake.calls[second_push:] if "issues/7/comments" in call]
+    assert (["If-None-Match" in call for call in second_reads],
+            ['If-None-Match: W/"c1"' in call for call in third_reads], posted) == ([False], [True], [])
