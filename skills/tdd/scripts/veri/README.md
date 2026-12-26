@@ -1303,7 +1303,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step`,
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.
 
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
-- `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies` and `refuse_unpinned`; `run_conductor` imports it.
+- `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies`, `refuse_unpinned` and `refuse_stale`; `run_conductor` imports it.
 - `conductor_common`: the helpers `run-conductor.sh`'s stages share: `pid_file_path`, `record_path`, `released_path`, `is_registered_worktree`, `git` and `git_argv`; `run_conductor` imports it.
 - `conductor_relay`: the conductor's stream relay: `relay(stream, terminal, collectors)` copies the child's stdout to the terminal and feeds `collectors.results`, `records` and `unread`; `conductor_launch` imports it. In the stream it writes to the terminal, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.
 - `comment.sh`: post the run's Done or Bail comment on the issue.
