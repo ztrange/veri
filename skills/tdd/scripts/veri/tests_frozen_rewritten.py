@@ -64,11 +64,11 @@ def _refactor_skip_reason(green, where, bodies, recorded_helpers):
     # The record may hold the case's own file's digest (record, rerecord-earlier) or, for a Go case, the digest
     # over its file plus its sibling _test.go files this command writes below (#4606): either one matching green
     # is green's. Accepting only the first would skip a case a later step's refactor edits again.
-    green_helpers = set()
-    for transitive, scoped in itertools.product((True, False), (True, False)):
-        green_helpers.add(case_identity.helper_digest(green_text, verified, transitive=transitive, scoped=scoped))
-        green_helpers.add(body_digest("\n".join(sorted(case_identity.assertion_lines(
-            case_identity.called_helpers(green, name, verified, transitive, scoped))))))
+    green_helpers = {
+        case_identity.helper_digest(green_text, verified),
+        body_digest("\n".join(sorted(case_identity.assertion_lines(
+            case_identity.called_helpers(green, name, verified))))),
+    }
     if (digest != body_digest(head) or digest == body_digest(verified)) and recorded_helpers.get(
             (name, case), next(iter(green_helpers))) not in green_helpers:
         return "helpers digest differs from green's"
