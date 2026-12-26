@@ -14,20 +14,17 @@ MUTANT = re.compile(r"^MUTANT:[ \t]*(.*?)[ \t\r]*$((?:\n(?![ \t\r]*$)(?![A-Z][A-
 RESULTS = {0: "red", 1: "survived"}
 
 
-class Malformed(ValueError):
-    """A `MUTANT:` line without three non-empty fields."""
-
-
 def rows(text):
-    """The (file, old, new) of every `MUTANT: <file> | <old> | <new>` line of a report's text; Malformed names the
-    first line without three non-empty fields."""
+    """The (file, old, new) of every `MUTANT: <file> | <old> | <new>` line of a report's text; a line without three
+    non-empty fields is kept as its text."""
     found = []
     for head, rest in MUTANT.findall(text):
         line = (head + rest).replace("\r", "")
         fields = tuple(field.strip() for field in line.split(" | "))
         if len(fields) != 3 or not all(fields):
-            raise Malformed(f"MUTANT: {line}")
-        found.append(fields)
+            found.append(line)
+        else:
+            found.append(fields)
     return found
 
 
@@ -84,16 +81,19 @@ def main(argv):
                 table += rows(handle.read().decode("utf-8", "replace"))
         except OSError as error:
             return refuse(f"cannot read the report {report}: {error.strerror}")
-        except Malformed as error:
-            return refuse(f"{report}: a MUTANT: line needs three non-empty fields, <file> | <old> | <new>: {error}")
     table = list(dict.fromkeys(table))
     results = []
     for row in table:
-        read = as_in_file(row)
-        results.append("unapplied" if unapplicable(read) else probe(read, command))
-        entry.write(sys.stdout, f"{' | '.join(row)} {results[-1]}", before=False, after=False)
+        if isinstance(row, str):
+            refuse(f"a MUTANT: line needs three non-empty fields, <file> | <old> | <new>: MUTANT: {row}")
+            shown, result = row, "unapplied"
+        else:
+            read = as_in_file(row)
+            shown, result = " | ".join(row), "unapplied" if unapplicable(read) else probe(read, command)
+        results.append(result)
+        entry.write(sys.stdout, f"{shown} {result}", before=False, after=False)
     applied = [result for result in results if result != "unapplied"]
-    if "no-answer" in results:
+    if "no-answer" in results or (results and not applied):
         return 2
     if "survived" in results:
         return 1
