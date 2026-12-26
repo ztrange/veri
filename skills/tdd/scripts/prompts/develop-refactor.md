@@ -61,7 +61,8 @@ which file it sits in:
 - **cosmetic** — rewords, re-cites, reflows or re-comments, without removing duplication
   and without changing an identifier or a structure.
 - **test-only** — any transform that would change only test files: files veri's test-path rule
-  (`case_reader.is_test_path`) names, wherever they sit: a path under a `tests/` directory,
+  (`case_reader.is_test_path`) names, wherever they sit: a path under a directory
+  named `test`, `tests`, `__tests__` or `e2e`, or whose name ends in `_tests`,
   `*.test.*`, JS/TS `*.spec.*`, Go `*_test.go`, and Python `test_*.py` or `*_test.py`, save in
   veri's own tree a path starting `skills/tdd/scripts/tests/leg/` or `skills/tdd/scripts/veri/`,
   which is production.
