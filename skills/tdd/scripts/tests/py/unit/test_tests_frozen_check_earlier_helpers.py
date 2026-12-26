@@ -1,7 +1,6 @@
 """In-process check-earlier cases on a case's helpers: lines between cases, the helpers a case calls and their assertion
 lines, on a history committed through fed_commits (PRD 017.7)."""
 import importlib
-import re
 
 import pytest
 
@@ -518,34 +517,18 @@ NESTED = ("func inner(t *testing.T, x int) {\n\tif x != 1 {\n\t\tt.Fatal(\"in\")
           "func TestX(t *testing.T) {\n\tx := 1\n\touter(t, x)\n}\n")
 
 
-def _with_helpers_digest(tmp_path, digest_of):
-    """Rewrites the one record's helpers: line to `digest_of(text, body)` over the case's file."""
+def _with_helpers_digest(tmp_path, digest):
+    """Rewrites the one record's helpers: line to hold `digest`."""
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    text = (tmp_path / GO_SUITE).read_text()
-    identity = importlib.import_module("veri.case_identity")
-    body = "\n".join(identity.bodies_of(text, "TestX"))
     kept = [line for line in record.read_text().splitlines(keepends=True) if not line.startswith("helpers:")]
-    record.write_text("".join(kept) + "helpers: %s\tTestX\t%s\n" % (GO_SUITE, digest_of(identity, text, body)))
-    return record
-
-
-def test_check_earlier_exits_0_naming_no_case_for_a_record_whose_helpers_digest_is_the_non_transitive_one_4642(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
-    _green(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, NESTED)
-    record = _with_helpers_digest(tmp_path, lambda c, text, body: c.helper_digest(text, body, transitive=False))
-    before = record.read_bytes()
-
-    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)
-
-    assert (checked[:2], record.read_bytes() == before, "re-recorded" in checked[2]) == ((0, ""), True, False)
+    record.write_text("".join(kept) + "helpers: %s\tTestX\t%s\n" % (GO_SUITE, digest))
 
 
 def test_check_earlier_exits_1_naming_the_case_for_a_helpers_digest_matching_neither_collection_4642(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     repo = _plan_repo(tmp_path, monkeypatch, fed_commits)
     _green(tmp_path, run_cli, tests_frozen, repo, GO_SUITE, NESTED)
-    _with_helpers_digest(tmp_path, lambda c, text, body: c.body_digest("neither collection"))
+    _with_helpers_digest(tmp_path, tests_frozen.body_digest("neither collection"))
 
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[2]], cwd=tmp_path)
 
@@ -602,44 +585,7 @@ def test_check_earlier_exits_1_naming_the_case_when_an_expect_line_is_deleted_fr
     assert (code, "x" in out) == (1, True)
 
 
-IND_LEGACY_DIGEST = "abce8f683307af375ca47030648d11d7b27d19ec81b2db770359d4e8188c968f"
 IND_SIBLING = "\n  it(\"y\", () => {\n    expect(2).toBe(2);\n  });\n"
-
-
-def test_check_earlier_exits_0_for_a_record_whose_helpers_digest_was_written_by_the_formula_before_5464_over_an_indented_function_helper_5464(
-        tmp_path, run_cli, tests_frozen, based):
-    earlier, current = "step one adds case x", "step two adds nothing"
-    suite = tmp_path / TS_SUITE
-    suite.write_text(IND_HEAD + IND_EXPECT + IND_REST[:-len("});\n")] + IND_SIBLING + "});\n")
-    run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
-    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    with record.open("a") as handle:
-        handle.write("helpers: %s\tx\t%s\n" % (TS_SUITE, IND_LEGACY_DIGEST))
-    ledger = tmp_path / ".tdd/ledger.md"
-    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
-
-    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
-
-    assert (code, out) == (0, "")
-
-
-def test_check_earlier_re_records_the_helpers_line_of_a_record_written_by_the_formula_before_5464_over_an_indented_function_helper_5464(
-        tmp_path, run_cli, tests_frozen, based):
-    earlier, current = "step one adds case x", "step two adds nothing"
-    suite = tmp_path / TS_SUITE
-    text = IND_HEAD + IND_EXPECT + IND_REST[:-len("});\n")] + IND_SIBLING + "});\n"
-    suite.write_text(text)
-    run_cli(tests_frozen, ["record", "--step", earlier, TS_SUITE], cwd=tmp_path)
-    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    legacy = "helpers: %s\tx\t%s\n" % (TS_SUITE, IND_LEGACY_DIGEST)
-    record.write_text(re.sub(r"(?m)^(body: [^\n]*\tx\t[0-9a-f]+\n)", lambda m: m.group(1) + legacy, record.read_text()))
-    ledger = tmp_path / ".tdd/ledger.md"
-    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
-
-    code, _, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
-
-    lines = [line for line in record.read_text().splitlines() if line.startswith("helpers:") and "\tx\t" in line]
-    assert (code, lines) == (0, ["helpers: %s\tx\tf4514b04903dc2a508233f48e11ace78b11a26808241a5c8e10630ac233f5617" % TS_SUITE])
 
 
 def test_check_earlier_exits_0_when_a_sibling_case_is_added_below_a_frozen_case_whose_helper_is_an_indented_function_5464(

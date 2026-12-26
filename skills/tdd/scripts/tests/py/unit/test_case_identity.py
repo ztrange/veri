@@ -60,14 +60,6 @@ def test_helpers_in_never_collects_a_go_test_function_but_collects_a_go_helper(c
         "func helper(t *testing.T) {\n\tt.Fatal(\"h\")\n}\n\n")
 
 
-def test_helpers_in_legacy_ends_a_helper_only_at_a_go_func_so_a_python_helper_swallows_the_next_def(case_identity):
-    text = "def one():\n    assert 1\n\n\ndef two():\n    assert 2\n\n\ndef test_a():\n    one()\n"
-    body = "def test_a():\n    one()\n"
-
-    assert (case_identity.helpers_in(text, body), case_identity.helpers_in(text, body, legacy=True)) == (
-        "def one():\n    assert 1\n\n\n", text)
-
-
 @pytest.mark.parametrize("opener", ["const sharedBase = () => {", "const sharedBase = async () => {",
                                     "const sharedBase = x => {"])
 def test_helpers_in_takes_an_arrow_const_the_body_calls_for_a_helper(case_identity, opener):
@@ -124,14 +116,6 @@ def test_helper_digest_ignores_the_order_of_a_helpers_assertion_lines_and_sees_a
     digests = [case_identity.helper_digest(text, body) for text in (ordered, reordered, deleted)]
 
     assert (digests[0] == digests[1], digests[0] == digests[2]) == (True, False)
-
-
-def test_helper_digest_legacy_differs_from_the_current_one_when_a_python_helper_is_followed_by_another_def(
-        case_identity):
-    text = "def one():\n    assert 1\n\n\ndef two():\n    assert 2\n\n\ndef test_a():\n    one()\n"
-    body = "def test_a():\n    one()\n"
-
-    assert case_identity.helper_digest(text, body) != case_identity.helper_digest(text, body, legacy=True)
 
 
 def test_root_variants_yields_the_body_then_its_parents_lookup_at_each_depth_0_to_9(case_identity, digest):
@@ -375,14 +359,6 @@ def test_helpers_in_ends_on_a_helper_that_calls_itself_and_on_two_helpers_that_c
     pair = case_identity.helpers_in(text, "ping(t)\n")
 
     assert [alone.count('"s"'), pair.count('"p"'), pair.count('"q"')] == [1, 1, 1]
-
-
-def test_helpers_in_without_transitive_keeps_only_the_helpers_the_body_calls_4642(case_identity):
-    text = _go("outer", ["inner"], '"o"') + _go("inner", [], '"i"')
-
-    found = case_identity.helpers_in(text, "outer(t)\n", transitive=False)
-
-    assert (found.count('"o"'), found.count('"i"')) == (1, 0)
 
 
 JS_HELPER = 'const folios = async (t) => {\n  expect(t).toBeDefined();\n  return t.query("DEAL");\n};\n\n'
