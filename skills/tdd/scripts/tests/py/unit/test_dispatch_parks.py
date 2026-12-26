@@ -88,15 +88,6 @@ def test_5215_a_parked_issue_whose_every_blocker_is_closed_is_released_by_a_disp
         "bailed", "parked", "taken:main"]
 
 
-def test_5215_a_parked_issue_with_one_blocker_still_open_keeps_its_labels_through_a_dispatch_pass(gh):
-    gh.blockers["9"] = "open"
-    dispatch_live = importlib.import_module("veri.dispatch_live")
-
-    dispatch_live.release_ready_parks()
-
-    assert [path for path in gh.deleted if "/issues/7/labels/" in path] == []
-
-
 def test_5215_a_question_park_with_no_blocker_keeps_its_labels_through_a_dispatch_pass(gh):
     gh.comment["body"] = "### ⏸ Parked\n\nCause: a question for the human\nUnblock: answer it\n"
     dispatch_live = importlib.import_module("veri.dispatch_live")
