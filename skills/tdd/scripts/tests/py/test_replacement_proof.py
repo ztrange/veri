@@ -223,8 +223,7 @@ def test_6324_case_a_replacement_commit_added_that_is_gone_at_head_is_not_run_an
 
     def probe(row, command):
         ids = [argument for argument in command if argument.startswith(f"{file}::")]
-        defined = (tmp_path / file).read_text(encoding="utf-8")
-        return "red" if all(f"def {one.split('::')[1]}(" in defined for one in ids) else "no-answer"
+        return "red" if ids == [f"{file}::test_kept"] else "no-answer"
 
     monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
     repo = fed_commits(branch="tdd/7-x")
