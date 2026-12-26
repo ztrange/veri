@@ -225,6 +225,29 @@ def test_gh_api_tagged_reports_a_failure_on_a_path_with_a_kept_answer_as_gh_api_
     assert github.refusal_kind(piped.stderr) == kind
 
 
+def test_gh_api_tagged_reports_a_read_killed_at_veri_gh_timeout_as_gh_api_does_naming_no_i_and_no_tag_6315(fake_processes, monkeypatch, capsys, github):
+    monkeypatch.setenv("VERI_GH_TIMEOUT", "5")
+    fresh, captured, uncaptured = "repos/o/r/pulls/9", "repos/o/r/pulls/10", "repos/o/r/pulls/11"
+    kept = (0, 'HTTP/2.0 200 OK\nContent-Type: application/json\nEtag: W/"kept"\n\n{"n":1}', "")
+    table = {"gh api -i " + fresh: HANGS}
+    for path in (captured, uncaptured):
+        table["gh api -i " + path] = kept
+        table['gh api -i -H If-None-Match: W/"kept" ' + path] = HANGS
+    fake_processes.answers(table)
+    for path in (captured, uncaptured):
+        github.gh_api_tagged(path, stderr=subprocess.PIPE)
+
+    reads, ours = [], []
+    for path, stderr in ((fresh, subprocess.PIPE), (captured, subprocess.PIPE), (uncaptured, None)):
+        read = github.gh_api_tagged(path, stderr=stderr)
+        reads.append((read.returncode, read.stdout, read.stderr))
+        ours.append(capsys.readouterr().err)
+
+    said = "gh api %s: no answer after 5s (VERI_GH_TIMEOUT)\n"
+    assert reads == [(124, "", said % fresh), (124, "", said % captured), (124, "", None)]
+    assert ours == ["", "", said % uncaptured]
+
+
 def test_gh_never_found_on_path_is_polled_every_15s_for_900s_then_every_900s_and_is_a_no_answer_naming_gh_at_3600s_2097(fake_processes, monkeypatch, capsys, github):
     _, sleeps = fake_clock(monkeypatch)
     for name in ("VERI_TOOL_RETRY_SLEEP", "VERI_TOOL_FAST_WAIT", "VERI_TOOL_SLOW_SLEEP", "VERI_TOOL_WAIT"):
