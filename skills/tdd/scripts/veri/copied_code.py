@@ -1,0 +1,54 @@
+"""copied-code.sh's comparison of a replacement step's added lines with the region it replaces, run in-process."""
+if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import ast
+import difflib
+import re
+import sys
+
+import fused_step
+import git
+import run_dir
+import run_pins
+from ledger import has_kind
+
+USAGE = "usage: copied-code.sh <n>"
+RUN = 5
+HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
+
+
+def region_lines(n, wt):
+    step = fused_step.first_step(wt, n, lambda record: has_kind(record.text, "⟦phases: seam,surround⟧"))
+    path, symbol = re.search(r"`([^`]+?)::([^`]+)`", step).groups()
+    base = run_pins.branch_base(n, run_dir.main_tree_from_files(wt))
+    source = git.out("show", "%s:%s" % (base, path), cwd=wt)
+    node = next(node for node in ast.walk(ast.parse(source))
+                if isinstance(node, ast.FunctionDef) and node.name == symbol)
+    return source.split("\n")[node.lineno - 1:node.end_lineno]
+
+
+def copied_runs(wt, region):
+    """(path, first line number, lines) of each run of RUN or more region lines the uncommitted change adds."""
+    for path in git.out("diff", "--name-only", "HEAD", cwd=wt).splitlines():
+        for start, body in HUNK_RE.findall(git.out("diff", "-U0", "HEAD", "--", path, cwd=wt)):
+            added = [line[1:] for line in body.split("\n") if line.startswith("+")]
+            matcher = difflib.SequenceMatcher(None, region, added)
+            for _, at, size in matcher.get_matching_blocks():
+                if size >= RUN:
+                    yield path, int(start) + at, added[at:at + size]
+
+
+def main(argv):
+    if not argv:
+        print(USAGE, file=sys.stderr)
+        return 2
+    wt, n = ".", argv[0]
+    code = 0
+    for path, first, lines in copied_runs(wt, region_lines(n, wt)):
+        print("%s:%d-%d" % (path, first, first + len(lines) - 1), *lines, sep="\n")
+        code = 1
+    return code
+
+
+if __name__ == "__main__":
+    import entry
+    entry.run(main, sys.argv[1:])
