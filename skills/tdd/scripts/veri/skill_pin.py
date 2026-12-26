@@ -79,7 +79,8 @@ def skill_snapshot(base, head_rev, record, mode, git=None):
             stderr=subprocess.DEVNULL).returncode != 0:
         return Snapshot("refused", None, "",
                         "run-conductor: recorded skill commit '%s' is not in '%s' — refusing to re-pin; "
-                        "set VERI_NEW_SKILL=1 to take the new skill\n" % (recorded, base), 2)
+                        "VERI_NEW_SKILL=0 keeps the recorded commit, a launch without it takes the newest skill\n"
+                        % (recorded, base), 2)
     return Snapshot("kept", recorded, "", "", 0)
 
 
