@@ -1457,3 +1457,16 @@ def test_5415_an_unset_slice_defaults_to_1020_seconds(step, monkeypatch, jump, s
     code, out, err, stages = step(stages=Jump())
 
     assert (code, out.splitlines()[-1] == "waiting on green-half") == ((3, True) if stops else (0, False)), (out, err)
+
+
+def test_6458_a_green_half_resume_whose_red_target_test_is_still_in_its_file_starts_at_green_half(step):
+    (step.wt / "tests").mkdir()
+    (step.wt / "tests" / "test_a.py").write_text("def test_one():\n    assert False\n")
+    (step.wt / ".tdd" / "issue-12-step").write_text("stage=green-half\nstep=%s\n" % STEP)
+    (step.wt / ".tdd" / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=tests/test_a.py\ntarget_test=test_one\n"
+        "red_test_id=tests/test_a.py::test_one\nagainst_unmodified=FAILS\n" % STEP)
+
+    code, out, err, stages = step()
+
+    assert (code, stages.names()) == (0, ["green-half.sh", "refactor-half.sh", "step-close.sh"]), (out, err)
