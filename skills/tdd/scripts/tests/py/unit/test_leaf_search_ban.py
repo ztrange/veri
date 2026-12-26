@@ -168,3 +168,12 @@ def test_6481_blocks_a_search_on_the_second_line_of_a_command_with_exit_2_and_on
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
     assert (code, out, err.count("\n"), "LC_ALL=C" in err, "bail" in err, "parse" in err) == (2, "", 1, *told)
+
+
+def test_6481_blocks_a_slow_grep_whose_pattern_attached_to_e_holds_a_capital_f_with_exit_2_and_one_line_on_stderr(
+        run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call("grep -e'.{0,900}Final' f"))
+
+    assert (code, out, err.count("\n"), "LC_ALL=C" in err, "bail" in err, "parse" in err) == (2, "", 1, True, False, False)
