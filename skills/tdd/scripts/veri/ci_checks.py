@@ -12,7 +12,6 @@ from ci_decision import CANCELLED
 from github import NoAnswer, gh_api_tagged, gh_rest_list, pull
 from json_documents import documents
 
-PASSING = ("success", "neutral", "skipped")
 RUN = ""
 
 
@@ -106,12 +105,13 @@ def sha_state(repo, sha, on_limit=None, cancelled=None, messages=None):
 
 def classify_checks(sha, docs, cancelled, unstarted=lambda run: False):
     """sha_state's answer from <docs>, the check-run pages of <sha> followed by its commit status."""
+    passing = ("success", "neutral", "skipped")
     states = [s["state"] for s in docs[-1].get("statuses") or []]
     check_runs, emptied = since_rerun(sha, [r for p in docs[:-1] for r in p.get("check_runs") or []])
     outcomes = [r.get("conclusion") if r.get("status") == "completed" else None for r in check_runs]
     failed = [r.get("name", "") for r in check_runs
-              if r.get("conclusion") and r["conclusion"].lower() not in PASSING]
-    unpassed = {o for o in outcomes if o not in PASSING} | {s for s in states if s in ("failure", "error")}
+              if r.get("conclusion") and r["conclusion"].lower() not in passing]
+    unpassed = {o for o in outcomes if o not in passing} | {s for s in states if s in ("failure", "error")}
     if unpassed == {CANCELLED} and "pending" not in states:
         if cancelled is not None:
             cancelled.extend(r for r in check_runs if r.get("conclusion") == CANCELLED)
@@ -119,7 +119,7 @@ def classify_checks(sha, docs, cancelled, unstarted=lambda run: False):
     only_unstarted = (unpassed - {None, CANCELLED} == {"failure"}
                       and all(s in ("success", "pending") for s in states)
                       and all(unstarted(r) for r in check_runs
-                              if r.get("conclusion") not in PASSING + (None, CANCELLED)))
+                              if r.get("conclusion") not in passing + (None, CANCELLED)))
     if only_unstarted and None not in outcomes and "pending" not in states:
         return "unstarted", ",".join(failed), False
     if unpassed - {None, CANCELLED} and not only_unstarted:
