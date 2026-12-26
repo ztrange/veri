@@ -24,12 +24,13 @@ NAME = "green-half"
 USAGE = "usage: green-half.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
 LEDGER = run_dir.ledger("", "%s")
+COPIED_CODE = "copied-code.sh"
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_green_half.py fails
 # when one is a script SKILL.md's Green section does not name, save two it exempts by name (FC19).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
          "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "suite-reported.sh",
-         "tests-frozen.sh", "copied-code.sh", "event.sh", "timed-test-run.sh", "affected-suites.sh",
+         "tests-frozen.sh", COPIED_CODE, "event.sh", "timed-test-run.sh", "affected-suites.sh",
          "run-verdict.sh", "comment.sh", "graded-changed.sh", "grade-prose.sh", "tick-ledger.sh",
          "push-branch.sh", "pr-body.sh")
 
@@ -129,10 +130,10 @@ def verify(n, wt, settled, step, values):
 
 def refuse_copied(n, wt, step, values):
     """copied-code.sh's exit 1 as verify-green's REJECT, left with a rejected record at `copied-code.sh`."""
-    copied = fused.call(fused.script("copied-code.sh"), n, cwd=wt)[1]
+    copied = fused.call(fused.script(COPIED_CODE), n, cwd=wt)[1]
     leave_reject(wt, copied)
-    fused.save_wait(wt, n, NAME + "-rejected", "copied-code.sh", values, step=step)
-    raise fused.Stop("2", "copied-code.sh exit 1", 1)
+    fused.save_wait(wt, n, NAME + "-rejected", COPIED_CODE, values, step=step)
+    raise fused.Stop("2", COPIED_CODE + " exit 1", 1)
 
 
 def leave_reject(wt, reason):
