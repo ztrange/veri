@@ -27,6 +27,28 @@ def unavailable(reason):
     return 0
 
 
+def group_by_change(log):
+    groups = {}
+    for line in log.splitlines():
+        sha, subject = line.split(" ", 1)
+        match = SUFFIX.search(subject)
+        key = match.group(1) if match else sha
+        suffixed, newest, count = groups.get(key, (bool(match), subject, 0))
+        groups[key] = (suffixed, newest, count + 1)
+    return groups
+
+
+def block_lines(short, ref, groups):
+    lines = ["#### Skill drift since the pinned commit",
+             "Pinned skill commit: %s." % short,
+             "Conductor-path changes on %s since then:%s" % (ref, "" if groups else " none.")]
+    if groups:
+        for key, (suffixed, newest, count) in groups.items():
+            lines.append("- #%s — %s (%d commits)" % (key, newest, count) if suffixed else "- %s %s" % (key, newest))
+        lines.append("A resume runs on these by itself; VERI_NEW_SKILL=0 keeps the pinned commit.")
+    return lines
+
+
 USAGE = "usage: skill-drift.sh"
 
 
@@ -50,21 +72,9 @@ def main(argv):
         return unavailable("%s does not resolve in %s" % (ref, clone))
     log = git_output(clone, "log", "--format=%h %s", "%s..%s" % (commit, ref),
               "--", ":(top)skills/tdd", ":(top,exclude)skills/tdd/scripts/tests")
-    groups = {}
-    for line in log.splitlines():
-        sha, subject = line.split(" ", 1)
-        match = SUFFIX.search(subject)
-        key = match.group(1) if match else sha
-        suffixed, newest, count = groups.get(key, (bool(match), subject, 0))
-        groups[key] = (suffixed, newest, count + 1)
+    groups = group_by_change(log)
     short = git_output(clone, "rev-parse", "--short", commit).strip()
-    lines = ["#### Skill drift since the pinned commit",
-             "Pinned skill commit: %s." % short,
-             "Conductor-path changes on %s since then:%s" % (ref, "" if groups else " none.")]
-    if groups:
-        for key, (suffixed, newest, count) in groups.items():
-            lines.append("- #%s — %s (%d commits)" % (key, newest, count) if suffixed else "- %s %s" % (key, newest))
-        lines.append("A resume runs on these by itself; VERI_NEW_SKILL=0 keeps the pinned commit.")
+    lines = block_lines(short, ref, groups)
     if not fetched:
         lines.append("origin could not be fetched — list is as of the last fetch of %s" % ref)
     sys.stdout.write("\n".join(lines) + "\n")
