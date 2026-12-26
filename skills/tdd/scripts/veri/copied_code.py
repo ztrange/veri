@@ -83,18 +83,24 @@ def step_base(n, wt):
     return "HEAD"
 
 
+def added_blocks(start, body):
+    """(first line number, lines) of each block of added lines in one hunk body starting at line <start>."""
+    new = (line for line in body.split(NEWLINE) if not line.startswith(("-", "\\")))
+    for taken, block in itertools.groupby(enumerate(new, start),
+                                          lambda at: at[1].startswith("+") or not at[1][1:].strip()):
+        if taken:
+            block = list(block)
+            yield block[0][0], [line[1:] for _, line in block]
+
+
 def added_hunks(wt, base):
     """(path, first line number, lines) of each block of lines added since <base>, uncommitted ones included."""
     hunk_re = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
     for path in filter(None, git.out("diff", "--name-only", "-z", base, cwd=wt).split("\0")):
         diff = git.out("diff", "-U%d" % WHOLE_FILE, base, "--", path, cwd=wt, errors="replace")
         for start, body in hunk_re.findall(diff):
-            new = (line for line in body.split(NEWLINE) if not line.startswith(("-", "\\")))
-            for taken, block in itertools.groupby(enumerate(new, int(start)),
-                                                  lambda at: at[1].startswith("+") or not at[1][1:].strip()):
-                if taken:
-                    block = list(block)
-                    yield path, block[0][0], [line[1:] for _, line in block]
+            for first, lines in added_blocks(int(start), body):
+                yield path, first, lines
     for path in filter(None, git.out("ls-files", "-z", "--others", "--exclude-standard").split("\0")):
         with open(path, errors="replace") as new:
             yield path, 1, new.read().split(NEWLINE)
