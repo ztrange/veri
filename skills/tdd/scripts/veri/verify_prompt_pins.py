@@ -8,9 +8,9 @@ HEX_SHA = re.compile(r"[0-9a-f]{7,40}")
 
 
 def pin_ids(words):
-    """<phase> <spec> <id>… as (the positionals `build` takes, the ids): the pin phase's test ids are every word after
-    its spec file, the first two still its <test-path> and <target-test-id>; any other phase names no ids."""
-    if words[:1] != ["pin"]:
+    """<phase> <spec> <id>… as (the positionals `build` takes, the ids): the pin and test-change phases' ids are every
+    word after the spec file, the first two still <test-path> and <target-test-id>; any other phase names no ids."""
+    if words[:1] not in (["pin"], ["test-change"]):
         return words, ()
     return words[:4], tuple(words[2:])
 

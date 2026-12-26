@@ -178,14 +178,17 @@ def _ledger_lines():
     return []
 
 
-def test_change(test_id):
-    name, _, case = test_id.partition("::")
+def test_change(test_ids):
     records = (frozen_record.body_record(line) for _, _, held in earlier_records(_ledger_lines(), "") for line in held)
     digests = {(r[0], r[1]): r[2] for r in records if r}
-    locked = _frozen(_Record(name, case, digests[name, case])).body
-    now = dict(case_reader.cut_cases(case_history.text_at("HEAD", name)))[case]
-    text = "#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n```\n%s\n```" % (test_id, locked, now)
-    return text.encode()
+    parts = []
+    for test_id in test_ids:
+        name, _, case = test_id.partition("::")
+        locked = _frozen(_Record(name, case, digests[name, case])).body
+        now = dict(case_reader.cut_cases(case_history.text_at("HEAD", name)))[case]
+        parts.append("#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n```\n%s\n```"
+                     % (test_id, locked, now))
+    return "\n\n".join(parts).encode()
 
 
 def section(step, phase):
