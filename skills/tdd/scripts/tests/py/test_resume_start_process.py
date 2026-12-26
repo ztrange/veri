@@ -751,6 +751,7 @@ def test_6476_a_rebase_repair_whose_commit_fails_is_not_verified_and_exits_2_nam
             if args[1] == "revise-rebase":
                 (wt / "shared.txt").write_text("the leaf's repair\n")
                 git(wt, "config", "commit.gpgSign", "true")
+                git(wt, "config", "gpg.format", "openpgp")
                 git(wt, "config", "gpg.program", "false")
         if what == "wait-leaf.sh" and args[0] == "verdict-rebase":
             return verdicts.pop(0), "", ""

@@ -170,6 +170,45 @@ def test_the_baseline_tiers_are_started_and_waited_on_with_only_a_leafs_variable
         ("start", "full"), ("wait", "full"), ("wait", "full"))]
 
 
+def test_the_baseline_tiers_keep_the_launch_environments_safe_directory_entries_and_no_other_git_setting(
+        monkeypatch, run_cli, tmp_path):
+    preflight = importlib.import_module("veri.preflight")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    detached = []
+
+    def run_script(name, *args, cwd=None, env=None):
+        base = os.path.basename(name)
+        if base == "detach-command.sh":
+            given = os.environ if env is None else env
+            detached.append((args[0], args[1], [
+                (given["GIT_CONFIG_KEY_%d" % n], given["GIT_CONFIG_VALUE_%d" % n])
+                for n in range(int(given.get("GIT_CONFIG_COUNT") or 0))]))
+        if base == "issue-worktree.sh":
+            return 0, str(wt) + "\n", ""
+        if base == "git" and args[0] == "rev-parse":
+            return 0, "a" * 40 + "\n", ""
+        if base == "detect-test-command.sh":
+            return 0, ("make unit\n" if args[1] == "fast" else "make test\n"), ""
+        if base == "baseline-full-tier.sh":
+            return 0, "run\n", ""
+        return 0, "", ""
+
+    monkeypatch.setattr(preflight.git, "default_branch", lambda cwd=None, remote=True: "main")
+    monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+    settings = [("safe.directory", "/the/clone"), ("credential.interactive", "false"), ("safe.directory", str(wt))]
+    monkeypatch.setenv("GIT_CONFIG_COUNT", str(len(settings)))
+    for n, (key, value) in enumerate(settings):
+        monkeypatch.setenv("GIT_CONFIG_KEY_%d" % n, key)
+        monkeypatch.setenv("GIT_CONFIG_VALUE_%d" % n, value)
+
+    run_cli(preflight, ["12", "my-slug"], cwd=tmp_path)
+
+    trusted = [("safe.directory", "/the/clone"), ("safe.directory", str(wt))]
+    assert detached == [(mode, "preflight-%s-12" % tier, trusted) for tier in ("fast", "full")
+                        for mode in ("start", "wait")]
+
+
 def test_node_options_named_in_veri_leaf_env_reaches_both_baseline_tiers_and_a_leaf_issue_6122(
         monkeypatch, run_cli, tmp_path):
     preflight = importlib.import_module("veri.preflight")
