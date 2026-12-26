@@ -449,3 +449,43 @@ def test_6325_a_method_worded_with_its_file_first_is_read_as_that_method(tmp_pat
 
     assert (of_read.returncode, of_read.stdout, of_parse.returncode, of_parse.stdout) == (
         1, "src/store.py:2-6\n" + COPIED, 3, ""), of_read.stderr + of_parse.stderr
+
+
+CALLED_ABOVE = """function main(path) {
+    if (read(path).length === 0) {
+        return 0;
+    }
+    return 1;
+}
+
+""" + JAVASCRIPT
+
+LONGER_NAME_ABOVE = "func spread(items []string) []string {\n" + NEIGHBOUR + "    return table\n}\n\n" + GO
+
+ARROW = JAVASCRIPT.replace("function read(path) {", "const read = (path) => {").removesuffix("}\n") + "};\n"
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("suffix, symbol, source", [
+    ("js", "read", CALLED_ABOVE),
+    ("go", "read", LONGER_NAME_ABOVE),
+    ("go", "read", GO.replace("func read(", "func (r *Reader) read(")),
+    ("js", "Reader.read", "class Reader {\n" + METHOD_OF_A_CLASS + "}\n"),
+    ("js", "read", ARROW),
+    ("sh", "read", SHELL.replace("read() {", "function read {")),
+], ids=["javascript-called-higher-up", "go-below-a-longer-name", "go-method", "javascript-class-method",
+        "javascript-arrow-constant", "shell-function-without-parentheses"])
+def test_6325_the_definition_of_a_braced_symbol_is_found_and_read_to_its_own_closing_brace(
+        tmp_path, suffix, symbol, source):
+    repo = new_repo(tmp_path / "repo")
+    ledger = LEDGER.replace("reader.py::read", "reader.%s::%s" % (suffix, symbol))
+    base = commit_all(repo, "base", **{"src__reader." + suffix: source, "src__store." + suffix: "\n",
+                                       ".tdd__issue-12.md": ledger})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    definition = METHOD_OF_A_CLASS if symbol == "Reader.read" else source
+    last_five = "".join(definition.splitlines(keepends=True)[-5:])
+    (repo / "src" / ("store." + suffix)).write_text("\n" + last_five)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.%s:2-6\n%s" % (suffix, last_five)), found.stderr
