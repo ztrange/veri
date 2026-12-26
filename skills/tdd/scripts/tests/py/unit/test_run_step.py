@@ -1539,3 +1539,18 @@ def test_6458_a_green_half_resume_whose_class_qualified_red_target_is_in_a_chang
     code, out, err, stages = step({"git": (0, " M tests/test_a.py\n")})
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
+
+
+def test_6458_a_green_half_resume_whose_red_test_id_names_no_file_takes_the_changed_file_from_test_path(step):
+    report = importlib.import_module("veri.report")
+    (step.wt / "tests").mkdir()
+    (step.wt / "tests" / "test_a.py").write_text("class TestA:\n    def test_one(self):\n        assert False\n")
+    (step.wt / ".tdd" / "issue-12-step").write_text("stage=green-half\nstep=%s\n" % STEP)
+    (step.wt / ".tdd" / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=tests/test_a.py\ntarget_test=TestA::test_one\n"
+        "red_test_id=%s\nagainst_unmodified=FAILS\n"
+        % (STEP, report.red_test_id("tests/test_a.py", "TestA::test_one")))
+
+    code, out, err, stages = step({"git": (0, " M tests/test_a.py\n")})
+
+    assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
