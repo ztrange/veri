@@ -170,7 +170,8 @@ def verify(step_at, settled, values):
             f.write("skipped\n")
         return None
     path, target = values["verify"][0]
-    red_half.launch_verdict("verify", n, wt, settled, step, {"test_path": path, "target_test": target})
+    red_half.launch_verdict("verify", fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),
+                            settled)
     fused.save_wait(wt, n, NAME, red_half.VERDICT_RED, values)
     return red_half.VERDICT_RED
 

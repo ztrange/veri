@@ -162,7 +162,7 @@ def verify(step_run, settled):
     judged = text_to_judge(step_run)
     if judged is None:
         return None
-    launch_verdict("verify", n, wt, settled, step, values, judged)
+    launch_verdict("verify", step_run._replace(values=dict(values, judged=judged)), settled)
     fused.save_wait(wt, n, NAME, VERDICT_DIFF, values)
     return VERDICT_DIFF
 
@@ -298,12 +298,13 @@ def fast_tier_clean(n, wt):
     return code in (1, 2) and counts is not None and int(counts[1]) > 0 and counts.group(2, 3) == ("0", "0")
 
 
-def launch_verdict(where, n, wt, settled, step, values, judged=None):
+def launch_verdict(where, ctx, settled):
     """verdict-diff's launch, stopping at <where>: the one set of run-verdict.sh arguments diff-step.sh and revise.sh's
     re-verify share, against the step base taken before the develop-diff leaf ran (REVISE.md *The diff phase*).
-    <judged>, when given, is the verifier's --step text in place of <step>."""
+    A `judged` value, when held, is the verifier's --step text in place of the step."""
+    n, wt, step, values = ctx
     fast = settled["fast_cmd"]
-    fused.launch(where, wt, VERDICT_DIFF, "run-verdict.sh", "--step", judged or step, "--fast-cmd", fast,
+    fused.launch(where, wt, VERDICT_DIFF, "run-verdict.sh", "--step", values.get("judged") or step, "--fast-cmd", fast,
                  "--branch-base", fused_step.branch_base(where, wt, n), "diff", SPEC % n, values["step_base"],
                  env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/verify-diff.reason",
                  err=".tdd/verify-diff.err")

@@ -91,14 +91,15 @@ def verify(ctx, settled):
         with open(os.path.join(wt, ".tdd", "verdict-red.exit"), "w") as f:
             f.write("skipped\n")
         return None
-    launch_verdict("2", n, wt, settled, step, values)
+    launch_verdict("2", ctx, settled)
     fused.save_wait(wt, n, NAME, VERDICT_RED, values, step)
     return VERDICT_RED
 
 
-def launch_verdict(where, n, wt, settled, step, values):
+def launch_verdict(where, ctx, settled):
     """verdict-red's launch, stopping at <where>: the one set of run-verdict.sh arguments red-half.sh and revise.sh's
     re-verify share (PRD 038.9 RVS13)."""
+    n, wt, step, values = ctx
     fused.launch(where, wt, VERDICT_RED, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
                  "--branch-base", fused_step.branch_base(where, wt, n), "red",
                  SPEC % n, values["test_path"], values["target_test"],
