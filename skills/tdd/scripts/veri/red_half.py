@@ -23,6 +23,8 @@ SPEC = ".tdd/issue-%s-spec.md"
 STEP_START = ".tdd/issue-%s-step-start"
 LEDGER = run_dir.ledger("", "%s")
 RED_REASON = ".tdd/verify-red.reason"
+LEAF = "develop-red"
+LEAF_OUT = ".tdd/develop-red.out"
 VERDICT_RED = "verdict-red"
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = ("⟦diff-checked⟧", ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
@@ -56,10 +58,10 @@ def run(n):
         sys.stderr.write("red-half.sh: %s\n" % ("no open step" if step is None else "a step its prose runs: " + step))
         return 2
     resumed = fused.load_wait(wt, n, NAME, step)
-    at, values = resumed if resumed is not None else ("develop-red", develop(n, wt, settled, step))
+    at, values = resumed if resumed is not None else (LEAF, develop(n, wt, settled, step))
     ctx = fused_step.StepRun(n, wt, step, values)
-    if at == "develop-red":
-        waited(wt, n, "1", "develop-red", step)
+    if at == LEAF:
+        waited(wt, n, "1", LEAF, step)
         values.update(red_report(ctx))
         at = verify(ctx, settled)
     if at == VERDICT_RED:
@@ -73,13 +75,13 @@ def verify(ctx, settled):
     leaf it launched, or None."""
     n, wt, step, values = ctx
     gate = fused.call(fused.script("red-divergence.sh"), ".tdd/red-prediction.md", ".tdd/red-run-output.txt", cwd=wt,
-                      stdin=read(wt, ".tdd/develop-red.out"), out=RED_REASON)[0]
+                      stdin=read(wt, LEAF_OUT), out=RED_REASON)[0]
     if gate != 3:
         raise fused.Stop("2", fused.label("red-divergence.sh", ".tdd/red-prediction.md", ".tdd/red-run-output.txt")
                          + " exit %d" % gate, gate)
     excepted = ()
     if replaces_case.is_replaces_case_step(step):
-        fused.checked("2", fused.script("unreplaced-cases.sh"), step, ".tdd/develop-red.out", cwd=wt,
+        fused.checked("2", fused.script("unreplaced-cases.sh"), step, LEAF_OUT, cwd=wt,
                       err=".tdd/unreplaced-cases.err")
         excepted = (replaces_case.parse(step) or ([], ""))[0]
     fused.checked("2", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
@@ -120,7 +122,7 @@ def finish(ctx):
         fused.checked("2", fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
                       values["test_path"], cwd=wt, out=RED_REASON)
         fused.checked("2", fused.script("red-setup.sh"), "record", n, cwd=wt, ok=(0, 2, 3),
-                      stdin=read(wt, ".tdd/develop-red.out"))
+                      stdin=read(wt, LEAF_OUT))
     tree_check("3", wt)
     note = ".tdd/red-half-note.md"
     with open(os.path.join(wt, note), "w") as f:
@@ -164,14 +166,14 @@ def develop(n, wt, settled, step):
                   out=".tdd/develop-red.prompt")
     with fused.quiet():
         head = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
-    fused.launch("1", wt, "develop-red", "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
+    fused.launch("1", wt, LEAF, "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
                  "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]),
-                 out=".tdd/develop-red.out", err=".tdd/develop-red.err",
+                 out=LEAF_OUT, err=".tdd/develop-red.err",
                  clear=(".tdd/red-prediction.md", ".tdd/red-run-output.txt"))
     with open(os.path.join(wt, STEP_START % n), "w") as f:
         f.write("step=%s\nsha=%s\n" % (step, head))
     values = {"refresh": refreshed}
-    fused.save_wait(wt, n, NAME, "develop-red", values, step)
+    fused.save_wait(wt, n, NAME, LEAF, values, step)
     return values
 
 
@@ -234,7 +236,7 @@ def red_report(ctx):
     #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left
     as a rejected Red for revise.sh."""
     n, wt, step, values = ctx
-    got = fused.report("1", wt, ".tdd/develop-red.out", "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED",
+    got = fused.report("1", wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED",
                        "COVERING_TESTS")
     for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
         if got[key]:
