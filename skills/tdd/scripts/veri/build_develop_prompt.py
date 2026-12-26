@@ -16,7 +16,6 @@ from ledger import INTERFACE_PHASES, carries_mark, trailing_markers
 from prompt_template import (
     IncludeRefused,
     expand_includes,
-    expand_slots,
     fill,
     has_heading,
     spec_text_of,
@@ -260,8 +259,7 @@ def _replaces_case_addendum(parsed, chosen, step):
     named = parse_replaces_case(step) if "REPLACES_CASE" in chosen.marked else None
     if named:
         names, suite = named
-        listing = "".join(f"\n- {name}" for name in names)
-        addendum += (f"\n\nThe step names these cases in {suite}:{listing}\n\n"
+        addendum += (f"\n\nThe step names these cases in {suite}:{_bullets(names)}\n\n"
                      "Delete each listed case whose replacement verify-pin passed, not only the case "
                      "your target test id replaces.").encode()
     if phase == "green" and "REPLACES_CASE" in chosen.marked and len(args) > 6 and args[6]:
@@ -285,10 +283,15 @@ def _first_unreadable(paths):
     return next((path for path in paths if not os.access(path, os.R_OK)), None)
 
 
+def _spliced(slots, inline, text, prompts_b):
+    """slot -> its expanded fragment, for each of `slots` that has one in `inline` and stands in `text`."""
+    return {slot: expand_includes(b"{{INCLUDE:" + inline[slot].encode() + b"}}", prompts_b)
+            for slot in slots if slot in inline and b"{{" + slot.encode() + b"}}" in text}
+
+
 def render(parsed, chosen):
-    """The prompt text (bytes, no trailing newline) for the
-    checked `Arguments` and their `Fragments`, or a `Refusal` with
-    no usage line.
+    """The prompt text (bytes, no trailing newline) for the checked `Arguments` and their `Fragments`, or a `Refusal`
+    with no usage line.
 
     Files are read in this order, and the order is behaviour: every file the prompt is built from is first checked
     readable (template, shared rules, spec, the phase's argument files, then the optional and marked fragments), the
@@ -314,7 +317,6 @@ def render(parsed, chosen):
     optional.update(marked)
     paths += optional.values()
     freeze = [f"{prompts}/{name}" for name in chosen.freeze]
-    repair = chosen.repair
     unreadable = _first_unreadable(paths)
     if unreadable is not None:
         return Refusal(f"build-develop-prompt: cannot read '{unreadable}'", usage=False)
@@ -340,16 +342,16 @@ def render(parsed, chosen):
                                usage=False)
             values["ISSUE_NUMBER"] = issue.encode()
             values["STEP_ARGUMENT"] = _step_argument(step)
-        filled = expand_slots(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
-        values.update(filled)
-        if "RED_CASES" in filled and chosen.replaces_red and phase == "revise":
+        spliced = _spliced(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
+        values.update(spliced)
+        if "RED_CASES" in spliced and chosen.replaces_red and phase == "revise":
             values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
         if phase == "revise" and revised_phase != "red":
             text = re.sub(rb"^(?:FAIL_OUTPUT|PREDICTION_NOTE|SETUP|TEST_PATH|TARGET_TEST):.*\n", b"", text,
                           flags=re.MULTILINE)
             text = text.replace(b" PREDICTION: FAIL_OUTPUT: PREDICTION_NOTE: SETUP:? TEST_PATH:? TARGET_TEST:? |",
                                 b" PREDICTION: |")
-        values.update(expand_slots(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
+        values.update(_spliced(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
         for placeholder, path in optional.items():
             values[placeholder] = _read(path)
             if placeholder in marked:
@@ -364,9 +366,7 @@ def render(parsed, chosen):
     lazy = {}
     if freeze:
         lazy["FREEZE_RULE"] = lambda: b"".join(expand_includes(b"\n\n" + _read(path), prompts_b) for path in freeze)
-        if revised_phase == "green" and repair:
-            lazy["TEST_REWRITE"] = lambda: lazy["FREEZE_RULE"]().lstrip(b"\n")
-    if phase == "revise" and revised_phase == "green" and repair:
+    if phase == "revise" and revised_phase == "green" and chosen.repair:
         lazy["TEST_REWRITE"] = lambda: b""
     try:
         text = fill(text, ((name.encode(), lazy.get(name, value)) for name, value in values.items()))
