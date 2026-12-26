@@ -8,6 +8,8 @@
 #          A half stopped by its verifier's REJECT (.tdd/verdict-<phase>.exit holding 1) is handed to
 #          revise.sh <n> <phase>, the half called again on its 0; its other codes stop on seam=revise (3: call again)
 #          red-half.sh exiting 1 with its rejected record left for the open step is handed to revise.sh <n> red too
+#          step-close.sh exiting 1 with a refactor-half rejected record for the step goes to revise.sh <n> refactor,
+#          then refactor-half.sh and step-close.sh again
 #          A Green route (a WRONG_TEST:/SUPERSEDED: stop, verify-green's REJECT before any revise, or revise.sh green's
 #          TEST_TEXT: stop, on .tdd/verify-green.reason) goes to
 #          reroute.sh <n> <report> first; its other codes stop on seam=reroute (3: call again)

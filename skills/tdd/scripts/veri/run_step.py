@@ -270,6 +270,8 @@ def run_stages(at, plan, hand, slice_seconds):
 def call_stage(at, order, i, deadline):
     """Call <order>[<i>]: (the index to go on from, the action it asks next or the exit of a stop, its stdout)."""
     code, out = run_stage(order[i] + ".sh", at[1])
+    if code == 1 and order[i] == "step-close" and fused_step.rejected(at[0], at[1], REFACTOR_HALF, at[2]) is not None:
+        return order.index(REFACTOR_HALF), ("revise",), out
     action = stage_answer(at, order[i], code, out)
     if action is None:
         i += 1

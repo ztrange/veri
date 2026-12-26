@@ -1568,3 +1568,24 @@ def test_6458_a_green_half_resume_whose_changed_red_target_file_git_lists_c_quot
     code, out, err, stages = step({"git": (0, ' M "tests/test_\\303\\251.py"\n')})
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
+
+
+def test_6483_a_step_close_reject_leaving_a_refactor_half_rejected_record_calls_revise_refactor_then_both_again(step):
+    rejected = step.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+
+    class RejectedAtClose(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            base = os.path.basename(name)
+            if base == "revise.sh":
+                rejected.unlink()
+            if base == "step-close.sh" and self.names().count(base) == 1:
+                rejected.write_text(REJECTED.replace("verdict-green", "verdict-refactor"))
+                return 1, "stopped at 6 verdict-test-change exit 1\n", ""
+            return code, out, err
+
+    code, out, err, stages = step(stages=RejectedAtClose())
+
+    assert stages.names() == list(STAGES) + ["revise.sh", "refactor-half.sh", "step-close.sh"], (out, err)
+    assert stages.calls[4][1] == ("12", "refactor")
+    assert (code, out.splitlines()[-1]) == (0, "next=cycle")
