@@ -2081,7 +2081,8 @@ def drive_gh_run_list(wt):
 
 
 def drive_default_branch(wt):
-    return importlib.import_module("veri.preflight_baseline").finish("12", wt, 0, "make test", "make unit", "", None, 0)
+    baseline = importlib.import_module("veri.preflight_baseline")
+    return baseline.finish("12", wt, baseline.Settled(0, "make test", "make unit", "", None, 0))
 
 
 @pytest.mark.parametrize("drive, command, method, path, outcome", [

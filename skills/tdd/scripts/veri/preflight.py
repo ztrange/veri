@@ -16,7 +16,7 @@ import run_pins
 import run_records
 import stack_branch
 import tunables
-from preflight_baseline import baseline_suite, finish
+from preflight_baseline import Launch, Settled, baseline_suite, finish
 from preflight_readiness import check_environment, check_readiness
 from preflight_support import (
     CARRIED,
@@ -212,14 +212,14 @@ def run(argv, wt):
     pinned_scripts.trust(leaf_env, pinned_scripts.safe_directories(env))
     if conductor_launch.BASELINE_TMPDIR in env:
         leaf_env["TMPDIR"] = env[conductor_launch.BASELINE_TMPDIR]
+    launch = Launch(n, wt, fast, body_file, detect, leaf_env)
     code = event.stage("baseline",
-                       lambda: stopping(baseline_suite, n, wt, saved, fast, body_file, detect, leaf_env, got),
+                       lambda: stopping(baseline_suite, launch, saved, got),
                        event.RunPlace(wt, event.context(env)))
     if code != 0:
         return code
     pinned_scripts.hand_to_leaf_user(wt)
-    return stopping(finish, n, wt, got["baseline"], got["full"], got["fast"], got["alone"], got["reused"],
-                    got["full_secs"])
+    return stopping(finish, n, wt, Settled(**got))
 
 
 if __name__ == "__main__":
