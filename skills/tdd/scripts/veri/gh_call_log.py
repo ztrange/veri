@@ -1,4 +1,5 @@
 """The file of the gh calls veri made: one JSON line per call, a file per UTC date under veri's home."""
+import collections
 import contextlib
 import glob
 import json
@@ -23,14 +24,16 @@ def _directory():
     return os.path.join(journal_files.veri_home(), "gh-calls")
 
 
-def count_since(start):
-    count = 0
+def kinds_since(start):
+    kinds = collections.Counter()
     for name in glob.glob(os.path.join(_directory(), "*.jsonl")):
         with open(name) as handle:
             for line in handle:
                 with contextlib.suppress(ValueError, KeyError, TypeError):
-                    count += json.loads(line)["ts"] >= start
-    return count
+                    call = json.loads(line)
+                    if call["ts"] >= start:
+                        kinds[(call["method"] + " " + call["path"]).lstrip()] += 1
+    return kinds
 
 
 def note(method, path, code):

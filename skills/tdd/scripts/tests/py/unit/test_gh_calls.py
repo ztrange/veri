@@ -144,3 +144,25 @@ def test_6311_a_json_line_that_is_no_object_with_a_ts_is_left_out_of_the_count_a
 
     first = out.split("\n")[0]
     assert (code, first.split()[:1]) == (0, ["2"]), first
+
+
+def test_6311_after_the_total_each_kind_of_call_has_a_line_with_its_count_largest_first_equal_counts_in_name_order(
+        tmp_path, run_cli, fake_processes, monkeypatch):
+    core = {"limit": 5000, "used": 1234, "remaining": 3766, "reset": 1767230625}
+    fake_processes.answers({"gh api rate_limit": (0, json.dumps({"resources": {"core": core}, "rate": core}), "")})
+    issue = "repos/{owner}/{repo}/issues/{n}"
+    calls = [("GET", "rate_limit"), ("PATCH", issue), ("GET", issue), ("", "pr view"),
+             ("PATCH", issue), ("", "pr view"), ("GET", issue), ("", "pr view")]
+    noted = {"ts": 1767227370, "issue": "", "script": "probe.py", "exit": 0}
+    (tmp_path / "gh-calls").mkdir()
+    (tmp_path / "gh-calls" / "2026-01-01.jsonl").write_text(
+        "".join(json.dumps({**noted, "method": method, "path": path}) + "\n" for method, path in calls))
+    monkeypatch.setattr(time, "time", lambda: 1767227400.0)
+
+    _, out, _ = run_cli(importlib.import_module("veri.gh_calls"), [], cwd=tmp_path)
+
+    expected = [("pr view", 3), ("GET " + issue, 2), ("PATCH " + issue, 2), ("GET rate_limit", 1)]
+    lines = out.splitlines()[1:1 + len(expected)]
+    shown = [(kind, str(count) in line.replace(kind, "").split())
+             for (kind, count), line in zip(expected, lines, strict=False) if kind in line]
+    assert shown == [(kind, True) for kind, _ in expected], out
