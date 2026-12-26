@@ -16,6 +16,7 @@ from next_pending_refactor import refactor_pending
 
 USAGE = "usage: copied-code.sh <n>"
 RUN = 5
+WHOLE_FILE = 10 ** 9
 NEWLINE = "\n"
 SPAN = r"(?P<first>\d+)[-–](?P<last>\d+)"
 SYMBOL = r"(?P<symbol>\w+(?:\.\w+)*)"
@@ -86,8 +87,14 @@ def added_hunks(wt, base):
     """(path, first line number, lines) of each block of lines added since <base>, uncommitted ones included."""
     hunk_re = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
     for path in filter(None, git.out("diff", "--name-only", "-z", base, cwd=wt).split("\0")):
-        for start, body in hunk_re.findall(git.out("diff", "-U0", base, "--", path, cwd=wt, errors="replace")):
-            yield path, int(start), [line[1:] for line in body.split(NEWLINE) if line.startswith("+")]
+        diff = git.out("diff", "-U%d" % WHOLE_FILE, base, "--", path, cwd=wt, errors="replace")
+        for start, body in hunk_re.findall(diff):
+            new = (line for line in body.split(NEWLINE) if not line.startswith(("-", "\\")))
+            for taken, block in itertools.groupby(enumerate(new, int(start)),
+                                                  lambda at: at[1].startswith("+") or not at[1][1:].strip()):
+                if taken:
+                    block = list(block)
+                    yield path, block[0][0], [line[1:] for _, line in block]
     for path in filter(None, git.out("ls-files", "-z", "--others", "--exclude-standard").split("\0")):
         with open(path, errors="replace") as new:
             yield path, 1, new.read().split(NEWLINE)

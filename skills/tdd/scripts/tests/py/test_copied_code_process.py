@@ -125,6 +125,20 @@ def test_6325_a_run_of_eight_region_lines_is_printed_once_and_whole(tmp_path):
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-9\n" + eight), found.stderr
 
 
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_a_run_split_by_a_blank_line_git_keeps_as_context_exits_1_and_is_printed_whole(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, "src__store.py": "import os\n\nTAIL = 1\n",
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    split = FIRST + SECOND + THIRD + "\n" + FOURTH + FIFTH
+    (repo / "src" / "store.py").write_text("import os\n" + split + "TAIL = 1\n")
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-7\n" + split), found.stderr
+
+
 TWO_GROUP_LEDGER = """# Issue 12: replace the reader and the parser
 
 - [x] surround `src/reader.py::read` through `bin/read` ⟦phases: seam,surround⟧ ⟦criterion 1⟧
