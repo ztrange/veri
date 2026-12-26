@@ -107,3 +107,18 @@ def test_6481_allows_a_fast_search_or_a_mention_of_a_slow_one_with_exit_0_and_no
     code, out, err = run_cli(ban, [], stdin=call)
 
     assert (code, out, err) == (0, "", "")
+
+
+@pytest.mark.parametrize("command", [
+    "grep -oE '.{0,900}x' f", "grep -oE '.{900}x' f", "grep -oE '.{900,}x' f", r"grep -o '.\{0,900\}x' f",
+    "grep -o -e '.{0,900}x' f", "egrep -o '.{0,900}x' f", "/usr/bin/grep -oE '.{0,900}x' f",
+    "cat f | grep -oE '.{0,900}x'", "cd d && grep -oE '.{0,900}x' f", "ls | xargs grep -oE '.{0,900}x'",
+    "LC_ALL=C.UTF-8 grep -oE '.{0,900}x' f", "grep -rE --include='*.PF' '.{0,900}x' d"])
+def test_6481_blocks_a_grep_with_a_repeat_count_over_500_with_exit_2_and_one_line_telling_the_leaf_to_use_lc_all_c(
+        command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call(command))
+
+    assert (code, out, err.count("\n"), "minutes" in err, "long lines" in err, "LC_ALL=C" in err, "grep" in err,
+            "bail" in err) == (2, "", 1, True, True, True, True, False)

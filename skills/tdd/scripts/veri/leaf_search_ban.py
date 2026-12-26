@@ -11,6 +11,7 @@ Interface:
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
 import os
+import re
 import shlex
 import sys
 
@@ -21,6 +22,9 @@ PREFIXES = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
 XARGS_VALUED = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
 SEPARATORS = "();<>|&"
 MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
+SLOW_MESSAGE = ("leaf-search-ban: a repeat count over 500 can take minutes on long lines; "
+                "run it again with LC_ALL=C before grep")
+REPEAT = re.compile(r"\{(?:\d*,)?(\d+),?\\?\}")
 
 
 def segments(command):
@@ -61,9 +65,27 @@ def find_paths(args):
     return paths
 
 
-def wide(words):
+def unprefixed(words):
+    """`words` from the name of the command they run, past prefixes, `VAR=` and `xargs`."""
     while words and (words[0] in PREFIXES or "=" in words[0] or words[0] == "xargs"):
         words = after_xargs(words[1:]) if words[0] == "xargs" else words[1:]
+    return words
+
+
+def slow_grep(words):
+    command = unprefixed(words)
+    if not any(os.path.basename(word) in ("grep", "egrep") for word in command[:1]):
+        return False
+    if "LC_ALL=C" in words[:-len(command)]:
+        return False
+    args = command[1:]
+    if any(arg == "--perl-regexp" or re.match(r"-[^-]*[FP]", arg) for arg in args):
+        return False
+    return any(int(count) > 500 for arg in args for count in REPEAT.findall(arg))
+
+
+def wide(words):
+    words = unprefixed(words)
     if not words:
         return False
     name, args = os.path.basename(words[0]), words[1:]
@@ -83,6 +105,9 @@ def main(argv):
         return 2
     if any(wide(words) for words in parts):
         entry.write(sys.stderr, MESSAGE)
+        return 2
+    if any(slow_grep(words) for words in parts):
+        entry.write(sys.stderr, SLOW_MESSAGE)
         return 2
     return 0
 
