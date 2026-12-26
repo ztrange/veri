@@ -1,5 +1,5 @@
 #!/bin/sh
-# copied-code.sh — the region's lines a ⟦replacement⟧ step's uncommitted change copied: a shim over
+# copied-code.sh — the region's lines a ⟦replacement⟧ step's change copied: a shim over
 # veri/copied_code.py.
 #
 # usage: copied-code.sh <n>
