@@ -69,3 +69,4 @@ applied | 3f0c87ccb235f06eb9963e39b3317d8388ec357a | Long Function: Extract Func
 taken | Magic Literal: Replace Magic Literal — name `develop-red` and `.tdd/develop-red.out` once each in `red_half.py`
 applied | f5829f86e387253e7427205358fb4fd7833a7bbd | Magic Literal: Replace Magic Literal — name `develop-red` and `.tdd/develop-red.out` once each in `red_half.py`	refactor: Replace Magic Literal: name develop-red and its .out path once each in red_half.py (#6323)
 taken | Magic Literal: Replace Magic Literal — name the `"develop-red"` leaf name once in `veri/red_half.py`, as `VERDICT_RED` does for verdict-red; most of these uses predate this cycle
+applied | b4dd4923e8d825c17ef60a95cbd74bb7ed45f236 | Magic Literal: Replace Magic Literal — name the `"develop-red"` leaf name once in `veri/red_half.py`, as `VERDICT_RED` does for verdict-red; most of these uses predate this cycle	chore: record the structural pass's taken candidate (#6323)
