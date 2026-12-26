@@ -26,7 +26,6 @@ SEPARATORS = "();<>|&\n"
 MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
 SLOW_MESSAGE = ("leaf-search-ban: a repeat count over 500 can take minutes on long lines; "
                 "run it again with LC_ALL=C before grep")
-BACKSLASH = re.compile(r"(\\\\)|\\\n")
 
 
 def segments(command):
@@ -40,6 +39,11 @@ def segments(command):
         else:
             parts[-1].append(word)
     return parts
+
+
+def unbroken(command):
+    """`command` with its backslash-continued lines joined."""
+    return re.sub(r"(\\\\)|\\\n", r"\1", command)
 
 
 def is_root(word):
@@ -107,7 +111,7 @@ def refuse(message):
 def main(argv):
     call = json.loads(sys.stdin.read())
     try:
-        parts = segments(BACKSLASH.sub(r"\1", call["tool_input"]["command"]))
+        parts = segments(unbroken(call["tool_input"]["command"]))
     except ValueError:
         return refuse(MESSAGE + " (the command does not parse)")
     if any(wide(words) for words in parts):
