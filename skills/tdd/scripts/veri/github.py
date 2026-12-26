@@ -388,11 +388,11 @@ def _select(operation):
 
 
 def gh_rest_list(path, empty=EMPTY_PAGE, reader=None):
-    return _select("rest_list").rest_list(path, empty, reader)
+    return select("rest_list", _calls()).rest_list(path, empty, reader)
 
 
 def gh_list(path, *args):
-    return _select("list").list(path, *args)
+    return select("list", _calls()).list(path, *args)
 
 
 def _search_row(issue, wanted):
@@ -437,7 +437,7 @@ def _search_issues(args):
 
 
 def gh_issue_list(*args, reader=None):
-    if type(_select("list")) is not GraphQLOnlyAdapter:
+    if type(select("list", _calls())) is not GraphQLOnlyAdapter:
         if "--search" in args:
             return _search_issues(args)
         issues = []
@@ -461,11 +461,11 @@ def gh_issue_list(*args, reader=None):
 
 
 def gh_json(fixture, path, *args):
-    return _select("json").json(fixture, path, *args)
+    return select("json", _calls()).json(fixture, path, *args)
 
 
 def gh_json_page(fixture, path, *args):
-    return _select("json").page(fixture, path, *args)
+    return select("json", _calls()).page(fixture, path, *args)
 
 
 FIRST_PULL_URL = ".[0].html_url // empty"
@@ -486,7 +486,7 @@ def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None, rea
         path += "&head={owner}:" + head
     args = ["pr", "list", *(["--head", head] if head else []), "--state", state,
             *(["--limit", str(limit)] if limit else []), "--json", fields]
-    if reader and type(_select("json")) is RestOnlyAdapter:
+    if reader and type(select("json", _calls())) is RestOnlyAdapter:
         answer = gh_rest_list(path, reader=reader)
     else:
         answer = gh_json("prs.json", path, *args)
@@ -720,19 +720,19 @@ def gh_pr_diff_names(number):
 
 
 def gh_issue_view(number, field):
-    return _select("issue_view").issue_view(number, field)
+    return select("issue_view", _calls()).issue_view(number, field)
 
 
 def gh_issue_edit(number, body_file):
-    _select("issue_edit").issue_edit(number, body_file)
+    select("issue_edit", _calls()).issue_edit(number, body_file)
 
 
 def gh_issue_create(title, body, *labels):
-    return _select("issue_create").issue_create(title, body, *labels)
+    return select("issue_create", _calls()).issue_create(title, body, *labels)
 
 
 def gh_issue_comment(number, body):
-    return _select("issue_comment").issue_comment(number, body)
+    return select("issue_comment", _calls()).issue_comment(number, body)
 
 
 def gh_issue_add_label(number, label):
