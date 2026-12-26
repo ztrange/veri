@@ -95,22 +95,28 @@ def run_length(region, added):
     return max(len(os.path.commonprefix([region[i:], added])) for i in range(len(region)))
 
 
+def hunk_runs(region, added):
+    """(offset in <added>, lines) of each run of RUN or more stripped region lines in one block of added lines."""
+    kept = [(index, line.strip()) for index, line in enumerate(added) if line.strip()]
+    at = 0
+    while at < len(kept):
+        size = run_length(region, [text for _, text in kept[at:]])
+        if size >= RUN:
+            first, last = kept[at][0], kept[at + size - 1][0]
+            yield first, added[first:last + 1]
+            at += size
+        else:
+            at += 1
+
+
 def copied_runs(wt, base, region):
     """(path, first line number, lines) of each run of RUN or more region lines added since <base>."""
     region = [line.strip() for line in region if line.strip()]
     for path, start, added in added_hunks(wt, base):
         if case_reader.is_test_path(path):
             continue
-        kept = [(index, line.strip()) for index, line in enumerate(added) if line.strip()]
-        at = 0
-        while at < len(kept):
-            size = run_length(region, [text for _, text in kept[at:]])
-            if size >= RUN:
-                first, last = kept[at][0], kept[at + size - 1][0]
-                yield path, start + first, added[first:last + 1]
-                at += size
-            else:
-                at += 1
+        for first, lines in hunk_runs(region, added):
+            yield path, start + first, lines
 
 
 def main(argv):
