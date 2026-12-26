@@ -512,8 +512,14 @@ def test_main_accepts_criterion_k_before_planned_the_same_as_planned_before_crit
         ledger.write_bytes(LEDGER)
         (ledger.parent / "issue-42-spec.md").write_text("## Acceptance criteria\n\n" + "".join(f"- [x] c{n}\n" for n in range(1, 7)) + "- [ ] c7\n\n## Blocked by\n")
         code = add_ledger_step.main([*flags, str(ledger), "after", "b two", "t"])
-        got[name] = (code, settled(capsys.readouterr().err), ledger.read_bytes())
-    assert got["criterion first"] == got["planned first"] and got["planned first"][:2] == (0, NOT_DURABLE)
+        got[name] = (code, settled(capsys.readouterr().err), ledger.read_bytes().decode())
+    inserted = (
+        0,
+        NOT_DURABLE,
+        "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [ ] b two ⟦criterion 2⟧\n"
+        "- [ ] t ⟦criterion 7⟧\n- [ ] c three ⟦criterion 3⟧\n",
+    )
+    assert got == {"planned first": inserted, "criterion first": inserted}
 
 
 
