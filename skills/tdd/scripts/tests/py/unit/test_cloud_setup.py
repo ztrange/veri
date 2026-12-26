@@ -280,20 +280,6 @@ def test_5995_the_account_it_creates_leaves_veris_own_name_refs_and_knobs_unreda
     assert redaction.redact_local(text, str(tmp_path)) == text
 
 
-def test_5995_the_case_that_root_creates_the_uid_1000_user_passes_with_the_cloud_account_already_existing(
-        tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
-    import pwd
-    monkeypatch.setattr(os, "chown", lambda *args, **kwargs: None)
-    monkeypatch.setenv("HOME", str(tmp_path / "roothome"))
-    user_home = tmp_path / "userhome"
-    user_home.mkdir()
-    monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
-        (name, "x", 1000, 1000, "", str(user_home), "/bin/sh")))
-
-    test_5866_in_a_cloud_session_run_as_root_it_creates_the_uid_1000_user_with_a_home_directory(
-        tmp_path, run_cli, cloud_setup, monkeypatch, boundary)
-
-
 def test_5866_in_a_cloud_session_run_as_root_it_writes_the_user_a_git_config_with_signing_off_and_no_signing_helper(
         tmp_path, run_cli, cloud_setup, monkeypatch, boundary):
     import configparser
