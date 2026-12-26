@@ -1514,6 +1514,24 @@ def test_6021_a_relaunch_keeps_the_settings_veri_reads_outside_the_tunables_tabl
     assert relaunched == [launched_with]
 
 
+def test_6438_a_relaunch_hands_run_conductor_veri_new_skill_0_when_the_restarters_own_environment_asks_for_a_new_skill(tmp_path, monkeypatch, fake_processes):
+    restart_conductor = importlib.import_module("veri.restart_conductor")
+    main = tmp_path / "main"
+    gitdir = main / ".git" / "worktrees" / "7"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    start = main / ".tdd" / "wt" / "7"
+    start.mkdir(parents=True)
+    (start / ".git").write_text(f"gitdir: {gitdir}\n")
+    fake = fake_processes.answers({"": (0, "", "")})
+    monkeypatch.setenv("VERI_NEW_SKILL", "1")
+    monkeypatch.chdir(start)
+
+    restart_conductor.detach_leaf("7")
+
+    assert [seen.get("VERI_NEW_SKILL") for seen in launched_envs(fake)] == ["0"]
+
+
 def test_6183_a_relaunched_conductor_still_starting_under_its_own_pid_for_longer_than_the_launch_wait_is_waited_for_and_watched(tmp_path, run_cli, monkeypatch):
     restart_conductor = importlib.import_module("veri.restart_conductor")
     pid_file = importlib.import_module("pid_file")
