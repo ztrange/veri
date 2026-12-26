@@ -180,8 +180,9 @@ def checks(wt, n, step, green_sha):
     if code == 0:
         return
     skipped = skipped_cases(wt, refused, said) if code == 1 else ()
-    if skipped:
-        judge(wt, n, step, skipped)
+    if skipped and judge(wt, n, step, skipped) == 0:
+        approve(wt, n, skipped)
+        return
     raise fused.Stop(SUBSTEP, fused.shown(*rerecord) + " exit %d" % code, code)
 
 
@@ -197,14 +198,22 @@ def skipped_cases(wt, refused, said):
 
 
 def judge(wt, n, step, cases):
-    """verdict-test-change over <cases>, launched unless this conductor already has, and waited on."""
+    """verdict-test-change over <cases>, launched unless this conductor already has, and waited on: its code."""
     leaf = "verdict-test-change"
     if fused.load_wait(wt, n, NAME) is None:
         fused.launch(SUBSTEP, wt, leaf, "run-verdict.sh", "--branch-base", fused_step.branch_base(SUBSTEP, wt, n),
                      "test-change", ".tdd/issue-%s-spec.md" % n, *cases, env=fused.step_env(n, step),
                      out=".tdd/verify-test-change.reason", err=".tdd/verify-test-change.err")
         fused.save_wait(wt, n, NAME, leaf, {})
-    fused.wait(wt, n, NAME, leaf)
+    return fused.wait(wt, n, NAME, leaf)
+
+
+def approve(wt, n, cases):
+    """<cases> re-recorded with the verify-test-change reason as the approval."""
+    with open(os.path.join(wt, ".tdd", "verify-test-change.reason")) as f:
+        reason = f.read()
+    fused.checked(SUBSTEP, fused.script("tests-frozen.sh"), "rerecord-approved", LEDGER % n, "--approval", reason,
+                  *cases, cwd=wt)
 
 
 def commit(wt, n, step):
