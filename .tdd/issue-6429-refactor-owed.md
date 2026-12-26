@@ -5,3 +5,4 @@
 - Magic Literal: Replace Magic Literal — name the `"conductor-start"` event, written out 3 times in `launch_sums` in `skills/tdd/scripts/veri/event_fields.py`, as a module constant
 - test-only | Duplicated Code: Extract Function — the `test_6429_*` cases in `skills/tdd/scripts/tests/py/unit/test_event_journal.py` repeat the journal set-up (clone, `.git`, `.tdd`, `events.jsonl`), the `append_at` call for `done` and the last-line read; move these into one helper in that file, leaving each case's journal lines and literal expected values in the case
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_event_journal.py` is longer than 400 lines; move the launch-time cases into their own test file
+taken | Magic Literal: Replace Magic Literal — name the `"conductor-start"` event, written out 3 times in `launch_sums` in `skills/tdd/scripts/veri/event_fields.py`, as a module constant
