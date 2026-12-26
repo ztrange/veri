@@ -531,6 +531,22 @@ def test_6325_a_call_after_another_word_that_opens_a_brace_is_not_taken_for_the_
     assert (found.returncode, found.stdout) == (1, "src/store.js:2-6\n" + END_OF_READ), found.stderr
 
 
+ONE_LINE_ABOVE = "function read(p) { return p; }\n\nfunction parse(items) {\n" + NEIGHBOUR + "    return table;\n}\n"
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_a_braced_symbol_written_on_one_line_is_read_as_that_line_alone(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.js": ONE_LINE_ABOVE, "src__store.js": "\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("reader.py", "reader.js")})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.js").write_text("\n" + NEIGHBOUR)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (3, ""), found.stderr
+
+
 SIGNATURE_WITH_CALLS = JAVASCRIPT.replace("function read(path) {",
                                           "function read(\n    path,\n    limit = count(),\n) {")
 
