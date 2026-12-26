@@ -365,8 +365,10 @@ def test_a_branch_of_the_slice_name_already_on_origin_at_the_cut_itself_is_kept_
 
     code, out, err = run_cli(stack_land, ["--now"])
 
-    assert (code != 2, "already on origin" in err, [ran[:2] for ran in world.scripts if ran[0] == "merge-lock.sh"]) == (
-        True, False, [("merge-lock.sh", "take"), ("merge-lock.sh", "release")]), err
+    merge = ("gh", "api", "-X", "PUT", "repos/owner/repo/pulls/90/merge", "-f", "merge_method=rebase",
+             "-f", "sha=" + cut)
+    assert (code, world.opened, world.gh, [ran[:2] for ran in world.scripts if ran[0] == "merge-lock.sh"]) == (
+        0, [("stack-slice-3f2a9c1d0b", "trunk")], [merge], [("merge-lock.sh", "take"), ("merge-lock.sh", "release")]), err
 
 
 def test_a_failed_push_of_the_slice_branch_exits_2_naming_the_branch_nothing_opened_or_merged_the_lock_freed(
