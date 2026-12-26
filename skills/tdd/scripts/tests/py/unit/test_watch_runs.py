@@ -5,6 +5,7 @@ import json
 import os
 
 import pytest
+from veri import paths
 
 
 @pytest.fixture
@@ -1392,7 +1393,7 @@ def test_solvable_issues_selects_in_this_process_starting_no_solvable_issues_sh_
     monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
     for name in ("VERI_LABEL", "VERI_PRIORITY_LABEL", "VERI_AUTHOR_LABEL"):
         monkeypatch.delenv(name, raising=False)
-    conductor = "4242 python3 %s/veri/run_conductor.py 7\n" % watch_runs.paths.scripts_of(watch_runs.__file__)
+    conductor = "4242 python3 %s/veri/run_conductor.py 7\n" % paths.scripts_of(watch_runs.__file__)
     shell_starts = []
 
     def answer(line, *rest, **kwargs):
