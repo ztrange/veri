@@ -1603,3 +1603,25 @@ def test_6483_a_step_close_exit_1_leaving_no_rejected_record_calls_no_revise_and
 
     assert stages.names() == list(STAGES), (out, err)
     assert (code, out.splitlines()[-1]) == (1, "seam=step-close code=1 next=" + REFACTOR)
+
+
+def test_6483_run_step_called_again_while_step_closes_refactor_revise_waits_goes_back_to_revise_never_to_step_close(
+        step):
+    rejected = step.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+
+    class RejectedAtClose(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "step-close.sh":
+                rejected.write_text(REJECTED.replace("verdict-green", "verdict-refactor"))
+                return 1, "stopped at 6 verdict-test-change exit 1\n", ""
+            return code, out, err
+
+    waiting = {"revise.sh": (3, "waiting on revise-refactor-1\n")}
+    first = step(stages=RejectedAtClose(waiting), ledger=PENDING)
+
+    code, out, err, stages = step(stages=RejectedAtClose(waiting), ledger=PENDING)
+
+    assert first[3].names() == ["refactor-half.sh", "step-close.sh", "revise.sh"], first[1:3]
+    assert (code, stages.names(), out.splitlines()[-1]) == (3, ["revise.sh"], "seam=revise code=3 next=run-step.sh 12")
+    assert stages.calls[0][1] == ("12", "refactor")
