@@ -1,2 +1,9 @@
 - [ ] A first preflight call whose fast suite ends green and whose full suite ends red within it leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [ ] A first preflight call whose fast suite ends green and which is then stopped by a failing call before the full tier starts leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [ ] A preflight call that picks up a saved wait, on the fast or the full suite, and whose wait runs out again (exit 3) keeps the record, so a third call by the same conductor waits on the same suite ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [ ] A preflight call that picks up a saved wait, on the fast or the full suite, whose suite ended with no answer (the wait exits 2: no recorded exit, or a `now` stop) stops with exit 2 and leaves no wait record ⟦criterion 3⟧
+- [ ] A preflight call that picks up a saved fast wait, sees that suite end green and has the full tier's time reused (`baseline-full-tier.sh` answers `reuse`, so no full suite starts) leaves no wait record ⟦criterion 3⟧
+- [ ] A preflight call that picks up a saved wait, sees its suite end green and is then stopped by a failing call, before the full tier starts or after it ended (`full-tier-time.sh --record` fails), leaves no wait record ⟦criterion 3⟧
+- [ ] A first preflight call whose fast suite ends green and which is then stopped by a failing call, before the full tier starts or after it ended green (`full-tier-time.sh --record` fails), leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [ ] A first preflight call whose fast or full suite ended with no answer (the wait exits 2: no recorded exit, or a `now` stop) stops with exit 2 and leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
+- [ ] A first preflight call whose fast suite ends green and whose full tier's time is reused (`baseline-full-tier.sh` answers `reuse`, so no full suite starts) leaves no wait record ⟦passes-at-base⟧ ⟦criterion 3⟧
