@@ -1,0 +1,4 @@
+### While it builds the section, `verify_prompt_frozen_changes.py` never asks git for the text of a helper file (an imported module or a `conftest.py`) that the frozen case's commit does not hold: an in-process case, in a new `unit/test_verify_prompt_frozen_changes.py`, whose fake history fails on such a question, over a test file whose text holds words that look like imports (`return`, `else`) ⟦criterion 1⟧
+- test-only | Long Function: Extract Function — lift the nested `answer` dispatch, or its `cat-file` branch, out of `_fake_history` in `unit/test_verify_prompt_frozen_changes.py`
+- test-only | Dead Code: Remove Dead Code — the `cat-file --batch` branch of `_fake_history` in `unit/test_verify_prompt_frozen_changes.py` is reached by no code path today
+- test-only | Magic Literal: Replace Magic Literal — the `factor = 10` helper line is written out repeatedly across the two new test files (keep the expected values literal)
