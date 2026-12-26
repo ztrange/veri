@@ -107,3 +107,37 @@ def test_6324_ready_group_with_surviving_mutant_rows_exits_1_names_them_and_reco
         "component.py | return 4 | return None survived",
     ]
     assert ledger.read_text(encoding="utf-8") == SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN
+
+
+def test_6324_ready_group_with_every_applied_row_red_but_too_few_of_them_exits_1_short_and_records_no_proof(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", lambda row, command: "red")
+    monkeypatch.setenv("VERI_SURROUND_MUTANTS", "4")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 4)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in (1, 2, 3, 9))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    recorded = {path.name: path.read_bytes() for path in records.iterdir()}
+
+    code, out, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, out.splitlines()[-1]) == (1, "short 3 of 4")
+    assert {path.name: path.read_bytes() for path in records.iterdir()} == recorded

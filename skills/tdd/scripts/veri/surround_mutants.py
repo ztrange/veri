@@ -94,6 +94,15 @@ def verdicts(table, command):
     return results
 
 
+def short(results, owed):
+    """Whether fewer than <owed> of the rows were applied, the `short <k> of <N>` line then printed."""
+    applied = sum(result != UNAPPLIED for result in results)
+    if applied >= owed:
+        return False
+    entry.write(sys.stdout, f"short {applied} of {owed}", before=False, after=False)
+    return True
+
+
 def main(argv):
     split = argv.index("--") if "--" in argv else len(argv)
     reports, command = argv[:split], argv[split + 1:]
@@ -112,10 +121,7 @@ def main(argv):
         return 2
     if "survived" in results:
         return 1
-    if len(applied) < owed:
-        entry.write(sys.stdout, f"short {len(applied)} of {owed}", before=False, after=False)
-        return 1
-    return 0
+    return 1 if short(results, owed) else 0
 
 
 if __name__ == "__main__":

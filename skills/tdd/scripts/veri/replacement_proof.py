@@ -10,6 +10,7 @@ import extract_result
 import ledger
 import run_dir
 import surround_mutants
+import tunables
 
 USAGE = "usage: replacement-proof.sh <n>"
 EACH_FILE = 'one=$1; shift; for file; do sh -c "$one" sh "$file" || exit; done'
@@ -44,7 +45,8 @@ def main(argv):
         table = surround_mutants.rows(extract_result.extract(handle.read()))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
     results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *files_given_cases(group, n)])
-    return 1 if "survived" in results else 0
+    owed, _ = tunables.resolve("VERI_SURROUND_MUTANTS")
+    return 1 if "survived" in results or surround_mutants.short(results, owed) else 0
 
 
 if __name__ == "__main__":

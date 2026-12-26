@@ -5,7 +5,7 @@
 #
 # usage: replacement-proof.sh <n>
 #
-# exit:    0 every MUTANT: row of .tdd/develop-breaks.out was probed and none survived ·
-#          1 a row survived, each named on its stdout line ending `survived` · 2 no group is ready to prove, or bad arguments (a usage line)
+# exit:    0 every MUTANT: row of .tdd/develop-breaks.out was probed, none survived and at least VERI_SURROUND_MUTANTS applied ·
+#          1 a row survived, each named on its stdout line ending `survived`, or too few applied, the last line then `short <k> of <N>` · 2 no group is ready to prove, or bad arguments (a usage line)
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/replacement_proof.py" "$@"
