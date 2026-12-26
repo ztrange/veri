@@ -4,3 +4,5 @@
 - [x] Introduce Parameter Object: `_joined` in `skills/tdd/scripts/veri/queued_merge_join.py` takes the run as one value, `_joined(run, stack)`, in place of `pid, repo, pr, worktree, branch, stack`, and its caller `join` passes the run it was given; behaviour stays unchanged, and no test file changes. Predicate, false before and true after: `grep -qE '^def _joined\(run(, [a-z_]+){0,2}\):' skills/tdd/scripts/veri/queued_merge_join.py` ⟦criterion 2⟧
 - [x] No test's assertion changes: the branch's diff touches no file under `skills/tdd/scripts/tests/` ⟦diff-checked⟧ ⟦criterion 3⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a merge lock that is not taken answers its exit code and the join is never run (`skills/tdd/scripts/veri/queued_merge_checks.py:35-37`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `under_lock` answers a failed release, so the online or offline join exits 2 naming `release` (`skills/tdd/scripts/veri/queued_merge_checks.py:43-44`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
