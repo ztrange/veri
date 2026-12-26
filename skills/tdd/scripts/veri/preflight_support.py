@@ -5,6 +5,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 
 import fused
 import github
@@ -49,15 +50,22 @@ def checked(step, name, *args, ok=(0,), **kw):
 DETACH = script("detach-command.sh")
 
 
+@dataclass(frozen=True)
+class Job:
+    wt: str
+    env: dict
+    alone: str = None
+
+
 def wait_on(name, wt, env, alone=None):
     extra = ("--alone", alone) if alone else ()
     return call(DETACH, "wait", name, *extra, cwd=wt, env=env)[0]
 
 
-def detached(name, cmd, wt, env, alone=None, started=lambda: None):
-    checked(3, DETACH, "start", name, "sh", "-c", cmd, cwd=wt, env=env)
+def detached(name, cmd, job, started=lambda: None):
+    checked(3, DETACH, "start", name, "sh", "-c", cmd, cwd=job.wt, env=job.env)
     started()
-    return wait_on(name, wt, env, alone)
+    return wait_on(name, job.wt, job.env, job.alone)
 
 
 def issue_body(n, wt):

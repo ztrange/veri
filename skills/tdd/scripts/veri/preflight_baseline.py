@@ -14,6 +14,7 @@ import tunables
 from ci_on_pr import WORKFLOWS, trigger_lines, workflow_files, workflow_reference
 from preflight_support import (
     CARRIED,
+    Job,
     call,
     carried_lines,
     checked,
@@ -124,7 +125,7 @@ def start_fast(launch):
         launch.n, launch.wt, launch.fast, launch.body_file, launch.detect, launch.env)
     alone = checked(3, detect, TIER_FLAG, ONE_FILE_TIER, ISSUE_FLAG, body_file, wt, cwd=wt).strip()
     fast_began = time.monotonic()
-    code = detached(FAST_JOB + n, fast, wt, env, alone, started=lambda: save_pending(wt, n, "fast", fast, alone))
+    code = detached(FAST_JOB + n, fast, Job(wt, env, alone), started=lambda: save_pending(wt, n, "fast", fast, alone))
     return fast_began, code, alone
 
 
@@ -157,7 +158,7 @@ def start_full(tiers, body_file, fast_began, code):
     if verdict.split()[:1] == ["reuse"]:
         tiers.reused = int(verdict.split()[1])
     else:
-        tiers.code = detached(FULL_JOB + n, tiers.full, wt, tiers.env, tiers.alone, started=lambda: save_pending(
+        tiers.code = detached(FULL_JOB + n, tiers.full, Job(wt, tiers.env, tiers.alone), started=lambda: save_pending(
             wt, n, "full", str(tiers.baseline), tiers.full, tiers.fast, tiers.alone))
     return tiers
 
