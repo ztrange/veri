@@ -1172,7 +1172,7 @@ def test_3448_live_conductors_names_no_run_for_a_process_that_only_mentions_run_
 
     fake_processes.answers({"lsof": (0, f"p500\nn{tmp_path}/.tdd/wt/103\n", "")}, default=(0, "  500 claude -p review run_conductor.py 103 now\n", ""))
     monkeypatch.setattr(watch_runs.run_dir, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(watch_runs, "_runs", lambda: [])
+    monkeypatch.setattr(watch_runs.status, "json_document", lambda **_: (0, '{"runs": []}'))
     monkeypatch.setattr(watch_runs.pid_file, "starting_runs", watch_runs.pid_file.starting_runs.real)
 
     assert watch_runs.live_conductors() == []
