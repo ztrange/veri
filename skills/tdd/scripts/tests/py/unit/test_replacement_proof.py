@@ -366,3 +366,49 @@ def test_6324_js_or_go_test_file_the_group_added_cases_to_is_run_as_the_whole_fi
     code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
 
     assert (code, ran) == (0, [[file]] * 5)
+
+
+@pytest.mark.parametrize("file, pin, own", [
+    ("tests/component.test.js",
+     'test("pin", () => {\n  expect(f2()).toBe(2);\n});\n',
+     'test("f1", () => {\n  expect(f1()).toBe(1);\n});\n'),
+    ("component_test.go",
+     "func TestPin(t *testing.T) {\n\tcheck(t, f2(), 2)\n}\n",
+     "func TestF1(t *testing.T) {\n\tcheck(t, f1(), 1)\n}\n"),
+], ids=["js", "go"])
+def test_6324_js_or_go_test_file_also_holding_a_pin_exits_2_with_one_stderr_line_naming_it_and_runs_no_probe(
+    tmp_path, run_cli, fed_commits, monkeypatch, file, pin, own
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    probed = []
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: probed.append(row) or "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: run-tests \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    seam_open = SEAM_DONE.replace("[x]", "[ ]").split(" ⟂ ")[0] + "\n"
+    replacement_open = REPLACEMENT_DONE.replace("[x]", "[ ]")
+    ledger.write_text(seam_open + replacement_open + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / file).write_text(pin, encoding="utf-8")
+    ledger.write_text(SEAM_DONE + replacement_open + MIGRATE_OPEN, encoding="utf-8")
+    repo.add(file, ".tdd/issue-7.md")
+    repo.commit("test: pin the region")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / file).write_text(pin + "\n" + own, encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", file, ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, len(err.splitlines()), file in err, probed) == (2, 1, True, [])

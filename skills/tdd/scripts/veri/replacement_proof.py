@@ -21,13 +21,15 @@ REPORT = ".tdd/develop-breaks.out"
 
 
 def ready_group(n):
-    """The open step and the ⟦replacement⟧ steps before it when it is at its migrate phase, else (None, [])."""
+    """The open step, the ⟦replacement⟧ steps and the surround steps before it when it is at its migrate phase,
+    else (None, [], [])."""
     steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))
     current = next((at for at, step in enumerate(steps) if step.state == ledger.STATE_OPEN), None)
     if current is None or ledger.next_phase(steps[current].text) != "migrate":
-        return None, []
+        return None, [], []
     group = [step.text for step in steps[:current] if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
-    return steps[current], group
+    pins = [step.text for step in steps[:current] if "surround" in ledger.listed_phases(step.text)]
+    return steps[current], group, pins
 
 
 def record_proof(n, migrate):
@@ -60,13 +62,17 @@ def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
     n = argv[0]
-    migrate, group = ready_group(n)
+    migrate, group, pins = ready_group(n)
     if not group:
         return entry.refuse("replacement-proof.sh: no group is ready to prove")
     with open(REPORT) as handle:
         table = surround_mutants.rows(extract_result.extract(handle.read()))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
-    results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *cases_added(group, n)])
+    own = cases_added(group, n)
+    mixed = sorted(set(own) & set(cases_added(pins, n)))
+    if mixed:
+        return entry.refuse("replacement-proof.sh: %s also holds a pin, so its own cases cannot run alone" % mixed[0])
+    results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *own])
     owed, _ = tunables.resolve("VERI_SURROUND_MUTANTS")
     code = surround_mutants.exit_code(results, owed) if results else 2
     if not code:
