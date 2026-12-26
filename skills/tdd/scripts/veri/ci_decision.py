@@ -288,7 +288,7 @@ def decide(obs, marks, now, loop, opts):
     if state == CANCELLED:
         return done(Exit(NO_ANSWER, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed))))
     if state == "unstarted":
-        effects.append(Remove("deadline", opts.want or head))
+        effects.extend(Remove(kind, opts.want or head) for kind in ("deadline", "queued"))
         return done(Exit(NO_ANSWER, "", _warn("checks of %s were never started by GitHub: %s: %s"
                                               % (opts.pr, obs.failed, obs.message))))
     if now is None:
