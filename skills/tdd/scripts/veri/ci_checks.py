@@ -99,9 +99,9 @@ def classify_checks(sha, docs, cancelled, unstarted=lambda run: False):
         if cancelled is not None:
             cancelled.extend(r for r in check_runs if r.get("conclusion") == CANCELLED)
         return CANCELLED, ",".join(failed), False
-    only_unstarted = unpassed - {None} == {"failure"} and all(s == "success" for s in states) and all(
+    only_unstarted = unpassed - {None} == {"failure"} and all(s in ("success", "pending") for s in states) and all(
         unstarted(r) for r in check_runs if r.get("conclusion") not in PASSING + (None,))
-    if only_unstarted and None not in outcomes:
+    if only_unstarted and None not in outcomes and "pending" not in states:
         return "unstarted", ",".join(failed), False
     if unpassed - {None, CANCELLED} and not only_unstarted:
         return "red", ",".join(failed), False
