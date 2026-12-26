@@ -61,19 +61,14 @@ def _start_rebase(resume, preflight, text):
 
 def _rebase_leaves(resume, state):
     """The rebase leaves waited on and relaunched until verify-rebase PASSes (None) or the bail cause is known."""
-    n, wt, settled = resume
+    n, wt = resume.n, resume.wt
     while True:
         leaf = state["leaf"]
         code = fused.wait(wt, n, REBASE_OWNER, leaf)
         if leaf == "develop-rebase":
-            verdict = fused.report(SUBSTEP_4, wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
-            resolved = code == 0 and verdict.partition(" — ")[0] == "RESOLVED"
-            if not resolved:
-                return "rebase-unresolved"
-            replaced = fused.call(fused.script("rebase-onto-default.sh"), "--resolved", state["onto"], cwd=wt)
-            if replaced[0] != 0:
-                return "no-verdict"
-            state["replaced"] = replaced[1].strip()
+            cause = _settle_develop(wt, state, code)
+            if cause is not None:
+                return cause
         elif leaf == "revise-rebase":
             if code != 0:
                 return "rebase-unresolved"
@@ -81,16 +76,34 @@ def _rebase_leaves(resume, state):
         elif code == 0:
             return None
         elif code == 1 and state["rejected"] < int(tunables.get("REVISE_BUDGET")):
-            state["rejected"] += 1
-            prompt = ".tdd/revise-rebase.prompt"
-            fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "revise", "rebase", SPEC % n,
-                          state["step"], settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt,
-                          env=tunables.with_values(VERI_ISSUE=n))
-            _develop(resume, state, "revise-rebase", prompt)
+            _revise(resume, state)
             continue
         else:
             return "rebase-unresolved" if code == 1 else "no-verdict"
         _verify(resume, state)
+
+
+def _settle_develop(wt, state, code):
+    """A finished develop-rebase: `--resolved <onto>` run on a RESOLVED report; the bail cause, else None."""
+    verdict = fused.report(SUBSTEP_4, wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
+    resolved = code == 0 and verdict.partition(" — ")[0] == "RESOLVED"
+    if not resolved:
+        return "rebase-unresolved"
+    replaced = fused.call(fused.script("rebase-onto-default.sh"), "--resolved", state["onto"], cwd=wt)
+    if replaced[0] != 0:
+        return "no-verdict"
+    state["replaced"] = replaced[1].strip()
+    return None
+
+
+def _revise(resume, state):
+    """Counts a REJECT against the rebase and launches revise-rebase on its reason."""
+    n, wt, settled = resume
+    state["rejected"] += 1
+    prompt = ".tdd/revise-rebase.prompt"
+    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "revise", "rebase", SPEC % n, state["step"],
+                  settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt, env=tunables.with_values(VERI_ISSUE=n))
+    _develop(resume, state, "revise-rebase", prompt)
 
 
 def _commit_repair(n, wt):
