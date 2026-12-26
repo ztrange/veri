@@ -61,11 +61,11 @@ def run(n):
     at, values = resumed if resumed is not None else (LEAF, develop(n, wt, settled, step))
     ctx = fused_step.StepRun(n, wt, step, values)
     if at == LEAF:
-        waited(wt, n, "1", LEAF, step)
+        waited(ctx, "1", LEAF)
         values.update(red_report(ctx))
         at = verify(ctx, settled)
     if at == VERDICT_RED:
-        waited(wt, n, "2", VERDICT_RED, step)
+        waited(ctx, "2", VERDICT_RED)
     return finish(ctx)
 
 
@@ -145,9 +145,10 @@ def read(wt, path):
         return f.read()
 
 
-def waited(wt, n, where, name, step):
+def waited(ctx, where, name):
     """A leaf's wait, then the step's cost check (RH4); a leaf's 1 or 2 stops it at <where> before that check, which
     the conductor's prose then makes."""
+    n, wt, step, _ = ctx
     code = fused.wait(wt, n, NAME, name, rejected_step=step)
     if code != 0:
         raise fused.Stop(where, "wait-leaf.sh %s exit %d" % (name, code), code)
