@@ -1084,7 +1084,7 @@ SEED_LINES = {".gitignore", "issue-*-skill-commit", "issue-*-conductor-model"}
 def test_main_on_a_pinned_launch_seeds_the_gitignore_only_when_absent_writes_an_unreadable_record_keeps_an_accepted_one_as_given_and_refuses_any_other_with_2(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
-    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
     scratch_tmpdir(tmp_path, monkeypatch)
     base = str(SCRIPTS.parent)
     commit = "1111111111111111111111111111111111111111"
@@ -1142,7 +1142,7 @@ def test_main_on_a_pinned_launch_seeds_the_gitignore_only_when_absent_writes_an_
 def test_main_with_no_local_skill_commit_record_pins_the_run_to_the_commit_origins_refs_veri_runs_n_records(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
-    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
     scratch_tmpdir(tmp_path, monkeypatch)
     head, carried = "1" * 40, "2" * 40
     calls = fake_pin(monkeypatch, head, {head + "^{commit}", carried + "^{commit}"}, carried=carried)
@@ -1371,7 +1371,7 @@ def test_main_on_a_fresh_launch_with_baseline_full_tier_unset_writes_reuse_to_th
 def test_main_on_a_resume_with_a_different_baseline_full_tier_leaves_the_pinned_baseline_full_tier_file_unchanged_3436(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
-    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
     monkeypatch.setenv("VERI_BASELINE_FULL_TIER", "run")
     scratch_tmpdir(tmp_path, monkeypatch)
     commit = "1" * 40
@@ -1412,7 +1412,7 @@ def test_main_on_a_resume_with_veri_new_skill_1_re_pins_the_skip_verify_file_fro
 def test_main_on_a_resume_with_refactor_pinned_and_skip_verify_unset_leaves_the_pin_reading_refactor_3934(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
-    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
     monkeypatch.delenv("VERI_SKIP_VERIFY", raising=False)
     scratch_tmpdir(tmp_path, monkeypatch)
     commit = "1" * 40
@@ -1433,7 +1433,7 @@ def test_main_on_a_resume_with_refactor_pinned_and_skip_verify_unset_leaves_the_
 def test_main_on_a_resume_with_an_empty_pin_and_skip_verify_refactor_leaves_the_pin_empty_3934(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
-    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
     monkeypatch.setenv("VERI_SKIP_VERIFY", "refactor")
     scratch_tmpdir(tmp_path, monkeypatch)
     commit = "1" * 40
@@ -1454,7 +1454,7 @@ def test_main_on_a_resume_with_an_empty_pin_and_skip_verify_refactor_leaves_the_
 def test_main_on_a_resume_with_a_bad_skip_verify_refuses_nothing_about_it_and_leaves_the_pinned_skip_verify_file_alone(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
-    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
     monkeypatch.setenv("VERI_SKIP_VERIFY", "plan")
     scratch_tmpdir(tmp_path, monkeypatch)
     commit = "1" * 40
@@ -1546,7 +1546,7 @@ def test_main_on_a_fresh_run_whose_update_veri_exits_non_zero_still_pins_the_unu
 def test_main_on_a_resume_with_a_readable_skill_commit_record_never_runs_update_veri(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)
-    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
     scratch_tmpdir(tmp_path, monkeypatch)
     monkeypatch.chdir(tmp_path)
     (tmp_path / ".tdd").mkdir()
@@ -1589,7 +1589,7 @@ def test_main_with_veri_new_skill_exactly_1_rewrites_a_readable_record_then_appe
         "re-pin": ("1", "2222222\n", True),
         "re-pin-event-fails": ("1", "2222222\n", False),
         "first-launch": ("1", None, True),
-        "other-value": ("true", "2222222\n", True),
+        "other-value": ("0", "2222222\n", True),
     }
     answers = {}
     for name, (new_skill, record, appendable) in scenarios.items():
@@ -1680,6 +1680,7 @@ def test_main_relaunching_an_issue_not_released_since_its_last_launch_keeps_its_
     run_conductor.main(["4242"])
     calls = fake_pin(monkeypatch, second, {"2222222^{commit}", first + "^{commit}", second + "^{commit}"})
     fake_snapshot(monkeypatch, calls, 0, 0)
+    monkeypatch.setenv("VERI_NEW_SKILL", "0")
 
     code = run_conductor.main(["4242"])
 
@@ -4298,7 +4299,7 @@ def test_cli_a_resume_of_the_run_is_handed_a_re_materialised_snapshot_of_the_rec
     first_code, _, _ = run_cli(run_conductor, ["4242"], cwd=caller)
     (skill / "scripts" / "supervise.sh").write_text("#!/bin/sh\necho the pulled supervisor\n")
     subprocess.run(git_as_veri(skill) + ["commit", "-q", "-am", "pulled after the run started"], check=True)
-    resumed_code, _, _ = run_cli(run_conductor, ["4242"], cwd=caller)
+    resumed_code, _, _ = run_cli(run_conductor, ["4242"], cwd=caller, env={"VERI_NEW_SKILL": "0"})
 
     assert len(seen) == 2
     (first_base, _), (resumed_base, resumed_contents) = seen
@@ -4889,7 +4890,7 @@ def test_cli_a_resumed_run_keeps_its_recorded_pin_when_origin_default_has_moved_
     first_code, _, _ = run_cli(run_conductor, ["4242"], cwd=caller)
     commit_appended_line(remote, "scripts/supervise.sh", "a commit that landed on the remote after the run started")
     moved = head_commit(remote)
-    resumed_code, _, stderr = run_cli(run_conductor, ["4242"], cwd=caller)
+    resumed_code, _, stderr = run_cli(run_conductor, ["4242"], cwd=caller, env={"VERI_NEW_SKILL": "0"})
 
     assert moved != first and len(seen) == 2
     resumed_tree, resumed_prompt = seen[1]
@@ -4943,7 +4944,7 @@ def test_cli_an_unresolvable_recorded_skill_commit_refuses_with_exit_2_unless_ve
 
     first_code, _, _ = run_cli(run_conductor, ["4242"], cwd=caller)
     record.write_text(missing + "\n")
-    refused_code, _, _ = run_cli(run_conductor, ["4242"], cwd=caller)
+    refused_code, _, _ = run_cli(run_conductor, ["4242"], cwd=caller, env={"VERI_NEW_SKILL": "0"})
     launched_when_refused = len(seen)
     record.write_text(missing + "\n")
     repinned_code, _, stderr = run_cli(run_conductor, ["4242"], cwd=caller, env={"VERI_NEW_SKILL": "1"})
@@ -5324,7 +5325,7 @@ def test_cli_a_conductor_that_exits_with_tdd_wt_n_registered_as_a_worktree_keeps
     registered = os.path.realpath(worktree) in [os.path.realpath(path) for path in registered_worktrees(caller)]
     commit_appended_line(skill, "scripts/supervise.sh", "a commit that landed after the run got past preflight")
     moved = head_commit(skill)
-    resumed_code, _, resumed_stderr = run_cli(run_conductor, ["4242"], cwd=caller)
+    resumed_code, _, resumed_stderr = run_cli(run_conductor, ["4242"], cwd=caller, env={"VERI_NEW_SKILL": "0"})
 
     assert len(seen) == 2
     assert (first_code, registered, kept, resumed_code, seen[1][0] == recorded, first in seen[1][1],
@@ -5347,7 +5348,7 @@ def test_cli_a_conductor_that_exits_with_a_local_tdd_n_branch_and_no_worktree_ke
     worktrees = registered_worktrees(caller)
     commit_appended_line(skill, "scripts/supervise.sh", "a commit that landed after the run got past preflight")
     moved = head_commit(skill)
-    resumed_code, _, resumed_stderr = run_cli(run_conductor, ["4242"], cwd=caller)
+    resumed_code, _, resumed_stderr = run_cli(run_conductor, ["4242"], cwd=caller, env={"VERI_NEW_SKILL": "0"})
 
     assert len(seen) == 2
     assert (first_code, branch, len(worktrees), kept, resumed_code, seen[1][0] == recorded, first in seen[1][1],
@@ -5430,7 +5431,7 @@ def test_cli_with_no_worktree_and_no_tdd_n_branch_an_unresolvable_recorded_skill
     seeded_record(caller, missing)
     seen = claude_that_runs(monkeypatch)
 
-    code, _, stderr = run_cli(run_conductor, ["4242"], cwd=caller)
+    code, _, stderr = run_cli(run_conductor, ["4242"], cwd=caller, env={"VERI_NEW_SKILL": "0"})
 
     assert (code, seen) == (2, []), stderr
 
@@ -6334,8 +6335,8 @@ def test_main_runs_the_procedure_from_the_recorded_skill_commit_refuses_an_unres
     recorded = "2222222222222222222222222222222222222222"
     run_conductor = importlib.import_module("veri.run_conductor")
     scenarios = {
-        "recorded": (None, recorded, {recorded + "^{commit}"}),
-        "unresolvable": (None, recorded, set()),
+        "recorded": ("0", recorded, {recorded + "^{commit}"}),
+        "unresolvable": ("0", recorded, set()),
         "re-pin": ("1", recorded, set()),
     }
     answers = {}
@@ -6343,10 +6344,7 @@ def test_main_runs_the_procedure_from_the_recorded_skill_commit_refuses_an_unres
         cwd = tmp_path / name
         (cwd / ".tdd").mkdir(parents=True)
         monkeypatch.chdir(cwd)
-        if new_skill:
-            monkeypatch.setenv("VERI_NEW_SKILL", new_skill)
-        else:
-            monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+        monkeypatch.setenv("VERI_NEW_SKILL", new_skill)
         path = cwd / ".tdd" / "issue-4242-skill-commit"
         path.write_text(record + "\n")
         calls = fake_pin(monkeypatch, head, accepted)
