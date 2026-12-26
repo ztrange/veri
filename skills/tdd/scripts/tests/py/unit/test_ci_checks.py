@@ -208,3 +208,17 @@ def test_sha_state_stays_red_on_a_never_started_check_beside_a_failure_commit_st
     })
 
     assert checks.sha_state("o/r", SHA)[:2] == ("red", "e2e")
+
+
+def test_sha_state_is_pending_on_a_never_started_check_while_another_check_run_has_not_completed_issue_6365(
+        checks, fake_processes):
+    annotation = [{"message": "The job was not started because an Actions budget is preventing further use."}]
+    fake_processes.answers({
+        PAGES + "1": (0, json.dumps({"check_runs": [
+            run("e2e", "failure", id=7, output={"annotations_count": 1}),
+            run("unit", None, status="in_progress", id=8)]}), ""),
+        STATUS: (0, json.dumps({"statuses": []}), ""),
+        "gh api repos/o/r/check-runs/7/annotations": (0, json.dumps(annotation), ""),
+    })
+
+    assert checks.sha_state("o/r", SHA)[:2] == ("pending", "")
