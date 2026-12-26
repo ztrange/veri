@@ -45,12 +45,3 @@ def trusting_login(cache, read_login):
                 with open(record, "w") as kept:
                     kept.write(cache["login"])
     return cache["login"]
-
-
-def trusted_comment(comment, gh_login):
-    """github.trusted_comment's rule, <gh_login> called only when the association does not already trust."""
-    user = comment.get("user") if isinstance(comment, dict) else None
-    login = user.get("login") if isinstance(user, dict) else None
-    if not isinstance(login, str) or not login:
-        return False
-    return trusted_author(comment) or login == gh_login()
