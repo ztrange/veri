@@ -567,6 +567,24 @@ def test_a_first_call_killed_while_it_waits_on_the_fast_suite_leaves_a_wait_reco
     assert (json.loads(record.read_text())["fields"][0] if record.exists() else None) == "fast"
 
 
+def test_a_first_call_killed_while_it_waits_on_the_full_suite_leaves_a_wait_record_naming_it_6346(drive):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+
+    class Killed(BaseException):
+        pass
+
+    class KilledWaiting(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            if os.path.basename(name) == "detach-command.sh" and args[:2] == ("wait", "preflight-full-12"):
+                raise Killed
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    with pytest.raises(Killed):
+        drive(fake=KilledWaiting(drive.wt))
+
+    assert (json.loads(record.read_text())["fields"][0] if record.exists() else None) == "full"
+
+
 BOTH=pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 

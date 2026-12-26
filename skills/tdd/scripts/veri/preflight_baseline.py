@@ -131,7 +131,8 @@ def start_full(tiers, body_file, fast_began, code):
     if verdict.split()[:1] == ["reuse"]:
         tiers.reused = int(verdict.split()[1])
     else:
-        tiers.code = detached(FULL_JOB + n, tiers.full, wt, tiers.env, tiers.alone)
+        tiers.code = detached(FULL_JOB + n, tiers.full, wt, tiers.env, tiers.alone, started=lambda: save_pending(
+            wt, n, "full", str(tiers.baseline), tiers.full, tiers.fast, tiers.alone))
     return tiers
 
 
@@ -141,7 +142,6 @@ def full_result(tiers):
     if tiers.reused is not None:
         return 0, tiers.reused
     if tiers.code == 3:
-        save_pending(tiers.wt, tiers.n, "full", str(tiers.baseline), tiers.full, tiers.fast, tiers.alone)
         sys.stdout.write("waiting on %s%s\n" % (FULL_JOB, tiers.n))
         return 3, None
     drop_pending(tiers.wt, tiers.n)
