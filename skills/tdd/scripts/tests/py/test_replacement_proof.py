@@ -324,6 +324,44 @@ def test_6324_method_a_replacement_commit_added_inside_a_pytest_class_is_run_by_
         0, [f"component.py | return {number} | return None red" for number in range(1, 6)])
 
 
+def test_6324_method_a_replacement_commit_added_inside_nested_test_classes_is_run_by_its_full_class_chain_id(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    file = "tests/test_component.py"
+
+    def probe(row, command):
+        ids = [argument for argument in command if argument.startswith(file)]
+        return "red" if ids == [f"{file}::TestComponent::TestReading::test_reads"] else "no-answer"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / file).write_text(
+        "class TestComponent:\n    class TestReading:\n        def test_reads(self):\n            assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", file, ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, out, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, out.splitlines()) == (
+        0, [f"component.py | return {number} | return None red" for number in range(1, 6)])
+
+
 def test_6324_case_a_replacement_commit_added_inside_an_if_block_is_run_by_its_id(
     tmp_path, run_cli, fed_commits, monkeypatch
 ):
