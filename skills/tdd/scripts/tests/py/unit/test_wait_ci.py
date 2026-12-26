@@ -2604,10 +2604,13 @@ def test_main_exits_2_saying_the_checks_never_started_when_they_stay_queued_past
     if queue_wait is not None:
         env["VERI_CI_QUEUE_WAIT"] = queue_wait
     first, _, _ = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env=env, cwd=work)
-    clock["now"] += limit + 1
-    second, _, err = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env=env, cwd=work)
+    queued_at = int((work / ".tdd" / f"ci-queued-{FULL_SHA}").read_text())
+    clock["now"] = queued_at + limit - 120
+    at_limit, _, _ = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env=env, cwd=work)
+    clock["now"] = queued_at + limit + 1 - 60
+    past_limit, _, err = run_cli(wait_ci, [PR, "60", "120", FULL_SHA], env=env, cwd=work)
 
-    assert (first, second, "never started" in err) == (3, 2, True)
+    assert (first, at_limit, past_limit, "never started" in err) == (3, 3, 2, True)
 
 
 def test_main_exits_0_on_the_first_poll_of_a_mergeable_pr_with_no_checks_when_ci_on_pr_is_0_issue_2502(
