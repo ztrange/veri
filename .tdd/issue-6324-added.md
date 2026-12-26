@@ -22,3 +22,4 @@
 - [ ] fix what verify-branch rejected: UNPINNED: the proof runs a test method added inside a pytest class by its class-qualified id ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the proof finds an added pytest case defined inside a nested statement such as an `if` block ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `pytest_ids` returns no ids for a source that does not parse ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] `replacement-proof.sh <n>` that exits 2 because one row got no answer from `mutation-probe.sh` appends no rebuild pair, commits nothing and runs no `bail.sh`, even when another row of the same report survived: today the surviving row is acted on although the exit says there is no answer ⟦added⟧ ⟦criterion 4⟧
