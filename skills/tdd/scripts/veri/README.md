@@ -961,7 +961,6 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `capture-spec.sh`: capture an issue as a spec file.
 - `count-criteria.sh`: count the acceptance criteria of an issue body, the checkbox lines `issue_body.criteria` reads.
 - `coverage-blocker.sh`: file a coverage issue and block the refactor issue on it.
-- `gh_api_argv`: the method and endpoint of a `gh api` command line, for `github.bounded`'s call note.
 - `gh_argv_redaction`: a `gh` command line redacted, the files it hands `gh` included, for `github.bounded`.
 - `gh-calls.sh`: the operator's view of the GitHub calls `github.bounded` notes under `$VERI_HOME/gh-calls/`: `[--minutes <n>]` (default 60) prints the number of calls, a count per kind and per script, and the account's `gh api rate_limit` figure; exit 0 printed, 2 a bad argument, 3 no call noted in that time.
 - `github_pull`: the `Pull` record, read from a REST or GraphQL answer; `github` re-exports it.
@@ -1007,7 +1006,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 ## gh_call_log
 The file of the `gh` calls veri made, `$VERI_HOME/gh-calls/<UTC date>.jsonl`; `github` writes it and `gh_calls` reads it.
 One JSON line per call, with the keys `ts`, `issue`, `script`, `method`, `path` and `exit`. In `path` the repository, numbers, shas and query values are the placeholders `{owner}/{repo}`, `{n}`, `{sha}` and `{v}`; no field's value or body is written. A line that cannot be written changes nothing about the call.
-- `note(method, path, code)`: append one line for a call; a line that cannot be written is dropped.
+- `note(argv, code)`: append one line for the call `argv`, its method and path read from a `gh api` command line, else the `gh` subcommand as the path; a line that cannot be written is dropped.
 - `counts_since(start)`: the calls noted at or after `start`, in epoch seconds, counted by kind and by script.
 
 ## github

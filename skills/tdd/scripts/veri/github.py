@@ -21,7 +21,6 @@ import time
 import urllib.parse
 
 import entry
-import gh_api_argv
 import gh_call_log
 import json_documents
 import tunables
@@ -105,9 +104,7 @@ def bounded(argv, run=None, **kwargs):
         except subprocess.TimeoutExpired:
             done = _timed_out(argv, limit, kwargs)
     if argv[0] == "gh":
-        api = argv[1] == "api"
-        called = (gh_api_argv.method(argv), gh_api_argv.endpoint(argv)) if api else ("", " ".join(argv[1:3]))
-        gh_call_log.note(*called, done.returncode)
+        gh_call_log.note(argv, done.returncode)
     return done
 
 
