@@ -82,4 +82,4 @@ def test_4032_the_pr_is_readied_once_and_its_ci_waited_on_for_real(tmp_path, run
         assert out.splitlines()[-3:] == ["pr_url=" + URL, "pr_number=42", "ci=green"]
     else:
         assert out.splitlines()[-1].startswith("stopped at 2 wait-ci.sh %s 540  %s" % (URL, head))
-        assert "ci" in (wt / ".tdd" / "wait-ci.out").read_text()
+        assert (wt / ".tdd" / "wait-ci.out").read_text() == "ci\n"
