@@ -14,10 +14,13 @@
 #
 # The conductor runs on `--model opus` unless VERI_MODEL_CONDUCTOR is set and non-empty, then on that value.
 #
-# A first launch with no local .tdd/issue-<issue>-skill-commit pins the commit origin's refs/veri/runs/<issue>
-# records, when it carries one and that commit is an ancestor of the skill clone's origin default, so a run resumed on
-# another machine executes the snapshot it started on; with that pin accepted it also restores the carried timeout pin into the run's worktree
-# when the run has none and the value is one leaf_timeout accepts.
+# A launch from outside takes the newest skill over a commit recorded in .tdd/issue-<issue>-skill-commit or carried
+# on origin's refs/veri/runs/<issue>. VERI_NEW_SKILL=0 keeps that commit for this one launch, and alone meets the
+# refusal (exit 2) of a recorded commit the clone does not hold; restart-conductor.sh's relaunch sets it. While git
+# cannot reach origin, a recorded commit the clone holds is kept, with one stderr line saying so.
+# A carried commit counts only when it is an ancestor of the skill clone's origin default; with that pin accepted the
+# launch also restores the carried timeout pin into the run's worktree when the run has none and the value is one
+# leaf_timeout accepts.
 #
 # The prompt is the `/tdd` procedure itself — SKILL.md, verbatim, beside this script — with
 # the issue number appended, because print mode loads no skills roster: a conductor launched
@@ -41,7 +44,7 @@
 # name gone from the child's. The `VERI_*` tunables are left alone, because a conductor
 # launched in print mode must resolve VERI_MODEL_VERIFIER, REVISE_BUDGET, VERI_STUCK_RETRIES
 # and the rest exactly as one started from a chat session does. VERI_NEW_SKILL is the one
-# exception: it is not a tunable but this launch's instruction to re-pin, spent by the pin
+# exception: it is not a tunable but this launch's instruction about the pin, spent by the pin
 # decision before any conductor exists. Handed on, it would reach every process the
 # conductor spawns, a leaf's `make test` among them.
 #
