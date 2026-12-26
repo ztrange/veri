@@ -560,3 +560,15 @@ def test_6125_an_unticked_leading_human_owed_line_with_no_criterion_tag_stops_it
     assert out.splitlines()[-1].startswith("stopped at 2.2 scope-check.sh")
     assert "⟦human-owed⟧ a person checks it" in err
     assert "⟦criterion k⟧" in err
+
+
+def test_6331_a_refused_gh_call_raises_a_stop_carrying_ghs_stderr(monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    plan_publish = importlib.import_module("veri.plan_publish")
+    refusal = "gh: You have exceeded a secondary rate limit (HTTP 403)\n"
+    monkeypatch.setattr(fused, "run_script", lambda name, *args, **kw: (1, "", refusal))
+
+    with pytest.raises(fused.Stop) as stopped:
+        plan_publish.gh("6", "api", "repos/{owner}/{repo}/issues/12", wt=str(tmp_path))
+
+    assert stopped.value.stderr == refusal
