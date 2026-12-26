@@ -24,13 +24,13 @@ from replaces_case import is_replaces_case_step
 from replaces_case import parse as parse_replaces_case
 
 DEVELOP_INTERFACE_PHASES = INTERFACE_PHASES[:1] + ("beside",) + INTERFACE_PHASES[1:]
-PHASES = ("red", "green", "refactor", "cover", "seam", "break", "surround", "transform", "diff", "structural",
+PHASES = ("red", "green", "refactor", "cover", "seam", "break", "breaks", "surround", "transform", "diff", "structural",
           "predicate", "revise",
           "reconcile", "exhausted", "over-budget", "rebase", "replaces-report", "red-contradicted", "red-repair",
           "red-supersede", "test-quality") + DEVELOP_INTERFACE_PHASES
 REVISE_PHASES = ("red", "green", "refactor", "transform", "diff")
-WANT = {"red": 4, "green": 7, "refactor": 5, "cover": 4, "seam": 4, "break": 4, "surround": 4, "transform": 4,
-        "diff": 5, "structural": 5,
+WANT = {"red": 4, "green": 7, "refactor": 5, "cover": 4, "seam": 4, "break": 4, "breaks": 5, "surround": 4,
+        "transform": 4, "diff": 5, "structural": 5,
         "predicate": 5, "revise": 6, "reconcile": 6, "exhausted": 5, "over-budget": 6, "rebase": 7,
         "replaces-report": 6, "red-contradicted": 5, "red-repair": 6, "red-supersede": 6,
         "test-quality": 4,
@@ -45,7 +45,7 @@ ARGUMENT_PLACEHOLDERS = {"<test-path>": "TEST_PATH", "<target-test>": "TARGET_TE
                          "<branch>": "BRANCH", "<remote-sha>": "REMOTE_SHA", "<spent>": "SPENT", "<budget>": "BUDGET",
                          "<onto-sha>": "ONTO_SHA", "<pre-rebase-sha>": "PRE_REBASE_SHA",
                          "<conflicting-files>": "CONFLICTING_FILES", "<report-file>": "REPORT_FILE",
-                         "<case>": "CASE"}
+                         "<case>": "CASE", "<component-files>": "COMPONENT_FILES"}
 USAGE = f"usage: build-develop-prompt.sh {WANT_PHASES} <issue-spec-file> <step-text> <test-cmd> ..."
 
 
@@ -134,6 +134,7 @@ def arguments(argv):
         "red-repair": ["<case>", "<report-file>"],
         "red-supersede": ["<report-file>", "<case>"],
         "test-quality": ["<test-file>"],
+        "breaks": ["<component-files>"],
     }.get(phase, [])
     for index, name in enumerate(names):
         if not (args[index] if index < len(args) else ""):

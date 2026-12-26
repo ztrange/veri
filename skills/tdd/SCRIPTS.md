@@ -160,7 +160,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   In the leaf's stream, on stdout and in the stream file, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.
 - `$S/extract-result.sh` — pulls the final result text out of a leaf's stream-json (used
   by `run-leaf.sh`; passes plain text through unchanged).
-- `$S/build-develop-prompt.sh <red|green|refactor|cover|transform|diff|structural|predicate|revise|exhausted|reconcile|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|expand|beside|cover-new|dual-stub|migrate|contract-a|contract-b> …` — assemble a **developer** leaf's prompt from a
+- `$S/build-develop-prompt.sh <red|green|refactor|cover|breaks|transform|diff|structural|predicate|revise|exhausted|reconcile|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|expand|beside|cover-new|dual-stub|migrate|contract-a|contract-b> …` — assemble a **developer** leaf's prompt from a
   versioned template: `red <spec-file> <step-text> <test-cmd>`, `green <spec-file>
   <step-text> <test-cmd> <test-path> <target> <fast-cmd> [<owed-cases>]` (the optional 8th argument
   is the named cases still owed for deletion), `refactor <spec-file> <step-text>
