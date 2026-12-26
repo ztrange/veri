@@ -47,3 +47,8 @@
 - Data Clumps: Introduce Parameter Object — `wt`, `n`, `step` travel together through `green_commit`, `checks`, `judge` and `commit` in `skills/tdd/scripts/veri/step_close.py`; not applied, because it is not duplication removal
 - test-only | Duplicated Code: Extract Function — the four `_6483` cases at the end of `skills/tdd/scripts/tests/py/unit/test_step_close.py` repeat the same ledger, frozen record, spec and branch-base setup, and the same `Fake` subclass answering `rerecord-refactored` with exit 1; move these into one local helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_step_close.py` is longer than 400 lines; the `verdict-test-change` cases could go in their own test file
+### A `verdict-test-change` that exits 2 stops `step-close.sh` with exit 2, re-recording and clearing nothing ⟦criterion 2⟧
+- Magic Literal: Replace Magic Literal — `"tests-frozen.sh"` is written out in 3 places in `skills/tdd/scripts/veri/step_close.py` (`CALLS`, `checks`, `approve`), so it could be one named constant
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_step_close.py`, move the refused-case setup (earlier step, ledger, frozen record, spec, branch base) repeated across the `_6483` cases, including this step's exit 2 case, into one helper
+- test-only | Duplicated Code: Extract Function — in the same file, replace the `Refused(Fake)` class redefined in those `_6483` cases (`Running` in one) with one module-level stand-in
+- test-only | Large Module: Extract Class — `test_step_close.py` is over 400 lines, so the `verify-test-change` cases could move to their own test file
