@@ -9,6 +9,8 @@ A library module (no shim, no main). Everything is bytes: a template or spec is 
 - `expand_includes(text, prompts, chain=())`: `text` (bytes) with every `{{INCLUDE:x}}` replaced by the expanded
   content of `<prompts>/x` (`prompts` bytes); raises `IncludeRefused` for a missing or unreadable partial and for one
   that includes itself. A partial that is a directory expands to nothing, after `cat: <path>: Is a directory` on stderr.
+- `expand_slots(slots, inline, text, prompts)`: slot -> the expanded content of its partial, for each of `slots` (str)
+  that has a file name in `inline` (slot -> name) and stands in `text` as `{{SLOT}}`; raises as `expand_includes` does.
 - `fill(text, pairs)`: `text` with each `{{NAME}}` replaced, pair by pair in order, from `pairs` of `(name bytes,
   value)`; a value is bytes, or a callable returning bytes that is called only when its placeholder is still in
   the text at its turn (and may raise `IncludeRefused`). A later pair therefore sees what an earlier value inserted.
@@ -58,6 +60,11 @@ def expand_includes(text, prompts, chain=()):
             content = b""
         out += expand_includes(content, prompts, chain + (part,))
     return out + text
+
+
+def expand_slots(slots, inline, text, prompts):
+    return {slot: expand_includes(b"{{INCLUDE:" + inline[slot].encode() + b"}}", prompts)
+            for slot in slots if slot in inline and b"{{" + slot.encode() + b"}}" in text}
 
 
 def fill(text, pairs):
