@@ -41,12 +41,17 @@ def boundary(monkeypatch, cloud_setup, fake_processes):
     def install(on_path, answers):
         monkeypatch.setattr(cloud_setup.shutil, "which", lambda name: "/fake/" + name if name in on_path else None)
         table = {" ".join([os.path.basename(argv[0])] + argv[1:]): (code, out, "") for argv, (code, out) in answers}
+        table["git symbolic-ref --quiet --short refs/remotes/origin/HEAD"] = (0, "origin/main\n", "")
         return Boundary(fake_processes.answers(table, default=(0, "", "")))
     return install
 
 
 def without_veri_venv_export(text):
     return "".join(line for line in text.splitlines(keepends=True) if not line.startswith("export VERI_VENV="))
+
+
+def not_git(calls):
+    return [args for args, env in calls if os.path.basename(args[0]) != "git"]
 
 
 def probe(name):
@@ -79,12 +84,12 @@ def test_called_again_with_the_same_venv_lock_it_runs_no_install_and_leaves_one_
     processes = boundary({"python3"}, [(probe("python3"), (0, "3.12.7\n"))])
     env = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_ENV_FILE": str(env_file), "VERI_VENV": str(venv)}
     run_cli(cloud_setup, [], env=env)
-    first = len(processes.calls)
+    first = len(not_git(processes.calls))
 
     code, out, err = run_cli(cloud_setup, [], env=env)
 
     assert (code, err) == (0, "")
-    assert len(processes.calls) == first
+    assert len(not_git(processes.calls)) == first
     assert [args[0] for args, env in processes.calls].count("make") == 1
     assert without_veri_venv_export(env_file.read_text()) == 'export PATH="' + str(venv) + '/bin:$PATH"\n'
 
@@ -157,7 +162,8 @@ def test_with_no_venv_it_creates_one_with_the_interpreter_found_and_runs_make_in
     assert (code, err) == (0, "")
     assert in_order(processes.calls, [
         PROBE, ["python3", "-m", "venv", str(venv)], ["make", "-C", str(repo_root), "install-dev"]])
-    assert processes.calls[-1][1]["VERI_VENV"] == str(venv)
+    [make_env] = [env for args, env in processes.calls if args[0] == "make"]
+    assert make_env["VERI_VENV"] == str(venv)
     lock = (repo_root / "requirements-dev.txt").read_bytes()
     assert (venv / ".veri-lock-sha256").read_text() == hashlib.sha256(lock).hexdigest()
 
