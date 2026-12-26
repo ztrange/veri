@@ -1506,10 +1506,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## skill_pin
 - `pin_mode(record, released)`, `skill_snapshot(base, head_rev, record, mode)`: which skill commit the launch pins, answered as a `Snapshot` tuple. Over a readable record only `VERI_NEW_SKILL=0` answers `resume`, keeping the recorded commit; anything else re-pins. `run_conductor` also keeps a recorded commit the clone holds while git cannot reach origin, with one stderr line, and `restart_conductor` relaunches with `VERI_NEW_SKILL=0`.
-- `carried_pin(issue)`, `carried_record(issue, name)`, `adopt_carried_pin(issue, target, carried, restore_timeout)`: the pin and records origin carries for a run, and their adoption: an accepted carried pin is held only under `VERI_NEW_SKILL=0`, else the launch takes the newest skill, the carried timeout restored either way.
+- `carried_pin(issue)`, `carried_record(issue, name)`, `adopt_carried_pin(issue, target, carried, restore_timeout)`: the pin and records origin carries for a run, and their adoption: an accepted carried pin is held only under `VERI_NEW_SKILL=0` or while git cannot reach origin, else the launch takes the newest skill, the carried timeout restored either way.
 - `snapshot_change(snapshot, issue, extracted)`, `keep_pinned_scripts(snapshot, worktree, registered)`: the path changed in a run's snapshot, and the keeping of its pinned scripts.
 - `RESUME`: the pin mode that keeps the recorded commit; `run_conductor` reads it.
-- `PinTarget(base, head_rev, record)`: the clone, the revision and the record `adopt_carried_pin` judges a carried pin against.
+- `PinTarget(base, head_rev, record, git_down)`: the clone, the revision and the record `adopt_carried_pin` judges a carried pin against, and whether git cannot reach origin.
 
 ## decision_log
 - `read(main)`: the records of `<main>`'s decision log, oldest first, `[]` when the file is missing; raises `Malformed` for a line that is not a decision record and `Unreadable` for a log that cannot be read.

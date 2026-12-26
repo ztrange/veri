@@ -6624,6 +6624,38 @@ def test_main_in_a_git_operations_outage_with_veri_new_skill_unset_launches_from
         0, [held], held + "\n", [True])
 
 
+def test_main_in_a_git_operations_outage_with_veri_new_skill_unset_and_no_local_record_launches_from_the_carried_commit_and_says_so_6438(
+        tmp_path, monkeypatch, capfdbinary):
+    past_the_guards(monkeypatch)
+    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
+    scratch_tmpdir(tmp_path, monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    head, carried = "1" * 40, "2" * 40
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "github-outage").write_text(
+        "Incident with Git\tGit Operations\t2026-11-16 05:59\t42\nhttps://example.invalid/o/r/pull/7\n")
+    calls = fake_refusing_origin(monkeypatch, head, carried)
+    _, launches = fake_snapshot(monkeypatch, calls, 0, 0)
+    run = subprocess.run
+
+    def clone_accepts_the_carried_pin(args, *a, **kwargs):
+        if "--is-ancestor" in list(args):
+            return subprocess.CompletedProcess(list(args), 0, "", "")
+        if "^{commit}" in list(args):
+            return subprocess.CompletedProcess(list(args), 128, "", "")
+        return run(args, *a, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", clone_accepts_the_carried_pin)
+    run_conductor = importlib.import_module("veri.run_conductor")
+
+    code = run_conductor.main(["4242"])
+
+    err = capfdbinary.readouterr().err.decode()
+    assert (code, [launch["VERI_SKILL_COMMIT"] for launch in launches],
+            ["cannot reach origin" in line for line in err.splitlines() if carried in line]) == (
+        0, [carried], [True])
+
+
 def test_main_with_a_held_recorded_commit_and_a_failed_non_lock_fetch_of_origin_launches_from_it_and_says_so_6438(
         tmp_path, monkeypatch, capfdbinary):
     past_the_guards(monkeypatch)

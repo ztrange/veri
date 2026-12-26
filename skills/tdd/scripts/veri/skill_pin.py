@@ -16,7 +16,7 @@ import tree_digest
 import tunables
 
 Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
-PinTarget = collections.namedtuple("PinTarget", "base head_rev record")
+PinTarget = collections.namedtuple("PinTarget", "base head_rev record git_down")
 NEW_SKILL = "VERI_NEW_SKILL"
 FIRST = "first"
 RESUME = "resume"
@@ -102,10 +102,10 @@ def carried_record(issue, name):
 def adopt_carried_pin(issue, target, carried, restore_timeout):
     """The launch's mode once the <carried> pin is judged. An ancestor of target.head_rev (the skill clone's origin
     default) in target.base has its carried timeout restored (through <restore_timeout>), then is "env", or with
-    VERI_NEW_SKILL=0 "resume" with target.record written; else "first", with one stderr line naming it. refs/veri/*
-    lies outside the default branch's protection, so a pin anyone pushed there is honoured only when reviewed code
-    already holds it."""
-    base, head_rev, record = target
+    VERI_NEW_SKILL=0 or target.git_down "resume" with target.record written; else "first", with one stderr line
+    naming it. refs/veri/* lies outside the default branch's protection, so a pin anyone pushed there is honoured
+    only when reviewed code already holds it."""
+    base, head_rev, record, git_down = target
     if conductor_common.git(base, "merge-base", "--is-ancestor", carried, head_rev,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         sys.stderr.write("run-conductor: the carried skill pin %s is not an ancestor of %s in '%s' — ignored,"
@@ -114,7 +114,7 @@ def adopt_carried_pin(issue, target, carried, restore_timeout):
     # The timeout travels with the pin it was settled under:
     # a rejected carry is a fresh launch in every respect.
     restore_timeout(issue)
-    if tunables.get(NEW_SKILL) != "0":
+    if tunables.get(NEW_SKILL) != "0" and not git_down:
         return "env"
     os.makedirs(os.path.dirname(record), exist_ok=True)
     with open(record, "w") as out:
