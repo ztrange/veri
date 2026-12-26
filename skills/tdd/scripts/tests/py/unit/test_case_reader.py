@@ -575,3 +575,11 @@ def test_cut_cases_6402_reads_no_python_case_in_a_source_that_defines_no_functio
     js = case_reader.cut_cases("test('adds', check)\n")
 
     assert (in_string, js) == ([], [("adds", "test('adds', check)")])
+
+
+def test_pytest_ids_returns_no_ids_for_a_source_that_does_not_parse():
+    case_reader = importlib.import_module("veri.case_reader")
+
+    ids = case_reader.pytest_ids("def test_real():\n    pass\n\n\ndef test_broken(:\n    pass\n")
+
+    assert ids == []

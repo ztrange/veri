@@ -39,4 +39,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `replacement-proof.sh` refuses extra or unknown arguments with a usage line and exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the proof runs a test method added inside a pytest class by its class-qualified id ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the proof finds an added pytest case defined inside a nested statement such as an `if` block ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `pytest_ids` returns no ids for a source that does not parse ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `pytest_ids` returns no ids for a source that does not parse ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
