@@ -29,13 +29,13 @@ HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE
 
 
 def symbol_lines(source, symbol):
-    """(first, last) line numbers of <symbol> in Python or, failing that parse, in braces closed at column 0."""
+    """(first, last) line numbers of <symbol> in Python or, failing that parse, in braces closed at its indent."""
     try:
         node = ast.parse(source)
     except SyntaxError:
-        opening = re.search(r"%s\(" % symbol, source)
+        opening = re.search(r"([ \t]*).*\b%s\(.*\{" % symbol, source)
         first = source.count("\n", 0, opening.start()) + 1
-        return first, source.split("\n").index("}", first) + 1
+        return first, source.split("\n").index(opening[1] + "}", first) + 1
     for name in symbol.split("."):
         node = next(child for child in ast.walk(node) if isinstance(child, DEFINITIONS) and child.name == name)
     return node.lineno, node.end_lineno
