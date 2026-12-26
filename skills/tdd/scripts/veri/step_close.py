@@ -110,16 +110,16 @@ def mirror(wt, n, step):
     criterion is queued with no GitHub call."""
     fused.checked(SUBSTEP, fused.script("comment.sh"), n, "step-done", cwd=wt)
     top = github_queue.root(wt)
-    down = None
+    queuing = None
     for k in re.findall(r"⟦criterion (\d+)⟧", step):
         if asked(fused.script("criterion-finished.sh"), k, cwd=wt, stdin=ledger_text(wt, n),
                  err=".tdd/criterion-finished.err") == 0:
-            if down is None:
-                down = top is not None and (github_queue.on_hold(top) or github_queue.down(top))
-            if down:
+            if queuing is None:
+                queuing = top is not None and (github_queue.on_hold(top) or github_queue.down(top))
+            if queuing:
                 github_queue.queue_tick(top, n, k)
             else:
-                down = tick_or_queue(top, wt, n, k)
+                queuing = tick_or_queue(top, wt, n, k)
     done = fused.checked(SUBSTEP, fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=ledger_text(wt, n))
     fused.mark(SUBSTEP, wt, n, done.strip(), "step-done")
 
