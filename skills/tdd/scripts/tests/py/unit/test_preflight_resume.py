@@ -473,6 +473,24 @@ def test_a_picked_up_wait_whose_suite_gave_no_answer_stops_with_2_and_leaves_no_
     assert (code, out.splitlines()[-1], record.exists()) == (2, "stopped at 3 detach-command.sh wait", False)
 
 
+@pytest.mark.parametrize("tier, failing, stopped_at", [
+    ("fast", "baseline-full-tier.sh", "baseline-full-tier.sh 12 make test"),
+    ("full", "full-tier-time.sh", "full-tier-time.sh --record 0 make test"),
+], ids=["before the full tier starts", "after the full tier ended"])
+def test_a_picked_up_wait_that_is_green_and_then_stopped_by_a_failing_call_leaves_no_wait_record_6346(
+        drive, tier, failing, stopped_at):
+    record = drive.wt / ".tdd" / "issue-12-preflight-wait"
+    waiting = (Fake(drive.wt, {("detach-command.sh", "wait"): (3, "")}) if tier == "fast"
+               else _waiting_on_full(drive.wt))
+    first_code, _, _ = drive(fake=waiting)
+    assert (first_code, record.exists()) == (3, True)
+
+    code, out, second = drive(answers={(failing, None): (2, "")})
+
+    assert second.calls[0][1][:2] == ("wait", "preflight-%s-12" % tier)
+    assert (code, out.splitlines()[-1], record.exists()) == (2, "stopped at 3 " + stopped_at, False)
+
+
 BOTH =pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
 
 
