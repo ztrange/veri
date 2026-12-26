@@ -14,7 +14,6 @@ from json_documents import documents
 
 PASSING = ("success", "neutral", "skipped")
 RUN = ""
-NEVER_STARTED = "The job was not started because"
 
 
 def pr_head(repo, pr, on_limit=None):
@@ -67,11 +66,12 @@ def read_or_no_answer(path, on_limit):
 
 
 def never_started(repo, run, on_limit):
+    prefix = "The job was not started because"
     if not (run.get("output") or {}).get("annotations_count"):
         return ""
     read = read_or_no_answer("repos/%s/check-runs/%s/annotations" % (repo, run.get("id")), on_limit)
     messages = (a.get("message") or "" for page in documents(read.stdout) for a in page)
-    return next((m for m in messages if m.startswith(NEVER_STARTED)), "")
+    return next((m for m in messages if m.startswith(prefix)), "")
 
 
 def sha_state(repo, sha, on_limit=None, cancelled=None, messages=None):
@@ -81,7 +81,7 @@ def sha_state(repo, sha, on_limit=None, cancelled=None, messages=None):
     state none of `red`, `cancelled` and `unstarted` is `pending`, with False. The state is `cancelled` when every
     check run completed, no commit status is pending, and the only non-passing outcome is `cancelled` (the cancelled
     check runs are then added to the <cancelled> list, when given). A check run GitHub never started is one concluded
-    `failure` with an annotation beginning NEVER_STARTED. The state is `unstarted` when there is at least one, every
+    `failure` with an annotation never_started returns. The state is `unstarted` when there is at least one, every
     other non-passing check run is `cancelled`, every check run completed and every commit status is `success`; with
     a check run not completed or a status `pending` such a head is `pending`. It is `red` when a check run or status
     failed otherwise; else `none`, `skipped`, `pending` or `green`. GitHub's message for each never-started check run
