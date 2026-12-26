@@ -825,6 +825,17 @@ def test_6416_a_resume_over_commits_of_only_the_runs_own_records_launches_develo
     assert (code, out.splitlines()[-1]) == (3, "waiting on develop-diff"), err
 
 
+def test_6416_a_resume_over_commits_of_the_runs_records_and_another_path_launches_verdict_diff(diff):
+    """A step with no wait record, a path of its own committed since the step base beside the run's added-steps and
+    owed-refactor records: that is a killed develop-diff's work, so the call launches verdict-diff and no develop-diff."""
+    changed = {("git", "diff"): (0, ".tdd/issue-12-added.md\n.tdd/issue-12-refactor-owed.md\nsrc/a.py\n")}
+
+    code, out, err, fake = diff(answers={("wait-leaf.sh", "verdict-diff"): (3, ""), **changed})
+
+    assert fake.launched() == ["verdict-diff"]
+    assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-diff"), err
+
+
 def test_5083_fast_tier_clean_hands_a_chained_fast_line_to_timed_test_run_as_sh_c(diff):
     chained = "npm run lint && npm run typecheck && npm test"
     (diff.wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=%s\n" % (diff.wt, chained))
