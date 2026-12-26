@@ -92,16 +92,22 @@ def develop(n, wt, settled, step, test_path):
               "test_path": test_path, "ran": code == 0}
     if code == 3:
         return None, values
+    launch_develop(fused_step.StageRun(NAME, wt, n, step), settled, values)
+    fused.save_wait(wt, n, NAME, "develop-refactor", values)
+    return "develop-refactor", values
+
+
+def launch_develop(here, settled, values):
+    """Refactor 1's leaf launch: the near-duplicate pairs, the prompt and develop-refactor."""
+    n, wt, step = here.n, here.wt, here.step
     fast = settled["fast_cmd"]
     # The pairs the step's own green tick added, the leaf's to answer (#4577).
-    fused.checked("1", fused.script("near-duplicates.sh"), step_green, cwd=wt, out=PAIRS, ok=(0, 3))
-    fused.checked("1", fused.script("build-develop-prompt.sh"), "refactor", SPEC % n, step, fast, touched, PAIRS,
-                  cwd=wt, out=".tdd/develop-refactor.prompt")
+    fused.checked("1", fused.script("near-duplicates.sh"), values["step_green"], cwd=wt, out=PAIRS, ok=(0, 3))
+    fused.checked("1", fused.script("build-develop-prompt.sh"), "refactor", SPEC % n, step, fast, values["touched"],
+                  PAIRS, cwd=wt, out=".tdd/develop-refactor.prompt")
     fused.launch("1", wt, "develop-refactor", "run-leaf.sh", ".tdd/develop-refactor.prompt", "--permission-mode",
                  "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=OUTPUT,
                  err=".tdd/develop-refactor.err")
-    fused.save_wait(wt, n, NAME, "develop-refactor", values)
-    return "develop-refactor", values
 
 
 def check(wt, values):
