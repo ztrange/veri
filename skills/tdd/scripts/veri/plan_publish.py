@@ -81,12 +81,8 @@ def gh(where, *args, wt):
 
 
 def event(wt, n, *fields):
-    fused.checked(fused_where(fields), fused.script("event.sh"), *fields, cwd=wt,
-                  env=tunables.with_values(VERI_ISSUE=n))
-
-
-def fused_where(fields):
-    return LEDGER_STEP if "stage=plan" in fields else PR_STEP
+    where = LEDGER_STEP if "stage=plan" in fields else PR_STEP
+    fused.checked(where, fused.script("event.sh"), *fields, cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
 
 
 def run(n, settled, title):
