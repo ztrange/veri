@@ -57,3 +57,7 @@
 - test-only | Duplicated Code: Extract Function — in `test_copied_code_process.py`, the arrange block (`new_repo`, `commit_all` of the reader, store and ledger files, write of `.tdd/issue-12-branch-base`, write of the added file) repeats across most cases, including this step's one-line case
 - test-only | Magic Literal: Replace Magic Literal — the `process` marker string "copied-code.sh and git on a real throwaway repository" is written out on every case in `test_copied_code_process.py`
 - test-only | Large Module: Extract Class — `test_copied_code_process.py` is over 400 lines; the region-wording and braced-symbol cases could move to their own test file
+### `copied-code.sh <n>` exits 3 when the five copied lines of the region were added to a test file only, by the rule of `case_reader.is_test_path` ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/copied_code.py`, move `DEFINITIONS`, `REGION_RES` and `HUNK_RE` into the one function that uses each (`symbol_lines`, `region_lines`, `added_hunks`); left because it is not duplication removal
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_copied_code_process.py`, the `new_repo`, `commit_all` and write-`issue-12-branch-base` lines that open nearly every case, this cycle's included, into one repo-building helper
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/test_copied_code_process.py` (over 400 lines), for example moving the region-wording and braced-symbol cases into their own file
