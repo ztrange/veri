@@ -4848,3 +4848,39 @@ def test_run_prs_second_listing_of_an_unchanged_list_sends_its_tag_and_answers_t
 
     listed = [("https://github.com/o/r/pull/90", 90, "aaa")]
     assert (first, second, reads) == (listed, listed, [200, 304])
+
+
+def test_run_prs_second_listing_has_a_run_pr_opened_since_the_first_from_a_read_answered_200_6315(
+        fake_processes, monkeypatch, dispatch):
+    for name in ("VERI_GH_JSON", "VERI_GH_DRIVER"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("VERI_DISPATCH_OVERLAP_POLL", "0")
+    monkeypatch.setattr(dispatch.github, "_TAGGED", {})
+    monkeypatch.setattr(dispatch, "_reads", {})
+    older, opened = [{"number": number, "state": "open", "draft": True, "labels": [],
+                      "html_url": "https://github.com/o/r/pull/%d" % number,
+                      "head": {"ref": ref, "sha": sha, "repo": {"full_name": "o/r"}},
+                      "base": {"repo": {"full_name": "o/r"}}}
+                     for number, ref, sha in ((90, "tdd/80-other", "aaa"), (91, "tdd/81-new", "bbb"))]
+    served = {"tag": 'W/"one"', "pulls": [older]}
+    reads = []
+
+    def answer(line, *rest, **kwargs):
+        args = [str(a) for a in fake.argvs[-1]]
+        if args[:2] == ["gh", "api"] and args[-1].startswith("repos/{owner}/{repo}/pulls?"):
+            head = "HTTP/2.0 %%s\nContent-Type: application/json\nEtag: %s\n\n" % served["tag"]
+            if "If-None-Match: " + served["tag"] in args:
+                reads.append(304)
+                return (1, head % "304 Not Modified", "gh: HTTP 304\n")
+            reads.append(200)
+            return (0, (head % "200 OK" if "-i" in args else "") + json.dumps(served["pulls"]), "")
+        raise AssertionError("unexpected command: %r" % (args,))
+
+    fake = fake_processes.answers({"gh api -i ": answer}, default=answer)
+
+    first = dispatch.run_prs()
+    served.update(tag='W/"two"', pulls=[older, opened])
+    second = dispatch.run_prs()
+
+    listed = [("https://github.com/o/r/pull/90", 90, "aaa"), ("https://github.com/o/r/pull/91", 91, "bbb")]
+    assert (first, second, reads) == (listed[:1], listed, [200, 200])
