@@ -104,9 +104,9 @@ criterion of your own and added to the ledger (so to the plan comment), never dr
    An issue whose work changes only tests (extracting a repeated helper, sharing a fixture,
    production untouched) is planned as `⟦diff-checked⟧` steps, whatever its label, refactor-kind or not.
 
-   When you plan, and on a resume before any step as a resume skips the plan, not before,
-   `Read` and run `<base directory>/LEGACY.md` for a `## Legacy` spec or, for the `## Refactor`
-   section `capture-spec.sh` writes, `<base directory>/REFACTOR-KIND.md`.
+   When you plan, not before, `Read` and run `<base directory>/LEGACY.md` for a `## Legacy` spec
+   or a `⟦phases: seam,surround⟧` step in the ledger, or, for the `## Refactor` section
+   `capture-spec.sh` writes, `<base directory>/REFACTOR-KIND.md`.
 2. **Commit the ledger** as the run's starting point. Before committing, run
    `$S/scope-check.sh .tdd/issue-<n>.md .`. It exits 1 when a step names a new `test_<x>.py` under
    `skills/tdd/scripts/tests/py/` whose basename exists under it, stderr naming both paths:
