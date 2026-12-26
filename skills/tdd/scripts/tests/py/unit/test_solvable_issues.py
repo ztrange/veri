@@ -1080,7 +1080,7 @@ def test_cli_ends_and_prints_each_issue_once_when_a_route_answers_a_list_of_130_
     if route == "fixtures":
         fixtures, cwd = cli_fixtures(tmp_path, fake_processes, issues)
         (fixtures / "prs.json").write_text(json.dumps(pulls))
-        adapter = importlib.import_module("github").FixtureAdapter
+        adapter = importlib.import_module("github_adapters").FixtureAdapter
         monkeypatch.setattr(adapter, "json", bounded(adapter.json))
         env = {"VERI_GH_JSON": str(fixtures)}
     else:
