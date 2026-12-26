@@ -46,5 +46,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: a case a replacement step added as an `async def` test is run by its id ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a case a replacement step added inside an `except` block is run by its id ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a case a replacement step added inside nested test classes is run by its full class-chain id ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: replacement-proof.sh exits 2 and records no proof when VERI_SURROUND_MUTANTS is not a whole number of at least 1 and every row is red ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: replacement-proof.sh exits 2 and records no proof when VERI_SURROUND_MUTANTS is not a whole number of at least 1 and every row is red ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: replacement-proof.sh's answer in a repository that declares no `veri: one test file:` command (today exit 2 from an internal error, with no probe run) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
