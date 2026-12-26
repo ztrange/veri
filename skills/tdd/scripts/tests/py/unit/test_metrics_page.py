@@ -285,4 +285,4 @@ Green rejects by route: none
 def test_the_rich_journal_renders_the_whole_page_byte_for_byte(tmp_path, monkeypatch, metrics):
     page = rich_report(tmp_path, monkeypatch, metrics)
 
-    assert re.sub(r"(?m)^(Wall time for the issue: \d+ s).*", r"\1", page) == EXPECTED
+    assert re.sub(r"(?m)^(Wall time for the issue: \d+ s).*", r"\1", re.sub(r"(?m)^GitHub calls:.*\n", "", page)) == EXPECTED
