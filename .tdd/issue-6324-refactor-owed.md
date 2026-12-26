@@ -58,3 +58,4 @@
 - Long Function: Extract Function — pull the per-phase argument-name table out of `arguments()` in `skills/tdd/scripts/veri/build_develop_prompt.py`
 - test-only | Large Module: Move Function — split `skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py`, which is far over 400 lines, by phase
 taken | Magic Literal: Replace Magic Literal — name the verdict `"survived"` once in `skills/tdd/scripts/veri/surround_mutants.py`, and use that name in its `RESULTS` map, in its `main` and in the exit test of `skills/tdd/scripts/veri/replacement_proof.py`
+applied | e24b7ec6eda614b3c39b11a3a9c94dab9af47169 | Magic Literal: Replace Magic Literal — name the verdict `"survived"` once in `skills/tdd/scripts/veri/surround_mutants.py`, and use that name in its `RESULTS` map, in its `main` and in the exit test of `skills/tdd/scripts/veri/replacement_proof.py`	chore: record the structural pass's taken candidate (#6324)
