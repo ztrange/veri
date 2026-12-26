@@ -155,12 +155,20 @@ def answer(code, name, passed, failed):
     return entry.refuse("fails-at-base: the case's run ended with %d, no answer" % code)
 
 
+def could_not_load(output, path):
+    """Whether <output> holds a Python import error naming the test file <path>."""
+    names = (os.path.basename(path), os.path.splitext(path)[0].replace("/", "."))
+    return (any(error in output for error in (b"ModuleNotFoundError", b"ImportError"))
+            and any(name.encode() in output for name in names))
+
+
 def read_node_id_result(ran, case):
     """The exit code that <ran>, a pytest node id's run at the base, answers with."""
     name, passed, _, refusal = read_marks(ran, case)
     if refusal:
         return refusal
-    return answer(ran.returncode, name, passed, name.encode() in ran.stdout)
+    unloaded = could_not_load(ran.stdout, case.split(CASE_SEPARATOR, 1)[0])
+    return answer(ran.returncode, name, passed, name.encode() in ran.stdout or unloaded)
 
 
 def read_file_result(ran, case):
