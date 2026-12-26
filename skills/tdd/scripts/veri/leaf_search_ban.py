@@ -26,7 +26,6 @@ SEPARATORS = "();<>|&\n"
 MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
 SLOW_MESSAGE = ("leaf-search-ban: a repeat count over 500 can take minutes on long lines; "
                 "run it again with LC_ALL=C before grep")
-REPEAT = re.compile(r"\{(?:\d*,)?(\d+),?\\?\}")
 BACKSLASH = re.compile(r"(\\\\)|\\\n")
 
 
@@ -76,6 +75,7 @@ def unprefixed(words):
 
 
 def slow_grep(words):
+    repeat = r"\{(?:\d*,)?(\d+),?\\?\}"
     command = unprefixed(words)
     if not any(os.path.basename(word) in ("grep", "egrep") for word in command[:1]):
         return False
@@ -84,7 +84,7 @@ def slow_grep(words):
     args = command[1:]
     if any(arg == "--perl-regexp" or re.match(r"-[^-]*[FP]", arg) for arg in args):
         return False
-    return any(int(count) > 500 for arg in args for count in REPEAT.findall(arg))
+    return any(int(count) > 500 for arg in args for count in re.findall(repeat, arg))
 
 
 def wide(words):
