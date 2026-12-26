@@ -1,4 +1,10 @@
 """Process cases for veri/build_develop_prompt.py, the module build-develop-prompt.sh is a shim over."""
+import os
+import re
+import signal
+import subprocess
+import time
+
 import pytest
 
 from conftest import SCRIPTS
@@ -52,3 +58,48 @@ def test_cli_run_through_a_symlink_to_the_scripts_directory_answers_red_green_an
             problems.append(f"{label} differs through the link")
 
     assert problems == []
+
+
+@pytest.mark.process("build-develop-prompt.sh, then the timeout prefix it renders running an sh stub and the sleep that sh starts")
+def test_6414_the_time_limit_in_the_rendered_green_prompt_leaves_neither_a_stuck_probe_nor_its_child_running(tmp_path):
+    rendered = subprocess.run(
+        [str(SCRIPTS / "build-develop-prompt.sh"), "green", _spec(tmp_path), "step", "make test", "tests/test_x.py",
+         "test_x", "make unit"],
+        cwd=tmp_path, env={**os.environ, "VERI_MUTATION_PROBE_TIMEOUT": "1"}, capture_output=True, text=True,
+        timeout=20, check=True).stdout
+    prefix = re.search(r"timeout -k 10 1(?!\d)", rendered)
+    assert prefix is not None
+
+    pid_files = [tmp_path / "stub.pid", tmp_path / "child.pid"]
+    pids = []
+    probe = subprocess.Popen(
+        [*prefix.group().split(), "sh", "-c", 'echo $$ > "$1"; sleep 30 & echo $! > "$2"; wait', "sh",
+         *map(str, pid_files)],
+        cwd=tmp_path, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        try:
+            probe.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+        pids = [int(path.read_text()) for path in pid_files]
+        running = list(pids)
+        deadline = time.monotonic() + 5
+        while running and time.monotonic() < deadline:
+            for pid in list(running):
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    running.remove(pid)
+            time.sleep(0.05)
+        assert (probe.poll() is not None, running) == (True, [])
+    finally:
+        if not pids:
+            pids = [int(path.read_text()) for path in pid_files if path.exists()]
+        for pid in pids:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        if probe.poll() is None:
+            probe.kill()
+            probe.wait()
