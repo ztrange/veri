@@ -586,3 +586,17 @@ def test_6325_five_lines_of_the_regions_file_just_after_its_last_line_exit_3_and
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (3, ""), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_five_region_lines_added_to_test_files_only_exit_3_and_print_nothing(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, "tests__builders.py": "import os\n",
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "tests" / "builders.py").write_text("import os\n" + COPIED)
+    (repo / "src" / "store.test.js").write_text(COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (3, ""), found.stderr
