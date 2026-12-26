@@ -58,10 +58,7 @@ def run(n):
         at = None
     if at is None:
         values.update(check(wt, dict(values, n=n, step=step, after=open_after(wt, n, step))))
-        if has_kind(step, REPLACEMENT_MARK):
-            code, copied = fused_step.copied_code("5", wt, n)
-            if code != 3:
-                fused_step.reject_copied(ctx, "refactor", "5", copied)
+        refuse_copied(ctx)
         at = verify(ctx, settled)
     if at == "verdict-refactor":
         code = fused.wait(wt, n, NAME, "verdict-refactor", rejected_step=step)
@@ -151,6 +148,15 @@ def check(wt, values):
         triage = fused.call(fused.script("refactor-triage.sh"), cwd=wt, stdin=read(wt, OUTPUT))[0]
         stopped = {0: "structural-owed", 3: "nothing-structural"}.get(triage, "malformed")
     return {"count": count, "stopped": stopped, "candidates": got["CANDIDATES"], "flags": got["FLAGS"], "owed": owed}
+
+
+def refuse_copied(here):
+    """On a `⟦replacement⟧` step, copied-code.sh's exit 1 as verify-refactor's REJECT."""
+    if not has_kind(here.step, REPLACEMENT_MARK):
+        return
+    code, copied = fused_step.copied_code("5", here.wt, here.n)
+    if code != 3:
+        fused_step.reject_copied(here, "refactor", "5", copied)
 
 
 def deferred_to(case, spec, step, after):
