@@ -180,7 +180,7 @@ def finish(step_at, values, red):
     deleted case named in `.tdd/verify-red.reason`, is a verify-red REJECT (RRT5)."""
     wt, n, step = step_at
     code = fused.call(fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", values["own"],
-                      *values["paths"], cwd=wt, out=".tdd/verify-red.reason")[0]
+                      *values["paths"], cwd=wt, out=red_half.RED_REASON)[0]
     if code == 1:
         revise_red(step_at, red, values)
     if code != 0:
@@ -203,7 +203,7 @@ def revise_test_text(step_at, report, cited, red):
     it to revise.sh <n> red and no attempt of Green's REVISE_BUDGET is spent."""
     wt, n, step = step_at
     fused.mark("route", wt, n, step, "reroute", "kind=test-text", "case=" + cited)
-    shutil.copyfile(os.path.join(wt, report), os.path.join(wt, REASON % "red"))
+    shutil.copyfile(os.path.join(wt, report), os.path.join(wt, red_half.RED_REASON))
     reject(step_at, "red-half", red_half.VERDICT_RED, red)
     raise Revise("red")
 
