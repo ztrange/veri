@@ -44,14 +44,16 @@ def record_proof(n, migrate):
 
 
 def append_rebuilds(n, migrate, survivors):
-    """Append a rebuild pair per surviving row before <migrate> and commit."""
+    """Append a rebuild pair per surviving row before <migrate> and commit; non-zero when not appended."""
     path = run_dir.ledger(".", n)
     texts = [text % verify_branch.flat(" | ".join(row))
              for row in survivors
              for text in ("remove the code behind the surviving break %s " + ledger.DIFF_CHECKED_MARK,
                           "build the behaviour of the surviving break %s " + ledger.REPLACEMENT_MARK)]
     request = add_ledger_step.Request(path, "before", ledger.open_step_line(migrate.text), tuple(texts))
-    add_ledger_step.add(request, add_ledger_step.Options(commit=False))
+    refused = add_ledger_step.add(request, add_ledger_step.Options(commit=False))
+    if refused:
+        return refused
     paths = [path, ledger.added_file(path)]
     git.out("add", "--", *paths)
     git.out("commit", "-m", "plan: rebuild the surviving rows (#%s)" % n, "--", *paths)
@@ -94,8 +96,8 @@ def main(argv):
     if not code:
         record_proof(n, migrate)
     survivors = [row for row, result in zip(table, results, strict=True) if result == surround_mutants.SURVIVED]
-    if survivors:
-        append_rebuilds(n, migrate, survivors)
+    if survivors and append_rebuilds(n, migrate, survivors):
+        return 2
     return code
 
 

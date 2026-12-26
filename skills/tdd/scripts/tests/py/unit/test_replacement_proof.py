@@ -472,3 +472,41 @@ def test_6324_surviving_rows_append_a_committed_rebuild_pair_each_before_the_mig
     assert run_cli(ledger_growth, [str(planned), str(ledger)], cwd=tmp_path)[0] == 0
     events = (records / "events.jsonl").read_text(encoding="utf-8").splitlines()
     assert [line for line in events if json.loads(line).get("event") == "bail"] == []
+
+
+def test_6324_surviving_row_whose_rebuild_pair_cannot_be_appended_while_a_verifier_runs_exits_2_and_commits_nothing(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    pid_file = importlib.import_module("add_ledger_step").pid_file
+    monkeypatch.setattr(pid_file, "recorded_started", lambda tree: "1")
+    monkeypatch.setattr(pid_file, "ancestors", lambda: set())
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: "survived" if row[1] == "return 2" else "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    built = repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    (records / "verify-red.pid").write_text("111\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, ledger.read_text(encoding="utf-8"), repo.head) == (
+        2, SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, built)
