@@ -9,7 +9,7 @@ import ci_flake
 import ci_marks
 import event_log
 from ci_decision import CANCELLED
-from github import NoAnswer, gh_api, gh_rest_list, pull
+from github import NoAnswer, gh_api_tagged, gh_rest_list, pull
 from json_documents import documents
 
 PASSING = ("success", "neutral", "skipped")
@@ -63,12 +63,13 @@ def sha_state(repo, sha, on_limit=None, cancelled=None):
     added to the <cancelled> list, when given); `red` when a check run or status failed with any other outcome; else
     `none`, `skipped`, `pending` or `green`."""
     try:
-        runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]')
+        runs = gh_rest_list("repos/%s/commits/%s/check-runs" % (repo, sha), r'"check_runs": *\[ *\]',
+                            gh_api_tagged)
     except NoAnswer as error:
         if on_limit:
             on_limit(error.detail or "")
         raise
-    status = gh_api("repos/%s/commits/%s/status" % (repo, sha), stderr=subprocess.PIPE)
+    status = gh_api_tagged("repos/%s/commits/%s/status" % (repo, sha), stderr=subprocess.PIPE)
     if status.returncode != 0:
         sys.stderr.write(status.stderr or "")
         refused = re.search(r"HTTP (4\d\d)", status.stderr or "")

@@ -16,6 +16,7 @@ from stub_script import write_stub
 SCRIPTS = Path(__file__).resolve().parents[2]
 
 FAKE_GH = """#!/bin/sh
+case "$*" in "api -i "*/pulls*|"api -i "*check-runs*|"api -i "*/status) printf 'HTTP/2.0 200 OK\\r\\nContent-Type: application/json\\r\\n\\r\\n'; shift 2; set -- api "$@" ;; esac
 marker="$(dirname "$0")/.merge-landed"
 for a in "$@"; do
   case "$a" in merge|*/merge) : > "$marker" ;; esac
@@ -523,6 +524,7 @@ def test_queued_merge_whose_merge_lock_release_cannot_be_started_names_release_i
 
 
 FAKE_GH_HEAD_OF_WORKTREE = """#!/bin/sh
+case "$*" in "api -i "*/pulls*|"api -i "*check-runs*|"api -i "*/status) printf 'HTTP/2.0 200 OK\\r\\nContent-Type: application/json\\r\\n\\r\\n'; shift 2; set -- api "$@" ;; esac
 marker="$(dirname "$0")/.merge-landed"
 for a in "$@"; do
   case "$a" in merge|*/merge) : > "$marker" ;; esac
@@ -612,6 +614,7 @@ def test_queued_merge_lease_push_from_a_detached_head_updates_the_remote_branch_
 
 FAKE_GH_WITH_BODY = """#!/bin/sh
 echo "gh $*" >> "$CALL_LOG"
+case "$*" in "api -i "*/pulls*|"api -i "*check-runs*|"api -i "*/status) printf 'HTTP/2.0 200 OK\\r\\nContent-Type: application/json\\r\\n\\r\\n'; shift 2; set -- api "$@" ;; esac
 marker="$(dirname "$0")/.merge-landed"
 for a in "$@"; do
   case "$a" in merge|*/merge) : > "$marker" ;; esac

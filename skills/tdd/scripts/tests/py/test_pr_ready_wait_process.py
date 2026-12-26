@@ -20,13 +20,17 @@ def test_4032_the_shim_with_no_argument_prints_its_usage_and_exits_2(tmp_path):
     assert (ran.returncode, ran.stdout, ran.stderr) == (2, "", "usage: pr-ready-wait.sh <n>\n")
 
 
+HEADED = ('case "$*" in "api -i "*/pulls*|"api -i "*check-runs*|"api -i "*/status) '
+          'printf \'HTTP/2.0 200 OK\\r\\nContent-Type: application/json\\r\\n\\r\\n\'; shift 2; set -- api "$@" ;; esac\n')
+
+
 def gh_answers(conclusion):
     """A stub gh's body: the PR url for the branch, the PR at the remote branch's head ($REMOTE), `gh pr ready`, and one
     completed check run of <conclusion> on the first page of check runs, the next page empty; every call appended to
     $CALLS."""
     runs = '{"total_count":1,"check_runs":[{"name":"ci","status":"completed","conclusion":"%s"}]}' % conclusion
     pull = '{"number":42,"state":"open","draft":false,"mergeable":true,"head":{"sha":"%s","ref":"tdd/12-thing"}}'
-    return ('echo "$*" >> "$CALLS"\nhead=$(git --git-dir="$REMOTE" rev-parse tdd/12-thing)\ncase "$*" in\n'
+    return ('echo "$*" >> "$CALLS"\n' + HEADED + 'head=$(git --git-dir="$REMOTE" rev-parse tdd/12-thing)\ncase "$*" in\n'
             '  *"pulls?head="*) echo %s ;;\n'
             '  *"pulls/42 --jq .head.sha"*) echo "$head" ;;\n'
             '  "pr ready 42") ;;\n'
@@ -78,4 +82,4 @@ def test_4032_the_pr_is_readied_once_and_its_ci_waited_on_for_real(tmp_path, run
         assert out.splitlines()[-3:] == ["pr_url=" + URL, "pr_number=42", "ci=green"]
     else:
         assert out.splitlines()[-1].startswith("stopped at 2 wait-ci.sh %s 540  %s" % (URL, head))
-        assert "ci" in (wt / ".tdd" / "wait-ci.out").read_text()
+        assert (wt / ".tdd" / "wait-ci.out").read_text() == "ci\n"

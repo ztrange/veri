@@ -25,50 +25,18 @@ import gh_call_log
 import json_documents
 import tunables
 from gh_argv_redaction import redacted_argv
-from github_pull import Pull
+from github_pull import Pull as Pull
+from github_pull import closed_issues, pulls_in
 from github_refusal import RATE_LIMIT, NoAnswer, refusal_kind
-from redaction import PATH_END, PATH_START, redact, redact_local
-
-PARKED_HEADING = "### ⏸ Parked"
-# How every comment veri posts on an issue begins, whichever module posts it (comment.py's kinds, park_issue,
-# pointer_comment, preflight_refused, conductor_launch's needs-user note): a reader that wants a human's words, not
-# veri's own, skips a body starting with one.
-# tests/py/unit/test_veri_comment_prefixes.py fails on a posted heading not here.
-VERI_COMMENT_PREFIXES = (
-    PARKED_HEADING, "### ▶️ Resuming", "### ⛔ Bailed", "### ✅ Done", "### ✅ Step done", "### 📍 Run state",
-    "### ⏹️ Stopped", "### ⛔ Preflight refused", "### 🔴 Red", "### 🟢 Green", "### 🛠️ Refactor", "### 🔎 ",
-    "### 🗺️ ", "### 📊 Metrics", "### ♻️ Revise ", "### 📌 Already satisfied", "### 🪦 Retired",
-    "### ✅ Landed",
-    "needs-user: the conductor stopped without a verdict.",
-)
-
-# An absolute local path redact_local leaves (another account's home, any temp or /private path): to `<path>`, whole,
-# from its prefix at a path boundary (`/homepage` is not one) to its last character that is not `,` `.` `;` or `:`.
-_LOCAL_PATH = re.compile(PATH_START + r"(?:/System/Volumes/Data)?(?:/private)?"
-                        r"/(?:Users|home|tmp|var/folders|private)" + PATH_END
-                        + r"(?:/[^\s\"'`<>()\[\]]*(?<![,.;:]))?")
+from published_comment import PARKED_HEADING as PARKED_HEADING
+from published_comment import VERI_COMMENT_PREFIXES as VERI_COMMENT_PREFIXES
+from published_comment import published as published
+from redaction import redact
 
 
-_TEMP_SCRIPT = re.compile(r"<tmp>(?:/[^\s/\"'`<>()\[\]]+)+/([\w.-]+\.sh)(?![\w./-])")
-
-
-def published(text):
-    """<text> as a comment veri posts publishes it: this machine's paths, host and account names redacted as a PR body's
-    are (`~` for the home directory), then any other absolute local path replaced by `<path>`, save that one ending in a
-    `.sh` file keeps that last component (`<path>/run-conductor.sh`); a path redact_local left under `<tmp>` is
-    rewritten only when it so ends, else kept as it was."""
-    redacted = _TEMP_SCRIPT.sub(r"<path>/\1", redact_local(text, os.getcwd()))
-    return _LOCAL_PATH.sub(_redacted_path, redacted)
-
-
-def _redacted_path(match):
-    script = re.search(r"/([\w.-]+\.sh)$", match.group(0))
-    return "<path>/" + script.group(1) if script else "<path>"
-
-
-def _gh_api_said(path):
+def _gh_api_said(path, reader=None):
     """gh api <path> with its stderr captured and still written to ours, so a caller can read why it failed."""
-    run = gh_api(path, stderr=subprocess.PIPE)
+    run = (reader or gh_api)(path, stderr=subprocess.PIPE)
     sys.stderr.write(run.stderr or "")
     return run
 
@@ -191,6 +159,28 @@ def gh_api(path, stderr=None):
     return run_gh("api", path, stderr=stderr)
 
 
+_TAGGED = {}
+
+
+def gh_api_tagged(path, stderr=None):
+    kept = _TAGGED.get(path)
+    conditional = ["-H", "If-None-Match: " + kept[0]] if kept else []
+    run = run_gh("api", "-i", *conditional, path, stderr=subprocess.PIPE)
+    if kept and "HTTP 304" in run.stderr:
+        return subprocess.CompletedProcess(run.args, 0, kept[1])
+    run.stderr = run.stderr.replace(" ".join(["api", "-i", *conditional]), "api")
+    if stderr is None:
+        sys.stderr.write(run.stderr)
+        run.stderr = None
+    head, run.stdout = (re.split(r"\r?\n\r?\n", run.stdout, maxsplit=1) + [""])[:2]
+    etag_match = re.search(r"^Etag: (.+)$", head, re.MULTILINE)
+    if etag_match:
+        _TAGGED[path] = (etag_match.group(1), run.stdout)
+    else:
+        _TAGGED.pop(path, None)
+    return run
+
+
 def gh_run_rerun_failed(run_id):
     """`gh run rerun <run_id> --failed`: re-runs a CI run's failed jobs; the CompletedProcess, stderr captured."""
     return run_gh("run", "rerun", run_id, "--failed", stderr=subprocess.PIPE)
@@ -240,9 +230,9 @@ def _page_paths(path):
         page += 1
 
 
-def _pages(path):
+def _pages(path, reader=None):
     for paged in _page_paths(path):
-        yield _gh_api_said(paged)
+        yield _gh_api_said(paged, reader)
 
 
 def _comments(number):
@@ -382,9 +372,9 @@ class GraphQLAdapter:
 
 
 class RestAdapter:
-    def list(self, path, empty=_EMPTY_PAGE):
+    def list(self, path, empty=_EMPTY_PAGE, reader=None):
         answer, read = "", 0
-        for run in _pages(path):
+        for run in _pages(path, reader):
             if run.returncode != 0:
                 raise NoAnswer(answer, run.stderr or "")
             body = run.stdout.rstrip("\n")
@@ -446,8 +436,8 @@ class RestOnlyAdapter:
     def list(self, path, *args):
         return self.rest.list(path)
 
-    def rest_list(self, path, empty=_EMPTY_PAGE):
-        return self.rest.list(path, empty)
+    def rest_list(self, path, empty=_EMPTY_PAGE, reader=None):
+        return self.rest.list(path, empty, reader)
 
     def issue_view(self, number, field):
         return self.rest.issue_view(number, field)
@@ -467,7 +457,7 @@ class RestOnlyAdapter:
         return self.rest_list(path)
 
     def page(self, fixture, path, *args):
-        run = gh_api(path)
+        run = _gh_api_said(path, gh_api_tagged if "?state=open&" in path else None)
         if run.returncode != 0:
             raise NoAnswer("")
         return run.stdout
@@ -539,8 +529,8 @@ def _select(operation):
     return RestOnlyAdapter()
 
 
-def gh_rest_list(path, empty=_EMPTY_PAGE):
-    return _select("rest_list").rest_list(path, empty)
+def gh_rest_list(path, empty=_EMPTY_PAGE, reader=None):
+    return _select("rest_list").rest_list(path, empty, reader)
 
 
 def gh_list(path, *args):
@@ -588,7 +578,7 @@ def _search_issues(args):
     return json.dumps(issues)
 
 
-def gh_issue_list(*args):
+def gh_issue_list(*args, reader=None):
     if type(_select("list")) is not GraphQLOnlyAdapter:
         if "--search" in args:
             return _search_issues(args)
@@ -597,7 +587,7 @@ def gh_issue_list(*args):
         if "--label" in args:
             query += "&labels=%s" % args[args.index("--label") + 1]
         path = "%s?%s" % (_ISSUES, query)
-        for run in _pages(path):
+        for run in _pages(path, reader):
             if run.returncode != 0:
                 raise NoAnswer("", run.stderr or "")
             page = json.loads(run.stdout)
@@ -620,11 +610,6 @@ def gh_json_page(fixture, path, *args):
     return _select("json").page(fixture, path, *args)
 
 
-def pulls_in(text):
-    """The pull requests in <text>, as open_pulls_text returns it; ValueError when it is not JSON."""
-    return [Pull.from_record(raw) for raw in json_documents.items(text)]
-
-
 FIRST_PULL_URL = ".[0].html_url // empty"
 
 
@@ -632,26 +617,29 @@ def head_pulls_path(branch, query=""):
     return "repos/{owner}/{repo}/pulls?%shead={owner}:%s" % (query, branch)
 
 
-def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None):
+def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None, reader=None):
     """The pull request listing as text, REST pages concatenated, for a caller that decides over a
     partial answer (NoAnswer.answer) or a list that is not JSON; open_pulls reads it. <fields> are the
     GraphQL --json fields, <limit> its --limit (None leaves gh's default), <repo> owner/name (default:
     this repository), <head> one branch. With VERI_GH_JSON set it is prs.json, filtered to <head> by the
-    REST shape's head.ref."""
+    REST shape's head.ref. <reader>, when given, reads the rest driver's pages."""
     path = "repos/%s/pulls?state=%s&%s" % (repo or "{owner}/{repo}", state, _PER_PAGE)
     if head:
         path += "&head={owner}:" + head
     args = ["pr", "list", *(["--head", head] if head else []), "--state", state,
             *(["--limit", str(limit)] if limit else []), "--json", fields]
-    answer = gh_json("prs.json", path, *args)
+    if reader and type(_select("json")) is RestOnlyAdapter:
+        answer = gh_rest_list(path, reader=reader)
+    else:
+        answer = gh_json("prs.json", path, *args)
     if head and tunables.read("VERI_GH_JSON"):
         answer = json.dumps([raw for raw in json_documents.items(answer) if (raw.get("head") or {}).get("ref") == head])
     return answer
 
 
-def open_pulls(fields, state="open", head=None, limit=10000, repo=None):
+def open_pulls(fields, state="open", head=None, limit=10000, repo=None, reader=None):
     """The open pull requests (<state> "all" adds the closed) as Pull records; arguments as open_pulls_text."""
-    return pulls_in(open_pulls_text(fields, state, head, limit, repo))
+    return pulls_in(open_pulls_text(fields, state, head, limit, repo, reader))
 
 
 def pull(url_or_number, repo=None):
@@ -659,7 +647,7 @@ def pull(url_or_number, repo=None):
     over REST under every driver. NoAnswer whose detail is gh's stderr, which it does not echo, when the
     read fails; ValueError when the answer is not JSON."""
     path = "repos/%s/pulls/%s" % (repo or "{owner}/{repo}", str(url_or_number).rsplit("/pull/", 1)[-1])
-    run = gh_api(path, stderr=subprocess.PIPE)
+    run = gh_api_tagged(path, stderr=subprocess.PIPE)
     if run.returncode != 0:
         raise NoAnswer("", run.stderr or "")
     return Pull.from_record(json.loads(run.stdout))
@@ -866,12 +854,6 @@ def run_failed_log(run_id, attempt=None):
         raise NoAnswer("", "the failed log of run %s: %s" % (run_id, " ".join((run.stderr or "").split())[:200]
                                                               or "exit %d" % run.returncode))
     return run.stdout or ""
-
-
-def closed_issues(body, loose=False):
-    """The issue numbers (strings) <body> closes, in order: `Closes #n`; <loose> also reads `closes #n`
-    and `disCloses #n`, the spelling of status --recover."""
-    return re.findall(r"[Cc]loses #(\d+)" if loose else r"\bCloses #(\d+)", body or "")
 
 
 def gh_pr_diff_names(number):

@@ -30,7 +30,7 @@ def test_main_2420_lists_only_the_parked_issue_and_exits_0_when_a_parked_pull_re
         2403: [],
     }
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         if "/comments" in path:
             return json.dumps(comments[int(path.split("/issues/")[1].split("/")[0])])
         return json.dumps(listing)
@@ -49,7 +49,7 @@ def test_main_2420_still_exits_2_naming_a_parked_issue_with_no_parked_comment_li
         {"number": 2373, "title": "An issue"},
     ]
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         return json.dumps([] if "/comments" in path else listing)
 
     monkeypatch.setattr(parked_issues.github, "gh_rest_list", fake_rest_list)
@@ -63,7 +63,7 @@ def test_main_2420_exits_3_writing_nothing_when_only_pull_requests_carry_the_par
         monkeypatch, parked_issues, run_cli):
     listing = [{"number": 2403, "title": "A pull request", "pull_request": {"url": "x"}}]
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         return json.dumps([] if "/comments" in path else listing)
 
     monkeypatch.setattr(parked_issues.github, "gh_rest_list", fake_rest_list)
@@ -78,7 +78,7 @@ def test_main_3683_prints_a_dash_fifth_field_for_a_parked_comment_with_no_blocke
     listing = [{"number": 3324, "title": "An issue"}]
     comments = [{**OWNER, "body": "### ⏸ Parked\n\nCause: waiting on upstream\nUnblock: upstream ships"}]
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         return json.dumps(comments if "/comments" in path else listing)
 
     monkeypatch.setattr(parked_issues.github, "gh_rest_list", fake_rest_list)
@@ -93,7 +93,7 @@ def test_main_3683_prints_waiting_as_the_fifth_field_when_the_blocked_by_line_na
     listing = [{"number": 3324, "title": "An issue"}]
     comments = [{**OWNER, "body": "### ⏸ Parked\n\nCause: waiting on upstream\nUnblock: #3420 merges\nBlocked by: #3420"}]
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         if "/comments" in path:
             return json.dumps(comments)
         if "/issues/3420" in path or "/pulls/3420" in path:
@@ -117,7 +117,7 @@ def test_main_3683_exits_2_naming_the_blocker_and_printing_nothing_when_gh_gives
     listing = [{"number": 3324, "title": "An issue"}]
     comments = [{**OWNER, "body": "### ⏸ Parked\n\nCause: waiting on upstream\nUnblock: #3420 merges\nBlocked by: #3420"}]
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         if "/comments" in path:
             return json.dumps(comments)
         if "3420" in path:
@@ -141,7 +141,7 @@ def test_main_3683_prints_ready_as_the_fifth_field_when_the_blocked_by_line_name
     comments = [{**OWNER, "body": "### ⏸ Parked\n\nCause: waiting on upstream\nUnblock: #3420 merges\nBlocked by: #3420"}]
     closed = json.dumps({"number": 3420, "state": "closed"})
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         if "/comments" in path:
             return json.dumps(comments)
         if "3420" in path:
@@ -171,7 +171,7 @@ def test_main_3683_prints_ready_as_the_fifth_field_when_the_blocked_by_line_name
         assert "3309" in path
         return as_pull if "/pulls/" in path else as_issue
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         if "/comments" in path:
             return json.dumps(comments)
         if "3309" in path:
@@ -200,7 +200,7 @@ def test_main_3683_prints_waiting_as_the_fifth_field_when_the_blocked_by_line_na
         assert "3309" in path
         return as_pull if "/pulls/" in path else as_issue
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         if "/comments" in path:
             return json.dumps(comments)
         if "3309" in path:
@@ -229,7 +229,7 @@ def test_main_3683_prints_waiting_as_the_fifth_field_when_the_blocked_by_line_na
         assert "3309" in path
         return as_pull if "/pulls/" in path else as_issue
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         if "/comments" in path:
             return json.dumps(comments)
         if "3309" in path:
@@ -253,7 +253,7 @@ def test_main_3683_exits_2_naming_the_blocker_and_printing_no_row_when_gh_gives_
     comments = [{**OWNER, "body": "### ⏸ Parked\n\nCause: waiting on upstream\nUnblock: #3309 merges\nBlocked by: #3309"}]
     as_issue = json.dumps({"number": 3309, "state": "closed", "pull_request": {"url": "x"}})
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         return json.dumps(comments if "/comments" in path else listing)
 
     def fake_api(path, *args, **kwargs):
@@ -279,7 +279,7 @@ def test_main_3739_prints_ready_when_gh_api_returns_a_completed_process_for_a_me
     as_issue = json.dumps({"number": 3309, "state": "closed", "pull_request": {"url": "x"}})
     as_pull = json.dumps({"number": 3309, "state": "closed", "merged": True})
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         return json.dumps(comments if "/comments" in path else listing)
 
     def fake_api(path, *args, **kwargs):
@@ -299,7 +299,7 @@ def test_main_3739_prints_waiting_when_gh_api_returns_a_completed_process_for_an
     listing = [{"number": 3711, "title": "A parked issue"}]
     comments = [{**OWNER, "body": "### ⏸ Parked\n\nCause: waiting on upstream\nUnblock: #3737 merges\nBlocked by: #3737"}]
 
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         return json.dumps(comments if "/comments" in path else listing)
 
     def fake_api(path, *args, **kwargs):
@@ -507,7 +507,7 @@ def authored(association, body, login="someone"):
 
 def serve_thread(monkeypatch, parked_issues, thread, blockers=None):
     """gh listing issue 3972 as parked, its comments <thread>, each blocker number in <blockers> → its state."""
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         return json.dumps(thread if "/comments" in path else [{"number": 3972, "title": "An issue"}])
 
     def fake_api(path, *args, **kwargs):
@@ -547,7 +547,7 @@ def test_main_3972_an_issue_whose_only_parked_comments_are_untrusted_exits_2_as_
 @pytest.mark.parametrize("answer", ["<html>502 Bad Gateway</html>", '{"message": "Not Found"}', '["a bare string"]'])
 def test_main_3972_a_comments_answer_that_is_not_a_list_of_comment_records_exits_2_naming_the_read(
         monkeypatch, parked_issues, run_cli, answer):
-    def fake_rest_list(path, *args):
+    def fake_rest_list(path, *args, **kwargs):
         return answer if "/comments" in path else json.dumps([{"number": 3972, "title": "An issue"}])
 
     monkeypatch.setattr(parked_issues.github, "gh_rest_list", fake_rest_list)
@@ -565,7 +565,7 @@ def test_issue_4077_only_the_parked_comments_head_holds_its_fields_never_a_line_
         monkeypatch, parked_issues, run_cli, body, status):
     listing = [{"number": 42, "title": "An issue"}]
     monkeypatch.setattr(parked_issues.github, "gh_rest_list",
-                        lambda path, *args: json.dumps([{**OWNER, "body": body}] if "/comments" in path else listing))
+                        lambda path, *args, **kwargs: json.dumps([{**OWNER, "body": body}] if "/comments" in path else listing))
     monkeypatch.setattr(parked_issues.github, "gh_api", lambda path, *args, **kwargs: subprocess.CompletedProcess(
         args=["gh"], returncode=0, stdout=json.dumps({"number": 1, "state": "open"}), stderr=""))
 
@@ -594,7 +594,7 @@ def test_issue_4100_the_sixth_field_says_question_while_the_newest_parks_questio
     listing = [{"number": 42, "title": "An issue"}]
     monkeypatch.setattr(parked_issues.github, "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(parked_issues.github, "gh_rest_list",
-                        lambda path, *args: json.dumps(comments if "/comments" in path else listing))
+                        lambda path, *args, **kwargs: json.dumps(comments if "/comments" in path else listing))
 
     code, out, err = run_cli(parked_issues, [])
 
@@ -612,7 +612,7 @@ def answering(monkeypatch, parked_issues, answers):
         return subprocess.CompletedProcess(args=["gh"], returncode=code, stdout=stdout, stderr="")
 
     monkeypatch.setattr(parked_issues.github, "authenticated_login", lambda: "veri-operator")
-    monkeypatch.setattr(parked_issues.github, "gh_rest_list", lambda path, *args: json.dumps(
+    monkeypatch.setattr(parked_issues.github, "gh_rest_list", lambda path, *args, **kwargs: json.dumps(
         [{**OWNER, "body": body}] if "/comments" in path else [{"number": 42, "title": "An issue"}]))
     monkeypatch.setattr(parked_issues.github, "gh_api", fake_api)
 

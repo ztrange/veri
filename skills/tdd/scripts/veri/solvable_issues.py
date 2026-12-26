@@ -26,6 +26,8 @@ from json_documents import items
 
 USAGE = "usage: solvable-issues.sh [--repo owner/name] [--not-running]"
 PAGE_SIZE = 100
+REPO_FLAG = "--repo"
+NOT_RUNNING_FLAG = "--not-running"
 
 
 def in_flight(main_tree, number):
@@ -151,13 +153,18 @@ def scope_labels():
     return label, priority, author
 
 
-def solvable_in_scope():
-    """(exit code, the solvable issue numbers) for the configured scope; 2 when a label is unusable."""
+def _read_in_scope(read, repo=None):
+    """<read>'s (exit code, numbers) for the configured labels; (2, []) when a label is unusable."""
     labels = scope_labels()
     if labels is None:
         return 2, []
     label, priority, _ = labels
-    return solvable(label, priority)
+    return read(label, priority, repo)
+
+
+def solvable_in_scope():
+    """(exit code, the solvable issue numbers) for the configured scope; 2 when a label is unusable."""
+    return _read_in_scope(solvable)
 
 
 def inherit_bands(issues, blockers, bands):
@@ -185,10 +192,34 @@ def report_inherited(ordered, bands, origin):
             print("#%d inherits %s from #%d" % (n, ("priority bug", "priority")[bands[n]], origin[n]), file=sys.stderr)
 
 
+def claimed_issues(prs, main_tree, repo):
+    """The issue numbers an open pull request or the stack branch claims; None when the stack's cannot be read."""
+    claimed = {int(n) for pr in pulls_in(prs) if pr.state == "OPEN" and not pr.cross_repository
+               for n in closed_issues(pr.body)
+               if not own_run_branch(pr, n) or pr.draft is False}
+    try:
+        stack = stack_branch.named(main_tree or ".")
+        if stack and repo:
+            local = github_repository(main_tree or ".")
+            if local is None:
+                print("solvable-issues: a stack branch is named, but origin of %s names no GitHub repository to compare"
+                      " with --repo %s" % (main_tree or ".", repo), file=sys.stderr)
+                return None
+            stack = stack if local == repo.lower() else None
+        if stack:
+            claimed |= joined_issues(stack, repo)
+    except stack_branch.Refused as refused:
+        print("solvable-issues: %s" % refused, file=sys.stderr)
+        return None
+    except NoAnswer:
+        return None
+    return claimed
+
+
 def select(label, priority="priority", repo=None):
     """(exit code, the solvable issue numbers in selection order) for the opt-in <label>."""
     author = tunables.get("VERI_AUTHOR_LABEL")
-    scope = ["--repo", repo] if repo else []
+    scope = [REPO_FLAG, repo] if repo else []
     prefix = "repos/%s" % (repo or "{owner}/{repo}")
     try:
         # Over REST under every driver: gh issue list --json has no author_association, which the author rule reads.
@@ -198,29 +229,13 @@ def select(label, priority="priority", repo=None):
     except NoAnswer:
         return 2, []
     issues = [issue for issue in items(issues) if "pull_request" not in issue]
-    claimed = {int(n) for pr in pulls_in(prs) if pr.state == "OPEN" and not pr.cross_repository
-               for n in closed_issues(pr.body)
-               if not own_run_branch(pr, n) or pr.draft is False}
     open_issues = {issue["number"] for issue in issues if is_open(issue)}
     blockers = {issue["number"]: blocked_by.blockers(issue.get("body") or "", repo or "") for issue in issues}
     bands = {issue["number"]: band(issue, priority) for issue in issues}
     origin = inherit_bands(issues, blockers, bands)
     main_tree = run_dir.main_tree(missing="")
-    try:
-        stack = stack_branch.named(main_tree or ".")
-        if stack and repo:
-            local = github_repository(main_tree or ".")
-            if local is None:
-                print("solvable-issues: a stack branch is named, but origin of %s names no GitHub repository to compare"
-                      " with --repo %s" % (main_tree or ".", repo), file=sys.stderr)
-                return 2, []
-            stack = stack if local == repo.lower() else None
-        if stack:
-            claimed |= joined_issues(stack, repo)
-    except stack_branch.Refused as refused:
-        print("solvable-issues: %s" % refused, file=sys.stderr)
-        return 2, []
-    except NoAnswer:
+    claimed = claimed_issues(prs, main_tree, repo)
+    if claimed is None:
         return 2, []
     otherwise = [issue for issue in issues
                  if is_open(issue) and carries(issue, label) and not taken(issue)
@@ -250,26 +265,28 @@ def running_numbers():
 
 
 def main(argv):
-    skip = set()
-    rest = [word for word in argv if word != "--not-running"]
-    if (argv.count("--not-running") > 1 or "--repo" in argv[:-1] and argv[argv.index("--repo") + 1] == "--not-running"
-            or len(rest) not in (0, 2) or (rest and (rest[0] != "--repo" or rest[1] == ""))):
+    rest = [word for word in argv if word != NOT_RUNNING_FLAG]
+    if (argv.count(NOT_RUNNING_FLAG) > 1
+            or REPO_FLAG in argv[:-1] and argv[argv.index(REPO_FLAG) + 1] == NOT_RUNNING_FLAG
+            or len(rest) not in (0, 2) or (rest and (rest[0] != REPO_FLAG or rest[1] == ""))):
         print(USAGE, file=sys.stderr)
         return 2
-    repo = rest[1] if rest else None
-    if len(rest) != len(argv):
+    code, numbers = listed(rest[1] if rest else None, not_running=len(rest) != len(argv))
+    for number in numbers:
+        print(number)
+    return code
+
+
+def listed(repo=None, not_running=False):
+    """(exit code, the numbers the command line prints) for the configured scope."""
+    skip = set()
+    if not_running:
         main_tree = run_dir.main_tree(missing="")
         starting = pid_file.runs_with_directory(main_tree)
         skip = running_numbers() | {int(number) for number in starting}
-    labels = scope_labels()
-    if labels is None:
-        return 2
-    label, priority, _ = labels
-    code, numbers = select(label, priority, repo)
+    code, numbers = _read_in_scope(select, repo)
     numbers = [number for number in numbers if int(number) not in skip]
-    for number in numbers:
-        print(number)
-    return code if numbers or code != 0 else 3
+    return (code if numbers or code != 0 else 3), numbers
 
 
 if __name__ == "__main__":

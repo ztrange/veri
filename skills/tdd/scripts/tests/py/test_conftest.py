@@ -840,3 +840,20 @@ def test_6051_a_case_that_runs_git_after_hermetic_environment_sees_no_setting_in
 
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert json.loads(seen.read_text()) == [1, []]
+
+
+@pytest.mark.process("the gh stub serve_through_gh puts on PATH, asked for the open issues and pull requests")
+def test_6315_the_gh_stub_answers_a_header_bearing_read_of_the_open_issues_and_pull_requests_with_an_untagged_head_and_the_listing(
+        tmp_path, monkeypatch):
+    conftest = importlib.import_module("conftest")
+    prs = tmp_path / "prs.json"
+    prs.write_text('[{"number": 70}]')
+    conftest.serve_through_gh(tmp_path / "listing", monkeypatch, prs=prs)([(0, "7\n")])
+    paths = ("repos/{owner}/{repo}/issues?state=open", "repos/{owner}/{repo}/pulls?state=open")
+
+    runs = [subprocess.run(["gh", "api", "-i", path], capture_output=True, text=True) for path in paths]
+
+    assert [run.returncode for run in runs] == [0, 0]
+    heads, bodies = zip(*(re.split(r"\r?\n\r?\n", run.stdout, maxsplit=1) for run in runs), strict=True)
+    assert [head.startswith("HTTP/") and "etag:" not in head.lower() for head in heads] == [True, True]
+    assert [[entry["number"] for entry in json.loads(body)] for body in bodies] == [[7], [70]]

@@ -1,5 +1,7 @@
 """watch-runs.sh's computation, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -8,10 +10,11 @@ import time
 
 import entry
 import github
-import paths
+import paths  # noqa: F401
 import pid_file
 import restart_marker
 import run_dir
+import solvable_issues as selection
 import status
 import tunables
 
@@ -19,7 +22,7 @@ USAGE = "usage: watch-runs.sh [--target <N>] [--max-wait <seconds>]  (N, seconds
 
 
 def _runs():
-    _, document = status.json_document(read_states=False)
+    _, document = status.json_document(scope="", read_states=False)
     return json.loads(document)["runs"]
 
 
@@ -57,11 +60,15 @@ class QueueUnreadable(Exception):
 
 
 def solvable_issues():
-    script = os.path.join(paths.scripts_of(__file__), "veri", "..", "solvable-issues.sh")
-    done = subprocess.run([script, "--not-running"], capture_output=True, text=True)
-    if done.returncode != 0:
-        raise QueueUnreadable(done.stderr)
-    return [line.split()[0] for line in done.stdout.splitlines() if line.strip()]
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        try:
+            code, numbers = selection.listed(not_running=True)
+        except Exception as exc:
+            raise QueueUnreadable(entry.refusal(selection.listed, exc)) from exc
+    if code != 0:
+        raise QueueUnreadable(err.getvalue())
+    return [str(number) for number in numbers]
 
 
 _pause = None
@@ -191,27 +198,7 @@ def _parse_arguments(argv):
     return given, int(interval)
 
 
-def main(argv):
-    parsed = _parse_arguments(argv)
-    if parsed is None:
-        return 2
-    given, interval = parsed
-    target = given.get("--target")
-    max_wait = given.get("--max-wait")
-    started = live_conductors()
-    seen = _seen()
-    for issue in seen:
-        if issue not in started:
-            state = state_word(issue)
-            return _report_exit(issue, state, started)
-    _remember(started)
-    if not given and not started:
-        print("nothing to watch")
-        return 3
-    global _pause
-    poll = float(tunables.get("VERI_WATCH_POLL"))
-    _pause = poll if max_wait is None else min(poll, max_wait)
-    deadline = clock() + max_wait if max_wait is not None else None
+def _watch(started, target, interval, deadline):
     missed = set()
     resume_at = 0
     failing_since = None
@@ -238,6 +225,30 @@ def main(argv):
         if deadline is not None and clock() >= deadline:
             print("timeout")
             return 3
+
+
+def main(argv):
+    parsed = _parse_arguments(argv)
+    if parsed is None:
+        return 2
+    given, interval = parsed
+    target = given.get("--target")
+    max_wait = given.get("--max-wait")
+    started = live_conductors()
+    seen = _seen()
+    for issue in seen:
+        if issue not in started:
+            state = state_word(issue)
+            return _report_exit(issue, state, started)
+    _remember(started)
+    if not given and not started:
+        print("nothing to watch")
+        return 3
+    global _pause
+    poll = float(tunables.get("VERI_WATCH_POLL"))
+    _pause = poll if max_wait is None else min(poll, max_wait)
+    deadline = clock() + max_wait if max_wait is not None else None
+    return _watch(started, target, interval, deadline)
 
 
 if __name__ == "__main__":

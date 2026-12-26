@@ -4334,20 +4334,25 @@ def test_main_with_the_total_omitted_starts_its_stderr_with_the_workflow_lookup_
 
 def test_main_with_the_total_omitted_exits_2_when_a_workflow_on_pull_request_has_no_name_and_gh_cannot_find_it_issue_5289(
         tmp_path, wait_ci, fake_processes, run_cli):
+    from veri import ci_on_pr
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     (work / ".github" / "workflows").mkdir(parents=True)
     (work / ".github" / "workflows" / "checks.yml").write_text("on: [pull_request]\njobs: {}\n")
     bodies = sha_bodies([[check_run("gates", FULL_SHA, "completed", "success")]], [], "success")
 
+    lines = []
+
     def run_list(line):
+        lines.append(line)
         if line.startswith("gh run list "):
             return 1, "", "could not find any workflows named checks.yml\n"
 
     served(fake_processes, bodies, run_list)
-    code, _, _ = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
+    code, _, err = run_cli(wait_ci, [PR, "60"], env={"VERI_POLL": "0"}, cwd=work)
 
-    assert code == 2
+    assert (code, err.startswith("wait-ci.sh: " + ci_on_pr.WORKFLOW_LOOKUP_REFUSAL), listed_workflows(lines)) \
+        == (2, True, ["checks.yml"])
 
 
 def test_pull_request_workflow_name_finds_the_one_real_pull_request_workflow_when_another_mentions_it_only_in_an_on_block_comment_issue_5351(
@@ -4995,3 +5000,116 @@ def test_main_exits_2_naming_a_ver_ci_poll_that_is_not_a_non_negative_number_bef
 
     assert (code, [c for c in calls if c.startswith("gh ")]) == (2, []), err
     assert len(err.splitlines()) == 1 and "VERI_CI_POLL" in err and value in err, err
+
+
+def test_main_second_check_of_an_unchanged_pending_wait_sends_each_first_answers_tag_and_waits_on_over_its_304s_6315(
+        monkeypatch, capsys, tmp_path, wait_ci, fake_processes):
+    repo = "repos/o/kept-6315"
+    paths = [f"{repo}/pulls/1", f"{repo}/commits/{SHA}/check-runs?page=1", f"{repo}/commits/{SHA}/status"]
+    bodies = dict(zip(paths, (
+        json.dumps({"mergeable": True, "head": {"sha": SHA}}),
+        json.dumps({"total_count": 1, "check_runs": [{"status": "in_progress", "conclusion": None}]}),
+        json.dumps({"statuses": []}),
+    ), strict=True))
+    tags = {path: f'W/"tag-{i}"' for i, path in enumerate(paths)}
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_POLL", "1")
+    readings = iter([1000, 1010])
+    statuses, others = [], []
+
+    def answer(line, **_):
+        if early_read(line, calls):
+            return 0, "1000\n", ""
+        if not line.startswith("gh "):
+            others.append(line)
+            return 0, f"{next(readings)}\n" if line == "date +%s" else "", ""
+        path = line.split()[-1]
+        head = f"HTTP/2.0 %s\nContent-Type: application/json\nEtag: {tags[path]}\n\n"
+        if f"If-None-Match: {tags[path]} " in line:
+            statuses.append(304)
+            return 1, head % "304 Not Modified", "gh: HTTP 304\n"
+        statuses.append(200)
+        return 0, (head % "200 OK" if line.startswith("gh api -i ") else "") + bodies[path], ""
+
+    calls = fake_processes.answers({"gh api -i ": answer}, default=answer).calls
+    code = wait_ci.main(["https://github.com/o/kept-6315/pull/1", "10", "100", SHA])
+    captured = capsys.readouterr()
+
+    first = [f"gh api -i {path}" for path in paths]
+    second = [f"gh api -i -H If-None-Match: {tags[path]} {path}" for path in paths]
+    assert ([c for c in calls if c.startswith("gh ")], statuses, others, code, captured.out, captured.err) == (
+        first + second, [200] * 3 + [304] * 3, ["date +%s", "sleep 1", "date +%s"], 3, "", "")
+
+
+def test_main_exits_0_at_the_second_check_when_its_check_runs_read_alone_is_answered_200_with_a_green_check_6315(
+        monkeypatch, capsys, tmp_path, wait_ci, fake_processes):
+    repo = "repos/o/turned-green-6315"
+    pull, runs, status = f"{repo}/pulls/1", f"{repo}/commits/{SHA}/check-runs?page=1", f"{repo}/commits/{SHA}/status"
+    check_runs = iter(
+        (f'W/"runs-{state}"', json.dumps({"total_count": 1, "check_runs": [{"status": state, "conclusion": verdict}]}))
+        for state, verdict in (("in_progress", None), ("completed", "success")))
+    unchanged = {pull: ('W/"pull"', json.dumps({"mergeable": True, "head": {"sha": SHA}})),
+                 status: ('W/"status"', json.dumps({"statuses": []}))}
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_POLL", "1")
+    answered = []
+
+    def answer(line, **_):
+        if early_read(line, calls):
+            return 0, "1000\n", ""
+        if not line.startswith("gh "):
+            return 0, "1000\n" if line == "date +%s" else "", ""
+        path = line.split()[-1]
+        tag, body = next(check_runs) if path == runs else unchanged[path]
+        head = f"HTTP/2.0 %s\nContent-Type: application/json\nEtag: {tag}\n\n"
+        if f"If-None-Match: {tag} " in line:
+            answered.append((path, 304))
+            return 1, head % "304 Not Modified", "gh: HTTP 304\n"
+        answered.append((path, 200))
+        return 0, head % "200 OK" + body, ""
+
+    calls = fake_processes.answers({"gh api -i ": answer}, default=answer).calls
+    code = wait_ci.main(["https://github.com/o/turned-green-6315/pull/1", "10", "100", SHA])
+    captured = capsys.readouterr()
+
+    assert (code, answered, captured.out, captured.err) == (
+        0, [(pull, 200), (runs, 200), (status, 200), (pull, 304), (runs, 200), (status, 304)], "", "")
+
+
+def test_main_exits_1_at_the_second_check_when_its_check_runs_read_alone_is_answered_200_with_a_red_check_6315(
+        monkeypatch, capsys, tmp_path, wait_ci, fake_processes):
+    repo = "repos/o/turned-red-6315"
+    pull, runs, status = f"{repo}/pulls/1", f"{repo}/commits/{SHA}/check-runs?page=1", f"{repo}/commits/{SHA}/status"
+    check_runs = iter(
+        (f'W/"runs-{state}"', json.dumps(
+            {"total_count": 1, "check_runs": [{"name": "gates", "status": state, "conclusion": verdict}]}))
+        for state, verdict in (("in_progress", None), ("completed", "failure")))
+    unchanged = {pull: ('W/"pull"', json.dumps({"mergeable": True, "head": {"sha": SHA}})),
+                 status: ('W/"status"', json.dumps({"statuses": []}))}
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_POLL", "1")
+    answered = []
+
+    def answer(line, **_):
+        if early_read(line, calls):
+            return 0, "1000\n", ""
+        if not line.startswith("gh "):
+            return 0, "1000\n" if line == "date +%s" else "", ""
+        path = line.split()[-1]
+        tag, body = next(check_runs) if path == runs else unchanged[path]
+        head = f"HTTP/2.0 %s\nContent-Type: application/json\nEtag: {tag}\n\n"
+        if f"If-None-Match: {tag} " in line:
+            answered.append((path, 304))
+            return 1, head % "304 Not Modified", "gh: HTTP 304\n"
+        answered.append((path, 200))
+        return 0, head % "200 OK" + body, ""
+
+    calls = fake_processes.answers({"gh api -i ": answer}, default=answer).calls
+    code = wait_ci.main(["https://github.com/o/turned-red-6315/pull/1", "10", "100", SHA])
+    captured = capsys.readouterr()
+
+    assert (code, answered, captured.out, captured.err) == (
+        1, [(pull, 200), (runs, 200), (status, 200), (pull, 304), (runs, 200), (status, 304)], "gates\n", "")
