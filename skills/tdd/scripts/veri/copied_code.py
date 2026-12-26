@@ -46,12 +46,15 @@ def run_length(region, added):
 
 def copied_runs(wt, region):
     """(path, first line number, lines) of each run of RUN or more region lines the uncommitted change adds."""
+    region = [line.strip() for line in region if line.strip()]
     for path, start, added in added_hunks(wt):
+        kept = [(index, line.strip()) for index, line in enumerate(added) if line.strip()]
         at = 0
-        while at < len(added):
-            size = run_length(region, added[at:])
+        while at < len(kept):
+            size = run_length(region, [text for _, text in kept[at:]])
             if size >= RUN:
-                yield path, start + at, added[at:at + size]
+                first, last = kept[at][0], kept[at + size - 1][0]
+                yield path, start + first, added[first:last + 1]
                 at += size
             else:
                 at += 1
