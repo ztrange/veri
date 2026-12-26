@@ -5,8 +5,8 @@ import re
 import subprocess
 import sys
 
+import conductor_common
 import event
-import git as veri_git
 import github_outage
 import pinned_scripts
 import run_dir
@@ -16,6 +16,7 @@ import tree_digest
 import tunables
 
 Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
+PinTarget = collections.namedtuple("PinTarget", "base head_rev record")
 NEW_SKILL = "VERI_NEW_SKILL"
 FIRST = "first"
 RESUME = "resume"
@@ -39,7 +40,7 @@ def pin_mode(record, released):
     return "released" if tunables.get(NEW_SKILL) != "1" and os.path.exists(released) else "env"
 
 
-def skill_snapshot(base, head_rev, record, mode, git=None):
+def skill_snapshot(base, head_rev, record, mode):
     """Which skill snapshot this run executes, decided from `mode` (see pin_mode) and git; no side effect.
 
     Answers Snapshot(kind, commit, why, message, code), after `git rev-parse head_rev` in `base`:
@@ -65,9 +66,8 @@ def skill_snapshot(base, head_rev, record, mode, git=None):
 
     An unreadable recorded file reads as "" (which does not resolve). `message` is the exact stderr text.
     """
-    git = git or _in_base
-    resolved = git(base, "rev-parse", head_rev,
-                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    resolved = conductor_common.git(base, "rev-parse", head_rev,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     if resolved.returncode != 0:
         return Snapshot("unpinned", None, "", "", 0)
     commit = resolved.stdout.strip()
@@ -78,17 +78,13 @@ def skill_snapshot(base, head_rev, record, mode, git=None):
             recorded = recorded_file.read().rstrip("\n")
     except OSError:
         recorded = ""
-    if git(base, "cat-file", "-e", recorded + "^{commit}",
-            stderr=subprocess.DEVNULL).returncode != 0:
+    if conductor_common.git(base, "cat-file", "-e", recorded + "^{commit}",
+                            stderr=subprocess.DEVNULL).returncode != 0:
         return Snapshot("refused", None, "",
                         "run-conductor: recorded skill commit '%s' is not in '%s' — refusing to re-pin; "
                         "VERI_NEW_SKILL=0 keeps the recorded commit, a launch without it takes the newest skill\n"
                         % (recorded, base), 2)
     return Snapshot("kept", recorded, "", "", 0)
-
-
-def _in_base(base, *args, **kwargs):
-    return veri_git.git("-C", base, *args, **kwargs)
 
 
 def carried_pin(issue):
@@ -103,15 +99,15 @@ def carried_record(issue, name):
     return run_records.read(issue, name, root, fetch=not github_outage.git_operations_down(root))
 
 
-def adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, git=None):
-    """The launch's mode once the <carried> pin is judged. An ancestor of <head_rev> (the skill clone's origin
-    default) in <base> has its carried timeout restored (through <restore_timeout>), then is "env", or with
-    VERI_NEW_SKILL=0 "resume" with <record> written; else "first", with one stderr line naming it. refs/veri/* lies
-    outside the default branch's protection, so a pin anyone pushed there is honoured only when reviewed code already
-    holds it."""
-    git = git or _in_base
-    if git(base, "merge-base", "--is-ancestor", carried, head_rev,
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+def adopt_carried_pin(issue, target, carried, restore_timeout):
+    """The launch's mode once the <carried> pin is judged. An ancestor of target.head_rev (the skill clone's origin
+    default) in target.base has its carried timeout restored (through <restore_timeout>), then is "env", or with
+    VERI_NEW_SKILL=0 "resume" with target.record written; else "first", with one stderr line naming it. refs/veri/*
+    lies outside the default branch's protection, so a pin anyone pushed there is honoured only when reviewed code
+    already holds it."""
+    base, head_rev, record = target
+    if conductor_common.git(base, "merge-base", "--is-ancestor", carried, head_rev,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         sys.stderr.write("run-conductor: the carried skill pin %s is not an ancestor of %s in '%s' — ignored,"
                          " pinning fresh\n" % (carried, head_rev, base))
         return FIRST
