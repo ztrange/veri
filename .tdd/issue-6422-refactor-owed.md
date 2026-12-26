@@ -1,0 +1,2 @@
+### `add-ledger-step.sh <ledger> after <anchor> '<text> ⟦diff-checked⟧ ⟦quality-repair⟧'`, whose anchor is the ledger's last step `- [x] rename only ⟦diff-checked⟧` with no criterion tag, exits 0 and inserts the step after it with no criterion tag, pinned by one new small in-process case in `skills/tdd/scripts/tests/py/unit/test_add_ledger_step.py` ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_add_ledger_step.py` (1895 lines) into smaller test files by behaviour; it was already over the limit before this cycle
