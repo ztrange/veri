@@ -51,7 +51,10 @@ def symbol_lines(source, symbol):
 def region_lines(n, wt):
     step = fused_step.open_step(wt, n)
     before = itertools.takewhile(lambda record: record.text != step, ledger_steps(read_ledger(run_dir.ledger(wt, n))))
-    surround = [record.text for record in before if has_kind(record.text, "⟦phases: seam,surround⟧")][-1]
+    surrounds = [record.text for record in before if has_kind(record.text, "⟦phases: seam,surround⟧")]
+    if not has_kind(step, "⟦replacement⟧") or not surrounds:
+        raise ValueError("no region to compare with for step: %s" % step)
+    surround = surrounds[-1]
     base = run_pins.branch_base(n, run_dir.main_tree_from_files(wt))
     try:
         named = next(filter(None, (re.search(pattern, surround) for pattern in REGION_RES))).groupdict()
