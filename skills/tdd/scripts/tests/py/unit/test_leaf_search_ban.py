@@ -94,3 +94,16 @@ def test_main_5269_refuses_a_command_with_an_unterminated_quote_with_exit_2_and_
     code, out, err = run_cli(ban, [], stdin=_bash_call('find "/ -name x'))
 
     assert (code, out, err.count("\n"), "Traceback" in err, "bail" in err) == (2, "", 1, False, True)
+
+
+@pytest.mark.parametrize("command", [
+    "LC_ALL=C grep -oE '.{0,900}x' f", "env LC_ALL=C grep -oE '.{0,900}x' f", "grep -P '.{0,900}x' f",
+    "grep -oP '.{0,900}x' f", "grep -o --perl-regexp '.{0,900}x' f", "grep -F '.{0,900}x' f",
+    "grep -oE '.{0,500}x.{500}' f", """echo "grep -oE '.{0,900}x' f\"""", """git commit -m "grep -oE '.{0,900}x' f\""""])
+def test_6481_allows_a_fast_search_or_a_mention_of_a_slow_one_with_exit_0_and_no_output(command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+    call = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}})
+
+    code, out, err = run_cli(ban, [], stdin=call)
+
+    assert (code, out, err) == (0, "", "")
