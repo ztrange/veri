@@ -15,7 +15,7 @@
 - [x] `step-close.sh` called again by the same conductor while `verdict-test-change` runs waits for that leaf and launches no second one ⟦criterion 2⟧
 - [x] On verdict 0 `step-close.sh` runs `tests-frozen.sh rerecord-approved` with the verifier's reason as `--approval` and the judged ids, and goes on to the clear and the commit ⟦criterion 2⟧
 - [x] A `verdict-test-change` that exits 2 stops `step-close.sh` with exit 2, re-recording and clearing nothing ⟦criterion 2⟧
-- [ ] After that `rerecord-approved`, and before the clear, `step-close.sh` runs `rerecord-refactored` again, so the other cases its exit 1 restored are re-recorded too ⟦criterion 2⟧
+- [x] After that `rerecord-approved`, and before the clear, `step-close.sh` runs `rerecord-refactored` again, so the other cases its exit 1 restored are re-recorded too ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] On verdict 0 `step-close.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 2⟧
 - [ ] A `rerecord-approved` that exits 2 stops `step-close.sh` with exit 2, posting no `test-change` comment and clearing nothing ⟦criterion 2⟧
 - [ ] On a real git repository with real frozen records, `run-step.sh <n> --from step-close` after a refactor changed a locked Python case that asserts only through a `check(...)` helper takes a stub verifier's PASS, re-records the case and ends on its `next=` line, and `tests-frozen.sh check-earlier` then exits 0 (a medium case, real processes, a prompt template of the case's own; the steps before it make this hold) ⟦criterion 2⟧
