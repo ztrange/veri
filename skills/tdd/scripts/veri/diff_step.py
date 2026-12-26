@@ -166,7 +166,7 @@ def verify(step_run, settled):
         undo_whole_leaf(wt, values)
         return "undone"
     if has_kind(step, RETIRE_PINS_MARK):
-        retire_pins.reject_pins_left(step_run, reject)
+        retire_pins.reject_wrong_deletions(step_run, reject)
     judged = text_to_judge(step_run)
     if judged is None:
         return None

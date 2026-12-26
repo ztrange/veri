@@ -4,7 +4,7 @@ import contextlib
 import case_deletions
 
 
-def reject_pins_left(step_run, reject):
+def reject_wrong_deletions(step_run, reject):
     reason = pins_left(step_run.wt, step_run.values["step_base"])
     if reason:
         reject(step_run, "verify", reason)
