@@ -94,11 +94,13 @@ def blockers_status(blocked_by):
     return status
 
 
-def each_record(take):
+def each_record(take, tagged=False):
     """take((number, title, cause, unblock, blockers status, question)) per open parked issue, in listing order; the
     exit code parked-issues.sh gives: 0, 3 when no issue is parked, 2 once gh gives no answer or a parked comment is
     missing or malformed (stderr written, the issues before it already taken)."""
-    listing = read(github.gh_rest_list, "repos/{owner}/{repo}/issues?state=open&labels=parked&per_page=100",
+    reader = github.gh_api_tagged if tagged else None
+    listing = read(lambda path: github.gh_rest_list(path, reader=reader),
+                   "repos/{owner}/{repo}/issues?state=open&labels=parked&per_page=100",
                    "listing the issues")
     if listing is None:
         return 2

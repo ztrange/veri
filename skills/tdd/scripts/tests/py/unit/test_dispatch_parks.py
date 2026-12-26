@@ -184,3 +184,29 @@ def test_5215_a_park_another_lane_holds_is_reported_once_and_never_retried_by_th
         "release-issue.sh: #7 carries taken:other, another lane's claim; not released\n"]
     assert gh.issue_reads == 1
     assert [path for path in gh.deleted if "/issues/7/labels/" in path] == []
+
+
+def test_the_second_release_pass_of_an_unchanged_parked_listing_sends_its_tag_and_releases_the_same_over_a_304_6315(
+        gh, monkeypatch):
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "_TAGGED", {})
+    answer = github.run_gh
+    reads = []
+
+    def run_gh(*args, stderr=None):
+        run = answer(*args, stderr=stderr)
+        if any("labels=parked" in arg for arg in args):
+            if 'If-None-Match: W/"parked"' in args:
+                reads.append(304)
+                return subprocess.CompletedProcess([], 1, "HTTP/2.0 304 Not Modified\n\n", "gh: HTTP 304\n")
+            reads.append(200)
+            run.stdout = run.stdout.replace("\r\n", "\n").replace("200 OK\n", '200 OK\nEtag: W/"parked"\n')
+        return run
+
+    monkeypatch.setattr(github, "run_gh", run_gh)
+    dispatch_live = importlib.import_module("veri.dispatch_live")
+
+    dispatch_live.release_ready_parks()
+    dispatch_live.release_ready_parks()
+
+    assert (reads, gh.issue_reads) == ([200, 304], 2)
