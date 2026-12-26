@@ -506,3 +506,22 @@ def test_6278_a_node_test_run_failing_only_another_case_and_another_file_exits_2
 
     assert (result.returncode, result.stderr) == (
         2, "fails-at-base: the run never showed the result of the case adds two numbers, no answer\n")
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+@pytest.mark.parametrize("error", ["ModuleNotFoundError", "ImportError"])
+@pytest.mark.parametrize("named", ["tests/test_calc.py", "test_calc.py", "tests.test_calc"],
+                         ids=["path", "file-name", "module-name"])
+def test_6336_a_python_run_at_the_base_whose_import_error_names_the_test_file_and_not_the_case_exits_0(
+        tmp_path, error, named):
+    claude = "veri: one test file: echo \"%s: cannot load %s\"; exit 1\n" % (error, named)
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"CLAUDE.md": claude})
+    commit_all(repo, "run", **{"tests/test_calc.py": "def test_adds():\n    pass\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_calc.py::test_adds"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr
