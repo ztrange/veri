@@ -108,7 +108,9 @@ Then re-call `$S/run-step.sh <n>`. A flagged path that will not restore **bails*
    `.tdd/tests-frozen-<k>.record`, `<k>` the first 16 hex digits of the step text's SHA-256, never the text (too long, or holding `/`).
    On **`PASSES`** or **`HOLDS`** the criterion is **already satisfied**: neither goes to verify-red, whose verdict on a
    passing test can only be `REJECT`; both continue at the pin (`Read` `<base directory>/PIN.md`).
-   On `PASSES` of a step carrying neither `⟦replaces-case⟧` nor `⟦ci-repair⟧`, first run `$S/fails-at-base.sh <n> '<target-test-id>'`:
+   Except on a `⟦replacement⟧` step: there `PASSES`, and `HOLDS` naming a case no earlier `⟦replacement⟧` step of the run added,
+   are a rejected Red, revised on `REVISE_BUDGET` with no verify-pin (`Read` `<base directory>/REVISE.md`).
+   On `PASSES` of a step carrying none of `⟦replaces-case⟧`, `⟦ci-repair⟧` and `⟦replacement⟧`, first run `$S/fails-at-base.sh <n> '<target-test-id>'`:
    exit 0 (the case fails at the branch base) goes on to verify-pin below; exit 1 (it passes at the branch base too) goes on to
    verify-pin only when the step carries `⟦passes-at-base⟧` (verify-plan saw it planned so) or the run's `.tdd/issue-<n>-already-met-accepted` record lists the step's ledger text (`vjudge` let the run continue),
    and otherwise **bails** at once with cause `criterion-already-met`, a **process** failure whose reason names the step, the case id and the
