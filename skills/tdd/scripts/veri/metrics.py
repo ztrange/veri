@@ -114,7 +114,8 @@ def as_json(f):
     """The run's figures as one JSON-ready object, read off a `Fold` alone (PRD 035.1)."""
     done = f.ending if f.ending is not None and f.ending.get("event") == "done" else {}
     return {"run": {"issue": f.issue, "outcome": outcome(f), "wall_seconds": whole(done.get("wall_seconds")),
-                    "awake_seconds": whole(done.get("awake_seconds")), "bails": f.bails},
+                    "awake_seconds": whole(done.get("awake_seconds")), "bails": f.bails,
+                    "github_calls": sum(f.github_calls.values())},
             "runs": f.runs,
             "stages": f.stages,
             "phases": {phase: dict(json_row(row_counts, PHASE_COLUMNS),

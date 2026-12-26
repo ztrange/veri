@@ -337,6 +337,24 @@ def test_run_holds_the_issue_the_outcome_the_done_marks_seconds_and_every_bail_i
                              {"cause": "needs-user", "classification": None, "phase": "", "step": "two"}]}
 
 
+def test_6313_run_github_calls_is_the_number_of_calls_noted_for_the_issue_over_every_day_file_and_kind(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [mark(100, "step-start", step="one")])
+    monkeypatch.chdir(tmp_path)
+    days = {"2025-12-31": [("108", "GET", "user"), ("108", "", "pr view")],
+            "2026-01-01": [("108", "", "pr view"), ("108", "GET", "rate_limit"), ("108", "", "run list"),
+                           ("109", "GET", "user"), ("", "GET", "user")]}
+    (tmp_path / "gh-calls").mkdir()
+    for date, calls in days.items():
+        (tmp_path / "gh-calls" / (date + ".jsonl")).write_text("".join(
+            json.dumps({"ts": 100, "issue": issue, "script": "probe.py", "method": method, "path": path, "exit": 0}) + "\n"
+            for issue, method, path in calls))
+
+    run = as_json(metrics, capsys)["run"]
+
+    assert run.get("github_calls") == 5
+
+
 @pytest.mark.parametrize("ending, outcome", [
     ([mark(400, "bail", cause="uncovered", classification="process")], "bailed"),
     ([mark(400, "stop", mode="now", at="red")], "stopped"),
