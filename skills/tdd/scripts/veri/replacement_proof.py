@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import sys
 
+import add_ledger_step
 import case_history
 import case_reader
 import detect_test_command
@@ -13,6 +14,7 @@ import ledger
 import run_dir
 import surround_mutants
 import tunables
+import verify_branch
 
 USAGE = "usage: replacement-proof.sh <n>"
 CASE_NEEDLES = ("def test_", "func Test", "t(")
@@ -39,6 +41,20 @@ def record_proof(n, migrate):
     lines[lines.index(ledger.open_step_line(migrate.text))] += ledger.mark("proof", "done")
     ledger.rewrite_ledger(path, "\n".join(lines))
     git.out("commit", "-m", "plan: replacement group proven (#%s)" % n, "--", path)
+
+
+def append_rebuilds(n, migrate, survivors):
+    """Append a rebuild pair per surviving row before <migrate> and commit."""
+    path = run_dir.ledger(".", n)
+    texts = [text % verify_branch.flat(" | ".join(row))
+             for row in survivors
+             for text in ("remove the code behind the surviving break %s " + ledger.DIFF_CHECKED_MARK,
+                          "build the behaviour of the surviving break %s " + ledger.REPLACEMENT_MARK)]
+    request = add_ledger_step.Request(path, "before", ledger.open_step_line(migrate.text), tuple(texts))
+    add_ledger_step.add(request, add_ledger_step.Options(commit=False))
+    paths = [path, ledger.added_file(path)]
+    git.out("add", "--", *paths)
+    git.out("commit", "-m", "plan: rebuild the surviving rows (#%s)" % n, "--", *paths)
 
 
 def case_names(rev, path):
@@ -77,6 +93,9 @@ def main(argv):
     code = surround_mutants.exit_code(results, owed) if results else 2
     if not code:
         record_proof(n, migrate)
+    survivors = [row for row, result in zip(table, results, strict=True) if result == surround_mutants.SURVIVED]
+    if survivors:
+        append_rebuilds(n, migrate, survivors)
     return code
 
 

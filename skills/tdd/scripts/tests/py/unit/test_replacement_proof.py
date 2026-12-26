@@ -412,3 +412,63 @@ def test_6324_js_or_go_test_file_also_holding_a_pin_exits_2_with_one_stderr_line
     code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
 
     assert (code, len(err.splitlines()), file in err, probed) == (2, 1, True, [])
+
+
+def test_6324_surviving_rows_append_a_committed_rebuild_pair_each_before_the_migrate_step_and_exit_1(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    ledger_growth = importlib.import_module("veri.ledger_growth")
+    ledger_module = importlib.import_module("ledger")
+    survivors = {'return "⟦two⟧⟂"', "return 4"}
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: "survived" if row[1] in survivors else "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    migrate_open = MIGRATE_OPEN.replace("criterion 1", "criterion 3")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + migrate_open, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    returns = ["1", '"⟦two⟧⟂"', "3", "4", "5"]
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {value}\n" for number, value in enumerate(returns, 1)),
+        encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + migrate_open, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    built = repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    new = {'"⟦two⟧⟂"': '"⟦go-red⟧"'}
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {value} | return {new.get(value, 'None')}\n"
+                                for value in returns)}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    planned = tmp_path / "planned.md"
+    planned.write_text(ledger.read_text(encoding="utf-8"), encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert code == 1
+    lines = ledger.read_text(encoding="utf-8").splitlines(keepends=True)
+    assert (lines[:2], lines[-1]) == ([SEAM_DONE, REPLACEMENT_DONE], migrate_open)
+    pairs = lines[2:-1]
+    kinds = [[mark for mark in ("⟦diff-checked⟧", "⟦replacement⟧")
+              if ledger_module.has_kind(ledger_module.ledger_steps(line)[0].text, mark)] for line in pairs]
+    assert kinds == [["⟦diff-checked⟧"], ["⟦replacement⟧"]] * 2
+    named = [("component.py", 'return "[two]"', 'return "[go-red]"')] * 2 + [
+        ("component.py", "return 4", "return None")] * 2
+    for line, parts in zip(pairs, named, strict=True):
+        assert line.startswith("- [ ] ") and line.endswith(" ⟦criterion 3⟧\n")
+        assert all(part in line for part in parts)
+        assert "⟂" not in line and "⟦two⟧" not in line and "⟦go-red⟧" not in line
+    after_built = list(repo.snapshots)[list(repo.snapshots).index(built) + 1:]
+    assert [repo.snapshots[rev][0].startswith("plan:") for rev in after_built] == [True]
+    assert repo.snapshots[repo.head][1][".tdd/issue-7.md"] == "".join(lines)
+    assert run_cli(ledger_growth, [str(planned), str(ledger)], cwd=tmp_path)[0] == 0
+    events = (records / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [line for line in events if json.loads(line).get("event") == "bail"] == []
