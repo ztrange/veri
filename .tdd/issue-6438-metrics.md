@@ -1,0 +1,289 @@
+### 📊 Metrics — issue 6438
+
+Wall time for the issue: 9126 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
+Steps done: 16 of 18 planned.
+Outcome: the run bailed — row-untraced, a process failure.
+Lane: ready-for-agent
+Bail: 1798258760 row-untraced
+Cost is every leaf of the run, and the conductor own spending.
+Conductor own spending: $12.76 over 163 turns, in 5 sessions, on opus (estimate).
+The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
+Conductor context: first turn 22012 tokens, largest 201238 tokens
+Conductor context: first turn 22012 tokens, largest 135902 tokens
+Conductor context: first turn 22012 tokens, largest 138151 tokens
+Conductor context: first turn 22012 tokens, largest 141097 tokens
+Conductor context: first turn 22012 tokens, largest 128205 tokens
+The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
+
+#### Conductor per turn
+
+| turn | dollars | context |
+| --- | ---: | ---: |
+| 1 | $0.21 | 22012 |
+| 2 | $-0.16 | 26243 |
+| 3 | $-0.20 | 29056 |
+| 4 | $0.03 | 39275 |
+| 5 | $-0.03 | 47182 |
+| 6 | $0.45 | 70288 |
+| 7 | $0.50 | 94056 |
+| 8 | $0.48 | 116058 |
+| 9 | $0.20 | 127596 |
+| 10 | $0.53 | 149703 |
+| 11 | $0.18 | 158878 |
+| 12 | $0.18 | 167430 |
+| 13 | $0.02 | 170390 |
+| 14 | $0.15 | 177576 |
+| 15 | $-0.02 | 178736 |
+| 16 | $0.00 | 180461 |
+| 17 | $0.07 | 184538 |
+| 18 | $0.03 | 186975 |
+| 19 | $0.00 | 188309 |
+| 20 | $0.05 | 191222 |
+| 21 | $0.00 | 192441 |
+| 22 | $0.09 | 196249 |
+| 23 | $0.01 | 197575 |
+| 24 | $0.05 | 199844 |
+| 25 | $0.02 | 201238 |
+| 26 | $-0.17 | 22012 |
+| 27 | $-0.12 | 24090 |
+| 28 | $-0.12 | 25833 |
+| 29 | $0.33 | 42359 |
+| 30 | $-0.08 | 44411 |
+| 31 | $0.18 | 55165 |
+| 32 | $0.01 | 59537 |
+| 33 | $0.01 | 63781 |
+| 34 | $0.23 | 75409 |
+| 35 | $0.28 | 87866 |
+| 36 | $0.34 | 101469 |
+| 37 | $0.04 | 104736 |
+| 38 | $0.01 | 106882 |
+| 39 | $0.02 | 108881 |
+| 40 | $0.19 | 116773 |
+| 41 | $0.05 | 119538 |
+| 42 | $0.18 | 126429 |
+| 43 | $0.13 | 131377 |
+| 44 | $0.10 | 134938 |
+| 45 | $0.02 | 135902 |
+| 46 | $-0.21 | 22012 |
+| 47 | $-0.07 | 26708 |
+| 48 | $0.13 | 37824 |
+| 49 | $0.40 | 57399 |
+| 50 | $-0.15 | 57843 |
+| 51 | $-0.13 | 58801 |
+| 52 | $0.03 | 65084 |
+| 53 | $0.21 | 76986 |
+| 54 | $-0.02 | 80592 |
+| 55 | $0.36 | 96572 |
+| 56 | $0.21 | 106855 |
+| 57 | $0.36 | 121640 |
+| 58 | $0.12 | 127796 |
+| 59 | $0.06 | 131694 |
+| 60 | $0.11 | 136627 |
+| 61 | $0.00 | 138151 |
+| 62 | $-0.24 | 22012 |
+| 63 | $-0.11 | 26280 |
+| 64 | $0.14 | 38596 |
+| 65 | $0.12 | 49464 |
+| 66 | $-0.11 | 52306 |
+| 67 | $0.34 | 70290 |
+| 68 | $0.53 | 93142 |
+| 69 | $0.00 | 97528 |
+| 70 | $-0.05 | 100144 |
+| 71 | $0.30 | 114008 |
+| 72 | $0.37 | 129686 |
+| 73 | $0.06 | 134339 |
+| 74 | $0.10 | 139778 |
+| 75 | $-0.02 | 141097 |
+| 76 | $0.03 | 22012 |
+| 77 | $0.10 | 24091 |
+| 78 | $0.41 | 36609 |
+| 79 | $0.16 | 39983 |
+| 80 | $0.43 | 52378 |
+| 81 | $0.38 | 62482 |
+| 82 | $0.14 | 64097 |
+| 83 | $0.17 | 66494 |
+| 84 | $0.15 | 68260 |
+| 85 | $0.50 | 81552 |
+| 86 | $0.47 | 93146 |
+| 87 | $0.27 | 97560 |
+| 88 | $0.20 | 99280 |
+| 89 | $0.23 | 102004 |
+| 90 | $0.32 | 107461 |
+| 91 | $0.22 | 109263 |
+| 92 | $0.30 | 113739 |
+| 93 | $0.21 | 115045 |
+| 94 | $0.44 | 124082 |
+| 95 | $0.31 | 128205 |
+
+#### Conductor comments, by family
+
+| family | turns | output tokens | dollars |
+| --- | ---: | ---: | ---: |
+| ✅ Step done | 0 | 0 | $0.00 |
+| ✅ Done | 0 | 0 | $0.00 |
+| 🔴 Red | 0 | 0 | $0.00 |
+| 🟢 Green | 0 | 0 | $0.00 |
+| 🛠️ Refactor | 0 | 0 | $0.00 |
+| 🔎 verify-green | 0 | 0 | $0.00 |
+| 🔎 verify-refactor | 0 | 0 | $0.00 |
+| 🔎 verify-<phase> (revised) | 0 | 0 | $0.00 |
+| 🗺️ Plan | 0 | 0 | $0.00 |
+| 🗺️ verify-plan | 0 | 0 | $0.00 |
+| ▶️ Resuming | 0 | 0 | $0.00 |
+| ⛔ Bailed | 0 | 0 | $0.00 |
+| ⏹️ Stopped | 0 | 0 | $0.00 |
+| Total | 0 | 0 | $0.00 |
+
+#### Conductor by phase (estimated: each turn placed by its timestamp)
+
+| phase | turns | $ |
+| --- | ---: | ---: |
+| between | 65 | 6.11 |
+| plan | 10 | 2.66 |
+| verify-plan | 2 | -0.02 |
+| untimed | 68 | 0.00 |
+| refactor-loop | 15 | 3.31 |
+| develop-green | 2 | 0.48 |
+| verify-diff | 1 | 0.22 |
+
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
+
+#### By phase
+
+| phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| plan | 2 | 1 | 1 | 0 | 1118 | 182 | 31 | 36 | 27250 | 1153132 | 423291 | 1.45 |
+| diff | 10 | 4 | 1 | 0 | 1547 | 307 | 109 | 156 | 46946 | 2565612 | 422315 | 1.90 |
+| red | 20 | 8 | 0 | 0 | 1075 | 431 | 174 | 280 | 66351 | 4300409 | 692331 | 2.82 |
+| green | 16 | 8 | 0 | 0 | 1255 | 336 | 118 | 192 | 50956 | 2345523 | 390269 | 1.72 |
+| refactor | 10 | 2 | 0 | 0 | 275 | 136 | 36 | 62 | 20101 | 533913 | 251660 | 0.88 |
+| cover | 5 | 0 | 0 | 0 | 239 | 77 | 35 | 66 | 11182 | 685625 | 111488 | 0.46 |
+| structural | 5 | 0 | 0 | 0 | 298 | 110 | 43 | 66 | 17113 | 796890 | 120275 | 0.55 |
+| pin | 4 | 4 | 0 | 0 | 102 | 61 | 18 | 36 | 9252 | 315388 | 83655 | 0.33 |
+| prose | 3 | 0 | 0 | 0 | 21 | 15 | 3 | 6 | 2440 | 6506 | 6822 | 0.04 |
+| skill-edit | 1 | 0 | 0 | 0 | 13 | 11 | 6 | 8 | 1717 | 52073 | 12365 | 0.05 |
+| trace-rows | 1 | 0 | 0 | 0 | 25 | 22 | 8 | 16 | 2959 | 197914 | 35651 | 0.14 |
+
+#### REJECT outcomes
+
+| phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| diff | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+
+#### By model
+
+| role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| verifier | claude-sonnet-5-6 | 30 | 27 | 2 | 0 | 2897 | 707 | 226 | 326 | 106376 | 4515943 | 1167656 | 4.44 |
+| developer | claude-sonnet-5-6 | 41 | 0 | 0 | 0 | 2493 | 881 | 325 | 552 | 134355 | 7748507 | 1263516 | 5.28 |
+| developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 544 | 74 | 21 | 32 | 11379 | 629956 | 99763 | 0.54 |
+
+#### Rework and waste, by phase
+
+| phase | rework wall s | rework $ | waste wall s | waste $ |
+| --- | ---: | ---: | ---: | ---: |
+| plan | 0 | 0.00 | 0 | 0.00 |
+| diff | 967 | 1.17 | 0 | 0.00 |
+| red | 0 | 0.00 | 0 | 0.00 |
+| green | 0 | 0.00 | 0 | 0.00 |
+| refactor | 0 | 0.00 | 0 | 0.00 |
+| cover | 0 | 0.00 | 0 | 0.00 |
+| structural | 0 | 0.00 | 0 | 0.00 |
+| pin | 0 | 0.00 | 0 | 0.00 |
+| prose | 0 | 0.00 | 0 | 0.00 |
+| skill-edit | 0 | 0.00 | 0 | 0.00 |
+| trace-rows | 0 | 0.00 | 0 | 0.00 |
+
+#### By step
+
+| step | attempts | PASS | REJECT | kills | retries | no-verdict | API s | turns | input | output | cache read | cache creation | $ | wall s | revise | refactor | stopped | crossed at | split | kind |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
+| test-only, no production change: in skills/tdd/scripts/tests/py/test_run_conductor_process.py every existing case that expects a launch to keep a recorded or carried skill commit with VERI_NEW_SKILL unset (or, in the "other-value" scenario, set to "true") makes that launch with VERI_NEW_SKILL=0 instead, its assertions and its name unchanged, so it passes both before and after the default changes; the cases are test_cli_a_conductor_that_exits_with_a_local_tdd_n_branch_and_no_worktree_keeps_the_skill_record…, test_cli_a_conductor_that_exits_with_tdd_wt_n_registered_as_a_worktree_keeps_the_skill_record…, test_cli_a_resume_of_the_run_is_handed_a_re_materialised_snapshot…, test_cli_a_resumed_run_keeps_its_recorded_pin_when_origin_default_has_moved…, test_cli_an_unresolvable_recorded_skill_commit_refuses_with_exit_2…, test_cli_with_no_worktree_and_no_tdd_n_branch_an_unresolvable_recorded_skill_commit_still_exits_2…, test_main_on_a_pinned_launch_seeds_the_gitignore_only_when_absent…, test_main_on_a_resume_with_a_bad_skip_verify…, test_main_on_a_resume_with_a_different_baseline_full_tier…, test_main_on_a_resume_with_a_readable_skill_commit_record_never_runs_update_veri, test_main_on_a_resume_with_an_empty_pin_and_skip_verify_refactor…, test_main_on_a_resume_with_refactor_pinned_and_skip_verify_unset…, test_main_relaunching_an_issue_not_released_since_its_last_launch… (its last launch only), test_main_runs_the_procedure_from_the_recorded_skill_commit_refuses_an_unresolvable_one…, test_main_with_no_local_skill_commit_record_pins_the_run_to_the_commit_origins_refs_veri_runs_n_records and test_main_with_veri_new_skill_exactly_1_rewrites_a_readable_record… ⟦diff-checked⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 76 | 29 | 42 | 11410 | 734447 | 101248 | 0.44 | 297 | n/a | n/a | n/a |  |  | full |
+| test-only, no production change: the existing cases that compare the refusal of an unresolvable recorded commit verbatim, test_main_on_a_pinned_launch_seeds_the_gitignore_only_when_absent… in skills/tdd/scripts/tests/py/test_run_conductor_process.py and test_a_resumed_run_whose_recorded_commit_does_not_resolve_is_refused_with_code_2 in skills/tdd/scripts/tests/py/unit/test_run_conductor_skill_snapshot.py, compare it only up to "is not in '<base>' — refusing to re-pin" and leave the advice after it unpinned, every other assertion unchanged, so they pass both before and after that advice is reworded ⟦diff-checked⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 33 | 13 | 26 | 4991 | 218319 | 29491 | 0.15 | 186 | n/a | n/a | n/a |  |  | full |
+| test-only, no production change: in skills/tdd/scripts/tests/py/test_skill_drift_process.py the two existing cases that compare the line "Resume with VERI_NEW_SKILL=1 to run on these." verbatim, test_two_12_commits_and_one_later_15_commit_after_the_pin… and test_a_clone_whose_origin_cannot_be_fetched_still_lists_then_says_so, still require one line at that position but leave its text unpinned, every other line compared as before, so they pass both before and after it is reworded ⟦diff-checked⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 25 | 13 | 22 | 3706 | 189049 | 31968 | 0.14 | 171 | n/a | n/a | n/a |  |  | full |
+| skill_pin.pin_mode with VERI_NEW_SKILL=0 answers "resume" for a readable record even when the released marker exists, so that one launch keeps the recorded commit (the marker with VERI_NEW_SKILL unset still answers "released", which the committed case test_a_readable_record_with_a_released_marker_re_pins_for_the_marker pins) ⟦criterion 3⟧ | 9 | 2 | 0 | 0 | 0 | 0 | 167 | 65 | 104 | 25138 | 1186145 | 211318 | 0.90 | 696 | unknown | 0/5 | nothing-left |  |  | full |
+| the relaunch restart-conductor.sh makes hands run-conductor.sh VERI_NEW_SKILL=0, whatever VERI_NEW_SKILL is in the restarter's own environment, so the relaunch keeps the recorded commit ⟦criterion 2⟧ | 10 | 3 | 0 | 0 | 0 | 0 | 155 | 69 | 120 | 23393 | 1405570 | 249857 | 1.00 | 664 | unknown | 2/5 | nothing-left |  |  | full |
+| skill_pin.pin_mode with VERI_NEW_SKILL unset answers "env", the mode that re-pins as VERI_NEW_SKILL=1 does, for a readable record with no released marker (its counter-case, VERI_NEW_SKILL=0 answering "resume", is pinned by the committed case test_a_readable_record_with_neither_resumes) ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 57 | 23 | 44 | 8260 | 385121 | 90676 | 0.35 | 379 | unknown | 0/5 | nothing-left |  |  | full |
+| run_conductor.main over a readable recorded commit with VERI_NEW_SKILL unset does all that VERI_NEW_SKILL=1 does: it runs update-veri.sh first, records the newest commit, writes one skill-repin event naming it and re-pins .tdd/issue-<n>-skip-verify from the launch's VERI_SKIP_VERIFY; one added case, which an earlier step already makes hold (its Red reports PASSES) ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 50 | 19 | 28 | 7678 | 465333 | 83429 | 0.33 | 181 | unknown | unknown | unknown |  |  | pin |
+| run_conductor.main with VERI_NEW_SKILL unset, `.tdd/github-outage` naming Git Operations and a recorded commit the clone does not hold launches on the clone's own HEAD and never refuses, there being no recorded commit to keep; one added case, which an earlier step already makes hold (its Red reports PASSES); the refusal under VERI_NEW_SKILL=0 stays pinned by the existing unresolvable-commit cases ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 40 | 16 | 28 | 6327 | 421510 | 66522 | 0.27 | 136 | unknown | unknown | unknown |  |  | pin |
+| a medium case with real processes in skills/tdd/scripts/tests/py/test_restart_conductor_process.py: with a newer commit on the skill clone's origin and VERI_NEW_SKILL=1 in the restarter's environment, the relaunch restart_conductor makes runs the real run-conductor.sh, which leaves the recorded commit in place, writes no skill-repin event and starts its stub claude from the recorded commit; no production change ⟦passes-at-base⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 75 | 23 | 32 | 12077 | 689284 | 91476 | 0.42 | 172 | unknown | unknown | unknown |  |  | pin |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record and an acceptable commit carried on origin's refs/veri/runs/<n> re-pins to the newest commit, with its skill-repin event, instead of the carried one; the carried timeout is still restored, pinned by the existing case test_main_on_a_first_launch_restores_the_carried_timeout_pin…, a carried commit that is no ancestor of the default branch stays ignored with its timeout, pinned by the existing cases, and with VERI_NEW_SKILL=0 the carried commit is still adopted, pinned by test_main_with_no_local_skill_commit_record_pins_the_run_to_the_commit… ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 150 | 44 | 76 | 22448 | 1167070 | 202152 | 0.85 | 569 | unknown | 0/5 | nothing-left |  |  | full |
+| run_conductor.main with VERI_NEW_SKILL unset, `.tdd/github-outage` naming Git Operations and a recorded commit the clone holds launches from the recorded commit, leaves the record as it was and says so in one stderr line naming that commit and that git cannot reach origin (with origin reachable the same launch re-pins, pinned by the earlier step on run_conductor.main) ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 89 | 31 | 52 | 13184 | 646930 | 151340 | 0.57 | 620 | unknown | 0/5 | nothing-left |  |  | full |
+| run_conductor.main over a recorded commit the clone holds, whose `git fetch` of origin fails for a reason other than a held ref lock, launches from the recorded commit with the same one stderr line instead of exiting 2 (with no recorded commit a failed fetch still exits 2, pinned by the existing case test_cli_a_failed_fetch_of_origin_exits_2_before_any_conductor_is_launched…) ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 171 | 56 | 80 | 26282 | 1272754 | 191177 | 0.87 | 665 | unknown | 0/5 | nothing-left |  |  | full |
+| run_conductor.main with VERI_NEW_SKILL unset over a recorded commit the clone does not hold, whose `git fetch` of origin fails for a reason other than a held ref lock and with no `.tdd/github-outage`, launches on the clone's own HEAD instead of exiting 2, as the outage-file launch of an earlier step does; the case fails on the code before the run, and its Red may report PASSES when the step before already makes it hold; under VERI_NEW_SKILL=0 the unresolvable commit is still refused, pinned by the existing unresolvable-commit cases ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 45 | 13 | 26 | 7094 | 351412 | 67022 | 0.27 | 181 | unknown | unknown | unknown |  |  | pin |
+| the stderr refusal of a recorded commit the clone does not hold says that VERI_NEW_SKILL=0 is what keeps the recorded commit and that a launch without it takes the newest skill, and no longer advises VERI_NEW_SKILL=1 ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 60 | 25 | 38 | 9306 | 336908 | 102411 | 0.38 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| the last line of the block skill-drift.sh prints when there are changes says that a resume runs on them by itself and that VERI_NEW_SKILL=0 keeps the pinned commit, in place of "Resume with VERI_NEW_SKILL=1 to run on these." ⟦criterion 4⟧ | 8 | 3 | 0 | 0 | 0 | 0 | 92 | 40 | 74 | 13768 | 649711 | 142298 | 0.56 | unknown | unknown | 1/5 | nothing-left |  |  | full |
+| README.md (Launching the conductor), skills/tdd/JOURNAL.md (the skill-repin row), skills/tdd/SCRIPTS.md (run-conductor.sh, restart-conductor.sh, release-issue.sh, the refs/veri/runs/<n> paragraph and skill-drift.sh where they speak of the pin), skills/tdd/scripts/veri/README.md and the header of skills/tdd/scripts/run-conductor.sh say what the code now does: a launch from outside takes the newest skill over a recorded or carried commit, VERI_NEW_SKILL=0 keeps it for that one launch and alone meets the refusal of a commit the clone does not hold, a restart keeps it, and while git cannot reach origin a recorded commit is kept with one line saying so ⟦diff-checked⟧ ⟦criterion 4⟧ | 4 | 1 | 1 | 0 | 0 | 0 | 173 | 54 | 66 | 26839 | 1423797 | 259608 | 1.17 | unknown | 1/2 | unknown | unknown |  |  | full |
+
+The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
+
+#### By refactor pass
+
+| step | pass | refactor | stopped | verdict | revise | wall s | $ |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| skill_pin.pin_mode with VERI_NEW_SKILL=0 answers "resume" for a readable record even when the released marker exists, so that one launch keeps the recorded commit (the marker with VERI_NEW_SKILL unset still answers "released", which the committed case test_a_readable_record_with_a_released_marker_re_pins_for_the_marker pins) ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 18 | 0.08 |
+| the relaunch restart-conductor.sh makes hands run-conductor.sh VERI_NEW_SKILL=0, whatever VERI_NEW_SKILL is in the restarter's own environment, so the relaunch keeps the recorded commit ⟦criterion 2⟧ | 1 | 2/5 | nothing-left | PASS | 0 | 93 | 0.17 |
+| skill_pin.pin_mode with VERI_NEW_SKILL unset answers "env", the mode that re-pins as VERI_NEW_SKILL=1 does, for a readable record with no released marker (its counter-case, VERI_NEW_SKILL=0 answering "resume", is pinned by the committed case test_a_readable_record_with_neither_resumes) ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 10 | 0.07 |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record and an acceptable commit carried on origin's refs/veri/runs/<n> re-pins to the newest commit, with its skill-repin event, instead of the carried one; the carried timeout is still restored, pinned by the existing case test_main_on_a_first_launch_restores_the_carried_timeout_pin…, a carried commit that is no ancestor of the default branch stays ignored with its timeout, pinned by the existing cases, and with VERI_NEW_SKILL=0 the carried commit is still adopted, pinned by test_main_with_no_local_skill_commit_record_pins_the_run_to_the_commit… ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 18 | 0.11 |
+| run_conductor.main with VERI_NEW_SKILL unset, `.tdd/github-outage` naming Git Operations and a recorded commit the clone holds launches from the recorded commit, leaves the record as it was and says so in one stderr line naming that commit and that git cannot reach origin (with origin reachable the same launch re-pins, pinned by the earlier step on run_conductor.main) ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 15 | 0.10 |
+| run_conductor.main over a recorded commit the clone holds, whose `git fetch` of origin fails for a reason other than a held ref lock, launches from the recorded commit with the same one stderr line instead of exiting 2 (with no recorded commit a failed fetch still exits 2, pinned by the existing case test_cli_a_failed_fetch_of_origin_exits_2_before_any_conductor_is_launched…) ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.13 |
+| the stderr refusal of a recorded commit the clone does not hold says that VERI_NEW_SKILL=0 is what keeps the recorded commit and that a launch without it takes the newest skill, and no longer advises VERI_NEW_SKILL=1 ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.08 |
+| the last line of the block skill-drift.sh prints when there are changes says that a resume runs on them by itself and that VERI_NEW_SKILL=0 keeps the pinned commit, in place of "Resume with VERI_NEW_SKILL=1 to run on these." ⟦criterion 4⟧ | 1 | 1/5 | nothing-left | PASS | 0 | 83 | 0.14 |
+
+#### Refactor totals
+
+| step | passes | transforms | landed nothing | stopped |
+| --- | ---: | ---: | ---: | --- |
+| skill_pin.pin_mode with VERI_NEW_SKILL=0 answers "resume" for a readable record even when the released marker exists, so that one launch keeps the recorded commit (the marker with VERI_NEW_SKILL unset still answers "released", which the committed case test_a_readable_record_with_a_released_marker_re_pins_for_the_marker pins) ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| the relaunch restart-conductor.sh makes hands run-conductor.sh VERI_NEW_SKILL=0, whatever VERI_NEW_SKILL is in the restarter's own environment, so the relaunch keeps the recorded commit ⟦criterion 2⟧ | 1 | 2 | 0 | nothing-left 1 |
+| skill_pin.pin_mode with VERI_NEW_SKILL unset answers "env", the mode that re-pins as VERI_NEW_SKILL=1 does, for a readable record with no released marker (its counter-case, VERI_NEW_SKILL=0 answering "resume", is pinned by the committed case test_a_readable_record_with_neither_resumes) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| run_conductor.main with VERI_NEW_SKILL unset, no local record and an acceptable commit carried on origin's refs/veri/runs/<n> re-pins to the newest commit, with its skill-repin event, instead of the carried one; the carried timeout is still restored, pinned by the existing case test_main_on_a_first_launch_restores_the_carried_timeout_pin…, a carried commit that is no ancestor of the default branch stays ignored with its timeout, pinned by the existing cases, and with VERI_NEW_SKILL=0 the carried commit is still adopted, pinned by test_main_with_no_local_skill_commit_record_pins_the_run_to_the_commit… ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| run_conductor.main with VERI_NEW_SKILL unset, `.tdd/github-outage` naming Git Operations and a recorded commit the clone holds launches from the recorded commit, leaves the record as it was and says so in one stderr line naming that commit and that git cannot reach origin (with origin reachable the same launch re-pins, pinned by the earlier step on run_conductor.main) ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| run_conductor.main over a recorded commit the clone holds, whose `git fetch` of origin fails for a reason other than a held ref lock, launches from the recorded commit with the same one stderr line instead of exiting 2 (with no recorded commit a failed fetch still exits 2, pinned by the existing case test_cli_a_failed_fetch_of_origin_exits_2_before_any_conductor_is_launched…) ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| the stderr refusal of a recorded commit the clone does not hold says that VERI_NEW_SKILL=0 is what keeps the recorded commit and that a launch without it takes the newest skill, and no longer advises VERI_NEW_SKILL=1 ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| the last line of the block skill-drift.sh prints when there are changes says that a resume runs on them by itself and that VERI_NEW_SKILL=0 keeps the pinned commit, in place of "Resume with VERI_NEW_SKILL=1 to run on these." ⟦criterion 4⟧ | 1 | 1 | 0 | nothing-left 1 |
+| issue | 8 | 3 | 6 | nothing-left 8 |
+
+#### Test-command seconds, by tier
+
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 58 | 51 | 42 | 43 | 42 | 45 | 42 | 45 | 0 | 40 | 42 | 0 | 45 | 46 | 45 | 0 | 42 | 42 | 44 | 0 | 42 | 44 | 0 | 41 | 42 | 47 | 0 | 43 | 50 | 0 | 43 | 45 | 0 | 46 | 51 | 51 | 53 | 44 | 52 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 17 | 13 | 11 | 11 | 9 | 12 | 9 | 11 | 38 | 39 | 0 | 40 | 41 | 43 | 9 | 8 | 8 | 9 | 0 | 6 | 39 | 40 | 39 | 11 | 9 | 9 | 38 | 38 | 0 | 12 | 12 | 3 | 9 | 12 | 11 | 38 | 37 | 37 | 0 | 11 | 12 | 39 | 39 | 0 | 11 | 11 | 39 | 39 | 39 | 0 | 11 | 8 | 9 | 41 | 39 | 0 | 6 | 6 | 10 | 9 | 0 | 6 | 41 | 11 | 102 | 107 | 102 | 42 | 97 |
+| target | 3 | 2 | 3 | 3 | 2 | 3 | 3 | 3 | 2 | 2 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+
+#### Stages
+
+| stage | runs | ok | failed | no answer | nothing | unended | wall s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| preflight | 5 | 5 | 0 | 0 | 0 | 0 | 358 |
+| baseline | 5 | 5 | 0 | 0 | 0 | 0 | 247 |
+| plan | 1 | 1 | 0 | 0 | 0 | 0 | 232 |
+| push | 32 | 32 | 0 | 0 | 0 | 0 | 47 |
+| draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| rebase | 4 | 3 | 0 | 0 | 1 | 0 | 14 |
+| refactor-loop | 8 | 8 | 0 | 0 | 0 | 0 | 1255 |
+
+#### Total
+
+| run | turns | input | output | cache read | cache creation | $ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| total | 724 | 1074 | 331346 | 20139183 | 3095747 | 23.11 (estimate) |
+
+Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
+
+Green rejects by route: none
+
+#### Launch cost, by role
+
+| role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
+| --- | --- | ---: | ---: | ---: | ---: |
+| verifier | claude-sonnet-5-6 | 30 | 353088 | 191774 | 60 |
+| developer | claude-sonnet-5-6 | 42 | 436781 | 277746 | 84 |
+| developer | claude-opus-5-6 | 1 | 14611 | 0 | 2 |
+| grader | claude-sonnet-5-5 | 3 | 6822 | 6506 | 6 |
+| author | claude-sonnet-5-6 | 1 | 5703 | 6610 | 2 |
+
+Gradings: 1, PASS 0, REJECT 1, cost $0.02, efforts default
