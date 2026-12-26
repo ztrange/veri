@@ -1,6 +1,10 @@
 """In-process cases for veri/run_step.py, the module run-step.sh is a shim over (PRD 038.2, #4343): each stage is
 spied on in-process through fused.run_script, so no stage script runs."""
+import contextlib
+import hashlib
 import importlib
+import io
+import json
 import os
 import types
 
@@ -1625,3 +1629,50 @@ def test_6483_run_step_called_again_while_step_closes_refactor_revise_waits_goes
     assert first[3].names() == ["refactor-half.sh", "step-close.sh", "revise.sh"], first[1:3]
     assert (code, stages.names(), out.splitlines()[-1]) == (3, ["revise.sh"], "seam=revise code=3 next=run-step.sh 12")
     assert stages.calls[0][1] == ("12", "refactor")
+
+
+def test_6483_a_test_change_reject_with_the_refactor_revise_budget_spent_stops_on_revises_budget_launching_no_revise(
+        step, monkeypatch, tmp_path):
+    monkeypatch.delenv("REVISE_BUDGET", raising=False)
+    earlier = "zero works ⟦criterion 9⟧"
+    tdd = step.wt / ".tdd"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (tdd / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (tdd / "verify-refactor.log").write_text("FLAGS: none\nVERDICT: PASS\n")
+    (tdd / "issue-12-refactor-half").write_text(
+        "step=%s\ngreen_sha=%s\ncount=1\nbudget=5\nstopped=nothing-left\ntouched=tests/test_a.py\n" % (STEP, "d" * 40))
+    (tdd / "issue-12-red-half").write_text("step=%s\ntest_path=tests/test_a.py\ntarget_test=test_a\n" % STEP)
+    (tdd / "issue-12-green-half").write_text("step=%s\ntest_path=tests/test_a.py\n" % STEP)
+    (tdd / "issue-12-spec.md").write_text("# spec\n")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+    (tdd / "verify-test-change.reason").write_text("test_a lost a check\nVERDICT: REJECT\n")
+    (tdd / "events.jsonl").write_text("".join(
+        json.dumps({"event": "revise", "actor": "conductor", "step": STEP, "phase": "refactor", "attempt": k,
+                    "budget": "2"}) + "\n" for k in ("1", "2")))
+    modules = {"step-close.sh": "veri.step_close", "revise.sh": "veri.revise"}
+    answers = {"wait-leaf.sh": (1, ""), "same-reject.sh": (1, ""), "stop-requested.sh": (3, "")}
+
+    class RealCloseAndRevise(Stages):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            base = os.path.basename(name)
+            code, out, err = super().__call__(name, *args, cwd=cwd, env=env, **kw)
+            if base in modules:
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said):
+                    code = importlib.import_module(modules[base]).main(list(args))
+                return code, said.getvalue(), ""
+            if base == "tests-frozen.sh":
+                return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            if base == "git":
+                return 0, "d" * 40 + "\n" if args[:2] == ("log", "-1") else "", ""
+            return code, out, err
+
+    code, out, err, stages = step(argv=("12", "--from", "step-close"), ledger=ledger,
+                                  stages=RealCloseAndRevise(answers))
+
+    assert (code, out.splitlines()[-1]) == (1, "seam=revise code=1 next=" + REVISE), (out, err)
+    assert "stopped at budget REVISE_BUDGET=2 attempts spent" in out.splitlines()
+    assert [c[1][1] for c in stages.calls if c[0] == "detach-leaf.sh"] == ["verdict-test-change"]
