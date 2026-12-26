@@ -236,12 +236,12 @@ def red_report(ctx):
     #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left
     as a rejected Red for revise.sh."""
     n, wt, step, values = ctx
-    got = fused.report("1", wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED",
-                       "COVERING_TESTS")
-    for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
+    against_key = "AGAINST_UNMODIFIED"
+    got = fused.report("1", wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS")
+    for key in ("TEST_PATH", "TARGET_TEST", against_key):
         if got[key]:
             sys.stdout.write("%s=%s\n" % (key.lower(), got[key]))
-    against = got["AGAINST_UNMODIFIED"]
+    against = got[against_key]
     if against == "HOLDS":
         held = covering("2", wt, got["COVERING_TESTS"])
         unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, ledger.REPLACEMENT_MARK) else []
@@ -252,9 +252,9 @@ def red_report(ctx):
     if against == "PASSES" and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
         reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
     if against in ("PASSES", "UNTESTABLE"):
-        raise fused.Stop("2", "AGAINST_UNMODIFIED: " + against, 1)
-    for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
-        if not got[key] or key == "AGAINST_UNMODIFIED" and against != "FAILS":
+        raise fused.Stop("2", against_key + ": " + against, 1)
+    for key in ("TEST_PATH", "TARGET_TEST", against_key):
+        if not got[key] or key == against_key and against != "FAILS":
             raise fused.Stop("1", "no %s: line" % key, 2)
     return {"test_path": got["TEST_PATH"], "target_test": got["TARGET_TEST"]}
 
