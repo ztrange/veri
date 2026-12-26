@@ -151,13 +151,18 @@ def scope_labels():
     return label, priority, author
 
 
-def solvable_in_scope():
-    """(exit code, the solvable issue numbers) for the configured scope; 2 when a label is unusable."""
+def _read_in_scope(read, repo=None):
+    """<read>'s (exit code, numbers) for the configured labels; (2, []) when a label is unusable."""
     labels = scope_labels()
     if labels is None:
         return 2, []
     label, priority, _ = labels
-    return solvable(label, priority)
+    return read(label, priority, repo)
+
+
+def solvable_in_scope():
+    """(exit code, the solvable issue numbers) for the configured scope; 2 when a label is unusable."""
+    return _read_in_scope(solvable)
 
 
 def inherit_bands(issues, blockers, bands):
@@ -268,11 +273,7 @@ def listed(repo=None, not_running=False):
         main_tree = run_dir.main_tree(missing="")
         starting = pid_file.runs_with_directory(main_tree)
         skip = running_numbers() | {int(number) for number in starting}
-    labels = scope_labels()
-    if labels is None:
-        return 2, []
-    label, priority, _ = labels
-    code, numbers = select(label, priority, repo)
+    code, numbers = _read_in_scope(select, repo)
     numbers = [number for number in numbers if int(number) not in skip]
     return (code if numbers or code != 0 else 3), numbers
 
