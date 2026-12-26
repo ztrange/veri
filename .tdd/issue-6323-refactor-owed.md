@@ -64,3 +64,4 @@
 ### `build-verify-prompt.sh plan` fills the legacy slot with `_verify-plan-legacy.md` when the spec has no `## Legacy` section and the ledger holds a step listing `⟦phases: seam,surround⟧` (a ledger with no such step leaves it empty, as `test_4106_plan_fills_the_legacy_slot_with_the_legacy_fragment_for_a_legacy_spec_alone_and_with_no_new_input` pins) ⟦criterion 4⟧
 - test-only | Large Module: Extract Class — `test_build_verify_prompt.py` is longer than 400 lines and could be split by phase
 not-done | out-of-bounds | skills/tdd/scripts/veri/build_verify_prompt.py | Long Parameter List: Introduce Parameter Object — `build` takes more than 4 parameters
+taken | Long Function: Extract Function — move the refactor-kind condition in `run_step.main` (the `⟦ci-repair⟧`, `⟦branch-repair⟧`, `⟦replacement⟧` exemptions plus `refactor_kind`) into a predicate beside `refactor_kind`
