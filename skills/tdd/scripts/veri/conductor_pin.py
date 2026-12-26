@@ -31,9 +31,11 @@ def fetch_stage(base, git_down, has_record=False):
     if git_down or conductor_common.git(base, "remote", "get-url", "origin",
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         return "HEAD", None
-    status = fetch_origin(base, has_record)
+    status = fetch_origin(base)
     if status == UNREACHABLE:
-        return None, None
+        if has_record:
+            return None, None
+        status = refuse_stale(base)
     if status is not None:
         return None, status
     head_rev = "refs/remotes/origin/HEAD"
@@ -52,9 +54,9 @@ def fetch_stage(base, git_down, has_record=False):
     return head_rev, None
 
 
-def fetch_origin(base, has_record=False):
-    """None once origin is fetched into <base>, a held ref lock retried; UNREACHABLE when <has_record> and it failed
-    on no ref lock; else the launch's exit status."""
+def fetch_origin(base):
+    """None once origin is fetched into <base>, a held ref lock retried; UNREACHABLE when it failed on no ref lock;
+    else the launch's exit status."""
     fetches = 0
     while True:
         fetch = conductor_common.git(base, "fetch", "-q", "origin",
@@ -68,13 +70,16 @@ def fetch_origin(base, has_record=False):
             if subprocess.run(["sleep", tunables.get("VERI_FETCH_RETRY_SLEEP", unless_empty=True)]).returncode != 0:
                 return 1
             continue
-        if held:
-            sys.stderr.write("run-conductor: another process holds the ref lock\n")
-        elif has_record:
+        if not held:
             return UNREACHABLE
-        sys.stderr.write("run-conductor: fetch of origin failed in '%s'"
-                         " — refusing to run a skill that may be stale\n" % base)
-        return 2
+        sys.stderr.write("run-conductor: another process holds the ref lock\n")
+        return refuse_stale(base)
+
+
+def refuse_stale(base):
+    sys.stderr.write("run-conductor: fetch of origin failed in '%s'"
+                     " — refusing to run a skill that may be stale\n" % base)
+    return 2
 
 
 def pin_stage(issue, snap):
