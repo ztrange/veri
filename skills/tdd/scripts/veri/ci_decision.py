@@ -34,10 +34,12 @@ class Options:
 
 @dataclass(frozen=True)
 class Observation:
-    """One read of the head that answered: <state> is none, skipped, pending, green, red or cancelled (the only
-    non-passing checks are cancelled ones); <state> is None, and this no answer, when the check read failed.
-    <failed> is the comma-joined names of the non-passing check runs of a red or cancelled state, else empty, and
-    <cancelled> the cancelled check runs of a cancelled state, else empty.
+    """One read of the head that answered: <state> is none, skipped, pending, green, red, cancelled (the only
+    non-passing checks are cancelled ones) or unstarted (checks GitHub never started); <state> is None, and this
+    no answer, when the check read failed.
+    <failed> is the comma-joined names of the non-passing check runs of a red, cancelled or unstarted state, else
+    empty, <cancelled> the cancelled check runs of a cancelled state, else empty, and <message> GitHub's message
+    for an unstarted state, else empty.
     <no_workflow> is None until the probe for a pull_request workflow was made."""
     state: str
     head: str
@@ -47,6 +49,7 @@ class Observation:
     draft: bool = False
     no_workflow: object = None
     cancelled: tuple = ()
+    message: str = ""
 
 
 @dataclass(frozen=True)
@@ -284,6 +287,9 @@ def decide(obs, marks, now, loop, opts):
         return done(Exit(1, obs.failed + "\n" if obs.failed else ""))
     if state == CANCELLED:
         return done(Exit(NO_ANSWER, "", _warn("checks of %s were cancelled: %s" % (opts.pr, obs.failed))))
+    if state == "unstarted":
+        return done(Exit(NO_ANSWER, "", _warn("checks of %s were never started by GitHub: %s: %s"
+                                              % (opts.pr, obs.failed, obs.message))))
     if now is None:
         return Decision(Need("now"), (), loop)
     waits = [_mismatch_wait] if mismatched else []
