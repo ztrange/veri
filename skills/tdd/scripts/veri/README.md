@@ -1145,7 +1145,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base.
 
 ## ci_checks
-- `pr_head(repo, pr, on_limit=None)`: `(mergeable, head, draft)` of the pull request. `sha_state(repo, sha, on_limit=None, cancelled=None, messages=None)`: the state of a head's checks, its non-passing check names and whether all are queued. The state is `unstarted` when the only failures are jobs GitHub never started (`cancelled` checks may sit beside them), every check run completed and every commit status is `success`; GitHub's message for each never-started job looked at goes to `messages`, which a state other than `unstarted` can fill too. Both hand a refused read's stderr to `on_limit`.
+- `pr_head(repo, pr, on_limit=None)`: `(mergeable, head, draft)` of the pull request. `sha_state(repo, sha, on_limit=None, collected=None)`: the state of a head's checks, its non-passing check names and whether all are queued. The state is `unstarted` when the only failures are jobs GitHub never started (`cancelled` checks may sit beside them), every check run completed and every commit status is `success`; GitHub's message for each never-started job looked at goes to `collected.messages` (a `Collected`, whose `cancelled` takes the check runs of a `cancelled` head), which a state other than `unstarted` can fill too. Both hand a refused read's stderr to `on_limit`.
 - `RUN`: the run directory `wait-ci.sh` keeps its marks under, `""`, the current one.
 
 ## ci_decision
