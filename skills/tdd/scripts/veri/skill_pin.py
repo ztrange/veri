@@ -25,14 +25,15 @@ def pin_mode(record, released):
     |-----------------|------------------|-----------------|------------|
     | no              | any              | any             | "first"    |
     | yes             | yes              | any             | "env"      |
-    | yes             | no               | exists          | "released" |
-    | yes             | no               | absent          | "resume"   |
+    | yes             | "0"              | any             | "resume"   |
+    | yes             | neither "1", "0" | exists          | "released" |
+    | yes             | neither "1", "0" | absent          | "resume"   |
     """
     if not os.access(record, os.R_OK):
         return "first"
     if tunables.get("VERI_NEW_SKILL") == "1":
         return "env"
-    return "released" if os.path.exists(released) else "resume"
+    return "released" if tunables.get("VERI_NEW_SKILL") != "0" and os.path.exists(released) else "resume"
 
 
 def skill_snapshot(base, head_rev, record, mode, git=None):
