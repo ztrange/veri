@@ -352,3 +352,15 @@ def test_issue_6240_an_added_root_go_file_a_base_root_file_of_its_package_calls_
 
     monkeypatch.setattr(unwired.git, "out", refusing_the_filesystem_root)
     assert run_go(tmp_path, monkeypatch, capsys, unwired, fake_processes, tree, ["helper.go"]) == (0, "", "")
+
+
+def test_issue_6442_of_two_added_files_only_tests_import_the_one_under_test_is_not_printed(
+        tmp_path, monkeypatch, capsys, unwired, fake_processes):
+    tree = {"site/test/load-format.mjs": "export const fixture = 1;\n",
+            "site/src/load-format.mjs": "export const load = 1;\n",
+            "site/test/build.test.mjs": "import { fixture } from './load-format.mjs';\n"
+                                        "import { load } from '../src/load-format.mjs';\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, ["site/src/load-format.mjs", "site/test/load-format.mjs"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (unwired.main(["base"]),) + tuple(capsys.readouterr()) == (1, "site/src/load-format.mjs\n", "")
