@@ -34,3 +34,4 @@
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_wait_ci.py` is over 5000 lines; move cohesive groups of its cases into separate test modules
 taken | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` in `skills/tdd/scripts/veri/ci_decision.py` takes 5 parameters; the signature predates this cycle and `wait_ci.py` calls it
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `decide(obs, marks, now, loop, opts)` in `skills/tdd/scripts/veri/ci_decision.py` takes 5 parameters; the signature predates this cycle and `wait_ci.py` calls it
+taken | Leaky Scope: Move Statements into Function — `NEVER_STARTED` in `skills/tdd/scripts/veri/ci_checks.py` is read by `never_started` only; move it into that function
