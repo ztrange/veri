@@ -43,12 +43,19 @@ def gh(monkeypatch, tmp_path):
         return subprocess.CompletedProcess([], code, stdout, "")
 
     def run_gh(*args, stderr=None):
+        run = plain(args)
+        if "-i" in args:
+            status = "200 OK" if run.returncode == 0 else "404 Not Found"
+            run.stdout = "HTTP/2.0 %s\r\nContent-Type: application/json\r\n\r\n%s" % (status, run.stdout)
+        return run
+
+    def plain(args):
         if "DELETE" in args:
             deleted.append(args[-1])
             return answer("")
         if "-f" in args or "POST" in args:
             return answer("{}")
-        path = args[-1]
+        path = next(arg for arg in args if arg.startswith("repos/"))
         if int(urllib.parse.parse_qs(urllib.parse.urlsplit(path).query).get("page", ["1"])[-1]) > 1:
             return answer("[]")
         if "/comments" in path:
