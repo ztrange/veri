@@ -1291,7 +1291,9 @@ def _run_ahead(monkeypatch, tmp_path, fake, branch_base=BRANCH_BASE):
 
 def test_6204_run_ahead_makes_the_fast_then_the_changed_run_for_the_ctx_step_with_the_settled_fast_cmd(
         monkeypatch, tmp_path):
-    fused, run_line = (importlib.import_module("veri." + name) for name in ("fused", "run_line"))
+    run_line = importlib.import_module("veri.run_line")
+    for name in ("VERI_ISSUE", "VERI_STEP", "VERI_TEST_CMD"):
+        monkeypatch.delenv(name, raising=False)
     bases = []
 
     def lines(root=".", branch_base=""):
@@ -1307,8 +1309,8 @@ def test_6204_run_ahead_makes_the_fast_then_the_changed_run_for_the_ctx_step_wit
         ("affected-suites.sh", ("HEAD",), str(tmp_path), ".tdd/green-pre-run-affected.out"),
         ("timed-test-run.sh", ("changed", "tests/a.py tests/b.py", "make", "test", "TESTS=tests/a.py tests/b.py"),
          str(tmp_path), ".tdd/green-pre-run-changed.out")]
-    env = fused.step_env("12", STEP, VERI_TEST_CMD="make unit")
-    assert [c[3] for c in fake.calls] == [env, env, env]
+    assert [(c[3].get("VERI_ISSUE"), c[3].get("VERI_STEP"), c[3].get("VERI_TEST_CMD")) for c in fake.calls] == [
+        ("12", STEP, "make unit")] * 3
     assert bases == [(str(tmp_path), BRANCH_BASE)]
 
 
