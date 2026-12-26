@@ -506,6 +506,15 @@ def test_a_replacement_steps_copied_code_exit_1_is_a_refactor_reject_with_no_ver
     assert "copied-code.sh" in importlib.import_module("veri.refactor_half").CALLS
 
 
+def test_a_replacement_steps_copied_code_exit_3_goes_on_to_launch_verify_refactor_6325(tidy):
+    step = "one thing is replaced ⟦replacement⟧ ⟦criterion 2⟧"
+    code, out, err, fake = tidy(step=step, answers={("copied-code.sh", None): (3, ""),
+                                                    ("wait-leaf.sh", "verdict-refactor"): (3, "")})
+
+    assert (code, fake.launched()) == (3, ["develop-refactor", "verdict-refactor"])
+    assert "copied-code.sh" in fake.names()
+
+
 @pytest.mark.parametrize("verdict", [1, 2])
 def test_4028_a_verdict_of_1_or_2_stops_it_before_any_comment(tidy, verdict):
     code, out, err, fake = tidy(answers={("wait-leaf.sh", "verdict-refactor"): (verdict, "")})
