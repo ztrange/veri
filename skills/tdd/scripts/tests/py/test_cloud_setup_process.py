@@ -14,20 +14,23 @@ from stub_script import write_stub
 
 @pytest.mark.process("cloud-setup.sh started for real with a python3 reporting 3.11.9 first on PATH and no venv")
 def test_its_shim_runs_its_module_on_a_python3_below_the_floor(tmp_path):
-    fake, venv = tmp_path / "fake", tmp_path / "venv"
+    fake, venv, started = tmp_path / "fake", tmp_path / "venv", tmp_path / "started"
     fake.mkdir()
     venv.mkdir()
     write_stub(fake / "python3",
                'case "$1 $2" in "-c import platform"*) echo 3.11.9; exit 0 ;; esac\n'
                'if [ "$1" = --version ]; then echo "Python 3.11.9"; exit 0; fi\n'
-               'exec "%s" "$@"\n' % sys.executable)
+               'printf "%%s\\n" "$1" >>"%s"\n'
+               'exec "%s" "$@"\n' % (started, sys.executable))
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"}
     env.update(PATH=os.pathsep.join((str(fake), os.environ["PATH"])), VERI_VENV=str(venv))
 
     ran = subprocess.run([str(SCRIPTS / "cloud-setup.sh")], env=env, stdin=subprocess.DEVNULL,
                          capture_output=True, text=True)
 
-    assert (ran.returncode, ran.stdout, ran.stderr) == (0, "", "")
+    scripts_started = started.read_text().splitlines() if started.exists() else []
+    assert (ran.returncode, ran.stdout, ran.stderr, scripts_started) == (
+        0, "", "", [str(SCRIPTS / "veri" / "cloud_setup.py")])
 
 
 @pytest.mark.process("real git: a clone with no refs/remotes/origin/HEAD, of an origin whose default branch is trunk")
