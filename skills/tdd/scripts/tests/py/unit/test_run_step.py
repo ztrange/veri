@@ -1483,3 +1483,16 @@ def test_6458_a_green_half_resume_whose_red_target_test_was_discarded_starts_at_
     code, out, err, stages = step()
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES)), (out, err)
+
+
+def test_6458_a_green_half_resume_whose_generated_title_red_target_is_in_a_changed_test_file_starts_at_green_half(step):
+    (step.wt / "tests").mkdir()
+    (step.wt / "tests" / "a.test.js").write_text('it.each([1, 2])("adds %i", (n) => expect(n).toBe(0));\n')
+    (step.wt / ".tdd" / "issue-12-step").write_text("stage=green-half\nstep=%s\n" % STEP)
+    (step.wt / ".tdd" / "issue-12-red-half").write_text(
+        "step=%s\ntest_path=tests/a.test.js\ntarget_test=adds 1\n"
+        "red_test_id=tests/a.test.js::adds 1\nagainst_unmodified=FAILS\n" % STEP)
+
+    code, out, err, stages = step({"git": (0, " M tests/a.test.js\n")})
+
+    assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)

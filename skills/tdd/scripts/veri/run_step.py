@@ -330,12 +330,15 @@ def resumed(wt, n, step, order):
 
 
 def red_test_discarded(wt, n):
-    """True when .tdd/issue-<n>-red-half names a target test its test file in <wt> does not define."""
+    """True when .tdd/issue-<n>-red-half names a target test its test file in <wt> does not define, and that file has
+    no uncommitted change."""
     try:
         red = fused.read_settled(fused.settled_file(wt, n, RED_HALF))
     except OSError:
         return False
-    return covering_tests.undefined_case(red.get("red_test_id", ""), wt)
+    test_id = red.get("red_test_id", "")
+    return (covering_tests.undefined_case(test_id, wt)
+            and test_id.partition("::")[0] not in fused.changed_paths(RED_HALF, wt))
 
 
 if __name__ == "__main__":
