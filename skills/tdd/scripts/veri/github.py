@@ -87,8 +87,6 @@ def refusal_retries():
     return wait_seconds("VERI_GH_REFUSAL_RETRIES", 0)
 
 
-_GH_API_VALUE_OPTIONS = ("-X", "--method", "-H", "-q", "--jq", "-f", "-F", "--field", "--input", "--raw-field",
-                         "--header", "--hostname", "--cache", "-t", "--template", "-p", "--preview")
 _GH_API_BODY_OPTION = re.compile(r"-[fF].*|--(?:field|raw-field|input)(?:=.*)?")
 
 
@@ -125,8 +123,10 @@ def _method(argv):
 
 
 def _endpoint(argv):
+    value_options = ("-X", "--method", "-H", "-q", "--jq", "-f", "-F", "--field", "--input", "--raw-field",
+                     "--header", "--hostname", "--cache", "-t", "--template", "-p", "--preview")
     return next(word for before, word in zip(argv[1:], argv[2:], strict=False)
-                if not word.startswith("-") and before not in _GH_API_VALUE_OPTIONS)
+                if not word.startswith("-") and before not in value_options)
 
 
 def bounded_group(argv, limit_name="VERI_GH_TIMEOUT", **kwargs):
