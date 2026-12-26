@@ -124,3 +124,4 @@ not-done | no-progress | Leaky Scope: Move Statements into Function — in `skil
 taken | Long Parameter List: Introduce Parameter Object — `verify` and `launch_verdict` in `green_half.py` take more than 4 parameters (`n`, `wt`, `settled`, `step`, `values`)
 not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `verify` and `launch_verdict` in `green_half.py` take more than 4 parameters (`n`, `wt`, `settled`, `step`, `values`)
 not-done | no-progress | Long Parameter List: Introduce Parameter Object — `launch_verdict` (6 parameters), `verify`, `develop`, `finish` and `pre_run` (5 each) in `skills/tdd/scripts/veri/green_half.py` could take the run's context as one object
+taken | Data Clumps: Introduce Parameter Object — `n`, `wt` and `step` travel together through several signatures in `skills/tdd/scripts/veri/green_half.py`
