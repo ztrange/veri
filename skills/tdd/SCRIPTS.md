@@ -145,6 +145,10 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `GIT_SSL_CAINFO`, `CURL_CA_BUNDLE` and `REQUESTS_CA_BUNDLE` name a copy, in `TMPDIR`, of the bundle
   `NODE_EXTRA_CA_CERTS` names, removed when the leaf ends; a bundle that cannot be read is exit **2**, naming it,
   before any launch.
+  In such a cloud-root run, a launch from a run worktree (`.tdd/wt/<n>`) first gives uid 1000 every file and directory
+  of that worktree, so the leaf can edit what the conductor's `git reset --hard` left owned by root; a file that
+  disappears meanwhile is passed over. A launch outside such a run, from the main working tree or from outside a git
+  tree changes no owner.
   **The developer's and the verifier's models are separate knobs**, resolved by `supervise.sh` through
   `leaf-model.sh`: `VERI_MODEL` (every leaf), `VERI_MODEL_DEVELOPER` (`develop-*`, `revise-*`), `VERI_MODEL_REVISE`
   (redo leaves: `revise-*`, `develop-exhausted`), `VERI_MODEL_REVISE_GREEN` (`revise-green` only, so it beats
