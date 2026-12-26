@@ -248,3 +248,18 @@ def test_sha_state_answers_unstarted_naming_both_on_a_never_started_check_beside
     })
 
     assert checks.sha_state("o/r", SHA)[:2] == ("unstarted", "e2e,unit")
+
+
+def test_sha_state_raises_no_answer_and_calls_on_limit_when_a_failures_annotations_cannot_be_read_issue_6365(
+        checks, fake_processes):
+    fake_processes.answers({
+        PAGES + "1": (0, json.dumps({"check_runs": [run("e2e", "failure", id=7, output={"annotations_count": 1})]}), ""),
+        STATUS: (0, json.dumps({"statuses": []}), ""),
+        "gh api repos/o/r/check-runs/7/annotations": (1, "", "HTTP 502\n"),
+    })
+    limited = []
+
+    with pytest.raises(checks.NoAnswer):
+        checks.sha_state("o/r", SHA, on_limit=limited.append)
+
+    assert limited == ["HTTP 502\n"]
