@@ -20,18 +20,18 @@ import entry
 ROOTS = ("/", "~", "$HOME", "/Users", "/System", "/private", "/Volumes")
 PREFIXES = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
 XARGS_VALUED = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
-SEPARATORS = "();<>|&"
+SEPARATORS = "();<>|&\n"
 MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
 SLOW_MESSAGE = ("leaf-search-ban: a repeat count over 500 can take minutes on long lines; "
                 "run it again with LC_ALL=C before grep")
 REPEAT = re.compile(r"\{(?:\d*,)?(\d+),?\\?\}")
-BACKSLASH = re.compile(r"(\\\\)(\n?)|\\\n")
+BACKSLASH = re.compile(r"(\\\\)|\\\n")
 
 
 def segments(command):
     """The commands of a shell line as word lists, split at `;`, `&&`, `||`, `|` and `&` even when glued to a word."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-    lexer.whitespace_split, lexer.commenters = True, ""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=SEPARATORS)
+    lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t", True, ""
     parts = [[]]
     for word in lexer:
         if word.strip(SEPARATORS) == "":
@@ -39,11 +39,6 @@ def segments(command):
         else:
             parts[-1].append(word)
     return parts
-
-
-def unbroken(match):
-    pair, line_break = match.groups(default="")
-    return pair + (";" if line_break else "")
 
 
 def is_root(word):
@@ -110,7 +105,7 @@ def refuse(message):
 def main(argv):
     call = json.loads(sys.stdin.read())
     try:
-        parts = segments(BACKSLASH.sub(unbroken, call["tool_input"]["command"]))
+        parts = segments(BACKSLASH.sub(r"\1", call["tool_input"]["command"]))
     except ValueError:
         return refuse(MESSAGE + " (the command does not parse)")
     if any(wide(words) for words in parts):
