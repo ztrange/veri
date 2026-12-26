@@ -22,6 +22,7 @@ from skill_pin import snapshot_change
 HELD_REF_LOCK = ("cannot lock ref", "reference already exists")
 SNAPSHOT_WAIT_SECONDS = 60
 UNREACHABLE = "unreachable"
+HEAD = "HEAD"
 
 
 def fetch_stage(base, git_down, has_record=False):
@@ -30,7 +31,7 @@ def fetch_stage(base, git_down, has_record=False):
     no ref lock."""
     if git_down or conductor_common.git(base, "remote", "get-url", "origin",
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-        return "HEAD", None
+        return HEAD, None
     status = fetch_origin(base)
     if status == UNREACHABLE:
         if has_record:
@@ -41,7 +42,7 @@ def fetch_stage(base, git_down, has_record=False):
     head_rev = "refs/remotes/origin/HEAD"
     if verifies(base, head_rev):
         return head_rev, None
-    answer = conductor_common.git(base, "ls-remote", "--symref", "origin", "HEAD",
+    answer = conductor_common.git(base, "ls-remote", "--symref", "origin", HEAD,
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     if answer.returncode != 0:
         return None, 2
