@@ -280,6 +280,16 @@ def _run_values(spec, step, test_cmd):
     return values
 
 
+def _first_unreadable(paths):
+    return next((path for path in paths if not os.access(path, os.R_OK)), None)
+
+
+def _spliced(slots, inline, text, prompts_b):
+    """slot -> its expanded fragment, for each of `slots` that has one in `inline` and stands in `text`."""
+    return {slot: expand_includes(b"{{INCLUDE:" + inline[slot].encode() + b"}}", prompts_b)
+            for slot in slots if slot in inline and b"{{" + slot.encode() + b"}}" in text}
+
+
 def render(parsed, chosen):
     """The prompt text (bytes, no trailing newline) for the
     checked `Arguments` and their `Fragments`, or a `Refusal` with
@@ -310,9 +320,9 @@ def render(parsed, chosen):
     paths += optional.values()
     freeze = [f"{prompts}/{name}" for name in chosen.freeze]
     repair = chosen.repair
-    for path in paths:
-        if not os.access(path, os.R_OK):
-            return Refusal(f"build-develop-prompt: cannot read '{path}'", usage=False)
+    unreadable = _first_unreadable(paths)
+    if unreadable is not None:
+        return Refusal(f"build-develop-prompt: cannot read '{unreadable}'", usage=False)
     prompts_b = os.fsencode(prompts)
     values = dict.fromkeys(("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE",
                             "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", "TEST_QUALITY", "STEP",
@@ -328,13 +338,6 @@ def render(parsed, chosen):
     try:
         text = expand_includes(_read(paths[0]), prompts_b)
         values["SHARED"] = expand_includes(_read(paths[1]), prompts_b)
-        def splice(slots):
-            done = set()
-            for slot in slots:
-                if slot in chosen.inline and b"{{" + slot.encode() + b"}}" in text:
-                    values[slot] = expand_includes(b"{{INCLUDE:" + chosen.inline[slot].encode() + b"}}", prompts_b)
-                    done.add(slot)
-            return done
         if b"{{ISSUE_NUMBER}}" in text:
             issue = tunables.read("VERI_ISSUE") or ""
             if entry.whole_number(issue, 0) is None:
@@ -342,15 +345,16 @@ def render(parsed, chosen):
                                usage=False)
             values["ISSUE_NUMBER"] = issue.encode()
             values["STEP_ARGUMENT"] = _step_argument(step)
-        if ("RED_CASES" in splice(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE")) and chosen.replaces_red
-                and phase == "revise"):
+        spliced = _spliced(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
+        values.update(spliced)
+        if "RED_CASES" in spliced and chosen.replaces_red and phase == "revise":
             values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
         if phase == "revise" and revised_phase != "red":
             text = re.sub(rb"^(?:FAIL_OUTPUT|PREDICTION_NOTE|SETUP|TEST_PATH|TARGET_TEST):.*\n", b"", text,
                           flags=re.MULTILINE)
             text = text.replace(b" PREDICTION: FAIL_OUTPUT: PREDICTION_NOTE: SETUP:? TEST_PATH:? TARGET_TEST:? |",
                                 b" PREDICTION: |")
-        splice(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"))
+        values.update(_spliced(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
         for placeholder, path in optional.items():
             values[placeholder] = _read(path)
             if placeholder in marked:
