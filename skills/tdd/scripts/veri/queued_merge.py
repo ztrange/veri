@@ -22,8 +22,8 @@ import queued_merge_join as joining
 import queued_merge_offline as offline
 import run_dir
 import stack_branch
-import stack_tag
 import tunables
+import version_tag
 from github import FIRST_PULL_URL, NoAnswer, TimedOut, gh_json_page, head_pulls_path, run_gh
 
 USAGE = green.USAGE
@@ -263,7 +263,7 @@ def _tag_and_positionals(argv):
     if len(argv) != 4:
         print(USAGE, file=sys.stderr)
         return None, None, 2
-    if tag is not None and not stack_tag.VERSION.fullmatch(tag):
+    if tag is not None and not version_tag.VERSION.fullmatch(tag):
         common.say("--tag takes a vN.M, not %r; nothing done" % tag)
         return None, None, 2
     if tag is not None and argv[3] == "-":

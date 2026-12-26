@@ -13,6 +13,7 @@ import owed_ops
 import queued_merge_common as common
 import stack_tag
 import tunables
+import version_tag
 from github import TimedOut
 
 FETCH_ATTEMPTS = 5
@@ -62,7 +63,7 @@ def _tag(failed, merged):
     common.network_git(worktree, "fetch", "--tags", owed_ops.REMOTE)
     tags = common.git(worktree, "tag", "--sort=-v:refname").stdout.split()
     tags += stack_tag.undrained_tags(common.repo(merged.pr)) + owed_ops.kept_tags(worktree)
-    name = merged.assigned or stack_tag.next_tag(sorted(tags, reverse=True, key=stack_tag.version_key))
+    name = merged.assigned or version_tag.next_tag(sorted(tags, reverse=True, key=version_tag.version_key))
     if name is None:
         common.say("no vN.M tag to bump from; no tag cut")
         return False
