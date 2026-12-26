@@ -12,12 +12,13 @@ import stack_branch
 JOIN_ATTEMPTS = 5
 
 
-def _joined(pid, repo, pr, worktree, branch, stack):
+def _joined(run, stack):
     """The join with the lock held, never releasing it: rebase onto origin/<stack>, push the run's branch under a lease,
     check the rebased tip, push it to <stack> as a compare-and-swap that can only fast-forward what was fetched (leased
     to the fetched stack, the tip descending from it): a push refused because origin's stack moved, or was rewound,
     starts again from the fetch, at most JOIN_ATTEMPTS times; a stack origin no longer has is exit 2. Returns an exit
     code, or raises checks.Stop."""
+    worktree, branch = run[3:]
     checks.passed(checks.unchecked_steps(worktree, branch))
     lease = checks.tip(worktree, "nothing pushed")
     for _ in range(JOIN_ATTEMPTS):
@@ -164,9 +165,9 @@ def _confirmed(repo, pr, stack, window):
 
 def join(run, stack, window):
     """Join <run> to <stack> under the merge lock, released on every exit path."""
-    pid, repo, pr, worktree, branch = run
+    _, repo, pr, worktree, branch = run
     code, released = checks.under_lock(
-        run, lambda: _joined(pid, repo, pr, worktree, branch, stack) or _confirmed(repo, pr, stack, window))
+        run, lambda: _joined(run, stack) or _confirmed(repo, pr, stack, window))
     if code:
         return code
     tracked, said = _track(worktree)
