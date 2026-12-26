@@ -206,6 +206,13 @@ def test_an_unstarted_head_is_exit_2_with_one_stderr_line_naming_the_checks_and_
     assert all(word in outcome.err for word in (PR, "e2e", "lint", "GitHub", "never started", message)), outcome.err
 
 
+def test_an_unstarted_head_other_than_the_wanted_one_is_waited_on_as_pending_issue_6365():
+    decided = run(obs("unstarted", failed="e2e,lint", message="not started"), want=OTHER)
+
+    assert (decided.outcome, decided.effects) == (
+        Sleep("10"), (Remove("none", HEAD), Record("head", OTHER, str(NOW))))
+
+
 def test_a_mismatched_head_first_seen_records_a_head_mark_and_one_seen_differing_for_the_head_wait_is_exit_2_naming_both_shas_issue_3978():
     first = run(obs(), want=OTHER)
     later = run(obs(), dataclasses.replace(NO_MARKS, head=NOW - 600), want=OTHER, head_wait=600)
