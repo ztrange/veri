@@ -153,3 +153,18 @@ def test_sha_state_marks_a_refused_status_read_permanent_only_for_a_4xx_but_403_
     assert refused.value.answer == kind
     assert limited == [stderr]
     assert capsys.readouterr().err == stderr
+
+
+def test_sha_state_answers_unstarted_with_their_names_on_a_head_whose_only_failures_github_never_started_issue_6365(
+        checks, fake_processes):
+    annotation = [{"message": "The job was not started because an Actions budget is preventing further use."}]
+    never_started = [run(name, "failure", id=number, output={"annotations_count": 1})
+                     for number, name in ((7, "e2e"), (8, "lint"))]
+    fake_processes.answers({
+        PAGES + "1": (0, json.dumps({"check_runs": [run("unit", "success", id=6)] + never_started}), ""),
+        STATUS: (0, json.dumps({"statuses": []}), ""),
+        "gh api repos/o/r/check-runs/7/annotations": (0, json.dumps(annotation), ""),
+        "gh api repos/o/r/check-runs/8/annotations": (0, json.dumps(annotation), ""),
+    })
+
+    assert checks.sha_state("o/r", SHA)[:2] == ("unstarted", "e2e,lint")
