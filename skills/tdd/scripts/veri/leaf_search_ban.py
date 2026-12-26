@@ -86,7 +86,7 @@ def slow_grep(words):
     if "LC_ALL=C" in words[:-len(command)]:
         return False
     args = command[1:]
-    if any(arg == "--perl-regexp" or re.match(r"-[^-]*[FP]", arg) for arg in args):
+    if any(arg == "--perl-regexp" or re.match(r"-[^-e]*[FP]", arg) for arg in args):
         return False
     return any(int(count) > 500 for arg in args for count in re.findall(repeat, arg))
 
