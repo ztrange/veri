@@ -8,7 +8,7 @@
 - [x] `ci_checks.sha_state` still answers `red` for a head with a check GitHub never started beside a commit status that is `failure` ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] `ci_checks.sha_state` answers `pending` for a head with a check GitHub never started while another check run of it has not completed, since that one may still fail ⟦criterion 1⟧
 - [x] `ci_checks.sha_state` answers `pending` for a head with a check GitHub never started while a commit status of it is `pending` ⟦criterion 1⟧
-- [x] `ci_checks.sha_state` answers `unstarted`, naming both, for a completed head whose only non-passing checks are one GitHub never started and one `cancelled`, since neither is a failed check ⟦criterion 1⟧ ⟂ refactor pending
+- [x] `ci_checks.sha_state` answers `unstarted`, naming both, for a completed head whose only non-passing checks are one GitHub never started and one `cancelled`, since neither is a failed check ⟦criterion 1⟧
 - [ ] `ci_checks.sha_state` raises `NoAnswer`, handing gh's stderr to `on_limit` as a refused check-runs read does, when the annotations of a `failure` check run cannot be read, instead of answering `red` ⟦criterion 1⟧
 - [ ] On a head whose only non-passing checks are jobs GitHub never started, `wait-ci.sh` (`wait_ci.main`) exits 2 with GitHub's annotation message and the checks' names on stderr, nothing on stdout, and makes no `gh run rerun` call ⟦criterion 2⟧
 - [ ] After `wait-ci.sh` stopped on a head whose jobs GitHub never started, a later call for the same head whose checks are running again waits under a fresh deadline (exit 3 when its slice ends): a CI deadline recorded for the head before that stop and already past does not end it with exit 2 ⟦criterion 3⟧
