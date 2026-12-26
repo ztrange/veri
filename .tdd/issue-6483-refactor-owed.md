@@ -73,3 +73,8 @@
 - Magic Literal: Replace Magic Literal — the stage name `"refactor-half"` is written out in `run`, `record_verdict` and `leave_rejected` in `step_close.py`; not applied because it is not duplication removal
 - test-only | Duplicated Code: Extract Function — the new reject case in `test_step_close.py` repeats the earlier test-change cases' setup (earlier step, ledger, frozen record, spec and branch-base files) and their `Refused` fake answering `rerecord-refactored` with exit 1; one shared helper would serve them all
 - test-only | Large Module: Extract Class — `test_step_close.py` is over 400 lines; the verify-test-change cases could move to their own module
+### On verdict 1 `step-close.sh` writes the verifier's reason to `.tdd/verify-refactor.reason` with one `TEST_CHANGE: <file>::<case>` line per judged case, so the revise loop starts with it ⟦criterion 3⟧
+- Long Parameter List: Introduce Parameter Object — `leave_rejected(wt, n, step, green_sha, cases)` in `step_close.py` takes 5 parameters; pass the `fused_step.StageRun` in place of `wt, n, step` (not duplication removal, so not applied here)
+- Magic Literal: Replace Magic Literal — `".tdd"` is written out 3 or more times in `step_close.py`; name it once (not duplication removal, so not applied here)
+- test-only | Duplicated Code: Extract Function — the verdict-test-change cases in `test_step_close.py` repeat the same setup (ledger, frozen record, spec, branch base) and the same `rerecord-refactored` refusing `Fake` subclass; move both into a shared helper
+- test-only | Large Module: Move Function — `test_step_close.py` is longer than 400 lines; move the verdict-test-change cases into their own test file
