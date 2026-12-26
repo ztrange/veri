@@ -70,3 +70,44 @@ def test_6466_the_section_never_asks_git_for_the_text_of_a_helper_file_the_froze
     section = frozen_changes.section(CURRENT, "green").decode()
 
     assert (missing, "+    factor = 0" in section) == ([], True)
+
+
+def _fake_commits(commits):
+    """A fake git over `commits` ([(sha, {path: text})], newest first), read anew at each question."""
+    def answer(line, **kwargs):
+        args = line.split()[1:]
+        files = dict(commits)
+        if args[0] == "log":
+            return 0, "".join(rev + "\n" for rev, _ in commits), ""
+        if args[0] == "rev-parse":
+            rev = args[-1].removesuffix("^{commit}")
+            return 0, (commits[0][0] if rev == "HEAD" else rev) + "\n", ""
+        if args[:2] == ["cat-file", "--batch"]:
+            specs = kwargs["input"].decode().replace("\0", "\n").splitlines()
+            return 0, b"".join(_fake_history(files[s.split(":")[0]], [])(line, input=s.encode())[1]
+                               for s in specs), ""
+        rev = next(part for part in (a.split(":")[0] for a in args[1:]) if part in files)
+        return _fake_history(files[rev], [])(line, **kwargs)
+    return answer
+
+
+def test_6466_a_commit_made_between_two_builds_of_the_section_shows_in_the_second(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / SUITE).write_text(SUITE_TEXT)
+    (tmp_path / HELPER).write_text(HELPER_TEXT.replace("factor = 10", "factor = 0"))
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n- [ ] %s\n" % (EARLIER, CURRENT))
+    (body,) = case_identity.bodies_of(SUITE_TEXT, "test_pinned_6466")
+    (tmp_path / frozen_record.record_path(EARLIER)).write_text(
+        "".join(frozen_record.case_lines(SUITE, "test_pinned_6466", body)))
+    before = SUITE_TEXT.replace("== []", "== [0]")
+    commits = [(REV, {SUITE: before, HELPER: HELPER_TEXT})]
+    fake_processes.answers({"git": _fake_commits(commits)})
+
+    first = frozen_changes.section(CURRENT, "green")
+    commits.insert(0, ("b" * 40, {SUITE: SUITE_TEXT, HELPER: HELPER_TEXT}))
+    second = frozen_changes.section(CURRENT, "green").decode()
+
+    assert (first, "+    factor = 0" in second) == (b"", True)
