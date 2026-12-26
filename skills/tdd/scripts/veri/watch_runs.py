@@ -195,27 +195,7 @@ def _parse_arguments(argv):
     return given, int(interval)
 
 
-def main(argv):
-    parsed = _parse_arguments(argv)
-    if parsed is None:
-        return 2
-    given, interval = parsed
-    target = given.get("--target")
-    max_wait = given.get("--max-wait")
-    started = live_conductors()
-    seen = _seen()
-    for issue in seen:
-        if issue not in started:
-            state = state_word(issue)
-            return _report_exit(issue, state, started)
-    _remember(started)
-    if not given and not started:
-        print("nothing to watch")
-        return 3
-    global _pause
-    poll = float(tunables.get("VERI_WATCH_POLL"))
-    _pause = poll if max_wait is None else min(poll, max_wait)
-    deadline = clock() + max_wait if max_wait is not None else None
+def _watch(started, target, interval, deadline):
     missed = set()
     resume_at = 0
     failing_since = None
@@ -242,6 +222,30 @@ def main(argv):
         if deadline is not None and clock() >= deadline:
             print("timeout")
             return 3
+
+
+def main(argv):
+    parsed = _parse_arguments(argv)
+    if parsed is None:
+        return 2
+    given, interval = parsed
+    target = given.get("--target")
+    max_wait = given.get("--max-wait")
+    started = live_conductors()
+    seen = _seen()
+    for issue in seen:
+        if issue not in started:
+            state = state_word(issue)
+            return _report_exit(issue, state, started)
+    _remember(started)
+    if not given and not started:
+        print("nothing to watch")
+        return 3
+    global _pause
+    poll = float(tunables.get("VERI_WATCH_POLL"))
+    _pause = poll if max_wait is None else min(poll, max_wait)
+    deadline = clock() + max_wait if max_wait is not None else None
+    return _watch(started, target, interval, deadline)
 
 
 if __name__ == "__main__":
