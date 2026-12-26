@@ -85,20 +85,26 @@ def develop(here, settled, test_path):
         raise fused.Stop("1", "no green tick in " + LEDGER % n, 2)
     if fused_step.read_by(NAME, wt, n, step) == "green-half":
         fused_step.refresh(here, "green-half", {"green_sha": green_sha})
-    code, said, _ = fused.call(fused.script("refactor-budget.sh"), "0", cwd=wt)
-    if code not in (0, 3):
-        raise fused.Stop("1", "refactor-budget.sh 0 exit %d" % code, code)
-    found = re.search(r"refactor \d+/(\d+)", said)
-    if found is None:
-        raise fused.Stop("1", "refactor-budget.sh 0 printed no budget", 2)
+    code, budget = first_budget(wt)
     touched = fused.checked("1", fused.script("refactor-touched.sh"), step_green, cwd=wt, ok=(0, 3)).strip()
-    values = {"green_sha": green_sha, "step_green": step_green, "budget": int(found.group(1)), "touched": touched,
+    values = {"green_sha": green_sha, "step_green": step_green, "budget": budget, "touched": touched,
               "test_path": test_path, "ran": code == 0}
     if code == 3:
         return None, values
     launch_develop(here, settled, values)
     fused.save_wait(wt, n, NAME, "develop-refactor", values)
     return "develop-refactor", values
+
+
+def first_budget(wt):
+    """refactor-budget.sh asked with a count of 0: its exit, 0 or 3, and the budget it printed."""
+    code, said, _ = fused.call(fused.script("refactor-budget.sh"), "0", cwd=wt)
+    if code not in (0, 3):
+        raise fused.Stop("1", "refactor-budget.sh 0 exit %d" % code, code)
+    found = re.search(r"refactor \d+/(\d+)", said)
+    if found is None:
+        raise fused.Stop("1", "refactor-budget.sh 0 printed no budget", 2)
+    return code, int(found.group(1))
 
 
 def launch_develop(here, settled, values):
