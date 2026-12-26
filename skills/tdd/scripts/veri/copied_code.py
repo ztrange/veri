@@ -14,12 +14,13 @@ from ledger import has_kind, ledger_steps, read_ledger
 
 USAGE = "usage: copied-code.sh <n>"
 RUN = 5
-REGION_RES = (r"`(?P<path>[^`]+?):(?P<first>\d+)[-–](?P<last>\d+)`",
-              r"lines `(?P<first>\d+)[-–](?P<last>\d+)` of `(?P<path>[^`]+)`",
+SPAN = r"(?P<first>\d+)[-–](?P<last>\d+)"
+REGION_RES = (r"`(?P<path>[^`]+?):" + SPAN + "`",
+              "lines `" + SPAN + r"` of `(?P<path>[^`]+)`",
               r"`(?P<path>[^`]+?)::(?P<symbol>[^`]+)`",
               r"`(?P<symbol>\w+)` (?:in|of) `(?P<path>[^`]+)`",
               r"`(?P<path>[^`]+)`(?:, function)? `(?P<symbol>\w+)`",
-              r"(?P<path>\S+):(?P<first>\d+)[-–](?P<last>\d+)",
+              r"(?P<path>\S+):" + SPAN,
               r"(?P<path>\S+)::(?P<symbol>\w+)",
               r"(?P<symbol>\w+)\(\) in (?P<path>\S+)")
 HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
