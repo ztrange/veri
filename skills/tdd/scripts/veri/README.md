@@ -1007,7 +1007,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 The file of the `gh` calls veri made, `$VERI_HOME/gh-calls/<UTC date>.jsonl`; `github` writes it and `gh_calls` reads it.
 One JSON line per call, with the keys `ts`, `issue`, `script`, `method`, `path` and `exit`. In `path` the repository, numbers, shas and query values are the placeholders `{owner}/{repo}`, `{n}`, `{sha}` and `{v}`; no field's value or body is written. A line that cannot be written changes nothing about the call.
 - `note(argv, code)`: append one line for the call `argv`, its method and path read from a `gh api` command line, else the `gh` subcommand as the path; a line that cannot be written is dropped.
-- `counts_since(start)`: the calls noted at or after `start`, in epoch seconds, counted by kind and by script.
+- `counts_since(start, issue=None)`: the calls noted at or after `start`, in epoch seconds, counted by kind and by script; with `issue`, only that issue's calls.
 
 ## github
 Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed call raises `NoAnswer`.
