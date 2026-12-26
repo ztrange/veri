@@ -1432,9 +1432,10 @@ def test_6458_a_green_half_resume_whose_red_target_test_is_still_in_its_file_sta
         "step=%s\ntest_path=tests/test_a.py\ntarget_test=test_one\n"
         "red_test_id=tests/test_a.py::test_one\nagainst_unmodified=FAILS\n" % STEP)
 
-    code, out, err, stages = step()
+    code, out, err, stages = step({"git": (0, " M tests/test_a.py\n")})
 
-    assert (code, stages.names()) == (0, ["green-half.sh", "refactor-half.sh", "step-close.sh"]), (out, err)
+    assert (code, [name for name in stages.names() if name in STAGES]) == (
+        0, ["green-half.sh", "refactor-half.sh", "step-close.sh"]), (out, err)
 
 
 def test_6458_a_green_half_resume_whose_red_target_test_was_discarded_starts_at_red_half(step):
