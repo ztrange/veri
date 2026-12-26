@@ -45,6 +45,27 @@ class Arguments:
         self.args = args
 
 
+def _argument_names(phase, revised_phase):
+    return ["<issue-spec-file>", "<step-text>", "<test-cmd>"] + {
+        "diff": ["<fast-cmd>"],
+        "green": ["<test-path>", "<target-test>", "<fast-cmd>"],
+        "structural": ["<issue-touched-files>"],
+        "predicate": ["<issue-touched-files>"],
+        "refactor": ["<touched-files>"],
+        "revise": ["<reason-file>"] + (["<fast-cmd>"] if revised_phase == "diff" else []),
+        "exhausted": ["<reason-file>"],
+        "reconcile": ["<branch>", "<remote-sha>"],
+        "rebase": ["<onto-sha>", "<pre-rebase-sha>", "<conflicting-files>"],
+        "over-budget": ["<spent>", "<budget>"],
+        "replaces-report": ["<report-file>", "<missing-cases-file>"],
+        "red-contradicted": ["<case>"],
+        "red-repair": ["<case>", "<report-file>"],
+        "red-supersede": ["<report-file>", "<case>"],
+        "test-quality": ["<test-file>"],
+        "breaks": ["<component-files>"],
+    }.get(phase, [])
+
+
 def arguments(argv):
     """The `Arguments` of argv, or a `Refusal` of the first check it fails; a pure answer, nothing is written.
 
@@ -70,24 +91,7 @@ def arguments(argv):
         if revised_phase not in REVISABLE_PHASES:
             return Refusal(f"build-develop-prompt.sh: unknown phase to revise '{revised_phase}' "
                            f"(want {WANT_REVISE_PHASES})")
-    names = ["<issue-spec-file>", "<step-text>", "<test-cmd>"] + {
-        "diff": ["<fast-cmd>"],
-        "green": ["<test-path>", "<target-test>", "<fast-cmd>"],
-        "structural": ["<issue-touched-files>"],
-        "predicate": ["<issue-touched-files>"],
-        "refactor": ["<touched-files>"],
-        "revise": ["<reason-file>"] + (["<fast-cmd>"] if revised_phase == "diff" else []),
-        "exhausted": ["<reason-file>"],
-        "reconcile": ["<branch>", "<remote-sha>"],
-        "rebase": ["<onto-sha>", "<pre-rebase-sha>", "<conflicting-files>"],
-        "over-budget": ["<spent>", "<budget>"],
-        "replaces-report": ["<report-file>", "<missing-cases-file>"],
-        "red-contradicted": ["<case>"],
-        "red-repair": ["<case>", "<report-file>"],
-        "red-supersede": ["<report-file>", "<case>"],
-        "test-quality": ["<test-file>"],
-        "breaks": ["<component-files>"],
-    }.get(phase, [])
+    names = _argument_names(phase, revised_phase)
     for index, name in enumerate(names):
         if not (args[index] if index < len(args) else ""):
             return Refusal(f"build-develop-prompt: missing {name}")
