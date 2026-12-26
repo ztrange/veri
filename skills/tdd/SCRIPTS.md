@@ -1044,10 +1044,16 @@ Row details of `CLAUDE.md`'s *Commands* table.
   is not so — a check in progress, no check yet, or only a commit status pending. The first
   queued sighting is recorded in `.tdd/ci-queued-<sha>`. A draft PR records no deadline. **Exit 0** every check completed
   `SUCCESS`, `NEUTRAL` or `SKIPPED`, not all `SKIPPED`. **Exit 1** a completed check concluded
-  anything other than those and `cancelled`, or a commit status is `failure`/`error`; the names of every check run
+  anything other than those and `cancelled` (a job GitHub never started, below, is not counted), or a commit status is `failure`/`error`; the names of every check run
   concluded other than passing, `cancelled` ones included, go on stdout, comma-separated. A head whose only
   non-passing checks are `cancelled` (every check run completed, no commit status `pending`, `failure` or `error`)
-  is not red; beside a check run not completed or a `pending` status, a `cancelled` one reads as pending. On each
+  is not red; beside a check run not completed or a `pending` status, a `cancelled` one reads as pending. A job
+  GitHub never started is a check run concluded `failure` with an annotation whose message begins
+  `The job was not started because`; its annotations are read only when it counts some. A head whose only
+  non-passing checks are such jobs, or such jobs and `cancelled` ones (at least one such job, every check run
+  completed, no commit status `pending`, `failure` or `error`), is not red either: it is an exit 2, with no
+  re-run. Beside a check run not completed or a `pending` status, such a job reads as pending; beside any other
+  failure it is red. On each
   cancelled-only read, of whatever head the PR reports, the call runs `gh run rerun <run-id> --failed` when the
   cancelled checks' `details_url`s all name one Actions run, the issue is known (`VERI_ISSUE`, else
   `VERI_STATE_LABEL_ISSUE`) and a re-run is left under the budget it shares with `ci-flake.sh`: the head never
@@ -1063,7 +1069,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `<run>`, the re-run's new checks are not listed yet: a red among the other checks is still exit 1, other
   checks whose only non-passing ones are `cancelled` (all completed, no commit status `pending`) are still a
   cancelled-only read, as above (exit 2 once the issue has re-run the head), and anything
-  else reads as pending, never as green or as no checks. When gh refused `wait-ci.sh`'s own re-run of cancelled checks (`.tdd/ci-refused-<sha>`), nothing is filtered for that head. **Exit 2** no answer: a cancelled-only head not being re-run, as above (stderr `checks of <pr-url> were cancelled:` and their names), a `VERI_CI_FLAKE_RERUNS` the tunables refuse, read only on a cancelled-only head (stderr names it and its value), bad arguments, a read of the checks that fails and is still failing when the deadline passes (retried with backoff until it; a read refused with a rate-limit message is waited out until GitHub's reset when that falls before the deadline and, for every read (the PR's head, check runs or commit status), before the slice end (this call's start plus `<slice-seconds>`); past the slice end that read sleeps only the time left to it and the call exits 3; a reset at or past the deadline is handled as below; a 4xx other than 403 or 429 exits 2 at once), a
+  else reads as pending, never as green or as no checks. When gh refused `wait-ci.sh`'s own re-run of cancelled checks (`.tdd/ci-refused-<sha>`), nothing is filtered for that head. **Exit 2** no answer: a cancelled-only head not being re-run, as above (stderr `checks of <pr-url> were cancelled:` and their names), a head with jobs GitHub never started, as above (stderr `checks of <pr-url> were never started by GitHub:`, the names of every non-passing check run and GitHub's message, nothing on stdout; the call drops `.tdd/ci-deadline-<sha>` and `.tdd/ci-queued-<sha>`, of `<head-sha>` when given, else of the head, so a later call waits afresh; a head other than a given `<head-sha>` reads as pending instead), a `VERI_CI_FLAKE_RERUNS` the tunables refuse, read only on a cancelled-only head (stderr names it and its value), bad arguments, a read of the checks that fails and is still failing when the deadline passes (retried with backoff until it; a read refused with a rate-limit message is waited out until GitHub's reset when that falls before the deadline and, for every read (the PR's head, check runs or commit status), before the slice end (this call's start plus `<slice-seconds>`); past the slice end that read sleeps only the time left to it and the call exits 3; a reset at or past the deadline is handled as below; a 4xx other than 403 or 429 exits 2 at once), a
   PR with no checks (or only skipped ones) that conflicts with its base branch (stderr says
   `conflicts with its base branch`), a check still pending past the recorded deadline, an
   unreadable deadline file, a `pull_request` workflow lookup that fails when it is time to bound the wait (none or several workflows triggered on `pull_request`, or `gh` finding no workflow of the discovered name; stderr names them), or checks that never started — still queued more than
