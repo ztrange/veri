@@ -708,6 +708,17 @@ def test_6126_a_branch_checks_wait_past_veri_branch_checks_timeout_default_1800_
         ("--total", "1800")]
 
 
+def test_6269_an_empty_veri_branch_checks_timeout_waits_on_the_branch_checks_with_total_1800(checks, monkeypatch):
+    monkeypatch.setenv("VERI_BRANCH_CHECKS_TIMEOUT", "")
+
+    code, out, err, fake = checks(answers={("detect-test-command.sh", ("--tier", "branch checks")): (0, "make audits\n"),
+                                           ("branch-suite.sh", None): (0, "ci\n")})
+
+    assert [c[1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:2] == ("wait", "branch-checks")] == [
+        ("wait", "branch-checks", "--total", "1800")]
+    assert code == 0, out + err
+
+
 @pytest.mark.parametrize("reason", ["transform-rejected", "out-of-bounds", "budget-spent", "no-progress"])
 def test_6234_the_first_not_done_row_of_an_owed_reason_stops_it_at_owed_refactor_before_the_lint_run(
         checks, reason):
