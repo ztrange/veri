@@ -625,3 +625,58 @@ def test_6324_later_group_runs_only_its_own_cases_and_is_not_refused_for_an_earl
     code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
 
     assert (code, err, ran) == (0, "", [[shared]] * 5)
+
+
+def test_6324_files_prints_the_non_test_files_the_group_replacement_commits_added_and_still_at_head_and_probes_nothing(
+    tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    probed = []
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", lambda *row: probed.append(row) or "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+    lines = [SEAM_DONE, REPLACEMENT_DONE, REPLACEMENT_DONE.replace("reads", "writes"), MIGRATE_OPEN]
+    opened = [line.replace("[x]", "[ ]").split(" ⟂ ")[0].rstrip("\n") + "\n" for line in lines]
+
+    def commit(done, *written, gone=()):
+        ledger.write_text("".join(lines[:done] + opened[done:]), encoding="utf-8")
+        for path in written:
+            (tmp_path / path).write_text(f"# {path} after {done}\n", encoding="utf-8")
+        for path in gone:
+            (tmp_path / path).unlink()
+        repo.add(".tdd/issue-7.md", *written, *gone)
+        repo.commit(f"step {done}")
+
+    commit(0, "existing.py")
+    commit(1, "seam.py", "tests/test_pins.py")
+    commit(2, "reader.py", "dropped.py", "existing.py", "tests/test_reader.py")
+    commit(3, "writer.py", "tests/test_writer.py", gone=("dropped.py",))
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+
+    def tree(rev):
+        name = rev.rstrip("^").removesuffix("~1")
+        number = int((repo.head if name == "HEAD" else name)[1:]) - (name != rev)
+        return repo.snapshots[f"c{number}"][1]
+
+    def listed(line, paths):
+        end = "\0" if " -z " in line else "\n"
+        return 0, "".join(path + end for path in sorted(paths)), ""
+
+    def diff(line, **kwargs):
+        revs = [word for part in line.split()[2:] for word in part.split("..") if word[:1] == "c" or word[:4] == "HEAD"]
+        return listed(line, set(tree(revs[1])) - set(tree(revs[0])))
+
+    fake_processes.answers({
+        **repo.git_answers(),
+        "git diff-tree": diff,
+        "git diff": diff,
+        "git ls-tree": lambda line, **kwargs: listed(
+            line, tree(next(word for word in line.split() if word == "HEAD" or word[1:2].isdigit()))),
+    })
+
+    code, out, _ = run_cli(replacement_proof, ["7", "--files"], cwd=tmp_path)
+
+    assert (code, sorted(out.splitlines()), probed) == (0, ["reader.py", "writer.py"], [])

@@ -17,7 +17,7 @@ import surround_mutants
 import tunables
 import verify_branch
 
-USAGE = "usage: replacement-proof.sh <n>"
+USAGE = "usage: replacement-proof.sh <n> [--files]"
 CASE_NEEDLES = ("def test_", "func Test", "t(")
 EACH_FILE = 'one=$1; shift; for case; do sh -c "$one" sh "$case" || exit; done'
 REPORT = ".tdd/develop-breaks.out"
@@ -99,13 +99,27 @@ def cases_added(group, n):
                    for case in (case_names(sha, path) - case_names(sha + "~1", path)) & case_names("HEAD", path)})
 
 
+def files_added(group, n):
+    """The non-test files the own commits of <group>'s steps added that are still at HEAD."""
+    listing = ("diff-tree", "-r", "-z", "--name-only", "--diff-filter=A")
+    added = {path for step in group for sha in case_history.step_commits(step, n)
+             for path in git.out(*listing, sha + "~1", sha).split("\0")}
+    held = git.out("ls-tree", "-r", "-z", "--name-only", "HEAD").split("\0")
+    return sorted(path for path in added.intersection(held) if path and not case_reader.is_test_path(path))
+
+
 def main(argv):
-    if len(argv) != 1:
+    files = argv[1:] == ["--files"]
+    if len(argv) != 1 + files:
         return entry.refuse(usage=USAGE)
     n = argv[0]
     migrate, group, pins = ready_group(n)
     if not group:
         return entry.refuse("replacement-proof.sh: no group is ready to prove")
+    if files:
+        for path in files_added(group, n):
+            print(path)
+        return 0
     with open(REPORT) as handle:
         table = surround_mutants.rows(extract_result.extract(handle.read()))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
