@@ -7,4 +7,4 @@
 - [x] No test's assertion changes: the branch's diff changes no existing assertion in any test file but for the module or the call form a moved or changed name is reached by, and every caller and test reaches the adapters and the pull-request reads by the new interface ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_github_adapters.py::test_fallback_adapter_reads_rest_when_graphql_gives_no_answer_6472: it never checks `gh.made`, so a `FallbackAdapter` that skips GraphQL and always reads REST would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
 - [x] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_github_adapters.py::test_rest_only_adapter_reads_an_open_pulls_page_tagged_and_any_other_plain_6472: it checks only which helper was called, not the path, so a `page` that requests a different or truncated path would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
-- [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
+- [x] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
