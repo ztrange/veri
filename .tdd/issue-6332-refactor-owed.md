@@ -9,3 +9,4 @@
 taken | Long Function: Extract Function — move the report-reading loop of `main` in `skills/tdd/scripts/veri/surround_mutants.py` (building `table`, with its `OSError` and `Malformed` refusals) into its own function, bringing `main` back under 30 lines
 not-done | transform-rejected | Long Function: Extract Function — move the report-reading loop of `main` in `skills/tdd/scripts/veri/surround_mutants.py` (building `table`, with its `OSError` and `Malformed` refusals) into its own function, bringing `main` back under 30 lines
 not-done | no-progress | Long Function: Extract Function — `main` in skills/tdd/scripts/veri/surround_mutants.py is over 30 non-blank lines; extract the per-row loop (judge, print and collect each result) into its own function
+taken | Magic Literal: Replace Magic Literal — "unapplied" is written out 3 times in `main` in skills/tdd/scripts/veri/surround_mutants.py; name it with one constant
