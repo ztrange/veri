@@ -126,3 +126,4 @@ not-done | transform-rejected | Long Parameter List: Introduce Parameter Object 
 not-done | no-progress | Long Parameter List: Introduce Parameter Object — `launch_verdict` (6 parameters), `verify`, `develop`, `finish` and `pre_run` (5 each) in `skills/tdd/scripts/veri/green_half.py` could take the run's context as one object
 taken | Data Clumps: Introduce Parameter Object — `n`, `wt` and `step` travel together through several signatures in `skills/tdd/scripts/veri/green_half.py`
 applied | f79a67b52dcd1b62ff1cd2974530bee03241d0d4 | Data Clumps: Introduce Parameter Object — `n`, `wt` and `step` travel together through several signatures in `skills/tdd/scripts/veri/green_half.py`	refactor: Introduce Parameter Object — green_half.py's stage functions take fused_step.StepRun (#6325)
+taken | Long Function: Extract Function — split the body of `develop` in `skills/tdd/scripts/veri/refactor_half.py`, which is over 30 lines and predates this cycle
