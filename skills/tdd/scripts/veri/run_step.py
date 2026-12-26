@@ -362,7 +362,7 @@ def red_test_discarded(wt, n):
     red = settled_record(wt, n, RED_HALF)
     if red is None:
         return False
-    return red.get("red_test_id", "").partition("::")[0] not in fused.changed_paths(RED_HALF, wt)
+    return red.get("test_path") not in fused.changed_paths(RED_HALF, wt)
 
 
 if __name__ == "__main__":
