@@ -3304,3 +3304,42 @@ def test_the_affected_suites_command_of_the_real_red_prompt_lists_the_steps_unco
     code = importlib.import_module("veri.affected_suites").main(command[1].split())
 
     assert (code, capsysbinary.readouterr()[0]) == (0, f"{red_test}\n".encode())
+
+
+def test_test_change_prompt_fills_its_slot_with_the_locked_body_and_the_body_at_head_and_no_commit_subject_6440(
+        tmp_path, monkeypatch, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    prompts = tmp_path / "prompts-6440"
+    prompts.mkdir()
+    (prompts / "verify-test-change.md").write_text("SLOT-BEGIN\n{{TEST_CHANGES}}\nSLOT-END\n")
+    (prompts / "_shared.md").write_text("shared\n")
+    (prompts / "_verify-output-contract.md").write_text("contract\n")
+    monkeypatch.setattr(build_verify_prompt, "PROMPTS", str(prompts))
+    suite = "tests/test_suite.py"
+    earlier = "step one adds a case"
+    locked = "def test_pinned_6440():\n    total = 6111\n    assert total == 6111\n"
+    between = locked.replace("6111", "6222")
+    at_head = locked.replace("6111", "6333")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("SUBJECT-BASE-6440")
+    (tmp_path / suite).write_text(locked)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n" % earlier)
+    repo.add("tests", ".tdd")
+    repo.commit("SUBJECT-LOCKED-6440")
+    for subject, body in (("SUBJECT-BETWEEN-6440", between), ("SUBJECT-HEAD-6440", at_head)):
+        (tmp_path / suite).write_text(body)
+        repo.add("tests")
+        repo.commit(subject)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--branch-base", "0123abc", "test-change", str(spec),
+                                    suite + "::test_pinned_6440"], cwd=tmp_path)
+
+    section = out.partition("SLOT-BEGIN\n")[2].partition("\nSLOT-END")[0]
+    assert (code, locked.rstrip() in section, at_head.rstrip() in section, "SUBJECT-" in out) == (0, True, True, False)

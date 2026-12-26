@@ -32,6 +32,7 @@ from prompt_template import (
 from prompt_template import read as _read
 from replaces_case import is_replaces_case_step
 from verify_prompt_frozen_changes import section as frozen_changes
+from verify_prompt_frozen_changes import test_change
 from verify_prompt_pins import HEX_SHA, pin_ids, pin_ids_refusal
 from verify_prompt_touching import touching_cases
 
@@ -172,7 +173,7 @@ def _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
                 " pass one")
     if step_green and phase != "refactor":
         return f"build-verify-prompt: --step-green is the refactor phase's alone, not {phase}'s"
-    if phase not in PHASES + INTERFACE_PHASES + VERIFY_ONLY_PHASES:
+    if phase not in PHASES + INTERFACE_PHASES + VERIFY_ONLY_PHASES + ("test-change",):
         return f"build-verify-prompt: unknown phase '{phase}' (want {WANT_PHASES})"
     return None
 
@@ -344,31 +345,35 @@ def build(request):
     if phase == "red" and is_replaces_case_step(step_arg):
         written = (b"**one replacement case per named case** (judge each of them, not only the target test)")
     number = 5 if phase in ("expand", "cover-new", "migrate") else 4
-    out = fill(out, ((b"LAST_PHASE_CHECK", _last_phase_check(step_arg, phase, number)),
-                               (b"RED_WRITTEN", written), (b"SHARED", shared), (b"STEP", step_block),
-                               (b"ISSUE_SPEC",
-                                _read(spec) + (_spec_rows_at(_read(spec), branch_base) if phase == "branch" else b"")),
-                               *((placeholder.encode(), value) for placeholder, value in values.items()),
-                               (b"TEST_PATHS", os.fsencode(" ".join(test_ids))),
-                               (b"TEST_PATH", os.fsencode(test_path)),
-                               (b"TARGET_TEST", os.fsencode(fourth or "the target test")),
-                               (b"BASE_SHA", os.fsencode(slots["BASE_SHA"])),
-                               (b"STEP_BASE_SHA", os.fsencode(slots["STEP_BASE_SHA"])),
-                               # The step's green tick, the refactor's file bounds; the ledger's last commit, BASE_SHA,
-                               # bounds only the reviewed range (#4544).
-                               (b"STEP_GREEN_SHA", os.fsencode(step_green)),
-                               (b"BRANCH_BASE", os.fsencode(branch_base)),
-                               (b"FAST_CMD", os.fsencode(run_line.wrap_fast(fast_cmd))),
-                               (b"FULL_CMD", lambda: run_line.full_line(root, branch_base)),
-                               (b"ONTO_SHA", os.fsencode(slots["ONTO_SHA"])),
-                               (b"PRE_REBASE_SHA", os.fsencode(slots["PRE_REBASE_SHA"])),
-                               (b"TIMED_TEST_RUN", os.fsencode(f"{HERE}/timed-test-run.sh")),
-                               (b"AFFECTED_SUITES", os.fsencode(f"{HERE}/affected-suites.sh")),
-                               (b"PRE_EXISTING_RED", os.fsencode(f"{HERE}/suite-red-resume.sh")),
-                               *zip((b"AFFECTED_RUN_LINE", b"RUN_LINE"), run_lines, strict=True),
-                               (b"MUTATION_PROBE", os.fsencode(f"{HERE}/mutation-probe.sh")),
-                               (b"DISCARDED_EXIT", os.fsencode(f"{HERE}/discarded-exit.sh")),
-                               (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh"))))
+    pairs = ((b"LAST_PHASE_CHECK", _last_phase_check(step_arg, phase, number)),
+             (b"RED_WRITTEN", written), (b"SHARED", shared), (b"STEP", step_block),
+             (b"ISSUE_SPEC",
+              _read(spec) + (_spec_rows_at(_read(spec), branch_base) if phase == "branch" else b"")),
+             *((placeholder.encode(), value) for placeholder, value in values.items()),
+             (b"TEST_PATHS", os.fsencode(" ".join(test_ids))),
+             (b"TEST_PATH", os.fsencode(test_path)),
+             (b"TARGET_TEST", os.fsencode(fourth or "the target test")),
+             (b"BASE_SHA", os.fsencode(slots["BASE_SHA"])),
+             (b"STEP_BASE_SHA", os.fsencode(slots["STEP_BASE_SHA"])),
+             # The step's green tick, the refactor's file bounds; the ledger's last commit, BASE_SHA,
+             # bounds only the reviewed range (#4544).
+             (b"STEP_GREEN_SHA", os.fsencode(step_green)),
+             (b"BRANCH_BASE", os.fsencode(branch_base)),
+             (b"FAST_CMD", os.fsencode(run_line.wrap_fast(fast_cmd))),
+             (b"FULL_CMD", lambda: run_line.full_line(root, branch_base)),
+             (b"ONTO_SHA", os.fsencode(slots["ONTO_SHA"])),
+             (b"PRE_REBASE_SHA", os.fsencode(slots["PRE_REBASE_SHA"])),
+             (b"TIMED_TEST_RUN", os.fsencode(f"{HERE}/timed-test-run.sh")),
+             (b"AFFECTED_SUITES", os.fsencode(f"{HERE}/affected-suites.sh")),
+             (b"PRE_EXISTING_RED", os.fsencode(f"{HERE}/suite-red-resume.sh")),
+             *zip((b"AFFECTED_RUN_LINE", b"RUN_LINE"), run_lines, strict=True),
+             (b"MUTATION_PROBE", os.fsencode(f"{HERE}/mutation-probe.sh")),
+             (b"DISCARDED_EXIT", os.fsencode(f"{HERE}/discarded-exit.sh")),
+             (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh")))
+    if phase == "test-change":
+        out = test_change(test_path).join(fill(part, pairs) for part in out.split(b"{{TEST_CHANGES}}"))
+    else:
+        out = fill(out, pairs)
     if phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
     if phase in ("green", "refactor"):

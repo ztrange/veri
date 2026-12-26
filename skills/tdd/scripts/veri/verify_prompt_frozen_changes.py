@@ -166,18 +166,31 @@ def _record_diff(record):
     return (title, digest, diff) if diff else None
 
 
-def section(step, phase):
-    lines = []
-    shown = []
+def _ledger_lines():
     for ledger in (run_dir.ledger("", tunables.read("VERI_ISSUE")), ".tdd/ledger.md"):
         try:
             with open(ledger, encoding="utf-8") as handle:
-                lines = handle.read().splitlines()
-            break
+                return handle.read().splitlines()
         except OSError:
             continue
+    return []
+
+
+def test_change(test_id):
+    """The case's locked body and its body at HEAD, for the test-change phase's prompt."""
+    name, _, case = test_id.partition("::")
+    records = (frozen_record.body_record(line) for _, _, held in earlier_records(_ledger_lines(), "") for line in held)
+    digests = {(r[0], r[1]): r[2] for r in records if r}
+    locked = _frozen(_Record(name, case, digests[name, case])).body
+    now = dict(case_reader.cut_cases(case_history.text_at("HEAD", name)))[case]
+    text = "#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n```\n%s\n```" % (test_id, locked, now)
+    return text.encode()
+
+
+def section(step, phase):
+    shown = []
     parts = []
-    for _, _, held in earlier_records(lines, step):
+    for _, _, held in earlier_records(_ledger_lines(), step):
         records = [r for r in map(frozen_record.body_record, held) if r]
         for name, case, digest in records:
             changed = _record_diff(_Record(name, case, digest))
