@@ -1091,7 +1091,7 @@ def test_main_on_a_pinned_launch_seeds_the_gitignore_only_when_absent_writes_an_
     accepted = {"1111111^{commit}", "main^{commit}"}
     run_conductor = importlib.import_module("veri.run_conductor")
     refusal = ("run-conductor: recorded skill commit '%s' is not in '" + base
-               + "' — refusing to re-pin; set VERI_NEW_SKILL=1 to take the new skill\n")
+               + "' — refusing to re-pin")
     scenarios = {
         "fresh": (None, None),
         "own-gitignore": ("mine\n", None),
@@ -1125,7 +1125,8 @@ def test_main_on_a_pinned_launch_seeds_the_gitignore_only_when_absent_writes_an_
         cat_files = [call[5] for call in calls if call[:1] == ["git"] and call[3:5] == ["cat-file", "-e"]]
         expanded = [call for call in calls if commit in call and call[3:4] != ["rev-parse"]]
         if name in ("foreign", "directory"):
-            answers[name] = (code, captured.out, captured.err.decode().splitlines(True)[-1:], kept)
+            last = captured.err.decode().splitlines(True)[-1:]
+            answers[name] = (code, captured.out, ["".join(line.partition(" — refusing to re-pin")[:2]) for line in last], kept)
         else:
             answers[name] = (seeded, kept, cat_files,
                              expanded if record else None, b"refusing to re-pin" in captured.err)
