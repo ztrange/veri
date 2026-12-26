@@ -15,6 +15,7 @@ OWNER = "verify-branch"
 REASON = ".tdd/verify-branch.reason"
 USAGE = "usage: verify-branch.sh <n>"
 SUBJECT = "plan: verify-branch repair step"
+REPAIR_MARK = "⟦branch-repair⟧"
 # parse_verdict's leniency (leading whitespace, any case; ASCII \s is its SPACE set) plus a list bullet and an
 # opening backtick.
 UNPINNED_RE = re.compile(r"^\s*(?:[-*]\s+)?`?unpinned:", re.IGNORECASE | re.ASCII)
@@ -83,13 +84,13 @@ def repair(n, wt):
         reason = ""
     unpinned = [line for line in reason.split("\n") if UNPINNED_RE.match(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
-    templates = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ ⟦branch-repair⟧"]
+    templates = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ " + REPAIR_MARK]
     if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
-        templates = ["remove the code of what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧",
-                     "build again what verify-branch rejected: %s ⟦replacement⟧ ⟦branch-repair⟧"]
+        templates = ["remove the code of what verify-branch rejected: %s ⟦diff-checked⟧ " + REPAIR_MARK,
+                     "build again what verify-branch rejected: %s ⟦replacement⟧ " + REPAIR_MARK]
     steps = [template % unmarked(behaviour) for behaviour in unpinned for template in templates] or [
-        "fix what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧" % (
-            flat(reason) or "see .tdd/verify-branch.reason")]
+        "fix what verify-branch rejected: %s ⟦diff-checked⟧ %s" % (
+            flat(reason) or "see .tdd/verify-branch.reason", REPAIR_MARK)]
     here = fused_step.StageRun("1", wt, n)
     code = fused_step.append_repair(here, steps, SUBJECT)
     return code or 1
