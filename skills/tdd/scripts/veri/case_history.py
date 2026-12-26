@@ -69,11 +69,7 @@ def has_rev(rev):
 
 def default_branch():
     """origin's default branch as refs/remotes/origin/HEAD names it, asking no remote; GitFailed when it names none."""
-    default = git.default_branch(remote=False)
-    if default is None:
-        raise git.GitFailed(["symbolic-ref", "--short", git.ORIGIN_HEAD], None,
-                            "no %s" % git.ORIGIN_HEAD, "%s is not set" % git.ORIGIN_HEAD)
-    return default
+    return git.required_default_branch()
 
 
 def current_branch():
