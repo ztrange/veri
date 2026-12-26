@@ -16,6 +16,9 @@ import tree_digest
 import tunables
 
 Snapshot = collections.namedtuple("Snapshot", "kind commit why message code")
+NEW_SKILL = "VERI_NEW_SKILL"
+FIRST = "first"
+RESUME = "resume"
 
 
 def pin_mode(record, released):
@@ -30,10 +33,10 @@ def pin_mode(record, released):
     | yes             | neither "1", "0" | absent          | "env"      |
     """
     if not os.access(record, os.R_OK):
-        return "first"
-    if tunables.get("VERI_NEW_SKILL") == "0":
-        return "resume"
-    return "released" if tunables.get("VERI_NEW_SKILL") != "1" and os.path.exists(released) else "env"
+        return FIRST
+    if tunables.get(NEW_SKILL) == "0":
+        return RESUME
+    return "released" if tunables.get(NEW_SKILL) != "1" and os.path.exists(released) else "env"
 
 
 def skill_snapshot(base, head_rev, record, mode, git=None):
@@ -68,8 +71,8 @@ def skill_snapshot(base, head_rev, record, mode, git=None):
     if resolved.returncode != 0:
         return Snapshot("unpinned", None, "", "", 0)
     commit = resolved.stdout.strip()
-    if mode != "resume":
-        return Snapshot("first" if mode == "first" else "repin", commit, mode, "", 0)
+    if mode != RESUME:
+        return Snapshot(FIRST if mode == FIRST else "repin", commit, mode, "", 0)
     try:
         with open(record) as recorded_file:
             recorded = recorded_file.read().rstrip("\n")
@@ -111,16 +114,16 @@ def adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, g
            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
         sys.stderr.write("run-conductor: the carried skill pin %s is not an ancestor of %s in '%s' — ignored,"
                          " pinning fresh\n" % (carried, head_rev, base))
-        return "first"
+        return FIRST
     # The timeout travels with the pin it was settled under:
     # a rejected carry is a fresh launch in every respect.
     restore_timeout(issue)
-    if tunables.get("VERI_NEW_SKILL") != "0":
+    if tunables.get(NEW_SKILL) != "0":
         return "env"
     os.makedirs(os.path.dirname(record), exist_ok=True)
     with open(record, "w") as out:
         out.write(carried + "\n")
-    return "resume"
+    return RESUME
 
 
 def snapshot_change(snapshot, issue, extracted):
