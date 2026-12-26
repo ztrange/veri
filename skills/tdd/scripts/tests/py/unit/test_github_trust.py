@@ -8,6 +8,7 @@ import pytest
 def github(monkeypatch):
     module = importlib.import_module("veri.github")
     monkeypatch.setattr(module, "authenticated_login", lambda: "veri-operator")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     return module
 
 
@@ -62,6 +63,8 @@ def test_a_member_whose_login_is_the_authenticated_gh_users_is_trusted(github):
 def test_the_authenticated_login_is_read_at_most_once_per_process(github, monkeypatch):
     reads = []
     monkeypatch.setattr(github, "authenticated_login", lambda: reads.append("user") or "veri-operator")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"),
+                        "authenticated_login", lambda: reads.append("user") or "veri-operator")
     answers = [github.trusted_comment(comment(association, login=login))
                for association, login in (("NONE", "a"), ("MEMBER", "veri-operator"), ("CONTRIBUTOR", "b"))]
     assert (answers, reads) == ([False, True, False], ["user"])
@@ -75,6 +78,7 @@ def test_with_the_authenticated_login_unreadable_the_association_alone_answers_a
         raise github.NoAnswer("", "HTTP 502")
 
     monkeypatch.setattr(github, "authenticated_login", no_answer)
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", no_answer)
     answers = [github.trusted_comment(comment(association, login="veri-operator"))
                for association in ("NONE", "MEMBER", "OWNER", "COLLABORATOR")]
     assert (answers, reads) == ([False, False, True, True], ["user", "user"])
@@ -90,6 +94,7 @@ def test_a_failed_login_read_is_not_kept_so_a_later_read_that_answers_trusts_the
         return answer
 
     monkeypatch.setattr(github, "authenticated_login", login)
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", login)
     mine = comment("MEMBER", login="veri-operator")
     assert [github.trusted_comment(mine), github.trusted_comment(mine)] == [False, True]
 
@@ -119,4 +124,5 @@ def test_a_comment_whose_author_cannot_be_read_or_whose_association_the_rule_doe
 
     if not login_readable:
         monkeypatch.setattr(github, "authenticated_login", no_answer)
+        monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", no_answer)
     assert github.trusted_comment(record) is False

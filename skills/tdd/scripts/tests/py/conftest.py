@@ -360,6 +360,8 @@ def hermetic_environment(request, monkeypatch, tmp_path, tmp_path_factory):
     if "github" in sys.modules:
         # github.trusted_comment reads the gh login once per process; a case must not inherit another case's.
         monkeypatch.setattr(sys.modules["github"], "_TRUSTING_LOGIN", {})
+    if "author_trust" in sys.modules:
+        monkeypatch.setattr(sys.modules["author_trust"], "_TRUSTING_LOGIN", {})
 
     def refuse_inherited_tmpdir(path, frame):
         if not isinstance(path, (str, bytes, os.PathLike)):

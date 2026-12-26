@@ -3939,6 +3939,7 @@ def test_exit_line_skips_an_untrusted_done_comment_after_a_trusted_bailed_one_an
         _authored("NONE", "### ✅ Done — https://github.com/o/r/pull/666"),
     ]
     monkeypatch.setattr(dispatch.github, "authenticated_login", lambda: "veri-operator")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_rest_list", lambda path, *args: json.dumps(comments), raising=False)
 
     assert dispatch.exit_line("3969") == "bail 3969"
@@ -3952,6 +3953,7 @@ def test_exit_line_prints_silent_exit_when_the_only_outcome_comment_is_untrusted
         _authored("NONE", "a stranger's note"),
     ]
     monkeypatch.setattr(dispatch.github, "authenticated_login", lambda: "veri-operator")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_rest_list", lambda path, *args: json.dumps(comments), raising=False)
 
     assert dispatch.exit_line("3969") == "silent-exit 3969"
@@ -3976,6 +3978,7 @@ def test_exit_line_reads_every_page_so_the_newest_trusted_outcome_on_page_2_deci
         return subprocess.CompletedProcess(["gh", "api", path], 0, json.dumps(pages[page]), "")
 
     monkeypatch.setattr(dispatch.github, "authenticated_login", lambda: "veri-operator")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_api", gh_api)
 
     assert dispatch.exit_line("3969") == "done 3969 https://github.com/o/r/pull/77"

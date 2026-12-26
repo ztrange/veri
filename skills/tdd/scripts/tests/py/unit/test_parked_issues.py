@@ -515,6 +515,7 @@ def serve_thread(monkeypatch, parked_issues, thread, blockers=None):
         return subprocess.CompletedProcess(["gh"], 0, json.dumps({"number": int(number), "state": blockers[number]}), "")
 
     monkeypatch.setattr(parked_issues.github, "authenticated_login", lambda: "veri-operator")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(parked_issues.github, "gh_rest_list", fake_rest_list)
     monkeypatch.setattr(parked_issues.github, "gh_api", fake_api)
 
@@ -593,6 +594,7 @@ def test_issue_4100_the_sixth_field_says_question_while_the_newest_parks_questio
         monkeypatch, parked_issues, run_cli, comments, sixth):
     listing = [{"number": 42, "title": "An issue"}]
     monkeypatch.setattr(parked_issues.github, "authenticated_login", lambda: "veri-operator")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(parked_issues.github, "gh_rest_list",
                         lambda path, *args, **kwargs: json.dumps(comments if "/comments" in path else listing))
 
@@ -612,6 +614,7 @@ def answering(monkeypatch, parked_issues, answers):
         return subprocess.CompletedProcess(args=["gh"], returncode=code, stdout=stdout, stderr="")
 
     monkeypatch.setattr(parked_issues.github, "authenticated_login", lambda: "veri-operator")
+    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(parked_issues.github, "gh_rest_list", lambda path, *args, **kwargs: json.dumps(
         [{**OWNER, "body": body}] if "/comments" in path else [{"number": 42, "title": "An issue"}]))
     monkeypatch.setattr(parked_issues.github, "gh_api", fake_api)

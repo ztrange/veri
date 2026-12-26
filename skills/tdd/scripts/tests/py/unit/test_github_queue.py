@@ -39,6 +39,8 @@ class Hub:
                              (self.tick, "gh_issue_edit")):
             monkeypatch.setattr(module, name, getattr(self, name))
         monkeypatch.setattr(self.github, "trusted_comment", lambda c: c.get("trusted", True))
+        monkeypatch.setattr(importlib.import_module("veri.author_trust"),
+                            "trusted_comment", lambda c: c.get("trusted", True))
         monkeypatch.setattr(self.queue, "incident", lambda: False)
         monkeypatch.setattr(self.queue, "sleep", lambda seconds: None, raising=False)
 
