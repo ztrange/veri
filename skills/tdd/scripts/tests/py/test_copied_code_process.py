@@ -297,3 +297,27 @@ def test_6325_a_region_worded_without_backquotes_is_read_and_never_the_seam(tmp_
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
+
+
+METHOD = "    def read(self, path):\n" + "".join("    " + line for line in LINES)
+
+DECOY = "class Writer:\n    def read(self, path):\n        return path\n\n\n"
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("symbol, region", [
+    ("Reader", "class Reader:\n" + METHOD),
+    ("read", "async def read(path):\n" + COPIED),
+    ("Reader.read", DECOY + "class Reader:\n" + METHOD),
+], ids=["class", "async-def", "method"])
+def test_6325_a_region_symbol_that_is_a_class_an_async_def_or_a_method_is_read_to_its_last_line(
+        tmp_path, symbol, region):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": region, "src__store.py": "import os\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("::read`", "::%s`" % symbol)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
