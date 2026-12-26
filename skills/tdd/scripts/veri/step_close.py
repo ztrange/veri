@@ -180,10 +180,12 @@ def checks(wt, n, step, green_sha):
     if code == 0:
         return
     skipped = skipped_cases(wt, refused, said) if code == 1 else ()
-    if skipped and judge(wt, n, step, skipped) == 0:
-        approve(wt, n, skipped)
-        return
-    raise fused.Stop(SUBSTEP, fused.shown(*rerecord) + " exit %d" % code, code)
+    if not skipped:
+        raise fused.Stop(SUBSTEP, fused.shown(*rerecord) + " exit %d" % code, code)
+    verdict = judge(wt, n, step, skipped)
+    if verdict:
+        raise fused.Stop(SUBSTEP, "verdict-test-change exit %d" % verdict, verdict)
+    approve(wt, n, skipped)
 
 
 def skipped_cases(wt, refused, said):
