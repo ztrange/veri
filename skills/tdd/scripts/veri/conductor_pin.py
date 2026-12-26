@@ -25,7 +25,7 @@ UNREACHABLE = "unreachable"
 HEAD = "HEAD"
 
 
-def fetch_stage(base, git_down, has_record=False):
+def fetch_stage(base, git_down, has_pin=False):
     """(head_rev, None) naming the revision of <base> a fresh pin takes, origin fetched first when it has one and git
     can reach it; (None, status) when the launch ends here; (None, None) when a run with a recorded or carried commit
     had its fetch fail on no ref lock."""
@@ -34,7 +34,7 @@ def fetch_stage(base, git_down, has_record=False):
         return HEAD, None
     status = fetch_origin(base)
     if status == UNREACHABLE:
-        if has_record:
+        if has_pin:
             return None, None
         status = refuse_stale(base)
     if status is not None:
