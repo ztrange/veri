@@ -28,7 +28,7 @@ def count_since(start):
     for name in glob.glob(os.path.join(_directory(), "*.jsonl")):
         with open(name) as handle:
             for line in handle:
-                with contextlib.suppress(ValueError):
+                with contextlib.suppress(ValueError, KeyError, TypeError):
                     count += json.loads(line)["ts"] >= start
     return count
 

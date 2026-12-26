@@ -128,3 +128,19 @@ def test_6311_a_cut_off_line_and_an_empty_line_are_left_out_of_the_count_and_it_
 
     first = out.split("\n")[0]
     assert (code, first.split()[:1]) == (0, ["2"]), first
+
+
+def test_6311_a_json_line_that_is_no_object_with_a_ts_is_left_out_of_the_count_and_it_exits_0(
+        tmp_path, run_cli, fake_processes, monkeypatch):
+    core = {"limit": 5000, "used": 1234, "remaining": 3766, "reset": 1767230625}
+    fake_processes.answers({"gh api rate_limit": (0, json.dumps({"resources": {"core": core}, "rate": core}), "")})
+    noted = {"ts": 1767227370, "issue": "", "script": "probe.py", "method": "GET", "path": "rate_limit", "exit": 0}
+    whole = json.dumps(noted) + "\n"
+    (tmp_path / "gh-calls").mkdir()
+    (tmp_path / "gh-calls" / "2026-01-01.jsonl").write_text(whole + "{}\n" + "5\n" + whole)
+    monkeypatch.setattr(time, "time", lambda: 1767227400.0)
+
+    code, out, _ = run_cli(importlib.import_module("veri.gh_calls"), [], cwd=tmp_path)
+
+    first = out.split("\n")[0]
+    assert (code, first.split()[:1]) == (0, ["2"]), first
