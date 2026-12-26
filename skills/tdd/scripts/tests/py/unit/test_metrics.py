@@ -941,7 +941,7 @@ def test_issue_934_a_step_of_cover_transform_and_diff_phases_prints_no_unknown_b
 
     budgets = cells(render(metrics, capsys), "#### By step", ["revise", "refactor", "stopped"])["1"]
 
-    assert "unknown" not in budgets
+    assert budgets == ["n/a", "n/a", "n/a"]
 
 
 @pytest.mark.parametrize("mark, column, expected", [
