@@ -98,11 +98,27 @@ def preflight_and_launch(argv, claim=None):
     if disk_refusal():
         return 2
     issue = argv[0]
-    here = paths.scripts_of(__file__)
-    base = os.path.dirname(here)
+    base = os.path.dirname(paths.scripts_of(__file__))
     judged = launch_mode(issue)
     if judged is None:
         return 2
+    head_rev, snap, status = choose_snapshot(issue, base, judged)
+    if status is not None:
+        return status
+    if snap.kind == "unpinned":
+        sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
+        pinned_scripts.open_to_leaf_user(tunables.venv_dir())
+        return conductor_launch.launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
+    status = conductor_pin.pin_stage(issue, snap)
+    if status is not None:
+        return status
+    pinned = {"VERI_SKILL_COMMIT": snap.commit, "VERI_SKILL_CLONE": base, "VERI_SKILL_REF": head_rev}
+    return conductor_pin.snapshot_run_stage(issue, claim, pinned)
+
+
+def choose_snapshot(issue, base, judged):
+    """(head_rev, snapshot, status) for launch_mode's <judged>; a status that is not None ends the launch with it."""
+    here = paths.scripts_of(__file__)
     mode, carried = judged
     git_down = github_outage.git_operations_down(event.toplevel() or ".")
     if mode != "resume" and not git_down:
@@ -110,7 +126,7 @@ def preflight_and_launch(argv, claim=None):
     has_record = os.access(conductor_common.record_path(issue), os.R_OK)
     head_rev, status = conductor_pin.fetch_stage(base, git_down, has_record)
     if status is not None:
-        return status
+        return None, None, status
     if head_rev is None:
         head_rev, git_down = "HEAD", True
     if carried:
@@ -126,15 +142,7 @@ def preflight_and_launch(argv, claim=None):
             snap = held
             sys.stderr.write("run-conductor: git cannot reach origin — keeping the recorded skill commit %s\n"
                              % held.commit)
-    if snap.kind == "unpinned":
-        sys.stderr.write("run-conductor: no skill commit resolvable from '%s' — running unpinned\n" % base)
-        pinned_scripts.open_to_leaf_user(tunables.venv_dir())
-        return conductor_launch.launch(base, issue, None, claim=claim, VERI_SKILL_UNPINNED="1")
-    status = conductor_pin.pin_stage(issue, snap)
-    if status is not None:
-        return status
-    pinned = {"VERI_SKILL_COMMIT": snap.commit, "VERI_SKILL_CLONE": base, "VERI_SKILL_REF": head_rev}
-    return conductor_pin.snapshot_run_stage(issue, claim, pinned)
+    return head_rev, snap, None
 
 
 def disk_refusal():
