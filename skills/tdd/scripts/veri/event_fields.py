@@ -85,7 +85,7 @@ def launch_times(launch, closing):
     clocked = all(AWAKE in m for m in launch[:launch.index(closing)] if TS in m)
     clock = closing[TS] - opening[TS] if TS in opening.keys() & closing.keys() else None
     awakes = opening.get(AWAKE), closing.get(AWAKE)
-    span = awakes[1] - awakes[0] if clocked and None not in awakes else None
+    span = awakes[1] - awakes[0] if clocked and None not in awakes and awakes[0] <= awakes[1] else None
     wall = clock
     if wall is None:
         wall = span
