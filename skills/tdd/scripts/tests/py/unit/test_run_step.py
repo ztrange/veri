@@ -215,6 +215,20 @@ def test_6324_an_unproven_replacement_groups_migrate_step_stops_on_the_unproven_
     assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=unproven next=LEGACY.md\n"), err
 
 
+@pytest.mark.parametrize("before", [
+    "- [x] pin the parser ⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done ⟂ surround done\n"
+    "- [x] the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧\n"
+    "- [ ] move the callers ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧ ⟂ proof done\n",
+    "- [x] the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧\n"
+    "- [x] pin the lexer ⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done ⟂ surround done\n"
+    "- [ ] move the callers ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧\n",
+], ids=["proven", "no-replacement-group"])
+def test_6324_a_proven_or_ungrouped_migrate_step_is_handed_over_on_the_phased_kind_seam(step, before):
+    code, out, err, stages = step(ledger="# Plan for #12\n\n" + before)
+
+    assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier\n"), err
+
+
 def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_section_so_the_cycle_still_runs(step):
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Fix the parser.\n\n## Refactoring notes\n\nNone.\n\n### Refactor\n\nNone.\n")
 
