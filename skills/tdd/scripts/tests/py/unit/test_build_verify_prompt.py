@@ -3343,3 +3343,42 @@ def test_test_change_prompt_fills_its_slot_with_the_locked_body_and_the_body_at_
 
     section = out.partition("SLOT-BEGIN\n")[2].partition("\nSLOT-END")[0]
     assert (code, locked.rstrip() in section, at_head.rstrip() in section, "SUBJECT-" in out) == (0, True, True, False)
+
+
+def test_test_change_prompt_holds_one_section_per_id_in_the_order_given_6483(
+        tmp_path, monkeypatch, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    prompts = tmp_path / "prompts-6483"
+    prompts.mkdir()
+    (prompts / "verify-test-change.md").write_text("SLOT-BEGIN\n{{TEST_CHANGES}}\nSLOT-END\n")
+    (prompts / "_shared.md").write_text("shared\n")
+    (prompts / "_verify-output-contract.md").write_text("contract\n")
+    monkeypatch.setattr(build_verify_prompt, "PROMPTS", str(prompts))
+    suite = "tests/test_suite.py"
+    earlier = "step one adds three cases"
+    locked = "".join(f"def test_{name}_6483():\n    total = {n}\n    assert total\n\n\n"
+                     for name, n in (("one", 6111), ("two", 6222), ("three", 6333)))
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(locked)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n" % earlier)
+    repo.add("tests", ".tdd")
+    repo.commit("locked")
+    (tmp_path / suite).write_text(locked.replace("total = 6", "total = 7"))
+    repo.add("tests")
+    repo.commit("head")
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+    ids = [f"{suite}::test_{name}_6483" for name in ("three", "one", "two")]
+
+    code, out, _ = run_cli(build_verify_prompt, ["--branch-base", "0123abc", "test-change", str(spec), *ids],
+                           cwd=tmp_path)
+
+    section = out.partition("SLOT-BEGIN\n")[2].partition("\nSLOT-END")[0]
+    assert (code, re.findall(r"tests/test_suite\.py::\w+|(?<=total = )\d+", section)) == (
+        0, [ids[0], "6333", "7333", ids[1], "6111", "7111", ids[2], "6222", "7222"])

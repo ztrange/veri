@@ -262,7 +262,7 @@ def build(request):
     refused = _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
     if refused is not None:
         return _refused(refused)
-    refusal = pin_ids_refusal(test_ids)
+    refusal = phase == "pin" and pin_ids_refusal(test_ids)
     if refusal:
         return _refused(refusal)
     cap = tunables.get("VERI_PLAN_TOUCHING_CASES")
@@ -370,7 +370,7 @@ def build(request):
                                (b"MUTATION_PROBE", os.fsencode(f"{HERE}/mutation-probe.sh")),
                                (b"DISCARDED_EXIT", os.fsencode(f"{HERE}/discarded-exit.sh")),
                                (b"NEAR_DUPLICATES", os.fsencode(f"{HERE}/near-duplicates.sh")),
-                               *([(b"TEST_CHANGES", test_change(test_path))] if phase == "test-change" else [])))
+                               *([(b"TEST_CHANGES", test_change(test_ids))] if phase == "test-change" else [])))
     if phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
     if phase in ("green", "refactor"):
