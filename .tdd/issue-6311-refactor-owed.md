@@ -78,3 +78,4 @@ not-done | transform-rejected | Large Module: Extract Class — split `github.py
 - Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/gh_calls.py` is a module-level name that only `main` uses
 - test-only | Duplicated Code: Extract Function — the cases in `skills/tdd/scripts/tests/py/unit/test_gh_calls.py` repeat the same setup (fake the `gh api rate_limit` answer, write the call file under `gh-calls/`, pin `time.time`); move it into shared helpers, leaving the assertion lines as they are
 - test-only | Magic Literal: Replace Magic Literal — the same file writes out the pinned time `1767227400.0` and the noted time `1767227370` many times
+taken | Leaky Scope: Move Statements into Function — `_GH_API_VALUE_OPTIONS` in `skills/tdd/scripts/veri/github.py` is read only by `_endpoint`; move it into that function
