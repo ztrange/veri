@@ -26,6 +26,25 @@ import json_documents
 import run_dir
 import tunables
 from gh_argv_redaction import redacted_argv
+from github_adapters import (
+    EMPTY_PAGE,
+    ISSUES,
+    LABEL_FIELD,
+    PER_PAGE,
+    TOTAL_COUNT,
+    GhCalls,
+    GraphQLOnlyAdapter,
+    RestOnlyAdapter,
+    ends_list,
+    issue_path,
+    page_paths,
+    select,
+    stdout_or_no_answer,
+)
+from github_adapters import FallbackAdapter as FallbackAdapter
+from github_adapters import FixtureAdapter as FixtureAdapter
+from github_adapters import GraphQLAdapter as GraphQLAdapter
+from github_adapters import RestAdapter as RestAdapter
 from github_pull import Pull as Pull
 from github_pull import closed_issues, pulls_in
 from github_refusal import RATE_LIMIT, NoAnswer, refusal_kind
@@ -214,55 +233,24 @@ def gh_label_create(name):
                   "-f", "description=Claimed by a veri run", "repos/{owner}/{repo}/labels", stderr=subprocess.PIPE)
 
 
-_LABEL_FIELD = "labels[]=%s"
-
-
 def gh_api_add_label(path, name):
-    return run_gh("api", "-X", "POST", "-f", _LABEL_FIELD % name, path, stderr=subprocess.PIPE)
-
-
-_ISSUES = "repos/{owner}/{repo}/issues"
-_EMPTY_PAGE = r"^\[\]$"
-_PER_PAGE = "per_page=100"
-_TOTAL_COUNT = "total_count"
-
-
-def _issue(number):
-    return "%s/%s" % (_ISSUES, number)
-
-
-def _sized(path):
-    if re.search(r"[?&]per_page=", path):
-        return path
-    return "%s%s%s" % (path, "&" if "?" in path else "?", _PER_PAGE)
-
-
-def _ends_list(path, page):
-    return len(page) < int(re.search(r"[?&]per_page=(\d+)", _sized(path)).group(1))
-
-
-def _page_paths(path):
-    path = _sized(path)
-    page = 1
-    while True:
-        yield "%s&page=%d" % (path, page)
-        page += 1
+    return run_gh("api", "-X", "POST", "-f", LABEL_FIELD % name, path, stderr=subprocess.PIPE)
 
 
 def _pages(path, reader=None):
-    for paged in _page_paths(path):
+    for paged in page_paths(path):
         yield _gh_api_said(paged, reader)
 
 
 def _comments(number):
-    path = "%s/comments" % _issue(number)
+    path = "%s/comments" % issue_path(number)
     bodies = ""
     for run in _pages(path):
         if run.returncode != 0:
             raise NoAnswer("", run.stderr)
         comments = json.loads(run.stdout)
         bodies += "".join(c["body"] + "\n" for c in comments)
-        if _ends_list(path, comments):
+        if ends_list(path, comments):
             return bodies
 
 
@@ -270,19 +258,19 @@ def rest_items(path):
     """The items of every page of the REST list <path>, read with gh's stderr captured and not echoed; NoAnswer whose
     detail is that stderr when a page fails."""
     items = []
-    for paged in _page_paths(path):
+    for paged in page_paths(path):
         run = (gh_api if _KEPT_TAGS is None else gh_api_tagged)(paged, stderr=subprocess.PIPE)
         if run.returncode != 0:
             raise NoAnswer("", run.stderr or "")
         found = json.loads(run.stdout or "[]")
         items += found
-        if _ends_list(path, found):
+        if ends_list(path, found):
             return items
 
 
 def issue_comments(number):
     """Issue <number>'s comments as REST records (`id`, `body`, ...), oldest first; NoAnswer as rest_items."""
-    return rest_items("%s/comments" % _issue(number))
+    return rest_items("%s/comments" % issue_path(number))
 
 
 def authenticated_login():
@@ -376,203 +364,30 @@ def _quiet_write(*args):
 def gh_comment_post(number, body):
     """Post <body> as a new comment on issue <number>, returning gh's answer; NoAnswer whose detail is gh's stderr,
     not echoed."""
-    return _quiet_write("-X", "POST", "%s/comments" % _issue(number), "-f", "body=%s" % body)
+    return _quiet_write("-X", "POST", "%s/comments" % issue_path(number), "-f", "body=%s" % body)
 
 
 def gh_comment_edit(comment_id, body):
     """Replace the body of the issue comment <comment_id>; NoAnswer whose detail is gh's stderr, not echoed."""
-    _quiet_write("-X", "PATCH", "%s/comments/%s" % (_ISSUES, comment_id), "-f", "body=%s" % body)
-
-
-def _stdout_or_no_answer(run):
-    if run.returncode != 0:
-        raise NoAnswer("", run.stderr)
-    return run.stdout
+    _quiet_write("-X", "PATCH", "%s/comments/%s" % (ISSUES, comment_id), "-f", "body=%s" % body)
 
 
 def _echoed_api(*args):
     run = run_gh("api", *args, stderr=subprocess.PIPE)
     sys.stderr.write(run.stderr or "")
-    return _stdout_or_no_answer(run)
+    return stdout_or_no_answer(run)
 
 
-class GraphQLAdapter:
-    def _run(self, *args):
-        run = _retry_refused(lambda: run_gh(*args, stderr=subprocess.PIPE), "stderr")
-        return _stdout_or_no_answer(run)
-
-    def list(self, *args):
-        return self._run(*args)
-
-    def issue_view(self, number, field):
-        if field == "comments":
-            return _comments(number)
-        queries = {"body": ".body", "labels": ".labels[].name", "state": ".state", "title": ".title"}
-        if field not in queries:
-            raise NoAnswer("")
-        query = queries[field]
-        return self._run("issue", "view", number, "--json", field, "-q", query)
-
-
-class RestAdapter:
-    def list(self, path, empty=_EMPTY_PAGE, reader=None):
-        answer, read = "", 0
-        for run in _pages(path, reader):
-            if run.returncode != 0:
-                raise NoAnswer(answer, run.stderr or "")
-            body = run.stdout.rstrip("\n")
-            if not body or re.search(empty, body):
-                return answer
-            answer += body
-            try:
-                page = json.loads(body)
-            except ValueError:
-                return answer
-            if isinstance(page, list) and _ends_list(path, page):
-                return answer
-            if isinstance(page, dict):
-                lists = [value for value in page.values() if isinstance(value, list)]
-                items = [item for value in lists for item in value]
-                read += len(items)
-                if lists and _ends_list(path, items):
-                    return answer
-                if _TOTAL_COUNT in page and read >= page[_TOTAL_COUNT]:
-                    return answer
-
-    def issue_view(self, number, field):
-        if field == "comments":
-            return _comments(number)
-        rest = _retry_refused(lambda: _gh_api_said(_issue(number)), "stderr")
-        try:
-            issue = json.loads(rest.stdout)
-        except json.JSONDecodeError as error:
-            print("json.decoder.JSONDecodeError: %s" % error, file=sys.stderr)
-            raise NoAnswer("", rest.stderr or "") from error
-        if rest.returncode != 0:
-            raise NoAnswer("", rest.stderr or "")
-        if field == "labels":
-            return "".join(label["name"] + "\n" for label in issue["labels"])
-        if field == "title":
-            return (issue["title"] or "") + "\n"
-        if field == "state":
-            return (issue.get("state") or "") + "\n"
-        if field != "body":
-            raise NoAnswer("")
-        return (issue["body"] or "") + "\n"
-
-    def issue_edit(self, number, body_file):
-        _echoed_api("-X", "PATCH", _issue(number), "-F", "body=@%s" % body_file)
-
-    def issue_comment(self, number, body):
-        return _echoed_api(_issue(number) + "/comments", "-f", "body=%s" % body, "-q", ".html_url")
-
-    def issue_create(self, title, body, *labels):
-        return _echoed_api(_ISSUES, "-f", "title=%s" % title,
-                           "-f", "body=%s" % body,
-                           *[a for label in labels for a in ("-f", _LABEL_FIELD % label)], "-q", ".html_url")
-
-
-class RestOnlyAdapter:
-    def __init__(self):
-        self.rest = RestAdapter()
-
-    def list(self, path, *args):
-        return self.rest.list(path)
-
-    def rest_list(self, path, empty=_EMPTY_PAGE, reader=None):
-        return self.rest.list(path, empty, reader)
-
-    def issue_view(self, number, field):
-        return self.rest.issue_view(number, field)
-
-    def issue_edit(self, number, body_file):
-        self.rest.issue_edit(number, body_file)
-
-    def issue_comment(self, number, body):
-        return self.rest.issue_comment(number, body)
-
-    def issue_create(self, title, body, *labels):
-        return self.rest.issue_create(title, body, *labels)
-
-    def json(self, fixture, path, *args):
-        if args:
-            return self.list(path, *args)
-        return self.rest_list(path)
-
-    def page(self, fixture, path, *args):
-        run = _gh_api_said(path, gh_api_tagged if "?state=open&" in path else None)
-        if run.returncode != 0:
-            raise NoAnswer("")
-        return run.stdout
-
-
-class GraphQLOnlyAdapter(RestOnlyAdapter):
-    def __init__(self):
-        super().__init__()
-        self.graphql = GraphQLAdapter()
-
-    def list(self, path, *args):
-        return self.graphql.list(*args)
-
-    def page(self, fixture, path, *args):
-        if not args:
-            return RestOnlyAdapter.page(self, fixture, path)
-        return self.graphql.list(*args)
-
-    def issue_view(self, number, field):
-        return self.graphql.issue_view(number, field)
-
-
-class FallbackAdapter(GraphQLOnlyAdapter):
-    def _fallback(self, graphql, rest):
-        try:
-            return graphql()
-        except NoAnswer:
-            return rest()
-
-    def list(self, path, *args):
-        return self._fallback(lambda: GraphQLOnlyAdapter.list(self, path, *args),
-                              lambda: RestOnlyAdapter.list(self, path))
-
-    def page(self, fixture, path, *args):
-        if not args:
-            return RestOnlyAdapter.page(self, fixture, path)
-        return self._fallback(lambda: GraphQLOnlyAdapter.page(self, fixture, path, *args),
-                              lambda: RestOnlyAdapter.page(self, fixture, path, *args))
-
-    def issue_view(self, number, field):
-        return self._fallback(lambda: GraphQLOnlyAdapter.issue_view(self, number, field),
-                              lambda: RestOnlyAdapter.issue_view(self, number, field))
-
-
-class FixtureAdapter:
-    def __init__(self, directory):
-        self.directory = directory
-
-    def json(self, fixture, path, *args):
-        with open(os.path.join(self.directory, fixture)) as f:
-            return f.read()
-
-    def page(self, fixture, path, *args):
-        return self.json(fixture, path, *args)
+def _calls():
+    return GhCalls(run_gh=run_gh, gh_api_tagged=gh_api_tagged, api_said=_gh_api_said, pages=_pages,
+                   echoed_api=_echoed_api, retry_refused=_retry_refused, comments=_comments)
 
 
 def _select(operation):
-    fixtures = tunables.read("VERI_GH_JSON") or None
-    if operation == "json" and fixtures:
-        return FixtureAdapter(fixtures)
-    driver = tunables.get("VERI_GH_DRIVER")
-    if driver not in ("auto", "rest", "graphql"):
-        print("VERI_GH_DRIVER is '%s': expected auto, rest or graphql" % driver, file=sys.stderr)
-        raise NoAnswer("")
-    if driver == "graphql":
-        return GraphQLOnlyAdapter()
-    if driver == "auto":
-        return FallbackAdapter()
-    return RestOnlyAdapter()
+    return select(operation, _calls())
 
 
-def gh_rest_list(path, empty=_EMPTY_PAGE, reader=None):
+def gh_rest_list(path, empty=EMPTY_PAGE, reader=None):
     return _select("rest_list").rest_list(path, empty, reader)
 
 
@@ -586,7 +401,7 @@ def _search_row(issue, wanted):
            "closedAt": issue.get("closed_at"), "updatedAt": issue.get("updated_at"),
            "createdAt": issue.get("created_at"), "body": issue.get("body")}
     if "comments" in wanted:
-        row["comments"] = [{"body": c["body"]} for c in rest_items("%s/comments" % _issue(issue["number"]))]
+        row["comments"] = [{"body": c["body"]} for c in rest_items("%s/comments" % issue_path(issue["number"]))]
     return {"number": issue["number"], "title": issue["title"], "url": issue["html_url"],
             **{k: row[k] for k in wanted if k in row}}
 
@@ -616,7 +431,7 @@ def _search_issues(args):
         if limit is not None and len(issues) >= limit:
             issues = issues[:limit]
             break
-        if _ends_list(path, items) or len(issues) >= found[_TOTAL_COUNT]:
+        if ends_list(path, items) or len(issues) >= found[TOTAL_COUNT]:
             break
     return json.dumps(issues)
 
@@ -629,14 +444,14 @@ def gh_issue_list(*args, reader=None):
         query = "state=%s" % (args[args.index("--state") + 1] if "--state" in args else "all")
         if "--label" in args:
             query += "&labels=%s" % args[args.index("--label") + 1]
-        path = "%s?%s" % (_ISSUES, query)
+        path = "%s?%s" % (ISSUES, query)
         for run in _pages(path, reader):
             if run.returncode != 0:
                 raise NoAnswer("", run.stderr or "")
             page = json.loads(run.stdout)
             issues += [{"number": i["number"], "state": i["state"].upper()}
                        for i in page if "pull_request" not in i]
-            if _ends_list(path, page):
+            if ends_list(path, page):
                 break
         return json.dumps(issues)
     run = _retry_refused(lambda: run_gh("issue", "list", *args, stderr=subprocess.PIPE), "stderr")
@@ -666,7 +481,7 @@ def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None, rea
     GraphQL --json fields, <limit> its --limit (None leaves gh's default), <repo> owner/name (default:
     this repository), <head> one branch. With VERI_GH_JSON set it is prs.json, filtered to <head> by the
     REST shape's head.ref. <reader>, when given, reads the rest driver's pages."""
-    path = "repos/%s/pulls?state=%s&%s" % (repo or "{owner}/{repo}", state, _PER_PAGE)
+    path = "repos/%s/pulls?state=%s&%s" % (repo or "{owner}/{repo}", state, PER_PAGE)
     if head:
         path += "&head={owner}:" + head
     args = ["pr", "list", *(["--head", head] if head else []), "--state", state,
@@ -711,7 +526,7 @@ def merged_pulls(base, repo=None):
     pull requests against <base>, kept only when the answer itself names <base> as the base and says merged (GraphQL
     state MERGED, REST merged_at set); a fork's is kept too, its cross_repository True, for the caller to decide.
     NoAnswer when GitHub gave none; ValueError when the answer is not JSON."""
-    path = "repos/%s/pulls?state=closed&base=%s&%s" % (repo or "{owner}/{repo}", base, _PER_PAGE)
+    path = "repos/%s/pulls?state=closed&base=%s&%s" % (repo or "{owner}/{repo}", base, PER_PAGE)
     answer = gh_json("stack-prs.json", path, "pr", "list", "--base", base, "--state", "merged", "--limit", "10000",
                      "--json", "number,body,state,baseRefName,isCrossRepository,url",
                      *(["--repo", repo] if repo else []))
@@ -758,7 +573,7 @@ def stack_pulls(head, base):
     a page is not a JSON list of objects, or the pages run past the bound."""
     found = []
     for page in range(1, PULL_PAGES + 1):
-        path = "%s?state=open&head={owner}:%s&base=%s&%s&page=%d" % (_PULLS, head, base, _PER_PAGE, page)
+        path = "%s?state=open&head={owner}:%s&base=%s&%s&page=%d" % (_PULLS, head, base, PER_PAGE, page)
         items = _json_answer(gh_api(path, stderr=subprocess.PIPE), "reading the open pull requests from %s" % head)
         if not isinstance(items, list) or not all(isinstance(raw, dict) for raw in items):
             raise NoAnswer("", "the open pull requests from %s: the answer is not a list of objects" % head)
@@ -811,10 +626,10 @@ def check_runs(sha):
         raise ValueError("not a commit sha: %r" % (sha,))
     found, total = [], None
     for page in range(1, CHECK_RUN_PAGES + 1):
-        path = "repos/{owner}/{repo}/commits/%s/check-runs?filter=latest&%s&page=%d" % (sha, _PER_PAGE, page)
+        path = "repos/{owner}/{repo}/commits/%s/check-runs?filter=latest&%s&page=%d" % (sha, PER_PAGE, page)
         answer = _json_answer(gh_api(path, stderr=subprocess.PIPE), "reading the check runs of %s" % sha)
         runs = answer.get("check_runs") if isinstance(answer, dict) else None
-        count = answer.get(_TOTAL_COUNT) if isinstance(answer, dict) else None
+        count = answer.get(TOTAL_COUNT) if isinstance(answer, dict) else None
         if not isinstance(runs, list) or not isinstance(count, int) or isinstance(count, bool) or count < 0:
             raise NoAnswer("", "the check runs of %s: the answer is not {total_count, check_runs}" % sha)
         if count > CHECK_RUN_PAGES * 100:
@@ -839,7 +654,7 @@ def workflow_runs(branch):
     only when the run's head repository is the repository it ran in: a fork's branch of the same name lists under it
     too. NoAnswer, its detail naming why, for a failed read or an answer not of the workflow-runs shape."""
     what = "the workflow runs of %s" % branch
-    answer = _json_answer(gh_api("repos/{owner}/{repo}/actions/runs?branch=%s&%s" % (branch, _PER_PAGE),
+    answer = _json_answer(gh_api("repos/{owner}/{repo}/actions/runs?branch=%s&%s" % (branch, PER_PAGE),
                                  stderr=subprocess.PIPE), "reading " + what)
     runs = answer.get("workflow_runs") if isinstance(answer, dict) else None
     if not isinstance(runs, list) or not all(isinstance(raw, dict) for raw in runs):
@@ -921,11 +736,11 @@ def gh_issue_comment(number, body):
 
 
 def gh_issue_add_label(number, label):
-    _echoed_api(_issue(number) + "/labels", "-f", _LABEL_FIELD % label)
+    _echoed_api(issue_path(number) + "/labels", "-f", LABEL_FIELD % label)
 
 
 def gh_issue_remove_label(number, label):
-    run = gh_api_delete(_issue(number) + "/labels/" + label)
+    run = gh_api_delete(issue_path(number) + "/labels/" + label)
     if run.returncode != 0 and "HTTP 404" not in run.stderr:
         raise NoAnswer("")
 
