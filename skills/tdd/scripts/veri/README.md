@@ -1320,7 +1320,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `cloud-setup.sh`: in a Claude Code cloud session, build veri's venv once per lock and put it on the session's PATH.
 - `metrics.sh`: a run's metrics report.
 - `metrics_fold`: a run's journal read into the figures of its metrics report: `Fold`, `fold`, `session_spend` and `Journal(issue, path, ledger, run=BESIDE)`, which says what `fold(journal, cut=False)` reads (`run` `None`: the journal alone); `metrics` imports it.
-- `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts`, which `run_conductor` and `conductor_pin` import.
+- `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts` (and the `RESUME` mode name), which `run_conductor` and `conductor_pin` import.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
@@ -1508,6 +1508,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `pin_mode(record, released)`, `skill_snapshot(base, head_rev, record, mode, git=None)`: which skill commit the launch pins, answered as a `Snapshot` tuple. Over a readable record only `VERI_NEW_SKILL=0` answers `resume`, keeping the recorded commit; anything else re-pins. `run_conductor` also keeps a recorded commit the clone holds while git cannot reach origin, with one stderr line, and `restart_conductor` relaunches with `VERI_NEW_SKILL=0`.
 - `carried_pin(issue)`, `carried_record(issue, name)`, `adopt_carried_pin(issue, base, head_rev, carried, record, restore_timeout, git=None)`: the pin and records origin carries for a run, and their adoption: an accepted carried pin is held only under `VERI_NEW_SKILL=0`, else the launch takes the newest skill, the carried timeout restored either way.
 - `snapshot_change(snapshot, issue, extracted)`, `keep_pinned_scripts(snapshot, worktree, registered)`: the path changed in a run's snapshot, and the keeping of its pinned scripts.
+- `RESUME`: the pin mode that keeps the recorded commit; `run_conductor` reads it.
 
 ## decision_log
 - `read(main)`: the records of `<main>`'s decision log, oldest first, `[]` when the file is missing; raises `Malformed` for a line that is not a decision record and `Unreadable` for a log that cannot be read.

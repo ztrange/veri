@@ -13,6 +13,7 @@ import paths
 import pid_file as pids
 import pinned_scripts
 import run_records as run_records
+from skill_pin import RESUME as RESUME
 from skill_pin import adopt_carried_pin as adopt_carried_pin
 from skill_pin import carried_pin as carried_pin
 from skill_pin import pin_mode as pin_mode
@@ -121,7 +122,7 @@ def choose_snapshot(issue, base, judged):
     here = paths.scripts_of(__file__)
     mode, carried = judged
     git_down = github_outage.git_operations_down(event.toplevel() or ".")
-    if mode != "resume" and not git_down:
+    if mode != RESUME and not git_down:
         update_veri(here)
     has_record = os.access(conductor_common.record_path(issue), os.R_OK)
     head_rev, status = conductor_pin.fetch_stage(base, git_down, has_record)
@@ -143,7 +144,7 @@ def choose_snapshot(issue, base, judged):
 
 def keep_recorded_commit(issue, base, head_rev, snap):
     """The recorded commit's snapshot, said in one line, when the clone holds it; <snap> otherwise."""
-    held = skill_snapshot(base, head_rev, conductor_common.record_path(issue), "resume", git=conductor_common.git)
+    held = skill_snapshot(base, head_rev, conductor_common.record_path(issue), RESUME, git=conductor_common.git)
     if held.kind != "kept":
         return snap
     sys.stderr.write("run-conductor: git cannot reach origin — keeping the recorded skill commit %s\n" % held.commit)
@@ -171,12 +172,12 @@ def launch_mode(issue):
     origin; None when a launch that would pin anew names a verifier that cannot be skipped."""
     record = conductor_common.record_path(issue)
     mode = pin_mode(record, conductor_common.released_path(issue))
-    if mode != "resume" and skip_verify_refusal():
+    if mode != RESUME and skip_verify_refusal():
         return None
     carried = None
     if mode == "first" and not os.path.lexists(record):
         carried = carried_pin(issue)
-    return ("resume" if carried else mode), carried
+    return (RESUME if carried else mode), carried
 
 
 def skip_verify_refusal():
