@@ -42,6 +42,7 @@ from github_adapters import (
     stdout_or_no_answer,
 )
 from github_pull import Pull as Pull
+from github_pull import PullQuery as PullQuery
 from github_pull import closed_issues, pulls_in
 from github_refusal import RATE_LIMIT, NoAnswer, refusal_kind
 from published_comment import PARKED_HEADING as PARKED_HEADING
@@ -467,12 +468,26 @@ def head_pulls_path(branch, query=""):
     return "repos/{owner}/{repo}/pulls?%shead={owner}:%s" % (query, branch)
 
 
-def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None, reader=None):
+def _new_pull_call(query, reader=None):
+    return query, reader
+
+
+def _old_pull_call(fields, state="open", head=None, limit=10000, repo=None, reader=None):
+    return PullQuery(fields, state, head, limit, repo), reader
+
+
+def _pull_call(*args, **kwargs):
+    """(PullQuery, reader) from the arguments of either call: a PullQuery first, or its fields spread out."""
+    new = "query" in kwargs or (args and isinstance(args[0], PullQuery))
+    return (_new_pull_call if new else _old_pull_call)(*args, **kwargs)
+
+
+def open_pulls_text(*args, **kwargs):
     """The pull request listing as text, REST pages concatenated, for a caller that decides over a
-    partial answer (NoAnswer.answer) or a list that is not JSON; open_pulls reads it. <fields> are the
-    GraphQL --json fields, <limit> its --limit (None leaves gh's default), <repo> owner/name (default:
-    this repository), <head> one branch. With VERI_GH_JSON set it is prs.json, filtered to <head> by the
-    REST shape's head.ref. <reader>, when given, reads the rest driver's pages."""
+    partial answer (NoAnswer.answer) or a list that is not JSON; open_pulls reads it. Called (query, reader=None),
+    <query> a PullQuery, or with its fields as separate arguments. With VERI_GH_JSON set it is prs.json, filtered
+    to the query's head by the REST shape's head.ref. <reader>, when given, reads the rest driver's pages."""
+    (fields, state, head, limit, repo), reader = _pull_call(*args, **kwargs)
     path = "repos/%s/pulls?state=%s&%s" % (repo or "{owner}/{repo}", state, PER_PAGE)
     if head:
         path += "&head={owner}:" + head
@@ -487,9 +502,9 @@ def open_pulls_text(fields, state="open", head=None, limit=10000, repo=None, rea
     return answer
 
 
-def open_pulls(fields, state="open", head=None, limit=10000, repo=None, reader=None):
+def open_pulls(*args, **kwargs):
     """The open pull requests (<state> "all" adds the closed) as Pull records; arguments as open_pulls_text."""
-    return pulls_in(open_pulls_text(fields, state, head, limit, repo, reader))
+    return pulls_in(open_pulls_text(*args, **kwargs))
 
 
 def pull(url_or_number, repo=None):
