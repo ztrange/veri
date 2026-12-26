@@ -16,14 +16,15 @@ USAGE = "usage: copied-code.sh <n>"
 RUN = 5
 DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 SPAN = r"(?P<first>\d+)[-–](?P<last>\d+)"
+SYMBOL = r"(?P<symbol>\w+(?:\.\w+)*)"
 REGION_RES = (r"`(?P<path>[^`]+?):" + SPAN + "`",
               "lines `" + SPAN + r"` of `(?P<path>[^`]+)`",
               r"`(?P<path>[^`]+?)::(?P<symbol>[^`]+)`",
-              r"`(?P<symbol>\w+)` (?:in|of) `(?P<path>[^`]+)`",
+              "`" + SYMBOL + r"` (?:in|of) `(?P<path>[^`]+)`",
               r"`(?P<path>[^`]+)`(?:, function)? `(?P<symbol>\w+)`",
               r"(?P<path>\S+):" + SPAN,
-              r"(?P<path>\S+)::(?P<symbol>\w+)",
-              r"(?P<symbol>\w+)\(\) in (?P<path>\S+)")
+              r"(?P<path>\S+)::" + SYMBOL,
+              SYMBOL + r"\(\) in (?P<path>\S+)")
 HUNK_RE = re.compile(r"^@@ -\S+ \+(\d+)\S* @@.*\n((?:[^@].*\n?)*)", re.MULTILINE)
 
 
