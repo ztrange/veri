@@ -20,7 +20,7 @@
 - [x] `copied-code.sh <n>` reads a symbol written with braces on one line (`function read(p) { return p; }`) as that line alone, exiting 3 on five lines copied from the function below it ⟦added⟧ ⟦criterion 1⟧
 - [x] `copied-code.sh <n>` exits 3 when the five copied lines come from the region's file but lie outside the region, just after its last line ⟦criterion 1⟧
 - [x] `copied-code.sh <n>` exits 3 when the five copied lines of the region were added to a test file only, by the rule of `case_reader.is_test_path` ⟦criterion 1⟧
-- [ ] `copied-code.sh <n>` exits 1 on five lines the region held at the run's branch base though a commit of the run made before the step has since changed those lines in the region's file ⟦criterion 1⟧
+- [x] `copied-code.sh <n>` exits 1 on five lines the region held at the run's branch base though a commit of the run made before the step has since changed those lines in the region's file ⟦criterion 1⟧
 - [ ] `copied-code.sh <n>` exits 1 on a refactor-pending `⟦replacement⟧` step whose five copied lines were added by the step's own commits, two by its green commit and three by a `refactor:` commit after it, the tree being clean ⟦criterion 1⟧
 - [ ] `copied-code.sh <n>` exits 3 on a `⟦replacement⟧` step that copied nothing itself while a commit of an earlier, done step of the run added five lines of the region to a non-test file ⟦criterion 1⟧
 - [ ] `copied-code.sh <n>` exits 2, stderr naming the region step's text, when that region cannot be read at the branch base; one parametrized case: the step names no file the branch base holds, its symbol is not defined in that file, its line range ends past the file's end ⟦criterion 1⟧
