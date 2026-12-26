@@ -1999,3 +1999,29 @@ def test_deleted_cases_answers_over_a_listing_holding_a_file_name_that_is_not_ut
     one_deleted = verify.case_deletions.deleted_cases("ba5e001", "57e9002", "71b0003")
 
     assert (none_deleted, one_deleted) == ([], [("tests/test_a.py", "test_dropped_6399")])
+
+
+def test_main_test_change_over_three_ids_launches_one_verify_test_change_leaf_and_journals_its_verdict_6483(
+        tmp_path, monkeypatch, events, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("VERI_ISSUE", "931")
+    monkeypatch.setenv("VERI_STEP", "5")
+    launches = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\nevery check is kept")
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+    prompts = tmp_path / "prompts-6483"
+    prompts.mkdir()
+    (prompts / "verify-test-change.md").write_text("{{TEST_CHANGES}}\n")
+    (prompts / "_shared.md").write_text("shared\n")
+    (prompts / "_verify-output-contract.md").write_text("contract\n")
+    monkeypatch.setattr(verify.build_verify_prompt, "PROMPTS", str(prompts))
+    monkeypatch.setattr(verify.build_verify_prompt, "test_change", lambda ids: "\n".join(ids).encode())
+    ids = ["tests/x.py::test_one", "tests/x.py::test_two", "tests/x.py::test_three"]
+
+    code = verify.main([*BRANCH, "test-change", "spec.md", *ids])
+
+    assert (code, [(leaf, [i for i in ids if i in prompt]) for leaf, prompt in launches], events.records()) == (
+        0, [("verify-test-change", ids)],
+        [record("verdict", "verdict=PASS", "reason=every check is kept", issue="931", step="5", phase="test-change")])
