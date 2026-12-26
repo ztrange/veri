@@ -1624,3 +1624,19 @@ def test_drain_6506_whose_push_of_the_next_free_name_fails_posts_no_answer_and_l
 
     assert (code, [c for c in fake.calls if c.startswith("git push")], seen["writes"]) == (
         1, ["git push origin refs/tags/v9.2"], [])
+
+
+def test_drain_6506_does_not_count_a_v_tag_not_of_the_version_form_on_the_commit_as_the_replacement(
+        run_cli, monkeypatch, fake_processes, tmp_path):
+    sha = "a" * 40
+    module, seen = _owed(monkeypatch, fake_processes, tmp_path,
+                         ["veri-owed: tag v9.1 %s\nRelease v9.1\n" % sha])
+    held = {"v9.1": ("b" * 40, "other"), "v9.5-rc1": (sha, "candidate")}
+    origin = _tag_origin(fake_processes, held)
+
+    code, out, err = run_cli(module, ["drain"])
+
+    tags = {name: commit for name, (commit, _) in origin.items()}
+    answers = [body.partition("\n") for kind, *_, body in seen["writes"] if kind == "comment"]
+    assert (tags, [(first, "v9.2" in rest) for first, _, rest in answers]) == (
+        {"v9.1": "b" * 40, "v9.5-rc1": sha, "v9.2": sha}, [("veri-owed-done: tag v9.1 %s" % sha, True)])
