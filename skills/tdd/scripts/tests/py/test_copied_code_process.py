@@ -243,3 +243,21 @@ def test_6325_a_region_worded_as_a_symbol_beside_its_file_is_read_and_never_the_
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("step", [
+    "surround `read` of `src/reader.py` through `load`",
+    "surround `src/reader.py`, function `read`, through `load`",
+], ids=["symbol-of-file", "file-comma-function-symbol"])
+def test_6325_a_region_worded_with_words_between_its_symbol_and_file_is_read_and_never_the_seam(tmp_path, step):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{
+        "src__reader.py": SEAM + REGION, "src__store.py": "import os\n",
+        ".tdd__issue-12.md": LEDGER.replace("surround `src/reader.py::read` through `bin/read`", step)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:2-6\n" + COPIED), found.stderr
