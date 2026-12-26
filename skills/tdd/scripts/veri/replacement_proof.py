@@ -4,6 +4,7 @@ import os
 import sys
 
 import case_history
+import case_reader
 import detect_test_command
 import entry
 import extract_result
@@ -13,7 +14,7 @@ import surround_mutants
 import tunables
 
 USAGE = "usage: replacement-proof.sh <n>"
-EACH_FILE = 'one=$1; shift; for file; do sh -c "$one" sh "$file" || exit; done'
+EACH_FILE = 'one=$1; shift; for case; do sh -c "$one" sh "$case" || exit; done'
 REPORT = ".tdd/develop-breaks.out"
 
 
@@ -26,12 +27,17 @@ def ready_group(n):
     return [step.text for step in steps[:current] if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
 
 
-def files_given_cases(group, n):
-    """The files the own commits of <group>'s steps added test cases to."""
-    return sorted({path
+def python_cases(rev, path):
+    """The pytest ids, without the file, of the cases the file at <rev> defines."""
+    return set(case_reader.pytest_ids(case_history.text_at(rev, path, quiet=True)))
+
+
+def cases_added(group, n):
+    """The <file>::<case> ids of the test cases the own commits of <group>'s steps added."""
+    return sorted({f"{path}::{case}"
                    for step in group for sha in case_history.step_commits(step, n)
                    for path in case_history.paths_holding(sha, "def test_")
-                   if case_history.cases_at(sha, path).keys() - case_history.cases_at(sha + "~1", path).keys()})
+                   for case in python_cases(sha, path) - python_cases(sha + "~1", path)})
 
 
 def main(argv):
@@ -44,7 +50,7 @@ def main(argv):
     with open(REPORT) as handle:
         table = surround_mutants.rows(extract_result.extract(handle.read()))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, "."))
-    results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *files_given_cases(group, n)])
+    results = surround_mutants.verdicts(table, ["sh", "-c", EACH_FILE, "sh", one, *cases_added(group, n)])
     owed, _ = tunables.resolve("VERI_SURROUND_MUTANTS")
     return 1 if surround_mutants.SURVIVED in results or surround_mutants.short(results, owed) else 0
 

@@ -99,6 +99,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `old_cut_cases_all(text)`: the earlier cutter, which still reads records written before `cut_cases` skipped heads inside strings and comments, kept for comparing old and new records. `old_cut_cases_go_and_js(text)`: the same cuts without the Python `def test…` cases.
 - `brace_cut_go(body)`: a Go body ended at its first column-0 brace, as records before #6402 hold it.
 - `class_defines(text, classes, case)`: whether the class chain `classes` (empty for a top-level def) of the Python source `text` defines `case`; False on a source that does not parse.
+- `pytest_ids(text)`: the `<class>::…::<name>` of each test function and method the Python source `text` defines, in file order; `[]` on a source that does not parse.
 - `Source(text, py_file, go_file)`: a test source and which language reads it. `defined_name(case, source)`: the def a case name resolves to in `source`, `None` if none. `defines_helper(name, source)`: bool.
 - `live_titles(case, text)`: the titles in `text` that match a JS case, as their source spells them, ignoring comments (`//` and `/* */`) and any comment opener inside a string literal; a title also matches when undoing only its backslashes before `\`, `'`, `"` or `` ` `` gives `case` (#5425). `js_title_pattern(case)`: the pattern of the first kind of match.
 - `cut_prefix(case)`: the case with its trailing `…`/`...` cut, `None` when it has none. `strip_param_suffix(name)`: the name without `[param]`.

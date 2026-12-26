@@ -141,3 +141,48 @@ def test_6324_ready_group_with_every_applied_row_red_but_too_few_of_them_exits_1
 
     assert (code, out.splitlines()[-1]) == (1, "short 3 of 4")
     assert {path.name: path.read_bytes() for path in records.iterdir()} == recorded
+
+
+def test_6324_row_only_a_pin_goes_red_on_survives_when_the_pin_shares_the_pytest_file(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    catches = {"test_new": {1, 3, 4, 5}, "test_pin": {2}}
+    file = "tests/test_component.py"
+
+    def probe(row, command):
+        ran = [case for case in catches if file in command or f"{file}::{case}" in command]
+        return "red" if any(int(row[1].split()[1]) in catches[case] for case in ran) else "survived"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    seam_open = SEAM_DONE.replace("[x]", "[ ]").split(" ⟂ ")[0] + "\n"
+    replacement_open = REPLACEMENT_DONE.replace("[x]", "[ ]")
+    ledger.write_text(seam_open + replacement_open + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    pin = "def test_pin():\n    assert f2() == 2\n"
+    (tmp_path / file).write_text(pin, encoding="utf-8")
+    ledger.write_text(SEAM_DONE + replacement_open + MIGRATE_OPEN, encoding="utf-8")
+    repo.add(file, ".tdd/issue-7.md")
+    repo.commit("test: pin the region")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / file).write_text(pin + "\n\ndef test_new():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", file, ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, out, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, [line for line in out.splitlines() if line.endswith(" survived")]) == (
+        1, ["component.py | return 2 | return None survived"])

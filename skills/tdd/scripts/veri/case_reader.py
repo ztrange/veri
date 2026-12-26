@@ -326,6 +326,24 @@ def class_defines(text, classes, case):
     return any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == case for node in body)
 
 
+def pytest_ids(text):
+    """The `<class>::…::<name>` of each test function and method the Python source text defines, in file order;
+    [] on a source that does not parse."""
+    def within(node, classes):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if child.name.startswith("test"):
+                    yield "::".join((*classes, child.name))
+            elif isinstance(child, ast.ClassDef):
+                yield from within(child, (*classes, child.name))
+            elif isinstance(child, (ast.stmt, ast.excepthandler)):
+                yield from within(child, classes)
+    try:
+        return list(within(ast.parse(text), ()))
+    except (SyntaxError, ValueError):
+        return []
+
+
 def file_defines(path, case, classes=(), any_title=False):
     """True when the test file at path defines case, by the rules wrong-test-route.sh searches with; with
     classes, only a Python test file whose class chain defines case does (class_defines). A JS title must be
