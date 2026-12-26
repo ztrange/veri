@@ -1,6 +1,6 @@
 # Plan for #6346 — A slow restart starts the first test suite twice
 
-- [ ] A preflight call that picks up a saved baseline wait whose suite then ends, green or red, leaves no `.tdd/issue-<n>-preflight-wait` when it returns ⟦criterion 3⟧
+- [x] A preflight call that picks up a saved baseline wait whose suite then ends, green or red, leaves no `.tdd/issue-<n>-preflight-wait` when it returns ⟦criterion 3⟧ ⟂ refactor pending
 - [ ] A preflight call that picks up a saved wait, on the fast or the full suite, and whose wait runs out again (exit 3) keeps the record, so a third call by the same conductor waits on the same suite ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [ ] A preflight call that picks up a saved wait, on the fast or the full suite, whose suite ended with no answer (the wait exits 2: no recorded exit, or a `now` stop) stops with exit 2 and leaves no wait record ⟦criterion 3⟧
 - [ ] A preflight call that picks up a saved fast wait, sees that suite end green and has the full tier's time reused (`baseline-full-tier.sh` answers `reuse`, so no full suite starts) leaves no wait record ⟦criterion 3⟧

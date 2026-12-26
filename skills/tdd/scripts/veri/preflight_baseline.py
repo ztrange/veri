@@ -18,6 +18,7 @@ from preflight_support import (
     carried_lines,
     checked,
     detached,
+    drop_pending,
     issue_body,
     leased_push,
     save_pending,
@@ -112,6 +113,7 @@ def start_full(tiers, body_file, fast_began, code):
     if code == 3:
         sys.stdout.write("waiting on %s%s\n" % (FAST_JOB, n))
         return 3
+    drop_pending(wt, n)
     if code != 0:
         return refused_wait(code, tiers.env)
     tiers.baseline = 0 if fast_began is None else math.ceil(time.monotonic() - fast_began)
@@ -140,6 +142,7 @@ def full_result(tiers):
         save_pending(tiers.wt, tiers.n, "full", str(tiers.baseline), tiers.full, tiers.fast, tiers.alone)
         sys.stdout.write("waiting on %s%s\n" % (FULL_JOB, tiers.n))
         return 3, None
+    drop_pending(tiers.wt, tiers.n)
     if tiers.code != 0:
         return refused_wait(tiers.code, tiers.env), None
     checked(3, script("full-tier-time.sh"), "--record", str(int(time.monotonic() - tiers.began)), tiers.full,

@@ -1,6 +1,7 @@
 """The process helpers, pending wait and carried state preflight's modules share."""
 import json
 import os
+import pathlib
 import subprocess
 import sys
 import tempfile
@@ -75,6 +76,10 @@ def save_pending(wt, n, *fields):
     before it (CARRIED), so a second call neither repeats nor loses it (RP8)."""
     with open(pending_in(wt, n), "w") as f:
         json.dump({"conductor": fused.conductor(wt), "fields": list(fields), "carried": CARRIED}, f)
+
+
+def drop_pending(wt, n):
+    pathlib.Path(pending_in(wt, n)).unlink(missing_ok=True)
 
 
 def load_pending(wt, n):
