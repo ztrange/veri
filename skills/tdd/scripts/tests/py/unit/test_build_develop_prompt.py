@@ -2538,3 +2538,10 @@ def test_6326_cli_legacy_given_an_unreadable_ledger_exits_2_with_no_stdout(tmp_p
     code, out, _ = run_cli(build_develop_prompt, ["legacy", _spec(tmp_path), "make test", ledger])
 
     assert (code, out) == (2, "")
+
+
+def test_6326_cli_legacy_short_of_its_ledger_file_exits_2_saying_legacy_needs_4_arguments_got_3(
+        tmp_path, run_cli, build_develop_prompt):
+    code, out, err = run_cli(build_develop_prompt, ["legacy", _spec(tmp_path), "make test"])
+
+    assert (code, out, err.splitlines()[:1]) == (2, "", ["build-develop-prompt: legacy needs 4 arguments, got 3"])
