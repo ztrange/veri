@@ -21,6 +21,8 @@ outside it.
    return value, files written). It imports or calls nothing inside the region but the seam.
 3. Each case pins what the **unmodified** code does: run it and record what it observes, even
    where that looks wrong. A characterization test describes the code as it is; it does not fix it.
+   For each thing the unmodified code does that looks wrong, write one `ODD: <behaviour>` line
+   in your report, or `ODD: none` when nothing does; the case still pins what the code does.
 4. Edit **no production file**: the region, the seam and every other non-test file stay exactly
    as you found them. Add or edit test files only.
 5. A case that starts a process (runs a CLI, a server, a subprocess) carries the target suite's
@@ -50,6 +52,7 @@ outside it.
 
 TEST_PATH: <the test file holding the cases>
 MUTANT: <file> | <old> | <new>     (one line per mutant)
+ODD: <behaviour> | none             (one line per thing that looks wrong, or `ODD: none`)
 SUITE: GREEN | RED — <the final summary line of that run>
 
-REPORT-FORMAT surround | keys TEST_PATH: MUTANT: SUITE: | suite required
+REPORT-FORMAT surround | keys TEST_PATH: MUTANT: ODD: SUITE: | suite required

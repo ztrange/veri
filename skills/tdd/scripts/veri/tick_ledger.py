@@ -5,9 +5,10 @@ import re
 import signal
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import event
+import extract_result
 import git
 import ledger
 import ledger_writers
@@ -130,6 +131,19 @@ def changed_line(text, new):
     return new.split("\n")[changed_index(text, new)]
 
 
+def with_odd_behaviour(ledger_path, step_line, text):
+    """`text` with the odd behaviour the develop-surround report beside `ledger_path` names listed at its end."""
+    report = os.path.join(os.path.dirname(ledger_path), "develop-surround.out")
+    try:
+        with open(report) as handle:
+            found = re.findall(r"^ODD:(.*)$", extract_result.extract(handle.read()), re.M)
+    except FileNotFoundError:
+        return text
+    region = ", ".join(ledger.regions(ledger.STEP_RE.fullmatch(step_line).group(4)))
+    bullets = "".join(f"- {region}: {ledger.flat(behaviour)}\n" for behaviour in found)
+    return f"{text}\n## Odd behaviour kept\n\n{bullets}"
+
+
 def tick_added(path, step_line):
     target = ledger.body(ledger.STEP_RE.fullmatch(step_line).group(4))
     record = ledger.added_file(path)
@@ -215,8 +229,8 @@ def main(argv):
     if argv[:1] == ["--case"] or (argv or [""])[0].startswith("--") or len(argv) > 2:
         print(USAGE, file=sys.stderr)
         return 2
-    return tick((argv or [""])[0], (argv[1:] or [""])[0], cases=cases, pending=pending, phase=phase, owed=owed,
-                reason_file=reason_file)
+    return tick((argv or [""])[0], (argv[1:] or [""])[0], cases=cases,
+                mark=Mark(pending, phase, owed, reason_file))
 
 
 def run_cases(matcher, cases, reason_file):
@@ -299,30 +313,30 @@ def after_write(ledger_path, step_line, mark):
     """What follows a written tick: the added-steps record, then a retirement's event or the frozen re-records.
     Returns tick's exit code."""
     tick_added(ledger_path, step_line)
+    box_end = "] "
     if mark.reason_file:
         tdd_parent = os.path.dirname(os.path.dirname(os.path.abspath(ledger_path)))
         return event.append_at(event.RunPlace(tdd_parent, event.context(os.environ)), "already-holds-step",
-                               ["step=" + step_line.split("] ", 1)[1], "reason=" + mark.reason])
+                               ["step=" + step_line.split(box_end, 1)[1], "reason=" + mark.reason])
     if tests_frozen_rerecord.is_diff_checked(step_line):
-        return tests_frozen.rerecord_earlier(ledger_path, step_line.split("] ", 1)[1])
+        return tests_frozen.rerecord_earlier(ledger_path, step_line.split(box_end, 1)[1])
     if mark.pending:
         return tests_frozen.rerecord_committed(
-            step_line.split("] ", 1)[1].removesuffix(ledger.PENDING_MARK),
+            step_line.split(box_end, 1)[1].removesuffix(ledger.PENDING_MARK),
             os.path.dirname(os.path.dirname(os.path.abspath(ledger_path))))
     return 0
 
 
-def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None, owed=False,
-         reason_file=None):
+def tick(ledger_path, matcher, *, case=None, cases=(), mark=Mark()):
     """Tick the one unchecked step of the ledger at `ledger_path` that `matcher` names: what `tick-ledger.sh`
     does once its arguments are parsed.
 
-    `cases` are the test ids to run first, `case` one more (the tick waits for every one to pass); `pending` appends
-    the `⟂ refactor pending` mark; `phase` ticks one phase of a step that lists phases, `owed` marking it owed
-    (contract phases only);
-    a non-empty `reason_file` retires the step ` ⟂ retired already holds` instead, appending one
-    `already-holds-step` event; it needs a `case`. `pending` and
-    `phase` do not combine.
+    `cases` are the test ids to run first, `case` one more (the tick waits for every one to pass); `mark.pending`
+    appends the `⟂ refactor pending` mark; `mark.phase` ticks one phase of a step that lists phases, `mark.owed`
+    marking it owed (contract phases only);
+    a non-empty `mark.reason_file` retires the step ` ⟂ retired already holds` instead, appending one
+    `already-holds-step` event; it needs a `case`. `mark.pending` and
+    `mark.phase` do not combine. `mark.reason` is read from the reason file here; the caller's is ignored.
     Returns 0 ticked; 1 clean negative (the case fails; the reason does not qualify; a retirement with no
     case); 2 no answer (case never ran, bad combination, unreadable ledger, a ⟦go-red⟧ step with no
     `.tdd/go-red-probed` beside the ledger holding its probe clause and a commit's sha, a ledger left behind, an empty
@@ -330,10 +344,10 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
     retirement, events.jsonl; stderr as the script prints it.
     """
     cases = [*cases, *([case] if case else [])]
-    code, reason_text = run_cases(matcher, cases, reason_file)
+    code, reason_text = run_cases(matcher, cases, mark.reason_file)
     if code:
         return code
-    mark = Mark(pending, phase, owed, reason_file, first_reason(reason_text) if reason_file else None)
+    mark = replace(mark, reason=first_reason(reason_text) if mark.reason_file else None)
     if argument_refused(ledger_path, mark):
         return 2
     text = read_or_refuse(ledger_path)
@@ -345,6 +359,8 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
     step_line = changed_line(text, new)
     if go_red_refused(ledger_path, matcher, step_line):
         return 2
+    if mark.phase == "surround":
+        new = with_odd_behaviour(ledger_path, step_line, new)
     left = ledger.rewrite_ledger(ledger_path, new)
     if left is None:
         return after_write(ledger_path, step_line, mark)

@@ -273,6 +273,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_MODEL_VERIFIER` | `sonnet` | its readers' own words |
 | `VERI_MUTATION_ADDRESS_DOMAIN` | "" | its readers' own words |
 | `VERI_MUTATION_PROBE_TIMEOUT` | `600` | its readers' own words |
+| `VERI_REPLACED_CODE_TIMEOUT` | `480` | its readers' own words |
 | `VERI_NEW_SKILL` | "" | its readers' own words |
 | `VERI_NO_VERDICT_RETRIES` | `1` | its readers' own words |
 | `VERI_OAUTH_TOKEN` | "" | its readers' own words |
@@ -343,6 +344,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `classify-bail.sh`: label a bail as a process or a system failure.
 - `ensure-run-state-ignored.sh`: keep the run's `.tdd/` state git-ignored.
 - `event.sh`: append one event to a run's journal.
+- `extract-result.sh`: pick the result record out of a leaf's stream log.
 - `event_fields`: the field helpers of an event's line: byte escaping, the `structural-pass` check and the journal readers.
 - `event_table`: the one table of every event veri emits, its keys, which are required and each key's format (`EVENTS`, the run context's in `CONTEXT`); `format(event, key)` and `valid(event, key, value)` read it; imports no veri module.
 - `journal_files`: where the run journals live (`common_dir`, `origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_whole`, `write_identity`, `write_journal`); callers import them from here.
@@ -502,6 +504,15 @@ A run's records on origin's `refs/veri/runs/<n>`: a commit with no parent holdin
 ## stop_modes
 - `STOP_MODES`: `("at-ledger", "at-leaf", "now")`. `stop_mode_known(mode)`: bool. `modes_named()`: the modes as a phrase.
 
+## extract_result
+- `extract(data)`: the text of the last report-bearing `result` record of a stream-json log, newline-terminated; `data` unchanged when it has no result.
+
+## leaf_log
+- `result_records(lines)`: every `{"type":"result", …}` record among a leaf log's lines, in order.
+- `result_text(line)`: the result string of the result record on one line (str or bytes), else `None`. `last_result_text(lines)`: the final one, else `None`.
+- `cost(lines)`: dollars, `total_cost_usd` (missing or null counts 0) summed over the result records that carry a `result` field.
+- `plain(number)`: the number as Python prints it, or as a plain decimal when that is exponent form (`1e-05` → `0.00001`), the text a journal's dollar figures are written in.
+
 # Ledger and plan
 
 The ledger of a run: reading its steps and finding the next one to do, growing, dropping and reordering them, the replaces-case steps, and checks of the plan itself. Ticking a step is in Frozen tests and case history (`tick_ledger` imports `tests_frozen`, which this group may not). Builds on Run state and journal and Foundations.
@@ -550,6 +561,8 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 - Building and checking: `mark(phase, state)` (the ` ⟂ <phase> <state>` a phase appends to its step), `new_step(text, criterion)`, `open_step_line(text)`, `retire_mark(reason)`, `multi_tag_refusal(steps)` (`""` if fine), `untagged_refusal(steps)` (`""` if fine), `ledger_path(run_dir, issue)` (a delegate of `run_dir.ledger`; only `later_owner` calls it, deleted once PR #3792 lands), `added_file(path)` (the sibling `-added.md` path of a ledger file).
 - Constants: `STEP_RE`, `ITEM_RE`, `KIND_RE`, `CRITERION_RE`, `CRITERION_TAG`, `ADDED_MARK`, `PENDING_MARK`, `OPEN_STEP`, `TICKED_STEP`, `OWED_REFACTOR_MARK` (the ⟦owed-refactor⟧ step kind: diff_step and pr_checks read it), `DIFF_CHECKED_MARK` (the ⟦diff-checked⟧ step kind: add_ledger_step, diff_step, red_half, resume_rebase, run_step, scope_check and step_tick read it), `GO_RED_MARK`, `GO_RED_PROBE_RE` (a ⟦go-red⟧ step's probe: go_red_step and tick_ledger read it), `INTERFACE_PHASES` (the phases of an interface change: `expand`, `cover-new`, `migrate`, `contract-a`, `contract-b`). The constant `STATE_OPEN` is the `state` of an unfinished step, used inside `ledger` only.
 - `REPLACEMENT_MARK`: `⟦replacement⟧`, the mark of a step whose case must fail before its code exists; red-half's, `revise.sh`'s and `scope-check.sh`'s.
+- `REGION_RE`: the pattern of one legacy region a step names; `regions(text)`: the regions step <text> names, else the step's text without the ledger's marks; `replaced_code`'s and `tick_ledger`'s.
+- `SEAM_PHASES`: `["seam", "surround"]`, the listed phases of a step that names a legacy region; `build-verify-prompt.sh`'s, `replaced-code.sh`'s and `scope-check.sh`'s.
 - `RETIRE_PINS_MARK`: `⟦retire-pins⟧`, the mark of the step that deletes a run's pins; `case_deletions`', `diff_step`'s, `revise.sh`'s and `scope-check.sh`'s.
 - `unmarked(text)`: `text` with each `⟦…⟧` as `[…]` and no `⟂`, so a step built from it carries no mark of its own; `flat(text)`: that on one line.
 
@@ -577,7 +590,6 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `detach-leaf.sh`: launch a leaf detached.
 - `fused`: what a fused script shares: an inner call from this skill's scripts directory, printed with its exit code, a `Stop` at the first call that is not clean, its `stopped at` line, and the settled `key=value` file.
 - `diff-leaf-deviation.sh`: check a leaf's diff stayed within what its phase may change.
-- `extract-result.sh`: pick the result record out of a leaf's stream log.
 - `harvest-usage.sh`: turn a leaf log's usage into a `usage` event.
 - `leaf_launch_env`: what a leaf's environment holds: the allow-list, the cloud OAuth token and the environment built from them.
 - `leaf_launch_files`: the private git config and CA bundle a leaf is given, and the complaint of an OSError met making or launching it.
@@ -600,9 +612,6 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `snapshot()`: a `Guard` over the repository as it is now, or `Unreadable` / `ConfigUnreadable` when that cannot be read.
 - `Guard`: `changes()` is the first finding (`Unreadable`, `Changed`, `ConfigUnreadable`, `ConfigChanged` or `None`); `restore(changed)` puts the tree and `HEAD` back; `restore_unreadable()` restores after an `Unreadable`.
 - `start(args, **kwargs)`: a `subprocess.run` answering a 127 CompletedProcess when the program cannot start. `git(*args, env=None)`: its stdout captured, stderr dropped. `in_temp_index(*args)`: `git <args>` over a temporary index holding the work tree.
-
-## extract_result
-- `extract(data)`: the text of the last report-bearing `result` record of a stream-json log, newline-terminated; `data` unchanged when it has no result.
 
 ## fused
 What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
@@ -630,12 +639,6 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - The allow-list is the module's own: the names and prefixes it lets into a leaf's environment, and the names it never does.
 - `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value, else the content of the file `VERI_OAUTH_TOKEN_FILE` names, when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `conductor_launch` gives it the conductor, `leaf_launchable` its `claude auth status`. The token travels in that owner-only file: `conductor_launch` writes it and deletes it when it exits, `run_leaf` (through `leaf_environment`) and `leaf_launchable` read it here (`redaction` reads it too), and a leaf gets neither `VERI_OAUTH_TOKEN` nor `VERI_OAUTH_TOKEN_FILE`.
 - `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `run_leaf.launch_spec` builds on it, `preflight` gives it the baseline's tiers and `permission_probe` hands it to its probe.
-
-## leaf_log
-- `result_records(lines)`: every `{"type":"result", …}` record among a leaf log's lines, in order.
-- `result_text(line)`: the result string of the result record on one line (str or bytes), else `None`. `last_result_text(lines)`: the final one, else `None`.
-- `cost(lines)`: dollars, `total_cost_usd` (missing or null counts 0) summed over the result records that carry a `result` field.
-- `plain(number)`: the number as Python prints it, or as a plain decimal when that is exponent form (`1e-05` → `0.00001`), the text a journal's dollar figures are written in.
 
 ## leaf_timeout
 - `settled(root, issue)`: the run's pinned hard timeout (`<root>/.tdd/issue-<issue>-timeout`) as the digits written, `None` when unpinned; raises `Malformed` (`path`, `text`, `not_a_number`) for a pin that is not a whole number of seconds >= 1.
@@ -740,6 +743,12 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `not_moved(cases, arrivals, step_base)`: the sorted `(path, case)` pairs of `cases` left without one of `arrivals` of their own, of the same name and text at `HEAD` as theirs at `step_base`.
 
 `deleted_cases(branch_base, step_base, tip="HEAD")` gives the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `texts_across(path, search)` gives the path's texts at `search.step_base` and `search.tip`. `changed_rename(case, search)` gives the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` holding `step_base`, `taken` and `tip` for it. `listed_test_files(sha)` gives `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)` gives `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)` gives the `(path, case)` pairs those two hold. `case_pattern(name)` gives the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
+
+## replacement_proof
+- `CHECKOUT`: `"."`, the checkout a script works in when it is given none; `replaced_code`'s too.
+- `ready_group(n, wt)`: `(migrate step, replacement step texts, surround step texts)` of the group at its migrate phase in the checkout `wt`, else `(None, [], [])`.
+- `cases_added(group, n, at="HEAD")`: the sorted `<file>::<case>` ids (a whole file for a non-pytest one) of the test cases the own commits of the steps `group` added that are still at the commit `at`.
+- `files_added(group, n)`: the sorted non-test files the own commits of the steps `group` added that are still at `HEAD`.
 
 # Budgets and cost
 
@@ -977,6 +986,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `count-criteria.sh`: count the acceptance criteria of an issue body, the checkbox lines `issue_body.criteria` reads.
 - `coverage-blocker.sh`: file a coverage issue and block the refactor issue on it.
 - `author_trust`: whose comments and issues veri trusts: the authenticated gh login, read once per run, and the author-association rules; it imports `github`.
+- `bounded_child`: a child process run under a time limit (`bounded`, `bounded_group` for one with children of its own, `TimedOut`) and `wait_seconds`, which reads a limit; `github` imports it and re-exports all four, and `replaced_code` imports it directly.
 - `gh_argv_redaction`: a `gh` command line redacted, the files it hands `gh` included, for `github.bounded`.
 - `gh-calls.sh`: the operator's view of the GitHub calls `github.bounded` notes under `$VERI_HOME/gh-calls/`: `[--minutes <n>]` (default 60) prints the number of calls, a count per kind and per script, and the account's `gh api rate_limit` figure; exit 0 printed, 2 a bad argument, 3 no call noted in that time.
 - `published_comment`: the headings veri's comments open with (`PARKED_HEADING`, `VERI_COMMENT_PREFIXES`) and the redaction of a comment's body (`published`); `github` imports it and re-exports all three.
@@ -1032,6 +1042,12 @@ Whose comments and issues veri trusts. A login `gh` cannot give raises `github.N
 - `trusted_comment(comment)`: whether a REST comment record may speak for a run (PRD 022.3): its `author_association` is `OWNER` or `COLLABORATOR`, or its `user.login` is the authenticated `gh` user's. That login, once read, is kept for the process; called inside a run's worktree, `trusted_comment` and the run state comment's write (`pointer_comment.write`) also keep it in that run's `.tdd/issue-<n>-gh-login` for every later caller in the run, and outside one it is kept in the process only (the run state comment's write then keeps none and reads it on every call). A read that gets no answer is not kept, so the association alone answers that call and the next one reads again. Decided from the fields GitHub sets, never the body; a record whose author cannot be read is not trusted. Every reader of comments goes through it (`unit/test_comment_readers_trust.py`).
 - `author_association(record)`, `trusted_author(record, associations=TRUSTED_ASSOCIATIONS)`: a REST record's `author_association`, `unknown` when it cannot be read, and whether it is one of <associations>: the one author rule `trusted_comment` and selection share. `ISSUE_AUTHOR_ASSOCIATIONS` (`OWNER`, `MEMBER`, `COLLABORATOR`) is who may author a takeable issue (PRD 022.4); every lister of issues goes through it (`unit/test_issue_author_readers_trust.py`).
 
+## bounded_child
+A child process run under a time limit; `github` imports it and re-exports its names.
+- `bounded(argv, run=None, **kwargs)`: `(run or subprocess.run)(argv, **kwargs)` killed after `VERI_GH_TIMEOUT` seconds and then answered as a `TimedOut`; a `gh` command line is redacted first and noted by `gh_call_log`.
+- `bounded_group(argv, limit_name="VERI_GH_TIMEOUT", limit=None, **kwargs)`: that group-killing bound for a caller's own child, the limit read from `limit_name` (queued_merge passes `VERI_GIT_NETWORK_TIMEOUT` for its git network calls), or `limit` seconds when given (replaced_code passes what is left of its allowance), and named in the line; a call killed at the bound is answered as a `TimedOut`, a `CompletedProcess` with exit 124, so a caller tells it from a child that exited 124 itself.
+- `wait_seconds(name, least)`: the whole number of seconds the tunable `name` holds, at least `least`, anything else answering 2.
+
 ## github
 Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed call raises `NoAnswer`.
 - `gh_issue_view(number, field)`, `gh_issue_list(*args, reader=None)`, `gh_rest_list(path, empty, reader)` (`reader` reads each page, `gh_api` when none is given), `gh_json(fixture, path, *args)`, `gh_json_page(...)`: reads; return text, or parsed pages for the `*_list`/`_json` forms. `gh_rest_list` reads 100 to a page (unless `path` sets `per_page`) and ends the list at a page shorter than asked for, or at the answer's `total_count`; it makes one more call only when the last page is exactly full and the answer carries no `total_count`. `gh_issue_list(..., reader=gh_api_tagged)` reads the `rest` pages of a listing without `--search` through `gh_api_tagged`. A `gh_json_page(...)` call with no gh arguments is a REST read of `path` (`gh api <path>`) under every driver.
@@ -1044,7 +1060,7 @@ Every GitHub call goes through `gh`; `VERI_GH_DRIVER` picks the route. A failed 
 - `gh_api_tagged(path, stderr=None)`: the read that is free when nothing changed: `gh api -i <path>`, answered as `gh_api` answers, the body alone on stdout. It sends the `ETag` of this process's last answer to `path` as `If-None-Match`. On a 304 (`HTTP 304` on gh's stderr) it answers that kept answer, exit 0, with nothing on stderr. On a 200 it answers the new body and keeps it with its tag. An answer with no `ETag` drops what was kept, so the next read is plain. Any other failure keeps gh's exit code and stderr (written to ours when the caller captures none), so `refusal_kind` reads it as for `gh_api`, and nothing is served from memory. Answers live in the process's memory, per path, never on disk, except within `conditional_reads(record)`: there `rest_items` reads through `gh_api_tagged`, and the answers and tags are kept in the file `record`, so the next process sends them. Only a push does that, for the issue's comments, in `.tdd/issue-<n>-comments-read`; every other caller of `gh_api_tagged` keeps nothing on disk. Used by the CI wait (`wait-ci.sh`'s pull request, check runs and commit status) and by the dispatcher: its queue read (the open issues and open pull requests), its list of run pull requests, its list of parked issues and its release of ready parks. The listings reach it under the `rest` driver.
 - `gh_api(path, stderr=None)`, `gh_api_delete(path)`, `gh_run_rerun_failed(run_id)` (`gh run rerun <run_id> --failed`, stderr captured), `gh_probe(*args)`, `run_gh(*args, stderr=None)`: raw `CompletedProcess` results; `run_gh` waits and retries while `gh` is not installed. Every process `github` starts (`run_gh`, `gh_probe`, `rate_limit_reset`, `gh_pr_ready`'s `git ls-remote`, `push_dry_run`) is killed after `VERI_GH_TIMEOUT` seconds (default 300) and answered as that call failing: exit 124, with `<command>: no answer after <n>s (VERI_GH_TIMEOUT)` on the stream the caller captures, else on our stderr (`rate_limit_reset` then answers `None`). The `git ls-remote` is started in a session of its own and its whole process group is killed at the bound, so no `ssh` it started outlives it; a `gh` call is killed alone. A `VERI_GH_TIMEOUT` that is not a whole number of at least 1 is a `NoAnswer` with one stderr line naming it. Every argument of a `gh` command line `bounded` starts is first passed through `redaction.redact`, which `github` also exports as `redact`.
 - `push_dry_run(refspec, env)`: `git push --dry-run --no-verify origin <refspec>` under `env`, in a process group of its own killed at `VERI_GH_TIMEOUT`, like `gh_pr_ready`'s `git ls-remote`; `ready-check.sh`'s `push dry-run` row.
-- `bounded_group(argv, limit_name="VERI_GH_TIMEOUT", **kwargs)`: that group-killing bound for a caller's own child, the limit read from `limit_name` (queued_merge passes `VERI_GIT_NETWORK_TIMEOUT` for its git network calls) and named in the line; a call killed at the bound is answered as a `TimedOut`, a `CompletedProcess` with exit 124, so a caller tells it from a child that exited 124 itself.
+- `bounded`, `bounded_group`, `wait_seconds`, `TimedOut`: re-exported from `bounded_child`.
 - `gh_pr_ready(number, head_sha="")`, `gh_pr_diff_names(number)`: mark a draft PR ready, list the paths of a PR. `gh_pr_reready(number)`: turn a ready PR back to draft over the GraphQL API (`convertPullRequestToDraft`), then `gh_pr_ready` it, so GitHub sends a fresh `ready_for_review` event; `wait_ci`'s bounded re-ready (#4992). A failed draft call leaves the PR ready, a ready with no answer is named on stderr; neither raises.
 - `gh_pr_create(head, base, title, body)`: open a pull request from branch `head` against `base` (REST), answering its URL; a `NoAnswer` whose `detail` is gh's stderr on failure.
 - `open_pulls(query, reader=None)`, <query> a `PullQuery` (its `fields`, `state="open"`, `head=None`, `limit=10000`, `repo=None`): the pull requests as Pull records (`number`, `url`, `html_url`, `draft`, `head_ref`, `head_sha`, `body`, `state`, `labels`), the same whichever route or fixture (`prs.json`) answered. `draft` is `None` when the answer carried no flag (a record with both spellings reads `isDraft`); each caller spells its own default, `pr.draft is True`, `is not True` or `is False`. `fields` are the GraphQL `--json` fields, `limit=None` leaves gh's default. `reader=gh_api_tagged` reads the `rest` driver's pages through `gh_api_tagged`. `open_pulls_text(query, reader=None)` is the same read as text and `pulls_in` the parse, for a caller deciding over a partial answer (`NoAnswer.answer`) or a list that is not JSON.
@@ -1328,6 +1344,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step`,
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.
 
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
+- `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies`, `refuse_unpinned` and `refuse_stale`; `run_conductor` imports it.
 - `conductor_common`: the helpers `run-conductor.sh`'s stages share: `pid_file_path`, `record_path`, `released_path`, `is_registered_worktree`, `git` and `git_argv`; `run_conductor` imports it.
 - `conductor_relay`: the conductor's stream relay: `relay(stream, terminal, collectors)` copies the child's stdout to the terminal and feeds `collectors.results`, `records` and `unread`; `conductor_launch` imports it. In the stream it writes to the terminal, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.

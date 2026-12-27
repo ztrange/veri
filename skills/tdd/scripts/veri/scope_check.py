@@ -94,7 +94,7 @@ def replacement_group_refusal(steps):
     """The refusal for the first seam,surround step not followed, in order and before the next one, by a replacement,
     a migrate, contract-b and a diff-checked retire-pins step; else None."""
     texts = [record[-1] for record in steps]
-    seams = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ["seam", "surround"]]
+    seams = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     wanted = (
         lambda text: ledger.has_kind(text, ledger.REPLACEMENT_MARK),
         lambda text: ledger.listed_phases(text) == ["migrate", "contract-b"],

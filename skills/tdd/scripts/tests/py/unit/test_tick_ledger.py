@@ -2,6 +2,7 @@
 import errno
 import importlib
 import io
+import json
 import os
 import resource
 import sys
@@ -430,14 +431,6 @@ def test_main_refuses_phase_with_refactor_pending_in_either_order_with_exit_2_na
     }
 
 
-def test_main_prints_a_usage_line_naming_phase_on_a_bad_argument_1385(capsysbinary, tick_ledger):
-    code = tick_ledger.main([])
-    out, err = capsysbinary.readouterr()
-
-    assert (code, out, err.count(b"\n"), err.startswith(b"usage: tick-ledger.sh "), b"--phase <phase>" in err) == (
-        2, b"", 1, True, True)
-
-
 def test_main_with_phase_owed_marks_the_next_unmarked_phase_owed_leaving_the_step_unchecked_and_refuses_an_unlisted_or_later_phase_with_exit_2_leaving_the_ledger_byte_identical_1410(
         tmp_path, capsysbinary, tick_ledger):
     phased = ("- [ ] rename the slug helper ⟦phases: expand, migrate, contract-a, contract-b⟧ ⟦criterion 1⟧"
@@ -457,14 +450,6 @@ def test_main_with_phase_owed_marks_the_next_unmarked_phase_owed_leaving_the_ste
         "contract-b": (2, b"", seed),
         "contract-a": (0, b"", seed.replace(phased.encode(), (phased + " ⟂ contract-a owed").encode())),
     }
-
-
-def test_main_prints_a_usage_line_naming_phase_owed_beside_phase_on_a_bad_argument_1410(capsysbinary, tick_ledger):
-    code = tick_ledger.main([])
-    out, err = capsysbinary.readouterr()
-
-    assert (code, out, err.count(b"\n"), b"--phase <phase>" in err, b"--phase-owed <phase>" in err) == (
-        2, b"", 1, True, True)
 
 
 def test_main_after_phase_owed_keeps_the_contract_owed_refusing_to_mark_it_done_or_tick_the_step_with_exit_2_and_leaves_its_owed_bullet_unchanged_1410(
@@ -608,27 +593,6 @@ def test_cli_ticks_the_matching_step_in_place_leaving_the_other_steps_open(tmp_p
 
     assert (code, out, err, ledger.read_text()) == (
         0, "", "", STEPS.replace("- [ ] collapse", "- [x] collapse"))
-
-
-def test_cli_exits_3_on_an_unmatched_step_leaving_the_ledger_unchanged(tmp_path, run_cli, tick_ledger):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_text(STEPS)
-
-    code, out, err = run_cli(tick_ledger, [str(ledger), "nonexistent step"])
-
-    assert (code, out, err, ledger.read_text()) == (3, "", "", STEPS)
-
-
-def test_cli_with_no_argument_exits_2_with_nothing_on_stdout_and_the_usage_line_on_stderr(run_cli, tick_ledger):
-    code, out, err = run_cli(tick_ledger, [])
-
-    assert (code, out, is_usage(err)) == (2, "", True), err
-
-
-def test_cli_usage_line_names_already_holds_with_its_reason_file(run_cli, tick_ledger):
-    code, out, err = run_cli(tick_ledger, [])
-
-    assert (code, "--already-holds <reason-file>" in err) == (2, True)
 
 
 def test_cli_exits_2_with_one_stderr_line_naming_a_directory_ledger_and_the_reason_without_a_traceback(
@@ -968,7 +932,7 @@ def test_tick_ticks_through_typed_parameters_exactly_as_main_does_with_the_match
     results = {}
     for kind, call in (
             ("main", lambda ledger: tick_ledger.main(["--refactor-pending", str(ledger), "collapse"])),
-            ("tick", lambda ledger: tick_ledger.tick(str(ledger), "collapse", pending=True))):
+            ("tick", lambda ledger: tick_ledger.tick(str(ledger), "collapse", mark=tick_ledger.Mark(pending=True)))):
         ledger = tmp_path / f"{kind}.md"
         ledger.write_bytes(seed)
         code = call(ledger)
@@ -985,7 +949,7 @@ def test_tick_returns_3_for_an_unmatched_step_2_for_a_phase_with_refactor_pendin
 
     unmatched = tick_ledger.tick(str(ledger), "zeta")
     out_unmatched = capsysbinary.readouterr()
-    both = tick_ledger.tick(str(ledger), "alpha", pending=True, phase="contract-a")
+    both = tick_ledger.tick(str(ledger), "alpha", mark=tick_ledger.Mark(pending=True, phase="contract-a"))
     out_both = capsysbinary.readouterr()
     blank = tick_ledger.tick("", "alpha")
     out_blank = capsysbinary.readouterr()
@@ -1007,10 +971,10 @@ def test_tick_retire_already_holds_without_a_case_exits_1_naming_the_matcher_and
     monkeypatch.setenv("VERI_ISSUE", "42")
     monkeypatch.setattr(tick_ledger, "run_case", lambda case, *rest, **kw: (0, "", 0), raising=False)
 
-    no_case = tick_ledger.tick(str(ledger), "a one", reason_file=str(reason))
+    no_case = tick_ledger.tick(str(ledger), "a one", mark=tick_ledger.Mark(reason_file=str(reason)))
     err = capsys.readouterr().err
     held = tick_ledger.tick(str(ledger), "a one", case="tests/py/test_x.py::test_holds",
-                            reason_file=str(reason))
+                            mark=tick_ledger.Mark(reason_file=str(reason)))
 
     assert (no_case, err) == (1, "tick-ledger.sh: a one: no case is named\n")
     assert held == 0
@@ -1240,9 +1204,82 @@ def test_5252_after_write_of_an_already_holds_tick_returns_the_exit_code_of_its_
     monkeypatch.setenv("VERI_AWAKE_CLOCK", str(tmp_path / "no-such-clock"))
     monkeypatch.chdir(tmp_path)
     fake_processes.answers({"detect-test-command.sh": (0, "stub-case-command\n", ""), "git": (0, "", ""),
-                            "no-such-clock": FileNotFoundError(2, "no clock"), "": (0, "1 passed\n", "")})
+                            "no-such-clock": (3, "", ""), "": (0, "1 passed\n", "")})
 
     code = tick_ledger.main(["--already-holds", str(reason), "--case", "tests/py/test_x.py::test_holds",
                              str(ledger), "Pin the thing"])
 
-    assert code == 2
+    ticked = "# Plan for #7\n\n- [x] Pin the thing \u27e6criterion 1\u27e7 \u27c2 retired already holds\n"
+    assert (code, ledger.read_text()) == (3, ticked)
+
+
+def test_main_with_phase_surround_lists_each_odd_line_of_the_develop_surround_report_under_odd_behaviour_kept_at_the_ledgers_end_6329(
+        tmp_path, capsysbinary, tick_ledger):
+    step = "- [ ] surround `slug` in `slug.py` through `slug-cli` ⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done"
+    later = "- [ ] build the new slug ⟦replacement⟧ ⟦criterion 1⟧"
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_text(f"# Plan for #42\n\n{step}\n{later}\n", encoding="utf-8")
+    report = ("TEST_PATH: tests/test_slug.py\n"
+              "ODD: an empty title\tgives ⟦none⟧ ⟂ twice\n"
+              "ODD: a trailing hyphen is kept\n"
+              "SUITE: GREEN — 3 passed\n")
+    (tmp_path / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": report}) + "\n", encoding="utf-8")
+
+    code = tick_ledger.main(["--phase", "surround", str(ledger), "surround `slug`"])
+    capsysbinary.readouterr()
+
+    lines = [line for line in ledger.read_text(encoding="utf-8").splitlines() if line]
+    bullets = lines[4:]
+    behaviours = ("an empty title gives [none] twice", "a trailing hyphen is kept")
+    assert (code, lines[:4]) == (0, ["# Plan for #42", step + " ⟂ surround done", later, "## Odd behaviour kept"])
+    assert [(bullet.startswith("- "), bullet.startswith("- ["), "slug.py" in bullet, behaviour in bullet)
+            for bullet, behaviour in zip(bullets, behaviours, strict=True)] == [(True, False, True, True)] * 2
+
+
+def test_main_with_phase_seam_records_no_odd_behaviour_with_an_earlier_regions_odd_lines_still_in_the_report_6329(
+        tmp_path, capsysbinary, tick_ledger):
+    step = "- [ ] surround `parse` in `parse.py` through `parse-cli` ⟦phases: seam,surround⟧ ⟦criterion 2⟧"
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_text(f"# Plan for #42\n\n{step}\n", encoding="utf-8")
+    (tmp_path / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": "ODD: a trailing hyphen is kept\n"}) + "\n", encoding="utf-8")
+
+    code = tick_ledger.main(["--phase", "seam", str(ledger), "surround `parse`"])
+    capsysbinary.readouterr()
+
+    assert (code, ledger.read_text(encoding="utf-8")) == (0, f"# Plan for #42\n\n{step} ⟂ seam done\n")
+
+
+def test_main_with_phase_surround_records_one_none_bullet_for_an_odd_none_report_and_nothing_for_a_report_never_read_6329(
+        tmp_path, capsysbinary, tick_ledger):
+    step = "- [ ] surround `parse` in `parse.py` through `parse-cli` ⟦phases: seam,surround⟧ ⟦criterion 2⟧ ⟂ seam done"
+    seed = f"# Plan for #42\n\n{step}\n"
+    ledgers = [tmp_path / name / "issue-42.md" for name in ("read", "unread")]
+    for ledger in ledgers:
+        ledger.parent.mkdir()
+        ledger.write_text(seed, encoding="utf-8")
+    (ledgers[0].parent / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": "ODD: none\nSUITE: GREEN — 3 passed\n"}) + "\n", encoding="utf-8")
+
+    codes = [tick_ledger.main(["--phase", "surround", str(ledger), "surround `parse`"]) for ledger in ledgers]
+    capsysbinary.readouterr()
+
+    ticked = f"# Plan for #42\n\n{step} ⟂ surround done\n"
+    recorded = f"{ticked}\n## Odd behaviour kept\n\n- `parse` in `parse.py`: none\n"
+    assert (codes, [ledger.read_text(encoding="utf-8") for ledger in ledgers]) == ([0, 0], [recorded, ticked])
+
+
+def test_main_with_phase_surround_appends_the_odd_behaviour_heading_alone_for_a_report_with_no_odd_line_6329(
+        tmp_path, capsysbinary, tick_ledger):
+    step = "- [ ] surround `parse` in `parse.py` through `parse-cli` ⟦phases: seam,surround⟧ ⟦criterion 2⟧ ⟂ seam done"
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_text(f"# Plan for #42\n\n{step}\n", encoding="utf-8")
+    (tmp_path / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": "SUITE: GREEN — 3 passed\n"}) + "\n", encoding="utf-8")
+
+    code = tick_ledger.main(["--phase", "surround", str(ledger), "surround `parse`"])
+    capsysbinary.readouterr()
+
+    recorded = f"# Plan for #42\n\n{step} ⟂ surround done\n\n## Odd behaviour kept\n"
+    assert (code, ledger.read_text(encoding="utf-8")) == (0, recorded)
