@@ -609,3 +609,19 @@ def test_a_script_name_in_a_tuple_passed_whole_to_a_call_inside_a_string_placeho
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: %s %s\n" % (a, b), "")
+
+
+@pytest.mark.parametrize("ext, imports, call", [
+    ("py", "import b\n", 'N = ("a.py",)\nmsg = f"{run(N, {})}"\n'),
+    ("py", "import b\n", 'N = ("a.py",)\nmsg = f"{run(N, x={1: 2})}"\n'),
+    ("py", "import b\n", 'N = ("a.py",)\nmsg = f"{run(N, {1: {2: {}}})}"\n'),
+    ("js", 'import "./b.js";\n', 'N = ["a.js"]\nmsg = `${run(N, {x: {}})}`\n'),
+], ids=["empty braces", "braces by keyword", "braces nested three deep", "javascript template"])
+def test_a_script_name_in_a_tuple_passed_whole_inside_a_placeholder_holding_braces_is_still_counted_6510(
+        ext, imports, call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    a, b = "veri/a." + ext, "veri/b." + ext
+    tree = {a: imports, b: call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: %s %s\n" % (a, b), "")

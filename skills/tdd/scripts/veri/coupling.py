@@ -28,6 +28,14 @@ def importing(stem_, text):
     ))
 
 
+def braced(literal):
+    """The bytes of <literal> inside a balanced pair of braces, braces included."""
+    flat, count = literal, 1
+    while count:
+        flat, count = re.subn(rb"\{[^{}]*\}", lambda m: b"\0" * len(m.group(0)), flat)
+    return bytes(byte for byte, mask in zip(literal, flat, strict=True) if not mask)
+
+
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string literal
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
@@ -64,7 +72,7 @@ def invoking(stem_, ext, text):
         return b"!" * len(m.group(0))
     unescaped = re.sub(rb"\\.", b"__", uncommented)
     unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string,
-                      lambda m: b'""' + b"".join(re.findall(rb"\{[^{}]*\}", m.group(0))), unescaped)
+                      lambda m: b'""' + braced(m.group(0)), unescaped)
     flat, count = re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped), 1
     while count:
         flat, count = group.subn(flatten, flat)
