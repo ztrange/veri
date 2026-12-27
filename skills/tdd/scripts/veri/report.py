@@ -5,8 +5,11 @@ the colon, whether a `- ` or `* ` bullet may precede the key, how the text split
 whether a line is stripped first. The text may be str or bytes; a key is always str.
 """
 
-_SPACES = ("required", "optional", "kept")
-_OCCURRENCES = ("first", "last", "every")
+_REQUIRED = "required"
+_OPTIONAL = "optional"
+_EVERY = "every"
+_SPACES = (_REQUIRED, _OPTIONAL, "kept")
+_OCCURRENCES = ("first", "last", _EVERY)
 
 
 def _typed(text, s):
@@ -33,7 +36,7 @@ def _value(line, key, space, bullet):
         return value
     if value.startswith(_typed(line, " ")):
         return value[1:]
-    return value if space == "optional" else None
+    return value if space == _OPTIONAL else None
 
 
 def _collected(lines, key, space, bullet, strip):
@@ -43,7 +46,7 @@ def _collected(lines, key, space, bullet, strip):
             yield value
 
 
-def report_values(text, key, *, occurrence="every", space="required", bullet=False, splitlines=False, strip=False):
+def report_values(text, key, *, occurrence=_EVERY, space=_REQUIRED, bullet=False, splitlines=False, strip=False):
     """The values of the `key:` lines of `text`: a list for "every", else the first or last value or None.
 
     Lines split on "\\n" only unless `splitlines`; `strip` strips each line's surrounding whitespace first.
@@ -55,7 +58,7 @@ def report_values(text, key, *, occurrence="every", space="required", bullet=Fal
     if occurrence == "first":
         return next(values, None)
     values = list(values)
-    if occurrence == "every":
+    if occurrence == _EVERY:
         return values
     return values[-1] if values else None
 
@@ -65,7 +68,7 @@ def report_read(text, keys, *, optional_space=False, terminated_only=False):
     lines = text.replace("\0", "").split("\n")
     if terminated_only:
         lines.pop()
-    space = "optional" if optional_space else "required"
+    space = _OPTIONAL if optional_space else _REQUIRED
     for line in lines:
         for key in keys:
             value = _value(line, key, space, False)
