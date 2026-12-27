@@ -48,3 +48,7 @@
 - Duplicated Code: Extract Function — `wait_record`, `save_wait` and `load_wait` in `skills/tdd/scripts/veri/plan_publish.py` repeat those in `skills/tdd/scripts/veri/fused.py`; call the `fused` ones (this predates the cycle)
 - test-only | Duplicated Code: Extract Function — the `test_6326_*` cases in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` repeat the one-step ledger write, the `ledger-steps.sh` answer and the list of scripts run; move them into a shared helper
 - test-only | Large Module: Extract Class — split the `test_6326_*` cases out of `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`, which is longer than 400 lines
+### `plan-publish.sh` called again by the same conductor after `waiting on develop-legacy` only waits on that leaf again, committing, posting and launching nothing a second time, then goes on to `legacy-functions.sh` ⟦criterion 1⟧
+- Data Clumps: Introduce Parameter Object — `n`, `wt` and `settled` travel together through `launch_develop_legacy`, `legacy_look`, `verify_plan` and `launch_verdict_plan` in `skills/tdd/scripts/veri/plan_publish.py`; this isn't duplication removal, so I did not apply it
+- test-only | Duplicated Code: Extract Function — the one-step ledger write followed by the `publish(answers={("ledger-steps.sh", None): ...})` setup repeats across the `test_6326_*` cases in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is longer than 400 lines
