@@ -22,6 +22,7 @@ from ledger import (
     read_ledger,
     replace_ledger,
 )
+from scope_check import LEDGER_NAME
 
 USAGE = ("usage: ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha <n>"
          " | record-existing <ledger-file> | record-rewrite <pre-rewrite-ledger-file> <ledger-file>"
@@ -84,7 +85,7 @@ def record_existing(ledger):
         return 2
     directory = os.path.dirname(os.path.abspath(ledger))
     try:
-        named = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(ledger))
+        named = LEDGER_NAME.fullmatch(os.path.basename(ledger))
         sha = plan_sha(git_out(directory, "log", "--format=%H %s"), named and named.group(1))
         if sha is None:
             print("ledger-growth.sh: no plan commit in the ledger's history", file=sys.stderr)
@@ -122,7 +123,7 @@ def record_rewordings(ledger, pre_text, text):
     old, new = [step.text for step in ledger_steps(pre_text)], [step.text for step in ledger_steps(text)]
     if len(old) != len(new):
         return
-    issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(ledger))
+    issue = LEDGER_NAME.fullmatch(os.path.basename(ledger))
     run_context = event.context(tunables.with_values(VERI_ISSUE=issue.group(1)) if issue else tunables.environment())
     run = os.path.dirname(os.path.dirname(os.path.abspath(ledger)))
     for was, now in zip(old, new, strict=True):

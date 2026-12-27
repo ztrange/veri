@@ -39,6 +39,7 @@ from ledger import (
     same_step,
     trailing_markers,
 )
+from scope_check import LEDGER_NAME
 
 USAGE = ("usage: add-ledger-step.sh [--planned] [--criterion <k>] <ledger-file> after|before|instead-of "
          "<anchor-substring> <text> [<text> …]  (--planned goes with --criterion <k>)")
@@ -235,7 +236,7 @@ def follow_up(request, options, lines, grown):
     path = request.path
     if options.commit:
         commit_amendment(path)
-    issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(path))
+    issue = LEDGER_NAME.fullmatch(os.path.basename(path))
     if issue:
         tdd = os.path.dirname(os.path.abspath(path))
         if request.where == INSTEAD_OF:

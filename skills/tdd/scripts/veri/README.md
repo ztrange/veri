@@ -575,6 +575,9 @@ The writers of a step, over `ledger`'s grammar; each takes a ledger text and wri
 - `current_record(records)`: the current step of `ledger.ledger_steps` records (the first done step whose refactor is pending, else the first open step), `None` when there is none.
 - `current_or_last_done_record(records)`: the step `ledger-steps.sh current-or-last-done` prints, the current step else the last done one, `None` when neither; `coverage_blocker` names it as the coverage issue's region.
 
+## scope_check
+- `LEDGER_NAME`: the pattern a ledger file's name `issue-<n>.md` matches, its group the issue number; add_ledger_step and ledger_growth read it.
+
 ## preserve_attempt
 - `preserve(repo, issue, step, phase, attempt, mark="", env=None)`: saves the work tree as a commit under `refs/veri/attempts/…` without touching the branch; returns 0, 1 (stderr message) when the ref or leaf files cannot be written, or a failed git step's code.
 
