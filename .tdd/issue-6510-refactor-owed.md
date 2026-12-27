@@ -99,3 +99,4 @@ applied | 23776ebbdfd1b704d53f57eede77f0244420107e | Long Function: Extract Func
 - Long Function: Extract Function — move the nested `passed` (with `aliasing`) out of `without_held_names` in `skills/tdd/scripts/veri/coupling.py`, whose body is over 30 lines
 - test-only | Duplicated Code: Extract Function — the repeated write tree / `range_git` / chdir / assert `coupling.main` body of the `_6510` cases in `skills/tdd/scripts/tests/py/unit/test_coupling.py` could be one helper taking the tree, with the expected tuple kept literal at each call
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_coupling.py` is over 400 lines; the held-name cases could move to their own test file
+taken | Long Function: Extract Function — move the nested `passed` (with its `aliasing`) out of `without_held_names` in `skills/tdd/scripts/veri/coupling.py`, whose body is now longer than 30 lines
