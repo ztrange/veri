@@ -56,3 +56,11 @@
 - Long Function: Extract Function — move the per-region table printing (the lines, longest function and test seconds rows) out of `main` in skills/tdd/scripts/veri/replaced_code.py
 - test-only | Duplicated Code: Extract Function — share the repeated `tree` and `listed` fake-git helpers across the cases in skills/tdd/scripts/tests/py/unit/test_replaced_code.py
 - test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_replaced_code.py, which is over 400 lines, by table row
+### The `before` figure of the `test seconds` row of `replaced-code.sh <n>` reads `unknown`, the script still exiting 0 with the `after` figure printed, when git cannot make the temporary worktree ⟦criterion 1⟧
+- Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/replaced_code.py` is over 30 non-blank lines; extract the printing of one region's figure table (the `if group:` block) into its own function
+- Leaky Scope: Move Statements into Function — `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` is used only by `old_code`
+- test-only | Duplicated Code: Extract Function — the `tree` and `listed` closures, and the `git diff-tree`, `git ls-tree` and `git show` fake answers, are repeated across cases in `skills/tdd/scripts/tests/py/unit/test_replaced_code.py`
+- test-only | Duplicated Code: Extract Function — the loop that writes the ledger and files and commits them is repeated across cases in `test_replaced_code.py`
+- test-only | Duplicated Code: Extract Function — the parsing of the output's table rows is repeated across cases in `test_replaced_code.py`
+- test-only | Duplicated Code: Extract Function — the frozen-clock `monkeypatch` loop over `monotonic`, `perf_counter` and `time` is repeated across the timing cases in `test_replaced_code.py`
+- test-only | Large Module: Extract Class — `test_replaced_code.py` is longer than 400 lines
