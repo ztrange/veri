@@ -226,3 +226,25 @@ def test_more_than_one_argument_exits_2_with_the_usage_line(tmp_path, run_cli, f
     code, _, err = run_cli(legacy_functions, ["7", "8"], cwd=tmp_path)
 
     assert (code, err) == (2, "usage: legacy-functions.sh <n>\n")
+
+
+def test_a_compound_all_tier_command_is_handed_to_each_break_as_one_shell_command_line(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": GOOD}) + "\n")
+    probed = []
+
+    def unnoticed(line, **_):
+        words = fake.argvs[-1]
+        command = words[words.index("--") + 1:]
+        probed.append([*command[:-1], command[-1].rstrip("\n")])
+        return 1, "", ""
+
+    fake = with_git(fake_processes, {"detect-test-command.sh": (0, "make lint && make test\n", ""),
+                                     "mutation-probe.sh": unnoticed})
+
+    run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert probed == [["sh", "-c", "make lint && make test"]]
