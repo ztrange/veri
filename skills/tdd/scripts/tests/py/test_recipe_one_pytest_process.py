@@ -884,3 +884,20 @@ def test_make_test_with_tests_naming_files_by_a_shell_glob_runs_each_matching_fi
     ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=%s/test_a*.py" % unit], env=env,
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert (ran.returncode, sorted(log.read_text().splitlines())) == (0, ["one", "two"]), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, naming an entry that holds a dollar sign and no suite beside a real file")
+def test_make_test_with_tests_naming_no_suite_by_an_entry_that_holds_a_dollar_sign_exits_2_names_it_literally_and_whole_6513(tmp_path):
+    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py nosuch$x"
+    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, log.read_text().splitlines(), "== pytest" in ran.stdout,
+            "refusing: nosuch$x selects no suite" in ran.stderr.splitlines()) == (2, [], False, True), \
+        ran.stdout + ran.stderr
