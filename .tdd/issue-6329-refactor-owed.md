@@ -114,3 +114,4 @@ applied | ae6e5bc8b722a32171b693a548ec5c6bf1726cd7 | Leaky Scope: Move Statement
 taken | Leaky Scope: Move Statements into Function — move `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` into `old_code`, its only user
 applied | 20681b3da3af73c183938baa7d5f968cd65e44cf | Leaky Scope: Move Statements into Function — move `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` into `old_code`, its only user	chore: record the structural pass's taken candidate (#6329)
 not-done | no-progress | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/replaced_code.py` into `main`, its only user
+taken | Long Function: Extract Function — move the per-region table printing (the lines, longest function and test seconds rows) out of `main` in skills/tdd/scripts/veri/replaced_code.py
