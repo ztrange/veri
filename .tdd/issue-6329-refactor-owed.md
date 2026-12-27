@@ -68,3 +68,9 @@
 - Long Function: Extract Function — `main` in skills/tdd/scripts/veri/replaced_code.py has a 32-line body; extract the per-group entry and table printing (the body of the `for start, end` loop) into its own function
 - test-only | Duplicated Code: Extract Function — the `tree`/`listed` git-answer helpers, the commit-sequence setup loop and the table-row parsing repeat across the cases in skills/tdd/scripts/tests/py/unit/test_replaced_code.py, including this cycle's timeout case; extract shared helpers
 - test-only | Large Module: Move Function — skills/tdd/scripts/tests/py/unit/test_replaced_code.py is longer than 400 lines; split the `test seconds` cases into their own test file
+### All the test runs of one `replaced-code.sh <n>` call share that one allowance: a later run is given only the seconds the earlier ones left, so a call over several regions still ends within it ⟦criterion 1⟧
+- Long Function: Extract Function — move the per-region table printing in `main` (`skills/tdd/scripts/veri/replaced_code.py`, over 30 lines) into its own function
+- test-only | Duplicated Code: Extract Function — in `test_replaced_code.py`, the two allowance cases repeat the `noting`/`popen`/`killpg` fake setup; move it into one helper
+- test-only | Duplicated Code: Extract Function — in `test_replaced_code.py`, many cases repeat the `tree`/`listed` git fakes, the write-and-commit loop and the table-row parsing; move them into shared helpers
+- test-only | Large Module: Extract Class — `test_replaced_code.py` is over 400 lines; split it by table row (lines, longest function, test seconds)
+not-done | transform-rejected | skills/tdd/scripts/veri/github.py | Large Module: Move Function — the file is over 400 lines; move the bounded child-process helpers (`bounded`, `bounded_group`, `wait_seconds`) into their own module
