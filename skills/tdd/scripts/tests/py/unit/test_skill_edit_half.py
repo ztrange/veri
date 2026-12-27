@@ -168,8 +168,7 @@ def test_4450_on_a_step_carrying_added_it_passes_added_and_the_step_first_to_ski
     start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
     assert len(start) == 1, calls
     passed = start[0][3:]
-    assert passed[0] == "--added", start
-    assert "reword the prompt in" in passed[1], start
+    assert passed[:2] == ("--added", "reword the prompt in `skills/tdd/SKILL.md` ⟦skill-edit⟧ ⟦added⟧"), start
 
 
 def test_4450_given_change_it_passes_change_after_added_and_before_the_body_file(
