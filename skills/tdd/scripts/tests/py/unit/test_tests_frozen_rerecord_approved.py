@@ -291,7 +291,9 @@ JS_TWINS = ('describe("a", () => {\n  it("dup", () => {\n    expect(1 + 1).toBe(
 
 def test_rerecord_approved_writes_one_body_line_per_same_titled_twin_so_check_earlier_passes_5525(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, JS_TWINS_FILE, JS_TWINS)
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, JS_TWINS_FILE, JS_TWINS)[0]
+    (tmp_path / JS_TWINS_FILE).write_text(JS_TWINS.replace("1 + 1", "3 - 1").replace("2 + 2", "5 - 1"))
+    repo.commit("edit both twins", all=True)
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
     recorded = [line for line in record.read_text().splitlines() if "body:" in line]
 
@@ -300,7 +302,7 @@ def test_rerecord_approved_writes_one_body_line_per_same_titled_twin_so_check_ea
     after = [line for line in record.read_text().splitlines() if "body:" in line]
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
 
-    assert (code, after == recorded, checked) == (0, True, (0, ""))
+    assert (code, [new != old for new, old in zip(after, recorded)], checked) == (0, [True, True], (0, ""))
 
 
 def test_rerecord_approved_re_records_a_case_whose_recorded_file_is_gone_at_the_one_other_file_holding_it_6509(
