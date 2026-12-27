@@ -23,6 +23,7 @@ from run_dir import ledger as run_ledger
 OPEN_STEP = "- [ ]"
 TICKED_STEP = "- [x]"
 PENDING_MARK = " ⟂ refactor pending"
+LEDGER_NAME = re.compile(r"issue-(\d+)\.md")
 ADDED_MARK = "⟦added⟧"
 CRITERION_TAG = "⟦criterion "
 STATE_OPEN = "open"

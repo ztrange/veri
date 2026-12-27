@@ -16,7 +16,6 @@ import tunables
 
 USAGE = "usage: scope-check.sh <ledger> <repo-root>"
 PY_ROOT = paths.PY_TESTS
-LEDGER_NAME = re.compile(r"issue-(\d+)\.md")
 
 
 def existing_by_basename(root):
@@ -112,7 +111,7 @@ def replacement_group_refusal(steps):
 
 def legacy_refusal(steps, ledger_path):
     """The refusal for the first function of the issue's legacy record that no seam,surround step has as its region."""
-    issue = LEDGER_NAME.fullmatch(os.path.basename(ledger_path))
+    issue = ledger.LEDGER_NAME.fullmatch(os.path.basename(ledger_path))
     if not issue:
         return None
     record = os.path.join(os.path.dirname(ledger_path), f"issue-{issue.group(1)}-legacy")
@@ -161,7 +160,7 @@ def main(argv):
     if refusal:
         print("scope-check.sh: " + refusal, file=sys.stderr)
         return 1
-    issue = LEDGER_NAME.fullmatch(os.path.basename(path))
+    issue = ledger.LEDGER_NAME.fullmatch(os.path.basename(path))
     if issue:
         spec = os.path.join(os.path.dirname(os.path.abspath(path)), f"issue-{issue.group(1)}-spec.md")
         if os.path.exists(spec):

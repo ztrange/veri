@@ -12,6 +12,7 @@ from event_log import read_events
 from ledger import (
     ADDED_MARK,
     CRITERION_TAG,
+    LEDGER_NAME,
     STEP_RE,
     added_file,
     body,
@@ -22,7 +23,6 @@ from ledger import (
     read_ledger,
     replace_ledger,
 )
-from scope_check import LEDGER_NAME
 
 USAGE = ("usage: ledger-growth.sh <plan-ledger-file> <ledger-file> | plan-sha <n>"
          " | record-existing <ledger-file> | record-rewrite <pre-rewrite-ledger-file> <ledger-file>"

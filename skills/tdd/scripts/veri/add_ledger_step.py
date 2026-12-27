@@ -27,6 +27,7 @@ from ledger import (
     ADDED_MARK,
     CRITERION_TAG,
     DIFF_CHECKED_MARK,
+    LEDGER_NAME,
     added_file,
     carries_mark,
     has_kind,
@@ -39,7 +40,6 @@ from ledger import (
     same_step,
     trailing_markers,
 )
-from scope_check import LEDGER_NAME
 
 USAGE = ("usage: add-ledger-step.sh [--planned] [--criterion <k>] <ledger-file> after|before|instead-of "
          "<anchor-substring> <text> [<text> …]  (--planned goes with --criterion <k>)")
