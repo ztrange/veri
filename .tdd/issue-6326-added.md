@@ -48,5 +48,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: `plan-publish.sh` stops, without waiting or going on to `verify-plan`, when `detach-command.sh start legacy-functions` fails ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `plan-publish.sh` stops at `2c` when `detach-command.sh wait legacy-functions` answers 2 with `3` printed: only its exit 1 carries the exit of the script ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `scope-check.sh` refuses a recorded function whose file is named by one `seam,surround` region and whose symbol by another: one region has to name both ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `legacy-functions.sh` exits 2 on a `legacy` function followed by no `MUTATION:` line at all ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `legacy-functions.sh` exits 2 on a `legacy` function followed by no `MUTATION:` line at all ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `legacy-functions.sh` exits 2 on a `FUNCTION:` line whose third field is neither `watched` nor `legacy`, readable `MUTATION:` lines after it included ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
