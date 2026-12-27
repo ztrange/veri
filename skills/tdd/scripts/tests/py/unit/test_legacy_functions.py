@@ -42,3 +42,18 @@ def test_a_report_that_cannot_be_read_exits_2_with_one_stderr_line_probing_and_r
 
     assert (code, len(err.splitlines()), [c for c in started if "mutation-probe" in c],
             (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)
+
+
+@pytest.mark.parametrize("report", [
+    "FUNCTION: none\n",
+    "FUNCTION: src/a.py | frob | watched\nFUNCTION: src/a.py | nitz | watched\n",
+], ids=["none", "all-watched"])
+def test_a_report_naming_no_legacy_function_exits_3_and_leaves_an_empty_record(
+        tmp_path, run_cli, legacy_functions, report):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None) == (3, "")
