@@ -72,3 +72,4 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is longer than 400 lines; the legacy-look cases could move to their own module
 taken | Dead Code: Remove Dead Code — `launch` in `skills/tdd/scripts/veri/plan_publish.py` never reads its parameter `n`; drop it and update its two callers
 applied | df46a2ea2be41b4885edf8ad12bc7433f677f6be | Dead Code: Remove Dead Code — `launch` in `skills/tdd/scripts/veri/plan_publish.py` never reads its parameter `n`; drop it and update its two callers	refactor: drop the unread n parameter from plan_publish's launch (#6326)
+taken | Data Clumps: Introduce Parameter Object — `n, wt, settled` travel together in `draft_pr`, `develop_legacy` and `launch_verdict_plan` in `skills/tdd/scripts/veri/plan_publish.py`
