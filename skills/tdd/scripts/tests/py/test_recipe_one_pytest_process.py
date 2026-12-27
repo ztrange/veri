@@ -983,3 +983,43 @@ def test_make_test_with_tests_naming_a_parameter_id_with_two_spaced_words_after_
     ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert (ran.returncode, log.read_text().splitlines()) == (0, ["x] y z"]), ran.stdout + ran.stderr
+
+
+NOTING_CASE = '''import os
+
+
+def test_noted():
+    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
+        log.write("other\\n")
+'''
+
+
+BRACKETED_CASE = '''import os
+
+import pytest
+
+
+@pytest.mark.parametrize("what", ["z", "is never named"], ids=["z", "is never named"])
+def test_row(what):
+    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
+        log.write(what + "\\n")
+'''
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, naming a node id with an unbalanced opening bracket, a plain file and a node id with a bracket")
+def test_make_test_with_tests_naming_a_plain_file_and_a_bracketed_id_after_an_unclosed_bracket_runs_each_of_the_three_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=UNCLOSED_ID_CASE), tmp_path / "ran.log"
+    unit = "skills/tdd/scripts/tests/py/unit"
+    (tree / unit / "test_planted_other.py").write_text(NOTING_CASE)
+    (tree / unit / "test_planted_third.py").write_text(BRACKETED_CASE)
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    named = "TESTS=%s/test_planted_small.py::test_row[x [y] %s/test_planted_other.py %s/test_planted_third.py::test_row[z]" % (
+        unit, unit, unit)
+    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, sorted(log.read_text().splitlines())) == (0, ["other", "x [y", "z"]), ran.stdout + ran.stderr
