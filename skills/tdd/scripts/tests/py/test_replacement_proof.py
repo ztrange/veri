@@ -1332,3 +1332,38 @@ def test_6324_group_with_a_replacement_step_still_open_is_not_ready_though_a_pro
     assert (code, out, probed) == (2, "", [])
     assert (ledger.read_text(encoding="utf-8"), repo.head == built) == (
         SEAM_DONE + REPLACEMENT_DONE + REPLACEMENT_OPEN + MIGRATE_OPEN, True)
+
+
+def test_6324_probe_runs_the_cases_added_by_every_replacement_step_of_the_group_not_only_the_first(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    probed = []
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: probed.append(command) or "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    second_done = REPLACEMENT_DONE.replace("reads", "writes")
+    first_open, second_open = (line.replace("[x]", "[ ]") for line in (REPLACEMENT_DONE, second_done))
+    ledger.write_text(SEAM_DONE + first_open + second_open + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    for done, name in ((REPLACEMENT_DONE + second_open, "reader"), (REPLACEMENT_DONE + second_done, "writer")):
+        (tmp_path / "tests" / f"test_{name}.py").write_text(f"def test_{name}():\n    pass\n", encoding="utf-8")
+        ledger.write_text(SEAM_DONE + done + MIGRATE_OPEN, encoding="utf-8")
+        repo.add(f"tests/test_{name}.py", ".tdd/issue-7.md")
+        repo.commit(f"feat: the new component {name}")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, err) == (0, "")
+    own = ["tests/test_reader.py::test_reader", "tests/test_writer.py::test_writer"]
+    assert [[argument for argument in command if "::" in argument] for command in probed] == [own] * 5
