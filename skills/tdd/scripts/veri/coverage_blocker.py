@@ -15,7 +15,6 @@ from github import (
     gh_issue_create,
     gh_issue_edit,
     gh_issue_view,
-    gh_label_exists,
     gh_rest_list,
 )
 from json_documents import documents
@@ -80,10 +79,7 @@ def main(argv):
         label = tunables.get("VERI_LABEL")
         lane = label.rsplit(":", 1)[1] if ":" in label else "main"
         try:
-            legacy = ("legacy",) if gh_label_exists("legacy") else ()
-            if not legacy:
-                print("coverage-blocker: no legacy label; filed as an ordinary issue", file=sys.stderr)
-            labels = ((label,) if mutations else ()) + ("filed-by:" + lane,) + legacy
+            labels = ((label,) if mutations else ()) + ("filed-by:" + lane,)
             url = gh_issue_create(title, text, *labels).rstrip("\n")
         except NoAnswer:
             return 2

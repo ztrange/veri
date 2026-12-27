@@ -8,8 +8,8 @@
 # the `MUTATION:` lines of the Cover report `.tdd/develop-cover.out`, then `## Region`,
 # `## Acceptance criteria` (one criterion: the region is replaced by a component built with TDD
 # and deleted), `## Blocked by` with `None.`, and a last line `Test command: <the all-tier
-# command>`. Labels: `filed-by:<lane>`, `legacy` when the repository has it, and the run's opt-in
-# label (`VERI_LABEL`, default `ready-for-agent`) only when the report has a `MUTATION:` line.
+# command>`. Labels: `filed-by:<lane>`, and the run's opt-in label (`VERI_LABEL`, default
+# `ready-for-agent`) only when the report has a `MUTATION:` line.
 #
 # usage: coverage-blocker.sh <refactor-issue-number>
 #   GH_REPO=owner/name coverage-blocker.sh <refactor-issue-number>
