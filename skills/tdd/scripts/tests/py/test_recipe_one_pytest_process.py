@@ -550,3 +550,34 @@ def test_6051_under_make_test_git_sees_every_inherited_safe_directory_entry_in_o
         0, ["command\tsafe.directory=/planted/second", "command\tsafe.directory=/planted/first"],
         ["command\thttp.proxy=http://127.0.0.1:1", "command\tmaintenance.auto=false",
          "command\tprotocol.allow=never", "command\tprotocol.file.allow=always"]), output
+
+
+SPACED_ID_CASE = '''import os
+
+import pytest
+
+
+@pytest.mark.parametrize("what", ["passes with spaces", "fails with spaces", "is never named"],
+                         ids=["passes with spaces", "fails with spaces", "is never named"])
+def test_row(what):
+    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
+        log.write(what + "\\n")
+    assert what != "fails with spaces"
+'''
+
+
+@pytest.mark.timeout(120)
+@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds spaces")
+def test_make_test_with_tests_naming_a_parameter_id_that_holds_spaces_runs_exactly_that_case_and_answers_for_it_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
+    node = "skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row"
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    for named, passes in (("passes with spaces", True), ("fails with spaces", False)):
+        log.write_text("")
+        ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=%s[%s]" % (node, named)], env=env,
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        assert (ran.returncode == 0, log.read_text().splitlines()) == (passes, [named]), ran.stdout + ran.stderr
