@@ -29,7 +29,11 @@ def old_code(region, text, n):
     if not symbol:
         first, last = map(int, region.rpartition(":")[2].split("-"))
         return lines[first - 1:last]
-    node = next((node for node in ast.parse("\n".join(lines)).body if getattr(node, "name", None) == name), None)
+    try:
+        body = ast.parse("\n".join(lines)).body
+    except SyntaxError:
+        return []
+    node = next((node for node in body if getattr(node, "name", None) == name), None)
     return lines[node.lineno - 1:node.end_lineno] if node else []
 
 
