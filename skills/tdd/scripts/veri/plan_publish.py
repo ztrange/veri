@@ -24,7 +24,7 @@ USAGE = "usage: plan-publish.sh <n> <title-file>"
 # when one is a script SKILL.md steps 2, 2b and 2c do not name, save two it exempts by name (FC19).
 CALLS = ("scope-check.sh", "ledger-steps.sh", "push-branch.sh", "stack-branch.sh", "event.sh", "comment.sh",
          "refresh-spec.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-verdict.sh", "wait-leaf.sh")
-Here = collections.namedtuple("Here", "n wt settled")
+Here = collections.namedtuple("Here", "n wt settled lines", defaults=[()])
 DraftPr = collections.namedtuple("DraftPr", "title k branch")
 LEDGER_STEP, PR_STEP, VERDICT_STEP = "2.2", "2.3", "2c"
 
@@ -89,9 +89,10 @@ def run(n, settled, title):
     waited = fused.load_wait(wt, n, OWNER)
     if waited is not None:
         leaf, lines = waited
+        here = here._replace(lines=lines)
         if leaf == LEGACY_LOOK:
-            return legacy_outcome(here, lines)
-        return verdict(n, wt, lines) if leaf == LEAF else legacy_look(here, lines)
+            return legacy_outcome(here)
+        return verdict(n, wt, lines) if leaf == LEAF else legacy_look(here)
     ledger = os.path.relpath(run_dir.ledger(".", n))
     plan_sha, k, texts = commit_plan(n, wt, ledger)
     fused.checked(PR_STEP, fused.script("push-branch.sh"), cwd=wt)
@@ -108,8 +109,8 @@ def run(n, settled, title):
             or ledgers.is_go_red(text) for text in texts):
         launch_develop_legacy(here, ledger)
         fused.save_wait(wt, n, OWNER, LEGACY_LEAF, lines)
-        return legacy_look(here, lines)
-    return verify_plan(here, lines)
+        return legacy_look(here._replace(lines=lines))
+    return verify_plan(here._replace(lines=lines))
 
 
 SPEC = ".tdd/issue-%s-spec.md"
@@ -140,7 +141,7 @@ def launch(wt, leaf, *command, **kw):
 
 def launch_develop_legacy(here, ledger):
     """The develop-legacy leaf, its prompt built with the all-tier command."""
-    n, wt, settled = here
+    n, wt, settled, _ = here
     prompt = ".tdd/%s.prompt" % LEGACY_LEAF
     fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
@@ -148,19 +149,19 @@ def launch_develop_legacy(here, ledger):
            env=tunables.with_values(VERI_ISSUE=n), out=".tdd/%s.out" % LEGACY_LEAF)
 
 
-def legacy_look(here, lines):
+def legacy_look(here):
     """Wait for develop-legacy, then start legacy-functions.sh detached, record its wait, and wait on it."""
-    n, wt, _ = here
+    n, wt, _, lines = here
     wait_passed(wt, n, LEGACY_LEAF)
     fused.checked(VERDICT_STEP, fused.script("detach-command.sh"), "start", LEGACY_LOOK,
                   fused.script(LEGACY_LOOK + ".sh"), n, cwd=wt)
     fused.save_wait(wt, n, OWNER, LEGACY_LOOK, lines)
-    return legacy_outcome(here, lines)
+    return legacy_outcome(here)
 
 
-def legacy_outcome(here, lines):
+def legacy_outcome(here):
     """Wait on the detached legacy-functions.sh: only its exit 3, no legacy function, goes on to verify-plan."""
-    n, wt, _ = here
+    n, wt, _, _ = here
     name = LEGACY_LOOK + ".sh"
     code, out, _ = fused.call(fused.script("detach-command.sh"), "wait", LEGACY_LOOK, cwd=wt)
     fused.wait_over(code, LEGACY_LOOK, fused.wait_record(wt, n, OWNER))
@@ -171,12 +172,12 @@ def legacy_outcome(here, lines):
         raise fused.Stop(VERDICT_STEP, name + " exit " + answer, 2)
     if code != 1:
         raise fused.Stop(VERDICT_STEP, "detach-command.sh wait %s exit %d" % (LEGACY_LOOK, code), code)
-    return verify_plan(here, lines)
+    return verify_plan(here)
 
 
-def verify_plan(here, lines):
+def verify_plan(here):
     """Launch verdict-plan, record its wait, and wait on it."""
-    n, wt, _ = here
+    n, wt, _, lines = here
     launch_verdict_plan(here)
     fused.save_wait(wt, n, OWNER, LEAF, lines)
     return verdict(n, wt, lines)
@@ -184,7 +185,7 @@ def verify_plan(here, lines):
 
 def launch_verdict_plan(here):
     """The verdict-plan leaf: step 2c's arguments, no --step, VERI_TEST_CMD the fast tier (PT7, FC9)."""
-    n, wt, settled = here
+    n, wt, settled, _ = here
     launch(wt, LEAF, fused.script("run-verdict.sh"), "--branch-base", fused_step.branch_base(VERDICT_STEP, wt, n),
            "plan", SPEC % n, os.path.relpath(run_dir.ledger(".", n)),
            env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
@@ -233,7 +234,7 @@ def commit_plan(n, wt, ledger):
 
 def draft_pr(here, draft):
     """Step 2.3's draft PR, opened only when <draft>'s branch has none (PT4); its url."""
-    n, wt, settled = here
+    n, wt, settled, _ = here
     if github_outage.pull_requests_down(wt):
         return "issue#%s" % n
     found = gh(PR_STEP, "api", github.head_pulls_path(draft.branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
