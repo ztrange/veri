@@ -376,3 +376,20 @@ def test_rerecord_approved_re_records_same_titled_twins_at_the_one_other_file_ho
 
     assert (code, held, _approved_events(tmp_path), checked) == (
         0, ["body: %s" % moved] * 2, [("dup", moved, "ok")], (0, ""))
+
+
+def test_rerecord_approved_of_a_case_whose_recorded_file_still_exists_without_it_exits_2_writing_nothing_6509(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    other = "test_other.py"
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, CASE % ("one", 1))[0]
+    (tmp_path / SUITE).write_text("")
+    (tmp_path / other).write_text(CASE % ("one", 1))
+    repo.add(other)
+    repo.commit("copy the case to another file and empty the recorded one", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    before = record.read_bytes()
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"],
+                           cwd=tmp_path)
+
+    assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
