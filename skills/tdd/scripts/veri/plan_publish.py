@@ -64,6 +64,9 @@ def main(argv):
         return run(n, settled, title)
     except fused.Stop as stop:
         return fused.stopped(stop)
+    except fused.Waiting as waiting:
+        sys.stdout.write("waiting on %s\n" % waiting.name)
+        return 3
 
 
 def gh_call(*args, wt):
@@ -104,8 +107,7 @@ def run(n, settled, title):
              "pr_number=" + pr_url.rstrip("/").rsplit("/", 1)[-1]]
     if not all(ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) or ledgers.is_skill_edit(text)
                or ledgers.is_go_red(text) for text in texts):
-        if develop_legacy(n, wt, settled, ledger) == 3:
-            return 3
+        develop_legacy(n, wt, settled, ledger)
     launch_verdict_plan(n, wt, settled)
     save_wait(wt, n, lines)
     return verdict(n, wt, lines)
@@ -168,12 +170,7 @@ def develop_legacy(n, wt, settled, ledger):
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
     launch(n, wt, "develop-legacy", fused.script("run-leaf.sh"), prompt,
            env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
-    code = fused.call(fused.script("wait-leaf.sh"), "develop-legacy", cwd=wt)[0]
-    if code == 3:
-        sys.stdout.write("waiting on develop-legacy\n")
-        return 3
-    if code != 0:
-        raise fused.Stop(VERDICT_STEP, "wait-leaf.sh develop-legacy exit %d" % code, code)
+    wait_passed(wt, n, "develop-legacy")
     detach, look = fused.script("detach-command.sh"), "legacy-functions"
     name = look + ".sh"
     fused.checked(VERDICT_STEP, detach, "start", look, fused.script(name), n, cwd=wt)
@@ -195,17 +192,17 @@ def launch_verdict_plan(n, wt, settled):
            out=".tdd/verify-plan.reason", err=".tdd/verify-plan.err")
 
 
+def wait_passed(wt, n, leaf):
+    """fused.wait on <leaf>, stopping at 2c on any exit but 0."""
+    code = fused.wait(wt, n, "plan-publish", leaf)
+    if code != 0:
+        raise fused.Stop(VERDICT_STEP, "wait-leaf.sh %s exit %d" % (leaf, code), code)
+
+
 def verdict(n, wt, lines):
     """Wait for verdict-plan: 0 posts the verify-plan comment and settles <lines> with verify_plan=PASS; 1 or 2
     stops it before that comment."""
-    code = fused.call(fused.script("wait-leaf.sh"), LEAF, cwd=wt)[0]
-    if code == 3:
-        sys.stdout.write("waiting on %s\n" % LEAF)
-        return 3
-    with contextlib.suppress(FileNotFoundError):
-        os.remove(wait_record(wt, n))
-    if code != 0:
-        raise fused.Stop(VERDICT_STEP, "wait-leaf.sh %s exit %d" % (LEAF, code), code)
+    wait_passed(wt, n, LEAF)
     fused.checked(VERDICT_STEP, fused.script("comment.sh"), n, "verify-plan", cwd=wt)
     return fused.settle(wt, n, "plan-publish", lines + ["verify_plan=PASS"])
 
