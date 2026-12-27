@@ -769,3 +769,21 @@ def test_a_script_name_in_a_list_declared_with_a_generic_type_never_passed_makes
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("ext, declaration", [
+    ("js", 'const N = ["a.js"]\n'),
+    ("js", 'let N = ["a.js"]\n'),
+    ("js", 'var N = ["a.js"]\n'),
+    ("js", 'export const N = ["a.js"]\n'),
+    ("ts", 'const N: string[] = ["a.ts"]\n'),
+    ("ts", 'export const N: string[] = ["a.ts"]\n'),
+], ids=["const", "let", "var", "export const", "annotated const", "annotated export const"])
+def test_a_script_name_in_a_list_declared_by_javascript_or_typescript_passed_whole_is_still_counted_6510(
+        ext, declaration, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a." + ext: 'import "./b.%s";\n' % ext, "veri/b." + ext: declaration + "run(N)\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: veri/a.%s veri/b.%s\n" % (ext, ext), "")
