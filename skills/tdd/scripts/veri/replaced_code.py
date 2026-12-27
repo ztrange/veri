@@ -1,0 +1,27 @@
+"""replaced-code.sh's section of a run's pull request body, run in-process."""
+if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import sys
+
+import entry
+import ledger
+import replacement_proof
+import run_dir
+
+USAGE = "usage: replaced-code.sh <n>"
+
+
+def main(argv):
+    if len(argv) != 1:
+        return entry.refuse(usage=USAGE)
+    n = argv[0]
+    texts = [step.text for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))]
+    group = [text for text in texts if ledger.has_kind(text, ledger.REPLACEMENT_MARK)]
+    print("## Replaced code")
+    for text in texts:
+        if ledger.listed_phases(text) == ["seam", "surround"]:
+            print("\n- Old code: %s\n- New component: %s" % (text, ", ".join(replacement_proof.files_added(group, n))))
+    return 0
+
+
+if __name__ == "__main__":
+    entry.run(main, sys.argv[1:])

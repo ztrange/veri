@@ -706,6 +706,10 @@ The one reader of SMELLS.md's smell table.
 - `pin_ids(words)`: `(positionals, test ids)`: for `pin`, the first four words and every word after the spec file; any other phase, `words` and `()`.
 - `pin_ids_refusal(test_ids)`: why the `pin` phase's test ids cannot be judged, or `""` when they can.
 
+## replacement_proof
+- `ready_group(n, wt)`: `(migrate step, replacement step texts, surround step texts)` of the group at its migrate phase in the checkout `wt`, else `(None, [], [])`.
+- `files_added(group, n)`: the sorted non-test files the own commits of the steps `group` added that are still at `HEAD`.
+
 ## refactor_owed
 - `NOT_DONE_MARK`: what a `not-done` row of the owed file starts with.
 - `owed_lines(file)`: the owed file's lines, none when `file` is a directory.
@@ -718,6 +722,7 @@ The one reader of SMELLS.md's smell table.
 The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`), Frozen tests and case history (which commits are a step's own) and Foundations.
 
 - `replacement-proof.sh`: prove that a replacement group's own cases notice its breaks.
+- `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
 - `exhausted-outcome.sh`: transform a develop-exhausted leaf's outcome.

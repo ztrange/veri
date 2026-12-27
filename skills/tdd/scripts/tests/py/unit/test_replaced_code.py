@@ -1,0 +1,69 @@
+"""In-process cases for veri/replaced_code.py, the module replaced-code.sh is a shim over."""
+import importlib
+
+SURROUND = "pin the region src/parse.py:10-80 behind bin/parse ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
+BUILD = "the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧"
+MIGRATE = "move the callers and delete the region ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧"
+
+
+def test_6329_replacement_group_is_printed_as_one_entry_naming_the_region_and_the_component_still_at_head(
+    tmp_path, run_cli, fed_commits, fake_processes
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "src").mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+
+    def commit(done, *written, gone=()):
+        ticked = [f"- [x] {SURROUND} ⟂ seam done ⟂ surround done\n", f"- [x] {BUILD}\n"][:done]
+        opened = [f"- [ ] {step}\n" for step in (SURROUND, BUILD, MIGRATE)[done:]]
+        ledger.write_text("".join(ticked + opened), encoding="utf-8")
+        for path in written:
+            (tmp_path / path).write_text(f"# {path}\n", encoding="utf-8")
+        for path in gone:
+            (tmp_path / path).unlink()
+        repo.add(".tdd/issue-7.md", *written, *gone)
+        repo.commit(f"step {done}")
+
+    commit(0, "src/parse.py")
+    commit(1, "src/seam.py", "tests/test_pins.py")
+    commit(2, "src/plan.py", "src/scratch.py", "tests/test_plan.py")
+    commit(2, gone=("src/scratch.py",))
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+
+    def tree(rev):
+        name = rev.rstrip("^").removesuffix("~1")
+        number = int((repo.head if name == "HEAD" else name)[1:]) - (name != rev)
+        return repo.snapshots[f"c{number}"][1]
+
+    def listed(line, paths):
+        end = "\0" if " -z " in line else "\n"
+        return 0, "".join(path + end for path in sorted(paths)), ""
+
+    def diff(line, **kwargs):
+        revs = [word for part in line.split()[2:] for word in part.split("..") if word[:1] == "c" or word[:4] == "HEAD"]
+        before, after = tree(revs[0]), tree(revs[1])
+        paths = set(after) - set(before)
+        if "--diff-filter=A" not in line.split():
+            paths |= {path for path in before if before[path] != after.get(path)}
+        return listed(line, paths)
+
+    fake_processes.answers({
+        **repo.git_answers(),
+        "git diff-tree": diff,
+        "git diff": diff,
+        "git ls-tree": lambda line, **kwargs: listed(
+            line, tree(next(word for word in line.split() if word == "HEAD" or word[1:2].isdigit()))),
+    })
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+    bare_code, bare_out, bare_err = run_cli(replaced_code, [], cwd=tmp_path)
+
+    assert (code, out.splitlines()[:1]) == (0, ["## Replaced code"])
+    assert (out.count("src/parse.py:10-80"), out.count("src/plan.py")) == (1, 1)
+    assert [path for path in ("src/seam.py", "src/scratch.py", "tests/") if path in out] == []
+    assert (bare_code, bare_out) == (2, "")
+    assert "usage: replaced-code.sh <n>" in bare_err
