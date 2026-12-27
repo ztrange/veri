@@ -650,3 +650,35 @@ def test_check_earlier_names_a_case_an_earlier_step_moved_when_the_diff_checked_
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
 
     assert (rerecorded, code, "test_pinned_2199 (%s)" % earlier in out) == (0, 1, True)
+
+
+def test_rerecord_earlier_keeps_the_record_of_a_moved_case_the_one_holding_file_defines_twice_6509(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    move, moved = "step that moves the suite", "tests/test_moved.py"
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / SUITE).write_text(PINNED % "1 == 2")
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [ ] %s\n- [ ] %s\n" % (earlier, move, later))
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / SUITE).unlink()
+    (tmp_path / moved).write_text(PINNED % "1 == 2")
+    repo.add("tests")
+    repo.commit("move the case unchanged")
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n- [ ] %s\n" % (earlier, move, edit, later))
+    repo.add(LEDGER)
+    repo.commit("add the diff-checked step")
+    twin = (PINNED % "1 == 2").replace("    assert 1", "    unused = 0\n    assert 1")
+    (tmp_path / moved).write_text(twin + "\n\n" + twin[len(OLDER):].lstrip())
+    repo.add("tests")
+    repo.commit("define the moved case twice")
+    record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
+    before = record.read_bytes()
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+
+    assert (rerecorded, record.read_bytes() == before) == (0, True)
