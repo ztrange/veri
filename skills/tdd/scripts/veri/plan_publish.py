@@ -168,11 +168,11 @@ def develop_legacy(n, wt, settled, ledger):
     launch(n, wt, "develop-legacy", fused.script("run-leaf.sh"), prompt,
            env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
     fused.checked(VERDICT_STEP, fused.script("wait-leaf.sh"), "develop-legacy", cwd=wt)
-    detach = fused.script("detach-command.sh")
-    fused.checked(VERDICT_STEP, detach, "start", "legacy-functions", fused.script("legacy-functions.sh"), n, cwd=wt)
-    code, out, _ = fused.call(detach, "wait", "legacy-functions", cwd=wt)
+    detach, look = fused.script("detach-command.sh"), "legacy-functions"
+    fused.checked(VERDICT_STEP, detach, "start", look, fused.script("legacy-functions.sh"), n, cwd=wt)
+    code, out, _ = fused.call(detach, "wait", look, cwd=wt)
     if (code, out.strip()) != (1, "3"):
-        raise fused.Stop(VERDICT_STEP, "detach-command.sh wait legacy-functions exit %d" % code, code)
+        raise fused.Stop(VERDICT_STEP, "detach-command.sh wait %s exit %d" % (look, code), code)
 
 
 def launch_verdict_plan(n, wt, settled):
