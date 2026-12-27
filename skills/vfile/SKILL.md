@@ -83,8 +83,8 @@ reads the plan out of these headings. A draft's body has its own (*Draft mode*).
 - **At most four acceptance criteria per issue.** The cap applies **at filing only**: a run never
   refuses, splits or parks an issue for its criteria count, and an issue filed before the cap is
   left as it is (ADR-0041). A sweep's covering and go-red criteria count toward the cap like any
-  other. An issue labelled **`legacy` is exempt**, since its criteria are characterization tests,
-  one per mutant, that write no production code.
+  other. An issue labelled **`legacy` is exempt**, since the number of behaviours in the code it
+  replaces is not the filer's to choose.
 - **A draft over the cap is filed as a chain.** The first issue is the **thinnest end-to-end path**
   through the behaviour, its criteria chosen by you, none prescribed; each later issue names the
   one before it under `## Blocked by`, and the chain is filed in that order.
