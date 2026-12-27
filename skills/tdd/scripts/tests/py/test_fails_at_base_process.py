@@ -1,9 +1,11 @@
 """Cases for fails-at-base.sh (PRD 050.3b D12) that drive a real git repository."""
+import os
+import shutil
 import subprocess
 
 import pytest
 
-from conftest import SCRIPTS
+from conftest import ROOT, SCRIPTS
 from repo_builder import commit_all, git, new_repo
 
 CLAUDE = "veri: one test file: PYTHONPATH=. python3 \"$1\"\n"
@@ -606,3 +608,44 @@ def test_6347_a_jest_file_that_logs_a_line_starting_fail_before_failing_to_load_
     result = run_printed_case(tmp_path, "src/a.test.ts", "adds two numbers", "cat <<'EOF'\n%sEOF\nexit 1\n" % report)
 
     assert result.returncode == 0, result.stderr
+
+
+SPACED_ROWS = '''import pathlib
+
+import pytest
+
+
+@pytest.mark.parametrize("wanted", ["new", None], ids=["range holds no line", "symbol without parentheses"])
+def test_row(wanted):
+    value = (pathlib.Path(__file__).parents[2] / "planted_value.txt").read_text().strip()
+    assert wanted is None or value == wanted
+'''
+
+
+@pytest.mark.timeout(120)
+@pytest.mark.process("fails-at-base.sh, git worktree, this repository's Makefile and a nested make test, all real, in a throwaway repository")
+def test_6513_a_case_of_veris_own_suite_with_a_spaced_parameter_id_exits_0_failing_at_the_base_and_1_passing_there(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    scripts = repo / "skills" / "tdd" / "scripts"
+    (scripts / "tests" / "py").mkdir(parents=True)
+    for name in ("veri", "lib", "prose-owed.sh", "tests/leg"):
+        (scripts / name).symlink_to(SCRIPTS / name)
+    shutil.copy(ROOT / "Makefile", repo / "Makefile")
+    base = commit_all(repo, "base", **{"CLAUDE.md": 'veri: one test file: make test TESTS="$1"\n',
+                                       "skills/tdd/scripts/planted_value.txt": "old\n",
+                                       "skills/tdd/scripts/tests/py/conftest.py": ""})
+    commit_all(repo, "run", **{"skills/tdd/scripts/planted_value.txt": "new\n",
+                               "skills/tdd/scripts/tests/py/test_planted_rows.py": SPACED_ROWS})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env.update({"VERI_PYTEST_LEGS": os.environ["VERI_PYTEST_LEGS"], "VERI_PYTEST_WORKERS": "1"})
+
+    def run(row):
+        case = "skills/tdd/scripts/tests/py/test_planted_rows.py::test_row[%s]" % row
+        return subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", case], cwd=repo, env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    failing, passing = run("range holds no line"), run("symbol without parentheses")
+
+    assert (failing.returncode, passing.returncode) == (0, 1), failing.stderr + passing.stderr
