@@ -883,6 +883,17 @@ def test_6326_with_the_legacy_record_present_it_commits_the_rewritten_ledger_and
     assert (first, code, committed, launched, looked) == (1, 0, True, ["verdict-plan"], 0)
 
 
+def test_6326_with_an_empty_legacy_record_present_it_goes_on_to_verdict_plan_without_a_second_look(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    (publish.wt / ".tdd" / "issue-12-legacy").write_text("")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")})
+
+    launched = [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"]
+    looked = [os.path.basename(a) for c in fake.calls for a in (c[0], *c[1])].count("legacy-functions.sh")
+    assert (code, launched, looked) == (0, ["verdict-plan"], 0)
+
+
 def test_6326_called_again_on_a_ledger_already_committed_it_commits_nothing_and_goes_on_with_head_as_the_plan_sha(
         publish):
     (publish.wt / ".tdd" / "issue-12.md").write_text(
