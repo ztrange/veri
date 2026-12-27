@@ -305,7 +305,7 @@ def test_redact_answers_a_1_mb_body_holding_tokens_within_the_case_timeout_issue
 # functions that call it; and three command lines that carry no text veri wrote, so nothing to redact.
 GH_SITES = {
     ("redaction.py", "<module>"): "the shape prefix gh of the token patterns",
-    ("github.py", "bounded"): "the redaction itself",
+    ("bounded_child.py", "bounded"): "the redaction itself",
     ("github.py", "run_gh"): "through bounded",
     ("github.py", "gh_probe"): "through bounded",
     ("github.py", "rate_limit_reset"): "through bounded",
