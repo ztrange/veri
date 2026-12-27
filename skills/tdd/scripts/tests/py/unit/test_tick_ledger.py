@@ -1241,12 +1241,13 @@ def test_5252_after_write_of_an_already_holds_tick_returns_the_exit_code_of_its_
     monkeypatch.setenv("VERI_AWAKE_CLOCK", str(tmp_path / "no-such-clock"))
     monkeypatch.chdir(tmp_path)
     fake_processes.answers({"detect-test-command.sh": (0, "stub-case-command\n", ""), "git": (0, "", ""),
-                            "no-such-clock": FileNotFoundError(2, "no clock"), "": (0, "1 passed\n", "")})
+                            "no-such-clock": (3, "", ""), "": (0, "1 passed\n", "")})
 
     code = tick_ledger.main(["--already-holds", str(reason), "--case", "tests/py/test_x.py::test_holds",
                              str(ledger), "Pin the thing"])
 
-    assert code == 2
+    ticked = "# Plan for #7\n\n- [x] Pin the thing \u27e6criterion 1\u27e7 \u27c2 retired already holds\n"
+    assert (code, ledger.read_text()) == (3, ticked)
 
 
 def test_main_with_phase_surround_lists_each_odd_line_of_the_develop_surround_report_under_odd_behaviour_kept_at_the_ledgers_end_6329(
