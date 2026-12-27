@@ -104,7 +104,8 @@ def run(n, settled, title):
              "pr_number=" + pr_url.rstrip("/").rsplit("/", 1)[-1]]
     if not all(ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) or ledgers.is_skill_edit(text)
                or ledgers.is_go_red(text) for text in texts):
-        develop_legacy(n, wt, settled, ledger)
+        if develop_legacy(n, wt, settled, ledger) == 3:
+            return 3
     launch_verdict_plan(n, wt, settled)
     save_wait(wt, n, lines)
     return verdict(n, wt, lines)
@@ -167,7 +168,12 @@ def develop_legacy(n, wt, settled, ledger):
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
     launch(n, wt, "develop-legacy", fused.script("run-leaf.sh"), prompt,
            env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
-    fused.checked(VERDICT_STEP, fused.script("wait-leaf.sh"), "develop-legacy", cwd=wt)
+    code = fused.call(fused.script("wait-leaf.sh"), "develop-legacy", cwd=wt)[0]
+    if code == 3:
+        sys.stdout.write("waiting on develop-legacy\n")
+        return 3
+    if code != 0:
+        raise fused.Stop(VERDICT_STEP, "wait-leaf.sh develop-legacy exit %d" % code, code)
     detach, look = fused.script("detach-command.sh"), "legacy-functions"
     name = look + ".sh"
     fused.checked(VERDICT_STEP, detach, "start", look, fused.script(name), n, cwd=wt)
