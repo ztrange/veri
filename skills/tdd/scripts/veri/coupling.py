@@ -59,16 +59,18 @@ def placeholders(match):
 def without_held_names(uncommented, string):
     """<uncommented> with each tuple or list whose names invoking() skips blanked; <string> matches a literal."""
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
-    held = re.compile(rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?(\w+)(?::[\w.!, |<>]+)?[ \t]*=[ \t]*(~+)",
-                      re.MULTILINE)
+    assigned = rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?(\w+)(?::[\w.!, |<>]+)?[ \t]*=[ \t]*"
+    held = re.compile(assigned + rb"(~+)", re.MULTILINE)
     def passed(held_name):
         def aliasing(named):
-            return re.compile(rb"^(\w+)[ \t]*=[ \t]*(?:" + b"|".join(named) + rb")$", re.MULTILINE)
+            return re.compile(assigned + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
         names = [held_name]
         for name in names:
-            names += [alias for alias in aliasing([name]).findall(unstrung) if alias not in names]
+            names += [alias for alias in aliasing([name]).findall(unbracketed) if alias not in names]
         use = rb"\s*(?:" + b"|".join(names) + rb")(?!\w|\[(?!:\])|\s*==)"
-        unaliased = aliasing(names).sub(b"", unstrung)
+        unaliased = bytearray(unstrung)
+        for m in aliasing(names).finditer(unbracketed):
+            unaliased[slice(*m.span())] = b" " * len(m.group(0))
         return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\b(?:else|or|and))" + use, unaliased)
     kept_spans = []
     def flatten(m):
@@ -79,6 +81,7 @@ def without_held_names(uncommented, string):
     unescaped = re.sub(rb"\\.", b"__", uncommented)
     unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string,
                       lambda m: b'""' + placeholders(m), unescaped)
+    unbracketed = exhausted(group, lambda m: b"!" * len(m.group(0)), unstrung)
     flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
     argued = bytearray(uncommented)
     for m in held.finditer(flat):
@@ -96,7 +99,8 @@ def invoking(stem_, ext, text):
     (exported or not) on its own line, indented or annotated or not, to a name never passed whole (unsubscripted or
     `[:]`) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
     `...`, `else`, `or` or `and` (these three as whole words), and not before `==` (a line that only aliases a name,
-    `M = N`, passes nothing: the alias is held to the same rule),
+    `M = N`, indented, annotated or declared as above and inside no `(` or `[`, passes nothing: the alias is held to
+    the same rule),
     each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
     an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
     extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;

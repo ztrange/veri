@@ -854,3 +854,18 @@ def test_a_script_name_in_a_tuple_or_list_whose_name_is_only_aliased_makes_no_pa
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("ext, imports, held", [
+    ("py", "import b\n", 'N = ("a.py",)\ndef f():\n    M = N\n'),
+    ("py", "import b\n", 'N = ("a.py",)\nM: tuple = N\n'),
+    ("py", "import b\n", 'N = ("a.py",)\nM = N  # why\n'),
+    ("js", 'import "./b.js";\n', 'const N = ["a.js"];\nconst M = N;\n'),
+], ids=["indented in a function", "annotated", "followed by a comment", "javascript const"])
+def test_a_script_name_in_a_tuple_or_list_only_aliased_however_the_alias_line_is_written_makes_no_pair_exit_3_6510(
+        ext, imports, held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a." + ext: imports, "veri/b." + ext: held}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
