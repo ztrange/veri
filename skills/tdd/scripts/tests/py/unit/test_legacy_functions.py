@@ -248,3 +248,17 @@ def test_a_compound_all_tier_command_is_handed_to_each_break_as_one_shell_comman
     run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert probed == [["sh", "-c", "make lint && make test"]]
+
+
+def test_no_all_tier_command_exits_2_with_one_stderr_line_probing_and_recording_nothing(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": GOOD}) + "\n")
+    fake = with_git(fake_processes, {"detect-test-command.sh": (3, "", ""), "mutation-probe.sh": (1, "", "")})
+
+    code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, len(err.splitlines()), [c for c in fake.calls if "mutation-probe" in c],
+            (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)

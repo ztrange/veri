@@ -699,11 +699,10 @@ def group_of(region):
     "- [ ] report an empty plan as an error ⟦criterion 1⟧\n",
     group_of("wrap load() in src/plan.py:5-40 through bin/load"),
     group_of("wrap parse_all() in src/plan.py:10-80 through bin/parse-plan"),
-    group_of("wrap reparse() in src/plan.py:10-80 through bin/reparse"),
     group_of("wrap load() in src/plan.py:5-40 through parse"),
     "- [ ] make parse() in src/plan.py reject an empty plan ⟦criterion 1⟧\n",
-], ids=["no-such-step", "another-function-of-the-file", "symbol-only-begins-like-it",
-        "symbol-only-ends-like-it", "named-only-as-the-seam", "named-only-by-an-ordinary-step"])
+], ids=["no-such-step", "another-function-of-the-file", "symbol-only-begins-like-it", "named-only-as-the-seam",
+        "named-only-by-an-ordinary-step"])
 def test_6326_a_recorded_legacy_function_that_no_seam_surround_step_has_as_its_region_is_refused_with_exit_1(
     tmp_path, run_cli, scope_check, ledger_text
 ):
@@ -718,6 +717,20 @@ def test_6326_a_recorded_legacy_function_that_no_seam_surround_step_has_as_its_r
     assert code == 1
     assert re.search(r"src/plan\.py\b", err) and re.search(r"\bparse\b", err)
     assert not (tdd / "events.jsonl").exists()
+
+
+def test_6326_a_region_whose_symbol_only_ends_like_the_recorded_one_does_not_cover_it(
+    tmp_path, run_cli, scope_check
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6326-legacy").write_text("src/plan.py | parse\n", encoding="utf-8")
+    ledger = tdd / "issue-6326.md"
+    ledger.write_text(group_of("wrap reparse() in src/plan.py:10-80 through bin/reparse"), encoding="utf-8")
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, err) == (1, "scope-check.sh: legacy function has no seam,surround step: src/plan.py | parse\n")
 
 
 def test_6326_a_symbol_found_only_in_the_file_path_of_another_functions_region_does_not_cover_it(

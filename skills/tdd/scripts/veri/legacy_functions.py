@@ -34,9 +34,8 @@ def read_report(text):
     return functions if functions and good else None
 
 
-def probe(mutations):
-    """The exit codes of <mutations>, each run through mutation-probe.sh with the all-tier command."""
-    command = fused.run_script(fused.script("detect-test-command.sh"), "--tier", "all")[1]
+def probe(command, mutations):
+    """The exit codes of <mutations>, each run through mutation-probe.sh with <command>."""
     return [fused.run_script(fused.script("mutation-probe.sh"), *mutation, "--", "sh", "-c", command)[0]
             for mutation in mutations]
 
@@ -52,8 +51,12 @@ def main(argv):
     changed = fused.changed_paths(SCRIPT, ".")
     if changed:
         return entry.refuse(f"{SCRIPT}: the leaf left the working tree changed: {', '.join(changed)}")
-    probed = [(value.removesuffix(" | legacy"), probe(mutations)) for value, mutations in functions
-              if value.endswith(" | legacy")]
+    claimed = [(value.removesuffix(" | legacy"), mutations) for value, mutations in functions
+               if value.endswith(" | legacy")]
+    command = fused.run_script(fused.script("detect-test-command.sh"), "--tier", "all")[1] if claimed else ""
+    if claimed and not command:
+        return entry.refuse(f"{SCRIPT}: detect-test-command.sh gives no all-tier command")
+    probed = [(function, probe(command, mutations)) for function, mutations in claimed]
     if any(2 in codes for _, codes in probed):
         return entry.refuse(f"{SCRIPT}: a break got no answer from mutation-probe.sh")
     legacy = [function for function, codes in probed if 0 not in codes]
