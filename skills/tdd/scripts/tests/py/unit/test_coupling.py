@@ -625,3 +625,17 @@ def test_a_script_name_in_a_tuple_passed_whole_inside_a_placeholder_holding_brac
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: %s %s\n" % (a, b), "")
+
+
+@pytest.mark.parametrize("mention", [
+    'msg = "use {run(N)}"\n',
+    'msg = "set {x, N}"\n',
+    'msg = f"{{run(N)}}"\n',
+], ids=["call in braces in a plain string", "set in braces in a plain string", "escaped braces of an f-string"])
+def test_a_script_name_in_a_tuple_whose_name_only_stands_in_braces_that_are_no_placeholder_makes_no_pair_exit_3_6510(
+        mention, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + mention}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")

@@ -42,15 +42,26 @@ def braced(literal):
     return bytes(byte for byte, mask in zip(literal, flat, strict=True) if not mask)
 
 
+def placeholders(match):
+    """The bytes a placeholder can stand in of the string literal <match> found: none of a plain string."""
+    literal = match.group(0)
+    if literal.startswith(b"`"):
+        return braced(literal)
+    if re.search(rb"\b(?:[fF][rR]?|[rR][fF])\Z", match.string[max(0, match.start() - 3):match.start()]):
+        return braced(literal.replace(b"{{", b"__"))
+    return b""
+
+
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string literal
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
     nested or not, outside any call or subscript in it, of an assignment on its own line, indented or annotated or not,
     to a name never passed whole (unsubscripted or `[:]`) after `(`, `,`, `*`, `=`, `+`, `else`, `or` or `and` (these
-    three as whole words), each outside a string or in a `{}` inside one; an unquoted path after a `/` ending a word
-    outside any quote on its line, as a shell command line has it; or, extensionless, after a `/` closing a quoted
-    module path. A name inside a comment (`//`, `#` or `/* */`; only `#` when <ext> is `.py`, since pairs() reads <text>
-    from a file of <ext>'s language) or a longer string (a message, `"x.sh: ..."`), or a bare name after `=` or an
+    three as whole words), each outside a string or in a `{}` of an f-string (not `{{`) or a backquoted one; an
+    unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
+    extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;
+    only `#` when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language)
+    or a longer string (a message, `"x.sh: ..."`), or a bare name after `=` or an
     operator (a `who="x.sh"` label, a `"x.py" in command` test) runs nothing."""
     # A string literal closed on its own line, kept whole so a comment marker inside it opens nothing, or a comment
     # opened at a line's start or after whitespace, never mid-word (a URL's `://`, a shell `${x//a/b}`, `${0%/*}` or
@@ -78,7 +89,7 @@ def invoking(stem_, ext, text):
         return b"!" * len(m.group(0))
     unescaped = re.sub(rb"\\.", b"__", uncommented)
     unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string,
-                      lambda m: b'""' + braced(m.group(0)), unescaped)
+                      lambda m: b'""' + placeholders(m), unescaped)
     flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
     argued = bytearray(uncommented)
     for m in held.finditer(flat):
