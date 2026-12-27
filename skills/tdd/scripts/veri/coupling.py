@@ -59,14 +59,17 @@ def placeholders(match):
 def without_held_names(uncommented, string):
     """<uncommented> with each tuple or list whose names invoking() skips blanked; <string> matches a literal."""
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
-    assigned = rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?(\w+)(?::[\w.!, |<>]+)?[ \t]*=[ \t]*"
-    held = re.compile(assigned + rb"(~+)", re.MULTILINE)
+    declared = rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?"
+    valued = rb"(?::[\w.!, |<>]+)?[ \t]*=[ \t]*"
+    held = re.compile(declared + rb"(\w+)" + valued + rb"(~+)", re.MULTILINE)
+    targets = declared + rb"([\w.]+(?:[ \t]*=[ \t]*[\w.]+)*)" + valued
     def passed(held_name):
         def aliasing(named):
-            return re.compile(assigned + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
+            return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
         names = [held_name]
         for name in names:
-            names += [alias for alias in aliasing([name]).findall(unbracketed) if alias not in names]
+            for chain in aliasing([name]).findall(unbracketed):
+                names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
         use = rb"\s*(?:" + b"|".join(names) + rb")(?!\w|\[(?!:\])|\s*==)"
         unaliased = bytearray(unstrung)
         for m in aliasing(names).finditer(unbracketed):
@@ -99,8 +102,8 @@ def invoking(stem_, ext, text):
     (exported or not) on its own line, indented or annotated or not, to a name never passed whole (unsubscripted or
     `[:]`) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
     `...`, `else`, `or` or `and` (these three as whole words), and not before `==` (a line that only aliases a name,
-    `M = N`, indented, annotated or declared as above and inside no `(` or `[`, passes nothing: the alias is held to
-    the same rule),
+    `M = N`, chained or to an attribute, indented, annotated or declared as above and inside no `(` or `[`, passes
+    nothing: each alias is held to the same rule),
     each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
     an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
     extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;
