@@ -1200,3 +1200,17 @@ def test_a_script_name_in_a_class_attribute_assigned_under_a_loop_with_or_try_an
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("held", [
+    '    match x:\n        case 1:\n            N = ("a.py",)\n',
+    '    try:\n        N = ["a.py"]\n    except* E:\n        pass\n',
+    '    try:\n        pass\n    except* E:\n        N = ("a.py",)\n',
+], ids=["match case", "try star", "except star"])
+def test_a_script_name_in_a_class_attribute_assigned_under_a_match_or_try_star_and_passed_whole_is_still_counted_6510(
+        held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": "class C:\n" + held + "\n    def f(self):\n        run(self.N)\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
