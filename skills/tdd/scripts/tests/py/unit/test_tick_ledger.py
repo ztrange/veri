@@ -1271,3 +1271,17 @@ def test_main_with_phase_surround_lists_each_odd_line_of_the_develop_surround_re
     assert (code, lines[:4]) == (0, ["# Plan for #42", step + " ⟂ surround done", later, "## Odd behaviour kept"])
     assert [(bullet.startswith("- "), bullet.startswith("- ["), "slug.py" in bullet, behaviour in bullet)
             for bullet, behaviour in zip(bullets, behaviours, strict=True)] == [(True, False, True, True)] * 2
+
+
+def test_main_with_phase_seam_records_no_odd_behaviour_with_an_earlier_regions_odd_lines_still_in_the_report_6329(
+        tmp_path, capsysbinary, tick_ledger):
+    step = "- [ ] surround `parse` in `parse.py` through `parse-cli` ⟦phases: seam,surround⟧ ⟦criterion 2⟧"
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_text(f"# Plan for #42\n\n{step}\n", encoding="utf-8")
+    (tmp_path / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": "ODD: a trailing hyphen is kept\n"}) + "\n", encoding="utf-8")
+
+    code = tick_ledger.main(["--phase", "seam", str(ledger), "surround `parse`"])
+    capsysbinary.readouterr()
+
+    assert (code, ledger.read_text(encoding="utf-8")) == (0, f"# Plan for #42\n\n{step} ⟂ seam done\n")
