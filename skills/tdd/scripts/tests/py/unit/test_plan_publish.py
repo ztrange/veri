@@ -11,7 +11,8 @@ import pytest
 PLAN_SHA = "c" * 40
 PR_URL = "https://github.com/o/r/pull/77"
 TITLE = "WIP: feat: a thing (#12)"
-LEDGER = "# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n- [ ] two ⟦criterion 2⟧\n"
+LEDGER = ("# Plan for #12\n\n- [ ] one ⟦diff-checked⟧ ⟦criterion 1⟧\n"
+          "- [ ] two ⟦diff-checked⟧ ⟦criterion 2⟧\n")
 
 
 class Fake:
@@ -28,7 +29,8 @@ class Fake:
             if base == script and (first is None or args[:1] == (first,)):
                 return code, out, ""
         if base == "ledger-steps.sh":
-            return 0, "1\topen\tstep\t0\t0\t1\tone\n2\topen\tstep\t0\t0\t2\ttwo\n", ""
+            return 0, ("1\topen\tdiff-checked\t0\t0\t1\tone ⟦diff-checked⟧\n"
+                       "2\topen\tdiff-checked\t0\t0\t2\ttwo ⟦diff-checked⟧\n"), ""
         if base == "git" and args == ("status", "--porcelain", "--untracked-files=all"):
             return 0, self.porcelain, ""
         if base == "git" and args == ("rev-parse", "HEAD"):
@@ -43,6 +45,8 @@ class Fake:
             return 0, PR_URL + "\n", ""
         if base == "stop-requested.sh":
             return 3, "", ""
+        if base == "detach-command.sh" and args[:1] == ("wait",):
+            return 1, "3\n", ""
         return 0, "", ""
 
     def names(self):
@@ -69,7 +73,7 @@ def publish(monkeypatch, run_cli, tmp_path):
         files = {"branch_base": (wt / ".tdd" / "issue-12-branch-base", BRANCH_BASE + "\n"),
                  "main_branch_base": (tmp_path / ".tdd" / "issue-12-branch-base", BRANCH_BASE + "\n"),
                  "preflight": (wt / ".tdd" / "issue-12-preflight",
-                               "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=fresh\n" % wt),
+                               "worktree=%s\nfast_cmd=make unit\nfull_cmd=make test\ndefault_branch=main\nrun=fresh\n" % wt),
                  "ledger": (wt / ".tdd" / "issue-12.md", LEDGER), "title": (title, TITLE + "\n")}
         for key, (path, text) in files.items():
             if key not in missing and not path.exists():
@@ -354,6 +358,10 @@ def test_4025_called_under_another_conductor_it_discards_the_record_and_starts_f
 NAMED_ELSEWHERE = {
     "stop-requested.sh": "FC8: the stop check *Launching a leaf* states before every leaf, which 2c defers to",
     "ledger-steps.sh": "PT2: <k> in step 2.2's subject is the step lines ledger-steps.sh prints",
+    "build-develop-prompt.sh": "PRD 063 C9: renders the legacy look's prompt, which PLAN.md does not name yet",
+    "run-leaf.sh": "PRD 063 C9: runs the look's develop-legacy leaf, which PLAN.md does not name yet",
+    "detach-command.sh": "PRD 063 C9: runs and waits on legacy-functions.sh, which PLAN.md does not name yet",
+    "legacy-functions.sh": "PRD 063 C9: records the unwatched functions of the look, which PLAN.md does not name yet",
 }
 
 
