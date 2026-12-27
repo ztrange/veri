@@ -824,3 +824,18 @@ def test_a_script_name_in_a_tuple_whose_name_is_compared_on_either_side_after_an
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("held", [
+    'N = ("a.py",)\nif x == N: run(N)\n',
+    'N = ["a.py"]\nif x == N: run(N)\n',
+    'N = ("a.py",)\nif x == N: run(args=N)\n',
+    'N = ["a.py"]\nif x == N: run(args=N)\n',
+], ids=["tuple", "list", "tuple by keyword", "list by keyword"])
+def test_a_script_name_in_a_tuple_or_list_whose_name_is_compared_and_passed_whole_is_still_counted_6510(
+        held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": held}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
