@@ -20,9 +20,11 @@ def old_code(region, text, n):
     if not REGION_RE.fullmatch(region):
         return []
     path, step = run_dir.ledger(".", n), ledger.unphased(text)
-    ended = next(rev for rev in reversed(case_history.revisions(path))
-                 for item in ledger.ledger_items(case_history.text_at(rev, path))
-                 if ledger.unphased(item.group(2)) == step and ledger.mark("surround", "done") in item.group(2))
+    ended = next((rev for rev in reversed(case_history.revisions(path))
+                  for item in ledger.ledger_items(case_history.text_at(rev, path))
+                  if ledger.unphased(item.group(2)) == step and ledger.mark("surround", "done") in item.group(2)), None)
+    if ended is None:
+        return []
     symbol = SYMBOL_RE.fullmatch(region)
     name, file = symbol.groups() if symbol else (None, region.rpartition(":")[0])
     lines = case_history.text_at(ended, file).splitlines()
