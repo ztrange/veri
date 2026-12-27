@@ -456,3 +456,23 @@ def test_an_unreadable_function_line_before_a_good_one_exits_2_probing_and_recor
 
     assert (code, len(err.splitlines()), [c for c in fake.calls if "mutation-probe" in c],
             (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)
+
+
+def test_an_earlier_functions_unanswered_break_exits_2_and_writes_no_record_though_a_later_one_is_answered(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n\n\ndef nitz():\n    return 3\n")
+    (tmp_path / ".tdd").mkdir()
+    report = GOOD + "FUNCTION: src/a.py | nitz | legacy\nMUTATION: src/a.py | return 3 | return 4\n"
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+
+    def no_answer_for_frob(line, **_):
+        words = fake.argvs[-1]
+        return 2 if words[words.index("--") - 2] == "return 1" else 1, "", ""
+
+    fake = with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""),
+                                     "mutation-probe.sh": no_answer_for_frob})
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, False)
