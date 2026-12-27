@@ -603,6 +603,7 @@
 | SN174 | The prompt tells the leaf that each `MUTATION:` criterion of the spec (the criteria `coverage-blocker.sh` writes) is a row its mutant table owes, written as a `MUTANT:` line beside the rows it proposes, which its cases must catch. | The refactor's refusal already produced the region's mutations; `LEGACY.md` says they seed the table (PRD 031, D5). |
 | SN175 | Item 8, which asks for the `MUTANT: <file> \| <old> \| <new>` lines, says each row's `<old>` must occur exactly once in `<file>`, extended with surrounding text until it does. | `mutation-probe.sh` refuses (exit 2) an `<old>` occurring more than once (#4942), and `surround-mutants.sh` exits 2 on any row the probe answered 2, so one repeated `<old>` stops the step. |
 | SN176 | Item 6 tells the leaf to run the new test file and the test files covering the files it touched, as `{{AFFECTED_SUITES}}` prints them, through the wrapper; `{{AFFECTED_SUITES}}` is filled with the script's absolute path, never a bare name. | The leaf's PATH does not hold the snapshot's scripts directory, so a bare `affected-suites.sh` is "command not found" and the leaf searches the disk for it (#5259). |
+| SN177 | The prompt asks for one `ODD: <behaviour>` line in the report for each thing the unmodified code does that looks wrong, or `ODD: none`, and says the case still pins what the code does. | The behaviour is kept in the replacement, and the owner decides whether to change it (PRD 063 C8). |
 
 ## skills/tdd/scripts/prompts/develop-breaks.md
 
