@@ -126,6 +126,27 @@ def longest_function(spans):
         return UNKNOWN
 
 
+def print_figures(phases, component, n, allowance):
+    """The before and after table of the region whose ledger steps are <phases> and whose new files are <component>."""
+    text = phases[0]
+    group = [step for step in phases if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
+    lines, first, last = old_code(regions(text)[0], text, n)
+    before = len(lines[first - 1:last]) or UNKNOWN
+    built = [head_text(path) for path in component]
+    unread = not built or any(held is None or "\0" in held for held in built)
+    after = UNKNOWN if unread else sum(len(held.splitlines()) for held in built)
+    print("\n| | before | after |\n|---|---|---|\n| lines | %s | %s |" % (before, after))
+    old_longest = longest_function([("\n".join(lines), first, last)])
+    new_longest = UNKNOWN if unread else longest_function((held, 1, len(held.splitlines())) for held in built)
+    print("| longest function | %s | %s |" % (old_longest, new_longest))
+    ended = surround_end(text, n)
+    pins = [step for step in phases if "surround" in ledger.listed_phases(step)]
+    retired = from_own_commits(retired_cases, pins, n, ended)
+    own = from_own_commits(replacement_proof.cases_added, group, n)
+    seconds = test_seconds(retired, allowance, ended), test_seconds(own, allowance)
+    print("| test seconds | %s | %s |" % seconds)
+
+
 def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
@@ -145,21 +166,7 @@ def main(argv):
         region = regions(text)
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or UNKNOWN))
         if group:
-            lines, first, last = old_code(region[0], text, n)
-            before = len(lines[first - 1:last]) or UNKNOWN
-            built = [head_text(path) for path in component]
-            unread = not built or any(held is None or "\0" in held for held in built)
-            after = UNKNOWN if unread else sum(len(held.splitlines()) for held in built)
-            print("\n| | before | after |\n|---|---|---|\n| lines | %s | %s |" % (before, after))
-            old_longest = longest_function([("\n".join(lines), first, last)])
-            new_longest = UNKNOWN if unread else longest_function((held, 1, len(held.splitlines())) for held in built)
-            print("| longest function | %s | %s |" % (old_longest, new_longest))
-            ended = surround_end(text, n)
-            pins = [step for step in texts[start:end] if "surround" in ledger.listed_phases(step)]
-            retired = from_own_commits(retired_cases, pins, n, ended)
-            own = from_own_commits(replacement_proof.cases_added, group, n)
-            seconds = test_seconds(retired, allowance, ended), test_seconds(own, allowance)
-            print("| test seconds | %s | %s |" % seconds)
+            print_figures(texts[start:end], component, n, allowance)
         recorded = "- %s: " % ", ".join(region)
         odd = [line.removeprefix(recorded) for line in held.splitlines() if line.startswith(recorded)]
         for behaviour in odd or [UNKNOWN]:
