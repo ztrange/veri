@@ -761,6 +761,24 @@ def test_6326_a_function_of_the_same_name_in_another_file_does_not_cover_the_rec
     assert (code, err) == (1, "scope-check.sh: legacy function has no seam,surround step: src/plan.py | parse\n")
 
 
+def test_6326_a_file_and_a_symbol_named_by_two_different_seam_surround_regions_do_not_cover_the_recorded_function(
+    tmp_path, run_cli, scope_check
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6326-legacy").write_text("src/plan.py | parse\n", encoding="utf-8")
+    ledger = tdd / "issue-6326.md"
+    ledger.write_text(
+        group_of("wrap load() in src/plan.py:5-40 through bin/load")
+        + group_of("wrap parse() in src/load.py:10-80 through bin/parse"),
+        encoding="utf-8",
+    )
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, err) == (1, "scope-check.sh: legacy function has no seam,surround step: src/plan.py | parse\n")
+
+
 @pytest.mark.parametrize("longer_name", ["oldsrc/plan.py", "src/plan.pyi"],
                          ids=["name-only-ends-like-it", "name-only-begins-like-it"])
 def test_6326_a_region_naming_a_longer_file_name_does_not_cover_the_recorded_file(
