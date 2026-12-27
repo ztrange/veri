@@ -30,10 +30,11 @@ def importing(stem_, text):
 
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string
-    literal that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`); an unquoted path
-    after a `/` ending a word outside any quote on its line, as a shell command line has it; or, extensionless, after a
-    `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`; only `#` when <ext> is `.py`,
-    since pairs() reads <text> from a file of <ext>'s language) or a longer string
+    literal that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except inside a
+    flat tuple or list assigned at a line's start to a name never passed whole (unsubscripted) after `(`, `,`, `*` or
+    `=`; an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
+    extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`; only `#`
+    when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language) or a longer string
     (a message, `"x.sh: ..."`), or a bare name after `=` or an operator (a `who="x.sh"` label, a `"x.py" in command`
     test) runs nothing."""
     # A string literal closed on its own line, kept whole so a comment marker inside it opens nothing, or a comment
@@ -45,10 +46,15 @@ def invoking(stem_, ext, text):
                 False: re.compile(string + rb"|(?<!\S)#.*")}
     word = re.escape(os.fsencode(stem_))
     name = word + rb"\.(?:" + b"|".join(re.escape(e) for e in {b"sh", b"py", os.fsencode(ext.lstrip("."))} if e) + rb")"
-    literal = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1|[(\[,][ \t]*(['\"])" + name + rb"\2")
+    pathed = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1")
+    bare = re.compile(rb"[(\[,][ \t]*(['\"])" + name + rb"\1")
+    held = re.compile(rb"^(\w+)[ \t]*=[ \t]*[(\[][^()\[\]]*[)\]]", re.MULTILINE)
     unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
     uncommented = comments[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
-    if literal.search(uncommented) or re.search(rb"/" + word + rb"['\"]", uncommented):
+    def passed(held_name):
+        return re.search(rb"[(,*=]\s*" + held_name + rb"(?![\w\[])", uncommented)
+    argued = held.sub(lambda m: m.group(0) if passed(m.group(1)) else b"", uncommented)
+    if pathed.search(uncommented) or bare.search(argued) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
     return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
                for line in uncommented.splitlines() for m in unquoted.finditer(line))

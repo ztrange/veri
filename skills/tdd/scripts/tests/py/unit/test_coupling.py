@@ -421,3 +421,14 @@ def test_a_bare_script_name_passed_to_a_call_is_still_counted_beside_a_tuple_nev
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+def test_a_script_name_only_held_in_a_tuple_and_printed_by_element_makes_no_pair_exit_3_6510(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n",
+            "veri/b.py": 'NEXT_SCRIPTS = ("a.sh", "b.sh")\n'
+                         'sys.stdout.write("next=%s\\n" % (NEXT_SCRIPTS[0] + " " + n))\n'}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
