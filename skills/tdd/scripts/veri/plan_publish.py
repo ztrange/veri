@@ -3,7 +3,6 @@ step 2b, and step 2c up to its PASS branch), made in one call (PRD 027.3)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import collections
 import contextlib
-import json
 import math
 import os
 import sys
@@ -87,9 +86,9 @@ def event(wt, n, *fields):
 def run(n, settled, title):
     wt = settled["worktree"]
     here = Here(n, wt, settled)
-    waited = load_wait(wt, n)
+    waited = fused.load_wait(wt, n, OWNER)
     if waited is not None:
-        lines, leaf = waited
+        leaf, lines = waited
         if leaf == LEGACY_LOOK:
             return legacy_outcome(here, lines)
         return verdict(n, wt, lines) if leaf == LEAF else legacy_look(here, lines)
@@ -108,41 +107,16 @@ def run(n, settled, title):
             ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) or ledgers.is_skill_edit(text)
             or ledgers.is_go_red(text) for text in texts):
         launch_develop_legacy(here, ledger)
-        save_wait(wt, n, LEGACY_LEAF, lines)
+        fused.save_wait(wt, n, OWNER, LEGACY_LEAF, lines)
         return legacy_look(here, lines)
     return verify_plan(here, lines)
-
-
-def wait_record(wt, n):
-    return run_dir.issue_file(wt, n, "-plan-publish-wait")
-
-
-def save_wait(wt, n, leaf, lines):
-    """Record the launched <leaf>'s wait: the conductor it runs under (FC7) and the lines settled so far, so a second
-    call only waits again (FC6)."""
-    with open(wait_record(wt, n), "w") as f:
-        json.dump({"conductor": fused.conductor(wt), "leaf": leaf, "lines": lines}, f)
-
-
-def load_wait(wt, n):
-    """(settled lines, waited leaf) as a first call recorded them before its wait ran out; None when there is no
-    usable record. A record another conductor wrote is removed: its leaf is a dead run's (FC7)."""
-    try:
-        with open(wait_record(wt, n)) as f:
-            record = json.load(f)
-        lines, leaf, theirs = record["lines"], record["leaf"], record.get("conductor")
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return None
-    if theirs != fused.conductor(wt):
-        os.remove(wait_record(wt, n))
-        return None
-    return lines, leaf
 
 
 SPEC = ".tdd/issue-%s-spec.md"
 LEAF = "verdict-plan"
 LEGACY_LEAF = "develop-legacy"
 LEGACY_LOOK = "legacy-functions"
+OWNER = "plan-publish"
 
 
 def refresh_spec(n, wt):
@@ -180,7 +154,7 @@ def legacy_look(here, lines):
     wait_passed(wt, n, LEGACY_LEAF)
     fused.checked(VERDICT_STEP, fused.script("detach-command.sh"), "start", LEGACY_LOOK,
                   fused.script(LEGACY_LOOK + ".sh"), n, cwd=wt)
-    save_wait(wt, n, LEGACY_LOOK, lines)
+    fused.save_wait(wt, n, OWNER, LEGACY_LOOK, lines)
     return legacy_outcome(here, lines)
 
 
@@ -189,7 +163,7 @@ def legacy_outcome(here, lines):
     n, wt, _ = here
     name = LEGACY_LOOK + ".sh"
     code, out, _ = fused.call(fused.script("detach-command.sh"), "wait", LEGACY_LOOK, cwd=wt)
-    fused.wait_over(code, LEGACY_LOOK, wait_record(wt, n))
+    fused.wait_over(code, LEGACY_LOOK, fused.wait_record(wt, n, OWNER))
     if code == 0:
         raise fused.Stop(VERDICT_STEP, name + " exit 0", code)
     answer = out.strip() or str(code)
@@ -204,7 +178,7 @@ def verify_plan(here, lines):
     """Launch verdict-plan, record its wait, and wait on it."""
     n, wt, _ = here
     launch_verdict_plan(here)
-    save_wait(wt, n, LEAF, lines)
+    fused.save_wait(wt, n, OWNER, LEAF, lines)
     return verdict(n, wt, lines)
 
 
@@ -219,7 +193,7 @@ def launch_verdict_plan(here):
 
 def wait_passed(wt, n, leaf):
     """fused.wait on <leaf>, stopping at 2c on any exit but 0."""
-    code = fused.wait(wt, n, "plan-publish", leaf)
+    code = fused.wait(wt, n, OWNER, leaf)
     if code != 0:
         raise fused.Stop(VERDICT_STEP, "wait-leaf.sh %s exit %d" % (leaf, code), code)
 
