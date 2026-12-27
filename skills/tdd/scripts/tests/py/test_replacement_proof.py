@@ -64,6 +64,25 @@ def test_6324_no_group_ready_to_prove_exits_2_with_one_stderr_line_and_runs_no_p
     assert probed == []
 
 
+def test_6324_files_with_no_group_ready_to_prove_exits_2_and_lists_nothing(
+    tmp_path, run_cli, fed_commits, fake_processes
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    (records / "issue-7.md").write_text(SEAM_DONE + REPLACEMENT_DONE + REPLACEMENT_OPEN + MIGRATE_OPEN,
+                                        encoding="utf-8")
+    repo.add(".tdd/issue-7.md")
+    repo.commit("plan")
+    fake_processes.answers({**repo.git_answers(), "git ls-tree": lambda line, **kwargs: (0, "", "")})
+
+    code, out, err = run_cli(replacement_proof, ["7", "--files"], cwd=tmp_path)
+
+    assert (code, out, err) == (2, "", "replacement-proof.sh: no group is ready to prove\n")
+
+
 def test_6324_ready_group_whose_every_mutant_row_goes_red_exits_0(tmp_path, run_cli, fed_commits, monkeypatch):
     replacement_proof = importlib.import_module("veri.replacement_proof")
     probed = []
