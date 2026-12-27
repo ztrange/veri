@@ -56,6 +56,21 @@ def placeholders(match):
     return b""
 
 
+def passed(held_name, targets, unbracketed, unstrung):
+    """A match where <held_name>, or an alias of it, is passed whole to a call, else None."""
+    def aliasing(named):
+        return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
+    names = [held_name]
+    for name in names:
+        for chain in aliasing([name]).findall(unbracketed):
+            names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
+    use = rb"\s*(?:" + b"|".join(names) + rb")(?!\w|\[(?!:\])|\s*==)"
+    unaliased = bytearray(unstrung)
+    for m in aliasing(names).finditer(unbracketed):
+        unaliased[slice(*m.span())] = b" " * len(m.group(0))
+    return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\b(?:else|or|and))" + use, unaliased)
+
+
 def without_held_names(uncommented, string):
     """<uncommented> with each tuple or list whose names invoking() skips blanked; <string> matches a literal."""
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
@@ -63,18 +78,6 @@ def without_held_names(uncommented, string):
     valued = rb"(?::[\w.!, |<>]+)?[ \t]*=[ \t]*"
     held = re.compile(declared + rb"(\w+)" + valued + rb"(~+)", re.MULTILINE)
     targets = declared + rb"([\w.]+(?:[ \t]*=[ \t]*[\w.]+)*)" + valued
-    def passed(held_name):
-        def aliasing(named):
-            return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
-        names = [held_name]
-        for name in names:
-            for chain in aliasing([name]).findall(unbracketed):
-                names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
-        use = rb"\s*(?:" + b"|".join(names) + rb")(?!\w|\[(?!:\])|\s*==)"
-        unaliased = bytearray(unstrung)
-        for m in aliasing(names).finditer(unbracketed):
-            unaliased[slice(*m.span())] = b" " * len(m.group(0))
-        return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\b(?:else|or|and))" + use, unaliased)
     kept_spans = []
     def flatten(m):
         if not re.match(rb"[\w)\]!]", m.string[m.start() - 1:m.start()]):
@@ -88,7 +91,7 @@ def without_held_names(uncommented, string):
     flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
     argued = bytearray(uncommented)
     for m in held.finditer(flat):
-        if not passed(m.group(1)):
+        if not passed(m.group(1), targets, unbracketed, unstrung):
             argued[slice(*m.span(2))] = b" " * len(m.group(2))
     for span in kept_spans:
         argued[span] = uncommented[span]
