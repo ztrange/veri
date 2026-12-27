@@ -91,7 +91,7 @@ def _exits_2_without_answer(command):
 
 def _sole_holder(name, case):
     """(path, bodies) of the one other file holding `case` at HEAD, when HEAD no longer holds `name`; else None."""
-    if case_history.text_at("HEAD", name, quiet=True):
+    if name in case_history.paths_at("HEAD", os.path.dirname(name)):
         return None
     holders = []
     holding = case_history.paths_holding if name.endswith((".py", ".go")) else case_history.paths_holding_escaped
