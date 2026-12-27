@@ -20,7 +20,6 @@ import run_dir
 USAGE = "usage: replaced-code.sh <n>"
 UNKNOWN = "unknown"
 REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
-SYMBOL_RE = re.compile(r"`([^`(]+)(?:\(\))?` in `([^`]+)`")
 
 
 def regions(text):
@@ -46,7 +45,7 @@ def old_code(region, text, n):
     ended = surround_end(text, n)
     if ended is None:
         return unread
-    symbol = SYMBOL_RE.fullmatch(region)
+    symbol = re.fullmatch(r"`([^`(]+)(?:\(\))?` in `([^`]+)`", region)
     name, file = symbol.groups() if symbol else (None, region.rpartition(":")[0])
     lines = case_history.text_at(ended, file).splitlines()
     if not symbol:
