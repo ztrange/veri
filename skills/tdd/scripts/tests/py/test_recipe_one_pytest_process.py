@@ -601,3 +601,21 @@ def test_make_test_with_tests_naming_several_entries_one_with_a_spaced_parameter
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert (ran.returncode, sorted(log.read_text().splitlines())) == \
         (0, ["other medium", "passes with spaces", "pytest medium", "pytest small"]), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, naming an entry with a spaced bracket and no suite beside a real file")
+def test_make_test_with_tests_naming_a_spaced_entry_that_names_no_suite_exits_2_names_it_whole_and_runs_no_suite_6513(tmp_path):
+    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    refused = "test_row[range holds no line]"
+    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py " + refused
+    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, log.read_text().splitlines(), "== pytest" in ran.stdout,
+            "refusing: %s selects no suite" % refused in ran.stderr.splitlines()) == (2, [], False, True), \
+        ran.stdout + ran.stderr
