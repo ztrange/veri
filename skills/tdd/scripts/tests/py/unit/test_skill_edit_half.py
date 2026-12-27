@@ -1059,3 +1059,22 @@ def test_6527_given_a_typed_change_on_a_step_holding_change_text_it_passes_one_c
     start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
     assert len(start) == 1, calls
     assert start[0][3:] == ("--change", "tighten the wording", ".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
+
+
+def test_6527_given_no_change_on_a_reopened_step_it_passes_the_text_it_was_reopened_with(
+        monkeypatch, run_cli, tmp_path):
+    wt = _skill_edit_worktree(tmp_path)
+    ledger_file = wt / ".tdd" / "issue-12.md"
+    ledger_file.write_text("# Plan for #12\n\n- [x] reword `skills/tdd/SKILL.md` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    reopened = run_cli(importlib.import_module("veri.ledger_growth"),
+                       ["reopen", str(ledger_file), "reword", "drop the second sentence"])[0]
+    step = ledger_file.read_text().splitlines()[-1].removeprefix("- [ ] ")
+    calls = []
+    _fake_calls(monkeypatch, calls, [(0, "", "")])
+
+    run_cli(importlib.import_module("veri.skill_edit_half"), ["12"], cwd=str(tmp_path))
+
+    start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
+    assert (reopened, len(start)) == (0, 1), calls
+    assert start[0][3:] == ("--added", step, "--change", "drop the second sentence",
+                            ".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
