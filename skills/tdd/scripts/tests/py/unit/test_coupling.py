@@ -810,6 +810,22 @@ def test_a_script_name_in_a_declared_list_passed_whole_to_a_call_through_a_sprea
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")
 
 
+@pytest.mark.parametrize("call", [
+    "run(x ? y : N)\n",
+    "run(x ? N : y)\n",
+    "run(x || N)\n",
+    "run(x && N)\n",
+    "run(x ?? N)\n",
+], ids=["second branch of a conditional", "first branch of a conditional", "or", "and", "nullish"])
+def test_a_script_name_in_a_declared_list_passed_whole_to_a_call_through_a_conditional_or_boolean_is_still_counted_6510(
+        call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'const N = ["a.js"]\n' + call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")
+
+
 @pytest.mark.parametrize("ext, imports, held", [
     ("py", "import b\n", 'N = ("a.py",)\nx == N\n'),
     ("py", "import b\n", 'N = ("a.py",)\nx != N\n'),
