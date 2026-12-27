@@ -262,3 +262,21 @@ def test_no_all_tier_command_exits_2_with_one_stderr_line_probing_and_recording_
 
     assert (code, len(err.splitlines()), [c for c in fake.calls if "mutation-probe" in c],
             (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)
+
+
+def test_a_function_or_mutation_mention_inside_a_prose_line_is_not_parsed(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    report = ("Below is one FUNCTION: line per function.\n"
+              "FUNCTION: src/a.py | frob | legacy\n"
+              "The break tried is on the MUTATION: line.\n"
+              "MUTATION: src/a.py | return 1 | return 2\n")
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": (1, "", "")})
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None) == (0, "src/a.py | frob\n")
