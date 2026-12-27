@@ -10,10 +10,11 @@ import case_identity
 import event
 import frozen_record
 import ledger
+import moved_case
 import renamed_case
 import tests_frozen_rewritten
 import tunables
-from case_reader import cut_cases, is_test_path
+from case_reader import cut_cases
 from entry import write
 from frozen_record import body_digest, body_line, body_record, record_path
 from ledger import KIND_RE, trailing_markers
@@ -89,32 +90,6 @@ def _exits_2_without_answer(command):
     return run
 
 
-def _sole_holder(name, case):
-    """(path, bodies) of the one other file holding `case` at HEAD, when HEAD no longer holds `name`; else None."""
-    if name in case_history.paths_at("HEAD", os.path.dirname(name)):
-        return None
-    holders = []
-    holding = case_history.paths_holding if name.endswith((".py", ".go")) else case_history.paths_holding_escaped
-    for path in holding("HEAD", case):
-        if not is_test_path(path) or any(part.startswith(".") for part in path.split("/")[:-1]):
-            continue
-        bodies = case_identity.bodies_of(case_history.text_at("HEAD", path, quiet=True), case)
-        if bodies:
-            holders.append((path, bodies))
-    return holders[0] if len(holders) == 1 else None
-
-
-def _moved_to(name, case, recorded):
-    """`_sole_holder`'s answer when its body keeps `recorded`'s assertion lines; else None."""
-    found = _sole_holder(name, case)
-    if not found or len(found[1]) != 1:
-        return None
-    path, (body,) = found
-    if case_identity.assertion_lines(body) == case_identity.assertion_lines(recorded):
-        return path, body
-    return None
-
-
 def _enter_step_base(ledger, step):
     """Enter the repository root; (ledger lines, the step's base revision)."""
     root = case_history.toplevel()
@@ -138,14 +113,6 @@ def _recorded_base(base, frozen, since):
         if body_digest(case_history.cases_at(rev, name).get(case, "")) == digest:
             return rev
     return base
-
-
-def _moved_line(found, case):
-    text = case_history.text_at("HEAD", found[0], quiet=True)
-    line = body_line(found[0], case, found[1])
-    if case_identity.helpers_in(text, found[1]):
-        line += "\n" + frozen_record.helpers_line(found[0], case, case_identity.helper_digest(text, found[1]))
-    return line
 
 
 def _renamed_case(base, frozen, head_text, before):
@@ -173,10 +140,10 @@ def _earlier_line(run, record, frozen):
         now = run.after[name].get(case)
         if now is None:
             recorded = case_history.cases_at(_recorded_base(run.base, frozen, None), name)
-            found = _moved_to(name, frozen[1], recorded.get(frozen[1], ""))
+            found = moved_case.moved_to(name, frozen[1], recorded.get(frozen[1], ""))
             if found:
                 run.moved.append((frozen[1], found[0]))
-                return _moved_line(found, frozen[1])
+                return moved_case.moved_line(found, frozen[1])
     k = run.seen[(name, case)] = run.seen.get((name, case), -1) + 1
     before_now = before.get(case)
     if now is not None and len(case_identity.bodies_of(head_text, case)) > 1:
@@ -331,7 +298,7 @@ def _chosen_cases(recorded, cases):
 
 
 def _approved_file(name, case):
-    found = _sole_holder(name, case)
+    found = moved_case.sole_holder(name, case)
     return found[0] if found else name
 
 
