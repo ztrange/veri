@@ -26,12 +26,15 @@ PENDING_MARK = " ⟂ refactor pending"
 ADDED_MARK = "⟦added⟧"
 CRITERION_TAG = "⟦criterion "
 STATE_OPEN = "open"
+STATE_DONE = "done"
+MIGRATE_PHASE = "migrate"
 SPACE = r"[ \t\n\v\f\r]"
 STEP_RE = re.compile(rf"({SPACE}*-{SPACE})\[([ xX])\]( (.*))?")
 CRITERION_RE = CRITERION_TAG + "([0-9]+)⟧"
 KIND_RE = re.compile(r"⟦(full-suite|human-owed|diff-checked)⟧ (?:" + ADDED_MARK
                      + " )?(?:⟦(?:branch|quality)-repair⟧ )?" + CRITERION_RE)
-INTERFACE_PHASES = ("expand", "cover-new", "migrate", "contract-a", "contract-b")  # the phases of an interface change
+# the phases of an interface change
+INTERFACE_PHASES = ("expand", "cover-new", MIGRATE_PHASE, "contract-a", "contract-b")
 MARK_DELIMITER = " ⟂ "
 PHASES_RE = re.compile(r"⟦phases: ([^⟧]*)⟧")
 TRAILING_RUN_RE = re.compile(r"((?:(?:^| |(?<=⟧))⟦[^⟦⟧]*⟧)+)(?: ⟂ [^⟦⟧⟂]*)*$")
@@ -179,7 +182,7 @@ def regions(text):
 
 def unphased(text):
     """text without its refactor-pending mark and every ⟂ <phase> done mark."""
-    return re.sub(r" ⟂ \S+ done", "", text.removesuffix(PENDING_MARK))
+    return re.sub(rf" ⟂ \S+ {STATE_DONE}", "", text.removesuffix(PENDING_MARK))
 
 
 def unit_of(text):
@@ -264,13 +267,13 @@ def next_phase(step):
     """
     phases = listed_phases(step)
     for early in ("cover-new", "dual-stub"):
-        if early in phases and "migrate" in phases:
+        if early in phases and MIGRATE_PHASE in phases:
             phases.remove(early)
-            phases.insert(phases.index("migrate"), early)
+            phases.insert(phases.index(MIGRATE_PHASE), early)
     for phase in phases:
         if mark(phase, "owed") in step:
             return None
-        if mark(phase, "done") not in step:
+        if mark(phase, STATE_DONE) not in step:
             return phase
     return None
 
@@ -318,12 +321,12 @@ def ledger_steps(text):
             continue
         step = match.group(4) or ""
         phased_done = listed_phases(step) and next_phase(step) is None
-        state = STATE_OPEN if match.group(2) == " " and not phased_done else "done"
+        state = STATE_OPEN if match.group(2) == " " and not phased_done else STATE_DONE
         markers = trailing_markers(step)
         kind = KIND_RE.search(markers)
         criterion = (re.findall(CRITERION_RE, markers) or [""])[-1]
         added = is_added(step)
-        pending = state == "done" and step.endswith(PENDING_MARK)
+        pending = state == STATE_DONE and step.endswith(PENDING_MARK)
         if pending:
             step = step[: -len(PENDING_MARK)]
         records.append(Step(
