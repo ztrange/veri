@@ -813,3 +813,14 @@ def test_a_script_name_in_a_tuple_or_list_whose_name_is_only_compared_makes_no_p
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("comparison", ["x >= N\n", "(N == x)\n", "x == y or N == z\n"],
+                         ids=["greater or equal", "left side after a parenthesis", "left side after or"])
+def test_a_script_name_in_a_tuple_whose_name_is_compared_on_either_side_after_anything_makes_no_pair_exit_3_6510(
+        comparison, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + comparison}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
