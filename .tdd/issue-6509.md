@@ -1,6 +1,6 @@
 # Plan for #6509 — A frozen test that moved file and was then edited stops the run
 
-- [x] After a red/green step moves a recorded test file with its case unchanged and a later diff-checked step edits the moved case without changing its assertion lines, ticking that later step re-records the case at its new file, so check-earlier for the next step exits 0 ⟦criterion 1⟧ ⟂ refactor pending
+- [x] After a red/green step moves a recorded test file with its case unchanged and a later diff-checked step edits the moved case without changing its assertion lines, ticking that later step re-records the case at its new file, so check-earlier for the next step exits 0 ⟦criterion 1⟧
 - [ ] After a red/green step moves a recorded test file and a later diff-checked step changes an assertion line of the moved case, ticking that later step without an approval leaves the case refused: check-earlier for the next step exits 1 naming it ⟦passes-at-base⟧ ⟦criterion 3⟧
 - [ ] rerecord-approved re-records a named case whose recorded file is gone at HEAD, its assertion lines changed or not, at the one other test file that holds it at HEAD, the record line and the tests-frozen-rerecord-approved event naming that file ⟦criterion 2⟧
 - [ ] rerecord-approved exits 2 naming the case and writes nothing when the recorded file of the named case is gone at HEAD and no other test file holds the case ⟦passes-at-base⟧ ⟦criterion 2⟧
