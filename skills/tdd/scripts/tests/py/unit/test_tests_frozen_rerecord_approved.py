@@ -393,3 +393,21 @@ def test_rerecord_approved_of_a_case_whose_recorded_file_still_exists_without_it
                            cwd=tmp_path)
 
     assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
+
+
+def test_rerecord_approved_writes_the_moved_cases_helpers_line_under_the_other_file_with_that_files_digest_6509(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    moved = "test_moved.py"
+    source = "def check(x):\n    assert x == %d\n\n\ndef test_one():\n    check(1)\n"
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, source % 1)[0]
+    (tmp_path / SUITE).unlink()
+    (tmp_path / moved).write_text(source % 10)
+    repo.add(moved)
+    repo.commit("move the case and change its helper", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"], cwd=tmp_path)[0]
+    held = [line.split("\t")[0] for line in record.read_text().splitlines() if line.startswith("helpers: ")]
+    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
+
+    assert (code, held, checked) == (0, ["helpers: %s" % moved], (0, ""))
