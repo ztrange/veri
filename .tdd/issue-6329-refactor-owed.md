@@ -64,3 +64,7 @@
 - test-only | Duplicated Code: Extract Function — the parsing of the output's table rows is repeated across cases in `test_replaced_code.py`
 - test-only | Duplicated Code: Extract Function — the frozen-clock `monkeypatch` loop over `monotonic`, `perf_counter` and `time` is repeated across the timing cases in `test_replaced_code.py`
 - test-only | Large Module: Extract Class — `test_replaced_code.py` is longer than 400 lines
+### A test run of `replaced-code.sh <n>` still going when its 480-second allowance is spent is stopped and its side of the `test seconds` row reads `unknown`, the script still exiting 0; the case sets a short allowance and waits for no real time ⟦criterion 1⟧
+- Long Function: Extract Function — `main` in skills/tdd/scripts/veri/replaced_code.py has a 32-line body; extract the per-group entry and table printing (the body of the `for start, end` loop) into its own function
+- test-only | Duplicated Code: Extract Function — the `tree`/`listed` git-answer helpers, the commit-sequence setup loop and the table-row parsing repeat across the cases in skills/tdd/scripts/tests/py/unit/test_replaced_code.py, including this cycle's timeout case; extract shared helpers
+- test-only | Large Module: Move Function — skills/tdd/scripts/tests/py/unit/test_replaced_code.py is longer than 400 lines; split the `test seconds` cases into their own test file
