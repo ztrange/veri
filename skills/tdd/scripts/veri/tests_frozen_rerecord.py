@@ -89,9 +89,8 @@ def _exits_2_without_answer(command):
     return run
 
 
-def _moved_to(name, case, recorded):
-    """(path, body) of the one other file holding `case` at HEAD with `recorded`'s assertion lines, when HEAD no
-    longer holds `name`; else None."""
+def _sole_holder(name, case):
+    """(path, body) of the one other file holding `case` at HEAD, when HEAD no longer holds `name`; else None."""
     if case_history.text_at("HEAD", name, quiet=True):
         return None
     holders = []
@@ -105,9 +104,15 @@ def _moved_to(name, case, recorded):
     if len(holders) != 1 or len(holders[0][1]) != 1:
         return None
     path, (body,) = holders[0]
-    if case_identity.assertion_lines(body) != case_identity.assertion_lines(recorded):
-        return None
     return path, body
+
+
+def _moved_to(name, case, recorded):
+    """`_sole_holder`'s answer when its body keeps `recorded`'s assertion lines; else None."""
+    found = _sole_holder(name, case)
+    if found and case_identity.assertion_lines(found[1]) == case_identity.assertion_lines(recorded):
+        return found
+    return None
 
 
 def _enter_step_base(ledger, step):
@@ -324,8 +329,13 @@ def _chosen_cases(recorded, cases):
     return chosen
 
 
-def _approved_line(texts, seen, key):
-    name, case = key
+def _approved_file(name, case):
+    found = _sole_holder(name, case)
+    return found[0] if found else name
+
+
+def _approved_line(texts, seen, key, name):
+    case = key[1]
     k = seen[key] = seen.get(key, -1) + 1
     twins = case_identity.bodies_of(texts[name], case)
     head = twins[min(k, len(twins) - 1)]
@@ -336,26 +346,29 @@ def _approved_line(texts, seen, key):
 @_exits_2_without_answer
 def rerecord_approved(ledger, approval, cases):
     """`rerecord-approved`: re-record the named `cases` of every earlier record at their HEAD bodies, each with its
-    `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. Each re-recorded case
-    logs one `tests-frozen-rerecord-approved` event carrying the approval as given."""
+    `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. A case whose
+    recorded file is gone is read at the one other file holding it. Each re-recorded case logs one
+    `tests-frozen-rerecord-approved` event carrying the approval as given."""
     lines = _ledger_lines_from_toplevel(ledger)
     recorded = {(body[0], body[1]) for _, __, records in earlier_records(lines, "")
                 for body in filter(None, map(body_record, records))}
     chosen = _chosen_cases(recorded, cases)
-    texts = {name: case_history.text_at("HEAD", name, quiet=True) for name, case in chosen}
-    heads = {(name, case): "\n".join(case_identity.bodies_of(texts[name], case)) for name, case in chosen}
+    at = {key: _approved_file(*key) for key in chosen}
+    texts = {name: case_history.text_at("HEAD", name, quiet=True) for name in at.values()}
+    heads = {key: "\n".join(case_identity.bodies_of(texts[at[key]], key[1])) for key in chosen}
     gone = ["%s (%s)" % (case, name) for name, case in sorted(heads) if not heads[(name, case)]]
     if gone:
         raise _NoAnswer("HEAD does not hold %s" % ", ".join(gone))
     seen = {}
 
     def rewrite(line):
-        return _approved_line(texts, seen, line.frozen[:2]) if line.frozen[:2] in chosen else line.text
+        key = line.frozen[:2]
+        return _approved_line(texts, seen, key, at[key]) if key in chosen else line.text
     snapshot = _snapshot(lines)
     if rewrite_records(earlier_records(lines, ""), tests_frozen_rewritten.by_line(rewrite)):
         for name, case in sorted(heads):
             event.mark_at(event.RunPlace(".", event.context(os.environ)), "tests-frozen-rerecord-approved",
-                          ["case=" + case, "file=" + name, "approval=" + approval])
+                          ["case=" + case, "file=" + at[(name, case)], "approval=" + approval])
         return 0
     # A record that could not be written keeps no rewrite of the others: the approval took whole or not at all.
     for path, text in snapshot.items():

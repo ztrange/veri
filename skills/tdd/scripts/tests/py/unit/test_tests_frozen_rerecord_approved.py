@@ -301,3 +301,22 @@ def test_rerecord_approved_writes_one_body_line_per_same_titled_twin_so_check_ea
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
 
     assert (code, after == recorded, checked) == (0, True, (0, ""))
+
+
+def test_rerecord_approved_re_records_a_case_whose_recorded_file_is_gone_at_the_one_other_file_holding_it_6509(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    moved = "test_moved.py"
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, CASE % ("one", 1))[0]
+    (tmp_path / SUITE).unlink()
+    (tmp_path / moved).write_text(CASE % ("one", 10))
+    repo.add(moved)
+    repo.commit("move the case and change its assertion", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "the human said so", "test_one"],
+                   cwd=tmp_path)[0]
+    held = [line.split("\t")[0] for line in record.read_text().splitlines() if line.startswith("body: ")]
+    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
+
+    assert (code, held, _approved_events(tmp_path), checked) == (
+        0, ["body: %s" % moved], [("test_one", moved, "the human said so")], (0, ""))
