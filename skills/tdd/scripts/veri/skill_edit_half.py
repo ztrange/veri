@@ -58,7 +58,8 @@ def run(argv):
     unit = ledger.unit_of(step)
     if unit is None:
         return 2
-    waiting = fused.load_wait(wt, n, "skill-edit-half") is not None
+    wait_key, job = "skill-edit-half", "skill-edit-" + n
+    waiting = fused.load_wait(wt, n, wait_key) is not None
     if not waiting and graded_after_ledger(wt, n, unit):
         return tick(n, wt)
     if not waiting:
@@ -78,13 +79,13 @@ def run(argv):
         change = ["--change", argv[2] if argv[2:] else written] if argv[2:] or written else []
         pinned = pins(step, wt)
         change += [a for s in spans_after_unit(step) if s not in pinned for a in ("--scope", s)]
-        fused.call(DETACH, "start", "skill-edit-" + n, STEP, *added, *change, body_file, ledger.unit_of(step),
+        fused.call(DETACH, "start", job, STEP, *added, *change, body_file, ledger.unit_of(step),
                    *pinned, cwd=wt)
-        fused.save_wait(wt, n, "skill-edit-half", "skill-edit-" + n, {})
-    waited, out, _ = fused.call(DETACH, "wait", "skill-edit-" + n, cwd=wt)
+        fused.save_wait(wt, n, wait_key, job, {})
+    waited, out, _ = fused.call(DETACH, "wait", job, cwd=wt)
     if waited == 3:
         return 3
-    os.remove(fused.wait_record(wt, n, "skill-edit-half"))
+    os.remove(fused.wait_record(wt, n, wait_key))
     code = author_code(waited, out)
     if code not in (0, 3):
         return 1 if code == 1 else 2
