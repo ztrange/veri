@@ -500,3 +500,15 @@ def test_each_break_runs_the_command_of_the_all_tier_and_of_no_other_tier(
     run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert probed == ["make test"]
+
+
+def test_the_one_stderr_line_on_a_report_that_cannot_be_read_names_the_report_file(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(
+        json.dumps({"type": "result", "result": "I looked at the plan.\n"}) + "\n")
+    with_git(fake_processes, {})
+
+    code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, [".tdd/develop-legacy.out" in line for line in err.splitlines()]) == (2, [True])
