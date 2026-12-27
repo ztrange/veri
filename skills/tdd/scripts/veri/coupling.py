@@ -63,7 +63,7 @@ def invoking(stem_, ext, text):
         calls.append(slice(*m.span()))
         return b"!" * len(m.group(0))
     unescaped = re.sub(rb"\\.", b"__", uncommented)
-    unstrung = re.sub(string, b'""', unescaped)
+    unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string, b'""', unescaped)
     flat, count = re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped), 1
     while count:
         flat, count = group.subn(flatten, flat)

@@ -558,3 +558,17 @@ def test_a_script_name_in_a_tuple_whose_name_only_follows_a_word_ending_or_a_str
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("mention", [
+    'msg = """\nnothing else N\n"""\n',
+    'msg = """\none or N\n"""\n',
+    "msg = '''\none and N\n'''\n",
+], ids=["else", "or", "and in single quotes"])
+def test_a_script_name_in_a_tuple_whose_name_only_follows_a_word_inside_a_multiline_string_makes_no_pair_exit_3_6510(
+        mention, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + mention}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
