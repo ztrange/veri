@@ -26,6 +26,7 @@ from json_documents import documents
 from ledger import ledger_steps, oversize_region, read_ledger
 from ledger_steps import current_or_last_done_record
 from report import report_values
+from suite_red_resume import read_text
 
 USAGE = "usage: coverage-blocker.sh <refactor-issue-number>"
 ISSUES = "repos/{owner}/{repo}/issues"
@@ -54,6 +55,17 @@ def oversized(ledger):
 def unreadable(path, error):
     print("coverage-blocker.sh: cannot read %s: %s" % (path, error.strerror), file=sys.stderr)
     return 2
+
+
+def read_or_report(read, path, expected=()):
+    """read(path), or None once its OSError is reported; an `expected` one is raised instead."""
+    try:
+        return read(path)
+    except expected:
+        raise
+    except OSError as error:
+        unreadable(path, error)
+        return None
 
 
 def issue_body(n, region, oversize, mutations):
@@ -97,8 +109,9 @@ def main(argv):
     ledger = run_dir.ledger(".", n)
     oversize = False
     try:
-        with open(".tdd/develop-cover.out") as f:
-            report = f.read()
+        report = read_or_report(read_text, ".tdd/develop-cover.out", FileNotFoundError)
+        if report is None:
+            return 2
         uncovered = "no" in report_values(report, "COVERED", strip=True)
         mutations = (["MUTATION:" + m for m in report_values(report, "MUTATION", space="kept", strip=True)]
                      if uncovered else [])
@@ -107,13 +120,11 @@ def main(argv):
         if region is None:
             return unreadable(".tdd/develop-cover.out", error)
         oversize, mutations = True, []
-    except OSError as error:
-        return unreadable(".tdd/develop-cover.out", error)
     if not oversize:
-        try:
-            step = current_or_last_done_record(ledger_steps(read_ledger(ledger)))
-        except OSError as error:
-            return unreadable(ledger, error)
+        content = read_or_report(read_ledger, ledger)
+        if content is None:
+            return 2
+        step = current_or_last_done_record(ledger_steps(content))
         if step is None:
             print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
             return 2
