@@ -60,3 +60,6 @@
 - Mysterious Name: Rename Variable — `leaf` in `run`, `save_wait` and `load_wait` of `plan_publish.py` can now hold `legacy-functions`, which is a detached script and not a leaf
 - test-only | Duplicated Code: Extract Function — the plan write, `_pid` and `steps` setup is repeated by the two `called_again_after_waiting_on_*` cases in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is over 400 lines
+### `plan-publish.sh` does not look again when `.tdd/issue-<n>-legacy` exists: called again on the rewritten ledger, by the same conductor or a resumed one, it commits that ledger and goes on to `verdict-plan`, launching no `develop-legacy` leaf and running no `legacy-functions.sh` ⟦criterion 2⟧
+- test-only | Magic Literal: Replace Magic Literal — name the one-open-step `ledger-steps.sh` answer (`"1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"`), written out in many #6326 cases of `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`, as one module-level constant
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is 834 lines; move the #6326 legacy-look cases into their own test file, with the shared fixtures in a helper under `tests/`
