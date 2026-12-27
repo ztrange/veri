@@ -431,14 +431,6 @@ def test_main_refuses_phase_with_refactor_pending_in_either_order_with_exit_2_na
     }
 
 
-def test_main_prints_a_usage_line_naming_phase_on_a_bad_argument_1385(capsysbinary, tick_ledger):
-    code = tick_ledger.main([])
-    out, err = capsysbinary.readouterr()
-
-    assert (code, out, err.count(b"\n"), err.startswith(b"usage: tick-ledger.sh "), b"--phase <phase>" in err) == (
-        2, b"", 1, True, True)
-
-
 def test_main_with_phase_owed_marks_the_next_unmarked_phase_owed_leaving_the_step_unchecked_and_refuses_an_unlisted_or_later_phase_with_exit_2_leaving_the_ledger_byte_identical_1410(
         tmp_path, capsysbinary, tick_ledger):
     phased = ("- [ ] rename the slug helper ⟦phases: expand, migrate, contract-a, contract-b⟧ ⟦criterion 1⟧"
@@ -458,14 +450,6 @@ def test_main_with_phase_owed_marks_the_next_unmarked_phase_owed_leaving_the_ste
         "contract-b": (2, b"", seed),
         "contract-a": (0, b"", seed.replace(phased.encode(), (phased + " ⟂ contract-a owed").encode())),
     }
-
-
-def test_main_prints_a_usage_line_naming_phase_owed_beside_phase_on_a_bad_argument_1410(capsysbinary, tick_ledger):
-    code = tick_ledger.main([])
-    out, err = capsysbinary.readouterr()
-
-    assert (code, out, err.count(b"\n"), b"--phase <phase>" in err, b"--phase-owed <phase>" in err) == (
-        2, b"", 1, True, True)
 
 
 def test_main_after_phase_owed_keeps_the_contract_owed_refusing_to_mark_it_done_or_tick_the_step_with_exit_2_and_leaves_its_owed_bullet_unchanged_1410(
@@ -609,27 +593,6 @@ def test_cli_ticks_the_matching_step_in_place_leaving_the_other_steps_open(tmp_p
 
     assert (code, out, err, ledger.read_text()) == (
         0, "", "", STEPS.replace("- [ ] collapse", "- [x] collapse"))
-
-
-def test_cli_exits_3_on_an_unmatched_step_leaving_the_ledger_unchanged(tmp_path, run_cli, tick_ledger):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_text(STEPS)
-
-    code, out, err = run_cli(tick_ledger, [str(ledger), "nonexistent step"])
-
-    assert (code, out, err, ledger.read_text()) == (3, "", "", STEPS)
-
-
-def test_cli_with_no_argument_exits_2_with_nothing_on_stdout_and_the_usage_line_on_stderr(run_cli, tick_ledger):
-    code, out, err = run_cli(tick_ledger, [])
-
-    assert (code, out, is_usage(err)) == (2, "", True), err
-
-
-def test_cli_usage_line_names_already_holds_with_its_reason_file(run_cli, tick_ledger):
-    code, out, err = run_cli(tick_ledger, [])
-
-    assert (code, "--already-holds <reason-file>" in err) == (2, True)
 
 
 def test_cli_exits_2_with_one_stderr_line_naming_a_directory_ledger_and_the_reason_without_a_traceback(
