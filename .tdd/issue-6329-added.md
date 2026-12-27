@@ -18,5 +18,5 @@
 - [x] `replaced-code.sh <n>` exits 2 when the ledger cannot be read ⟦added⟧ ⟦criterion 1⟧
 - [x] `replaced-code.sh <n>` exits 2 when `VERI_REPLACED_CODE_TIMEOUT` is not a whole number of at least 1 and the ledger holds a `⟦phases: seam,surround⟧` step ⟦added⟧ ⟦criterion 1⟧
 - [x] The `lines` row of `replaced-code.sh <n>` reads `unknown` before, the script still exiting 0, when the `<first>-<last>` range the step names holds none of its file's lines; its case is a test function of its own, with no space in any parameter id ⟦added⟧ ⟦criterion 1⟧
-- [ ] A side of the `longest function` row of `replaced-code.sh <n>` reads `unknown`, the script still exiting 0, when its Python code holds no function; its case is a test function of its own, with no space in any parameter id ⟦added⟧ ⟦criterion 1⟧
+- [x] A side of the `longest function` row of `replaced-code.sh <n>` reads `unknown`, the script still exiting 0, when its Python code holds no function; its case is a test function of its own, with no space in any parameter id ⟦added⟧ ⟦criterion 1⟧
 - [ ] An entry of `replaced-code.sh <n>` whose step names several regions lists them comma-separated and takes its `before` figures of `lines` and `longest function` from the first; its case is a test function of its own, with no space in any parameter id ⟦added⟧ ⟦criterion 1⟧
