@@ -88,11 +88,11 @@ def run(n, settled, title):
     here = Here(n, wt, settled)
     waited = fused.load_wait(wt, n, OWNER)
     if waited is not None:
-        leaf, lines = waited
+        at, lines = waited
         here = here._replace(lines=lines)
-        if leaf == LEGACY_LOOK:
+        if at == LEGACY_LOOK:
             return legacy_outcome(here)
-        return verdict(n, wt, lines) if leaf == LEAF else legacy_look(here)
+        return verdict(n, wt, lines) if at == LEAF else legacy_look(here)
     ledger = os.path.relpath(run_dir.ledger(".", n))
     plan_sha, k, texts = commit_plan(n, wt, ledger)
     fused.checked(PR_STEP, fused.script("push-branch.sh"), cwd=wt)
