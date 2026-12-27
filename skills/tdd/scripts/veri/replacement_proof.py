@@ -18,6 +18,7 @@ import tunables
 
 USAGE = "usage: replacement-proof.sh <n> [--files]"
 CHECKOUT = "."
+MIGRATE = "migrate"
 REMOVE = "remove the code behind the surviving break "
 
 
@@ -26,9 +27,9 @@ def ready_group(n, wt=CHECKOUT):
     else (None, [], [])."""
     steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
     current = next((at for at, step in enumerate(steps) if step.state == ledger.STATE_OPEN), None)
-    if current is None or ledger.next_phase(steps[current].text) != "migrate":
+    if current is None or ledger.next_phase(steps[current].text) != MIGRATE:
         return None, [], []
-    start = max((at for at in range(current) if {"seam", "migrate"} & set(ledger.listed_phases(steps[at].text))),
+    start = max((at for at in range(current) if {"seam", MIGRATE} & set(ledger.listed_phases(steps[at].text))),
                 default=current)
     own = steps[start:current]
     group = [step.text for step in own if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
@@ -49,7 +50,7 @@ def rebuilt(n, migrate):
     """True when the steps of <migrate>'s own group already hold a rebuild pair."""
     steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n)))
     for step in reversed(steps[:steps.index(migrate)]):
-        if "migrate" in ledger.listed_phases(step.text):
+        if MIGRATE in ledger.listed_phases(step.text):
             break
         if step.text.startswith(REMOVE):
             return True
