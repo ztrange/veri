@@ -352,9 +352,11 @@ def test_3966_make_unit_and_make_test_create_an_absent_prefix_with_mode_0700_and
     tree, log, cache = planted_tree(tmp_path), tmp_path / "ran.log", tmp_path / "cache"
     unit = make(tree, log, "unit", VERI_PYCACHE=str(cache))
     mode = cache.is_dir() and oct(os.lstat(cache).st_mode & 0o777)
+    shutil.rmtree(cache, ignore_errors=True)
     full = make(tree, log, "test", VERI_PYCACHE=str(cache))
+    full_mode = cache.is_dir() and oct(os.lstat(cache).st_mode & 0o777)
     assert (unit[0], unit[1], mode) == (0, ["pytest small"], oct(0o700)), unit[2]
-    assert full[0] == 0, full[2]
+    assert (full[0], full[1], full_mode) == (0, ["pytest medium", "pytest small", "pytest small"], oct(0o700)), full[2]
 
 
 def refusals_of_unit_and_test(tmp_path, cache):
