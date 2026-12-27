@@ -635,7 +635,8 @@ def test_6326_a_plan_with_a_step_that_calls_for_the_look_launches_develop_legacy
     assert [fake.calls[i][1][1] for i in launches] == ["develop-legacy", "verdict-plan"]
     at = launches[0]
     launch = fake.calls[at]
-    assert short(launch[1])[:4] == ("supervise.sh", "develop-legacy", "run-leaf.sh", ".tdd/develop-legacy.prompt")
+    assert short(launch[1]) == ("supervise.sh", "develop-legacy", "run-leaf.sh", ".tdd/develop-legacy.prompt",
+                                "--permission-mode", "bypassPermissions")
     assert launch[4]["out"] == ".tdd/develop-legacy.out"
     assert fake.calls[at - 1][0] == "stop-requested.sh"
     built = fake.call("build-develop-prompt.sh")
