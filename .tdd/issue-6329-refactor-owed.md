@@ -37,3 +37,7 @@
 - test-only | Duplicated Code: Extract Function — in the same test file, move the repeated parsing of the `|` table rows into one helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_replaced_code.py` is 507 lines, over the 400-line threshold
 - test-only | Long Function: Extract Function — several cases in that file, including the `longest function` case, run past 30 lines; moving the repository setup into helpers would shorten them
+### A side of the `longest function` row of `replaced-code.sh <n>` whose functions cannot be read (a file that is not Python, or Python that does not parse) reads `unknown`, the script still exiting 0 and the other side's figure printed ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `tree`/`listed`/`fake_processes.answers` git stand-in and the ledger-and-files commit loop repeated across the cases in `test_replaced_code.py`, including this step's case, could become shared helpers
+- test-only | Large Module: Extract Class — `test_replaced_code.py` is over 400 lines; its `longest function` cases could move to their own test file
+- test-only | Long Function: Extract Function — several case bodies in `test_replaced_code.py` exceed 30 lines, mostly repository setup
