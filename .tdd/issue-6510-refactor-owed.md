@@ -73,3 +73,4 @@ taken | Leaky Scope: Move Statements into Function — `braced` is module-level 
 applied | 12c7c56460487a3704343bd840b487794b96f13b | Leaky Scope: Move Statements into Function — `braced` is module-level in `coupling.py` but only `placeholders` uses it (not duplication removal, so not applied)	chore: record the structural pass's taken candidate (#6510)
 taken | Leaky Scope: Move Statements into Function — `placeholders` is module-level in `coupling.py` but only `invoking` uses it (not duplication removal, so not applied)
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `placeholders` is module-level in `coupling.py` but only `invoking` uses it (not duplication removal, so not applied)
+taken | Long Function: Extract Function — move the masking of never-passed tuple and list assignments (`passed`, `flatten`, `unstrung`, `flat`, `argued`) out of `invoking()` in `skills/tdd/scripts/veri/coupling.py` into its own function
