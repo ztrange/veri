@@ -394,3 +394,28 @@ def test_the_record_is_named_after_the_issue_number_given_and_no_other_record_is
 
     records = {record.name: record.read_text() for record in (tmp_path / ".tdd").glob("issue-*-legacy")}
     assert (code, records) == (0, {"issue-41-legacy": "src/a.py | frob\n"})
+
+
+def test_tabs_or_several_spaces_after_the_colon_of_a_report_line_read_as_one_space(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    report = ("FUNCTION: \t  src/a.py | frob | legacy\n"
+              "MUTATION:   \tsrc/a.py | return 1 | return 2\n")
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    probed = []
+
+    def unnoticed(line, **_):
+        words = fake.argvs[-1]
+        end = words.index("--")
+        probed.append(tuple(words[end - 3:end]))
+        return 1, "", ""
+
+    fake = with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": unnoticed})
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None, probed) == (
+        0, "src/a.py | frob\n", [("src/a.py", "return 1", "return 2")])
