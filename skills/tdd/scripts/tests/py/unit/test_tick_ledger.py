@@ -969,7 +969,7 @@ def test_tick_ticks_through_typed_parameters_exactly_as_main_does_with_the_match
     results = {}
     for kind, call in (
             ("main", lambda ledger: tick_ledger.main(["--refactor-pending", str(ledger), "collapse"])),
-            ("tick", lambda ledger: tick_ledger.tick(str(ledger), "collapse", pending=True))):
+            ("tick", lambda ledger: tick_ledger.tick(str(ledger), "collapse", mark=tick_ledger.Mark(pending=True)))):
         ledger = tmp_path / f"{kind}.md"
         ledger.write_bytes(seed)
         code = call(ledger)
@@ -986,7 +986,7 @@ def test_tick_returns_3_for_an_unmatched_step_2_for_a_phase_with_refactor_pendin
 
     unmatched = tick_ledger.tick(str(ledger), "zeta")
     out_unmatched = capsysbinary.readouterr()
-    both = tick_ledger.tick(str(ledger), "alpha", pending=True, phase="contract-a")
+    both = tick_ledger.tick(str(ledger), "alpha", mark=tick_ledger.Mark(pending=True, phase="contract-a"))
     out_both = capsysbinary.readouterr()
     blank = tick_ledger.tick("", "alpha")
     out_blank = capsysbinary.readouterr()
@@ -1008,10 +1008,10 @@ def test_tick_retire_already_holds_without_a_case_exits_1_naming_the_matcher_and
     monkeypatch.setenv("VERI_ISSUE", "42")
     monkeypatch.setattr(tick_ledger, "run_case", lambda case, *rest, **kw: (0, "", 0), raising=False)
 
-    no_case = tick_ledger.tick(str(ledger), "a one", reason_file=str(reason))
+    no_case = tick_ledger.tick(str(ledger), "a one", mark=tick_ledger.Mark(reason_file=str(reason)))
     err = capsys.readouterr().err
     held = tick_ledger.tick(str(ledger), "a one", case="tests/py/test_x.py::test_holds",
-                            reason_file=str(reason))
+                            mark=tick_ledger.Mark(reason_file=str(reason)))
 
     assert (no_case, err) == (1, "tick-ledger.sh: a one: no case is named\n")
     assert held == 0

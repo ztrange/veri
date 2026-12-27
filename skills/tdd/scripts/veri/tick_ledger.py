@@ -5,7 +5,7 @@ import re
 import signal
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import event
 import extract_result
@@ -230,8 +230,8 @@ def main(argv):
     if argv[:1] == ["--case"] or (argv or [""])[0].startswith("--") or len(argv) > 2:
         print(USAGE, file=sys.stderr)
         return 2
-    return tick((argv or [""])[0], (argv[1:] or [""])[0], cases=cases, pending=pending, phase=phase, owed=owed,
-                reason_file=reason_file)
+    return tick((argv or [""])[0], (argv[1:] or [""])[0], cases=cases,
+                mark=Mark(pending, phase, owed, reason_file))
 
 
 def run_cases(matcher, cases, reason_file):
@@ -327,17 +327,16 @@ def after_write(ledger_path, step_line, mark):
     return 0
 
 
-def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None, owed=False,
-         reason_file=None):
+def tick(ledger_path, matcher, *, case=None, cases=(), mark=Mark()):
     """Tick the one unchecked step of the ledger at `ledger_path` that `matcher` names: what `tick-ledger.sh`
     does once its arguments are parsed.
 
-    `cases` are the test ids to run first, `case` one more (the tick waits for every one to pass); `pending` appends
-    the `⟂ refactor pending` mark; `phase` ticks one phase of a step that lists phases, `owed` marking it owed
-    (contract phases only);
-    a non-empty `reason_file` retires the step ` ⟂ retired already holds` instead, appending one
-    `already-holds-step` event; it needs a `case`. `pending` and
-    `phase` do not combine.
+    `cases` are the test ids to run first, `case` one more (the tick waits for every one to pass); `mark.pending`
+    appends the `⟂ refactor pending` mark; `mark.phase` ticks one phase of a step that lists phases, `mark.owed`
+    marking it owed (contract phases only);
+    a non-empty `mark.reason_file` retires the step ` ⟂ retired already holds` instead, appending one
+    `already-holds-step` event; it needs a `case`. `mark.pending` and
+    `mark.phase` do not combine. `mark.reason` is read from the reason file here; the caller's is ignored.
     Returns 0 ticked; 1 clean negative (the case fails; the reason does not qualify; a retirement with no
     case); 2 no answer (case never ran, bad combination, unreadable ledger, a ⟦go-red⟧ step with no
     `.tdd/go-red-probed` beside the ledger holding its probe clause and a commit's sha, a ledger left behind, an empty
@@ -345,10 +344,10 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
     retirement, events.jsonl; stderr as the script prints it.
     """
     cases = [*cases, *([case] if case else [])]
-    code, reason_text = run_cases(matcher, cases, reason_file)
+    code, reason_text = run_cases(matcher, cases, mark.reason_file)
     if code:
         return code
-    mark = Mark(pending, phase, owed, reason_file, first_reason(reason_text) if reason_file else None)
+    mark = replace(mark, reason=first_reason(reason_text) if mark.reason_file else None)
     if argument_refused(ledger_path, mark):
         return 2
     text = read_or_refuse(ledger_path)
