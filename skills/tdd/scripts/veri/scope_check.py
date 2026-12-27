@@ -1,7 +1,7 @@
 """scope-check.sh's plan checks, run in-process: pytest basename collisions, multi-tag steps, untagged full-suite
 and human-owed steps, plain steps naming a row of a unit a later skill-edit step signs, skill-edit units with no
 Requirements heading or no path-shaped unit, seam,surround steps without their replacement group, recorded legacy
-functions no such step covers."""
+functions no such step covers, regions with more than four replacement steps."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
@@ -94,18 +94,32 @@ def first_naming(texts, pattern):
 def replacement_group_refusal(steps):
     """The refusal for the first seam,surround step not followed, in order and before the next one, by a replacement,
     a migrate, contract-b and a diff-checked retire-pins step; else None."""
-    texts = [record[-1] for record in steps]
-    seams = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     wanted = (
         lambda text: ledger.has_kind(text, ledger.REPLACEMENT_MARK),
         lambda text: ledger.listed_phases(text) == ["migrate", "contract-b"],
         lambda text: ledger.has_kind(text, ledger.RETIRE_PINS_MARK) and ledger.has_kind(text, ledger.DIFF_CHECKED_MARK),
     )
-    for start, end in zip(seams, seams[1:] + [len(texts)], strict=False):
-        group = iter(texts[start + 1:end])
+    for region, following in seam_groups(steps):
+        group = iter(following)
         if not all(any(map(is_wanted, group)) for is_wanted in wanted):
-            region = texts[start].rpartition(ledger.trailing_markers(texts[start]))[0]
             return f"region lacks its replacement, migrate and retire-pins steps: {region}"
+    return None
+
+
+def seam_groups(steps):
+    """(region, the step texts up to the next seam,surround step) for each seam,surround step."""
+    texts = [record[-1] for record in steps]
+    seams = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
+    for start, end in zip(seams, seams[1:] + [len(texts)], strict=False):
+        region = texts[start].rpartition(ledger.trailing_markers(texts[start]))[0]
+        yield region, texts[start + 1:end]
+
+
+def oversize_refusal(steps):
+    """The refusal for the first region with more than four replacement steps; else None."""
+    for region, following in seam_groups(steps):
+        if sum(ledger.has_kind(text, ledger.REPLACEMENT_MARK) for text in following) > 4:
+            return f"region needs more than four replacement steps: {region}"
     return None
 
 
@@ -171,12 +185,16 @@ def main(argv):
             if skill_edit_refused(steps, spec_text):
                 return 2
     clashes = basename_clashes(text, root)
-    if not clashes:
-        if issue:
-            mark_plan(path, issue.group(1), len(steps))
-        return 0
-    print("\n".join(clashes), file=sys.stderr)
-    return 1
+    if clashes:
+        print("\n".join(clashes), file=sys.stderr)
+        return 1
+    refusal = oversize_refusal(steps)
+    if refusal:
+        print("scope-check.sh: " + refusal, file=sys.stderr)
+        return 1
+    if issue:
+        mark_plan(path, issue.group(1), len(steps))
+    return 0
 
 
 if __name__ == "__main__":
