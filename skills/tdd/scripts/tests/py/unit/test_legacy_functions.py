@@ -440,3 +440,19 @@ def test_tabs_or_several_spaces_after_the_colon_of_a_report_line_read_as_one_spa
     record = tmp_path / ".tdd" / "issue-7-legacy"
     assert (code, record.read_text() if record.exists() else None, probed) == (
         0, "src/a.py | frob\n", [("src/a.py", "return 1", "return 2")])
+
+
+def test_an_unreadable_function_line_before_a_good_one_exits_2_probing_and_recording_nothing(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n\n\ndef nitz():\n    return 3\n")
+    (tmp_path / ".tdd").mkdir()
+    report = "FUNCTION: src/a.py | nitz\n" + GOOD
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    fake = with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""),
+                                     "mutation-probe.sh": (1, "", "")})
+
+    code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, len(err.splitlines()), [c for c in fake.calls if "mutation-probe" in c],
+            (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)
