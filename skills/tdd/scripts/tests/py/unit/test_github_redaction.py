@@ -316,7 +316,7 @@ GH_SITES = {
     ("preflight_baseline.py", "finish"): "a read of the default branch",
     ("preflight_baseline.py", "ci_green"): "gh run list, a read of CI runs on the baselined commit",
     ("merge_common.py", "merge"): "the merge call, which names a pull request and a sha only",
-    ("skill_edit_half.py", "run"): "a read of the issue body, through bounded",
+    ("skill_edit_half.py", "start_author"): "a read of the issue body, through bounded",
 }
 
 
