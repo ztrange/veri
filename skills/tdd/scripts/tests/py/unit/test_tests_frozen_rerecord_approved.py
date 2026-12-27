@@ -411,3 +411,21 @@ def test_rerecord_approved_writes_the_moved_cases_helpers_line_under_the_other_f
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
 
     assert (code, held, checked) == (0, ["helpers: %s" % moved], (0, ""))
+
+
+def test_rerecord_approved_counts_only_test_files_as_holders_of_a_case_whose_recorded_file_is_gone_6509(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    moved, notes = "test_moved.py", "docs/notes.md"
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, CASE % ("one", 1))[0]
+    (tmp_path / SUITE).unlink()
+    (tmp_path / moved).write_text(CASE % ("one", 10))
+    (tmp_path / "docs").mkdir()
+    (tmp_path / notes).write_text(CASE % ("one", 1))
+    repo.add(moved, notes)
+    repo.commit("move the case, edit it and copy it into the notes", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"], cwd=tmp_path)[0]
+    held = [line.split("\t")[0] for line in record.read_text().splitlines() if line.startswith("body: ")]
+
+    assert (code, held, _approved_events(tmp_path)) == (0, ["body: %s" % moved], [("test_one", moved, "yes")])

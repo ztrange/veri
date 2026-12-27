@@ -13,7 +13,7 @@ import ledger
 import renamed_case
 import tests_frozen_rewritten
 import tunables
-from case_reader import cut_cases
+from case_reader import cut_cases, is_test_path
 from entry import write
 from frozen_record import body_digest, body_line, body_record, record_path
 from ledger import KIND_RE, trailing_markers
@@ -96,7 +96,7 @@ def _sole_holder(name, case):
     holders = []
     holding = case_history.paths_holding if name.endswith((".py", ".go")) else case_history.paths_holding_escaped
     for path in holding("HEAD", case):
-        if any(part.startswith(".") for part in path.split("/")[:-1]):
+        if not is_test_path(path) or any(part.startswith(".") for part in path.split("/")[:-1]):
             continue
         bodies = case_identity.bodies_of(case_history.text_at("HEAD", path, quiet=True), case)
         if bodies:
