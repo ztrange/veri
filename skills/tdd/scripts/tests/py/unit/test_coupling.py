@@ -414,14 +414,22 @@ def test_a_several_line_type_only_statement_with_a_quote_in_a_brace_comment_is_n
     'CMD = ("a.py", "x")\nrun(args=CMD)\n',
     'N = (run("a.py"), 1)\n',
     'N = (run(x)(g(), "a.py"), 1)\n',
-    'M = (f(x)("a.py"), 1)\n',
 ], ids=["argument", "direct list", "direct tuple", "named list", "named tuple", "list after another argument",
         "tuple after another argument", "splatted list", "splatted tuple", "list by keyword", "tuple by keyword",
-        "call in a tuple never passed", "chained call in a tuple never passed",
-        "call after a parenthesis in a tuple never passed"])
+        "call in a tuple never passed", "chained call in a tuple never passed"])
 def test_a_bare_script_name_passed_to_a_call_is_still_counted_beside_a_tuple_never_passed_6510(
         call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n", "veri/b.py": 'NEXT_SCRIPTS = ("a.py", "c.sh")\n' + call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+def test_a_bare_script_name_in_a_call_after_a_parenthesis_in_a_tuple_never_passed_is_still_counted_6510(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n",
+            "veri/b.py": 'NEXT_SCRIPTS = ("a.py", "c.sh")\nM = (f(x)("a.py"), 1)\n'}
     write(tmp_path, tree)
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
@@ -732,3 +740,23 @@ def test_a_script_name_in_a_tuple_passed_by_name_on_the_line_after_a_parenthesis
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("ext, declaration", [
+    ("js", 'const N = ["a.js"]\n'),
+    ("js", 'let N = ["a.js"]\n'),
+    ("js", 'var N = ["a.js"]\n'),
+    ("js", 'export const N = ["a.js"]\n'),
+    ("ts", 'const N: string[] = ["a.ts"]\n'),
+    ("ts", 'export const N: string[] = ["a.ts"]\n'),
+    ("js", 'const N = ["a.js"]\nconsole.log(N[0] + x)\n'),
+    ("ts", 'const N: string[] = ["a.ts"]\nconsole.log(N[0] + x)\n'),
+], ids=["const", "let", "var", "export const", "annotated const", "annotated export const", "element taken",
+        "annotated element taken"])
+def test_a_script_name_in_a_list_declared_by_javascript_or_typescript_never_passed_makes_no_pair_exit_3_6510(
+        ext, declaration, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a." + ext: 'import "./b.%s";\n' % ext, "veri/b." + ext: declaration}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
