@@ -476,3 +476,27 @@ def test_an_earlier_functions_unanswered_break_exits_2_and_writes_no_record_thou
     code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert (code, (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, False)
+
+
+def test_each_break_runs_the_command_of_the_all_tier_and_of_no_other_tier(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": GOOD}) + "\n")
+    probed = []
+
+    def detected(line, **_):
+        words = fake.argvs[-1]
+        tier = words[words.index("--tier") + 1] if "--tier" in words else "all"
+        return 0, "make test\n" if tier == "all" else f"make another-tier # {tier}\n", ""
+
+    def unnoticed(line, **_):
+        probed.append(fake.argvs[-1][-1].rstrip("\n"))
+        return 1, "", ""
+
+    fake = with_git(fake_processes, {"detect-test-command.sh": detected, "mutation-probe.sh": unnoticed})
+
+    run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert probed == ["make test"]

@@ -75,5 +75,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: any exit of `legacy-functions.sh` other than 0 or 3 (127 and 137, for example) stops `plan-publish.sh` at 2c with exit 2 and never launches `verify-plan` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `legacy-functions.sh` exits 2 and writes no record when an unreadable `FUNCTION:` line comes before a good one in the report ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `legacy-functions.sh` exits 2 and writes no record when an earlier function's break gets no answer and a later function's break is answered ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `legacy-functions.sh` asks `detect-test-command.sh` for `--tier all` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `legacy-functions.sh` asks `detect-test-command.sh` for `--tier all` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: on a report `legacy-functions.sh` cannot read, its one stderr line names `.tdd/develop-legacy.out` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
