@@ -51,8 +51,8 @@ def oversized(ledger):
         return None
 
 
-def unread_report(error):
-    print("coverage-blocker.sh: cannot read .tdd/develop-cover.out: %s" % error.strerror, file=sys.stderr)
+def unreadable(path, error):
+    print("coverage-blocker.sh: cannot read %s: %s" % (path, error.strerror), file=sys.stderr)
     return 2
 
 
@@ -105,16 +105,15 @@ def main(argv):
     except FileNotFoundError as error:
         region = oversized(ledger)
         if region is None:
-            return unread_report(error)
+            return unreadable(".tdd/develop-cover.out", error)
         oversize, mutations = True, []
     except OSError as error:
-        return unread_report(error)
+        return unreadable(".tdd/develop-cover.out", error)
     if not oversize:
         try:
             step = current_or_last_done_record(ledger_steps(read_ledger(ledger)))
         except OSError as error:
-            print("coverage-blocker.sh: cannot read %s: %s" % (ledger, error.strerror), file=sys.stderr)
-            return 2
+            return unreadable(ledger, error)
         if step is None:
             print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
             return 2
