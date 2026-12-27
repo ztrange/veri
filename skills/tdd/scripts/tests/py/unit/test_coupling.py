@@ -896,3 +896,18 @@ def test_a_script_name_in_a_tuple_only_aliased_by_a_chained_or_attribute_assignm
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("held", [
+    'N = ("a.py",)\nM = N\nrun(M)\n',
+    'N = ["a.py"]\nM = N\nrun(M)\n',
+    'N = ("a.py",)\nM = N\nK = M\nrun(K)\n',
+    'N = ["a.py"]\nM = N\nK = M\nrun(K)\n',
+], ids=["tuple alias", "list alias", "tuple second alias", "list second alias"])
+def test_a_script_name_in_a_tuple_or_list_whose_alias_is_passed_whole_to_a_call_is_still_counted_6510(
+        held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": held}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
