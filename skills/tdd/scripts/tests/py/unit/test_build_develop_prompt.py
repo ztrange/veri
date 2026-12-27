@@ -56,7 +56,7 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
     s, r = str(spec), str(reason)
     want_phases = (
         b"red|green|refactor|cover|seam|break|breaks|surround|transform|diff|structural|predicate|revise|reconcile|"
-        b"exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|"
+        b"exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|legacy|"
         b"expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub")
     revisable = b"red|green|refactor|transform|diff|expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub|rebase|surround|break"
     results = {}
@@ -80,8 +80,7 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
             ("revise", "diff", s, "s", "c", r): (2, b"", b"build-develop-prompt: missing <fast-cmd>\n" + usage),
         }
 
-    assert results in [refusals(phases) for phases in (
-        want_phases, want_phases.replace(b"|test-quality|", b"|test-quality|legacy|"))]
+    assert results == refusals(want_phases)
 
 
 def test_main_refuses_an_unknown_phase_to_revise_with_exit_2_naming_every_phase_it_accepts_interface_phases_included_1457(
