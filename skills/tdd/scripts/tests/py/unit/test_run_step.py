@@ -241,6 +241,18 @@ def test_6324_a_later_migrate_step_after_a_finished_replacement_group_is_handed_
     assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier\n"), err
 
 
+def test_6324_replacement_steps_with_no_seam_step_before_the_migrate_step_form_no_group_to_gate_or_prove(step, run_cli):
+    ledger = ("# Plan for #12\n\n"
+              "- [x] the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧\n"
+              "- [ ] move the callers ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧\n")
+
+    code, out, err, stages = step(ledger=ledger)
+    proof = run_cli(importlib.import_module("veri.replacement_proof"), ["12"], cwd=str(step.wt))
+
+    assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier\n"), err
+    assert proof == (2, "", "replacement-proof.sh: no group is ready to prove\n")
+
+
 def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_section_so_the_cycle_still_runs(step):
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Fix the parser.\n\n## Refactoring notes\n\nNone.\n\n### Refactor\n\nNone.\n")
 
