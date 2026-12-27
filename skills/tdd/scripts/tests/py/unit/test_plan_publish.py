@@ -358,10 +358,6 @@ def test_4025_called_under_another_conductor_it_discards_the_record_and_starts_f
 NAMED_ELSEWHERE = {
     "stop-requested.sh": "FC8: the stop check *Launching a leaf* states before every leaf, which 2c defers to",
     "ledger-steps.sh": "PT2: <k> in step 2.2's subject is the step lines ledger-steps.sh prints",
-    "build-develop-prompt.sh": "PRD 063 C9: renders the legacy look's prompt, which PLAN.md does not name yet",
-    "run-leaf.sh": "PRD 063 C9: runs the look's develop-legacy leaf, which PLAN.md does not name yet",
-    "detach-command.sh": "PRD 063 C9: runs and waits on legacy-functions.sh, which PLAN.md does not name yet",
-    "legacy-functions.sh": "PRD 063 C9: records the unwatched functions of the look, which PLAN.md does not name yet",
 }
 
 
