@@ -246,6 +246,7 @@ def commit_plan(n, wt, ledger):
         with open(began) as f:
             secs = int(time.time()) - int(f.read().strip() or 0)
         event(wt, n, "stage-end", "stage=plan", "status=0", "secs=%d" % secs)
+        os.remove(began)
     return plan_sha, k, texts
 
 

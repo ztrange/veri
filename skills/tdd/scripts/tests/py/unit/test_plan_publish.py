@@ -849,3 +849,18 @@ def test_6326_called_again_on_a_ledger_already_committed_it_commits_nothing_and_
     sha = [line for line in out.splitlines() if line.startswith("plan_sha=")]
     launched = [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"]
     assert (first, code, committed, sha, launched) == (1, 0, [], ["plan_sha=" + PLAN_SHA], ["verdict-plan"])
+
+
+def test_6326_called_again_after_a_legacy_look_it_ends_stage_plan_no_second_time(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    (publish.wt / ".tdd" / "stage-plan.t").write_text("1\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, _, _, before = publish(answers={**steps, ("detach-command.sh", "wait"): (0, "")})
+    (publish.wt / ".tdd" / "issue-12-legacy").write_text("src/a.py | f\n")
+    (publish.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] pin f ⟦phases: seam,surround⟧ ⟦criterion 1⟧\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(fake=Fake(steps, pr=PR_URL + "\n"))
+
+    ends = [c for c in before.calls + fake.calls if c[0] == "event.sh" and c[1][:2] == ("stage-end", "stage=plan")]
+    assert (first, code, len(ends)) == (1, 0, 1)
