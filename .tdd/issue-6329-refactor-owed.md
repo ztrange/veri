@@ -31,3 +31,9 @@
 - test-only | Duplicated Code: Extract Function — the `tree`/`listed`/`show` git fakes, the committed-ledger setup loop and the `rows` table parsing repeat across the cases in skills/tdd/scripts/tests/py/unit/test_replaced_code.py
 - test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_replaced_code.py is 453 lines, over the 400-line threshold
 - test-only | Long Function: Extract Function — the longer cases in test_replaced_code.py (two regions, lines row, region and component) exceed 30 lines, which extracting the shared fakes and setup would shorten
+### The table of `replaced-code.sh <n>` has a `longest function` row giving the lines of the longest Python function or method inside the region before and inside the component's files after ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` is used only by `old_code` and could move into it (not duplication removal, so not applied)
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_replaced_code.py`, move the repeated `tree`/`listed` git fakes, the `fake_processes.answers` block and the committed-ledger setup loop into shared helpers, including the new `longest function` case
+- test-only | Duplicated Code: Extract Function — in the same test file, move the repeated parsing of the `|` table rows into one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_replaced_code.py` is 507 lines, over the 400-line threshold
+- test-only | Long Function: Extract Function — several cases in that file, including the `longest function` case, run past 30 lines; moving the repository setup into helpers would shorten them
