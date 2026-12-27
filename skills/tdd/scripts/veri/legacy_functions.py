@@ -32,12 +32,11 @@ def read_report(text):
     return functions if functions and good else None
 
 
-def killed(mutations):
-    """True when the all-tier command goes red under one of <mutations>, each run through mutation-probe.sh."""
+def probe(mutations):
+    """The exit codes of <mutations>, each run through mutation-probe.sh with the all-tier command."""
     command = fused.run_script(fused.script("detect-test-command.sh"), "--tier", "all")[1]
-    codes = [fused.run_script(fused.script("mutation-probe.sh"), *mutation, "--", "sh", "-c", command)[0]
-             for mutation in mutations]
-    return 0 in codes
+    return [fused.run_script(fused.script("mutation-probe.sh"), *mutation, "--", "sh", "-c", command)[0]
+            for mutation in mutations]
 
 
 def main(argv):
@@ -48,8 +47,11 @@ def main(argv):
     functions = read_report(text)
     if functions is None:
         return entry.refuse(f"legacy-functions.sh: cannot read the report {REPORT}")
-    legacy = [value.removesuffix(" | legacy") for value, mutations in functions
-              if value.endswith(" | legacy") and not killed(mutations)]
+    probed = [(value.removesuffix(" | legacy"), probe(mutations)) for value, mutations in functions
+              if value.endswith(" | legacy")]
+    if any(2 in codes for _, codes in probed):
+        return entry.refuse("legacy-functions.sh: a break got no answer from mutation-probe.sh")
+    legacy = [function for function, codes in probed if 0 not in codes]
     with open(f".tdd/issue-{argv[0]}-legacy", "w", encoding="utf-8") as handle:
         handle.writelines(f"{function}\n" for function in legacy)
     return 0 if legacy else 3
