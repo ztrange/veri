@@ -1367,3 +1367,40 @@ def test_6324_probe_runs_the_cases_added_by_every_replacement_step_of_the_group_
     assert (code, err) == (0, "")
     own = ["tests/test_reader.py::test_reader", "tests/test_writer.py::test_writer"]
     assert [[argument for argument in command if "::" in argument] for command in probed] == [own] * 5
+
+
+def test_6324_js_test_file_whose_added_cases_are_written_with_it_is_run_once_per_row(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    file = "tests/component.test.js"
+    ran = []
+
+    def probe(row, command):
+        ran.append([argument for argument in command if argument.startswith(file)])
+        return "red"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: run-tests \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / file).write_text('it("f1", () => {\n  assert.equal(f1(), 1);\n});\n', encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", file, ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, err, ran) == (0, "", [[file]] * 5)
