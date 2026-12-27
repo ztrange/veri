@@ -99,6 +99,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `old_cut_cases_all(text)`: the earlier cutter, which still reads records written before `cut_cases` skipped heads inside strings and comments, kept for comparing old and new records. `old_cut_cases_go_and_js(text)`: the same cuts without the Python `def test…` cases.
 - `brace_cut_go(body)`: a Go body ended at its first column-0 brace, as records before #6402 hold it.
 - `class_defines(text, classes, case)`: whether the class chain `classes` (empty for a top-level def) of the Python source `text` defines `case`; False on a source that does not parse.
+- `pytest_ids(text)`: the `<class>::…::<name>` of each test function and method the Python source `text` defines, in file order; `[]` on a source that does not parse.
 - `Source(text, py_file, go_file)`: a test source and which language reads it. `defined_name(case, source)`: the def a case name resolves to in `source`, `None` if none. `defines_helper(name, source)`: bool.
 - `live_titles(case, text)`: the titles in `text` that match a JS case, as their source spells them, ignoring comments (`//` and `/* */`) and any comment opener inside a string literal; a title also matches when undoing only its backslashes before `\`, `'`, `"` or `` ` `` gives `case` (#5425). `js_title_pattern(case)`: the pattern of the first kind of match.
 - `cut_prefix(case)`: the case with its trailing `…`/`...` cut, `None` when it has none. `strip_param_suffix(name)`: the name without `[param]`.
@@ -550,6 +551,7 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 - Constants: `STEP_RE`, `ITEM_RE`, `KIND_RE`, `CRITERION_RE`, `CRITERION_TAG`, `ADDED_MARK`, `PENDING_MARK`, `OPEN_STEP`, `TICKED_STEP`, `OWED_REFACTOR_MARK` (the ⟦owed-refactor⟧ step kind: diff_step and pr_checks read it), `DIFF_CHECKED_MARK` (the ⟦diff-checked⟧ step kind: add_ledger_step, diff_step, red_half, resume_rebase, run_step, scope_check and step_tick read it), `GO_RED_MARK`, `GO_RED_PROBE_RE` (a ⟦go-red⟧ step's probe: go_red_step and tick_ledger read it), `INTERFACE_PHASES` (the phases of an interface change: `expand`, `cover-new`, `migrate`, `contract-a`, `contract-b`). The constant `STATE_OPEN` is the `state` of an unfinished step, used inside `ledger` only.
 - `REPLACEMENT_MARK`: `⟦replacement⟧`, the mark of a step whose case must fail before its code exists; red-half's, `revise.sh`'s and `scope-check.sh`'s.
 - `RETIRE_PINS_MARK`: `⟦retire-pins⟧`, the mark of the step that deletes a run's pins; `case_deletions`', `diff_step`'s, `revise.sh`'s and `scope-check.sh`'s.
+- `unmarked(text)`: `text` with each `⟦…⟧` as `[…]` and no `⟂`, so a step built from it carries no mark of its own; `flat(text)`: that on one line.
 
 ## ledger_writers
 The writers of a step, over `ledger`'s grammar; each takes a ledger text and writes no file.
@@ -658,6 +660,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 
 - `build-adjudicate-prompt.sh`: render the adjudicator leaf's prompt.
 - `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise).
+- `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
 - `build-verify-prompt.sh`: render the blind verifier's prompt.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
 - `near-duplicates.sh`: list the blocks a commit added that repeat code in the files it touched.
@@ -714,6 +717,7 @@ The one reader of SMELLS.md's smell table.
 
 The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`), Frozen tests and case history (which commits are a step's own) and Foundations.
 
+- `replacement-proof.sh`: prove that a replacement group's own cases notice its breaks.
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
 - `exhausted-outcome.sh`: transform a develop-exhausted leaf's outcome.

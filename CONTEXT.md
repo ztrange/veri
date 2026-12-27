@@ -336,6 +336,14 @@ run: every case of it is seen failing before the code that passes it exists, and
 code's behaviour, odd behaviour included. PRD 063.
 _Avoid_: rewrite, port
 
+**Rebuild pair**:
+Two steps that build one behaviour of a **replacement component** again: a `⟦diff-checked⟧` step
+that removes its code, then a `⟦replacement⟧` step that builds it, so no case is added for code
+as it stands. `replacement-proof.sh` appends one per surviving break, in a single round per
+**replacement group**; `verify-branch` appends one per `UNPINNED:` line in a run whose ledger
+holds a `⟦replacement⟧` step. PRD 063.
+_Avoid_: repair pair
+
 ## Scope ladder
 
 The framework grows in three rungs, each wrapping the previous — never a rewrite. Issue

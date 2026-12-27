@@ -6,6 +6,8 @@ import sys
 
 import fused
 import fused_step
+import ledger
+import run_dir
 import tunables
 
 LEAF = "verdict-branch"
@@ -80,21 +82,18 @@ def repair(n, wt):
     except OSError:
         reason = ""
     unpinned = [line for line in reason.split("\n") if UNPINNED_RE.match(line)]
-    steps = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ ⟦branch-repair⟧" % unmarked(behaviour)
-             for behaviour in unpinned] or [
-        "fix what verify-branch rejected: %s ⟦diff-checked⟧ ⟦branch-repair⟧" % (
-            flat(reason) or "see .tdd/verify-branch.reason")]
+    held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
+    repair_mark = "⟦branch-repair⟧"
+    templates = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ " + repair_mark]
+    if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
+        templates = ["remove the code of what verify-branch rejected: %s ⟦diff-checked⟧ " + repair_mark,
+                     "build again what verify-branch rejected: %s ⟦replacement⟧ " + repair_mark]
+    steps = [template % ledger.unmarked(behaviour) for behaviour in unpinned for template in templates] or [
+        "fix what verify-branch rejected: %s ⟦diff-checked⟧ %s" % (
+            ledger.flat(reason) or "see .tdd/verify-branch.reason", repair_mark)]
     here = fused_step.StageRun("1", wt, n)
     code = fused_step.append_repair(here, steps, SUBJECT)
     return code or 1
-
-
-def unmarked(text):
-    return text.replace("⟦", "[").replace("⟧", "]").replace("⟂", "")
-
-
-def flat(text):
-    return " ".join(unmarked(text).split())
 
 
 def launch(n, wt, settled):

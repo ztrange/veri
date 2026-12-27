@@ -317,3 +317,12 @@ def test_5382_main_classifies_criterion_already_met_as_a_process_failure_and_a_b
 
     assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "criterion-already-met")) == (
         (0, "process\n", ""), True)
+
+
+def test_6324_main_classifies_replacement_unproven_as_a_process_failure_and_a_bail_event_accepts_it(capsys, classify_bail):
+    from veri import event_table
+
+    code = classify_bail.main(["replacement-unproven"])
+
+    assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "replacement-unproven")) == (
+        (0, "process\n", ""), True)

@@ -604,6 +604,14 @@
 | SN175 | Item 8, which asks for the `MUTANT: <file> \| <old> \| <new>` lines, says each row's `<old>` must occur exactly once in `<file>`, extended with surrounding text until it does. | `mutation-probe.sh` refuses (exit 2) an `<old>` occurring more than once (#4942), and `surround-mutants.sh` exits 2 on any row the probe answered 2, so one repeated `<old>` stops the step. |
 | SN176 | Item 6 tells the leaf to run the new test file and the test files covering the files it touched, as `{{AFFECTED_SUITES}}` prints them, through the wrapper; `{{AFFECTED_SUITES}}` is filled with the script's absolute path, never a bare name. | The leaf's PATH does not hold the snapshot's scripts directory, so a bare `affected-suites.sh` is "command not found" and the leaf searches the disk for it (#5259). |
 
+## skills/tdd/scripts/prompts/develop-breaks.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| BR1 | The prompt opens with the `{{SHARED}}` slot, names the step group's new component and the files its `⟦replacement⟧` steps added, and tells the leaf to edit, run and commit nothing. | A script runs the breaks, not the leaf. |
+| BR2 | It asks for at least five breaks spread over the component's behaviours, each one a literal replacement that changes what a caller can observe, written as `MUTANT: <file> \| <old> \| <new>` with `<old>` occurring exactly once in `<file>`, and for no break of a message's wording alone. | The breaks have to show whether the component's behaviour is watched, and a script applies each literally. |
+| BR3 | It never asks for, or proposes, a case. | A break nobody notices is answered by building the code again, not by a test after it (PRD 063 D4). |
+
 ## skills/tdd/scripts/prompts/develop-cover-new.md
 
 | ID | Requirement | Why |

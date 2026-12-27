@@ -133,6 +133,31 @@
    verify-surround adds no budget of its own; the rows a mutant table owes are
    `VERI_SURROUND_MUTANTS`, a budget on an axis of its own, never folded into `REVISE_BUDGET`.
 
+   **Replacement proof.** After a group's last `⟦replacement⟧` step and before its migrate step,
+   when the next phase is `migrate` and that step's ledger line does not end `⟂ proof done`, launch
+   one `develop-breaks` leaf through `supervise.sh`, its prompt built by
+   `$S/build-develop-prompt.sh breaks <spec-file> "<STEP>" '<test-cmd>' "$($S/replacement-proof.sh <n> --files)" > .tdd/develop-breaks.prompt`
+   and the leaf launched as follows; `<STEP>` is the migrate step and `<k>` its position among the ledger's step lines.
+   ```
+   VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> VERI_STEP="$($S/ledger-steps.sh < .tdd/issue-<n>.md | sed -n '<k>p' | cut -f7-)" $S/detach-leaf.sh $S/supervise.sh develop-breaks $S/run-leaf.sh .tdd/develop-breaks.prompt --permission-mode bypassPermissions > .tdd/develop-breaks.out 2> .tdd/develop-breaks.err
+   ```
+   The leaf only proposes breaks of the component. Once it exits, run
+   `$S/replacement-proof.sh <n>`: it applies each `MUTANT:` row of the report and runs the
+   component's own cases against it, without the pins. Route its exit:
+   - 0, every applied row red and enough of them: it has recorded the proof and committed the
+     ledger; go on to migrate.
+   - 1 with a `survived` row, the first time for this group: it has appended and committed, before
+     the migrate step, a rebuild pair per surviving row: a `⟦diff-checked⟧` step removing the code
+     behind it and a `⟦replacement⟧` step building that behaviour. Run those steps, then this proof
+     again, with a new `develop-breaks` leaf.
+   - 1 with a `survived` row after that one rebuild round: the script has itself run `bail.sh` with
+     cause `replacement-unproven`, a process failure, and its output carries the `bail.sh` line:
+     stop the run. If that `bail.sh` failed, the script exits 2.
+   - 1 ending `short <k> of <N>`, too few rows applied: the table gave no proof either way.
+     **Bail** as a system failure (`no-verdict`), with no relaunch (`Read`
+     `<base directory>/BAIL.md`).
+   - 2: **bail** as a system failure (`no-verdict`) (`Read` `<base directory>/BAIL.md`).
+
    **After the run is done.** Once `DRAFT-PR.md` sub-step 4 has made the ✅ Done comment (or
    `run-done.sh` has, where it makes that comment), run `$S/release-covered.sh <n>`: when this
    issue is the coverage issue a refusing refactor filed, it releases the bailed refactor issue
