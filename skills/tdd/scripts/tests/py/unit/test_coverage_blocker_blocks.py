@@ -559,3 +559,16 @@ def test_main_6530_writes_the_whole_prefixed_cannot_read_line_for_an_unreadable_
     shown = "./" + unreadable if unreadable.endswith(".md") else unreadable
     assert (code, capsys.readouterr().err) == (
         2, "coverage-blocker.sh: cannot read %s: %s\n" % (shown, os.strerror(errno.EISDIR)))
+
+
+def test_main_6530_writes_the_whole_prefixed_no_step_line_for_a_ledger_holding_no_step(
+        monkeypatch, tmp_path, coverage_blocker, capsys):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-cover.out").write_text("COVERED: no\n")
+    (tmp_path / ".tdd" / "issue-60.md").write_text("# Plan for #60\n")
+    monkeypatch.chdir(tmp_path)
+
+    code = coverage_blocker.main(["60"])
+
+    assert (code, capsys.readouterr().err) == (
+        2, "coverage-blocker.sh: ./.tdd/issue-60.md holds no step to name as the region\n")
