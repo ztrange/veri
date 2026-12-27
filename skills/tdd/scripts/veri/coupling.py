@@ -74,8 +74,9 @@ def passed(held_names, targets, unbracketed, unstrung):
 
 def handed_parts(node):
     """The sub-expressions of <node> whose values it hands on whole."""
-    fields = {ast.Starred: ("value",), ast.List: ("elts",), ast.BinOp: ("left", "right"), ast.BoolOp: ("values",),
-              ast.IfExp: ("orelse",), ast.Subscript: ("value",)}
+    fields = {ast.Starred: ("value",), ast.List: ("elts",), ast.Tuple: ("elts",),
+              ast.BinOp: ("left", "right"), ast.BoolOp: ("values",), ast.IfExp: ("body", "orelse"),
+              ast.Subscript: ("value",)}
     if isinstance(node, ast.Subscript) and ast.unparse(node.slice) != ":":
         return
     for field, value in ast.iter_fields(node):
