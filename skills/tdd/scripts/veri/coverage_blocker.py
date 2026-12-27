@@ -18,7 +18,7 @@ from github import (
     gh_rest_list,
 )
 from json_documents import documents
-from ledger import ledger_steps, read_ledger
+from ledger import ledger_steps, oversize_region, read_ledger
 from ledger_steps import current_or_last_done_record
 from report import report_values
 
@@ -39,34 +39,55 @@ def existing(*titles):
     return None
 
 
+def oversized(ledger):
+    try:
+        return oversize_region(ledger_steps(read_ledger(ledger)))
+    except OSError:
+        return None
+
+
+def unread_report(error):
+    print("coverage-blocker.sh: cannot read .tdd/develop-cover.out: %s" % error.strerror, file=sys.stderr)
+    return 2
+
+
 def main(argv):
     if not argv or not argv[0]:
         print(USAGE, file=sys.stderr)
         return 2
     n = argv[0]
+    ledger = run_dir.ledger(".", n)
     text = ("## Problem\n\nRefactor #%s refused: its Cover probe found the code it would move uncovered "
             "(`COVERED: no`). "
             "The untested code is replaced first, then #%s can be retaken." % (n, n))
+    oversize = False
     try:
         with open(".tdd/develop-cover.out") as f:
             report = f.read()
         uncovered = "no" in report_values(report, "COVERED", strip=True)
         mutations = (["MUTATION:" + m for m in report_values(report, "MUTATION", space="kept", strip=True)]
                      if uncovered else [])
+    except FileNotFoundError as error:
+        region = oversized(ledger)
+        if region is None:
+            return unread_report(error)
+        oversize, mutations = True, []
+        text = ("## Problem\n\nRefactor #%s refused: the region needs more than four replacement steps. "
+                "The region is replaced first, then #%s can be retaken." % (n, n))
     except OSError as error:
-        print("coverage-blocker.sh: cannot read .tdd/develop-cover.out: %s" % error.strerror, file=sys.stderr)
-        return 2
-    ledger = run_dir.ledger(".", n)
-    try:
-        step = current_or_last_done_record(ledger_steps(read_ledger(ledger)))
-    except OSError as error:
-        print("coverage-blocker.sh: cannot read %s: %s" % (ledger, error.strerror), file=sys.stderr)
-        return 2
-    if step is None:
-        print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
-        return 2
-    text += "\n\n" + "\n".join(mutations)
-    text += "\n\n## Region\n\n" + step.text
+        return unread_report(error)
+    if not oversize:
+        try:
+            step = current_or_last_done_record(ledger_steps(read_ledger(ledger)))
+        except OSError as error:
+            print("coverage-blocker.sh: cannot read %s: %s" % (ledger, error.strerror), file=sys.stderr)
+            return 2
+        if step is None:
+            print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
+            return 2
+        region = step.text
+        text += "\n\n" + "\n".join(mutations)
+    text += "\n\n## Region\n\n" + region
     text += ("\n\n## Acceptance criteria\n\n"
              "- [ ] The region is replaced by a component built with TDD and deleted, and its pins are gone.\n")
     text += "\n## Blocked by\n\nNone.\n"
@@ -79,7 +100,7 @@ def main(argv):
         label = tunables.get("VERI_LABEL")
         lane = label.rsplit(":", 1)[1] if ":" in label else "main"
         try:
-            labels = ((label,) if mutations else ()) + ("filed-by:" + lane,)
+            labels = ((label,) if mutations or oversize else ()) + ("filed-by:" + lane,)
             url = gh_issue_create(title, text, *labels).rstrip("\n")
         except NoAnswer:
             return 2

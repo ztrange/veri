@@ -2,7 +2,7 @@
 the one module that spells the ledger's grammar.
 
 Interface: reading (read_ledger, read_ledger_stdin, answer_from_stdin, print_first_step, ledger_items, ledger_steps,
-items_at), writing (replace_ledger,
+items_at, oversize_region), writing (replace_ledger,
 rewrite_ledger), a step's parts and predicates (body,
 listed_phases, next_phase, unphased, trailing_markers, unit_of, carries_mark, is_added, is_human_owed, is_skill_edit,
 is_retired, handed_out), builders (new_step, open_step_line, mark, retire_mark), checks (multi_tag_refusal,
@@ -225,6 +225,19 @@ def has_kind(step, mark):
     if mark in trailing_markers(text):
         return True
     return mark == SKILL_EDIT_MARK and text.startswith(SKILL_EDIT_MARK)
+
+
+def oversize_region(steps):
+    """The text of the first seam,surround step with more than four replacement steps before the next one, or None."""
+    seam, count = None, 0
+    for step in steps:
+        if listed_phases(step.text) == SEAM_PHASES:
+            seam, count = step.text, 0
+        elif has_kind(step.text, REPLACEMENT_MARK):
+            count += 1
+            if count > 4:
+                return seam
+    return None
 
 
 def is_skill_edit(step):
