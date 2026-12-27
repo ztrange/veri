@@ -37,11 +37,9 @@ def skill_edit_refused(steps, spec_text):
     for step in skill_edits:
         unit = ledger.unit_of(step)
         if unit is None:
-            print(f"scope-check.sh: no path-shaped unit for skill-edit step: {step}", file=sys.stderr)
-            return True
+            return refused(f"no path-shaped unit for skill-edit step: {step}")
         if unit not in headings:
-            print(f"scope-check.sh: no ### heading for skill-edit unit: {unit}", file=sys.stderr)
-            return True
+            return refused(f"no ### heading for skill-edit unit: {unit}")
     return False
 
 
