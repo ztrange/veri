@@ -70,7 +70,9 @@ def run(argv):
             f.write(body)
         body_file = os.path.join(".tdd", "issue-%s-body" % n)
         added = ["--added", step.rstrip("\n")] if ledger.is_added(step.rstrip("\n")) else []
-        change = ["--change", argv[2]] if argv[1:2] == ["--change"] else []
+        text = step.rstrip("\n")
+        written = text.removesuffix(ledger.trailing_markers(text)).partition("; change: ")[2]
+        change = ["--change", argv[2] if argv[2:] else written] if argv[2:] or written else []
         pinned = pins(step, wt)
         change += [a for s in spans_after_unit(step) if s not in pinned for a in ("--scope", s)]
         fused.call(DETACH, "start", "skill-edit-" + n, STEP, *added, *change, body_file, ledger.unit_of(step),
