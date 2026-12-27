@@ -29,6 +29,13 @@ def pins(step, wt):
             and fused.call("git", "ls-files", "--error-unmatch", "--", s, cwd=wt)[0] == 0]
 
 
+def written_change(step):
+    text = step.removesuffix(ledger.trailing_markers(step))
+    unquoted = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), text)
+    at = unquoted.rfind(" change: ")
+    return text[at + len(" change: "):] if at >= 0 else ""
+
+
 def graded_after_ledger(wt, n, unit):
     _, last, _ = fused.call("git", "log", "-1", "--format=%H", "--", os.path.relpath(ledger.ledger_path(wt, n), wt),
                             cwd=wt)
@@ -87,10 +94,7 @@ def start_author(wt, argv, step, job):
         f.write(body)
     body_file = os.path.join(".tdd", "issue-%s-body" % n)
     added = ["--added", step] if ledger.is_added(step) else []
-    text = step.removesuffix(ledger.trailing_markers(step))
-    unquoted = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), text)
-    at = unquoted.rfind(" change: ")
-    written = text[at + len(" change: "):] if at >= 0 else ""
+    written = written_change(step)
     change = ["--change", given[0] if given else written] if given or written else []
     pinned = pins(step, wt)
     change += [a for s in spans_after_unit(step) if s not in pinned for a in ("--scope", s)]
