@@ -673,6 +673,14 @@ def test_6326_the_develop_legacy_launch_carries_the_issue_number_in_its_environm
     assert (launch[3] or {}).get("VERI_ISSUE") == "12"
 
 
+def test_6326_the_develop_legacy_prompt_is_built_in_the_runs_worktree(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")})
+
+    assert fake.call("build-develop-prompt.sh", "legacy")[2] == str(publish.wt)
+
+
 def test_6326_a_failed_legacy_prompt_build_stops_it_at_2c_with_no_develop_legacy_leaf(publish):
     (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
     code, out, err, fake = publish(answers={
