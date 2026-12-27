@@ -23,7 +23,7 @@ define NL
 
 
 endef
-join_bracketed = $(shell printf '%s' $(call sh_quoted,$(subst $(NL), ,$(1))) | awk '{ while (match($$0, /\][^][]* ([^][]*\]|\[)/)) { t = substr($$0, RSTART, RLENGTH); gsub(/ /, "\001", t); $$0 = substr($$0, 1, RSTART - 1) t substr($$0, RSTART + RLENGTH) } d = 0; for (i = 1; i <= length($$0); i++) { c = substr($$0, i, 1); if (c == "[") d++; if (c == "]") d--; if (c == " " && d > 0) { if (substr($$0, i - 1) ~ /^\](([^]]* )[^ []*\.py(::| |$$)|[^]]*$$)/) d = 0; else c = "\001" } printf "%s", c } }')
+join_bracketed = $(shell printf '%s' $(call sh_quoted,$(subst $(NL), ,$(1))) | awk -v soh='$(SOH)' '{ while (match($$0, /\][^][]* ([^][]*\]|\[)/)) { t = substr($$0, RSTART, RLENGTH); gsub(/ /, soh, t); $$0 = substr($$0, 1, RSTART - 1) t substr($$0, RSTART + RLENGTH) } d = 0; for (i = 1; i <= length($$0); i++) { c = substr($$0, i, 1); if (c == "[") d++; if (c == "]") d--; if (c == " " && d > 0) { if (substr($$0, i - 1) ~ /^\](([^]]* )[^ []*\.py(::| |$$)|[^]]*$$)/) d = 0; else c = soh } printf "%s", c } }')
 py_tests = $(if $(1),$(subst $(SOH), ,$(strip $(foreach t,$(call join_bracketed,$(2)),$(if $(findstring .py,$(t)),$(foreach f,$(or $(wildcard $(t)),$(t)),$(call sh_quoted,$(f))))))),$(3))
 py_refused = $(if $(1),$(foreach t,$(call join_bracketed,$(2)),$(if $(findstring .py,$(t)),,$(subst $(SOH), ,$(call sh_quoted,$(t))))))
 unit: PY_TESTS = $(call py_tests,$(UNIT_TESTS_NAMED),$(UNIT_TESTS),$(PY_UNIT))
