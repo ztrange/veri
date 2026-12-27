@@ -392,3 +392,32 @@ def test_main_6328_files_the_issue_titled_replace_the_untested_code_n_changes_an
 
     assert (codes, filed, capsys.readouterr().out) == (
         (0, 0), ["Replace the untested code #60 changes"], "https://github.com/owner/name/issues/77\n" * 2)
+
+
+@pytest.mark.parametrize("report", [
+    "COVERED: no\nMUTATION: veri/a.py: parse `x` -> `y`\nMUTATION: veri/a.py: parse `0` -> `1`\n",
+    "COVERED: no\n",
+], ids=["mutation-lines", "no-mutation-line"])
+def test_main_6328_files_one_replace_by_tdd_criterion_and_a_problem_that_asks_for_no_surrounding_tests(
+        monkeypatch, tmp_path, coverage_blocker, report):
+    created = []
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-cover.out").write_text(report)
+    (tmp_path / ".tdd" / "issue-60.md").write_text(LEDGER)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(coverage_blocker, "gh_rest_list", lambda path: "[]")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_create",
+                        lambda title, text, *extra, **fields: created.append(text) or "https://github.com/owner/name/issues/77\n")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_view", lambda n, field: "## Problem\n\nx")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_edit", lambda n, path: None)
+
+    code = coverage_blocker.main(["60"])
+
+    body = created[0] if created else ""
+    section = _section(body, "Acceptance criteria") or ""
+    criteria = [line.lower() for line in section.split("\n") if line.startswith("- [ ] ")]
+    problem = (_section("\n" + body, "Problem") or "").lower()
+    assert (code, len(criteria)) == (0, 1)
+    assert [word for word in ("replaced", "tdd", "deleted", "pins") if word not in criteria[0]] == []
+    assert [word for word in ("mutation", "veri/a.py", "case") if word in section.lower()] == []
+    assert ("replaced first" in problem, "surround" in problem) == (True, False)
