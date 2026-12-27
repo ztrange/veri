@@ -16,3 +16,7 @@
 - test-only | Duplicated Code: Extract Function — `skills/tdd/scripts/tests/py/unit/test_replaced_code.py` repeats the fed-commit `tree(rev)` and `listed` helpers in the first replacement-group case and in the `lines`-row case
 - test-only | Duplicated Code: Extract Function — the same test file repeats the module import and `.tdd` records-directory setup at the start of its cases
 - test-only | Long Function: Extract Function — in the same test file, the replacement-group, two-regions and `lines`-row cases each run past 30 lines
+### The `lines` row of `replaced-code.sh <n>` reads `unknown` before, the script still exiting 0 with the `after` figure printed, when the old code cannot be read; one parametrized case over a step that names no file, a file absent at that commit and a symbol its file does not define ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` is used only by `old_code`
+- test-only | Duplicated Code: Extract Function — the `tree()` and `listed()` stand-ins repeated across the cases of `skills/tdd/scripts/tests/py/unit/test_replaced_code.py` could be shared helpers in that file
+- test-only | Long Function: Extract Function — the longer cases of `skills/tdd/scripts/tests/py/unit/test_replaced_code.py` (first entry, two regions, `lines` row, unreadable old code) could move their repository setup into helpers
