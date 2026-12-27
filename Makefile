@@ -24,9 +24,8 @@ define NL
 
 endef
 join_bracketed = $(shell printf '%s' $(call sh_quoted,$(subst $(NL), ,$(1))) | awk '{ d = 0; for (i = 1; i <= length($$0); i++) { c = substr($$0, i, 1); if (c == "[") d++; if (c == "]") d--; if (c == " " && d > 0) c = "\001"; printf "%s", c } }')
-quoted_entry = $(subst $(SOH), ,$(call sh_quoted,$(1)))
 py_tests = $(if $(1),$(subst $(SOH), ,$(strip $(foreach t,$(call join_bracketed,$(2)),$(if $(findstring .py,$(t)),$(call sh_quoted,$(t)))))),$(3))
-py_refused = $(if $(1),$(foreach t,$(call join_bracketed,$(2)),$(if $(findstring .py,$(t)),,$(call quoted_entry,$(t)))))
+py_refused = $(if $(1),$(foreach t,$(call join_bracketed,$(2)),$(if $(findstring .py,$(t)),,$(subst $(SOH), ,$(call sh_quoted,$(t))))))
 unit: PY_TESTS = $(call py_tests,$(UNIT_TESTS_NAMED),$(UNIT_TESTS),$(PY_UNIT))
 PY_REFUSED = $(call py_refused,$(TESTS_NAMED),$(value TESTS))
 PY_TESTS := $(call py_tests,$(TESTS_NAMED),$(value TESTS),$(PY_ALL))
