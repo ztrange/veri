@@ -93,8 +93,16 @@ def from_own_commits(read, *args):
     """<read>(*args), else an empty list when a step's own commits cannot be found."""
     try:
         return read(*args)
-    except (LookupError, OSError):
+    except (LookupError, OSError, git.GitFailed):
         return []
+
+
+def head_text(path):
+    """<path>'s text at HEAD, None when git cannot show it."""
+    try:
+        return case_history.text_at("HEAD", path) or git.out("show", "HEAD:" + path)
+    except git.GitFailed:
+        return None
 
 
 def retired_cases(pins, n, ended):
@@ -136,8 +144,8 @@ def main(argv):
         if group:
             lines, first, last = old_code(region[0], text, n)
             before = len(lines[first - 1:last]) or UNKNOWN
-            built = [case_history.text_at("HEAD", path) for path in component]
-            unread = not built or any("\0" in held for held in built)
+            built = [head_text(path) for path in component]
+            unread = not built or any(held is None or "\0" in held for held in built)
             after = UNKNOWN if unread else sum(len(held.splitlines()) for held in built)
             print("\n| | before | after |\n|---|---|---|\n| lines | %s | %s |" % (before, after))
             old_longest = longest_function([("\n".join(lines), first, last)])
