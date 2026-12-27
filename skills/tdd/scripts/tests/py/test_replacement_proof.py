@@ -5,6 +5,7 @@ import os
 import subprocess
 
 import pytest
+from repo_builder import commit_all, git, new_repo
 
 SEAM_DONE = ("- [x] wrap parse() in src/parse.py through bin/parse ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
              " ⟂ seam done ⟂ surround done\n")
@@ -1574,3 +1575,42 @@ def test_6324_surviving_row_exits_1_and_gets_its_pair_or_bail_though_veri_surrou
     appended = committed[len(before_migrate):-len(MIGRATE_OPEN)].splitlines()
     assert (code, bails, [line.count("component.py | return 2 | return None") for line in appended]) == (
         1, bailed, [] if bailed else [1, 1])
+
+
+def real_ready_group(repo):
+    """A real git repository at <repo> whose group is ready to prove, with one tracked file modified and one also staged."""
+    new_repo(repo, "tdd/7-x")
+    git(repo, "config", "user.name", "veri")
+    git(repo, "config", "user.email", "veri@example.test")
+    commit_all(repo, "plan", **{
+        "CLAUDE.md": "veri: one test file: pytest \"$1\"\n",
+        "modified.txt": "before\n",
+        "staged.txt": "before\n",
+        ".tdd__issue-7.md": SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + MIGRATE_OPEN,
+    })
+    commit_all(repo, "feat: the new component reads a plan", **{
+        "component.py": "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)),
+        "tests__test_component.py": "def test_f1():\n    assert f1() == 1\n",
+        ".tdd__issue-7.md": SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN,
+    })
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (repo / ".tdd" / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    for name in ("modified.txt", "staged.txt"):
+        (repo / name).write_text("after\n", encoding="utf-8")
+    git(repo, "add", "staged.txt")
+
+
+@pytest.mark.process("git commit in a scratch repository, then git read back")
+def test_6324_commit_that_records_the_proof_carries_only_the_ledger_and_leaves_other_modified_files_uncommitted(
+    tmp_path, run_cli, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", lambda row, command: "red")
+    real_ready_group(tmp_path)
+    built = git(tmp_path, "rev-parse", "HEAD")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, git(tmp_path, "diff", "--name-only", built, "HEAD").splitlines()) == (0, [".tdd/issue-7.md"])
+    assert git(tmp_path, "diff", "--name-only", "HEAD").splitlines() == ["modified.txt", "staged.txt"]
