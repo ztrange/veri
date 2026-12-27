@@ -9,3 +9,4 @@
 - [x] `rerecord-approved` exits 2 naming the case and writes nothing when the recorded file of the named case is gone at HEAD and only a file that is not a test file holds the case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧
 - [ ] `rerecord-approved` re-records a named case whose recorded file is gone at HEAD at the one test file defining it when another test file mentions the name of the case, in a comment say, without defining it ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧
 - [ ] `rerecord-earlier` exits 0 and leaves the record of a case an earlier step moved unchanged when the one test file holding it at HEAD defines it several times under the same title ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧
+- [ ] `rerecord-approved` re-records a named case whose recorded file is gone at HEAD at the one test file defining it when another test file mentions the name of the case, in a comment say, without defining it ⟦added⟧ ⟦criterion 2⟧
