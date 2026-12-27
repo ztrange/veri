@@ -107,3 +107,4 @@ taken | Leaky Scope: Move Statements into Function — `SYMBOL_RE` in `skills/td
 applied | 7ae4510e3464b66712c92e83656c8c81aff6e5bb | Leaky Scope: Move Statements into Function — `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` is used only by `old_code` and could move into it (not duplication removal, so not applied)	refactor: move the symbol-region pattern into old_code (#6329)
 taken | Leaky Scope: Move Statements into Function — `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` is used only by `old_code`
 applied | 343f2aa93c990bb52eac24d0f8ca2594b4abe580 | Leaky Scope: Move Statements into Function — `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` is used only by `old_code`	chore: record the structural pass's taken candidate (#6329)
+taken | Leaky Scope: Move Statements into Function — `REGION_RE` in `skills/tdd/scripts/veri/replaced_code.py` is used only by `main` and could move into it (not duplication removal, so not applied)
