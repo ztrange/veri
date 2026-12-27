@@ -869,3 +869,17 @@ def test_a_script_name_in_a_tuple_or_list_only_aliased_however_the_alias_line_is
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("call", [
+    'run(\n    args=N\n)\n',
+    'M = K = N\nrun(M)\n',
+    'self.m = N\nrun(self.m)\n',
+], ids=["keyword alone on its line", "chained alias", "attribute alias"])
+def test_a_script_name_in_a_tuple_passed_by_a_keyword_line_or_a_chained_or_attribute_alias_is_still_counted_6510(
+        call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
