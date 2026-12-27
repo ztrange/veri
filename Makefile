@@ -17,11 +17,16 @@ UNIT_TESTS_NAMED := $(filter command line,$(origin UNIT_TESTS))
 # old wildcard listed and no file in the tree is named otherwise.
 PY_ALL := skills/tdd/scripts/tests/py
 PY_UNIT := skills/tdd/scripts/tests/py/unit
-py_tests = $(if $(1),$(foreach t,$(2),$(if $(findstring .py,$(t)),$(t))),$(3))
-py_refused = $(if $(1),$(foreach t,$(2),$(if $(findstring .py,$(t)),,$(t))))
-unit: PY_TESTS = $(strip $(call py_tests,$(UNIT_TESTS_NAMED),$(UNIT_TESTS),$(PY_UNIT)))
-PY_REFUSED = $(call py_refused,$(TESTS_NAMED),$(TESTS))
-PY_TESTS := $(strip $(call py_tests,$(TESTS_NAMED),$(TESTS),$(PY_ALL)))
+sh_quoted = '$(subst ','\'',$(1))'
+all_but_last = $(wordlist 2,$(words $(1)),x $(1))
+left_open = $(word $(words x $(filter %],$(subst ],] ,$(1)))),$(filter [%,$(subst [, [,$(1))))
+never_closed = $(if $(1),$(if $(call left_open,$(1)),$(call never_closed,$(call all_but_last,$(1)))),yes)
+spaced_id = $(and $(word 2,$(1)),$(findstring .py::,$(firstword $(1))),$(filter %],$(lastword $(1))),$(call never_closed,$(call all_but_last,$(1))))
+py_tests = $(if $(1),$(if $(call spaced_id,$(2)),$(call sh_quoted,$(2)),$(strip $(foreach t,$(2),$(if $(findstring .py,$(t)),$(t))))),$(3))
+py_refused = $(if $(1),$(if $(call spaced_id,$(2)),,$(foreach t,$(2),$(if $(findstring .py,$(t)),,$(call sh_quoted,$(t))))))
+unit: PY_TESTS = $(call py_tests,$(UNIT_TESTS_NAMED),$(UNIT_TESTS),$(PY_UNIT))
+PY_REFUSED = $(call py_refused,$(TESTS_NAMED),$(value TESTS))
+PY_TESTS := $(call py_tests,$(TESTS_NAMED),$(value TESTS),$(PY_ALL))
 unit: PY_SELECT = -m "not process and not tree_audit"
 # The fast tier's worker cap: each xdist worker pays its own start-up and collection, so one per core is
 # slower than 4 on `make unit` (16.1 s against 11.4 s on the 16-core development Mac, #2053). Both targets
@@ -137,7 +142,7 @@ test unit:
 	$(OFFLINE_GIT); \
 	$(OFFLINE_SAFE); \
 	skills/tdd/scripts/prose-owed.sh . || fail=1; \
-	if [ -n "$(PY_TESTS)" ]; then \
+	if [ -n "$(if $(PY_TESTS),named)" ]; then \
 	  py_bin="$(VENV_PY)" || exit 2; \
 	  printf '== pytest\n'; \
 	  PYTHONPYCACHEPREFIX="$$pycache" COLUMNS=200 $(OFFLINE_ENV) env "$$@" GIT_CONFIG_COUNT="$$count" "$$py_bin" skills/tdd/scripts/tests/leg/pytest_leg.py $(if $(TESTS_NAMED),--subset) $(if $(PY_CAP),--cap=$(PY_CAP)) --timeout="$${VERI_PYTEST_TIMEOUT:-30}" $(PY_SELECT) $(PY_TESTS) < /dev/null || { leg=$$?; [ $$leg -ne 2 ] || exit 2; fail=1; }; \
@@ -168,7 +173,7 @@ install-dev:
 profile:
 	@$(BASH_GUARD)
 	@$(OFFLINE_SCRATCH); \
-	if [ -n "$(PY_TESTS)" ]; then \
+	if [ -n "$(if $(PY_TESTS),named)" ]; then \
 	  py_bin="$(VENV_PY)"; \
 	  $(OFFLINE_ENV) "$$py_bin" skills/tdd/scripts/tests/leg/pytest_leg.py -q --durations=0 --durations-min="$${VERI_PROFILE_THRESHOLD:-1}" $(PY_SELECT) $(PY_TESTS) < /dev/null | grep -E '^[0-9.]+s +call +' || true; \
 	fi
