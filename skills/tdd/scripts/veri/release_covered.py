@@ -146,7 +146,7 @@ def main(argv):
     if record.get("state") != "open" or "bailed" not in labels:
         sys.stderr.write("release-covered.sh: #%s is not an open bailed issue; nothing to release\n" % refactor)
         return 3
-    amended = amend_refactor_issue(argv[0], refactor)
+    amended = amend_refactor_issue(argv[0], refactor) if match.group(1) else []
     if amended is None:
         return 2
     if amended:
