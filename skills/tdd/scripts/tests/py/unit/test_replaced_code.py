@@ -1233,6 +1233,24 @@ def test_6329_test_seconds_before_is_unknown_when_git_cannot_make_the_temporary_
     assert (code, [cells[1:] for cells in rows if cells[0] == "test seconds"]) == (0, [["unknown", "2.1"]])
 
 
+def note_expired_timeouts(monkeypatch, now):
+    noted = []
+
+    def noting(wait):
+        def waiting(child, *args, **kwargs):
+            try:
+                return wait(child, *args, **kwargs)
+            except subprocess.TimeoutExpired as expired:
+                noted.append(expired.timeout)
+                now[0] += expired.timeout
+                raise
+        return waiting
+
+    for name in ("communicate", "wait"):
+        monkeypatch.setattr(process_fakes.FakePopen, name, noting(getattr(process_fakes.FakePopen, name)))
+    return noted
+
+
 def test_6329_test_run_still_going_when_the_allowance_is_spent_is_stopped_and_its_side_reads_unknown(
     tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
 ):
@@ -1294,28 +1312,8 @@ def test_6329_test_run_still_going_when_the_allowance_is_spent_is_stopped_and_it
         "git worktree prune": (0, "", ""),
     }, default=one_test_file)
 
-    bounds, children = [], []
+    bounds = note_expired_timeouts(monkeypatch, now)
 
-    def noting(wait):
-        def waiting(*args, **kwargs):
-            try:
-                return wait(*args, **kwargs)
-            except subprocess.TimeoutExpired as expired:
-                bounds.append(expired.timeout)
-                now[0] += expired.timeout
-                raise
-        return waiting
-
-    faked_popen = subprocess.Popen
-
-    def popen(*args, **kwargs):
-        child = faked_popen(*args, **kwargs)
-        child.communicate, child.wait = noting(child.communicate), noting(child.wait)
-        children.append(child)
-        return child
-
-    monkeypatch.setattr(subprocess, "Popen", popen)
-    monkeypatch.setattr(subprocess, "run", noting(subprocess.run))
     monkeypatch.setattr(os, "getpgid", lambda pid: pid)
     monkeypatch.setattr(os, "killpg", lambda pgid, signum: [
         child.send_signal(signum) for child in fake.popens if child.pid == pgid])
@@ -1325,7 +1323,7 @@ def test_6329_test_run_still_going_when_the_allowance_is_spent_is_stopped_and_it
     rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
     assert (code, [cells[1:] for cells in rows if cells[0] == "test seconds"]) == (0, [["1.2", "unknown"]])
     assert bounds and all(0 < bound <= 7 for bound in bounds)
-    assert [child for child in children if child.returncode is None and not child.signals] == []
+    assert [child for child in fake.popens if child.returncode is None and not child.signals] == []
 
 
 def test_6329_test_runs_of_one_call_share_one_allowance_each_given_only_what_the_earlier_ones_left(
@@ -1399,27 +1397,8 @@ def test_6329_test_runs_of_one_call_share_one_allowance_each_given_only_what_the
         "git worktree prune": (0, "", ""),
     }, default=one_test_file)
 
-    waited = []
+    waited = note_expired_timeouts(monkeypatch, now)
 
-    def noting(wait):
-        def waiting(*args, **kwargs):
-            try:
-                return wait(*args, **kwargs)
-            except subprocess.TimeoutExpired as expired:
-                waited.append(expired.timeout)
-                now[0] += expired.timeout
-                raise
-        return waiting
-
-    faked_popen = subprocess.Popen
-
-    def popen(*args, **kwargs):
-        child = faked_popen(*args, **kwargs)
-        child.communicate, child.wait = noting(child.communicate), noting(child.wait)
-        return child
-
-    monkeypatch.setattr(subprocess, "Popen", popen)
-    monkeypatch.setattr(subprocess, "run", noting(subprocess.run))
     monkeypatch.setattr(os, "getpgid", lambda pid: pid)
     monkeypatch.setattr(os, "killpg", lambda pgid, signum: [
         child.send_signal(signum) for child in fake.popens if child.pid == pgid])
