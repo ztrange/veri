@@ -31,3 +31,6 @@
 - Magic Literal: Replace Magic Literal — `develop-legacy` is written out in the leaf launch, the wait and the prompt and output paths of `develop_legacy`; left because an earlier step wrote it, not this cycle
 - test-only | Duplicated Code: Extract Function — the `test_6326_*` cases in `test_plan_publish.py` repeat the same setup (write a ledger, build the `ledger-steps.sh` answer, publish), including between this step's case and the `VERI_ISSUE` environment case
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is over 400 lines
+### `plan-publish.sh` stops at `2c` with exit 1, its last line naming `legacy-functions.sh` and that script's exit 0, and launches no `verdict-plan`, when `legacy-functions.sh` recorded functions, so the plan is rewritten first ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`, the #6326 cases for the launch environment, the exit 3 path and the recorded-functions stop repeat the one-step plan write and `ledger-steps.sh` answer, which one helper could hold
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is 721 lines, over the 400-line threshold; the `develop-legacy` cases could move to their own test file
