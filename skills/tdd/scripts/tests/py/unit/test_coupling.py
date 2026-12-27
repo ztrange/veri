@@ -982,3 +982,17 @@ def test_a_script_name_in_a_tuple_or_list_passed_whole_to_a_call_in_a_python_fil
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("held", [
+    'class C:\n    N = ("a.py",)\n\n    def f(self):\n        run(self.N)\n',
+    'class C:\n    N = ["a.py"]\n\n    @classmethod\n    def f(cls):\n        run(cls.N)\n',
+    'class C:\n    N = ("a.py",)\n\n\nrun(C.N)\n',
+], ids=["through self", "through cls", "through the class name"])
+def test_a_script_name_in_a_tuple_or_list_held_as_a_class_attribute_and_passed_whole_is_still_counted_6510(
+        held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": held}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")

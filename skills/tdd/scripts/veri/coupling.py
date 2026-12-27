@@ -1,5 +1,6 @@
 """coupling.sh: the pairs of code files, one changed in a range, that import or invoke each other (PRD 032.8, #4556)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import ast
 import os
 import re
 import sys
@@ -71,7 +72,55 @@ def passed(held_names, targets, unbracketed, unstrung):
     return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\b(?:else|or|and))" + use, unaliased)
 
 
-def without_held_names(uncommented, string):
+def handed(node):
+    """The names and attributes the expression <node> hands on whole."""
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        yield ast.unparse(node)
+        return
+    parts = []
+    if isinstance(node, ast.Starred):
+        parts = [node.value]
+    elif isinstance(node, ast.List):
+        parts = node.elts
+    elif isinstance(node, ast.BinOp):
+        parts = [node.left, node.right]
+    elif isinstance(node, ast.BoolOp):
+        parts = node.values
+    elif isinstance(node, ast.IfExp):
+        parts = [node.orelse]
+    elif isinstance(node, ast.Subscript) and ast.unparse(node.slice) == ":":
+        parts = [node.value]
+    for part in parts:
+        yield from handed(part)
+
+
+def passed_in_tree(held_names, tree):
+    """Whether one of <held_names>, or an alias or class attribute form of one, is passed whole to a call in <tree>."""
+    nodes = list(ast.walk(tree))
+    owners = {id(statement): ("self", "cls", node.name)
+              for node in nodes if isinstance(node, ast.ClassDef) for statement in node.body}
+    assignments = [([ast.unparse(t) for t in node.targets], ast.unparse(node.value), owners.get(id(node), ()))
+                   for node in nodes if isinstance(node, ast.Assign)]
+    names, grown = set(), {os.fsdecode(name) for name in held_names}
+    while grown - names:
+        names |= grown
+        for targets, value, classed in assignments:
+            if value in names:
+                grown |= set(targets)
+            grown |= {owner + "." + name for name in names.intersection(targets) for owner in classed}
+    return any(name in names for node in nodes if isinstance(node, ast.Call)
+               for argument in node.args + [k.value for k in node.keywords] for name in handed(argument))
+
+
+def parsed(text):
+    """The syntax tree of the Python source <text>, or None when it does not parse."""
+    try:
+        return ast.parse(text)
+    except SyntaxError:
+        return None
+
+
+def without_held_names(uncommented, string, tree):
     """<uncommented> with each tuple or list whose names invoking() skips blanked; <string> matches a literal."""
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
     declared = rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?"
@@ -91,7 +140,8 @@ def without_held_names(uncommented, string):
     flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
     argued = bytearray(uncommented)
     for m in held.finditer(flat):
-        if not passed(re.findall(rb"\w+", m.group(1)), targets, unbracketed, unstrung):
+        names = re.findall(rb"\w+", m.group(1))
+        if not (passed(names, targets, unbracketed, unstrung) if tree is None else passed_in_tree(names, tree)):
             argued[slice(*m.span(2))] = b" " * len(m.group(2))
     for span in kept_spans:
         argued[span] = uncommented[span]
@@ -105,7 +155,9 @@ def invoking(stem_, ext, text):
     (exported or not) on its own line, indented or annotated or not, to a name or a chain of names (`A = B = ...`), none
     ever passed whole (unsubscripted or
     `[:]`, no method or attribute) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
-    `...`, `else`, `or` or `and` (these three as whole words), and not before `=` (a line that only aliases a name,
+    `...`, `else`, `or` or `and` (these three as whole words), and not before `=` (a Python file that parses is read
+    on its tree instead: the name, an alias or a class attribute form (`self.N`, `cls.N`, `C.N`) of it must reach a
+    call's argument whole; a line that only aliases a name,
     `M = N`, chained or to an attribute, indented, annotated or declared as above and inside no `(` or `[`, passes
     nothing: each alias is held to the same rule),
     each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
@@ -127,7 +179,7 @@ def invoking(stem_, ext, text):
     bare = re.compile(rb"[(\[,][ \t]*(['\"])" + name + rb"\1")
     unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
     uncommented = comments[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
-    argued = without_held_names(uncommented, string)
+    argued = without_held_names(uncommented, string, parsed(text) if ext == ".py" else None)
     if pathed.search(uncommented) or bare.search(argued) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
     return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
