@@ -421,3 +421,27 @@ def test_main_6328_files_one_replace_by_tdd_criterion_and_a_problem_that_asks_fo
     assert [word for word in ("replaced", "tdd", "deleted", "pins") if word not in criteria[0]] == []
     assert [word for word in ("mutation", "veri/a.py", "case") if word in section.lower()] == []
     assert ("replaced first" in problem, "surround" in problem) == (True, False)
+
+
+def test_main_6328_lists_each_mutation_line_of_an_uncovered_report_whole_and_in_report_order_under_problem(
+        monkeypatch, tmp_path, coverage_blocker):
+    mutations = ["MUTATION: veri/status.py: recover_prs `if single.returncode != 0` -> `False`",
+                 "MUTATION: veri/a.py: parse `x  +  1` -> `x - 1` (line 12: the `## Blocked by` scan)",
+                 "MUTATION: veri/a.py: parse `0` -> `1`"]
+    created = []
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-cover.out").write_text(
+        "COVERED: no\n%s\n%s\nCAUGHT_BY: NONE\n%s\n" % tuple(mutations))
+    (tmp_path / ".tdd" / "issue-60.md").write_text(LEDGER)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(coverage_blocker, "gh_rest_list", lambda path: "[]")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_create",
+                        lambda title, text, *extra, **fields: created.append(text) or "https://github.com/owner/name/issues/77\n")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_view", lambda n, field: "## Problem\n\nx")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_edit", lambda n, path: None)
+
+    code = coverage_blocker.main(["60"])
+
+    problem = _section("\n" + (created[0] if created else ""), "Problem") or ""
+    listed = [line[line.index("MUTATION:"):] for line in problem.split("\n") if "MUTATION:" in line]
+    assert (code, listed) == (0, mutations)

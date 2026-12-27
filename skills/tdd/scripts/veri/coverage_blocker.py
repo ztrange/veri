@@ -66,6 +66,7 @@ def main(argv):
     if step is None:
         print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
         return 2
+    text += "\n\n" + "\n".join(mutations)
     text += "\n\n## Region\n\n" + step.text
     text += ("\n\n## Acceptance criteria\n\n"
              "- [ ] The region is replaced by a component built with TDD and deleted, and its pins are gone.\n")
