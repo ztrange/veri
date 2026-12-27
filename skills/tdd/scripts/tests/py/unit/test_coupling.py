@@ -412,8 +412,11 @@ def test_a_several_line_type_only_statement_with_a_quote_in_a_brace_comment_is_n
     'CMD = ("a.py", "x")\nrun(*CMD)\n',
     'CMD = ["a.py", "x"]\nrun(args=CMD)\n',
     'CMD = ("a.py", "x")\nrun(args=CMD)\n',
+    'N = (run("a.py"), 1)\n',
+    'N = (run(x)(g(), "a.py"), 1)\n',
 ], ids=["argument", "direct list", "direct tuple", "named list", "named tuple", "list after another argument",
-        "tuple after another argument", "splatted list", "splatted tuple", "list by keyword", "tuple by keyword"])
+        "tuple after another argument", "splatted list", "splatted tuple", "list by keyword", "tuple by keyword",
+        "call in a tuple never passed", "chained call in a tuple never passed"])
 def test_a_bare_script_name_passed_to_a_call_is_still_counted_beside_a_tuple_never_passed_6510(
         call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n", "veri/b.py": 'NEXT_SCRIPTS = ("a.py", "c.sh")\n' + call}
@@ -454,6 +457,19 @@ def test_a_script_name_in_an_indented_annotated_or_nested_tuple_never_passed_mak
     'N = (("b",), ("c", "a.py"))\n',
 ], ids=["in a later group", "after the first group", "in the second group"])
 def test_a_script_name_past_the_first_innermost_group_of_a_tuple_never_passed_makes_no_pair_exit_3_6510(
+        assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": assignment}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("assignment", [
+    'N = ("a.py", f())\n',
+    'N = ("a.py", X[0])\n',
+], ids=["beside a call", "beside a subscript"])
+def test_a_script_name_in_a_tuple_never_passed_beside_a_call_or_subscript_it_is_no_argument_of_makes_no_pair_exit_3_6510(
         assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n", "veri/b.py": assignment}
     write(tmp_path, tree)
