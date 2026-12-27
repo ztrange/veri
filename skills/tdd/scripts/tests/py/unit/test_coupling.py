@@ -414,9 +414,11 @@ def test_a_several_line_type_only_statement_with_a_quote_in_a_brace_comment_is_n
     'CMD = ("a.py", "x")\nrun(args=CMD)\n',
     'N = (run("a.py"), 1)\n',
     'N = (run(x)(g(), "a.py"), 1)\n',
+    'M = (f(x)("a.py"), 1)\n',
 ], ids=["argument", "direct list", "direct tuple", "named list", "named tuple", "list after another argument",
         "tuple after another argument", "splatted list", "splatted tuple", "list by keyword", "tuple by keyword",
-        "call in a tuple never passed", "chained call in a tuple never passed"])
+        "call in a tuple never passed", "chained call in a tuple never passed",
+        "call after a parenthesis in a tuple never passed"])
 def test_a_bare_script_name_passed_to_a_call_is_still_counted_beside_a_tuple_never_passed_6510(
         call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n", "veri/b.py": 'NEXT_SCRIPTS = ("a.py", "c.sh")\n' + call}
