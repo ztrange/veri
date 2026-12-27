@@ -1,15 +1,16 @@
 ### 📊 Metrics — issue 6329
 
-Wall time for the issue: 18044 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 19981 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 2 s, excluded from it.
-Steps done: 32 of 33 planned.
-GitHub calls: 577; largest kinds: GET repos/{owner}/{repo}/issues/{n} 98, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 64, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 58
-Outcome: the run bailed — revise-impossible, a process failure.
+Steps done: 36 of 40 planned.
+GitHub calls: 642; largest kinds: GET repos/{owner}/{repo}/issues/{n} 111, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 70, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 63
+Outcome: the run bailed — no-verdict, a system failure.
 Lane: ready-for-agent
 Bail: 1798354858 revise-exhausted
 Bail: 1798355752 revise-impossible
+Bail: 1798357765 no-verdict
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $17.20 over 292 turns, in 8 sessions, on opus (estimate).
+Conductor own spending: $20.31 over 330 turns, in 9 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22135 tokens, largest 201403 tokens
 Conductor context: first turn 22135 tokens, largest 135236 tokens
@@ -18,7 +19,8 @@ Conductor context: first turn 22135 tokens, largest 144719 tokens
 Conductor context: first turn 22135 tokens, largest 161073 tokens
 Conductor context: first turn 22135 tokens, largest 135023 tokens
 Conductor context: first turn 22135 tokens, largest 185052 tokens
-Conductor context: first turn 22135 tokens, largest 108989 tokens
+Conductor context: first turn 22135 tokens, largest 111495 tokens
+Conductor context: first turn 22135 tokens, largest 128137 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -184,20 +186,45 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 157 | $0.04 | 183191 |
 | 158 | $0.05 | 184664 |
 | 159 | $0.01 | 185052 |
-| 160 | $0.03 | 22135 |
-| 161 | $0.16 | 26412 |
-| 162 | $0.38 | 37755 |
-| 163 | $0.26 | 44374 |
-| 164 | $0.17 | 47756 |
-| 165 | $0.35 | 57065 |
-| 166 | $0.13 | 58671 |
-| 167 | $0.15 | 60650 |
-| 168 | $0.38 | 70291 |
-| 169 | $0.42 | 80633 |
-| 170 | $0.33 | 87556 |
-| 171 | $0.39 | 96291 |
-| 172 | $0.24 | 99582 |
-| 173 | $0.43 | 108989 |
+| 160 | $-0.16 | 22135 |
+| 161 | $-0.04 | 26412 |
+| 162 | $0.19 | 37755 |
+| 163 | $0.06 | 44374 |
+| 164 | $-0.03 | 47756 |
+| 165 | $0.16 | 57065 |
+| 166 | $-0.06 | 58671 |
+| 167 | $-0.05 | 60650 |
+| 168 | $0.18 | 70291 |
+| 169 | $0.23 | 80633 |
+| 170 | $0.13 | 87556 |
+| 171 | $0.20 | 96291 |
+| 172 | $0.05 | 99582 |
+| 173 | $0.23 | 108989 |
+| 174 | $0.05 | 111495 |
+| 175 | $0.03 | 22135 |
+| 176 | $0.16 | 26350 |
+| 177 | $0.22 | 32519 |
+| 178 | $0.35 | 42452 |
+| 179 | $0.38 | 53019 |
+| 180 | $0.14 | 54985 |
+| 181 | $0.20 | 58747 |
+| 182 | $0.15 | 60925 |
+| 183 | $0.15 | 62847 |
+| 184 | $0.15 | 64648 |
+| 185 | $0.53 | 79097 |
+| 186 | $0.31 | 85331 |
+| 187 | $0.21 | 88033 |
+| 188 | $0.16 | 88856 |
+| 189 | $0.16 | 89791 |
+| 190 | $0.18 | 91415 |
+| 191 | $0.16 | 92329 |
+| 192 | $0.20 | 94530 |
+| 193 | $0.18 | 95906 |
+| 194 | $0.19 | 97353 |
+| 195 | $0.17 | 98297 |
+| 196 | $0.69 | 116383 |
+| 197 | $0.40 | 124044 |
+| 198 | $0.31 | 128137 |
 
 #### Conductor comments, by family
 
@@ -222,11 +249,11 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 115 | 9.82 |
+| between | 139 | 12.78 |
 | preflight | 4 | -0.42 |
 | plan | 7 | 2.34 |
-| untimed | 119 | 0.00 |
-| refactor-loop | 25 | 3.52 |
+| untimed | 132 | 0.00 |
+| refactor-loop | 26 | 3.68 |
 | develop-red | 10 | 0.63 |
 | develop-green | 2 | -0.11 |
 | develop-refactor | 1 | -0.03 |
@@ -242,12 +269,12 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 16 | 0 | 0 | 0 | 80 | 50 | 16 | 32 | 6941 | 17624 | 218083 | 0.62 |
-| plan | 4 | 2 | 2 | 0 | 252 | 240 | 59 | 70 | 35610 | 2120652 | 352934 | 1.45 |
-| red | 60 | 24 | 2 | 0 | 3754 | 1673 | 582 | 934 | 251261 | 13578325 | 2106277 | 9.62 |
-| green | 52 | 24 | 2 | 0 | 3692 | 1210 | 462 | 700 | 178696 | 9219498 | 1433220 | 6.54 |
-| refactor | 28 | 4 | 0 | 0 | 946 | 531 | 185 | 272 | 77902 | 3188223 | 945020 | 3.46 |
-| pin | 7 | 7 | 0 | 0 | 137 | 82 | 31 | 58 | 11791 | 458892 | 124853 | 0.48 |
+| contradiction | 18 | 0 | 0 | 0 | 88 | 55 | 18 | 36 | 7604 | 19827 | 245479 | 0.69 |
+| plan | 5 | 3 | 2 | 0 | 348 | 329 | 74 | 84 | 49146 | 2448556 | 432089 | 1.82 |
+| red | 67 | 26 | 2 | 0 | 4149 | 1874 | 659 | 1058 | 281156 | 15531376 | 2434975 | 10.94 |
+| green | 56 | 26 | 2 | 0 | 3996 | 1321 | 501 | 766 | 194695 | 10050322 | 1552914 | 7.08 |
+| refactor | 30 | 4 | 0 | 0 | 990 | 571 | 196 | 288 | 83565 | 3358917 | 1029562 | 3.75 |
+| pin | 9 | 9 | 0 | 0 | 175 | 107 | 42 | 76 | 15358 | 592778 | 157590 | 0.61 |
 | cover | 2 | 0 | 0 | 0 | 76 | 48 | 19 | 36 | 6616 | 459121 | 58748 | 0.26 |
 | structural | 2 | 0 | 0 | 0 | 37 | 33 | 11 | 18 | 4865 | 189461 | 70923 | 0.24 |
 | prose | 8 | 0 | 0 | 0 | 154 | 141 | 8 | 16 | 23755 | 54698 | 178995 | 0.69 |
@@ -269,8 +296,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 73 | 61 | 10 | 0 | 4249 | 1476 | 504 | 760 | 220623 | 9280267 | 2024992 | 8.20 |
-| developer | claude-sonnet-5-6 | 78 | 0 | 0 | 0 | 4581 | 2170 | 778 | 1236 | 327049 | 18495668 | 2852223 | 12.25 |
+| verifier | claude-sonnet-5-6 | 80 | 68 | 10 | 0 | 4649 | 1690 | 560 | 840 | 252519 | 10224048 | 2246360 | 9.17 |
+| developer | claude-sonnet-5-6 | 87 | 0 | 0 | 0 | 5058 | 2422 | 875 | 1394 | 363813 | 20968246 | 3275681 | 13.93 |
 | developer | claude-opus-5-6 | 16 | 0 | 0 | 0 | 1421 | 536 | 178 | 258 | 70381 | 3639154 | 629409 | 3.90 |
 
 #### Revise-green, by model
@@ -285,7 +312,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | contradiction | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 544 | 1.55 | 0 | 0.00 |
+| red | 544 | 1.55 | 42 | 0.15 |
 | green | 528 | 1.13 | 0 | 0.00 |
 | refactor | 0 | 0.00 | 0 | 0.00 |
 | pin | 0 | 0.00 | 0 | 0.00 |
@@ -333,6 +360,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | An entry of `replaced-code.sh <n>` says the odd behaviour kept is `unknown`, the script still exiting 0, when the ledger records nothing for its region ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 65 | 32 | 50 | 9469 | 452211 | 110655 | 0.42 | 401 | unknown | 0/5 | nothing-left |  |  | full |
 | `skills/tdd/SCRIPTS.md` matches what this run built: the entry of `replaced-code.sh` states its section, its figures, when one is `unknown`, the shared allowance and its exits, and the entry of `tick-ledger.sh` states what `--phase surround` records in the ledger; no other file changes ⟦diff-checked⟧ ⟦criterion 3⟧ | 7 | 0 | 3 | 0 | 0 | 0 | 225 | 63 | 98 | 31267 | 1309456 | 240644 | 1.38 | unknown | 2/2 | unknown | unknown |  |  | full |
 | `skills/tdd/SCRIPTS.md` matches what this run built: the entry of `replaced-code.sh` states its section, its figures, when one is `unknown`, the shared allowance and its exits, and the entry of `tick-ledger.sh` states what `--phase surround` records in the ledger; the `replaced-code.sh` entry's exit 2 is for bad arguments, an unreadable ledger, a `VERI_REPLACED_CODE_TIMEOUT` that is not a whole number of at least 1 (checked only once the ledger is found to hold such a step) and a `git` binary that cannot be started, and a git that starts but fails is no exit 2: what is read through it is `unknown` and the script exits 0; the header comment of `skills/tdd/scripts/replaced-code.sh` says the same of its exit 2, and no other file changes ⟦diff-checked⟧ ⟦criterion 3⟧ | 3 | 0 | 1 | 0 | 0 | 0 | 123 | 40 | 56 | 17604 | 820013 | 132570 | 0.78 | unknown | 1/2 | unknown | unknown |  |  | full |
+| When a `git` that starts exits non-zero while `replaced-code.sh <n>` reads the new component, the figures and names read through it are `unknown`, never `0`, and the script still exits 0 with the rest of the section printed; one parametrized case over the three calls: a failed `git diff-tree` or `git ls-tree` listing the component files gives its name and its `after` figures of `lines` and `longest function` as `unknown`, a failed `git show` of a component file at `HEAD` gives those two figures as `unknown` ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 161 | 53 | 80 | 23995 | 1220339 | 215456 | 0.90 | 612 | unknown | 0/5 | nothing-left |  |  | full |
+| `replaced-code.sh <n>` exits 2 when the `git` binary cannot be started ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 114 | 41 | 68 | 16686 | 866337 | 189390 | 0.73 | 537 | unknown | 0/5 | nothing-left |  |  | full |
+| `replaced-code.sh <n>` exits 2 when the ledger cannot be read ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 18 | 30 | 5119 | 441956 | 79063 | 0.29 | 207 | unknown | unknown | unknown |  |  | pin |
+| `replaced-code.sh <n>` exits 2 when `VERI_REPLACED_CODE_TIMEOUT` is not a whole number of at least 1 and the ledger holds a `⟦phases: seam,surround⟧` step ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 38 | 15 | 28 | 5335 | 314498 | 46123 | 0.20 | 163 | unknown | unknown | unknown |  |  | pin |
+| The `lines` row of `replaced-code.sh <n>` reads `unknown` before, the script still exiting 0, when the `<first>-<last>` range the step names holds none of its file's lines ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 27 | 11 | 18 | 3989 | 245325 | 35639 | 0.15 | unknown | unknown | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -363,6 +395,8 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | Each entry of `replaced-code.sh <n>` lists the odd behaviour kept, one bullet per behaviour the ledger's `## Odd behaviour kept` section records for that region, never another region's ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 25 | 0.20 |
 | The entry of `replaced-code.sh <n>` for a region whose `⟦phases: seam,surround⟧` step names no file lists the odd behaviour kept there: `tick-ledger.sh --phase surround` records it under the step's text without the ledger's marks, the same name the entry gives the old code, never under an empty name ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 22 | 0.11 |
 | An entry of `replaced-code.sh <n>` says the odd behaviour kept is `unknown`, the script still exiting 0, when the ledger records nothing for its region ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 18 | 0.10 |
+| When a `git` that starts exits non-zero while `replaced-code.sh <n>` reads the new component, the figures and names read through it are `unknown`, never `0`, and the script still exits 0 with the rest of the section printed; one parametrized case over the three calls: a failed `git diff-tree` or `git ls-tree` listing the component files gives its name and its `after` figures of `lines` and `longest function` as `unknown`, a failed `git show` of a component file at `HEAD` gives those two figures as `unknown` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 19 | 0.17 |
+| `replaced-code.sh <n>` exits 2 when the `git` binary cannot be started ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 25 | 0.11 |
 
 #### Refactor totals
 
@@ -391,33 +425,35 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | Each entry of `replaced-code.sh <n>` lists the odd behaviour kept, one bullet per behaviour the ledger's `## Odd behaviour kept` section records for that region, never another region's ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | The entry of `replaced-code.sh <n>` for a region whose `⟦phases: seam,surround⟧` step names no file lists the odd behaviour kept there: `tick-ledger.sh --phase surround` records it under the step's text without the ledger's marks, the same name the entry gives the old code, never under an empty name ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | An entry of `replaced-code.sh <n>` says the odd behaviour kept is `unknown`, the script still exiting 0, when the ledger records nothing for its region ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 23 | 4 | 19 | nothing-left 20, nothing-structural 2, structural-owed 1 |
+| When a `git` that starts exits non-zero while `replaced-code.sh <n>` reads the new component, the figures and names read through it are `unknown`, never `0`, and the script still exits 0 with the rest of the section printed; one parametrized case over the three calls: a failed `git diff-tree` or `git ls-tree` listing the component files gives its name and its `after` figures of `lines` and `longest function` as `unknown`, a failed `git show` of a component file at `HEAD` gives those two figures as `unknown` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| `replaced-code.sh <n>` exits 2 when the `git` binary cannot be started ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 25 | 4 | 21 | nothing-left 22, nothing-structural 2, structural-owed 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 9 | 7 | 26 | 27 | 46 | 26 | 23 | 23 | 9 | 8 | 8 | 8 | 8 | 8 | 27 | 50 | 32 | 11 | 8 | 10 | 11 | 0 | 9 | 9 | 29 | 51 | 0 | 6 | 5 | 8 | 7 | 8 | 0 | 7 | 7 | 31 | 48 | 28 | 8 | 8 | 29 | 53 | 0 | 9 | 8 | 10 | 12 | 0 | 11 | 9 | 9 | 10 | 10 | 0 | 11 | 10 | 0 | 12 | 12 | 11 | 12 | 0 | 7 | 10 | 11 | 9 | 10 | 29 | 53 | 30 | 11 | 10 | 10 | 13 | 0 | 6 | 7 | 10 | 11 | 12 | 10 | 30 | 31 | 54 | 0 | 32 | 54 | 0 | 32 | 32 | 7 | 10 | 12 | 11 | 14 | 0 | 7 | 7 | 7 | 33 | 57 | 33 | 7 | 6 | 8 | 5 | 8 | 6 | 9 | 9 | 11 | 0 | 9 | 9 | 7 | 35 | 62 | 0 | 8 | 8 | 28 | 31 | 59 | 0 | 11 | 9 | 8 | 9 | 8 | 25 | 47 | 28 | 8 | 8 | 13 | 45 | 0 | 8 | 7 | 8 | 5 | 8 | 8 | 12 | 45 | 11 | 8 | 5 | 13 | 45 | 13 | 10 | 7 | 7 | 8 | 12 | 43 | 0 | 24 | 71 | 19 | 33 | 75 | 24 | 80 | 33 | 79 | 13 | 42 |
-| fast | 34 | 34 | 69 | 0 | 39 | 34 | 39 | 40 | 66 | 0 | 39 | 89 | 0 | 41 | 74 | 0 | 46 | 41 | 69 | 0 | 45 | 66 | 0 | 40 | 75 | 0 | 44 | 78 | 0 | 44 | 79 | 0 | 48 | 74 | 0 | 51 | 95 | 0 | 46 | 47 | 75 | 0 | 49 | 78 | 0 | 50 | 46 | 75 | 0 | 51 | 83 | 0 | 0 | 52 | 51 | 81 | 0 | 49 | 80 | 0 | 43 | 62 | 0 | 39 | 69 | 0 | 37 | 41 | 69 | 0 | 37 | 61 | 0 | 39 | 62 | 0 | 39 | 60 | 0 | 35 | 65 | 0 | 36 | 60 | 0 | 0 | 38 | 40 | 40 | 40 | 41 | 43 | 62 | 46 | 45 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 2 | 2 | 3 | 2 | 3 | 3 | 2 | 3 | 2 | 2 | 3 | 0 | 2 | 2 | 0 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 9 | 7 | 26 | 27 | 46 | 26 | 23 | 23 | 9 | 8 | 8 | 8 | 8 | 8 | 27 | 50 | 32 | 11 | 8 | 10 | 11 | 0 | 9 | 9 | 29 | 51 | 0 | 6 | 5 | 8 | 7 | 8 | 0 | 7 | 7 | 31 | 48 | 28 | 8 | 8 | 29 | 53 | 0 | 9 | 8 | 10 | 12 | 0 | 11 | 9 | 9 | 10 | 10 | 0 | 11 | 10 | 0 | 12 | 12 | 11 | 12 | 0 | 7 | 10 | 11 | 9 | 10 | 29 | 53 | 30 | 11 | 10 | 10 | 13 | 0 | 6 | 7 | 10 | 11 | 12 | 10 | 30 | 31 | 54 | 0 | 32 | 54 | 0 | 32 | 32 | 7 | 10 | 12 | 11 | 14 | 0 | 7 | 7 | 7 | 33 | 57 | 33 | 7 | 6 | 8 | 5 | 8 | 6 | 9 | 9 | 11 | 0 | 9 | 9 | 7 | 35 | 62 | 0 | 8 | 8 | 28 | 31 | 59 | 0 | 11 | 9 | 8 | 9 | 8 | 25 | 47 | 28 | 8 | 8 | 13 | 45 | 0 | 8 | 7 | 8 | 5 | 8 | 8 | 12 | 45 | 11 | 8 | 5 | 13 | 45 | 13 | 10 | 7 | 7 | 8 | 12 | 43 | 0 | 24 | 71 | 19 | 33 | 75 | 24 | 80 | 33 | 79 | 13 | 42 | 9 | 8 | 14 | 52 | 14 | 9 | 10 | 14 | 53 | 14 | 11 | 9 | 9 |
+| fast | 34 | 34 | 69 | 0 | 39 | 34 | 39 | 40 | 66 | 0 | 39 | 89 | 0 | 41 | 74 | 0 | 46 | 41 | 69 | 0 | 45 | 66 | 0 | 40 | 75 | 0 | 44 | 78 | 0 | 44 | 79 | 0 | 48 | 74 | 0 | 51 | 95 | 0 | 46 | 47 | 75 | 0 | 49 | 78 | 0 | 50 | 46 | 75 | 0 | 51 | 83 | 0 | 0 | 52 | 51 | 81 | 0 | 49 | 80 | 0 | 43 | 62 | 0 | 39 | 69 | 0 | 37 | 41 | 69 | 0 | 37 | 61 | 0 | 39 | 62 | 0 | 39 | 60 | 0 | 35 | 65 | 0 | 36 | 60 | 0 | 0 | 38 | 40 | 40 | 40 | 41 | 43 | 62 | 46 | 45 | 45 | 81 | 0 | 48 | 71 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 2 | 2 | 3 | 2 | 3 | 3 | 2 | 3 | 2 | 2 | 3 | 0 | 2 | 2 | 0 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 2 | 3 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 8 | 8 | 0 | 0 | 0 | 0 | 670 |
-| baseline | 8 | 8 | 0 | 0 | 0 | 0 | 413 |
+| preflight | 9 | 9 | 0 | 0 | 0 | 0 | 794 |
+| baseline | 9 | 9 | 0 | 0 | 0 | 0 | 498 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 140 |
-| push | 57 | 57 | 0 | 0 | 0 | 0 | 100 |
+| push | 62 | 62 | 0 | 0 | 0 | 0 | 110 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 7 | 0 | 0 | 1 | 6 | 0 | 0 |
-| refactor-loop | 23 | 23 | 0 | 0 | 0 | 0 | 2103 |
+| rebase | 8 | 0 | 0 | 1 | 7 | 0 | 0 |
+| refactor-loop | 25 | 25 | 0 | 0 | 0 | 0 | 2208 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 1772 | 2644 | 778899 | 46486912 | 6990890 | 43.19 (estimate) |
+| total | 1955 | 2916 | 860035 | 50825739 | 7752472 | 49.01 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -435,9 +471,9 @@ Green rejects by check: 3 1, unnamed 1
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 24 | 397078 | 72322 | 48 |
-| verifier | claude-sonnet-5-6 | 73 | 718505 | 502814 | 146 |
-| developer | claude-sonnet-5-6 | 85 | 820722 | 555492 | 170 |
+| grader | claude-sonnet-5-5 | 26 | 424474 | 74525 | 52 |
+| verifier | claude-sonnet-5-6 | 80 | 804367 | 549105 | 160 |
+| developer | claude-sonnet-5-6 | 94 | 907641 | 615009 | 188 |
 | developer | claude-opus-5-6 | 9 | 118889 | 12290 | 18 |
 | author | claude-sonnet-5-6 | 2 | 74030 | 11688 | 4 |
 
