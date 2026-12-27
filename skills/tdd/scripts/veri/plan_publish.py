@@ -175,6 +175,8 @@ def legacy_look(n, wt, settled, lines):
     name = look + ".sh"
     fused.checked(VERDICT_STEP, detach, "start", look, fused.script(name), n, cwd=wt)
     code, out, _ = fused.call(detach, "wait", look, cwd=wt)
+    if code == 3:
+        raise fused.Waiting(look)
     if code == 0:
         raise fused.Stop(VERDICT_STEP, name + " exit 0", code)
     answer = out.strip() or str(code)
