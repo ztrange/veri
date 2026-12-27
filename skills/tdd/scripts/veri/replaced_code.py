@@ -63,7 +63,8 @@ def test_seconds(cases, rev=None):
         return timed(os.fsdecode(one), cases, replacement_proof.CHECKOUT)
     with tempfile.TemporaryDirectory() as scratch:
         tree = os.path.join(scratch, "tree")
-        git.out("worktree", "add", tree, rev)
+        if not git.ok("worktree", "add", tree, rev):
+            return UNKNOWN
         seconds = timed(os.fsdecode(one), cases, tree)
         git.ok("worktree", "remove", "--force", tree)
         return seconds

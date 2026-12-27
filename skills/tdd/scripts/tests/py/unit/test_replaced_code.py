@@ -943,3 +943,66 @@ def test_6329_test_seconds_is_unknown_on_both_sides_when_the_repo_declares_no_on
     figures = {cells[0]: cells[1:] for cells in rows if cells[0] in ("lines", "longest function", "test seconds")}
     assert (code, figures) == (0, {"lines": ["2", "2"], "longest function": ["2", "2"],
                                    "test seconds": ["unknown", "unknown"]})
+
+
+def test_6329_test_seconds_before_is_unknown_when_git_cannot_make_the_temporary_worktree(
+    tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "src").mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+    pinned = f"- [x] {SURROUND} ⟂ seam done ⟂ surround done"
+
+    for surround_line, build_box, files in (
+        (f"- [ ] {SURROUND}", " ", {"CLAUDE.md": 'veri: one test file: runcase "$1"\n',
+                                    "src/parse.py": "def parse(text):\n    return text\n"}),
+        (pinned, " ", {"tests/test_pins.py": "def test_pins_parse():\n    pass\n"}),
+        (pinned, "x", {"src/plan.py": "def plan(text):\n    return text\n",
+                       "tests/test_reads.py": "def test_reads():\n    pass\n"}),
+        (pinned, "x", {"tests/test_pins.py": None}),
+    ):
+        ledger.write_text(f"{surround_line}\n- [{build_box}] {BUILD}\n", encoding="utf-8")
+        for path, text in files.items():
+            if text is None:
+                (tmp_path / path).unlink()
+            else:
+                (tmp_path / path).write_text(text, encoding="utf-8")
+        repo.add(".tdd/issue-7.md", *files)
+        repo.commit("step")
+
+    now = [1000.0]
+    for clock in ("monotonic", "perf_counter", "time"):
+        monkeypatch.setattr(time, clock, lambda: now[0])
+        monkeypatch.setattr(time, clock + "_ns", lambda: int(now[0] * 1e9))
+
+    def one_test_file(line, **kwargs):
+        if re.fullmatch(r'(?:ba)?sh -c runcase "\$1" \S+ \S+', line):
+            now[0] += 2.14
+        return 0, "", ""
+
+    def tree(rev):
+        name = rev.removesuffix("^").removesuffix("~1")
+        number = int((repo.head if name == "HEAD" else name)[1:]) - (name != rev)
+        return repo.snapshots[f"c{number}"][1]
+
+    def listed(paths):
+        return 0, "".join(path + "\0" for path in sorted(paths)), ""
+
+    fake_processes.answers({
+        **repo.git_answers(),
+        "git diff-tree": lambda line, **kwargs: listed(set(tree(line.split()[-1])) - set(tree(line.split()[-2]))),
+        "git ls-tree": lambda line, **kwargs: listed(
+            tree(next(word for word in line.split() if re.fullmatch(r"HEAD|c\d+", word)))),
+        "git worktree add": (128, "", "fatal: could not create work tree dir\n"),
+        "git worktree remove": (128, "", "fatal: is not a working tree\n"),
+        "git worktree prune": (0, "", ""),
+    }, default=one_test_file)
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
+    assert (code, [cells[1:] for cells in rows if cells[0] == "test seconds"]) == (0, [["unknown", "2.1"]])
