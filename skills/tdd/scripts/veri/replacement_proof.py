@@ -28,7 +28,8 @@ def ready_group(n, wt=CHECKOUT):
     current = next((at for at, step in enumerate(steps) if step.state == ledger.STATE_OPEN), None)
     if current is None or ledger.next_phase(steps[current].text) != "migrate":
         return None, [], []
-    start = max((at for at in range(current) if "seam" in ledger.listed_phases(steps[at].text)), default=current)
+    start = max((at for at in range(current) if {"seam", "migrate"} & set(ledger.listed_phases(steps[at].text))),
+                default=current)
     own = steps[start:current]
     group = [step.text for step in own if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
     pins = [step.text for step in own if "surround" in ledger.listed_phases(step.text)]

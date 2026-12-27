@@ -229,6 +229,18 @@ def test_6324_a_proven_or_ungrouped_migrate_step_is_handed_over_on_the_phased_ki
     assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier\n"), err
 
 
+def test_6324_a_later_migrate_step_after_a_finished_replacement_group_is_handed_over_without_a_proof(step):
+    ledger = ("# Plan for #12\n\n"
+              "- [x] pin the parser ⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done ⟂ surround done\n"
+              "- [x] the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧\n"
+              "- [x] move the callers ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧ ⟂ proof done ⟂ migrate done ⟂ contract-b done\n"
+              "- [ ] widen the loader ⟦phases: expand, migrate⟧ ⟦criterion 1⟧ ⟂ expand done\n")
+
+    code, out, err, stages = step(ledger=ledger)
+
+    assert (code, stages.names(), out) == (1, [], "seam=none code=1 reason=kind next=SKILL.md#A `⟦phases: …⟧` step — each listed phase, a developer leaf then a blind verifier\n"), err
+
+
 def test_4621_a_spec_heading_that_only_starts_with_refactor_is_no_refactor_section_so_the_cycle_still_runs(step):
     (step.wt / ".tdd" / "issue-12-spec.md").write_text("Fix the parser.\n\n## Refactoring notes\n\nNone.\n\n### Refactor\n\nNone.\n")
 
