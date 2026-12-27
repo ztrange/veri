@@ -9,7 +9,7 @@
    `⟦diff-checked⟧` or a pin step. A refactor-kind plan may mix refactoring steps with
    `⟦diff-checked⟧` or pin steps for its test-only criteria. A criterion saying that the
    characterization test files a coverage issue added are deleted (the one `release-covered.sh`
-   appends) is planned as one `⟦diff-checked⟧` step, placed after every refactoring step of the
+   appended to a refactor released by an issue titled `Cover the behaviour #<n> refactors`) is planned as one `⟦diff-checked⟧` step, placed after every refactoring step of the
    plan, that deletes those files and nothing else. A transform never moves or reshapes a
    function `.tdd/issue-<n>-legacy` records, a Move included: plan that function's replacement
    group in place of that refactoring step, and the issue's predicate must hold once the group
@@ -55,18 +55,18 @@
    `MUTATION:` lines name, stopping at the first kill. Probe exit 0 (the mutant was killed)
    counts as `COVERED: yes`: go on to Transform and file no coverage issue. When no probe exits 0,
    refuse the step:
-   **bail with cause `uncovered`**, narrating the remedy —
-   find a seam and surround the behaviour with tests first — and run
-   `$S/coverage-blocker.sh <n>`, which files the coverage issue as a `legacy` issue, run as
-   `LEGACY.md` sets out, and blocks this one on it
-   (a body with `## Problem`, `## Region` holding the step's ledger line,
-   `## Acceptance criteria` from the report's `MUTATION:` lines,
-   omitted when it has none, `## Blocked by` `None.` and a last line
-   `Test command: <the all-tier command>`; labelled `legacy` when the repo has that label,
-   with the opt-in label `VERI_LABEL`,
-   default `ready-for-agent`, and `filed-by:<lane>`, but without the opt-in label when there
-   is no `MUTATION:` line),
-   so the queue cannot retake it only to refuse again (`Read` `<base directory>/BAIL.md`).
+   **bail with cause `uncovered`**, narrating the remedy — the untested code is replaced first,
+   by an issue of its own — and run `$S/coverage-blocker.sh <n>`, which files the issue
+   `Replace the untested code #<n> changes` and blocks this one on it, so the queue cannot
+   retake this one only to refuse again (`Read` `<base directory>/BAIL.md`). The filed issue
+   has `## Problem`, listing the report's `MUTATION:` lines; `## Region`, holding the refactor
+   step's ledger line; `## Acceptance criteria`, with one criterion, that the region is replaced
+   by a component built with TDD and deleted and its pins are gone; `## Blocked by` `None.`; and
+   a last line `Test command: <the all-tier command>`. It carries the opt-in label
+   (`VERI_LABEL`, default `ready-for-agent`) and `filed-by:<lane>`, but only `filed-by:<lane>`
+   when a Cover report exists and holds no `MUTATION:` line. An oversize region's issue, filed
+   before any Cover report (`<base directory>/LEGACY.md`), lists no `MUTATION:` lines and
+   carries the opt-in label.
    A refactor-kind step therefore runs **Cover → Transform → Verify**, not Red → Green →
    Refactor, unless it is `⟦diff-checked⟧`, which runs develop-diff then verify-diff and never
    Cover or Transform, or `⟦ci-repair⟧`, which takes `SKILL.md`'s `⟦ci-repair⟧` path — Red →
