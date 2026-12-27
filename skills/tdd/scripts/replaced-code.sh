@@ -3,6 +3,8 @@
 #
 # usage: replaced-code.sh <n>
 #
-# exit:    0 the section printed · 3 no seam,surround step in the ledger, nothing printed · 2 no answer: the ledger or git cannot be read, or bad arguments (a usage line)
+# exit:    0 the section printed · 3 no seam,surround step in the ledger, nothing printed · 2 no answer: bad arguments (a usage line), an unreadable ledger,
+#          a VERI_REPLACED_CODE_TIMEOUT not a whole number >= 1 (checked only with such a step) or a git that cannot
+#          be started; a git that starts but fails leaves what it reads `unknown`, exit 0
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/replaced_code.py" "$@"
