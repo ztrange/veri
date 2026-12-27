@@ -798,3 +798,17 @@ def test_6326_called_again_after_waiting_on_develop_legacy_it_only_waits_on_that
     assert [c for c in calls if c[0] in ("push-branch.sh", "gh") or c[1][:1] in (("add",), ("commit",))] == []
     assert [c[1] for c in fake.calls if c[0] == "comment.sh"] == [("12", "verify-plan")]
     assert code == 0
+
+
+def test_6326_called_again_after_waiting_on_legacy_functions_it_only_waits_on_that_script_then_goes_on_by_its_exit(
+        publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, _, _, _ = publish(answers={**steps, ("detach-command.sh", "wait"): (3, "")})
+    code, out, err, fake = publish(fake=Fake(steps, pr=PR_URL + "\n"))
+
+    assert first == 3
+    assert [c[1][:2] for c in fake.calls if c[0] == "detach-command.sh"] == [("wait", "legacy-functions")]
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
+    assert code == 0

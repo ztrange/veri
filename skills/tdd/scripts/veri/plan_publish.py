@@ -88,6 +88,8 @@ def run(n, settled, title):
     waited = load_wait(wt, n)
     if waited is not None:
         lines, leaf = waited
+        if leaf == LEGACY_LOOK:
+            return legacy_outcome(n, wt, settled, lines)
         return verdict(n, wt, lines) if leaf == LEAF else legacy_look(n, wt, settled, lines)
     ledger = os.path.relpath(run_dir.ledger(".", n))
     plan_sha, k, texts = commit_plan(n, wt, ledger)
@@ -137,6 +139,7 @@ def load_wait(wt, n):
 SPEC = ".tdd/issue-%s-spec.md"
 LEAF = "verdict-plan"
 LEGACY_LEAF = "develop-legacy"
+LEGACY_LOOK = "legacy-functions"
 
 
 def refresh_spec(n, wt):
@@ -168,22 +171,26 @@ def launch_develop_legacy(n, wt, settled, ledger):
 
 
 def legacy_look(n, wt, settled, lines):
-    """Wait for develop-legacy, then run legacy-functions.sh detached and wait on it: only its exit 3, no legacy
-    function, goes on to verify-plan."""
+    """Wait for develop-legacy, then start legacy-functions.sh detached, record its wait, and wait on it."""
     wait_passed(wt, n, LEGACY_LEAF)
-    detach, look = fused.script("detach-command.sh"), "legacy-functions"
-    name = look + ".sh"
-    fused.checked(VERDICT_STEP, detach, "start", look, fused.script(name), n, cwd=wt)
-    code, out, _ = fused.call(detach, "wait", look, cwd=wt)
-    if code == 3:
-        raise fused.Waiting(look)
+    fused.checked(VERDICT_STEP, fused.script("detach-command.sh"), "start", LEGACY_LOOK,
+                  fused.script(LEGACY_LOOK + ".sh"), n, cwd=wt)
+    save_wait(wt, n, LEGACY_LOOK, lines)
+    return legacy_outcome(n, wt, settled, lines)
+
+
+def legacy_outcome(n, wt, settled, lines):
+    """Wait on the detached legacy-functions.sh: only its exit 3, no legacy function, goes on to verify-plan."""
+    name = LEGACY_LOOK + ".sh"
+    code, out, _ = fused.call(fused.script("detach-command.sh"), "wait", LEGACY_LOOK, cwd=wt)
+    fused.wait_over(code, LEGACY_LOOK, wait_record(wt, n))
     if code == 0:
         raise fused.Stop(VERDICT_STEP, name + " exit 0", code)
     answer = out.strip() or str(code)
     if code in (1, 2) and answer != "3":
         raise fused.Stop(VERDICT_STEP, name + " exit " + answer, 2)
     if code != 1:
-        raise fused.Stop(VERDICT_STEP, "detach-command.sh wait %s exit %d" % (look, code), code)
+        raise fused.Stop(VERDICT_STEP, "detach-command.sh wait %s exit %d" % (LEGACY_LOOK, code), code)
     return verify_plan(n, wt, settled, lines)
 
 
