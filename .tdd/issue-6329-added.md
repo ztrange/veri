@@ -5,7 +5,7 @@
 - [x] The `after` figure of the `test seconds` row of `replaced-code.sh <n>` reads `unknown`, never `0.0`, the script still exiting 0, when the group's `⟦replacement⟧` commits added no test case that is still at `HEAD` ⟦criterion 1⟧
 - [x] The `before` figure of the `test seconds` row of `replaced-code.sh <n>` reads `unknown`, never `0.0`, the script still exiting 0, when the group's Surround commits added no test case ⟦criterion 1⟧
 - [x] A side of the `test seconds` row of `replaced-code.sh <n>` whose test run exits non-zero reads `unknown`, the script still exiting 0 and the other side's figure printed; one parametrized case over the two sides ⟦criterion 1⟧
-- [ ] Both sides of the `test seconds` row of `replaced-code.sh <n>` read `unknown`, the script still exiting 0 with the other rows printed, in a repository that declares no one-test-file command ⟦criterion 1⟧
+- [x] Both sides of the `test seconds` row of `replaced-code.sh <n>` read `unknown`, the script still exiting 0 with the other rows printed, in a repository that declares no one-test-file command ⟦criterion 1⟧
 - [ ] The `before` figure of the `test seconds` row of `replaced-code.sh <n>` reads `unknown`, the script still exiting 0 with the `after` figure printed, when git cannot make the temporary worktree ⟦criterion 1⟧
 - [ ] A test run of `replaced-code.sh <n>` still going when its 480-second allowance is spent is stopped and its side of the `test seconds` row reads `unknown`, the script still exiting 0; the case sets a short allowance and waits for no real time ⟦criterion 1⟧
 - [ ] All the test runs of one `replaced-code.sh <n>` call share that one allowance: a later run is given only the seconds the earlier ones left, so a call over several regions still ends within it ⟦criterion 1⟧
