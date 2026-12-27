@@ -62,8 +62,14 @@ def without_held_names(uncommented, string):
     held = re.compile(rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?(\w+)(?::[\w.!, |<>]+)?[ \t]*=[ \t]*(~+)",
                       re.MULTILINE)
     def passed(held_name):
-        use = rb"\s*" + held_name + rb"(?!\w|\[(?!:\])|\s*==)"
-        return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\b(?:else|or|and))" + use, unstrung)
+        def aliasing(named):
+            return re.compile(rb"^(\w+)[ \t]*=[ \t]*(?:" + b"|".join(named) + rb")$", re.MULTILINE)
+        names = [held_name]
+        for name in names:
+            names += [alias for alias in aliasing([name]).findall(unstrung) if alias not in names]
+        use = rb"\s*(?:" + b"|".join(names) + rb")(?!\w|\[(?!:\])|\s*==)"
+        unaliased = aliasing(names).sub(b"", unstrung)
+        return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\b(?:else|or|and))" + use, unaliased)
     kept_spans = []
     def flatten(m):
         if not re.match(rb"[\w)\]!]", m.string[m.start() - 1:m.start()]):
@@ -89,7 +95,8 @@ def invoking(stem_, ext, text):
     nested or not, outside any call or subscript in it, of an assignment or `const`, `let` or `var` declaration
     (exported or not) on its own line, indented or annotated or not, to a name never passed whole (unsubscripted or
     `[:]`) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
-    `...`, `else`, `or` or `and` (these three as whole words), and not before `==`,
+    `...`, `else`, `or` or `and` (these three as whole words), and not before `==` (a line that only aliases a name,
+    `M = N`, passes nothing: the alias is held to the same rule),
     each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
     an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
     extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;
