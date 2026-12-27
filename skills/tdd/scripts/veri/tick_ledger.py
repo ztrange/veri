@@ -313,15 +313,16 @@ def after_write(ledger_path, step_line, mark):
     """What follows a written tick: the added-steps record, then a retirement's event or the frozen re-records.
     Returns tick's exit code."""
     tick_added(ledger_path, step_line)
+    box_end = "] "
     if mark.reason_file:
         tdd_parent = os.path.dirname(os.path.dirname(os.path.abspath(ledger_path)))
         return event.append_at(event.RunPlace(tdd_parent, event.context(os.environ)), "already-holds-step",
-                               ["step=" + step_line.split("] ", 1)[1], "reason=" + mark.reason])
+                               ["step=" + step_line.split(box_end, 1)[1], "reason=" + mark.reason])
     if tests_frozen_rerecord.is_diff_checked(step_line):
-        return tests_frozen.rerecord_earlier(ledger_path, step_line.split("] ", 1)[1])
+        return tests_frozen.rerecord_earlier(ledger_path, step_line.split(box_end, 1)[1])
     if mark.pending:
         return tests_frozen.rerecord_committed(
-            step_line.split("] ", 1)[1].removesuffix(ledger.PENDING_MARK),
+            step_line.split(box_end, 1)[1].removesuffix(ledger.PENDING_MARK),
             os.path.dirname(os.path.dirname(os.path.abspath(ledger_path))))
     return 0
 
