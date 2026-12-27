@@ -376,3 +376,19 @@ def test_main_4109_blocks_on_an_old_shape_coverage_issue_already_open_with_the_t
 
     assert (code, created, looked_up, edited, capsys.readouterr().out) == (
         0, [], [], ["60"], "https://github.com/owner/name/issues/55\n")
+
+
+def test_main_6328_files_the_issue_titled_replace_the_untested_code_n_changes_and_a_rerun_reuses_it_without_filing_again(
+        cover_report, monkeypatch, capsys, coverage_blocker):
+    filed = []
+    monkeypatch.setattr(coverage_blocker, "gh_rest_list", lambda path: json.dumps(
+        [{"title": title, "html_url": "https://github.com/owner/name/issues/77"} for title in filed]))
+    monkeypatch.setattr(coverage_blocker, "gh_issue_create",
+                        lambda title, text, *extra, **fields: filed.append(title) or "https://github.com/owner/name/issues/77\n")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_view", lambda n, field: "## Problem\n\nx")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_edit", lambda n, path: None)
+
+    codes = (coverage_blocker.main(["60"]), coverage_blocker.main(["60"]))
+
+    assert (codes, filed, capsys.readouterr().out) == (
+        (0, 0), ["Replace the untested code #60 changes"], "https://github.com/owner/name/issues/77\n" * 2)
