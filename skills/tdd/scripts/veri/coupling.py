@@ -93,20 +93,33 @@ def handed(node):
         yield from handed(part)
 
 
+def bound(node):
+    """The (target, value) expression pairs that the assignment or `:=` <node> binds."""
+    if isinstance(node, ast.Assign):
+        for target in node.targets:
+            if isinstance(target, ast.Tuple) and isinstance(node.value, ast.Tuple):
+                yield from zip(target.elts, node.value.elts, strict=False)
+            else:
+                yield target, node.value
+    elif isinstance(node, (ast.AnnAssign, ast.AugAssign, ast.NamedExpr)) and node.value:
+        yield node.target, node.value
+
+
 def passed_in_tree(held_names, tree):
     """Whether one of <held_names>, or an alias or class attribute form of one, is passed whole to a call in <tree>."""
     nodes = list(ast.walk(tree))
     owners = {id(statement): ("self", "cls", node.name)
               for node in nodes if isinstance(node, ast.ClassDef) for statement in node.body}
-    assignments = [([ast.unparse(t) for t in node.targets], ast.unparse(node.value), owners.get(id(node), ()))
-                   for node in nodes if isinstance(node, ast.Assign)]
+    assignments = [(ast.unparse(target), ast.unparse(value), owners.get(id(node), ()))
+                   for node in nodes for target, value in bound(node)]
     names, grown = set(), {os.fsdecode(name) for name in held_names}
     while grown - names:
         names |= grown
-        for targets, value, classed in assignments:
+        for target, value, classed in assignments:
             if value in names:
-                grown |= set(targets)
-            grown |= {owner + "." + name for name in names.intersection(targets) for owner in classed}
+                grown.add(target)
+            if target in names:
+                grown |= {owner + "." + target for owner in classed}
     return any(name in names for node in nodes if isinstance(node, ast.Call)
                for argument in node.args + [k.value for k in node.keywords] for name in handed(argument))
 
