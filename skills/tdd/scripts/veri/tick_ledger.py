@@ -327,15 +327,15 @@ def after_write(ledger_path, step_line, mark):
     return 0
 
 
-def tick(ledger_path, matcher, *, case=None, cases=(), mark=Mark()):
+def tick(ledger_path, matcher, *, cases=(), mark=Mark()):
     """Tick the one unchecked step of the ledger at `ledger_path` that `matcher` names: what `tick-ledger.sh`
     does once its arguments are parsed.
 
-    `cases` are the test ids to run first, `case` one more (the tick waits for every one to pass); `mark.pending`
+    `cases` are the test ids to run first (the tick waits for every one to pass); `mark.pending`
     appends the `⟂ refactor pending` mark; `mark.phase` ticks one phase of a step that lists phases, `mark.owed`
     marking it owed (contract phases only);
     a non-empty `mark.reason_file` retires the step ` ⟂ retired already holds` instead, appending one
-    `already-holds-step` event; it needs a `case`. `mark.pending` and
+    `already-holds-step` event; it needs a test in `cases`. `mark.pending` and
     `mark.phase` do not combine. `mark.reason` is read from the reason file here; the caller's is ignored.
     Returns 0 ticked; 1 clean negative (the case fails; the reason does not qualify; a retirement with no
     case); 2 no answer (case never ran, bad combination, unreadable ledger, a ⟦go-red⟧ step with no
@@ -343,7 +343,6 @@ def tick(ledger_path, matcher, *, case=None, cases=(), mark=Mark()):
     ledger_path -> usage line); 3 nothing to tick. Writes the ledger (and its added-steps record) and, for a
     retirement, events.jsonl; stderr as the script prints it.
     """
-    cases = [*cases, *([case] if case else [])]
     code, reason_text = run_cases(matcher, cases, mark.reason_file)
     if code:
         return code
