@@ -1516,3 +1516,11 @@ def test_6324_row_surviving_again_after_the_pair_the_script_itself_appended_bail
 
     assert (first, appended.count("\n"), second, bails, ledger.read_text(encoding="utf-8"), repo.head) == (
         1, 5, 1, [("7", "replacement-unproven")], ticked, rebuilt)
+
+
+def test_6324_no_argument_is_refused_with_the_usage_line_and_exit_2(tmp_path, run_cli):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+
+    answer = run_cli(replacement_proof, [], cwd=tmp_path)
+
+    assert answer == (2, "", "usage: replacement-proof.sh <n> [--files]\n")
