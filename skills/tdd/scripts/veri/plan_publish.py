@@ -128,10 +128,7 @@ def refresh_spec(n, wt):
 def launch(wt, leaf, *command, **kw):
     """One leaf under *Launching a leaf* (FC8): the stop check, the completion files cleared, then the detached
     supervise.sh running <command>."""
-    code, out, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)
-    mode = out.strip()
-    if code not in (0, 3) or (code == 0 and mode != "at-ledger"):
-        raise fused.Stop(VERDICT_STEP, "stop-requested.sh exit %d%s" % (code, " " + mode if mode else ""), code)
+    fused.check_stop(VERDICT_STEP, wt)
     for name in (leaf + ".exit", leaf + ".pid"):
         with contextlib.suppress(FileNotFoundError):
             os.remove(run_dir.run_file(wt, name))
