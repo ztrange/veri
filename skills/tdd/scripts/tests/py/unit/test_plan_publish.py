@@ -11,7 +11,8 @@ import pytest
 PLAN_SHA = "c" * 40
 PR_URL = "https://github.com/o/r/pull/77"
 TITLE = "WIP: feat: a thing (#12)"
-LEDGER = "# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n- [ ] two ⟦criterion 2⟧\n"
+LEDGER = ("# Plan for #12\n\n- [ ] one ⟦diff-checked⟧ ⟦criterion 1⟧\n"
+          "- [ ] two ⟦diff-checked⟧ ⟦criterion 2⟧\n")
 
 
 class Fake:
@@ -28,7 +29,8 @@ class Fake:
             if base == script and (first is None or args[:1] == (first,)):
                 return code, out, ""
         if base == "ledger-steps.sh":
-            return 0, "1\topen\tstep\t0\t0\t1\tone\n2\topen\tstep\t0\t0\t2\ttwo\n", ""
+            return 0, ("1\topen\tdiff-checked\t0\t0\t1\tone ⟦diff-checked⟧\n"
+                       "2\topen\tdiff-checked\t0\t0\t2\ttwo ⟦diff-checked⟧\n"), ""
         if base == "git" and args == ("status", "--porcelain", "--untracked-files=all"):
             return 0, self.porcelain, ""
         if base == "git" and args == ("rev-parse", "HEAD"):
@@ -43,6 +45,8 @@ class Fake:
             return 0, PR_URL + "\n", ""
         if base == "stop-requested.sh":
             return 3, "", ""
+        if base == "detach-command.sh" and args[:1] == ("wait",):
+            return 1, "3\n", ""
         return 0, "", ""
 
     def names(self):
@@ -69,7 +73,7 @@ def publish(monkeypatch, run_cli, tmp_path):
         files = {"branch_base": (wt / ".tdd" / "issue-12-branch-base", BRANCH_BASE + "\n"),
                  "main_branch_base": (tmp_path / ".tdd" / "issue-12-branch-base", BRANCH_BASE + "\n"),
                  "preflight": (wt / ".tdd" / "issue-12-preflight",
-                               "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=fresh\n" % wt),
+                               "worktree=%s\nfast_cmd=make unit\nfull_cmd=make test\ndefault_branch=main\nrun=fresh\n" % wt),
                  "ledger": (wt / ".tdd" / "issue-12.md", LEDGER), "title": (title, TITLE + "\n")}
         for key, (path, text) in files.items():
             if key not in missing and not path.exists():
@@ -299,9 +303,14 @@ def test_4025_the_settled_file_is_run_state_the_ignore_rule_keeps_out_of_every_c
 
 
 def test_4025_it_launches_no_leaf_but_through_supervise(publish):
-    code, out, err, fake = publish()
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "3\n")})
 
     assert not {"run-leaf.sh", "run-verdict.sh", "claude", "supervise.sh"} & set(fake.names())
+    assert [(c[1][1], os.path.basename(c[1][0])) for c in fake.calls if c[0] == "detach-leaf.sh"] == [
+        ("develop-legacy", "supervise.sh"), ("verdict-plan", "supervise.sh")]
 
 
 def test_4025_a_wait_whose_slice_ran_out_exits_3_on_a_waiting_on_line(publish):
@@ -357,13 +366,18 @@ NAMED_ELSEWHERE = {
 }
 
 
-def test_4025_every_inner_call_in_the_ordered_list_is_a_script_skill_md_steps_2_2b_and_2c_name():
+def test_4025_every_inner_call_in_the_ordered_list_is_a_script_skill_md_steps_2_2b_and_2c_name(publish):
     from pathlib import Path
     plan_publish = importlib.import_module("veri.plan_publish")
     plan = (Path(plan_publish.__file__).resolve().parents[2] / "PLAN.md").read_text()
     steps = plan[plan.index("## 2. Scope & plan"):]
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "3\n")})
 
-    assert [name for name in plan_publish.CALLS if "$S/" + name not in steps and name not in NAMED_ELSEWHERE] == []
+    made = {os.path.basename(a) for c in fake.calls for a in (c[0], *c[1]) if a.endswith(".sh")}
+    assert (code, {name for name in made if "$S/" + name not in steps and name not in NAMED_ELSEWHERE}) == (0, set())
 
 
 def test_4025_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(publish):
@@ -601,3 +615,378 @@ def test_6331_a_refused_gh_call_raises_a_stop_carrying_ghs_stderr(monkeypatch, t
         plan_publish.gh("6", "api", "repos/{owner}/{repo}/issues/12", wt=str(tmp_path))
 
     assert stopped.value.stderr == refusal
+
+
+@pytest.mark.parametrize("steps", [
+    ("one ⟦criterion 1⟧", "two ⟦diff-checked⟧ ⟦criterion 2⟧"),
+    ("one ⟦phases: seam,surround⟧ ⟦criterion 1⟧", "two ⟦phases: move⟧ ⟦criterion 2⟧"),
+], ids=["a Red/Green step beside a diff-checked one", "phases steps only"])
+def test_6326_a_plan_with_a_step_that_calls_for_the_look_launches_develop_legacy_before_verdict_plan(publish, steps):
+    ledger = "# Plan for #12\n\n" + "".join("- [ ] %s\n" % step for step in steps)
+    (publish.wt / ".tdd" / "issue-12.md").write_text(ledger)
+    records = importlib.import_module("veri.ledger").ledger_steps(ledger)
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "".join("\t".join(record) + "\n" for record in records))})
+
+    def short(args):
+        return tuple(os.path.basename(a) if a.endswith(".sh") else a for a in args)
+
+    launches = [i for i, c in enumerate(fake.calls) if c[0] == "detach-leaf.sh"]
+    assert [fake.calls[i][1][1] for i in launches] == ["develop-legacy", "verdict-plan"]
+    at = launches[0]
+    launch = fake.calls[at]
+    assert short(launch[1])[:4] == ("supervise.sh", "develop-legacy", "run-leaf.sh", ".tdd/develop-legacy.prompt")
+    assert launch[4]["out"] == ".tdd/develop-legacy.out"
+    assert fake.calls[at - 1][0] == "stop-requested.sh"
+    built = fake.call("build-develop-prompt.sh")
+    assert built[1] == ("legacy", ".tdd/issue-12-spec.md", "make test", ".tdd/issue-12.md")
+    assert built[4]["out"] == ".tdd/develop-legacy.prompt"
+    assert fake.calls.index(built) < at
+    assert fake.calls.index(fake.call("git", "commit")) < fake.calls.index(built)
+    assert ("wait-leaf.sh", ("develop-legacy",)) in [(c[0], c[1]) for c in fake.calls[at:launches[1]]]
+    assert code == 0
+
+
+@pytest.mark.parametrize("steps", [
+    ("`skills/tdd/PLAN.md` states the look ⟦skill-edit⟧ ⟦criterion 1⟧",
+     "`skills/tdd/SKILL.md` states it too ⟦skill-edit⟧ ⟦criterion 2⟧"),
+    ("the guard fails, probe `a.py` `x` → `y` on `test_a` ⟦go-red⟧ ⟦criterion 1⟧",
+     "the other guard fails, probe `b.py` `x` → `y` on `test_b` ⟦go-red⟧ ⟦criterion 2⟧"),
+], ids=["skill-edit steps only", "go-red steps only"])
+def test_6326_a_plan_of_only_skill_edit_or_only_go_red_steps_launches_no_develop_legacy_leaf(publish, steps):
+    ledger = "# Plan for #12\n\n" + "".join("- [ ] %s\n" % step for step in steps)
+    (publish.wt / ".tdd" / "issue-12.md").write_text(ledger)
+    records = importlib.import_module("veri.ledger").ledger_steps(ledger)
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "".join("\t".join(record) + "\n" for record in records))})
+
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
+    assert code == 0
+
+
+def test_6326_the_develop_legacy_launch_carries_the_issue_number_in_its_environment(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")})
+
+    launch = next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "develop-legacy")
+    assert (launch[3] or {}).get("VERI_ISSUE") == "12"
+
+
+def test_6326_the_develop_legacy_prompt_is_built_in_the_runs_worktree(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")})
+
+    assert fake.call("build-develop-prompt.sh", "legacy")[2] == str(publish.wt)
+
+
+def test_6326_the_develop_legacy_leaf_is_launched_in_the_runs_worktree(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")})
+
+    launch = next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "develop-legacy")
+    assert launch[2] == str(publish.wt)
+
+
+def test_6326_a_failed_legacy_prompt_build_stops_it_at_2c_with_no_develop_legacy_leaf(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("build-develop-prompt.sh", "legacy"): (2, "")})
+
+    assert (code, out.splitlines()[-1].startswith("stopped at 2c build-develop-prompt.sh legacy ")) == (2, True)
+    assert [c for c in fake.calls if c[0] == "detach-leaf.sh"] == []
+
+
+_DIFF_CHECKED_STEP = "the older cases allow it ⟦diff-checked⟧ ⟦criterion 1⟧"
+_SKILL_EDIT_STEP = "`skills/tdd/PLAN.md` states the look ⟦skill-edit⟧ ⟦criterion 2⟧"
+_GO_RED_STEP = "the guard fails, probe `a.py` `x` → `y` on `test_a` ⟦go-red⟧ ⟦criterion 3⟧"
+
+
+@pytest.mark.parametrize("steps", [
+    (_DIFF_CHECKED_STEP,), (_SKILL_EDIT_STEP,), (_GO_RED_STEP,),
+    (_DIFF_CHECKED_STEP, _SKILL_EDIT_STEP, _GO_RED_STEP),
+], ids=["diff-checked alone", "skill-edit alone", "go-red alone", "the three mixed"])
+def test_6326_a_plan_of_steps_needing_no_look_launches_no_develop_legacy_and_runs_no_legacy_functions(publish, steps):
+    ledger = "# Plan for #12\n\n" + "".join("- [ ] %s\n" % step for step in steps)
+    (publish.wt / ".tdd" / "issue-12.md").write_text(ledger)
+    records = importlib.import_module("veri.ledger").ledger_steps(ledger)
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "".join("\t".join(record) + "\n" for record in records))})
+
+    run = [os.path.basename(a) for c in fake.calls for a in (c[0], *c[1])]
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
+    assert "legacy-functions.sh" not in run
+    assert code == 0
+
+
+def test_6326_after_develop_legacy_ends_0_it_runs_legacy_functions_detached_and_its_exit_3_goes_on_to_verdict_plan(
+        publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "3\n")})
+
+    detached = [c for c in fake.calls if c[0] == "detach-command.sh"]
+    assert [c[1][0] for c in detached] == ["start", "wait"]
+    start, wait = detached
+    assert (os.path.basename(start[1][2]), start[1][3:]) == ("legacy-functions.sh", ("12",))
+    assert wait[1][1] == start[1][1]
+    assert (start[2], wait[2]) == (str(publish.wt), str(publish.wt))
+    calls = [(c[0], c[1][:2]) for c in fake.calls]
+    verdict_plan = next(i for i, c in enumerate(fake.calls) if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-plan")
+    assert calls.index(("wait-leaf.sh", ("develop-legacy",))) < fake.calls.index(start)
+    assert fake.calls.index(wait) < verdict_plan
+    assert code == 0
+
+
+def test_6326_legacy_functions_recording_functions_stops_it_at_2c_naming_that_script_before_verdict_plan(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (0, "")})
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 2c "), "legacy-functions.sh" in last, last.endswith(" exit 0")) == (
+        1, True, True, True), last
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+def test_6326_legacy_functions_getting_no_answer_stops_it_at_2c_with_exit_2_before_verdict_plan(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "2\n")})
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 2c "), "legacy-functions.sh" in last, last.endswith(" exit 2")) == (
+        2, True, True, True), last
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+@pytest.mark.parametrize("waited, gave", [
+    ((1, "1\n"), 1),
+    ((2, ""), 2),
+], ids=["the script exits 1 as a crash does", "the command died leaving no exit code"])
+def test_6326_legacy_functions_ending_in_no_answer_of_its_own_stops_it_at_2c_with_exit_2_before_verdict_plan(
+        publish, waited, gave):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): waited})
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 2c "), "legacy-functions.sh" in last,
+            last.endswith(" exit %d" % gave)) == (2, True, True, True), last
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+@pytest.mark.parametrize("exited", [127, 137])
+def test_6326_any_exit_of_legacy_functions_but_0_or_3_stops_it_at_2c_with_exit_2_and_no_verdict_plan(publish, exited):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "%d\n" % exited)})
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 2c "), "legacy-functions.sh" in last,
+            last.endswith(" exit %d" % exited)) == (2, True, True, True), last
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+def test_6326_any_other_answer_of_the_legacy_functions_wait_stops_it_at_2c_naming_the_wait(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (127, "")})
+
+    assert (code, out.splitlines()[-1]) == (127, "stopped at 2c detach-command.sh wait legacy-functions exit 127")
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+def test_6326_a_legacy_functions_wait_exiting_2_with_3_printed_stops_it_at_2c_naming_the_wait(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (2, "3\n")})
+
+    assert (code, out.splitlines()[-1]) == (2, "stopped at 2c detach-command.sh wait legacy-functions exit 2")
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+def test_6326_a_failed_start_of_legacy_functions_stops_it_at_2c_with_no_wait_and_no_verdict_plan(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "start"): (2, "")})
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 2c detach-command.sh start legacy-functions "),
+            last.endswith(" exit 2")) == (2, True, True), last
+    assert [c[1][0] for c in fake.calls if c[0] == "detach-command.sh"] == ["start"]
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+@pytest.mark.parametrize("ended", [1, 2])
+def test_6326_a_develop_legacy_leaf_ending_1_or_2_stops_it_at_2c_with_that_code_before_legacy_functions(publish, ended):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("wait-leaf.sh", "develop-legacy"): (ended, "")})
+
+    assert (code, out.splitlines()[-1]) == (ended, "stopped at 2c wait-leaf.sh develop-legacy exit %d" % ended)
+    assert "legacy-functions.sh" not in [os.path.basename(a) for c in fake.calls for a in (c[0], *c[1])]
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+def test_6326_a_develop_legacy_wait_that_runs_out_exits_3_on_a_waiting_on_line_before_legacy_functions(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("wait-leaf.sh", "develop-legacy"): (3, "")})
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on develop-legacy")
+    assert "legacy-functions.sh" not in [os.path.basename(a) for c in fake.calls for a in (c[0], *c[1])]
+
+
+def test_6326_a_legacy_functions_wait_that_runs_out_exits_3_on_a_waiting_on_line_before_verdict_plan(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (3, "")})
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on legacy-functions")
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+def test_6326_called_again_after_waiting_on_develop_legacy_it_only_waits_on_that_leaf_then_runs_legacy_functions(
+        publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, _, _, _ = publish(answers={**steps, ("wait-leaf.sh", "develop-legacy"): (3, "")})
+    code, out, err, fake = publish(fake=Fake(steps, pr=PR_URL + "\n"))
+
+    calls = [(c[0], c[1]) for c in fake.calls]
+    started = next(i for i, c in enumerate(calls) if c[0] == "detach-command.sh" and c[1][0] == "start")
+    assert (first, calls[:started]) == (3, [("wait-leaf.sh", ("develop-legacy",))])
+    assert os.path.basename(calls[started][1][2]) == "legacy-functions.sh"
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
+    assert [c for c in calls if c[0] in ("push-branch.sh", "gh") or c[1][:1] in (("add",), ("commit",))] == []
+    assert [c[1] for c in fake.calls if c[0] == "comment.sh"] == [("12", "verify-plan")]
+    assert code == 0
+
+
+def test_6326_called_again_after_waiting_on_legacy_functions_it_only_waits_on_that_script_then_goes_on_by_its_exit(
+        publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, _, _, _ = publish(answers={**steps, ("detach-command.sh", "wait"): (3, "")})
+    code, out, err, fake = publish(fake=Fake(steps, pr=PR_URL + "\n"))
+
+    assert first == 3
+    assert [c[1][:2] for c in fake.calls if c[0] == "detach-command.sh"] == [("wait", "legacy-functions")]
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
+    assert code == 0
+
+
+@pytest.mark.parametrize("waited, answer", [
+    ("develop-legacy", ("wait-leaf.sh", "develop-legacy")),
+    ("legacy-functions", ("detach-command.sh", "wait")),
+])
+def test_6326_called_again_after_a_legacy_wait_it_settles_the_plan_sha_steps_and_pr_of_the_first_call(
+        publish, waited, answer):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, said, _, _ = publish(answers={**steps, answer: (3, "")})
+    code, out, err, fake = publish(fake=Fake(steps))
+
+    expected = ["plan_sha=" + PLAN_SHA, "steps=1", "pr_url=" + PR_URL, "pr_number=77", "verify_plan=PASS"]
+    assert (first, said.splitlines()[-1], code) == (3, "waiting on " + waited, 0)
+    assert out.splitlines()[-len(expected):] == expected
+    assert (publish.wt / ".tdd" / "issue-12-plan-publish").read_text().splitlines() == expected
+
+
+@pytest.mark.parametrize("again", ["111\nTue Nov 17 07:00:00 2026\n", "222\nTue Nov 17 08:00:00 2026\n"],
+                         ids=["the same conductor", "a resumed one"])
+def test_6326_with_the_legacy_record_present_it_commits_the_rewritten_ledger_and_goes_on_without_a_second_look(
+        publish, again):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, _, _, _ = publish(answers={**steps, ("detach-command.sh", "wait"): (0, "")})
+    (publish.wt / ".tdd" / "issue-12-legacy").write_text("src/a.py | f\n")
+    (publish.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] pin f ⟦phases: seam,surround⟧ ⟦criterion 1⟧\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, again)
+    code, out, err, fake = publish(fake=Fake(steps, pr=PR_URL + "\n"))
+
+    launched = [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"]
+    looked = [os.path.basename(a) for c in fake.calls for a in (c[0], *c[1])].count("legacy-functions.sh")
+    committed = ("git", ("commit", "-m")) in _seq(fake)
+    assert (first, code, committed, launched, looked) == (1, 0, True, ["verdict-plan"], 0)
+
+
+def test_6326_with_an_empty_legacy_record_present_it_goes_on_to_verdict_plan_without_a_second_look(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    (publish.wt / ".tdd" / "issue-12-legacy").write_text("")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")})
+
+    launched = [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"]
+    looked = [os.path.basename(a) for c in fake.calls for a in (c[0], *c[1])].count("legacy-functions.sh")
+    assert (code, launched, looked) == (0, ["verdict-plan"], 0)
+
+
+def test_6326_called_again_on_a_ledger_already_committed_it_commits_nothing_and_goes_on_with_head_as_the_plan_sha(
+        publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] pin f ⟦phases: seam,surround⟧ ⟦criterion 1⟧\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, _, _, _ = publish(answers={**steps, ("detach-command.sh", "wait"): (0, "")})
+    (publish.wt / ".tdd" / "issue-12-legacy").write_text("src/a.py | f\n")
+    code, out, err, fake = publish(fake=Fake({**steps, ("git", "commit"): (1, "nothing to commit\n")},
+                                             porcelain="", pr=PR_URL + "\n"))
+
+    committed = [c for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)]
+    sha = [line for line in out.splitlines() if line.startswith("plan_sha=")]
+    launched = [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"]
+    assert (first, code, committed, sha, launched) == (1, 0, [], ["plan_sha=" + PLAN_SHA], ["verdict-plan"])
+
+
+def test_6326_called_again_after_a_legacy_look_it_ends_stage_plan_no_second_time(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    (publish.wt / ".tdd" / "stage-plan.t").write_text("1\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, _, _, before = publish(answers={**steps, ("detach-command.sh", "wait"): (0, "")})
+    (publish.wt / ".tdd" / "issue-12-legacy").write_text("src/a.py | f\n")
+    (publish.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] pin f ⟦phases: seam,surround⟧ ⟦criterion 1⟧\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(fake=Fake(steps, pr=PR_URL + "\n"))
+
+    ends = [c for c in before.calls + fake.calls if c[0] == "event.sh" and c[1][:2] == ("stage-end", "stage=plan")]
+    assert (first, code, len(ends)) == (1, 0, 1)
+
+
+def test_6326_an_earlier_runs_develop_legacy_exit_and_pid_are_removed_before_that_leaf_is_launched(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    files = [publish.wt / ".tdd" / name for name in ("develop-legacy.exit", "develop-legacy.pid")]
+    files[0].write_text("1\n")
+    files[1].write_text("99\n")
+    left = []
+
+    class Seeing(Fake):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-leaf.sh" and args[1] == "develop-legacy":
+                left.append([path.name for path in files if path.exists()])
+            return super().__call__(name, *args, **kw)
+
+    publish(fake=Seeing({("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}))
+
+    assert left == [[]]

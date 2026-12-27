@@ -12,6 +12,7 @@ from event_log import read_events
 from ledger import (
     ADDED_MARK,
     CRITERION_TAG,
+    LEDGER_NAME,
     STEP_RE,
     added_file,
     body,
@@ -84,7 +85,7 @@ def record_existing(ledger):
         return 2
     directory = os.path.dirname(os.path.abspath(ledger))
     try:
-        named = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(ledger))
+        named = LEDGER_NAME.fullmatch(os.path.basename(ledger))
         sha = plan_sha(git_out(directory, "log", "--format=%H %s"), named and named.group(1))
         if sha is None:
             print("ledger-growth.sh: no plan commit in the ledger's history", file=sys.stderr)
@@ -122,7 +123,7 @@ def record_rewordings(ledger, pre_text, text):
     old, new = [step.text for step in ledger_steps(pre_text)], [step.text for step in ledger_steps(text)]
     if len(old) != len(new):
         return
-    issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(ledger))
+    issue = LEDGER_NAME.fullmatch(os.path.basename(ledger))
     run_context = event.context(tunables.with_values(VERI_ISSUE=issue.group(1)) if issue else tunables.environment())
     run = os.path.dirname(os.path.dirname(os.path.abspath(ledger)))
     for was, now in zip(old, new, strict=True):
@@ -130,22 +131,29 @@ def record_rewordings(ledger, pre_text, text):
             event.mark_at(event.RunPlace(run, run_context), "step-reworded", ["from=" + was, "to=" + now])
 
 
+def find_step(lines, needle):
+    hits = [(i, STEP_RE.fullmatch(line)) for i, line in enumerate(lines)
+            if STEP_RE.fullmatch(line) and needle in line]
+    if not hits:
+        print(f"ledger-growth.sh: no step matches: {needle}", file=sys.stderr)
+        return None, 3
+    if len(hits) > 1:
+        print(f"ledger-growth.sh: needle matches {len(hits)} steps: {needle}", file=sys.stderr)
+        for _, match in hits:
+            print(f"  {match.group(4)}", file=sys.stderr)
+        return None, 2
+    return hits[0], 0
+
+
 def reopen(ledger, needle, change):
     try:
         lines = read_ledger(ledger).split("\n")
     except OSError as error:
         return unreadable(error)
-    hits = [(i, STEP_RE.fullmatch(line)) for i, line in enumerate(lines)
-            if STEP_RE.fullmatch(line) and needle in line]
-    if not hits:
-        print(f"ledger-growth.sh: no step matches: {needle}", file=sys.stderr)
-        return 3
-    if len(hits) > 1:
-        print(f"ledger-growth.sh: needle matches {len(hits)} steps: {needle}", file=sys.stderr)
-        for _, match in hits:
-            print(f"  {match.group(4)}", file=sys.stderr)
-        return 2
-    i, match = hits[0]
+    hit, refusal = find_step(lines, needle)
+    if refusal:
+        return refusal
+    i, match = hit
     step_body = body(match.group(4))
     if not is_skill_edit(step_body):
         print(f"ledger-growth.sh: not a skill-edit step: {step_body}", file=sys.stderr)
@@ -188,14 +196,18 @@ def main(argv):
     if len(argv) != 2 or not argv[0] or not argv[1]:
         print(USAGE, file=sys.stderr)
         return 2
+    return check_growth(argv[0], argv[1])
+
+
+def check_growth(plan_ledger, ledger):
     try:
-        plan_steps = step_texts(read_ledger(argv[0]))
-        steps = step_texts(read_ledger(argv[1]))
+        plan_steps = step_texts(read_ledger(plan_ledger))
+        steps = step_texts(read_ledger(ledger))
     except OSError as error:
         return unreadable(error)
     planned = set(plan_steps)
     try:
-        recorded = recorded_steps(argv[1])
+        recorded = recorded_steps(ledger)
     except OSError as error:
         return unreadable(error)
     unrecorded_new = [step for step in steps if step not in planned

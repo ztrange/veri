@@ -14,6 +14,7 @@ import tidy_first
 import tunables
 from develop_arguments import (  # noqa: F401
     DEVELOP_INTERFACE_PHASES,
+    LEGACY_PHASE,
     PHASES,
     REVISE_PHASES,
     WANT_PHASES,
@@ -142,6 +143,8 @@ def _argument_values(parsed):
                 run_line.wrap_fast(value) if name == "<fast-cmd>" else value)
     if phase == "test-quality":
         values["TEST_FILES"] = os.fsencode(_bullets(args[3:]).lstrip("\n"))
+    if phase == LEGACY_PHASE:
+        values["PLAN"] = _read(args[3])
     if phase == "red-supersede":
         values["CASES"] = os.fsencode(_bullets(args[4:]))
     if phase == "red-repair":

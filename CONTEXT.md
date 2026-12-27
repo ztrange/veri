@@ -330,6 +330,13 @@ callers and deletes the region, and a `⟦retire-pins⟧ ⟦diff-checked⟧` ste
 **pins**. `skills/tdd/LEGACY.md`, PRD 063.
 _Avoid_: legacy plan
 
+**Legacy function**:
+An existing function the plan will move, reshape or edit that no test was seen to watch: none of the
+breaks tried on it, up to three, turned a test red. `legacy-functions.sh` records it before the
+first cycle, and the plan must give it a **replacement group** with the function as its **region**.
+PRD 063.
+_Avoid_: legacy code (unqualified), untested function
+
 **Replacement component**:
 The new code, created using TDD beside a **region**, that takes the region's place in the same
 run: every case of it is seen failing before the code that passes it exists, and it keeps the old

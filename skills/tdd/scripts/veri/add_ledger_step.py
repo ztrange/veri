@@ -27,6 +27,7 @@ from ledger import (
     ADDED_MARK,
     CRITERION_TAG,
     DIFF_CHECKED_MARK,
+    LEDGER_NAME,
     added_file,
     carries_mark,
     has_kind,
@@ -235,7 +236,7 @@ def follow_up(request, options, lines, grown):
     path = request.path
     if options.commit:
         commit_amendment(path)
-    issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(path))
+    issue = LEDGER_NAME.fullmatch(os.path.basename(path))
     if issue:
         tdd = os.path.dirname(os.path.abspath(path))
         if request.where == INSTEAD_OF:

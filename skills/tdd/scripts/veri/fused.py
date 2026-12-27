@@ -199,13 +199,18 @@ def load_wait(wt, n, owner, step=None):
     return at, values
 
 
-def launch(where, wt, name, command, *args, env, out, err, clear=()):
-    """A leaf under *Launching a leaf* (FC8): the stop check, refused_by(), the completion files and <clear> removed,
-    then detach-leaf.sh supervise.sh <name> <command> <args>, its stdout to <out> and its stderr to <err>."""
+def check_stop(where, wt):
+    """Raise Stop at <where> unless stop-requested.sh exits 3, or 0 saying at-ledger."""
     code, said, _ = call(script("stop-requested.sh"), cwd=wt)
     mode = said.strip()
     if code not in (0, 3) or (code == 0 and mode != "at-ledger"):
         raise Stop(where, "stop-requested.sh exit %d%s" % (code, " " + mode if mode else ""), code)
+
+
+def launch(where, wt, name, command, *args, env, out, err, clear=()):
+    """A leaf under *Launching a leaf* (FC8): the stop check, refused_by(), the completion files and <clear> removed,
+    then detach-leaf.sh supervise.sh <name> <command> <args>, its stdout to <out> and its stderr to <err>."""
+    check_stop(where, wt)
     refused_by(where, wt)
     await_finished_owner(where, wt, name)
     for path in (".tdd/%s.exit" % name, ".tdd/%s.pid" % name) + tuple(clear):

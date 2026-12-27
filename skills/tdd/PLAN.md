@@ -215,6 +215,29 @@ refresh) go on. Exit 2 (no answer) goes on with the capture as it stands. Exit 1
 live criteria count differs from the capture's: **bail** with cause `needs-user`, naming both
 counts in the bail comment, before the verifier launches (`Read` `<base directory>/BAIL.md`).
 
+**Between the plan commit and verify-plan, look for untested code.** `$S/plan-publish.sh`, or the
+conductor where it goes on by hand, launches one `develop-legacy` leaf through `supervise.sh` and
+runs `$S/legacy-functions.sh <n>`, unless every step is `⟦diff-checked⟧`, `⟦skill-edit⟧` or
+`⟦go-red⟧`. A resume whose record `.tdd/issue-<n>-legacy` exists does not look again. By hand,
+after the stop check in *Launching a leaf*, `<full-cmd>` being the all-tier test command:
+```
+$S/build-develop-prompt.sh legacy .tdd/issue-<n>-spec.md '<full-cmd>' .tdd/issue-<n>.md > .tdd/develop-legacy.prompt
+rm -f .tdd/develop-legacy.exit .tdd/develop-legacy.pid
+VERI_ISSUE=<n> $S/detach-leaf.sh $S/supervise.sh develop-legacy $S/run-leaf.sh .tdd/develop-legacy.prompt > .tdd/develop-legacy.out
+$S/wait-leaf.sh develop-legacy     # foreground; on exit 3 call it again
+$S/detach-command.sh start legacy-functions $S/legacy-functions.sh <n>
+$S/detach-command.sh wait legacy-functions     # on exit 3 call it again
+```
+`detach-command.sh wait` exits 0 when `legacy-functions.sh` did; on its exit 1 the code it prints
+is that of `legacy-functions.sh`. Route the latter:
+
+- **exit 3** (no function recorded): go on to verify-plan.
+- **exit 0** (functions recorded): `plan-publish.sh` stops at this sub-step. `Read`
+  `<base directory>/LEGACY.md` and rewrite the plan so that each function recorded has a replacement
+  group, ahead of the step that needs it, then call `plan-publish.sh` again.
+- **exit 2** (no answer), or a wait that obtains none: **bail** as a system failure (`no-verdict`)
+  (`Read` `<base directory>/BAIL.md`).
+
 ```
 rm -f .tdd/verdict-plan.exit .tdd/verdict-plan.pid
 VERI_TEST_CMD='<test-cmd>' VERI_ISSUE=<n> $S/detach-leaf.sh $S/supervise.sh verdict-plan $S/run-verdict.sh --branch-base <branch-base> plan .tdd/issue-<n>-spec.md .tdd/issue-<n>.md > .tdd/verify-plan.reason 2> .tdd/verify-plan.err
