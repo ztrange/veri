@@ -35,6 +35,8 @@ USAGE = (
     "       suite-red-resume.sh pre-existing <pre-rebase-sha> <test-file>..."
 )
 SEPARATOR = " — "
+LIST_SEPARATOR = "; "
+LABEL_SEPARATOR = ": "
 SKILL_EDIT_MARK = "⟦skill-edit⟧"
 REPAIR_PREFIX = "fix the full-suite failure"
 GRADE_SUITES = {"test_prd_015_prose_signed.py", "test_prd_016_short_names.py"}
@@ -42,7 +44,7 @@ ROWS_SUITES = {"test_scripts_md_rows.py": "skills/tdd/SCRIPTS.md"}
 
 
 def complain(message):
-    print(f"suite-red-resume.sh: {message}", file=sys.stderr)
+    print(f"suite-red-resume.sh{LABEL_SEPARATOR}{message}", file=sys.stderr)
 
 
 def read_nonempty(path):
@@ -56,7 +58,7 @@ def attempt(read):
     try:
         return read(), None
     except OSError as error:
-        complain(f"{error.filename}: {error.strerror}")
+        complain(f"{error.filename}{LABEL_SEPARATOR}{error.strerror}")
         return None, 2
 
 
@@ -65,7 +67,7 @@ def suites(text):
 
 
 def skill_edit_step(unit, reds):
-    return f"{REPAIR_PREFIX} by editing `{unit}`: " + "; ".join(reds) + " " + SKILL_EDIT_MARK
+    return f"{REPAIR_PREFIX} by editing `{unit}`{LABEL_SEPARATOR}" + LIST_SEPARATOR.join(reds) + " " + SKILL_EDIT_MARK
 
 
 def reads_file(suite, path):
@@ -140,8 +142,8 @@ def pending_coverage(unchecked, candidates):
     every = [line for line in unchecked if has_kind(line, SKILL_EDIT_MARK)]
     if covered_by(every):
         named = [line for line in every if any(names_unit(line, unit) for unit in candidates)]
-        complain("a non-skill-edit step separates the pending skill-edit steps " + "; ".join(named)
-                 + ": reorder them with reorder-ledger-steps.sh")
+        complain("a non-skill-edit step separates the pending skill-edit steps " + LIST_SEPARATOR.join(named)
+                 + f"{LABEL_SEPARATOR}reorder them with reorder-ledger-steps.sh")
         return 2
     return None
 
@@ -159,14 +161,15 @@ def insert(ledger, branch_file):
     done = [line for line, tick in zip(steps, ticks, strict=True) if tick != " " and has_kind(line, SKILL_EDIT_MARK)]
     reds, candidates, pinned, ambiguous = candidate_units(text, done)
     if ambiguous:
-        complain("the red suites " + "; ".join(suites(text)) + " read a file that several ticked skill-edit steps "
-                 "changed: " + "; ".join(candidates))
+        complain("the red suites " + LIST_SEPARATOR.join(suites(text))
+                 + " read a file that several ticked skill-edit steps "
+                 f"changed{LABEL_SEPARATOR}" + LIST_SEPARATOR.join(candidates))
         return 2
     covered = pending_coverage(unchecked, candidates)
     if covered is not None:
         return covered
     where, anchor = ("before", unchecked[0]) if unchecked else ("after", steps[-1])
-    step = f"{REPAIR_PREFIX}: " + "; ".join(reds) + " ⟦suite-repair⟧"
+    step = f"{REPAIR_PREFIX}{LABEL_SEPARATOR}" + LIST_SEPARATOR.join(reds) + " ⟦suite-repair⟧"
     if pinned:
         step = skill_edit_step(max(pinned, key=len), reds)
     return add_ledger_step.add(add_ledger_step.Request(ledger, where, anchor, (step,)))
@@ -228,7 +231,7 @@ def test_only(base, repair):
         diff = git_lines("diff", base)
         touched = git_lines("diff", "--name-only", base) + git_lines("ls-files", "--others", "--exclude-standard")
     except OSError as error:
-        complain(f"{error.filename}: {error.strerror}")
+        complain(f"{error.filename}{LABEL_SEPARATOR}{error.strerror}")
         return 2
     red = []
     for name in named or [""]:
@@ -258,7 +261,7 @@ def rerun_file(command, name, sha, tree):
     if tip == []:
         return [], [], []
     before = red_cases(command, name, tree) if os.path.isfile(os.path.join(tree, name)) else []
-    broken = [f"{name} on {where}: a red run that names no failing case"
+    broken = [f"{name} on {where}{LABEL_SEPARATOR}a red run that names no failing case"
               for where, cases in (("the rebased tip", tip), (sha, before)) if cases is None]
     if tip is None or before is None:
         return [], [], broken
@@ -270,7 +273,8 @@ def rerun_alone(command, sha, files):
     subprocess.run(["git", "worktree", "remove", "--force", tree], capture_output=True)
     added = subprocess.run(["git", "worktree", "add", "--detach", tree, sha], capture_output=True, text=True)
     if added.returncode:
-        complain(f"git worktree add {tree} {sha}: " + ((added.stderr or "").strip().splitlines() or ["failed"])[0])
+        complain(f"git worktree add {tree} {sha}{LABEL_SEPARATOR}"
+                 + ((added.stderr or "").strip().splitlines() or ["failed"])[0])
         return None
     old, new, broken = [], [], []
     try:
