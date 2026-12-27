@@ -51,9 +51,10 @@ def run(argv):
     n = argv[0]
     wt = fused.read_settled(run_start.preflight_file(n))["worktree"]
     with open(ledger.ledger_path(wt, n)) as f:
-        step = next(line for line in f if line.startswith(ledger.OPEN_STEP + " "))[len(ledger.OPEN_STEP) + 1:]
-    if not ledger.is_skill_edit(step.rstrip("\n")):
-        sys.stderr.write("skill-edit-half.sh: the open step is not a ⟦skill-edit⟧ step: %s\n" % step.rstrip("\n"))
+        line = next(line for line in f if line.startswith(ledger.OPEN_STEP + " "))
+    step = line[len(ledger.OPEN_STEP) + 1:].rstrip("\n")
+    if not ledger.is_skill_edit(step):
+        sys.stderr.write("skill-edit-half.sh: the open step is not a ⟦skill-edit⟧ step: %s\n" % step)
         return 2
     unit = ledger.unit_of(step)
     if unit is None:
@@ -85,9 +86,8 @@ def start_author(wt, argv, step, job):
     with open(os.path.join(wt, ".tdd", "issue-%s-body" % n), "w") as f:
         f.write(body)
     body_file = os.path.join(".tdd", "issue-%s-body" % n)
-    added = ["--added", step.rstrip("\n")] if ledger.is_added(step.rstrip("\n")) else []
-    text = step.rstrip("\n")
-    text = text.removesuffix(ledger.trailing_markers(text))
+    added = ["--added", step] if ledger.is_added(step) else []
+    text = step.removesuffix(ledger.trailing_markers(step))
     unquoted = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), text)
     at = unquoted.rfind(" change: ")
     written = text[at + len(" change: "):] if at >= 0 else ""
