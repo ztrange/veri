@@ -320,3 +320,20 @@ def test_rerecord_approved_re_records_a_case_whose_recorded_file_is_gone_at_the_
 
     assert (code, held, _approved_events(tmp_path), checked) == (
         0, ["body: %s" % moved], [("test_one", moved, "the human said so")], (0, ""))
+
+
+def test_rerecord_approved_of_a_case_whose_recorded_file_is_gone_and_no_other_file_holds_exits_2_writing_nothing_6509(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    other = "test_other.py"
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, CASE % ("one", 1))[0]
+    (tmp_path / SUITE).unlink()
+    (tmp_path / other).write_text(CASE % ("two", 2))
+    repo.add(other)
+    repo.commit("delete the recorded file", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    before = record.read_bytes()
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"],
+                           cwd=tmp_path)
+
+    assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
