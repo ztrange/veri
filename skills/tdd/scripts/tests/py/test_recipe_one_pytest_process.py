@@ -608,6 +608,24 @@ def test_make_test_with_tests_naming_several_entries_one_with_a_spaced_parameter
 
 
 @pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, TESTS holding two entries on separate lines")
+def test_make_test_with_tests_naming_entries_on_separate_lines_runs_each_and_nothing_else_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
+    py = "skills/tdd/scripts/tests/py"
+    named = "\n".join(["%s/test_planted_medium.py::test_medium" % py,
+                       "%s/unit/test_planted_small.py::test_row[passes with spaces]" % py])
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    log.write_text("")
+    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=" + named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, sorted(log.read_text().splitlines())) == \
+        (0, ["passes with spaces", "pytest medium"]), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
 @pytest.mark.process("make test started for real over a planted tree, naming an entry with a spaced bracket and no suite beside a real file")
 def test_make_test_with_tests_naming_a_spaced_entry_that_names_no_suite_exits_2_names_it_whole_and_runs_no_suite_6513(tmp_path):
     tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
