@@ -39,13 +39,6 @@ def _value(line, key, space, bullet):
     return value if space == _OPTIONAL else None
 
 
-def _collected(lines, key, space, bullet, strip):
-    for line in lines:
-        value = _value(line.strip() if strip else line, key, space, bullet)
-        if value is not None:
-            yield value
-
-
 def report_values(text, key, *, occurrence=_EVERY, space=_REQUIRED, bullet=False, splitlines=False, strip=False):
     """The values of the `key:` lines of `text`: a list for "every", else the first or last value or None.
 
@@ -54,13 +47,15 @@ def report_values(text, key, *, occurrence=_EVERY, space=_REQUIRED, bullet=False
     if occurrence not in _OCCURRENCES or space not in _SPACES:
         raise ValueError(f"occurrence {occurrence!r}, space {space!r}")
     lines = text.splitlines() if splitlines else text.split(_typed(text, "\n"))
-    values = _collected(lines, key, space, bullet, strip)
-    if occurrence == "first":
-        return next(values, None)
-    values = list(values)
+    if strip:
+        lines = [line.strip() for line in lines]
+    candidates = [_value(line, key, space, bullet) for line in lines]
+    values = [value for value in candidates if value is not None]
     if occurrence == _EVERY:
         return values
-    return values[-1] if values else None
+    if not values:
+        return None
+    return values[0] if occurrence == "first" else values[-1]
 
 
 def report_read(text, keys, *, optional_space=False, terminated_only=False):
