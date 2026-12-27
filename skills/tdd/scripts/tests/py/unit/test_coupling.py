@@ -1060,3 +1060,18 @@ def test_a_script_name_in_an_annotated_or_conditional_class_attribute_passed_who
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("use", [
+    'M = (N, 1)\n',
+    'y = x + N\n',
+    'y = (N)\n',
+    'for s in (N):\n    pass\n',
+], ids=["another tuple", "sum", "parenthesis", "loop"])
+def test_a_script_name_in_a_tuple_only_put_in_an_expression_passed_to_no_call_makes_no_pair_exit_3_6510(
+        use, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + use}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
