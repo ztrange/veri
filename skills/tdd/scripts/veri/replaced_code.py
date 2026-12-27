@@ -17,12 +17,13 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     n = argv[0]
     texts = [step.text for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))]
-    group = [text for text in texts if ledger.has_kind(text, ledger.REPLACEMENT_MARK)]
-    surrounds = [text for text in texts if ledger.listed_phases(text) == ledger.SEAM_PHASES]
+    surrounds = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     if not surrounds:
         return 3
     print("## Replaced code")
-    for text in surrounds:
+    for start, end in zip(surrounds, surrounds[1:] + [len(texts)], strict=True):
+        text = texts[start]
+        group = [step for step in texts[start:end] if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
         name, component = ledger.body(text), replacement_proof.files_added(group, n)
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or "unknown"))

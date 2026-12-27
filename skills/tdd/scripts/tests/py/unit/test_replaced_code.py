@@ -142,3 +142,55 @@ def test_6329_new_component_is_unknown_when_the_replacement_commits_left_no_non_
 
     new = [line for line in out.splitlines() if line.startswith("- New component:")]
     assert (code, new) == (0, ["- New component: unknown"])
+
+
+def test_6329_two_regions_are_printed_as_two_entries_in_ledger_order_each_naming_only_its_own_component(
+    tmp_path, run_cli, fed_commits, fake_processes
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "src").mkdir()
+    ledger = records / "issue-7.md"
+    plan = [
+        (SURROUND, " ⟂ seam done ⟂ surround done", "src/parse_seam.py"),
+        (BUILD, "", "src/plan.py"),
+        (MIGRATE, " ⟂ migrate done ⟂ contract-b done", "src/parse_caller.py"),
+        ("the new component names a bad line ⟦replacement⟧ ⟦criterion 1⟧", "", "src/plan_errors.py"),
+        ("pin the region src/render.py:5-40 behind bin/render ⟦phases: seam,surround⟧ ⟦criterion 1⟧",
+         " ⟂ seam done ⟂ surround done", "src/render_seam.py"),
+        ("the new component draws a plan ⟦replacement⟧ ⟦criterion 1⟧", "", "src/draw.py"),
+        ("move the renderers and delete the region ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧",
+         " ⟂ migrate done ⟂ contract-b done", "src/render_caller.py"),
+    ]
+    for done in range(len(plan) + 1):
+        ledger.write_text("".join(
+            f"- [x] {step}{marks}\n" if at < done else f"- [ ] {step}\n" for at, (step, marks, _) in enumerate(plan)
+        ), encoding="utf-8")
+        written = [plan[done - 1][2]] if done else ["src/parse.py", "src/render.py"]
+        for path in written:
+            (tmp_path / path).write_text(f"# {path}\n", encoding="utf-8")
+        repo.add(".tdd/issue-7.md", *written)
+        repo.commit(f"step {done}")
+
+    def paths(rev):
+        number = int((repo.head if rev.startswith("HEAD") else rev.removesuffix("~1"))[1:]) - rev.endswith("~1")
+        return set(repo.snapshots[f"c{number}"][1])
+
+    fake_processes.answers({
+        **repo.git_answers(),
+        "git diff-tree": lambda line, **kwargs: (
+            0, "".join(path + "\0" for path in sorted(paths(line.split()[-1]) - paths(line.split()[-2]))), ""),
+        "git ls-tree": lambda line, **kwargs: (0, "".join(path + "\0" for path in sorted(paths("HEAD"))), ""),
+    })
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    named = [line for line in out.splitlines() if line.startswith(("- Old code:", "- New component:"))]
+    assert (code, named) == (0, [
+        "- Old code: src/parse.py:10-80",
+        "- New component: src/plan.py, src/plan_errors.py",
+        "- Old code: src/render.py:5-40",
+        "- New component: src/draw.py",
+    ])
