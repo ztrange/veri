@@ -324,3 +324,27 @@ def test_trailing_spaces_tabs_and_a_carriage_return_on_a_report_line_are_ignored
     record = tmp_path / ".tdd" / "issue-7-legacy"
     assert (code, record.read_text() if record.exists() else None, probed) == (
         0, "src/a.py | frob\n", [("src/a.py", "return 1", "return 2")])
+
+
+def test_a_mutation_line_before_the_first_function_line_is_ignored(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    report = "MUTATION: src/a.py | return 1 | return None\n" + GOOD
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    probed = []
+
+    def unnoticed(line, **_):
+        words = fake.argvs[-1]
+        end = words.index("--")
+        probed.append(tuple(words[end - 3:end]))
+        return 1, "", ""
+
+    fake = with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": unnoticed})
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None, probed) == (
+        0, "src/a.py | frob\n", [("src/a.py", "return 1", "return 2")])
