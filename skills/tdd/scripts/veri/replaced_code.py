@@ -48,11 +48,13 @@ def old_code(region, text, n):
 
 def test_seconds(group, n):
     """The seconds the cases <group>'s own steps added take, each run through the one-test-file command;
-    `unknown` when the repo declares none or a run exits non-zero."""
+    `unknown` when the repo declares none, no case is left to run or a run exits non-zero."""
     one = detect_test_command.resolved("one test file", None, replacement_proof.CHECKOUT)
     if one is None:
         return UNKNOWN
     cases = replacement_proof.cases_added(group, n)
+    if not cases:
+        return UNKNOWN
     started = time.monotonic()
     for case in cases:
         if subprocess.run(["sh", "-c", os.fsdecode(one), "sh", case], capture_output=True).returncode:

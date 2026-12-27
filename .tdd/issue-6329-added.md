@@ -2,7 +2,7 @@
 - [x] An entry of `replaced-code.sh <n>` names the old code by its step's text without the ledger's marks when that step names no file ⟦criterion 1⟧
 - [x] An entry of `replaced-code.sh <n>` names the new component `unknown`, the script still exiting 0, when the group's `⟦replacement⟧` commits added no non-test file that is still at `HEAD` ⟦criterion 1⟧
 - [x] The `lines` row of `replaced-code.sh <n>` reads `unknown` after, the script still exiting 0 with the `before` figure printed, when the component has no file or a file of it cannot be read as text; one parametrized case over the two ⟦criterion 1⟧
-- [ ] The `after` figure of the `test seconds` row of `replaced-code.sh <n>` reads `unknown`, never `0.0`, the script still exiting 0, when the group's `⟦replacement⟧` commits added no test case that is still at `HEAD` ⟦criterion 1⟧
+- [x] The `after` figure of the `test seconds` row of `replaced-code.sh <n>` reads `unknown`, never `0.0`, the script still exiting 0, when the group's `⟦replacement⟧` commits added no test case that is still at `HEAD` ⟦criterion 1⟧
 - [ ] The `before` figure of the `test seconds` row of `replaced-code.sh <n>` reads `unknown`, never `0.0`, the script still exiting 0, when the group's Surround commits added no test case ⟦criterion 1⟧
 - [ ] A side of the `test seconds` row of `replaced-code.sh <n>` whose test run exits non-zero reads `unknown`, the script still exiting 0 and the other side's figure printed; one parametrized case over the two sides ⟦criterion 1⟧
 - [ ] Both sides of the `test seconds` row of `replaced-code.sh <n>` read `unknown`, the script still exiting 0 with the other rows printed, in a repository that declares no one-test-file command ⟦criterion 1⟧
