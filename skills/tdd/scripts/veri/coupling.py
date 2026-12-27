@@ -67,9 +67,16 @@ def passed(held_names, targets, unbracketed, unstrung):
             names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
     use = rb"\s*(?:" + b"|".join(names) + rb")(?![\w.]|\[(?!:\])|\s*=)"
     unaliased = bytearray(unstrung)
-    condition = re.compile(rb"if \([^()]*\)")
-    for m in [*aliasing(names).finditer(unbracketed), *condition.finditer(unstrung)]:
+    for m in aliasing(names).finditer(unbracketed):
         unaliased[slice(*m.span())] = b" " * len(m.group(0))
+    for m in re.finditer(rb"\bif[ \t]*\(", unstrung):
+        depth = 1
+        for at in range(m.end(), len(unstrung)):
+            depth += {b"(": 1, b")": -1}.get(unstrung[at:at + 1], 0)
+            if not depth:
+                break
+            if depth == 1:
+                unaliased[at:at + 1] = b" "
     return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\?(?:[^;\n]*:)?|\|\||&&|\b(?:else|or|and))" + use, unaliased)
 
 
@@ -247,7 +254,7 @@ def invoking(stem_, ext, text):
     `[:]`, no method or attribute) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
     `...`, `?`, a `:` after a `?` on its line, `||`, `&&`, `else`, `or` or `and` (these three as whole words), and not
     before `=`, and not
-    in an `if (...)` condition holding no parenthesis (a Python file that parses is read
+    in an `if (...)` condition outside any parenthesis inside it (a Python file that parses is read
     on its tree instead, any assignment statement to names counting wherever it stands, unpacking and `+=` included:
     the name, an alias or a class attribute form (`self.N`, `cls.N`, `C.N`) of it must reach a
     call's argument whole; a line that only aliases a name,
