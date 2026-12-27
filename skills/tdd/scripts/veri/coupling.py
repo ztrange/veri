@@ -168,6 +168,24 @@ def without_held_names(uncommented, string, tree):
     return argued
 
 
+def without_comments(string, ext, text):
+    """<text> less its comments; <string> matches a literal, kept whole."""
+    # A string literal closed on its own line, kept whole so a comment marker inside it opens nothing, or a comment
+    # opened at a line's start or after whitespace, never mid-word (a URL's `://`, a shell `${x//a/b}`, `${0%/*}` or
+    # `lib/*`): a `#` line, or, outside Python, whose `//` is floor division and which has no `/* */`, a `//` line or a
+    # `/* */` across lines.
+    comments = {True: re.compile(string + rb"|(?<!\S)(?:#.*|//.*|/\*[\s\S]*?\*/)"),
+                False: re.compile(string + rb"|(?<!\S)#.*")}
+    return comments[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
+
+
+def unquoted_path(name, uncommented):
+    """Whether a line of <uncommented> holds <name> after a `/` outside any quote."""
+    unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
+    return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
+               for line in uncommented.splitlines() for m in unquoted.finditer(line))
+
+
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string literal
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
@@ -186,24 +204,16 @@ def invoking(stem_, ext, text):
     only `#` when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language)
     or a longer string (a message, `"x.sh: ..."`), or a bare name after `=` or an
     operator (a `who="x.sh"` label, a `"x.py" in command` test) runs nothing."""
-    # A string literal closed on its own line, kept whole so a comment marker inside it opens nothing, or a comment
-    # opened at a line's start or after whitespace, never mid-word (a URL's `://`, a shell `${x//a/b}`, `${0%/*}` or
-    # `lib/*`): a `#` line, or, outside Python, whose `//` is floor division and which has no `/* */`, a `//` line or a
-    # `/* */` across lines.
     string = rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)"
-    comments = {True: re.compile(string + rb"|(?<!\S)(?:#.*|//.*|/\*[\s\S]*?\*/)"),
-                False: re.compile(string + rb"|(?<!\S)#.*")}
     word = re.escape(os.fsencode(stem_))
     name = word + rb"\.(?:" + b"|".join(re.escape(e) for e in {b"sh", b"py", os.fsencode(ext.lstrip("."))} if e) + rb")"
     pathed = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1")
     bare = re.compile(rb"[(\[,][ \t]*(['\"])" + name + rb"\1")
-    unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
-    uncommented = comments[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
+    uncommented = without_comments(string, ext, text)
     argued = without_held_names(uncommented, string, parsed(text) if ext == ".py" else None)
     if pathed.search(uncommented) or bare.search(argued) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
-    return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
-               for line in uncommented.splitlines() for m in unquoted.finditer(line))
+    return unquoted_path(name, uncommented)
 
 
 def without_non_references(path, other, text):
