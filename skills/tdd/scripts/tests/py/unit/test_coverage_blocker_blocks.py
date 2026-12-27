@@ -445,3 +445,32 @@ def test_main_6328_lists_each_mutation_line_of_an_uncovered_report_whole_and_in_
     problem = _section("\n" + (created[0] if created else ""), "Problem") or ""
     listed = [line[line.index("MUTATION:"):] for line in problem.split("\n") if "MUTATION:" in line]
     assert (code, listed) == (0, mutations)
+
+
+def _report_run(monkeypatch, tmp_path, coverage_blocker, report):
+    created = []
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-cover.out").write_text(report)
+    (tmp_path / ".tdd" / "issue-60.md").write_text(LEDGER)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(coverage_blocker, "gh_rest_list", lambda path: "[]")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_create",
+                        lambda title, text, *extra, **fields: created.append(text) or "https://github.com/owner/name/issues/77\n")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_view", lambda n, field: "## Problem\n\nx")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_edit", lambda n, path: None)
+    return coverage_blocker.main(["60"]), created
+
+
+@pytest.mark.parametrize("report", [
+    "COVERED: no\nCAUGHT_BY: NONE\n",
+    "COVERED: yes\nMUTATION: veri/a.py: parse `x` -> `y`\n",
+], ids=["uncovered-no-mutation-line", "covered-with-mutation-line"])
+def test_main_6328_lists_and_announces_no_break_when_the_report_gives_none_to_list(
+        monkeypatch, tmp_path, coverage_blocker, report):
+    code, created = _report_run(monkeypatch, tmp_path, coverage_blocker, report)
+
+    body = created[0] if created else ""
+    problem = _section("\n" + body, "Problem") or ""
+    announcing = [line for line in problem.split("\n")
+                  if "break" in line.lower() or "nobody noticed" in line.lower() or line.rstrip().endswith(":")]
+    assert (code, len(created), "MUTATION:" in body, announcing) == (0, 1, False, [])
