@@ -30,3 +30,4 @@ applied | 1908004e28bbcb4bb743aeeefc863865aa4ccf4b | Leaky Scope: Move Statement
 - test-only | Duplicated Code: Extract Function — the same setup and run lines recur in the other `TESTS=` cases of that file that earlier steps wrote, and could call the same `run_make`
 - test-only | Large Module: Extract Class — `test_recipe_one_pytest_process.py` is longer than 400 lines, so its `TESTS=` selection cases and their planted case sources could move to their own test module
 - test-only | Magic Literal: Replace Magic Literal — the planted tree's `skills/tdd/scripts/tests/py` path is written out 3 or more times in that file and could be one module constant
+taken | Magic Literal: Replace Magic Literal — the `\001` placeholder is written three times in `Makefile` (`SOH`, and twice inside the `join_bracketed` awk program); pass `$(SOH)` to awk with `-v` and use that variable.
