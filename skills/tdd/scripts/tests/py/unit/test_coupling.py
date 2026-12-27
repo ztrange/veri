@@ -572,3 +572,25 @@ def test_a_script_name_in_a_tuple_whose_name_only_follows_a_word_inside_a_multil
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("mention", [
+    'msg = "use (N)"\n',
+    'msg = "a, N"\n',
+    'msg = "a * N"\n',
+    'msg = "x = N"\n',
+    'msg = "a + N"\n',
+    'msg = """\nuse (N)\n"""\n',
+    'msg = """\na, N\n"""\n',
+    'msg = """\na * N\n"""\n',
+    "msg = '''\nx = N\n'''\n",
+    "msg = '''\na + N\n'''\n",
+], ids=["paren", "comma", "star", "equals", "plus", "multiline paren", "multiline comma", "multiline star",
+        "multiline equals", "multiline plus"])
+def test_a_script_name_in_a_tuple_whose_name_only_follows_punctuation_inside_a_string_makes_no_pair_exit_3_6510(
+        mention, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + mention}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
