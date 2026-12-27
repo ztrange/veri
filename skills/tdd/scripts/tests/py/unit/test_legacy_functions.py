@@ -117,3 +117,27 @@ def test_a_break_only_the_all_tier_command_notices_keeps_its_function_out_of_the
         ("src/a.py", "return 3", "return 4"),
         ("src/a.py", "return 3", "return None"),
     ])
+
+
+def test_legacy_functions_that_each_have_a_break_killed_exit_3_and_leave_an_empty_record(
+        tmp_path, run_cli, monkeypatch, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n\n\ndef nitz():\n    return 3\n")
+    (tmp_path / ".tdd").mkdir()
+    report = (GOOD + "MUTATION: src/a.py | return 1 | return None\n"
+              "FUNCTION: src/a.py | nitz | legacy\nMUTATION: src/a.py | return 3 | return 4\n")
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+
+    def one_break_of_each_is_killed(args, *_, **__):
+        words = [str(word) for word in args]
+        if "mutation-probe" not in words[0]:
+            return subprocess.CompletedProcess(args, 0, "make test\n", "")
+        new = words[words.index("--") - 1]
+        return subprocess.CompletedProcess(args, 0 if new in ("return None", "return 4") else 1, "", "")
+
+    monkeypatch.setattr(subprocess, "run", one_break_of_each_is_killed)
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None) == (3, "")
