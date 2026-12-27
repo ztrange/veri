@@ -114,6 +114,30 @@ def test_6329_old_code_of_a_step_naming_no_file_is_its_text_without_the_ledger_m
     assert (code, old) == (0, ["- Old code: pin how a plan is read"])
 
 
+def test_6329_each_entry_lists_one_bullet_per_odd_behaviour_recorded_for_its_region_and_no_other(
+    tmp_path, run_cli, fake_processes
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    pinned = " ⟂ seam done ⟂ surround done"
+    render = "pin the region `render()` in `src/render.py` behind `bin/render` ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
+    empty, hyphen, tab = "an empty title gives none", "a trailing hyphen is kept", "a tab is drawn as two spaces"
+    (records / "issue-7.md").write_text(
+        f"- [x] {SURROUND}{pinned}\n- [x] {render}{pinned}\n"
+        f"\n## Odd behaviour kept\n\n- src/parse.py:10-80: {empty}\n- src/parse.py:10-80: {hyphen}\n"
+        f"\n## Odd behaviour kept\n\n- `render()` in `src/render.py`: {tab}\n", encoding="utf-8")
+    fake_processes.answers({"git ls-tree": (0, "", "")})
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    bullets = [[[behaviour for behaviour in (empty, hyphen, tab) if behaviour in line]
+                for line in entry.splitlines() if line.lstrip().startswith("- ")]
+               for entry in out.split("- Old code:")[1:]]
+    listed = [[held for held in entry if held] for entry in bullets]
+    assert (code, listed) == (0, [[[empty], [hyphen]], [[tab]]])
+
+
 def test_6329_ledger_with_no_surround_step_exits_3_and_prints_nothing(tmp_path, run_cli):
     replaced_code = importlib.import_module("veri.replaced_code")
     records = tmp_path / ".tdd"

@@ -114,7 +114,8 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     n = argv[0]
     path = run_dir.ledger(replacement_proof.CHECKOUT, n)
-    texts = [step.text for step in ledger.ledger_steps(ledger.read_ledger(path))]
+    held = ledger.read_ledger(path)
+    texts = [step.text for step in ledger.ledger_steps(held)]
     surrounds = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     if not surrounds:
         return 3
@@ -142,6 +143,10 @@ def main(argv):
             own = from_own_commits(replacement_proof.cases_added, group, n)
             seconds = test_seconds(retired, allowance, ended), test_seconds(own, allowance)
             print("| test seconds | %s | %s |" % seconds)
+        recorded = "- %s: " % ", ".join(region)
+        for line in held.splitlines():
+            if line.startswith(recorded):
+                print("\n- Odd behaviour kept: " + line.removeprefix(recorded))
     return 0
 
 
