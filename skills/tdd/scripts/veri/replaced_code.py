@@ -150,9 +150,9 @@ def main(argv):
             seconds = test_seconds(retired, allowance, ended), test_seconds(own, allowance)
             print("| test seconds | %s | %s |" % seconds)
         recorded = "- %s: " % ", ".join(region)
-        for line in held.splitlines():
-            if line.startswith(recorded):
-                print("\n- Odd behaviour kept: " + line.removeprefix(recorded))
+        odd = [line.removeprefix(recorded) for line in held.splitlines() if line.startswith(recorded)]
+        for behaviour in odd or [UNKNOWN]:
+            print("\n- Odd behaviour kept: " + behaviour)
     return 0
 
 

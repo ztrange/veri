@@ -180,6 +180,21 @@ def test_6329_entry_of_a_region_recorded_as_having_none_says_there_was_no_odd_be
     assert (code, odd) == (0, ["- Odd behaviour kept: none"])
 
 
+def test_6329_entry_of_a_region_the_ledger_records_nothing_for_says_the_odd_behaviour_is_unknown(
+    tmp_path, run_cli, fake_processes
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (records / "issue-7.md").write_text(f"- [x] {SURROUND} ⟂ seam done ⟂ surround done\n", encoding="utf-8")
+    fake_processes.answers({"git ls-tree": (0, "", "")})
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    odd = [line for line in out.splitlines() if "odd behaviour" in line.lower()]
+    assert (code, odd) == (0, ["- Odd behaviour kept: unknown"])
+
+
 def test_6329_ledger_with_no_surround_step_exits_3_and_prints_nothing(tmp_path, run_cli):
     replaced_code = importlib.import_module("veri.replaced_code")
     records = tmp_path / ".tdd"
