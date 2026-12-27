@@ -880,3 +880,21 @@ def test_6326_called_again_after_a_legacy_look_it_ends_stage_plan_no_second_time
 
     ends = [c for c in before.calls + fake.calls if c[0] == "event.sh" and c[1][:2] == ("stage-end", "stage=plan")]
     assert (first, code, len(ends)) == (1, 0, 1)
+
+
+def test_6326_an_earlier_runs_develop_legacy_exit_and_pid_are_removed_before_that_leaf_is_launched(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    files = [publish.wt / ".tdd" / name for name in ("develop-legacy.exit", "develop-legacy.pid")]
+    files[0].write_text("1\n")
+    files[1].write_text("99\n")
+    left = []
+
+    class Seeing(Fake):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-leaf.sh" and args[1] == "develop-legacy":
+                left.append([path.name for path in files if path.exists()])
+            return super().__call__(name, *args, **kw)
+
+    publish(fake=Seeing({("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}))
+
+    assert left == [[]]
