@@ -26,3 +26,8 @@
 - test-only | Duplicated Code: Extract Function — in `test_replaced_code.py`, move the repeated `tree` and `listed` closures and the `git diff-tree`, `git ls-tree` and `git show` answers of the `fed_commits` cases into one shared helper
 - test-only | Duplicated Code: Extract Function — in `test_replaced_code.py`, move the repeated "parse the `|` table rows and pick the `lines` row" comprehension into one helper
 - test-only | Long Function: Extract Function — in `test_replaced_code.py`, shorten the cases over 30 lines by moving their repository-building commit sequences into helpers
+### The `lines` row of `replaced-code.sh <n>` reads `unknown` after, the script still exiting 0 with the `before` figure printed, when the component has no file or a file of it cannot be read as text; one parametrized case over the two ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `SYMBOL_RE` in skills/tdd/scripts/veri/replaced_code.py is used only by `old_code`; not applied because it is not duplication removal
+- test-only | Duplicated Code: Extract Function — the `tree`/`listed`/`show` git fakes, the committed-ledger setup loop and the `rows` table parsing repeat across the cases in skills/tdd/scripts/tests/py/unit/test_replaced_code.py
+- test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_replaced_code.py is 453 lines, over the 400-line threshold
+- test-only | Long Function: Extract Function — the longer cases in test_replaced_code.py (two regions, lines row, region and component) exceed 30 lines, which extracting the shared fakes and setup would shorten
