@@ -200,6 +200,7 @@ SKILL_EDIT_MARK = "⟦skill-edit⟧"
 OWED_REFACTOR_MARK = "⟦owed-refactor⟧"
 REPLACEMENT_MARK = "⟦replacement⟧"
 RETIRE_PINS_MARK = "⟦retire-pins⟧"
+SEAM_PHASES = ["seam", "surround"]
 
 
 def has_kind(step, mark):

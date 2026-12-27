@@ -18,7 +18,7 @@ def main(argv):
     group = [text for text in texts if ledger.has_kind(text, ledger.REPLACEMENT_MARK)]
     print("## Replaced code")
     for text in texts:
-        if ledger.listed_phases(text) == ["seam", "surround"]:
+        if ledger.listed_phases(text) == ledger.SEAM_PHASES:
             print("\n- Old code: %s\n- New component: %s" % (text, ", ".join(replacement_proof.files_added(group, n))))
     return 0
 

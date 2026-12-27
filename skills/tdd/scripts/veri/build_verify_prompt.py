@@ -15,6 +15,7 @@ import tunables
 import verify_flags
 from ledger import (
     INTERFACE_PHASES,
+    SEAM_PHASES,
     carries_mark,
     has_kind,
     ledger_steps,
@@ -248,7 +249,7 @@ def _optional_fragments(step_arg, phase, fast_cmd, spec):
 
 def _ledger_fragments(ledger):
     """The prompt fragment each optional slot takes from the plan's ledger."""
-    if any(listed_phases(step.text) == ["seam", "surround"] for step in ledger_steps(read_ledger(ledger))):
+    if any(listed_phases(step.text) == SEAM_PHASES for step in ledger_steps(read_ledger(ledger))):
         return {LEGACY_SLOT: f"{PROMPTS}/_verify-plan-legacy.md"}
     return {}
 
