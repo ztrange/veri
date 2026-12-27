@@ -14,7 +14,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a `{}` placeholder of an f-string prefixed `rf`, `fr` or `F` counts as passing the name ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: an assignment annotated with brackets, dots, commas or `|` (`N: tuple[str, ...] = ("a.py",)`) is treated as a held tuple ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a longer name that merely starts with the held name (`run(Nx)`) is not passing it ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a name on the line after the `(` or `,` that passes it (`run(\n    N\n)`) is still counted ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] fix what verify-branch rejected: UNPINNED: a name on the line after the `(` or `,` that passes it (`run(\n    N\n)`) is still counted ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a group after `)` is a call, so its script name is kept even inside an assigned tuple (`M = (f(x)("a.py"), 1)`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: an assignment annotated with brackets, dots, commas or `|` (`N: tuple[str, ...] = ("a.py",)`) is treated as a held tuple ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a longer name that merely starts with the held name (`run(Nx)`) is not passing it ⟦branch-repair⟧ ⟦criterion 1⟧

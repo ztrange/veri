@@ -717,3 +717,16 @@ def test_a_script_name_in_a_tuple_or_list_whose_name_only_starts_a_longer_name_p
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("call", [
+    'N = ("a.py",)\nrun(\n    N\n)\n',
+    'N = ("a.py",)\nrun(x,\n    N)\n',
+], ids=["after a parenthesis", "after a comma"])
+def test_a_script_name_in_a_tuple_passed_by_name_on_the_line_after_a_parenthesis_or_comma_is_still_counted_6510(
+        call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
