@@ -1,6 +1,8 @@
 """In-process cases for veri/coverage_blocker.py: the body it writes names the new issue as a blocker."""
+import errno
 import importlib
 import json
+import os
 import pathlib
 
 import pytest
@@ -540,3 +542,20 @@ def test_main_6328_exits_2_naming_the_report_and_writes_no_issue_when_no_region_
 
     captured = capsys.readouterr()
     assert (code, writes, captured.out, ".tdd/develop-cover.out" in captured.err) == (2, [], "", True)
+
+
+@pytest.mark.parametrize("unreadable", [".tdd/develop-cover.out", ".tdd/issue-60.md"], ids=["report", "ledger"])
+def test_main_6530_writes_the_whole_prefixed_cannot_read_line_for_an_unreadable_report_or_ledger(
+        monkeypatch, tmp_path, coverage_blocker, capsys, unreadable):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-cover.out").write_text("COVERED: no\n")
+    (tmp_path / ".tdd" / "issue-60.md").write_text(LEDGER)
+    (tmp_path / unreadable).unlink()
+    (tmp_path / unreadable).mkdir()
+    monkeypatch.chdir(tmp_path)
+
+    code = coverage_blocker.main(["60"])
+
+    shown = "./" + unreadable if unreadable.endswith(".md") else unreadable
+    assert (code, capsys.readouterr().err) == (
+        2, "coverage-blocker.sh: cannot read %s: %s\n" % (shown, os.strerror(errno.EISDIR)))
