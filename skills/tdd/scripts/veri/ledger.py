@@ -18,6 +18,7 @@ import tempfile
 from collections import namedtuple
 
 from git import git
+from ledger_unit import unit_of as unit_of
 from run_dir import ledger as run_ledger
 
 OPEN_STEP = "- [ ]"
@@ -39,7 +40,6 @@ INTERFACE_PHASES = ("expand", "cover-new", MIGRATE_PHASE, "contract-a", "contrac
 MARK_DELIMITER = " ⟂ "
 PHASES_RE = re.compile(r"⟦phases: ([^⟧]*)⟧")
 TRAILING_RUN_RE = re.compile(r"((?:(?:^| |(?<=⟧))⟦[^⟦⟧]*⟧)+)(?: ⟂ [^⟦⟧⟂]*)*$")
-HEADING_UNIT_RE = re.compile(r"(?:[^`]*(?<=\s)`(?=\S)[^`]*`)*+[^`]*(?=`)")
 
 
 def ledger_path(run_dir, issue):
@@ -184,21 +184,6 @@ def regions(text):
 def unphased(text):
     """text without its refactor-pending mark and every ⟂ <phase> done mark."""
     return re.sub(rf" ⟂ \S+ {STATE_DONE}", "", text.removesuffix(PENDING_MARK))
-
-
-def unit_of(text):
-    """The unit a skill-edit step names: its first path-shaped backticked span, or None.
-
-    A heading unit (`<file>#<heading>`) runs past inner pairs, each opened by a backtick that whitespace precedes
-    and a non-space follows, to the first other backtick, so a heading holding backticks stays whole and one
-    closed by punctuation ends there, before any later span; with no such backtick it is the plain span.
-    """
-    for match in re.finditer(r"`([^`]+)`", text):
-        span = match.group(1)
-        if "/" in span or span.endswith(".md"):
-            heading = HEADING_UNIT_RE.match(text, match.start(1)) if "#" in span else None
-            return heading.group() if heading else span
-    return None
 
 
 def carries_mark(text, name):
