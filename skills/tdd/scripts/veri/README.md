@@ -524,6 +524,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `drop-ledger-step.sh`: remove a step from the ledger.
 - `ledger-growth.sh`: check every step the verified plan did not hold is recorded and marked `⟦added⟧`; nothing bounds how many there are (ADR-0042).
 - `ledger-steps.sh`: list the ledger's steps.
+- `ledger_unit`: the unit a skill-edit step names; `ledger` re-exports it.
 - `ledger_writers`: tick, phase-mark and clear a step in a ledger text, over `ledger`'s grammar.
 - `next-pending-refactor.sh`: the next step whose refactor is pending.
 - `next-unchecked.sh`: the next unchecked step.
