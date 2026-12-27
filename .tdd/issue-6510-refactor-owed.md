@@ -45,3 +45,4 @@
 - Long Function: Extract Function — move the masking of never-passed tuple and list assignments (`passed`, `flatten`, `unstrung`, `flat`, `argued`) out of `invoking()` in `skills/tdd/scripts/veri/coupling.py` into its own function
 - test-only | Duplicated Code: Extract Function — give the repeated `write` / `range_git` / `monkeypatch.chdir` / `coupling.main` lines in the `_6510` cases of `skills/tdd/scripts/tests/py/unit/test_coupling.py`, including this step's case, one shared helper with the expected values left literal at each call
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_coupling.py` is over 400 lines; move the `_6510` tuple and list cases to their own test file
+taken | Mysterious Name: Rename Variable — `calls` in `invoking()` also holds subscript spans; a name such as `kept_spans` would say what it holds (not duplication removal, so not applied)
