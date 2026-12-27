@@ -194,3 +194,60 @@ def test_6329_two_regions_are_printed_as_two_entries_in_ledger_order_each_naming
         "- Old code: src/render.py:5-40",
         "- New component: src/draw.py",
     ])
+
+
+@pytest.mark.parametrize("named, at_surround, before", [
+    ("src/parse.py:10-80", "".join(f"old_{at} = {at}\n" for at in range(100)), "71"),
+    ("`parse()` in `src/parse.py`",
+     "import re\n\n\ndef parse(text):\n" + "".join(f"    part_{at} = text\n" for at in range(6))
+     + "\n\ndef other():\n    pass\n", "7"),
+], ids=["line range", "symbol"])
+def test_6329_lines_row_counts_the_old_code_when_surround_ended_and_the_component_files_at_head(
+    named, at_surround, before, tmp_path, run_cli, fed_commits, fake_processes
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "src").mkdir()
+    ledger = records / "issue-7.md"
+    surround = f"pin the region {named} behind `bin/parse` ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
+    seam, pinned = " ⟂ seam done", " ⟂ seam done ⟂ surround done"
+
+    def commit(surround_line, build_box, migrate_line, files):
+        ledger.write_text(f"{surround_line}\n- [{build_box}] {BUILD}\n{migrate_line}\n", encoding="utf-8")
+        for path, text in files.items():
+            (tmp_path / path).write_text(text, encoding="utf-8")
+        repo.add(".tdd/issue-7.md", *files)
+        repo.commit("step")
+
+    opened, moved = f"- [ ] {MIGRATE}", f"- [x] {MIGRATE} ⟂ migrate done ⟂ contract-b done"
+    commit(f"- [ ] {surround}", " ", opened, {"src/parse.py": "def parse(text):\n    return text\n"})
+    commit(f"- [ ] {surround}{seam}", " ", opened, {"src/parse.py": at_surround})
+    commit(f"- [x] {surround}{pinned}", " ", opened, {})
+    commit(f"- [x] {surround}{pinned}", "x", opened, {
+        "src/plan.py": "def plan(text):\n    a = text\n    b = a\n    return b\n",
+        "src/plan_errors.py": "class PlanError(Exception):\n    pass\n\n\nNAMES = ()\n",
+    })
+    commit(f"- [x] {surround}{pinned}", "x", moved, {"src/parse.py": "from plan import plan\n"})
+
+    def tree(rev):
+        name = rev.removesuffix("^").removesuffix("~1")
+        number = int((repo.head if name == "HEAD" else name)[1:]) - (name != rev)
+        return repo.snapshots[f"c{number}"][1]
+
+    def listed(paths):
+        return 0, "".join(path + "\0" for path in sorted(paths)), ""
+
+    fake_processes.answers({
+        **repo.git_answers(),
+        "git diff-tree": lambda line, **kwargs: listed(set(tree(line.split()[-1])) - set(tree(line.split()[-2]))),
+        "git ls-tree": lambda line, **kwargs: listed(tree("HEAD")),
+        "git show": lambda line, **kwargs: (0, tree(line.split()[-1].split(":")[0])[line.split()[-1].split(":")[1]], ""),
+    })
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
+    header = [row[1:] for row in rows if "before" in row]
+    assert (code, header, [row[1:] for row in rows if row[0] == "lines"]) == (0, [["before", "after"]], [[before, "9"]])

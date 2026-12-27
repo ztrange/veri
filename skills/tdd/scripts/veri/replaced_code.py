@@ -1,8 +1,10 @@
 """replaced-code.sh's section of a run's pull request body, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import ast
 import re
 import sys
 
+import case_history
 import entry
 import ledger
 import replacement_proof
@@ -10,6 +12,23 @@ import run_dir
 
 USAGE = "usage: replaced-code.sh <n>"
 REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
+SYMBOL_RE = re.compile(r"`([^`(]+)(?:\(\))?` in `([^`]+)`")
+
+
+def old_code(region, text, n):
+    """The lines of <region> at the commit that ended <text>'s Surround phase."""
+    path, step = run_dir.ledger(".", n), ledger.unphased(text)
+    ended = next(rev for rev in reversed(case_history.revisions(path))
+                 for item in ledger.ledger_items(case_history.text_at(rev, path))
+                 if ledger.unphased(item.group(2)) == step and ledger.mark("surround", "done") in item.group(2))
+    symbol = SYMBOL_RE.fullmatch(region)
+    name, file = symbol.groups() if symbol else (None, region.rpartition(":")[0])
+    lines = case_history.text_at(ended, file).splitlines()
+    if not symbol:
+        first, last = map(int, region.rpartition(":")[2].split("-"))
+        return lines[first - 1:last]
+    node = next(node for node in ast.parse("\n".join(lines)).body if getattr(node, "name", None) == name)
+    return lines[node.lineno - 1:node.end_lineno]
 
 
 def main(argv):
@@ -27,6 +46,10 @@ def main(argv):
         name, component = ledger.body(text), replacement_proof.files_added(group, n)
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or "unknown"))
+        if component:
+            before = len(old_code(region[0], text, n))
+            after = sum(len(case_history.text_at("HEAD", path).splitlines()) for path in component)
+            print("\n| | before | after |\n|---|---|---|\n| lines | %d | %d |" % (before, after))
     return 0
 
 
