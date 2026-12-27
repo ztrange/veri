@@ -337,3 +337,21 @@ def test_rerecord_approved_of_a_case_whose_recorded_file_is_gone_and_no_other_fi
                            cwd=tmp_path)
 
     assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
+
+
+def test_rerecord_approved_of_a_case_whose_recorded_file_is_gone_and_several_other_files_hold_exits_2_writing_nothing_6509(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    others = ["test_first.py", "test_second.py"]
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, CASE % ("one", 1))[0]
+    (tmp_path / SUITE).unlink()
+    for other in others:
+        (tmp_path / other).write_text(CASE % ("one", 1))
+    repo.add(*others)
+    repo.commit("copy the case into two files and delete the recorded one", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    before = record.read_bytes()
+
+    code, _, err = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"],
+                           cwd=tmp_path)
+
+    assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
