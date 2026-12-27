@@ -71,7 +71,10 @@ def run(argv):
         body_file = os.path.join(".tdd", "issue-%s-body" % n)
         added = ["--added", step.rstrip("\n")] if ledger.is_added(step.rstrip("\n")) else []
         text = step.rstrip("\n")
-        written = text.removesuffix(ledger.trailing_markers(text)).partition(" change: ")[2].rpartition(" change: ")[2]
+        text = text.removesuffix(ledger.trailing_markers(text))
+        unquoted = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), text)
+        at = unquoted.rfind(" change: ")
+        written = text[at + len(" change: "):] if at >= 0 else ""
         change = ["--change", argv[2] if argv[2:] else written] if argv[2:] or written else []
         pinned = pins(step, wt)
         change += [a for s in spans_after_unit(step) if s not in pinned for a in ("--scope", s)]
