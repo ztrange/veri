@@ -1170,3 +1170,17 @@ def test_a_script_name_in_a_tuple_bound_by_any_statement_form_of_a_parsed_python
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("use", [
+    'def f(x=N): run(x)\n',
+    'def f(*, x=N): run(x)\n',
+    'g = lambda x=N: run(x)\n',
+], ids=["positional default", "keyword-only default", "lambda default"])
+def test_a_script_name_in_a_tuple_that_is_a_parameters_default_value_is_still_counted_6510(
+        use, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + use}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")

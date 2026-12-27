@@ -94,8 +94,14 @@ def handed(node):
 
 
 def bound(node):
-    """The (target, value) expression pairs that the assignment or `:=` <node> binds."""
-    if isinstance(node, ast.Assign):
+    """The (target, value) expression pairs that the assignment, `:=` or parameter defaults <node> binds."""
+    if isinstance(node, ast.arguments):
+        positional = node.posonlyargs + node.args
+        defaulted = positional[len(positional) - len(node.defaults):] + node.kwonlyargs
+        for parameter, value in zip(defaulted, node.defaults + node.kw_defaults, strict=False):
+            if value:
+                yield ast.Name(parameter.arg), value
+    elif isinstance(node, ast.Assign):
         for target in node.targets:
             if isinstance(target, ast.Tuple) and isinstance(node.value, ast.Tuple):
                 yield from zip(target.elts, node.value.elts, strict=False)
