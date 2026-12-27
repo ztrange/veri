@@ -96,7 +96,8 @@ def test_a_selection_that_collects_nothing_fails_make_unit_with_no_bash_suite_ru
     medium_only = PLANTED_CASES.replace("def test_small", "def _not_a_case")
     tree, log = planted_tree(tmp_path, small=medium_only), tmp_path / "ran.log"
     code, ran, output = make(tree, log, "unit")
-    assert (code, ran) == (2, []), output
+    collected = [line for line in output.splitlines() if line.startswith("collected ")]
+    assert (code, ran, collected) == (2, [], ["collected 1 item / 1 deselected / 0 selected"]), output
 
 
 @pytest.mark.timeout(120)
