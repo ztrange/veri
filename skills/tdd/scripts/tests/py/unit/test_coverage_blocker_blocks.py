@@ -498,3 +498,46 @@ def test_main_6328_files_the_issue_with_only_the_opt_in_and_filed_by_labels_with
 
     expected = (["filed-by:mu", "ready-for-agent:mu"], [], "")
     assert seen == {"present": expected, "absent": expected, "no-answer": expected}
+
+
+OVERSIZE_SEAM = "Seam `render` in `veri/b.py` ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
+TWO_REGIONS = "\n".join(
+    ["# Plan for #60", "",
+     "- [ ] Seam `parse` in `veri/a.py` ⟦phases: seam,surround⟧ ⟦criterion 1⟧"]
+    + ["- [ ] parse behaviour %d ⟦replacement⟧ ⟦criterion 1⟧" % i for i in range(2)]
+    + ["- [ ] " + OVERSIZE_SEAM]
+    + ["- [ ] render behaviour %d ⟦replacement⟧ ⟦criterion 1⟧" % i for i in range(5)]) + "\n"
+
+
+def test_main_6328_files_and_blocks_on_the_issue_for_the_oversize_region_when_there_is_no_cover_report(
+        monkeypatch, tmp_path, coverage_blocker):
+    monkeypatch.setenv("VERI_LABEL", "ready-for-agent:mu")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-60.md").write_text(TWO_REGIONS)
+    monkeypatch.chdir(tmp_path)
+    created, labels, written = [], [], {}
+
+    def fake_create(title, text, *extra, **fields):
+        created.append(text)
+        labels.extend(extra)
+        return "https://github.com/owner/name/issues/77\n"
+
+    monkeypatch.setattr(coverage_blocker, "gh_rest_list", lambda path: "[]")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_create", fake_create)
+    monkeypatch.setattr(coverage_blocker, "gh_issue_view", lambda n, field: "## Blocked by\n\nNone\n")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_edit",
+                        lambda n, path: written.update({n: pathlib.Path(path).read_text()}))
+
+    code = coverage_blocker.main(["60"])
+
+    assert (code, len(created)) == (0, 1)
+    body = "\n" + created[0]
+    problem = _section(body, "Problem").lower()
+    criteria = [line.lower() for line in _section(body, "Acceptance criteria").split("\n") if line.startswith("- [ ] ")]
+    assert _section(body, "Region") == OVERSIZE_SEAM
+    assert ("more than four" in problem, "replacement" in problem) == (True, True)
+    assert [word for word in ("probe", "covered", "mutation:") if word in problem] == []
+    assert len(criteria) == 1
+    assert [word for word in ("replaced", "tdd", "deleted", "pins") if word not in criteria[0]] == []
+    assert sorted(labels) == ["filed-by:mu", "ready-for-agent:mu"]
+    assert blockers(written.get("60", ""), "") == [77]
