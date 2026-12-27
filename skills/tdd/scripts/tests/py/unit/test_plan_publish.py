@@ -783,6 +783,19 @@ def test_6326_legacy_functions_ending_in_no_answer_of_its_own_stops_it_at_2c_wit
     assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
 
 
+@pytest.mark.parametrize("exited", [127, 137])
+def test_6326_any_exit_of_legacy_functions_but_0_or_3_stops_it_at_2c_with_exit_2_and_no_verdict_plan(publish, exited):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "%d\n" % exited)})
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 2c "), "legacy-functions.sh" in last,
+            last.endswith(" exit %d" % exited)) == (2, True, True, True), last
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
 def test_6326_any_other_answer_of_the_legacy_functions_wait_stops_it_at_2c_naming_the_wait(publish):
     (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
     code, out, err, fake = publish(answers={
