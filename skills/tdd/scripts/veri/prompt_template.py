@@ -4,7 +4,7 @@ A library module (no shim, no main). Everything is bytes: a template or spec is 
 
 - `read(path)`: the file's bytes with trailing newlines stripped; raises OSError when it cannot be read.
 - `spec_text_of(path)`: `read(path)`, or `b""` when the file cannot be read.
-- `has_heading(text, heading)`: bool, whether `## <heading>` (bytes) is a whole line of the bytes `text`.
+- `has_heading(text, heading)`: `markdown_sections.has_heading`, handed on to the prompt builders.
 - `IncludeRefused`: raised by `expand_includes`; `args[0]` is the stderr line, bytes, without its newline.
 - `expand_includes(text, prompts, chain=())`: `text` (bytes) with every `{{INCLUDE:x}}` replaced by the expanded
   content of `<prompts>/x` (`prompts` bytes); raises `IncludeRefused` for a missing or unreadable partial and for one
@@ -20,6 +20,8 @@ import os
 import re
 import sys
 
+from markdown_sections import has_heading as has_heading
+
 
 def read(path):
     with open(path, "rb") as f:
@@ -31,10 +33,6 @@ def spec_text_of(path):
         return read(path)
     except OSError:
         return b""
-
-
-def has_heading(text, heading):
-    return re.search(rb"^## " + heading + rb"[ \t\r\v\f]*$", text, re.M) is not None
 
 
 class IncludeRefused(Exception):

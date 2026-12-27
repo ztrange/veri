@@ -16,6 +16,7 @@ import requirements
 import run_dir
 from case_reader import is_test_path
 from ledger import STEP_RE, has_kind, read_ledger
+from report import read_text
 
 DEF_RE = re.compile(r"[-+ ]\s*def (test\w*)")
 ASSERT_RE = re.compile(r"-\s*assert\b")
@@ -42,11 +43,6 @@ ROWS_SUITES = {"test_scripts_md_rows.py": "skills/tdd/SCRIPTS.md"}
 
 def complain(message):
     print(f"suite-red-resume.sh: {message}", file=sys.stderr)
-
-
-def read_text(path):
-    with open(path, encoding="utf-8") as handle:
-        return handle.read()
 
 
 def read_nonempty(path):

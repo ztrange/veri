@@ -25,8 +25,7 @@ from github import (
 from json_documents import documents
 from ledger import ledger_steps, oversize_region, read_ledger
 from ledger_steps import current_or_last_done_record
-from report import report_values
-from suite_red_resume import read_text
+from report import read_text, report_values
 
 USAGE = "usage: coverage-blocker.sh <refactor-issue-number>"
 ISSUES = "repos/{owner}/{repo}/issues"

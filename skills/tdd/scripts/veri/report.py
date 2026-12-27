@@ -72,6 +72,11 @@ def report_read(text, keys, *, optional_space=False, terminated_only=False):
     return fields
 
 
+def read_text(path):
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
+
+
 def red_test_id(test_path, target):
     """The Red case's id: <target> when it names its file (`::`), else <test_path>::<target>."""
     return target if "::" in target else test_path + "::" + target
