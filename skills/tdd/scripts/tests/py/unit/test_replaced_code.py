@@ -89,3 +89,15 @@ def test_6329_old_code_line_is_exactly_the_region_the_surround_step_names(
     code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
 
     assert (code, [line for line in out.splitlines() if line.startswith("- Old code:")]) == (0, [f"- Old code: {region}"])
+
+
+def test_6329_ledger_with_no_surround_step_exits_3_and_prints_nothing(tmp_path, run_cli):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (records / "issue-7.md").write_text(
+        "- [x] parse reads a plan ⟦criterion 1⟧\n- [ ] parse names a bad line ⟦criterion 2⟧\n", encoding="utf-8")
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    assert (code, out) == (3, "")

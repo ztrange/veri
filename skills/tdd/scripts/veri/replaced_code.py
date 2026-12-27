@@ -18,11 +18,13 @@ def main(argv):
     n = argv[0]
     texts = [step.text for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))]
     group = [text for text in texts if ledger.has_kind(text, ledger.REPLACEMENT_MARK)]
+    surrounds = [text for text in texts if ledger.listed_phases(text) == ledger.SEAM_PHASES]
+    if not surrounds:
+        return 3
     print("## Replaced code")
-    for text in texts:
-        if ledger.listed_phases(text) == ledger.SEAM_PHASES:
-            region, component = REGION_RE.findall(text), replacement_proof.files_added(group, n)
-            print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component)))
+    for text in surrounds:
+        region, component = REGION_RE.findall(text), replacement_proof.files_added(group, n)
+        print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component)))
     return 0
 
 
