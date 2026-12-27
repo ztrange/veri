@@ -90,7 +90,7 @@ def _exits_2_without_answer(command):
 
 
 def _sole_holder(name, case):
-    """(path, body) of the one other file holding `case` at HEAD, when HEAD no longer holds `name`; else None."""
+    """(path, bodies) of the one other file holding `case` at HEAD, when HEAD no longer holds `name`; else None."""
     if case_history.text_at("HEAD", name, quiet=True):
         return None
     holders = []
@@ -101,17 +101,17 @@ def _sole_holder(name, case):
         bodies = case_identity.bodies_of(case_history.text_at("HEAD", path, quiet=True), case)
         if bodies:
             holders.append((path, bodies))
-    if len(holders) != 1 or len(holders[0][1]) != 1:
-        return None
-    path, (body,) = holders[0]
-    return path, body
+    return holders[0] if len(holders) == 1 else None
 
 
 def _moved_to(name, case, recorded):
     """`_sole_holder`'s answer when its body keeps `recorded`'s assertion lines; else None."""
     found = _sole_holder(name, case)
-    if found and case_identity.assertion_lines(found[1]) == case_identity.assertion_lines(recorded):
-        return found
+    if not found or len(found[1]) != 1:
+        return None
+    path, (body,) = found
+    if case_identity.assertion_lines(body) == case_identity.assertion_lines(recorded):
+        return path, body
     return None
 
 
