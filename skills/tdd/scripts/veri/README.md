@@ -344,6 +344,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `classify-bail.sh`: label a bail as a process or a system failure.
 - `ensure-run-state-ignored.sh`: keep the run's `.tdd/` state git-ignored.
 - `event.sh`: append one event to a run's journal.
+- `extract-result.sh`: pick the result record out of a leaf's stream log.
 - `event_fields`: the field helpers of an event's line: byte escaping, the `structural-pass` check and the journal readers.
 - `event_table`: the one table of every event veri emits, its keys, which are required and each key's format (`EVENTS`, the run context's in `CONTEXT`); `format(event, key)` and `valid(event, key, value)` read it; imports no veri module.
 - `journal_files`: where the run journals live (`common_dir`, `origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_whole`, `write_identity`, `write_journal`); callers import them from here.
@@ -503,6 +504,15 @@ A run's records on origin's `refs/veri/runs/<n>`: a commit with no parent holdin
 ## stop_modes
 - `STOP_MODES`: `("at-ledger", "at-leaf", "now")`. `stop_mode_known(mode)`: bool. `modes_named()`: the modes as a phrase.
 
+## extract_result
+- `extract(data)`: the text of the last report-bearing `result` record of a stream-json log, newline-terminated; `data` unchanged when it has no result.
+
+## leaf_log
+- `result_records(lines)`: every `{"type":"result", …}` record among a leaf log's lines, in order.
+- `result_text(line)`: the result string of the result record on one line (str or bytes), else `None`. `last_result_text(lines)`: the final one, else `None`.
+- `cost(lines)`: dollars, `total_cost_usd` (missing or null counts 0) summed over the result records that carry a `result` field.
+- `plain(number)`: the number as Python prints it, or as a plain decimal when that is exponent form (`1e-05` → `0.00001`), the text a journal's dollar figures are written in.
+
 # Ledger and plan
 
 The ledger of a run: reading its steps and finding the next one to do, growing, dropping and reordering them, the replaces-case steps, and checks of the plan itself. Ticking a step is in Frozen tests and case history (`tick_ledger` imports `tests_frozen`, which this group may not). Builds on Run state and journal and Foundations.
@@ -551,6 +561,7 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 - Building and checking: `mark(phase, state)` (the ` ⟂ <phase> <state>` a phase appends to its step), `new_step(text, criterion)`, `open_step_line(text)`, `retire_mark(reason)`, `multi_tag_refusal(steps)` (`""` if fine), `untagged_refusal(steps)` (`""` if fine), `ledger_path(run_dir, issue)` (a delegate of `run_dir.ledger`; only `later_owner` calls it, deleted once PR #3792 lands), `added_file(path)` (the sibling `-added.md` path of a ledger file).
 - Constants: `STEP_RE`, `ITEM_RE`, `KIND_RE`, `CRITERION_RE`, `CRITERION_TAG`, `ADDED_MARK`, `PENDING_MARK`, `OPEN_STEP`, `TICKED_STEP`, `OWED_REFACTOR_MARK` (the ⟦owed-refactor⟧ step kind: diff_step and pr_checks read it), `DIFF_CHECKED_MARK` (the ⟦diff-checked⟧ step kind: add_ledger_step, diff_step, red_half, resume_rebase, run_step, scope_check and step_tick read it), `GO_RED_MARK`, `GO_RED_PROBE_RE` (a ⟦go-red⟧ step's probe: go_red_step and tick_ledger read it), `INTERFACE_PHASES` (the phases of an interface change: `expand`, `cover-new`, `migrate`, `contract-a`, `contract-b`). The constant `STATE_OPEN` is the `state` of an unfinished step, used inside `ledger` only.
 - `REPLACEMENT_MARK`: `⟦replacement⟧`, the mark of a step whose case must fail before its code exists; red-half's, `revise.sh`'s and `scope-check.sh`'s.
+- `REGION_RE`: the pattern of one legacy region a step names; `regions(text)`: the regions step <text> names, else the step's text without the ledger's marks; `replaced_code`'s and `tick_ledger`'s.
 - `SEAM_PHASES`: `["seam", "surround"]`, the listed phases of a step that names a legacy region; `build-verify-prompt.sh`'s, `replaced-code.sh`'s and `scope-check.sh`'s.
 - `RETIRE_PINS_MARK`: `⟦retire-pins⟧`, the mark of the step that deletes a run's pins; `case_deletions`', `diff_step`'s, `revise.sh`'s and `scope-check.sh`'s.
 - `unmarked(text)`: `text` with each `⟦…⟧` as `[…]` and no `⟂`, so a step built from it carries no mark of its own; `flat(text)`: that on one line.
@@ -579,7 +590,6 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `detach-leaf.sh`: launch a leaf detached.
 - `fused`: what a fused script shares: an inner call from this skill's scripts directory, printed with its exit code, a `Stop` at the first call that is not clean, its `stopped at` line, and the settled `key=value` file.
 - `diff-leaf-deviation.sh`: check a leaf's diff stayed within what its phase may change.
-- `extract-result.sh`: pick the result record out of a leaf's stream log.
 - `harvest-usage.sh`: turn a leaf log's usage into a `usage` event.
 - `leaf_launch_env`: what a leaf's environment holds: the allow-list, the cloud OAuth token and the environment built from them.
 - `leaf_launch_files`: the private git config and CA bundle a leaf is given, and the complaint of an OSError met making or launching it.
@@ -602,9 +612,6 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `snapshot()`: a `Guard` over the repository as it is now, or `Unreadable` / `ConfigUnreadable` when that cannot be read.
 - `Guard`: `changes()` is the first finding (`Unreadable`, `Changed`, `ConfigUnreadable`, `ConfigChanged` or `None`); `restore(changed)` puts the tree and `HEAD` back; `restore_unreadable()` restores after an `Unreadable`.
 - `start(args, **kwargs)`: a `subprocess.run` answering a 127 CompletedProcess when the program cannot start. `git(*args, env=None)`: its stdout captured, stderr dropped. `in_temp_index(*args)`: `git <args>` over a temporary index holding the work tree.
-
-## extract_result
-- `extract(data)`: the text of the last report-bearing `result` record of a stream-json log, newline-terminated; `data` unchanged when it has no result.
 
 ## fused
 What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
@@ -632,12 +639,6 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - The allow-list is the module's own: the names and prefixes it lets into a leaf's environment, and the names it never does.
 - `cloud_oauth_token(environ)`: the `CLAUDE_CODE_OAUTH_TOKEN` a launch from `environ` must be given, else None: a non-empty `VERI_OAUTH_TOKEN`'s value, else the content of the file `VERI_OAUTH_TOKEN_FILE` names, when `environ` holds no non-empty `CLAUDE_CODE_OAUTH_TOKEN`, in a cloud session or not; `conductor_launch` gives it the conductor, `leaf_launchable` its `claude auth status`. The token travels in that owner-only file: `conductor_launch` writes it and deletes it when it exits, `run_leaf` (through `leaf_environment`) and `leaf_launchable` read it here (`redaction` reads it too), and a leaf gets neither `VERI_OAUTH_TOKEN` nor `VERI_OAUTH_TOKEN_FILE`.
 - `leaf_environment(environ)`: the environment a leaf's `claude` is started with: the names of `environ` the leaf allow-list passes, session variables stripped, `CLAUDE_CODE_OAUTH_TOKEN` set by `cloud_oauth_token`; `run_leaf.launch_spec` builds on it, `preflight` gives it the baseline's tiers and `permission_probe` hands it to its probe.
-
-## leaf_log
-- `result_records(lines)`: every `{"type":"result", …}` record among a leaf log's lines, in order.
-- `result_text(line)`: the result string of the result record on one line (str or bytes), else `None`. `last_result_text(lines)`: the final one, else `None`.
-- `cost(lines)`: dollars, `total_cost_usd` (missing or null counts 0) summed over the result records that carry a `result` field.
-- `plain(number)`: the number as Python prints it, or as a plain decimal when that is exponent form (`1e-05` → `0.00001`), the text a journal's dollar figures are written in.
 
 ## leaf_timeout
 - `settled(root, issue)`: the run's pinned hard timeout (`<root>/.tdd/issue-<issue>-timeout`) as the digits written, `None` when unpinned; raises `Malformed` (`path`, `text`, `not_a_number`) for a pin that is not a whole number of seconds >= 1.
@@ -708,12 +709,6 @@ The one reader of SMELLS.md's smell table.
 - `pin_ids(words)`: `(positionals, test ids)`: for `pin`, the first four words and every word after the spec file; any other phase, `words` and `()`.
 - `pin_ids_refusal(test_ids)`: why the `pin` phase's test ids cannot be judged, or `""` when they can.
 
-## replacement_proof
-- `CHECKOUT`: `"."`, the checkout a script works in when it is given none; `replaced_code`'s too.
-- `ready_group(n, wt)`: `(migrate step, replacement step texts, surround step texts)` of the group at its migrate phase in the checkout `wt`, else `(None, [], [])`.
-- `cases_added(group, n, at="HEAD")`: the sorted `<file>::<case>` ids (a whole file for a non-pytest one) of the test cases the own commits of the steps `group` added that are still at the commit `at`.
-- `files_added(group, n)`: the sorted non-test files the own commits of the steps `group` added that are still at `HEAD`.
-
 ## refactor_owed
 - `NOT_DONE_MARK`: what a `not-done` row of the owed file starts with.
 - `owed_lines(file)`: the owed file's lines, none when `file` is a directory.
@@ -726,7 +721,6 @@ The one reader of SMELLS.md's smell table.
 The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`), Frozen tests and case history (which commits are a step's own) and Foundations.
 
 - `replacement-proof.sh`: prove that a replacement group's own cases notice its breaks.
-- `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
 - `exhausted-outcome.sh`: transform a develop-exhausted leaf's outcome.
@@ -749,6 +743,12 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `not_moved(cases, arrivals, step_base)`: the sorted `(path, case)` pairs of `cases` left without one of `arrivals` of their own, of the same name and text at `HEAD` as theirs at `step_base`.
 
 `deleted_cases(branch_base, step_base, tip="HEAD")` gives the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `texts_across(path, search)` gives the path's texts at `search.step_base` and `search.tip`. `changed_rename(case, search)` gives the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` holding `step_base`, `taken` and `tip` for it. `listed_test_files(sha)` gives `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)` gives `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)` gives the `(path, case)` pairs those two hold. `case_pattern(name)` gives the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
+
+## replacement_proof
+- `CHECKOUT`: `"."`, the checkout a script works in when it is given none; `replaced_code`'s too.
+- `ready_group(n, wt)`: `(migrate step, replacement step texts, surround step texts)` of the group at its migrate phase in the checkout `wt`, else `(None, [], [])`.
+- `cases_added(group, n, at="HEAD")`: the sorted `<file>::<case>` ids (a whole file for a non-pytest one) of the test cases the own commits of the steps `group` added that are still at the commit `at`.
+- `files_added(group, n)`: the sorted non-test files the own commits of the steps `group` added that are still at `HEAD`.
 
 # Budgets and cost
 
@@ -986,7 +986,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `count-criteria.sh`: count the acceptance criteria of an issue body, the checkbox lines `issue_body.criteria` reads.
 - `coverage-blocker.sh`: file a coverage issue and block the refactor issue on it.
 - `author_trust`: whose comments and issues veri trusts: the authenticated gh login, read once per run, and the author-association rules; it imports `github`.
-- `bounded_child`: a child process run under a time limit (`bounded`, `bounded_group` for one with children of its own, `TimedOut`) and `wait_seconds`, which reads a limit; `github` imports it and re-exports all four.
+- `bounded_child`: a child process run under a time limit (`bounded`, `bounded_group` for one with children of its own, `TimedOut`) and `wait_seconds`, which reads a limit; `github` imports it and re-exports all four, and `replaced_code` imports it directly.
 - `gh_argv_redaction`: a `gh` command line redacted, the files it hands `gh` included, for `github.bounded`.
 - `gh-calls.sh`: the operator's view of the GitHub calls `github.bounded` notes under `$VERI_HOME/gh-calls/`: `[--minutes <n>]` (default 60) prints the number of calls, a count per kind and per script, and the account's `gh api rate_limit` figure; exit 0 printed, 2 a bad argument, 3 no call noted in that time.
 - `published_comment`: the headings veri's comments open with (`PARKED_HEADING`, `VERI_COMMENT_PREFIXES`) and the redaction of a comment's body (`published`); `github` imports it and re-exports all three.
@@ -1344,6 +1344,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step`,
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.
 
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
+- `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies`, `refuse_unpinned` and `refuse_stale`; `run_conductor` imports it.
 - `conductor_common`: the helpers `run-conductor.sh`'s stages share: `pid_file_path`, `record_path`, `released_path`, `is_registered_worktree`, `git` and `git_argv`; `run_conductor` imports it.
 - `conductor_relay`: the conductor's stream relay: `relay(stream, terminal, collectors)` copies the child's stdout to the terminal and feeds `collectors.results`, `records` and `unread`; `conductor_launch` imports it. In the stream it writes to the terminal, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.

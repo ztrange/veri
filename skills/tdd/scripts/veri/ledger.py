@@ -171,6 +171,12 @@ def trailing_markers(step):
     return run.group(1) if run else ""
 
 
+def regions(text):
+    """The regions step <text> names, else the step's text without the ledger's marks."""
+    name = body(text)
+    return REGION_RE.findall(text) or [name.removesuffix(trailing_markers(name))]
+
+
 def unphased(text):
     """text without its refactor-pending mark and every ⟂ <phase> done mark."""
     return re.sub(r" ⟂ \S+ done", "", text.removesuffix(PENDING_MARK))
@@ -201,6 +207,7 @@ OWED_REFACTOR_MARK = "⟦owed-refactor⟧"
 REPLACEMENT_MARK = "⟦replacement⟧"
 RETIRE_PINS_MARK = "⟦retire-pins⟧"
 SEAM_PHASES = ["seam", "surround"]
+REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
 
 
 def has_kind(step, mark):

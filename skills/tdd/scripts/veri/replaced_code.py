@@ -8,24 +8,17 @@ import sys
 import tempfile
 import time
 
+import bounded_child
 import case_history
 import detect_test_command
 import entry
 import git
-import github
 import ledger
 import replacement_proof
 import run_dir
 
 USAGE = "usage: replaced-code.sh <n>"
 UNKNOWN = "unknown"
-REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
-
-
-def regions(text):
-    """The regions step <text> names, else the step's text without the ledger's marks."""
-    name = ledger.body(text)
-    return REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
 
 
 def surround_end(text, n):
@@ -40,7 +33,7 @@ def old_code(region, text, n):
     """<region>'s file at the commit that ended <text>'s Surround phase, and the region's first and last line in it;
     an empty span when they cannot be read."""
     unread = [], 1, 0
-    if not REGION_RE.fullmatch(region):
+    if not ledger.REGION_RE.fullmatch(region):
         return unread
     ended = surround_end(text, n)
     if ended is None:
@@ -80,7 +73,7 @@ def timed(one, cases, tree, allowance):
     started = time.monotonic()
     for case in cases:
         began = time.monotonic()
-        ran = github.bounded_group(["sh", "-c", one, "sh", case], "VERI_REPLACED_CODE_TIMEOUT", allowance[0],
+        ran = bounded_child.bounded_group(["sh", "-c", one, "sh", case], "VERI_REPLACED_CODE_TIMEOUT", allowance[0],
                                    cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         allowance[0] -= time.monotonic() - began
         if ran.returncode:
@@ -130,7 +123,7 @@ def print_figures(phases, component, n, allowance):
     """The before and after table of the region whose ledger steps are <phases> and whose new files are <component>."""
     text = phases[0]
     group = [step for step in phases if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
-    lines, first, last = old_code(regions(text)[0], text, n)
+    lines, first, last = old_code(ledger.regions(text)[0], text, n)
     before = len(lines[first - 1:last]) or UNKNOWN
     built = [head_text(path) for path in component]
     unread = not built or any(source is None or "\0" in source for source in built)
@@ -151,7 +144,7 @@ def print_group(phases, held, n, allowance):
     """The entry of the region whose ledger steps are <phases>, with the odd behaviour ledger text <held> records."""
     group = [step for step in phases if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
     component = from_own_commits(replacement_proof.files_added, group, n)
-    region = regions(phases[0])
+    region = ledger.regions(phases[0])
     print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or UNKNOWN))
     if group:
         print_figures(phases, component, n, allowance)
@@ -171,7 +164,7 @@ def main(argv):
     surrounds = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     if not surrounds:
         return 3
-    allowance = [github.wait_seconds("VERI_REPLACED_CODE_TIMEOUT", 1)]
+    allowance = [bounded_child.wait_seconds("VERI_REPLACED_CODE_TIMEOUT", 1)]
     print("## Replaced code")
     for start, end in zip(surrounds, surrounds[1:] + [len(texts)], strict=True):
         print_group(texts[start:end], held, n, allowance)

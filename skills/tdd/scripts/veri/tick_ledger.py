@@ -13,7 +13,6 @@ import git
 import ledger
 import ledger_writers
 import paths
-import replaced_code
 import tests_frozen
 import tests_frozen_rerecord
 
@@ -140,7 +139,7 @@ def with_odd_behaviour(ledger_path, step_line, text):
             found = re.findall(r"^ODD:(.*)$", extract_result.extract(handle.read()), re.M)
     except FileNotFoundError:
         return text
-    region = ", ".join(replaced_code.regions(ledger.STEP_RE.fullmatch(step_line).group(4)))
+    region = ", ".join(ledger.regions(ledger.STEP_RE.fullmatch(step_line).group(4)))
     bullets = "".join(f"- {region}: {ledger.flat(behaviour)}\n" for behaviour in found)
     return f"{text}\n## Odd behaviour kept\n\n{bullets}"
 
