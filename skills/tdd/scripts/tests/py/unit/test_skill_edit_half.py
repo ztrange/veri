@@ -280,8 +280,9 @@ def test_4450_it_passes_no_tracked_path_span_after_the_unit_that_is_not_a_test_f
     (wt / ".tdd" / "issue-12.md").write_text(
         "# Plan for #12\n\n- [ ] reword `skills/tdd/SKILL.md`, see `skills/tdd/scripts/veri/ledger.py` "
         "and `skills/tdd/SCRIPTS.md`, pinned by `tests/test_a.py` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
-    (wt / "tests").mkdir()
-    (wt / "tests/test_a.py").write_text("")
+    for path in ("skills/tdd/scripts/veri/ledger.py", "skills/tdd/SCRIPTS.md", "tests/test_a.py"):
+        (wt / path).parent.mkdir(parents=True, exist_ok=True)
+        (wt / path).write_text("")
     calls = []
 
     def fake(name, *args, cwd=None, env=None, **kw):
