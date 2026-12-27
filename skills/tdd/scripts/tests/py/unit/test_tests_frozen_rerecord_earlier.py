@@ -202,10 +202,10 @@ def test_rerecord_earlier_keeps_the_record_of_a_frozen_case_edited_only_in_the_w
     repo.commit("ledger")
     (tmp_path / SUITE).write_text(PINNED % "2 == 2")
 
-    run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
 
-    assert (code, "test_pinned_2199 (%s)" % earlier in out) == (1, True)
+    assert (code, rerecorded, "test_pinned_2199 (%s)" % earlier in out) == (1, 0, True)
 
 
 def test_rerecord_earlier_run_from_a_subdirectory_with_a_relative_ledger_path_rewrites_the_changed_case_2199(
