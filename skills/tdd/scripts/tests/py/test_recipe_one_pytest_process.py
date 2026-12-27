@@ -833,3 +833,19 @@ def test_make_test_with_tests_naming_a_parameter_id_with_an_unclosed_bracket_the
     ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert (ran.returncode, sorted(log.read_text().splitlines())) == (0, ["pytest medium", "x [y"]), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, naming a node id whose parameter id holds an unbalanced opening bracket, followed by an entry that names no suite")
+def test_make_test_with_tests_naming_no_suite_after_an_unclosed_bracket_exits_2_names_that_entry_and_runs_no_suite_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=UNCLOSED_ID_CASE), tmp_path / "ran.log"
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[x [y] bogus"
+    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, log.read_text().splitlines(),
+            "refusing: bogus selects no suite" in ran.stderr.splitlines()) == (2, [], True), ran.stdout + ran.stderr
