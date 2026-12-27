@@ -58,6 +58,25 @@ def test_an_unreadable_mutation_line_beside_a_readable_one_exits_2_probing_and_r
             (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)
 
 
+@pytest.mark.parametrize("line", [
+    "FUNCTION: src/a.py | nitz | watched | extra\n",
+    "MUTATION: src/a.py | return 1 | return None | extra\n",
+], ids=["function", "mutation"])
+def test_a_report_line_with_more_than_three_fields_exits_2_probing_and_recording_nothing(
+        tmp_path, run_cli, fake_processes, legacy_functions, line):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n\n\ndef nitz():\n    return 3\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": GOOD + line}) + "\n")
+    fake = with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""),
+                                     "mutation-probe.sh": (1, "", "")})
+
+    code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, len(err.splitlines()), [c for c in fake.calls if "mutation-probe" in c],
+            (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)
+
+
 @pytest.mark.parametrize("report", [
     "FUNCTION: none\n",
     "FUNCTION: src/a.py | frob | watched\nFUNCTION: src/a.py | nitz | watched\n",
