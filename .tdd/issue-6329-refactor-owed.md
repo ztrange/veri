@@ -98,3 +98,8 @@ not-done | transform-rejected | skills/tdd/scripts/veri/tick_ledger.py | Long Pa
 - Long Function: Extract Function — `main` in skills/tdd/scripts/veri/replaced_code.py is longer than 30 non-blank lines; extract the printing of the before/after table for one region into its own function
 - test-only | Duplicated Code: Extract Function — skills/tdd/scripts/tests/py/unit/test_replaced_code.py repeats the `tree` and `listed` git fakes, the table-row parsing and the commit-the-ledger setup loop across many cases, including this step's case; move them into shared helpers
 - test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_replaced_code.py is longer than 400 lines; split its cases by the figure they cover into separate test files
+### `replaced-code.sh <n>` exits 2 when the `git` binary cannot be started ⟦added⟧ ⟦criterion 1⟧
+- Long Function: Extract Function — `main` in skills/tdd/scripts/veri/replaced_code.py is longer than 30 non-blank lines; move the before/after table for a replacement group into its own function
+- test-only | Duplicated Code: Extract Function — skills/tdd/scripts/tests/py/unit/test_replaced_code.py repeats the import, `.tdd` directory and `issue-7.md` setup in `test_6329_exits_2_when_the_git_binary_cannot_be_started` and the earlier one-step-ledger cases; give them one shared setup helper
+- test-only | Duplicated Code: Extract Function — skills/tdd/scripts/tests/py/unit/test_replaced_code.py repeats the `tree`, `listed` and `git diff-tree`/`ls-tree`/`show` fake answers across the committed-history cases; give them one shared fake builder
+- test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_replaced_code.py is longer than 400 lines; split it by the section row under test
