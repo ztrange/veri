@@ -341,7 +341,8 @@ def test_3340_criterion_4_an_unmarked_veri_case_that_spawns_git_named_in_tests_r
     ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
 
-    assert (ran.returncode != 0, log.read_text().splitlines()) == (True, []), ran.stdout + ran.stderr
+    assert (ran.returncode, log.read_text().splitlines(),
+            "a small case started git" in ran.stdout + ran.stderr) == (2, [], True), ran.stdout + ran.stderr
 
 
 @pytest.mark.timeout(120)
