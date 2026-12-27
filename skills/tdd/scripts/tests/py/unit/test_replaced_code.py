@@ -2203,3 +2203,35 @@ def test_6329_empty_component_file_counts_as_0_lines_never_as_unknown(tmp_path, 
     rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
     figures = {row[0]: row[2] for row in rows if row[0] in ("lines", "longest function")}
     assert (code, figures) == (0, {"lines": "3", "longest function": "3"})
+
+
+@pytest.mark.process("git and sh: a real repository whose test runs print to the streams they are given")
+def test_6329_what_the_test_runs_print_never_reaches_the_section_or_the_scripts_own_streams(tmp_path, run_cli, capfd):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = new_repo(tmp_path / "repo")
+    ran = tmp_path / "ran"
+    pinned = f"- [x] {SURROUND} ⟂ seam done ⟂ surround done"
+    ledger = ".tdd__issue-7.md"
+
+    commit_all(repo, "plan", **{
+        ledger: f"- [ ] {SURROUND}\n- [ ] {BUILD}\n",
+        "CLAUDE.md": f"veri: one test file: echo \"$1\" >> '{ran}'; echo runner-out; echo runner-err >&2\n",
+        "src__parse.py": "def parse(text):\n    return text\n",
+    })
+    commit_all(repo, "surround", **{
+        ledger: f"{pinned}\n- [ ] {BUILD}\n",
+        "tests__test_pins.py": "def test_pins_parse():\n    pass\n",
+    })
+    (repo / "tests" / "test_pins.py").unlink()
+    commit_all(repo, "replacement", **{
+        ledger: f"{pinned}\n- [x] {BUILD}\n",
+        "src__plan.py": "def plan(text):\n    return text\n",
+        "tests__test_plan.py": "def test_reads():\n    pass\n",
+    })
+    capfd.readouterr()
+
+    code, out, err = run_cli(replaced_code, ["7"], cwd=repo)
+
+    leaked = capfd.readouterr()
+    assert (code, ran.read_text().split()) == (0, ["tests/test_pins.py::test_pins_parse", "tests/test_plan.py::test_reads"])
+    assert [text for text in (out, err, leaked.out, leaked.err) if "runner-" in text] == []

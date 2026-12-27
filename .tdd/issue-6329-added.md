@@ -40,4 +40,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a symbol region naming a top-level class or async function has its before figures read ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a symbol region naming a method or nested definition is not found, so its before figures are `unknown` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: an empty component file at `HEAD` counts as 0 lines, never as an unreadable one ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] fix what verify-branch rejected: UNPINNED: what the test runs print never reaches the printed `## Replaced code` section ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] fix what verify-branch rejected: UNPINNED: what the test runs print never reaches the printed `## Replaced code` section ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
