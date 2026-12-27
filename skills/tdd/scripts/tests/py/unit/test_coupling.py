@@ -543,3 +543,18 @@ def test_a_script_name_in_a_tuple_or_list_reaching_a_call_whole_through_an_and_i
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("mention", [
+    'for N in xs:\n    pass\n',
+    'msg = "one or N"\n',
+    'msg = "one and N"\n',
+    'msg = "nothing else N"\n',
+], ids=["or ending a longer word", "or inside a string", "and inside a string", "else inside a string"])
+def test_a_script_name_in_a_tuple_whose_name_only_follows_a_word_ending_or_a_string_makes_no_pair_exit_3_6510(
+        mention, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + mention}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
