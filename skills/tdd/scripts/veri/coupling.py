@@ -63,7 +63,7 @@ def without_held_names(uncommented, string):
                       re.MULTILINE)
     def passed(held_name):
         use = rb"\s*" + held_name + rb"(?!\w|\[(?!:\]))"
-        return re.search(rb"(?:[(\[,*=+]|\.{3}|\b(?:else|or|and))" + use, unstrung)
+        return re.search(rb"(?:[(\[,*+]|(?<![=!<])=|\.{3}|\b(?:else|or|and))" + use, unstrung)
     kept_spans = []
     def flatten(m):
         if not re.match(rb"[\w)\]!]", m.string[m.start() - 1:m.start()]):
@@ -88,7 +88,8 @@ def invoking(stem_, ext, text):
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
     nested or not, outside any call or subscript in it, of an assignment or `const`, `let` or `var` declaration
     (exported or not) on its own line, indented or annotated or not, to a name never passed whole (unsubscripted or
-    `[:]`) after `(`, `[`, `,`, `*`, `=`, `+`, `...`, `else`, `or` or `and` (these three as whole words),
+    `[:]`) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=` or `<=`), `+`,
+    `...`, `else`, `or` or `and` (these three as whole words),
     each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
     an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
     extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;

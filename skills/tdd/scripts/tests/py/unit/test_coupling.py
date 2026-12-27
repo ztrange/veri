@@ -798,3 +798,18 @@ def test_a_script_name_in_a_declared_list_passed_whole_to_a_call_through_a_sprea
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")
+
+
+@pytest.mark.parametrize("ext, imports, held", [
+    ("py", "import b\n", 'N = ("a.py",)\nx == N\n'),
+    ("py", "import b\n", 'N = ("a.py",)\nx != N\n'),
+    ("py", "import b\n", 'N = ("a.py",)\nx <= N\n'),
+    ("js", 'import "./b.js";\n', 'const N = ["a.js"]\nx === N\n'),
+], ids=["equal", "not equal", "less or equal", "javascript strict equal"])
+def test_a_script_name_in_a_tuple_or_list_whose_name_is_only_compared_makes_no_pair_exit_3_6510(
+        ext, imports, held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a." + ext: imports, "veri/b." + ext: held}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
