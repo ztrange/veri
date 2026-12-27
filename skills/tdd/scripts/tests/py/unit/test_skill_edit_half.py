@@ -1042,3 +1042,20 @@ def test_6527_given_no_change_it_passes_the_steps_change_text_without_its_marks_
     assert len(start) == 1, calls
     assert start[0][3:] == ("--added", step, "--change", "drop the second sentence", "--scope", "BUDGETS",
                             ".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
+
+
+def test_6527_given_a_typed_change_on_a_step_holding_change_text_it_passes_one_change_the_typed_one(
+        monkeypatch, run_cli, tmp_path):
+    wt = _skill_edit_worktree(tmp_path)
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] reword `skills/tdd/SKILL.md`; change: drop the second sentence "
+        "⟦skill-edit⟧ ⟦criterion 1⟧\n")
+    calls = []
+    _fake_calls(monkeypatch, calls, [(0, "", "")])
+
+    run_cli(importlib.import_module("veri.skill_edit_half"), ["12", "--change", "tighten the wording"],
+            cwd=str(tmp_path))
+
+    start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
+    assert len(start) == 1, calls
+    assert start[0][3:] == ("--change", "tighten the wording", ".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
