@@ -517,3 +517,16 @@ def test_a_script_name_in_a_tuple_reaching_a_call_whole_through_an_expression_is
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("call", [
+    'N = ("a.py",)\nrun(x if y else N)\n',
+    'N = ("a.py",)\nrun(x or N)\n',
+], ids=["conditional", "boolean"])
+def test_a_script_name_in_a_tuple_reaching_a_call_whole_through_a_conditional_or_boolean_is_still_counted_6510(
+        call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
