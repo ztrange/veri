@@ -1085,3 +1085,13 @@ def test_a_script_name_in_a_tuple_or_list_bound_by_a_walrus_inside_a_calls_argum
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("assignment", ['N: "tuple" = ("a.py",)\n', 'N: "list" = ["a.py"]\n'], ids=["tuple", "list"])
+def test_a_script_name_in_a_string_annotated_tuple_or_list_never_passed_makes_no_pair_exit_3_6510(
+        assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": assignment}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")

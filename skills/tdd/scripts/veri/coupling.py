@@ -144,7 +144,7 @@ def without_held_names(uncommented, string, tree):
     """<uncommented> with each tuple or list whose names invoking() skips blanked; <string> matches a literal."""
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
     declared = rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?"
-    valued = rb"(?::[\w.!, |<>]+)?[ \t]*=[ \t]*"
+    valued = rb"(?::[\w.!, |<>\"]+)?[ \t]*=[ \t]*"
     held = re.compile(declared + rb"(\w+(?:[ \t]*=[ \t]*\w+)*)" + valued + rb"(~+)", re.MULTILINE)
     targets = declared + rb"([\w.]+(?:[ \t]*=[ \t]*[\w.]+)*)" + valued
     kept_spans = []
