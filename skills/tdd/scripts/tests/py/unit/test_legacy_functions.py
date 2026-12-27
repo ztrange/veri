@@ -189,6 +189,27 @@ def test_legacy_functions_that_each_have_a_break_killed_exit_3_and_leave_an_empt
     assert (code, record.read_text() if record.exists() else None) == (3, "")
 
 
+def test_a_function_whose_first_break_is_killed_is_watched_though_its_later_break_survives(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    report = GOOD + "MUTATION: src/a.py | return 1 | return None\n"
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+
+    def only_the_first_is_killed(line, **_):
+        words = fake.argvs[-1]
+        return 0 if words[words.index("--") - 1] == "return 2" else 1, "", ""
+
+    fake = with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""),
+                                     "mutation-probe.sh": only_the_first_is_killed})
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None) == (3, "")
+
+
 @pytest.mark.parametrize("old", ["return 3", "return 9", "return"],
                          ids=["probe-answers-2", "old-text-absent", "old-text-twice"])
 def test_a_break_that_gets_no_answer_exits_2_and_writes_no_record(
