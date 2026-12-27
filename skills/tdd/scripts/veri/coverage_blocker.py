@@ -56,15 +56,31 @@ def unread_report(error):
     return 2
 
 
+def issue_body(n, region, oversize, mutations):
+    if oversize:
+        text = ("## Problem\n\nRefactor #%s refused: the region needs more than four replacement steps. "
+                "The region is replaced first, then #%s can be retaken." % (n, n))
+    else:
+        text = ("## Problem\n\nRefactor #%s refused: its Cover probe found the code it would move uncovered "
+                "(`COVERED: no`). "
+                "The untested code is replaced first, then #%s can be retaken." % (n, n))
+        text += "\n\n" + "\n".join(mutations)
+    text += "\n\n## Region\n\n" + region
+    text += ("\n\n## Acceptance criteria\n\n"
+             "- [ ] The region is replaced by a component built with TDD and deleted, and its pins are gone.\n")
+    text += "\n## Blocked by\n\nNone.\n"
+    command = resolved("all", "", ".")
+    if command is not None:
+        text += "\nTest command: %s\n" % command.decode()
+    return text
+
+
 def main(argv):
     if not argv or not argv[0]:
         print(USAGE, file=sys.stderr)
         return 2
     n = argv[0]
     ledger = run_dir.ledger(".", n)
-    text = ("## Problem\n\nRefactor #%s refused: its Cover probe found the code it would move uncovered "
-            "(`COVERED: no`). "
-            "The untested code is replaced first, then #%s can be retaken." % (n, n))
     oversize = False
     try:
         with open(".tdd/develop-cover.out") as f:
@@ -77,8 +93,6 @@ def main(argv):
         if region is None:
             return unread_report(error)
         oversize, mutations = True, []
-        text = ("## Problem\n\nRefactor #%s refused: the region needs more than four replacement steps. "
-                "The region is replaced first, then #%s can be retaken." % (n, n))
     except OSError as error:
         return unread_report(error)
     if not oversize:
@@ -91,14 +105,7 @@ def main(argv):
             print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
             return 2
         region = step.text
-        text += "\n\n" + "\n".join(mutations)
-    text += "\n\n## Region\n\n" + region
-    text += ("\n\n## Acceptance criteria\n\n"
-             "- [ ] The region is replaced by a component built with TDD and deleted, and its pins are gone.\n")
-    text += "\n## Blocked by\n\nNone.\n"
-    command = resolved("all", "", ".")
-    if command is not None:
-        text += "\nTest command: %s\n" % command.decode()
+    text = issue_body(n, region, oversize, mutations)
     title = "Replace the untested code #%s changes" % n
     url = existing(title, "Cover the behaviour #%s refactors" % n)
     if url is None:
