@@ -26,7 +26,7 @@ def old_code(region, text, n):
     unread = [], 1, 0
     if not REGION_RE.fullmatch(region):
         return unread
-    path, step = run_dir.ledger(".", n), ledger.unphased(text)
+    path, step = run_dir.ledger(replacement_proof.CHECKOUT, n), ledger.unphased(text)
     ended = next((rev for rev in reversed(case_history.revisions(path))
                   for item in ledger.ledger_items(case_history.text_at(rev, path))
                   if ledger.unphased(item.group(2)) == step and ledger.mark("surround", "done") in item.group(2)), None)
@@ -49,7 +49,7 @@ def old_code(region, text, n):
 def test_seconds(group, n):
     """The seconds the cases <group>'s own steps added take, each run through the one-test-file command;
     `unknown` when the repo declares none or a run exits non-zero."""
-    one = detect_test_command.resolved("one test file", None, ".")
+    one = detect_test_command.resolved("one test file", None, replacement_proof.CHECKOUT)
     if one is None:
         return UNKNOWN
     cases = replacement_proof.cases_added(group, n)
@@ -76,7 +76,8 @@ def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
     n = argv[0]
-    texts = [step.text for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))]
+    path = run_dir.ledger(replacement_proof.CHECKOUT, n)
+    texts = [step.text for step in ledger.ledger_steps(ledger.read_ledger(path))]
     surrounds = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     if not surrounds:
         return 3
