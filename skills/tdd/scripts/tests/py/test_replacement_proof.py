@@ -1404,3 +1404,49 @@ def test_6324_js_test_file_whose_added_cases_are_written_with_it_is_run_once_per
     code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
 
     assert (code, err, ran) == (0, "", [[file]] * 5)
+
+
+def test_6324_ordinary_diff_checked_step_in_the_group_leaves_its_rebuild_round_so_a_surviving_row_appends_a_pair(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    bails = []
+
+    def call(name, *args, **kw):
+        if os.path.basename(name) == "bail.sh":
+            bails.append(args[:2])
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "call", call)
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: "survived" if row[1] == "return 2" else "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    before_migrate = (SEAM_DONE + REPLACEMENT_DONE
+                      + "- [x] remove the unused import from component.py ⟦diff-checked⟧ ⟦criterion 1⟧\n")
+    ledger.write_text((before_migrate + MIGRATE_OPEN).replace("[x]", "[ ]", 1), encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(before_migrate + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    open_steps = [line for line in ledger.read_text(encoding="utf-8").splitlines() if line.startswith("- [ ] ")]
+    pair = [[mark for mark in ("⟦diff-checked⟧", "⟦replacement⟧") if mark in line]
+            for line in open_steps if "component.py | return 2 | return None" in line]
+    assert (code, bails, pair, open_steps[-1] + "\n") == (
+        1, [], [["⟦diff-checked⟧"], ["⟦replacement⟧"]], MIGRATE_OPEN)
