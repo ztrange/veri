@@ -11,6 +11,7 @@ import replacement_proof
 import run_dir
 
 USAGE = "usage: replaced-code.sh <n>"
+UNKNOWN = "unknown"
 REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
 SYMBOL_RE = re.compile(r"`([^`(]+)(?:\(\))?` in `([^`]+)`")
 
@@ -48,15 +49,15 @@ def longest_function(spans):
                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
                and first <= node.lineno <= node.end_lineno <= last)
     try:
-        return max(lengths, default="unknown")
+        return max(lengths, default=UNKNOWN)
     except SyntaxError:
-        return "unknown"
+        return UNKNOWN
 
 
 def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
-    n, unknown = argv[0], "unknown"
+    n = argv[0]
     texts = [step.text for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))]
     surrounds = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     if not surrounds:
@@ -67,16 +68,16 @@ def main(argv):
         group = [step for step in texts[start:end] if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
         name, component = ledger.body(text), replacement_proof.files_added(group, n)
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
-        print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or unknown))
+        print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or UNKNOWN))
         if group:
             lines, first, last = old_code(region[0], text, n)
-            before = len(lines[first - 1:last]) or unknown
+            before = len(lines[first - 1:last]) or UNKNOWN
             built = [case_history.text_at("HEAD", path) for path in component]
             unread = not built or any("\0" in held for held in built)
-            after = unknown if unread else sum(len(held.splitlines()) for held in built)
+            after = UNKNOWN if unread else sum(len(held.splitlines()) for held in built)
             print("\n| | before | after |\n|---|---|---|\n| lines | %s | %s |" % (before, after))
             old_longest = longest_function([("\n".join(lines), first, last)])
-            new_longest = unknown if unread else longest_function((held, 1, len(held.splitlines())) for held in built)
+            new_longest = UNKNOWN if unread else longest_function((held, 1, len(held.splitlines())) for held in built)
             print("| longest function | %s | %s |" % (old_longest, new_longest))
     return 0
 
