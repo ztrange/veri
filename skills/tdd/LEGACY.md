@@ -17,6 +17,13 @@
    The plan verifier rejects a step naming no region, no seam, or a seam inside its own region. The
    steps written at plan time are what a resume reads.
 
+   **A large region goes first.** A region that needs more than four `⟦replacement⟧` steps is
+   replaced by an issue of its own, ahead of this one: `scope-check.sh` exits 1 with
+   `region needs more than four replacement steps: <region>`. Before any cycle, the run files that
+   issue with `$S/coverage-blocker.sh <n>` and **bails with cause `uncovered`** (`Read`
+   `<base directory>/BAIL.md`). A run whose issue has a `## Region` section or the `legacy` label
+   has no such limit.
+
    **The component is test-first.** Every case of the replacement component is seen failing before
    the code that passes it exists, and no step adds a case for code that is already written. On a
    `⟦replacement⟧` step, a Red reporting `PASSES`, or `HOLDS` naming a case no earlier
