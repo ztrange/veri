@@ -42,3 +42,4 @@
 - test-only | Duplicated Code: Extract Function — in the same file, the 6328 cases each repeat the `.tdd` directory, spec and five-replacement-step ledger setup; move it into one helper
 - test-only | Large Module: Move Function — `test_scope_check.py` is over 400 lines; move the replacement-group and region-limit cases into their own test file
 taken | Long Function: Extract Function — move the building of the issue body (Problem, Region, criteria, Blocked by, test command) out of `main` in `skills/tdd/scripts/veri/coverage_blocker.py` into its own function
+applied | 9e50a48dba38816c51a819dd7fe84f69c69c0044 | Long Function: Extract Function — move the building of the issue body (Problem, Region, criteria, Blocked by, test command) out of `main` in `skills/tdd/scripts/veri/coverage_blocker.py` into its own function	refactor: Extract Function — move the coverage issue's body out of main into issue_body (#6328)
