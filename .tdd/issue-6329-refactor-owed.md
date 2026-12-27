@@ -46,3 +46,9 @@
 - test-only | Duplicated Code: Extract Function — the loop that writes the ledger and files and commits them, and the table-row parsing, repeated across the cases of skills/tdd/scripts/tests/py/unit/test_replaced_code.py
 - test-only | Long Function: Extract Function — the cases of skills/tdd/scripts/tests/py/unit/test_replaced_code.py whose bodies exceed 30 lines
 - test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_replaced_code.py, which is longer than 400 lines
+### The `after` figure of the `test seconds` row of `replaced-code.sh <n>` reads `unknown`, never `0.0`, the script still exiting 0, when the group's `⟦replacement⟧` commits added no test case that is still at `HEAD` ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — move `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` into `old_code`, its only user
+- Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/replaced_code.py` into `main`, its only user
+- test-only | Duplicated Code: Extract Function — the `tree` and `listed` closures and the `git diff-tree`/`git ls-tree` stand-ins repeated across the cases of `test_replaced_code.py`, including this step's case, into one shared helper
+- test-only | Duplicated Code: Extract Function — the repeated "write the ledger, write the files, `repo.add`, `repo.commit`" loop in `test_replaced_code.py`, including this step's case, into one history-building helper
+- test-only | Duplicated Code: Extract Function — the repeated parsing of the output table into `rows` in `test_replaced_code.py` into one helper, leaving each assertion line unchanged
