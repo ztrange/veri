@@ -173,6 +173,8 @@ def develop_legacy(n, wt, settled, ledger):
     code, out, _ = fused.call(detach, "wait", look, cwd=wt)
     if code == 0:
         raise fused.Stop(VERDICT_STEP, "legacy-functions.sh exit 0", code)
+    if (code, out.strip()) == (1, "2"):
+        raise fused.Stop(VERDICT_STEP, "legacy-functions.sh exit 2", 2)
     if (code, out.strip()) != (1, "3"):
         raise fused.Stop(VERDICT_STEP, "detach-command.sh wait %s exit %d" % (look, code), code)
 

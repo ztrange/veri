@@ -719,3 +719,15 @@ def test_6326_legacy_functions_recording_functions_stops_it_at_2c_naming_that_sc
     assert (code, last.startswith("stopped at 2c "), "legacy-functions.sh" in last, last.endswith(" exit 0")) == (
         1, True, True, True), last
     assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
+def test_6326_legacy_functions_getting_no_answer_stops_it_at_2c_with_exit_2_before_verdict_plan(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "2\n")})
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 2c "), "legacy-functions.sh" in last, last.endswith(" exit 2")) == (
+        2, True, True, True), last
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
