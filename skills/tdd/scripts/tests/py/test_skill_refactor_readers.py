@@ -29,6 +29,8 @@ ALLOWED = {
     "unit/test_skill_green_split.py::test_1281_skill_md_s_three_split_add_ledger_step_calls_pass_no_criterion_and_say_a_split_keeps_its_anchor_s_criterion_the_uncovered_spec_call_passes_criterion_k_read_from_the_issue_s_numbered_acceptance_criteria_one_call_per_criterion_bailing_on_exit_2":
         "mechanical: the one call after the pending-refactor step passes `--criterion <k>`, no wording read; "
         "its <k>, one-call-per-criterion and exit-2 prose is graded (RF29, RF31, CY363)",
+    "test_refactor_replacement_group_process.py::test_6327_a_refactor_runs_its_replacement_group_to_the_end_and_its_predicate_then_holds":
+        "mechanical: the faked refactor leaf reports the RESULT: value refactor-half.py matches, no wording read",
 }
 
 # A heading named in any case, as a regex or a plain string: `(?i)^#{4}\s+refactor\s+loop`, `#### refactor loop`,
