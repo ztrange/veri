@@ -101,56 +101,66 @@ def file_or_reuse(n, text, opt_in):
         return None
 
 
-def main(argv):
-    if not argv or not argv[0]:
-        print(USAGE, file=sys.stderr)
-        return 2
-    n = argv[0]
-    ledger = run_dir.ledger(".", n)
+def drafted(n, ledger):
     oversize = False
     try:
         report = read_or_report(read_text, ".tdd/develop-cover.out", FileNotFoundError)
         if report is None:
-            return 2
+            return None
         uncovered = "no" in report_values(report, "COVERED", strip=True)
         mutations = (["MUTATION:" + m for m in report_values(report, "MUTATION", space="kept", strip=True)]
                      if uncovered else [])
     except FileNotFoundError as error:
         region = oversized(ledger)
         if region is None:
-            return unreadable(".tdd/develop-cover.out", error)
+            unreadable(".tdd/develop-cover.out", error)
+            return None
         oversize, mutations = True, []
     if not oversize:
         content = read_or_report(read_ledger, ledger)
         if content is None:
-            return 2
+            return None
         step = current_or_last_done_record(ledger_steps(content))
         if step is None:
             print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
-            return 2
+            return None
         region = step.text
-    text = issue_body(n, region, oversize, mutations)
-    url = file_or_reuse(n, text, bool(mutations) or oversize)
-    if url is None:
-        return 2
+    return issue_body(n, region, oversize, mutations), bool(mutations) or oversize
+
+
+def block_on(n, url):
     try:
         body = gh_issue_view(n, "body")
     except NoAnswer:
-        return 2
+        return False
     new = url.rsplit("/", 1)[-1]
     blocked = block(body.rstrip("\n"), new)
     if not new.isdigit() or int(new) not in blockers(blocked, ""):
         print("coverage-blocker.sh: could not block issue %s on the new coverage issue" % n, file=sys.stderr)
-        return 2
+        return False
     fd, tmp = tempfile.mkstemp()
     try:
         with os.fdopen(fd, "w") as f:
             f.write(blocked + "\n")
         gh_issue_edit(n, tmp)
     except NoAnswer:
-        return 2
+        return False
     finally:
         os.remove(tmp)
+    return True
+
+
+def main(argv):
+    if not argv or not argv[0]:
+        print(USAGE, file=sys.stderr)
+        return 2
+    n = argv[0]
+    draft = drafted(n, run_dir.ledger(".", n))
+    if draft is None:
+        return 2
+    url = file_or_reuse(n, *draft)
+    if url is None or not block_on(n, url):
+        return 2
     print(url)
     return 0
 
