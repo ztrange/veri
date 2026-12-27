@@ -901,3 +901,30 @@ def test_make_test_with_tests_naming_no_suite_by_an_entry_that_holds_a_dollar_si
     assert (ran.returncode, log.read_text().splitlines(), "== pytest" in ran.stdout,
             "refusing: nosuch$x selects no suite" in ran.stderr.splitlines()) == (2, [], False, True), \
         ran.stdout + ran.stderr
+
+
+NESTED_ID_CASE = '''import os
+
+import pytest
+
+
+@pytest.mark.parametrize("what", ["a[0]b c[1]", "is never named"], ids=["a[0]b c[1]", "is never named"])
+def test_row(what):
+    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
+        log.write(what + "\\n")
+'''
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds a space inside nested brackets")
+def test_make_test_with_tests_naming_a_parameter_id_that_holds_a_space_inside_nested_brackets_runs_exactly_that_case_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=NESTED_ID_CASE), tmp_path / "ran.log"
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[a[0]b c[1]]"
+    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, log.read_text().splitlines()) == (0, ["a[0]b c[1]"]), ran.stdout + ran.stderr
