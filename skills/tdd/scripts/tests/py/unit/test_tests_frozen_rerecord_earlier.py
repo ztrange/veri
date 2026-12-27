@@ -155,10 +155,10 @@ def test_rerecord_earlier_keeps_the_record_of_a_case_edited_in_a_commit_before_t
     repo.add(LEDGER)
     repo.commit("ledger")
 
-    run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
 
-    assert (code, "test_pinned_2199 (%s)" % earlier in out) == (1, True)
+    assert (code, "test_pinned_2199 (%s)" % earlier in out, rerecorded) == (1, True, 0)
 
 
 def test_rerecord_earlier_leaves_the_ticked_steps_own_record_byte_for_byte_and_rewrites_the_earlier_steps_2199(
