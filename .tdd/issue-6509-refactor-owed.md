@@ -25,3 +25,4 @@ not-done | no-progress | Large Module: Move Function — `skills/tdd/scripts/ver
 - Large Module: Extract Class — move `_chosen_cases`, `_approved_file`, `_approved_line` and `rerecord_approved` out of `skills/tdd/scripts/veri/tests_frozen_rerecord.py` (414 lines) into their own module
 - test-only | Duplicated Code: Extract Function — the #6509 cases in `test_tests_frozen_rerecord_approved.py` repeat the same setup (record a case, unlink the suite, write and commit the replacement, read the record file); extract it into a helper
 - test-only | Large Module: Extract Class — `test_tests_frozen_rerecord_approved.py` is 431 lines; move the #6509 moved-file cases and their helper into their own test file
+taken | Large Module: Extract Class — move `_chosen_cases`, `_approved_file`, `_approved_line` and `rerecord_approved` out of `skills/tdd/scripts/veri/tests_frozen_rerecord.py` (414 lines) into their own module
