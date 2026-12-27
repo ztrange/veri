@@ -1,4 +1,9 @@
-"""coverage-blocker.sh's logic: file a coverage issue and block the refactor issue on it."""
+"""coverage-blocker.sh's logic: file `Replace the untested code #<n> changes` and block refactor issue #<n> on it.
+The issue has `## Problem` (a `COVERED: no` report's `MUTATION:` lines), `## Region`, one criterion (the region is
+replaced by a component built with TDD and deleted, and its pins are gone), `## Blocked by` and, when one resolves,
+`Test command:`. It is labelled `filed-by:<lane>`, plus the opt-in label when a break is listed; never `legacy`. An
+oversize region's is filed with no Cover report, lists no break and is opted in. Exit 0 filed or reused and #<n>
+blocked; 2 bad arguments, an unreadable report or ledger, no step to name, no answer from gh, or not blocked."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
 import os
