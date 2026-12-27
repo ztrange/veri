@@ -1121,22 +1121,6 @@ def test_main_freezes_production_in_a_cover_new_revise_prompt_as_contract_a_does
                       "expand": (0, True, False), "migrate": (0, True, False), "contract-b": (0, True, False)}
 
 
-def test_main_freezes_production_in_a_dual_stub_revise_prompt_as_a_cover_new_revise_does_2826(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b'zorblat("Frob & Nitz/Quux") must return "frob-nitz-quux".\n')
-    reason = tmp_path / "reason.md"
-    reason.write_bytes(b"REJECT: a case stubs only the old transport.\n")
-
-    test_fragment = (SCRIPTS / "prompts" / "_develop-revise-freeze-test.md").read_bytes().rstrip(b"\n")
-    production_fragment = (SCRIPTS / "prompts" / "_develop-revise-freeze-production.md").read_bytes().rstrip(b"\n")
-    code = build_develop_prompt.main(
-        ["revise", "dual-stub", str(spec), "QWIXTLE: zorblat quuxes", "make test", str(reason), "make unit"])
-    out, _ = capsysbinary.readouterr()
-
-    assert (code, test_fragment in out, production_fragment in out) == (0, False, True)
-
-
 def test_main_keeps_a_dual_stub_revise_prompt_on_the_production_freeze_rule_and_off_the_test_freeze_rule_2922(
         tmp_path, capsysbinary, build_develop_prompt):
     spec = tmp_path / "spec.md"
@@ -2069,20 +2053,6 @@ def test_cli_red_red_supersede_red_missing_and_revise_red_prompts_built_from_a_s
     assert problems == []
 
 
-def test_main_builds_a_revise_prompt_for_the_rebase_phase_and_exits_0_instead_of_refusing_it_as_an_unknown_phase_to_revise_2127(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    reason = tmp_path / "reason.md"
-    reason.write_bytes(b"rebase rejected\n")
-
-    code = build_develop_prompt.main(["revise", "rebase", str(spec), "s", "make test", str(reason)])
-
-    out, err = capsysbinary.readouterr()
-    assert (code, err) == (0, b"")
-    assert out
-
-
 def test_every_phase_revise_md_sends_to_build_develop_prompt_revise_passes_the_scripts_argument_check_with_no_exit_2_2127(
         tmp_path, capsysbinary, build_develop_prompt):
     text = (SCRIPTS.parent / "REVISE.md").read_text()
@@ -2397,19 +2367,6 @@ def test_4577_cli_refactor_given_an_unreadable_pairs_file_is_refused_naming_it_w
     code, out, err = run_cli(build_develop_prompt, ["refactor", _spec(tmp_path), "s", "make test", "a.py", pairs])
 
     assert (code, out, err) == (2, "", f"build-develop-prompt: cannot read '{pairs}'\n")
-
-
-def test_4770_revise_red_builds_the_prompt_for_a_verify_pin_reason_saying_the_case_stays_green_on_the_before_state(
-        build_develop_prompt, tmp_path, capsysbinary):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    reason = tmp_path / "verify-pin.reason"
-    reason.write_bytes(b"VERDICT: REJECT\nREASON: the target case stays green on the before-state\n")
-
-    code = build_develop_prompt.main(["revise", "red", str(spec), "9", "make unit", str(reason)])
-
-    out, err = capsysbinary.readouterr()
-    assert (code, bool(out), err) == (0, True, b"")
 
 
 def test_main_asks_for_test_path_and_target_test_lines_in_a_revise_prompt_only_when_redoing_red_4779(
