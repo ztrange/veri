@@ -91,3 +91,4 @@ not-done | coupling | mutual reference: skills/tdd/scripts/veri/run_step.py skil
 ### fix what verify-branch rejected: UNPINNED: a `migrate` phase that belongs to no replacement group (a later interface-change step after a finished group) is handed over by `run-step.sh` without needing a proof; today it is stopped as `unproven` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/replacement_proof.py`, the phase name `"migrate"` is written out in `ready_group` (twice) and in `rebuilt`; name it once
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_run_step.py` is 1607 lines; the replacement-group proof cases could move to a test file of their own
+taken | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/replacement_proof.py`, the phase name `"migrate"` is written out in `ready_group` (twice) and in `rebuilt`; name it once
