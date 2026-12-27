@@ -51,8 +51,12 @@ def oversized(ledger):
         return None
 
 
+def complain(message):
+    print("coverage-blocker.sh: " + message, file=sys.stderr)
+
+
 def unreadable(path, error):
-    print("coverage-blocker.sh: cannot read %s: %s" % (path, error.strerror), file=sys.stderr)
+    complain("cannot read %s: %s" % (path, error.strerror))
     return 2
 
 
@@ -121,7 +125,7 @@ def drafted(n, ledger):
             return None
         step = current_or_last_done_record(ledger_steps(content))
         if step is None:
-            print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
+            complain("%s holds no step to name as the region" % ledger)
             return None
         region = step.text
     return issue_body(n, region, oversize, mutations), bool(mutations) or oversize
@@ -135,7 +139,7 @@ def block_on(n, url):
     new = url.rsplit("/", 1)[-1]
     blocked = block(body.rstrip("\n"), new)
     if not new.isdigit() or int(new) not in blockers(blocked, ""):
-        print("coverage-blocker.sh: could not block issue %s on the new coverage issue" % n, file=sys.stderr)
+        complain("could not block issue %s on the new coverage issue" % n)
         return False
     fd, tmp = tempfile.mkstemp()
     try:
