@@ -33,11 +33,11 @@ def invoking(stem_, ext, text):
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
     nested or not, outside any call or subscript in it, of an assignment on its own line, indented or annotated or not,
     to a name never passed whole (unsubscripted or `[:]`) after `(`, `,`, `*`, `=`, `+`, `else`, `or` or `and` (these
-    three as whole words), each outside a string; an unquoted path after a `/` ending a word outside any quote on its
-    line, as a shell command line has it; or, extensionless, after a `/` closing a quoted module path. A name inside a
-    comment (`//`, `#` or `/* */`; only `#` when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s
-    language) or a longer string (a message, `"x.sh: ..."`), or a bare name after `=` or an operator (a `who="x.sh"`
-    label, a `"x.py" in command` test) runs nothing."""
+    three as whole words), each outside a string or in a `{}` inside one; an unquoted path after a `/` ending a word
+    outside any quote on its line, as a shell command line has it; or, extensionless, after a `/` closing a quoted
+    module path. A name inside a comment (`//`, `#` or `/* */`; only `#` when <ext> is `.py`, since pairs() reads <text>
+    from a file of <ext>'s language) or a longer string (a message, `"x.sh: ..."`), or a bare name after `=` or an
+    operator (a `who="x.sh"` label, a `"x.py" in command` test) runs nothing."""
     # A string literal closed on its own line, kept whole so a comment marker inside it opens nothing, or a comment
     # opened at a line's start or after whitespace, never mid-word (a URL's `://`, a shell `${x//a/b}`, `${0%/*}` or
     # `lib/*`): a `#` line, or, outside Python, whose `//` is floor division and which has no `/* */`, a `//` line or a
@@ -63,7 +63,8 @@ def invoking(stem_, ext, text):
         calls.append(slice(*m.span()))
         return b"!" * len(m.group(0))
     unescaped = re.sub(rb"\\.", b"__", uncommented)
-    unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string, b'""', unescaped)
+    unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string,
+                      lambda m: b'""' + b"".join(re.findall(rb"\{[^{}]*\}", m.group(0))), unescaped)
     flat, count = re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped), 1
     while count:
         flat, count = group.subn(flatten, flat)
