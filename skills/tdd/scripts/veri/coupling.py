@@ -61,7 +61,8 @@ def invoking(stem_, ext, text):
             return b"~" * len(m.group(0))
         calls.append(slice(*m.span()))
         return b"!" * len(m.group(0))
-    flat, count = re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), uncommented), 1
+    unescaped = re.sub(rb"\\.", b"__", uncommented)
+    flat, count = re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped), 1
     while count:
         flat, count = group.subn(flatten, flat)
     argued = bytearray(uncommented)
