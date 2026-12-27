@@ -110,13 +110,13 @@ def passed_in_tree(held_names, tree):
     nodes = list(ast.walk(tree))
     owners = {id(statement): ("self", "cls", node.name)
               for node in nodes if isinstance(node, ast.ClassDef) for statement in node.body}
-    assignments = [(ast.unparse(target), ast.unparse(value), owners.get(id(node), ()))
+    assignments = [(ast.unparse(target), set(handed(value)), owners.get(id(node), ()))
                    for node in nodes for target, value in bound(node)]
     names, grown = set(), {os.fsdecode(name) for name in held_names}
     while grown - names:
         names |= grown
-        for target, value, classed in assignments:
-            if value in names:
+        for target, values, classed in assignments:
+            if values & names:
                 grown.add(target)
             if target in names:
                 grown |= {owner + "." + target for owner in classed}

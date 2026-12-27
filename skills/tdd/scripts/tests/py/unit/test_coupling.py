@@ -1026,3 +1026,21 @@ def test_a_script_name_in_a_tuple_whose_alias_by_another_assignment_form_is_pass
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("assignment", [
+    'M = (N, 1)\n',
+    'M = [*N, "x"]\n',
+    'M = N + x\n',
+    'M = x or N\n',
+    'M = N if y else x\n',
+    'M = N[:]\n',
+], ids=["inside a tuple", "splatted into a list", "joined", "behind an or", "first branch of a conditional",
+        "whole slice"])
+def test_a_script_name_in_a_tuple_put_whole_into_a_passed_name_by_an_expression_is_still_counted_6510(
+        assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + assignment + 'run(M)\n'}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
