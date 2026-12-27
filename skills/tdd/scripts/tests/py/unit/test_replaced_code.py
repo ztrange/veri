@@ -1527,3 +1527,11 @@ def test_6329_exits_2_when_the_git_binary_cannot_be_started(tmp_path, run_cli, f
     code, _, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
 
     assert code == 2
+
+
+def test_6329_exits_2_when_the_ledger_cannot_be_read(tmp_path, run_cli):
+    replaced_code = importlib.import_module("veri.replaced_code")
+
+    code, _, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    assert code == 2

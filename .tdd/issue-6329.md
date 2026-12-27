@@ -34,7 +34,7 @@
 - [x] `skills/tdd/DRAFT-PR.md` carries the new Requirements row of this issue; change: the PR body instruction of sub-step 2's second block says the body of a run whose ledger holds a replacement group has the Replaced code section `replaced-code.sh` prints, what each region's entry holds, and that exit 3 means no such section and no exit of it stops the run ⟦skill-edit⟧ ⟦criterion 3⟧
 - [x] When a `git` that starts exits non-zero while `replaced-code.sh <n>` reads the new component, the figures and names read through it are `unknown`, never `0`, and the script still exits 0 with the rest of the section printed; one parametrized case over the three calls: a failed `git diff-tree` or `git ls-tree` listing the component files gives its name and its `after` figures of `lines` and `longest function` as `unknown`, a failed `git show` of a component file at `HEAD` gives those two figures as `unknown` ⟦added⟧ ⟦criterion 1⟧
 - [x] `replaced-code.sh <n>` exits 2 when the `git` binary cannot be started ⟦added⟧ ⟦criterion 1⟧
-- [ ] `replaced-code.sh <n>` exits 2 when the ledger cannot be read ⟦added⟧ ⟦criterion 1⟧
+- [x] `replaced-code.sh <n>` exits 2 when the ledger cannot be read ⟦added⟧ ⟦criterion 1⟧
 - [ ] `replaced-code.sh <n>` exits 2 when `VERI_REPLACED_CODE_TIMEOUT` is not a whole number of at least 1 and the ledger holds a `⟦phases: seam,surround⟧` step ⟦added⟧ ⟦criterion 1⟧
 - [ ] The `lines` row of `replaced-code.sh <n>` reads `unknown` before, the script still exiting 0, when the `<first>-<last>` range the step names holds none of its file's lines ⟦added⟧ ⟦criterion 1⟧
 - [ ] A side of the `longest function` row of `replaced-code.sh <n>` reads `unknown`, the script still exiting 0, when its Python code holds no function ⟦added⟧ ⟦criterion 1⟧
