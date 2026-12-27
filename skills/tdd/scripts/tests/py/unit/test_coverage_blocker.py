@@ -127,16 +127,15 @@ def test_main_leaves_no_temp_file_when_the_patch_raises(cover_report, tmpdir_env
         if args == ["gh", "api", "repos/{owner}/{repo}/issues/60"]:
             return subprocess.CompletedProcess(args, 0, '{"body": "## Blocked by\\n\\nNone\\n"}', "")
         if args[:4] == ["gh", "api", "-X", "PATCH"]:
-            raise PatchDied()
+            raise PatchDied(args[4])
         raise AssertionError("unexpected command: %r" % (args,))
 
     _install(fake_processes, fake_run)
 
-    try:
+    with pytest.raises(PatchDied) as died:
         coverage_blocker.main(["60"])
-    except PatchDied:
-        pass
 
+    assert died.value.args == ("repos/{owner}/{repo}/issues/60",)
     assert list(tmpdir_env.iterdir()) == []
 
 
