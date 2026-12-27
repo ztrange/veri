@@ -26,9 +26,10 @@ def read_report(text):
     for key, value in LINE.findall(text):
         if key == "FUNCTION":
             functions.append((value, []))
-        elif functions and fields(value):
+        elif functions:
             functions[-1][1].append(fields(value))
-    good = all(value == "none" or (row := fields(value)) and (row[2] == "watched" or row[2] == "legacy" and mutations)
+    good = all(value == "none" or (row := fields(value))
+               and (row[2] == "watched" or row[2] == "legacy" and mutations and all(mutations))
                for value, mutations in functions)
     return functions if functions and good else None
 
