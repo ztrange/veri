@@ -639,3 +639,20 @@ def test_6326_a_plan_with_a_step_that_calls_for_the_look_launches_develop_legacy
     assert fake.calls.index(fake.call("git", "commit")) < fake.calls.index(built)
     assert ("wait-leaf.sh", ("develop-legacy",)) in [(c[0], c[1]) for c in fake.calls[at:launches[1]]]
     assert code == 0
+
+
+@pytest.mark.parametrize("steps", [
+    ("`skills/tdd/PLAN.md` states the look ⟦skill-edit⟧ ⟦criterion 1⟧",
+     "`skills/tdd/SKILL.md` states it too ⟦skill-edit⟧ ⟦criterion 2⟧"),
+    ("the guard fails, probe `a.py` `x` → `y` on `test_a` ⟦go-red⟧ ⟦criterion 1⟧",
+     "the other guard fails, probe `b.py` `x` → `y` on `test_b` ⟦go-red⟧ ⟦criterion 2⟧"),
+], ids=["skill-edit steps only", "go-red steps only"])
+def test_6326_a_plan_of_only_skill_edit_or_only_go_red_steps_launches_no_develop_legacy_leaf(publish, steps):
+    ledger = "# Plan for #12\n\n" + "".join("- [ ] %s\n" % step for step in steps)
+    (publish.wt / ".tdd" / "issue-12.md").write_text(ledger)
+    records = importlib.import_module("veri.ledger").ledger_steps(ledger)
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "".join("\t".join(record) + "\n" for record in records))})
+
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
+    assert code == 0

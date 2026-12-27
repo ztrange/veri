@@ -102,7 +102,8 @@ def run(n, settled, title):
     refresh_spec(n, wt)
     lines = ["plan_sha=" + plan_sha, "steps=%d" % k, "pr_url=" + pr_url,
              "pr_number=" + pr_url.rstrip("/").rsplit("/", 1)[-1]]
-    if not all(ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) for text in texts):
+    if not all(ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) or ledgers.is_skill_edit(text)
+               or ledgers.is_go_red(text) for text in texts):
         develop_legacy(n, wt, settled, ledger)
     launch_verdict_plan(n, wt, settled)
     save_wait(wt, n, lines)
