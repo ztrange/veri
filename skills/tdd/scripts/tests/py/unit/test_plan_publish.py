@@ -880,6 +880,24 @@ def test_6326_called_again_after_waiting_on_legacy_functions_it_only_waits_on_th
     assert code == 0
 
 
+@pytest.mark.parametrize("waited, answer", [
+    ("develop-legacy", ("wait-leaf.sh", "develop-legacy")),
+    ("legacy-functions", ("detach-command.sh", "wait")),
+])
+def test_6326_called_again_after_a_legacy_wait_it_settles_the_plan_sha_steps_and_pr_of_the_first_call(
+        publish, waited, answer):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, said, _, _ = publish(answers={**steps, answer: (3, "")})
+    code, out, err, fake = publish(fake=Fake(steps))
+
+    expected = ["plan_sha=" + PLAN_SHA, "steps=1", "pr_url=" + PR_URL, "pr_number=77", "verify_plan=PASS"]
+    assert (first, said.splitlines()[-1], code) == (3, "waiting on " + waited, 0)
+    assert out.splitlines()[-len(expected):] == expected
+    assert (publish.wt / ".tdd" / "issue-12-plan-publish").read_text().splitlines() == expected
+
+
 @pytest.mark.parametrize("again", ["111\nTue Nov 17 07:00:00 2026\n", "222\nTue Nov 17 08:00:00 2026\n"],
                          ids=["the same conductor", "a resumed one"])
 def test_6326_with_the_legacy_record_present_it_commits_the_rewritten_ledger_and_goes_on_without_a_second_look(
