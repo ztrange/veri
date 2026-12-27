@@ -148,7 +148,7 @@ def refresh_spec(n, wt):
     fused.checked(VERDICT_STEP, fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt, ok=(0, 2, 3))
 
 
-def launch(n, wt, leaf, *command, **kw):
+def launch(wt, leaf, *command, **kw):
     """One leaf under *Launching a leaf* (FC8): the stop check, the completion files cleared, then the detached
     supervise.sh running <command>."""
     code, out, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)
@@ -167,7 +167,7 @@ def launch_develop_legacy(n, wt, settled, ledger):
     prompt = ".tdd/develop-legacy.prompt"
     fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
-    launch(n, wt, LEGACY_LEAF, fused.script("run-leaf.sh"), prompt,
+    launch(wt, LEGACY_LEAF, fused.script("run-leaf.sh"), prompt,
            env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
 
 
@@ -204,7 +204,7 @@ def verify_plan(n, wt, settled, lines):
 
 def launch_verdict_plan(n, wt, settled):
     """The verdict-plan leaf: step 2c's arguments, no --step, VERI_TEST_CMD the fast tier (PT7, FC9)."""
-    launch(n, wt, LEAF, fused.script("run-verdict.sh"), "--branch-base", fused_step.branch_base(VERDICT_STEP, wt, n),
+    launch(wt, LEAF, fused.script("run-verdict.sh"), "--branch-base", fused_step.branch_base(VERDICT_STEP, wt, n),
            "plan", SPEC % n, os.path.relpath(run_dir.ledger(".", n)),
            env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
            out=".tdd/verify-plan.reason", err=".tdd/verify-plan.err")
