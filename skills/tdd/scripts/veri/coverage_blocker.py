@@ -27,7 +27,7 @@ USAGE = "usage: coverage-blocker.sh <refactor-issue-number>"
 ISSUES = "repos/{owner}/{repo}/issues"
 
 
-def existing(title):
+def existing(*titles):
     try:
         pages = documents(gh_rest_list(ISSUES + "?state=open&per_page=100"))
     except (NoAnswer, json.JSONDecodeError):
@@ -35,7 +35,7 @@ def existing(title):
     if not all(isinstance(page, list) for page in pages):
         return None
     for item in (item for page in pages for item in page):
-        if item.get("title") == title:
+        if item.get("title") in titles:
             return item["html_url"]
     return None
 
@@ -74,8 +74,8 @@ def main(argv):
     command = resolved("all", "", ".")
     if command is not None:
         text += "\nTest command: %s\n" % command.decode()
-    title = "Cover the behaviour #%s refactors" % n
-    url = existing(title)
+    title = "Replace the untested code #%s changes" % n
+    url = existing(title, "Cover the behaviour #%s refactors" % n)
     if url is None:
         label = tunables.get("VERI_LABEL")
         lane = label.rsplit(":", 1)[1] if ":" in label else "main"
