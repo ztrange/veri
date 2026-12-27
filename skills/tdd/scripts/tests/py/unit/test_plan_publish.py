@@ -366,13 +366,18 @@ NAMED_ELSEWHERE = {
 }
 
 
-def test_4025_every_inner_call_in_the_ordered_list_is_a_script_skill_md_steps_2_2b_and_2c_name():
+def test_4025_every_inner_call_in_the_ordered_list_is_a_script_skill_md_steps_2_2b_and_2c_name(publish):
     from pathlib import Path
     plan_publish = importlib.import_module("veri.plan_publish")
     plan = (Path(plan_publish.__file__).resolve().parents[2] / "PLAN.md").read_text()
     steps = plan[plan.index("## 2. Scope & plan"):]
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "3\n")})
 
-    assert [name for name in plan_publish.CALLS if "$S/" + name not in steps and name not in NAMED_ELSEWHERE] == []
+    made = {os.path.basename(a) for c in fake.calls for a in (c[0], *c[1]) if a.endswith(".sh")}
+    assert (code, {name for name in made if "$S/" + name not in steps and name not in NAMED_ELSEWHERE}) == (0, set())
 
 
 def test_4025_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(publish):
