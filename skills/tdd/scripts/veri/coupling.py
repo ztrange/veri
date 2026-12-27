@@ -62,7 +62,7 @@ def without_held_names(uncommented, string):
     held = re.compile(rb"^[ \t]*(\w+)(?::[\w.\[\], |]+)?[ \t]*=[ \t]*(~+)", re.MULTILINE)
     def passed(held_name):
         use = rb"\s*" + held_name + rb"(?!\w|\[(?!:\]))"
-        return re.search(rb"(?:[(,*=+]|\b(?:else|or|and))" + use, unstrung)
+        return re.search(rb"(?:[(\[,*=+]|\b(?:else|or|and))" + use, unstrung)
     kept_spans = []
     def flatten(m):
         if not re.match(rb"[\w)\]!]", m.string[m.start() - 1:m.start()]):
@@ -86,9 +86,10 @@ def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string literal
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
     nested or not, outside any call or subscript in it, of an assignment on its own line, indented or annotated or not,
-    to a name never passed whole (unsubscripted or `[:]`) after `(`, `,`, `*`, `=`, `+`, `else`, `or` or `and` (these
-    three as whole words), each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
-    an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
+    to a name never passed whole (unsubscripted or `[:]`) after `(`, `[`, `,`, `*`, `=`, `+`, `else`, `or` or `and`
+    (these three as whole words), each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a
+    backquoted one; an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line
+    has it; or,
     extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;
     only `#` when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language)
     or a longer string (a message, `"x.sh: ..."`), or a bare name after `=` or an
