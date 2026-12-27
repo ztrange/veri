@@ -6,4 +6,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `TESTS` is read with `$(value TESTS)`, so a `$` in a parameter id reaches pytest literally ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `sh_quoted` escapes a `'` inside an entry, so such an id reaches pytest intact ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `make unit UNIT_TESTS=` keeps a node id whose parameter id holds spaces as one entry ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the `$(if $(PY_TESTS),named)` guard in the `test`/`unit` and `profile` recipes keeps quoted entries out of the shell's `[ -n "…" ]` test ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the `$(if $(PY_TESTS),named)` guard in the `test`/`unit` and `profile` recipes keeps quoted entries out of the shell's `[ -n "…" ]` test ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
