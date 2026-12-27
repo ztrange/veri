@@ -1268,3 +1268,18 @@ def test_main_with_phase_surround_records_one_none_bullet_for_an_odd_none_report
     ticked = f"# Plan for #42\n\n{step} ⟂ surround done\n"
     recorded = f"{ticked}\n## Odd behaviour kept\n\n- `parse` in `parse.py`: none\n"
     assert (codes, [ledger.read_text(encoding="utf-8") for ledger in ledgers]) == ([0, 0], [recorded, ticked])
+
+
+def test_main_with_phase_surround_appends_the_odd_behaviour_heading_alone_for_a_report_with_no_odd_line_6329(
+        tmp_path, capsysbinary, tick_ledger):
+    step = "- [ ] surround `parse` in `parse.py` through `parse-cli` ⟦phases: seam,surround⟧ ⟦criterion 2⟧ ⟂ seam done"
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_text(f"# Plan for #42\n\n{step}\n", encoding="utf-8")
+    (tmp_path / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": "SUITE: GREEN — 3 passed\n"}) + "\n", encoding="utf-8")
+
+    code = tick_ledger.main(["--phase", "surround", str(ledger), "surround `parse`"])
+    capsysbinary.readouterr()
+
+    recorded = f"# Plan for #42\n\n{step} ⟂ surround done\n\n## Odd behaviour kept\n"
+    assert (code, ledger.read_text(encoding="utf-8")) == (0, recorded)
