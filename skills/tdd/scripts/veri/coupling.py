@@ -86,11 +86,11 @@ def invoking(stem_, ext, text):
     def passed(held_name):
         use = rb"\s*" + held_name + rb"(?!\w|\[(?!:\]))"
         return re.search(rb"(?:[(,*=+]|\b(?:else|or|and))" + use, unstrung)
-    calls = []
+    kept_spans = []
     def flatten(m):
         if not re.match(rb"[\w)\]!]", m.string[m.start() - 1:m.start()]):
             return b"~" * len(m.group(0))
-        calls.append(slice(*m.span()))
+        kept_spans.append(slice(*m.span()))
         return b"!" * len(m.group(0))
     unescaped = re.sub(rb"\\.", b"__", uncommented)
     unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string,
@@ -100,8 +100,8 @@ def invoking(stem_, ext, text):
     for m in held.finditer(flat):
         if not passed(m.group(1)):
             argued[slice(*m.span(2))] = b" " * len(m.group(2))
-    for call in calls:
-        argued[call] = uncommented[call]
+    for span in kept_spans:
+        argued[span] = uncommented[span]
     if pathed.search(uncommented) or bare.search(argued) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
     return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
