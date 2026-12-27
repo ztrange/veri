@@ -52,3 +52,7 @@
 - test-only | Duplicated Code: Extract Function — the `tree` and `listed` closures and the `git diff-tree`/`git ls-tree` stand-ins repeated across the cases of `test_replaced_code.py`, including this step's case, into one shared helper
 - test-only | Duplicated Code: Extract Function — the repeated "write the ledger, write the files, `repo.add`, `repo.commit`" loop in `test_replaced_code.py`, including this step's case, into one history-building helper
 - test-only | Duplicated Code: Extract Function — the repeated parsing of the output table into `rows` in `test_replaced_code.py` into one helper, leaving each assertion line unchanged
+### The `before` figure of the `test seconds` row of `replaced-code.sh <n>` is the measured seconds the group's pins take: the test cases its Surround commits added, which the `⟦retire-pins⟧` step has since deleted, run through the same command in a temporary git worktree of the commit that ended the Surround phase, so the run's own checkout is never switched ⟦criterion 1⟧
+- Long Function: Extract Function — move the per-region table printing (the lines, longest function and test seconds rows) out of `main` in skills/tdd/scripts/veri/replaced_code.py
+- test-only | Duplicated Code: Extract Function — share the repeated `tree` and `listed` fake-git helpers across the cases in skills/tdd/scripts/tests/py/unit/test_replaced_code.py
+- test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_replaced_code.py, which is over 400 lines, by table row
