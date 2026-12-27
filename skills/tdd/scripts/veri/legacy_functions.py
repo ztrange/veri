@@ -47,6 +47,9 @@ def main(argv):
     functions = read_report(text)
     if functions is None:
         return entry.refuse(f"legacy-functions.sh: cannot read the report {REPORT}")
+    changed = fused.changed_paths("legacy-functions.sh", ".")
+    if changed:
+        return entry.refuse(f"legacy-functions.sh: the leaf left the working tree changed: {', '.join(changed)}")
     probed = [(value.removesuffix(" | legacy"), probe(mutations)) for value, mutations in functions
               if value.endswith(" | legacy")]
     if any(2 in codes for _, codes in probed):

@@ -13,6 +13,17 @@ def legacy_functions():
     return importlib.import_module("veri.legacy_functions")
 
 
+def with_git(stub=None, status=""):
+    """A subprocess.run fake: `git status` answers <status>, any other git call nothing, the rest <stub>."""
+    def run(args, *rest, **kwargs):
+        words = [str(word) for word in args]
+        if words[0] == "git":
+            return subprocess.CompletedProcess(args, 0, status if "status" in words else "", "")
+        return stub(args, *rest, **kwargs) if stub else subprocess.CompletedProcess(args, 0, "", "")
+
+    return run
+
+
 @pytest.mark.parametrize("report", [
     None,
     "I looked at the plan.\n",
@@ -49,9 +60,10 @@ def test_a_report_that_cannot_be_read_exits_2_with_one_stderr_line_probing_and_r
     "FUNCTION: src/a.py | frob | watched\nFUNCTION: src/a.py | nitz | watched\n",
 ], ids=["none", "all-watched"])
 def test_a_report_naming_no_legacy_function_exits_3_and_leaves_an_empty_record(
-        tmp_path, run_cli, legacy_functions, report):
+        tmp_path, run_cli, monkeypatch, legacy_functions, report):
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    monkeypatch.setattr(subprocess, "run", with_git())
 
     code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
@@ -74,7 +86,7 @@ def test_legacy_functions_whose_breaks_all_stay_unnoticed_are_recorded_and_a_wat
         probe = "mutation-probe" in " ".join(map(str, args))
         return subprocess.CompletedProcess(args, 1 if probe else 0, "" if probe else "make test\n", "")
 
-    monkeypatch.setattr(subprocess, "run", stay_green)
+    monkeypatch.setattr(subprocess, "run", with_git(stay_green))
 
     code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
@@ -106,7 +118,7 @@ def test_a_break_only_the_all_tier_command_notices_keeps_its_function_out_of_the
         killed = broken[1:] == ("return 1", "return None") and "make test" in " ".join(words[end + 1:])
         return subprocess.CompletedProcess(args, 0 if killed else 1, "", "")
 
-    monkeypatch.setattr(subprocess, "run", only_the_all_tier_notices)
+    monkeypatch.setattr(subprocess, "run", with_git(only_the_all_tier_notices))
 
     code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
@@ -135,7 +147,7 @@ def test_legacy_functions_that_each_have_a_break_killed_exit_3_and_leave_an_empt
         new = words[words.index("--") - 1]
         return subprocess.CompletedProcess(args, 0 if new in ("return None", "return 4") else 1, "", "")
 
-    monkeypatch.setattr(subprocess, "run", one_break_of_each_is_killed)
+    monkeypatch.setattr(subprocess, "run", with_git(one_break_of_each_is_killed))
 
     code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
@@ -160,8 +172,34 @@ def test_a_break_that_gets_no_answer_exits_2_and_writes_no_record(
         broken = words[words.index("--") - 2]
         return subprocess.CompletedProcess(args, 1 if broken == "return 1" else 2, "", "")
 
-    monkeypatch.setattr(subprocess, "run", no_answer_for_nitz)
+    monkeypatch.setattr(subprocess, "run", with_git(no_answer_for_nitz))
 
     code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert (code, (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, False)
+
+
+@pytest.mark.parametrize("status, path", [
+    (" M src/other.py\n", "src/other.py"),
+    ("?? src/a.py.orig\n", "src/a.py.orig"),
+], ids=["modified-tracked", "untracked-orig"])
+def test_a_working_tree_the_leaf_left_changed_exits_2_naming_the_path_probing_and_recording_nothing(
+        tmp_path, run_cli, monkeypatch, legacy_functions, status, path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": GOOD}) + "\n")
+    probed = []
+
+    def survives(args, *_, **__):
+        if "mutation-probe" not in str(args[0]):
+            return subprocess.CompletedProcess(args, 0, "make test\n", "")
+        probed.append(args)
+        return subprocess.CompletedProcess(args, 1, "", "")
+
+    monkeypatch.setattr(subprocess, "run", with_git(survives, status))
+
+    code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, [path in line for line in err.splitlines()], probed,
+            (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, [True], [], False)
