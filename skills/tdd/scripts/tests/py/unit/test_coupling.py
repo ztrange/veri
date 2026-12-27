@@ -1105,3 +1105,13 @@ def test_a_script_name_in_a_single_quoted_string_annotated_tuple_or_list_never_p
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("assignment", ['N = \\\n("a.py",)\n', 'N = \\\n["a.py"]\n'], ids=["tuple", "list"])
+def test_a_script_name_in_a_tuple_or_list_assigned_across_a_backslash_continued_line_never_passed_makes_no_pair_exit_3_6510(
+        assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": assignment}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
