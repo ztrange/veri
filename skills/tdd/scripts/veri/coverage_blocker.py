@@ -47,7 +47,7 @@ def main(argv):
     n = argv[0]
     text = ("## Problem\n\nRefactor #%s refused: its Cover probe found the code it would move uncovered "
             "(`COVERED: no`). "
-            "Find a seam and surround the behaviour with tests, then #%s can be retaken." % (n, n))
+            "The untested code is replaced first, then #%s can be retaken." % (n, n))
     try:
         with open(".tdd/develop-cover.out") as f:
             report = f.read()
@@ -67,10 +67,9 @@ def main(argv):
         print("coverage-blocker.sh: %s holds no step to name as the region" % ledger, file=sys.stderr)
         return 2
     text += "\n\n## Region\n\n" + step.text
-    if mutations:
-        text += "\n\n## Acceptance criteria\n\n" + "".join(
-            "- [ ] %s: add a case that goes red under this mutation\n" % m for m in mutations)
-    text += "\n\n## Blocked by\n\nNone.\n"
+    text += ("\n\n## Acceptance criteria\n\n"
+             "- [ ] The region is replaced by a component built with TDD and deleted, and its pins are gone.\n")
+    text += "\n## Blocked by\n\nNone.\n"
     command = resolved("all", "", ".")
     if command is not None:
         text += "\nTest command: %s\n" % command.decode()
