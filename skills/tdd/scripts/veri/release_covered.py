@@ -16,9 +16,9 @@ import issue_body
 import release_issue
 
 USAGE = "usage: release-covered.sh <issue-number>\n"
-# The title coverage_blocker.py files and deduplicates on: the refactor issue is read from it, never from the
+# The titles of a coverage issue: the refactor issue is read from it, never from the
 # `## Blocked by` of every open issue, which would also release an issue a human blocked on this one (PRD 031, D6).
-TITLE = re.compile(r"Cover the behaviour #([1-9][0-9]*) refactors")
+TITLE = re.compile(r"Cover the behaviour #([1-9][0-9]*) refactors|Replace the untested code #([1-9][0-9]*) changes")
 
 
 def issue(number):
@@ -138,7 +138,7 @@ def main(argv):
         sys.stderr.write("release-covered.sh: #%s is not a coverage issue a refactor run filed; nothing to release\n"
                          % argv[0])
         return 3
-    refactor = match.group(1)
+    refactor = match.group(match.lastindex)
     record = issue(refactor)
     if record is None:
         return 2

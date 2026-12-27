@@ -55,6 +55,18 @@ def test_4110_a_closed_coverage_issue_releases_its_bailed_refactor_issue_as_rele
         ("unlabel", "60", "parked"), ("unlabel", "60", "bailed")])
 
 
+def test_6328_an_issue_titled_replace_the_untested_code_releases_the_bailed_issue_it_names_and_prints_it(world, run_cli):
+    module, records, writes = world
+    records[COVERING] = issue("Replace the untested code #60 changes", "closed")
+    records[REFACTOR] = issue("Extract the parser", "open", ("refactor", "taken:main", "bailed"))
+
+    code, out, err = run_cli(module, ["77"])
+
+    assert (code, out, writes) == (0, "released #60\n", [
+        ("ensure", "ready-for-agent"), ("label", "60", "ready-for-agent"), ("unlabel", "60", "taken:main"),
+        ("unlabel", "60", "parked"), ("unlabel", "60", "bailed")]), err
+
+
 @pytest.mark.parametrize("covering, refactor", [
     (issue("Cover the behaviour of #60"), issue("x", "open", ("bailed", "taken:main"))),
     (issue("Cover the behaviour #60 refactors twice"), issue("x", "open", ("bailed", "taken:main"))),
