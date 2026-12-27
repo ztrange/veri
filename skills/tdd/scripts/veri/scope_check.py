@@ -118,7 +118,7 @@ def legacy_refusal(steps, ledger_path):
     if not os.path.exists(record):
         return None
     regions = [step[-1].partition(" through ")[0] for step in steps
-               if ledger.listed_phases(step[-1]) == ["seam", "surround"]]
+               if ledger.listed_phases(step[-1]) == ledger.SEAM_PHASES]
     with open(record) as lines:
         functions = lines.read().splitlines()
     for function in functions:
