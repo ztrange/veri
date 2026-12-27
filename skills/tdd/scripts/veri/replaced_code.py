@@ -47,7 +47,10 @@ def longest_function(spans):
                for source, first, last in spans for node in ast.walk(ast.parse(source))
                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
                and first <= node.lineno <= node.end_lineno <= last)
-    return max(lengths, default="unknown")
+    try:
+        return max(lengths, default="unknown")
+    except SyntaxError:
+        return "unknown"
 
 
 def main(argv):
