@@ -1614,3 +1614,20 @@ def test_6324_commit_that_records_the_proof_carries_only_the_ledger_and_leaves_o
 
     assert (code, git(tmp_path, "diff", "--name-only", built, "HEAD").splitlines()) == (0, [".tdd/issue-7.md"])
     assert git(tmp_path, "diff", "--name-only", "HEAD").splitlines() == ["modified.txt", "staged.txt"]
+
+
+@pytest.mark.process("git commit in a scratch repository, then git read back")
+def test_6324_commit_that_appends_the_rebuild_pairs_carries_only_the_ledger_and_its_added_record(
+    tmp_path, run_cli, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: "survived" if row[1] == "return 2" else "red")
+    real_ready_group(tmp_path)
+    built = git(tmp_path, "rev-parse", "HEAD")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, git(tmp_path, "diff", "--name-only", built, "HEAD").splitlines()) == (
+        1, [".tdd/issue-7-added.md", ".tdd/issue-7.md"])
+    assert git(tmp_path, "diff", "--name-only", "HEAD").splitlines() == ["modified.txt", "staged.txt"]

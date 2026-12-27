@@ -63,4 +63,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `replacement-proof.sh` called with no argument exits 2 with its usage line ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: with a `VERI_SURROUND_MUTANTS` that is not a whole number of at least 1, a surviving row still exits 1 and gets its rebuild pair, or the `replacement-unproven` bail ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the commit that records the replacement proof carries only the ledger, leaving other modified tracked files uncommitted ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the commit that appends the rebuild pairs carries only the ledger and its added-steps record, leaving other modified tracked files uncommitted ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the commit that appends the rebuild pairs carries only the ledger and its added-steps record, leaving other modified tracked files uncommitted ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
