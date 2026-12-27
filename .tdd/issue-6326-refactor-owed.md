@@ -52,3 +52,5 @@
 - Data Clumps: Introduce Parameter Object — `n`, `wt` and `settled` travel together through `launch_develop_legacy`, `legacy_look`, `verify_plan` and `launch_verdict_plan` in `skills/tdd/scripts/veri/plan_publish.py`; this isn't duplication removal, so I did not apply it
 - test-only | Duplicated Code: Extract Function — the one-step ledger write followed by the `publish(answers={("ledger-steps.sh", None): ...})` setup repeats across the `test_6326_*` cases in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is longer than 400 lines
+### When the wait on `legacy-functions.sh` runs out, `plan-publish.sh` exits 3 with the last line `waiting on legacy-functions`, launching no `verdict-plan`, told apart from that script's own exit 3 ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`, move the one-step ledger write and its `ledger-steps.sh` answer, repeated across the `test_6326_*` cases including the new legacy-functions wait case, into one helper
