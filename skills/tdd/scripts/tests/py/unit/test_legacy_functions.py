@@ -80,3 +80,40 @@ def test_legacy_functions_whose_breaks_all_stay_unnoticed_are_recorded_and_a_wat
 
     record = tmp_path / ".tdd" / "issue-7-legacy"
     assert (code, record.read_text() if record.exists() else None) == (0, "src/a.py | frob\nsrc/a.py | quux\n")
+
+
+def test_a_break_only_the_all_tier_command_notices_keeps_its_function_out_of_the_record(
+        tmp_path, run_cli, monkeypatch, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n\n\ndef nitz():\n    return 3\n")
+    (tmp_path / ".tdd").mkdir()
+    report = ("FUNCTION: src/a.py | frob | legacy\n"
+              "MUTATION: src/a.py | return 1 | return 2\n"
+              "MUTATION: src/a.py | return 1 | return None\n"
+              "FUNCTION: src/a.py | nitz | legacy\n"
+              "MUTATION: src/a.py | return 3 | return 4\n"
+              "MUTATION: src/a.py | return 3 | return None\n")
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    probed = []
+
+    def only_the_all_tier_notices(args, *_, **__):
+        words = [str(word) for word in args]
+        if "mutation-probe" not in words[0]:
+            return subprocess.CompletedProcess(args, 0, "make unit\n" if "fast" in words else "make test\n", "")
+        end = words.index("--")
+        broken = tuple(words[end - 3:end])
+        probed.append(broken)
+        killed = broken[1:] == ("return 1", "return None") and "make test" in " ".join(words[end + 1:])
+        return subprocess.CompletedProcess(args, 0 if killed else 1, "", "")
+
+    monkeypatch.setattr(subprocess, "run", only_the_all_tier_notices)
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None, sorted(probed)) == (0, "src/a.py | nitz\n", [
+        ("src/a.py", "return 1", "return 2"),
+        ("src/a.py", "return 1", "return None"),
+        ("src/a.py", "return 3", "return 4"),
+        ("src/a.py", "return 3", "return None"),
+    ])
