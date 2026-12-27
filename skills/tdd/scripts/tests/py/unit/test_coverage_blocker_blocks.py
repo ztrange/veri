@@ -572,3 +572,16 @@ def test_main_6530_writes_the_whole_prefixed_no_step_line_for_a_ledger_holding_n
 
     assert (code, capsys.readouterr().err) == (
         2, "coverage-blocker.sh: ./.tdd/issue-60.md holds no step to name as the region\n")
+
+
+def test_main_6530_writes_the_whole_prefixed_could_not_block_line_when_the_refactor_issue_cannot_be_blocked(
+        cover_report, monkeypatch, capsys, coverage_blocker):
+    monkeypatch.setattr(coverage_blocker, "gh_rest_list", lambda path: "[]")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_create", lambda title, text, *extra, **fields: "")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_view", lambda n, field: "## Problem\n\nx")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_edit", lambda n, path: None)
+
+    code = coverage_blocker.main(["60"])
+
+    assert (code, capsys.readouterr().err) == (
+        2, "coverage-blocker.sh: could not block issue 60 on the new coverage issue\n")
