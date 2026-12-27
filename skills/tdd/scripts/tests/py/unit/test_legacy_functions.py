@@ -195,3 +195,14 @@ def test_a_working_tree_the_leaf_left_changed_exits_2_naming_the_path_probing_an
     assert (code, [path in line for line in err.splitlines()],
             [c for c in fake.calls if "mutation-probe" in c],
             (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, [True], [], False)
+
+
+def test_more_than_one_argument_exits_2_with_the_usage_line(tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(
+        json.dumps({"type": "result", "result": "FUNCTION: none\n"}) + "\n")
+    with_git(fake_processes, {})
+
+    code, _, err = run_cli(legacy_functions, ["7", "8"], cwd=tmp_path)
+
+    assert (code, err) == (2, "usage: legacy-functions.sh <n>\n")
