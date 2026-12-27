@@ -574,7 +574,7 @@ The writers of a step, over `ledger`'s grammar; each takes a ledger text and wri
 
 ## ledger_steps
 - `current_record(records)`: the current step of `ledger.ledger_steps` records (the first done step whose refactor is pending, else the first open step), `None` when there is none.
-- `current_or_last_done_record(records)`: the step `ledger-steps.sh current-or-last-done` prints, the current step else the last done one, `None` when neither; `coverage_blocker` names it as the coverage issue's region.
+- `current_or_last_done_record(records)`: the step `ledger-steps.sh current-or-last-done` prints, the current step else the last done one, `None` when neither; `coverage_blocker` names it as the region of the issue it files after a Cover report.
 
 ## preserve_attempt
 - `preserve(repo, issue, step, phase, attempt, mark="", env=None)`: saves the work tree as a commit under `refs/veri/attempts/…` without touching the branch; returns 0, 1 (stderr message) when the ref or leaf files cannot be written, or a failed git step's code.
@@ -987,7 +987,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 
 - `capture-spec.sh`: capture an issue as a spec file.
 - `count-criteria.sh`: count the acceptance criteria of an issue body, the checkbox lines `issue_body.criteria` reads.
-- `coverage-blocker.sh`: file a coverage issue and block the refactor issue on it.
+- `coverage-blocker.sh`: file `Replace the untested code #<n> changes` (`## Problem` with a `COVERED: no` report's `MUTATION:` lines, `## Region`, one criterion: the region is replaced by a component built with TDD and deleted, and its pins are gone) and block the refactor issue #<n> on it; labelled `filed-by:<lane>`, plus the opt-in label when a break is listed, never `legacy`; an oversize region's is filed with no Cover report, lists no break and is opted in; exit 0 filed or reused and #<n> blocked, 2 bad arguments, an unreadable report or ledger, no step to name, no answer from `gh`, or not blocked.
 - `author_trust`: whose comments and issues veri trusts: the authenticated gh login, read once per run, and the author-association rules; it imports `github`.
 - `bounded_child`: a child process run under a time limit (`bounded`, `bounded_group` for one with children of its own, `TimedOut`) and `wait_seconds`, which reads a limit; `github` imports it and re-exports all four, and `replaced_code` imports it directly.
 - `gh_argv_redaction`: a `gh` command line redacted, the files it hands `gh` included, for `github.bounded`.
@@ -1013,7 +1013,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `refactor-candidates.sh`: file the run's one candidates issue.
 - `refresh-spec.sh`: re-capture an issue's spec.
 - `release-issue.sh`: release a parked, bailed or refused issue.
-- `release-covered.sh`: release the bailed refactor issue a coverage issue's title names (`Cover the behaviour #<m> refactors` or `Replace the untested code #<m> changes`), first appending ` && { test ! -f <file> || sh -c '<one-file command>' _ <file>; }` (a run that passes once <file> is deleted) to the parent's last `Test command:` line for each test file the coverage PR added, or added cases to, that it does not name and printing `amended #<m> test command: <files>`, and appending to the parent's `## Acceptance criteria` one unchecked criterion to delete the added files, and one per other test file the PR added cases to, to delete those cases, unless already there; exits 2 naming the files when no `veri: one test file:` command is declared.
+- `release-covered.sh`: release the bailed refactor issue a coverage issue's title names (`Replace the untested code #<m> changes`, amending nothing, or the old `Cover the behaviour #<m> refactors`); for the old title only, first appending ` && { test ! -f <file> || sh -c '<one-file command>' _ <file>; }` (a run that passes once <file> is deleted) to the parent's last `Test command:` line for each test file the coverage PR added, or added cases to, that it does not name and printing `amended #<m> test command: <files>`, and appending to the parent's `## Acceptance criteria` one unchecked criterion to delete the added files, and one per other test file the PR added cases to, to delete those cases, unless already there; exits 2 naming the files when no `veri: one test file:` command is declared.
 - `report-cache.sh`: refresh the cached report data.
 - `solvable-issues.sh`: list the issues a conductor may take, in band order.
 - `tick-issue-criterion.sh`: tick a criterion on the issue.
@@ -1276,7 +1276,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `graded-changed.sh`: whether graded prose changed in a range.
 - `prose-owed.sh`: the graded prose still owed grading.
 - `requirements-preflight.sh`: check an issue's requirements rows.
-- `scope-check.sh`: checks of a plan's scope. It sits here, not in Ledger and plan, because its row-move check reads `GRADED` through `grade_prose`.
+- `scope-check.sh`: checks of a plan's scope, among them at most four `⟦replacement⟧` steps per region unless the spec has a `## Region` or a `## Legacy` heading. It sits here, not in Ledger and plan, because its row-move check reads `GRADED` through `grade_prose`.
 - `skill-drift.sh`: block when the skill drifted from the pinned snapshot.
 - `skill-edit-guard.sh`: what a skill-edit author may change (`main(argv)`: 2 on a bad base or a missing unit).
 - `skill_edit_attempts`: the bounded author attempts of a skill-edit step.

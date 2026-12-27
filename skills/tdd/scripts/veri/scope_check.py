@@ -1,7 +1,8 @@
 """scope-check.sh's plan checks, run in-process: pytest basename collisions, multi-tag steps, untagged full-suite
 and human-owed steps, plain steps naming a row of a unit a later skill-edit step signs, skill-edit units with no
 Requirements heading or no path-shaped unit, seam,surround steps without their replacement group, recorded legacy
-functions no such step covers, regions with more than four replacement steps."""
+functions no such step covers, regions with more than four replacement steps unless the spec has a `## Region` or a
+`## Legacy` heading."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re

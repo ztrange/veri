@@ -1,5 +1,6 @@
-"""release-covered.sh's work, run in-process: put back on the queue the refactor issue a legacy coverage issue
-blocked."""
+"""release-covered.sh's work, run in-process: put back on the queue the refactor issue #<m> blocked on an issue titled
+`Replace the untested code #<m> changes`, amending nothing, or the old `Cover the behaviour #<m> refactors`, first
+amending #<m>'s `Test command:` line and criteria."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import itertools
 import json
