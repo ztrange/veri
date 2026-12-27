@@ -54,3 +54,9 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is longer than 400 lines
 ### When the wait on `legacy-functions.sh` runs out, `plan-publish.sh` exits 3 with the last line `waiting on legacy-functions`, launching no `verdict-plan`, told apart from that script's own exit 3 ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`, move the one-step ledger write and its `ledger-steps.sh` answer, repeated across the `test_6326_*` cases including the new legacy-functions wait case, into one helper
+### `plan-publish.sh` called again by the same conductor after `waiting on legacy-functions` waits on that script again without starting it or the `develop-legacy` leaf a second time, then goes on by its exit ⟦criterion 1⟧
+- Data Clumps: Introduce Parameter Object — `(n, wt, settled, lines)` travels together through `legacy_look`, `legacy_outcome` and `verify_plan` in `skills/tdd/scripts/veri/plan_publish.py`
+- Duplicated Code: Extract Function — `wait_record`, `save_wait` and `load_wait` in `skills/tdd/scripts/veri/plan_publish.py` repeat the helpers of the same names in `skills/tdd/scripts/veri/fused.py`; call those instead. Left because it isn't only this cycle's code and it changes the wait record's format
+- Mysterious Name: Rename Variable — `leaf` in `run`, `save_wait` and `load_wait` of `plan_publish.py` can now hold `legacy-functions`, which is a detached script and not a leaf
+- test-only | Duplicated Code: Extract Function — the plan write, `_pid` and `steps` setup is repeated by the two `called_again_after_waiting_on_*` cases in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is over 400 lines
