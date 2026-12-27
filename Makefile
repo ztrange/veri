@@ -18,12 +18,11 @@ UNIT_TESTS_NAMED := $(filter command line,$(origin UNIT_TESTS))
 PY_ALL := skills/tdd/scripts/tests/py
 PY_UNIT := skills/tdd/scripts/tests/py/unit
 sh_quoted = '$(subst ','\'',$(1))'
-all_but_last = $(wordlist 2,$(words $(1)),x $(1))
-left_open = $(word $(words x $(filter %],$(subst ],] ,$(1)))),$(filter [%,$(subst [, [,$(1))))
-never_closed = $(if $(1),$(if $(call left_open,$(1)),$(call never_closed,$(call all_but_last,$(1)))),yes)
-spaced_id = $(and $(word 2,$(1)),$(findstring .py::,$(firstword $(1))),$(filter %],$(lastword $(1))),$(call never_closed,$(call all_but_last,$(1))))
-py_tests = $(if $(1),$(if $(call spaced_id,$(2)),$(call sh_quoted,$(2)),$(strip $(foreach t,$(2),$(if $(findstring .py,$(t)),$(t))))),$(3))
-py_refused = $(if $(1),$(if $(call spaced_id,$(2)),,$(foreach t,$(2),$(if $(findstring .py,$(t)),,$(call sh_quoted,$(t))))))
+SOH := $(shell printf '\001')
+join_bracketed = $(shell printf '%s' $(call sh_quoted,$(1)) | awk '{ d = 0; for (i = 1; i <= length($$0); i++) { c = substr($$0, i, 1); if (c == "[") d++; if (c == "]") d--; if (c == " " && d > 0) c = "\001"; printf "%s", c } }')
+quoted_entry = $(subst $(SOH), ,$(call sh_quoted,$(1)))
+py_tests = $(if $(1),$(strip $(foreach t,$(call join_bracketed,$(2)),$(if $(findstring .py,$(t)),$(call quoted_entry,$(t))))),$(3))
+py_refused = $(if $(1),$(foreach t,$(call join_bracketed,$(2)),$(if $(findstring .py,$(t)),,$(call quoted_entry,$(t)))))
 unit: PY_TESTS = $(call py_tests,$(UNIT_TESTS_NAMED),$(UNIT_TESTS),$(PY_UNIT))
 PY_REFUSED = $(call py_refused,$(TESTS_NAMED),$(value TESTS))
 PY_TESTS := $(call py_tests,$(TESTS_NAMED),$(value TESTS),$(PY_ALL))

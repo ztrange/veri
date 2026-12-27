@@ -581,3 +581,23 @@ def test_make_test_with_tests_naming_a_parameter_id_that_holds_spaces_runs_exact
         ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=%s[%s]" % (node, named)], env=env,
                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
         assert (ran.returncode == 0, log.read_text().splitlines()) == (passes, [named]), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, naming a node id, a node id whose parameter id holds spaces and a file")
+def test_make_test_with_tests_naming_several_entries_one_with_a_spaced_parameter_id_runs_each_and_nothing_else_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
+    py = "skills/tdd/scripts/tests/py"
+    (tree / py / "test_planted_other.py").write_text(PLANTED_CASES.replace('note("pytest ', 'note("other '))
+    named = " ".join(["%s/test_planted_other.py::test_medium" % py,
+                      "%s/unit/test_planted_small.py::test_row[passes with spaces]" % py,
+                      "%s/test_planted_medium.py" % py])
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    log.write_text("")
+    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=" + named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, sorted(log.read_text().splitlines())) == \
+        (0, ["other medium", "passes with spaces", "pytest medium", "pytest small"]), ran.stdout + ran.stderr
