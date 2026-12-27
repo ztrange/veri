@@ -167,11 +167,11 @@ def launch(wt, leaf, *command, **kw):
 def launch_develop_legacy(here, ledger):
     """The develop-legacy leaf, its prompt built with the all-tier command."""
     n, wt, settled = here
-    prompt = ".tdd/develop-legacy.prompt"
+    prompt = ".tdd/%s.prompt" % LEGACY_LEAF
     fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
     launch(wt, LEGACY_LEAF, fused.script("run-leaf.sh"), prompt,
-           env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
+           env=tunables.with_values(VERI_ISSUE=n), out=".tdd/%s.out" % LEGACY_LEAF)
 
 
 def legacy_look(here, lines):
