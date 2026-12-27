@@ -1,6 +1,7 @@
 """scope-check.sh's plan checks, run in-process: pytest basename collisions, multi-tag steps, untagged full-suite
 and human-owed steps, plain steps naming a row of a unit a later skill-edit step signs, skill-edit units with no
-Requirements heading or no path-shaped unit, seam,surround steps without their replacement group."""
+Requirements heading or no path-shaped unit, seam,surround steps without their replacement group, recorded legacy
+functions no such step covers."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
@@ -108,6 +109,25 @@ def replacement_group_refusal(steps):
     return None
 
 
+def legacy_refusal(steps, ledger_path):
+    """The refusal for the first function of the issue's legacy record that no seam,surround step has as its region."""
+    issue = re.fullmatch(r"issue-(\d+)\.md", os.path.basename(ledger_path))
+    if not issue:
+        return None
+    record = os.path.join(os.path.dirname(ledger_path), f"issue-{issue.group(1)}-legacy")
+    if not os.path.exists(record):
+        return None
+    regions = [step[-1].partition(" through ")[0] for step in steps
+               if ledger.listed_phases(step[-1]) == ["seam", "surround"]]
+    with open(record) as lines:
+        functions = lines.read().splitlines()
+    for function in functions:
+        words = [r"(?<!\w)" + re.escape(word) + r"(?!\w)" for word in function.split(" | ")]
+        if not any(all(re.search(word, region) for word in words) for region in regions):
+            return f"legacy function has no seam,surround step: {function}"
+    return None
+
+
 def basename_clashes(text, root):
     existing = existing_by_basename(root)
     named = re.compile(re.escape(PY_ROOT) + r"/(?:unit/)?test_\w+\.py")
@@ -135,7 +155,8 @@ def main(argv):
         text = lines.read()
     steps = ledger.ledger_steps(text)
     refusal = (ledger.multi_tag_refusal(steps) or ledger.untagged_refusal(steps)
-               or row_move_refusal(steps, root) or replacement_group_refusal(steps))
+               or row_move_refusal(steps, root) or replacement_group_refusal(steps)
+               or legacy_refusal(steps, path))
     if refusal:
         print("scope-check.sh: " + refusal, file=sys.stderr)
         return 1
