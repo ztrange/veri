@@ -189,14 +189,18 @@ def main(argv):
     if len(argv) != 2 or not argv[0] or not argv[1]:
         print(USAGE, file=sys.stderr)
         return 2
+    return check_growth(argv[0], argv[1])
+
+
+def check_growth(plan_ledger, ledger):
     try:
-        plan_steps = step_texts(read_ledger(argv[0]))
-        steps = step_texts(read_ledger(argv[1]))
+        plan_steps = step_texts(read_ledger(plan_ledger))
+        steps = step_texts(read_ledger(ledger))
     except OSError as error:
         return unreadable(error)
     planned = set(plan_steps)
     try:
-        recorded = recorded_steps(argv[1])
+        recorded = recorded_steps(ledger)
     except OSError as error:
         return unreadable(error)
     unrecorded_new = [step for step in steps if step not in planned
