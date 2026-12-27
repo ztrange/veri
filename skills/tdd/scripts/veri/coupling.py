@@ -112,10 +112,10 @@ def bound(node):
 
 
 def in_class_scope(statements):
-    """Each of <statements>, and each node under an `if` among them."""
+    """Each of <statements>, and each node under an `if`, `for`, `while`, `with`, `try` or `except` among them."""
     for statement in statements:
         yield statement
-        if isinstance(statement, ast.If):
+        if isinstance(statement, (ast.If, ast.For, ast.While, ast.With, ast.Try, ast.ExceptHandler)):
             yield from in_class_scope(ast.iter_child_nodes(statement))
 
 
