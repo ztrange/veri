@@ -756,6 +756,16 @@ def test_6326_legacy_functions_ending_in_no_answer_of_its_own_stops_it_at_2c_wit
     assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
 
 
+def test_6326_any_other_answer_of_the_legacy_functions_wait_stops_it_at_2c_naming_the_wait(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (127, "")})
+
+    assert (code, out.splitlines()[-1]) == (127, "stopped at 2c detach-command.sh wait legacy-functions exit 127")
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
+
+
 @pytest.mark.parametrize("ended", [1, 2])
 def test_6326_a_develop_legacy_leaf_ending_1_or_2_stops_it_at_2c_with_that_code_before_legacy_functions(publish, ended):
     (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
