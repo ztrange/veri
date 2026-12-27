@@ -226,8 +226,8 @@ def verdict(n, wt, lines):
 
 
 def commit_plan(n, wt, ledger):
-    """Step 2.2: the scope check, then the ledger committed alone from a tree listing nothing else (PT1, PT2, PT8);
-    (plan sha, step count, step texts)."""
+    """Step 2.2: the scope check, then the ledger, if changed, committed alone from a tree listing nothing
+    else (PT1, PT2, PT8); (plan sha, step count, step texts)."""
     fused.checked(LEDGER_STEP, fused.script("scope-check.sh"), ledger, ".", cwd=wt)
     with open(os.path.join(wt, ledger)) as f:
         steps = fused.checked(LEDGER_STEP, fused.script("ledger-steps.sh"), cwd=wt, stdin=f.read())
@@ -237,8 +237,9 @@ def commit_plan(n, wt, ledger):
                            cwd=wt).splitlines()
     if [line for line in listed if line[3:] != ledger]:
         raise fused.Stop(LEDGER_STEP, "tree-check", 1)
-    fused.checked(LEDGER_STEP, "git", "add", ledger, cwd=wt)
-    fused.checked(LEDGER_STEP, "git", "commit", "-m", "plan: scope #%s into %d steps (#%s)" % (n, k, n), cwd=wt)
+    if listed:
+        fused.checked(LEDGER_STEP, "git", "add", ledger, cwd=wt)
+        fused.checked(LEDGER_STEP, "git", "commit", "-m", "plan: scope #%s into %d steps (#%s)" % (n, k, n), cwd=wt)
     plan_sha = fused.checked(LEDGER_STEP, "git", "rev-parse", "HEAD", cwd=wt).strip()
     began = os.path.join(wt, ".tdd", "stage-plan.t")
     if os.path.exists(began):
