@@ -19,3 +19,4 @@
 - test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_skill_edit_half.py is over 400 lines; the #6527 change-text cases could move to their own test file
 taken | Long Function: Extract Function — `run` in skills/tdd/scripts/veri/skill_edit_half.py has about 41 non-blank lines (limit 30); extract the block that reads the issue body, builds the arguments and starts `skill-edit-step.sh`
 not-done | transform-rejected | Long Function: Extract Function — `run` in skills/tdd/scripts/veri/skill_edit_half.py has about 41 non-blank lines (limit 30); extract the block that reads the issue body, builds the arguments and starts `skill-edit-step.sh`
+taken | Magic Literal: Replace Magic Literal — name the `"skill-edit-half"` wait key and the `"skill-edit-" + n` job name, each written 3 times in skills/tdd/scripts/veri/skill_edit_half.py
