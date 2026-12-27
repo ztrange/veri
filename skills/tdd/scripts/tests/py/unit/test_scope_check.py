@@ -928,3 +928,23 @@ def test_6328_a_ledger_with_at_most_four_replacement_steps_per_region_passes_sil
     code, out, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
 
     assert (code, out, err) == (0, "", "")
+
+
+@pytest.mark.parametrize("spec, expected_code, refused", [
+    ("## Problem\n\nA function is too large.\n\n## Region\n\nwrap parse() in src/parse.py:10-80\n", 0, False),
+    ("## Problem\n\nThe issue's body has no ## Region section.\n", 1, True),
+], ids=["region-heading", "region-mentioned-in-a-sentence"])
+def test_6328_a_region_with_five_replacement_steps_passes_only_when_the_spec_has_a_region_heading(
+    tmp_path, run_cli, scope_check, spec, expected_code, refused
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6328-spec.md").write_text(spec, encoding="utf-8")
+    ledger = tdd / "issue-6328.md"
+    ledger.write_text(
+        seam_step(PARSE_REGION) + REPLACEMENT_STEP * 5 + MIGRATE_STEP + RETIRE_STEP, encoding="utf-8")
+
+    code, out, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, out, PARSE_REGION in err) == (expected_code, "", refused)
+    assert refused or err == ""
