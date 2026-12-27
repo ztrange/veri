@@ -1,6 +1,6 @@
 ## The skill-edit step
 
-Run `$S/run-step.sh <n>` (on a step whose text names a prose change, `$S/skill-edit-half.sh <n> --change "<change>"` in its place), again on exit 3, and on 1 or 2 go on by the paragraph its last line names.
+Run `$S/run-step.sh <n>`, whether or not the step's text names a prose change, again on exit 3, and on 1 or 2 go on by the paragraph its last line names.
 skill-edit-half by hand ends `$S/step-tick.sh <n>`
 
 Read the issue body into `.tdd/issue-<n>-body` first, with `gh api repos/{owner}/{repo}/issues/<n> -q .body > .tdd/issue-<n>-body`.
@@ -25,7 +25,7 @@ The refusal holds only for the rest: an added step bringing rows new to an alrea
 
 The step's own text never reaches the author or the grader.
 
-When a skill-edit step's text names a change to the prose, a sentence to delete or reword, run `$S/skill-edit-step.sh` with `--change` and that change, so an author runs even on a unit that already grades PASS.
+When a skill-edit step's text names a change to the prose, a sentence to delete or reword, as `change: <text>`, `$S/skill-edit-half.sh` reads it from the ledger step and runs `$S/skill-edit-step.sh` with `--change` and that change, so an author runs even on a unit that already grades PASS. Add `--change` yourself only when you run `$S/skill-edit-step.sh` by hand.
 
 A skill-edit step's unit may be a heading unit, `<file>#<heading>`: a section of a file that a `REQUIREMENTS.md` claims with a `## <file>#<heading>` heading. The issue's `## Requirements` then names that unit under `### <file>#<heading>`, never under the whole-file `### <file>`, and the step's unit you pass to `$S/skill-edit-step.sh` is that `<file>#<heading>`.
 
