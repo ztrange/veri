@@ -303,9 +303,14 @@ def test_4025_the_settled_file_is_run_state_the_ignore_rule_keeps_out_of_every_c
 
 
 def test_4025_it_launches_no_leaf_but_through_supervise(publish):
-    code, out, err, fake = publish()
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "3\n")})
 
     assert not {"run-leaf.sh", "run-verdict.sh", "claude", "supervise.sh"} & set(fake.names())
+    assert [(c[1][1], os.path.basename(c[1][0])) for c in fake.calls if c[0] == "detach-leaf.sh"] == [
+        ("develop-legacy", "supervise.sh"), ("verdict-plan", "supervise.sh")]
 
 
 def test_4025_a_wait_whose_slice_ran_out_exits_3_on_a_waiting_on_line(publish):
