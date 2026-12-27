@@ -60,13 +60,7 @@ def main(argv):
     if given is None:
         return 2
     settled, title = given
-    try:
-        return run(n, settled, title)
-    except fused.Stop as stop:
-        return fused.stopped(stop)
-    except fused.Waiting as waiting:
-        sys.stdout.write("waiting on %s\n" % waiting.name)
-        return 3
+    return fused.entry([n], "plan-publish.sh", lambda number: run(number, settled, title))
 
 
 def gh_call(*args, wt):
