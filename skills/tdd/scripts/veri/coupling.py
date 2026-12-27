@@ -56,15 +56,15 @@ def placeholders(match):
     return b""
 
 
-def passed(held_name, targets, unbracketed, unstrung):
-    """A match where <held_name>, or an alias of it, is passed whole to a call, else None."""
+def passed(held_names, targets, unbracketed, unstrung):
+    """A match where one of <held_names>, or an alias of one, is passed whole to a call, else None."""
     def aliasing(named):
         return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
-    names = [held_name]
+    names = list(held_names)
     for name in names:
         for chain in aliasing([name]).findall(unbracketed):
             names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
-    use = rb"\s*(?:" + b"|".join(names) + rb")(?![\w.]|\[(?!:\])|\s*==)"
+    use = rb"\s*(?:" + b"|".join(names) + rb")(?![\w.]|\[(?!:\])|\s*=)"
     unaliased = bytearray(unstrung)
     for m in aliasing(names).finditer(unbracketed):
         unaliased[slice(*m.span())] = b" " * len(m.group(0))
@@ -76,7 +76,7 @@ def without_held_names(uncommented, string):
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
     declared = rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?"
     valued = rb"(?::[\w.!, |<>]+)?[ \t]*=[ \t]*"
-    held = re.compile(declared + rb"(\w+)" + valued + rb"(~+)", re.MULTILINE)
+    held = re.compile(declared + rb"(\w+(?:[ \t]*=[ \t]*\w+)*)" + valued + rb"(~+)", re.MULTILINE)
     targets = declared + rb"([\w.]+(?:[ \t]*=[ \t]*[\w.]+)*)" + valued
     kept_spans = []
     def flatten(m):
@@ -91,7 +91,7 @@ def without_held_names(uncommented, string):
     flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
     argued = bytearray(uncommented)
     for m in held.finditer(flat):
-        if not passed(m.group(1), targets, unbracketed, unstrung):
+        if not passed(re.findall(rb"\w+", m.group(1)), targets, unbracketed, unstrung):
             argued[slice(*m.span(2))] = b" " * len(m.group(2))
     for span in kept_spans:
         argued[span] = uncommented[span]
@@ -102,9 +102,10 @@ def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string literal
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
     nested or not, outside any call or subscript in it, of an assignment or `const`, `let` or `var` declaration
-    (exported or not) on its own line, indented or annotated or not, to a name never passed whole (unsubscripted or
+    (exported or not) on its own line, indented or annotated or not, to a name or a chain of names (`A = B = ...`), none
+    ever passed whole (unsubscripted or
     `[:]`, no method or attribute) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
-    `...`, `else`, `or` or `and` (these three as whole words), and not before `==` (a line that only aliases a name,
+    `...`, `else`, `or` or `and` (these three as whole words), and not before `=` (a line that only aliases a name,
     `M = N`, chained or to an attribute, indented, annotated or declared as above and inside no `(` or `[`, passes
     nothing: each alias is held to the same rule),
     each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;

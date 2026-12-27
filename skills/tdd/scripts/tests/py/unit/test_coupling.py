@@ -943,3 +943,12 @@ def test_a_script_name_in_a_tuple_used_only_through_a_method_of_the_held_name_ma
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_a_script_name_in_a_tuple_assigned_by_a_chained_assignment_to_names_never_passed_makes_no_pair_exit_3_6510(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'A = B = ("a.py",)\n'}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
