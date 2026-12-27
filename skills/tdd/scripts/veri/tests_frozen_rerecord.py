@@ -127,8 +127,8 @@ def _enter_step_base(ledger, step):
     return lines, base
 
 
-def _recorded_base(base, name, case, digest):
-    for rev in case_history.revisions(name, since=base):
+def _recorded_base(base, name, case, digest, since):
+    for rev in case_history.revisions(name, since=since):
         if body_digest(case_history.cases_at(rev, name).get(case, "")) == digest:
             return rev
     return base
@@ -146,7 +146,7 @@ def _renamed_case(base, frozen, head_text, before):
     name, old, digest = frozen
     case = case_identity.renamed_to(name, old, digest, head_text, set())
     if case is None:
-        old_text = case_history.text_at(_recorded_base(base, name, old, digest), name, quiet=True)
+        old_text = case_history.text_at(_recorded_base(base, name, old, digest, base), name, quiet=True)
         case = renamed_case.renamed_and_changed_to(old, old_text, head_text, set(before))
     return case
 
@@ -159,14 +159,15 @@ def _earlier_line(run, record, frozen):
     name, case, digest = frozen
     if name not in run.after:
         run.after[name] = case_history.cases_at("HEAD", name)
-    before = case_history.cases_at(_recorded_base(run.base, name, case, digest), name)
+    before = case_history.cases_at(_recorded_base(run.base, name, case, digest, run.base), name)
     now = run.after[name].get(case)
     head_text = case_history.text_at("HEAD", name, quiet=True)
     if now is None:
         case = _renamed_case(run.base, frozen, head_text, before)
         now = run.after[name].get(case)
         if now is None:
-            found = _moved_to(name, frozen[1], before.get(frozen[1], ""))
+            recorded = case_history.cases_at(_recorded_base(run.base, name, frozen[1], digest, None), name)
+            found = _moved_to(name, frozen[1], recorded.get(frozen[1], ""))
             if found:
                 run.moved.append((frozen[1], found[0]))
                 return _moved_line(found, frozen[1])
@@ -174,7 +175,7 @@ def _earlier_line(run, record, frozen):
     before_now = before.get(case)
     if now is not None and len(case_identity.bodies_of(head_text, case)) > 1:
         now = tests_frozen_rewritten.nth(head_text, case, k)
-        before_text = case_history.text_at(_recorded_base(run.base, name, case, digest), name, quiet=True)
+        before_text = case_history.text_at(_recorded_base(run.base, name, case, digest, run.base), name, quiet=True)
         before_now = tests_frozen_rewritten.nth(before_text, case, k)
     if now is None or now == before_now:
         return record

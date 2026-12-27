@@ -587,3 +587,36 @@ def test_rerecord_earlier_follows_a_moved_case_when_a_dot_directory_file_holds_t
             if line.startswith("body: ") and "\ttest_pinned_2199\t" in line]
 
     assert (rerecorded, held) == (0, ["body: %s" % moved])
+
+
+def test_rerecord_earlier_follows_a_case_an_earlier_step_moved_when_the_diff_checked_step_then_edits_it_6509(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    move, moved = "step that moves the suite", "tests/test_moved.py"
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / SUITE).write_text(PINNED % "1 == 2")
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [ ] %s\n- [ ] %s\n" % (earlier, move, later))
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / SUITE).unlink()
+    (tmp_path / moved).write_text(PINNED % "1 == 2")
+    repo.add("tests")
+    repo.commit("move the case unchanged")
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n- [ ] %s\n" % (earlier, move, edit, later))
+    repo.add(LEDGER)
+    repo.commit("add the diff-checked step")
+    (tmp_path / moved).write_text((PINNED % "1 == 2").replace("    assert 1", "    unused = 0\n    assert 1"))
+    repo.add("tests")
+    repo.commit("edit the moved case, assertions unchanged")
+    record = tmp_path / run_cli(tests_frozen, ["path", earlier], cwd=tmp_path)[1].strip()
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    held = [line.split("\t")[0] for line in record.read_text().splitlines()
+            if line.startswith("body: ") and "\ttest_pinned_2199\t" in line]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+
+    assert (rerecorded, held, code, out) == (0, ["body: %s" % moved], 0, "")
