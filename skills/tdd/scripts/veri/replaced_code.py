@@ -147,6 +147,20 @@ def print_figures(phases, component, n, allowance):
     print("| test seconds | %s | %s |" % seconds)
 
 
+def print_group(phases, held, n, allowance):
+    """The entry of the region whose ledger steps are <phases>, with the odd behaviour ledger text <held> records."""
+    group = [step for step in phases if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
+    component = from_own_commits(replacement_proof.files_added, group, n)
+    region = regions(phases[0])
+    print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or UNKNOWN))
+    if group:
+        print_figures(phases, component, n, allowance)
+    recorded = "- %s: " % ", ".join(region)
+    odd = [line.removeprefix(recorded) for line in held.splitlines() if line.startswith(recorded)]
+    for behaviour in odd or [UNKNOWN]:
+        print("\n- Odd behaviour kept: " + behaviour)
+
+
 def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
@@ -160,17 +174,7 @@ def main(argv):
     allowance = [github.wait_seconds("VERI_REPLACED_CODE_TIMEOUT", 1)]
     print("## Replaced code")
     for start, end in zip(surrounds, surrounds[1:] + [len(texts)], strict=True):
-        text = texts[start]
-        group = [step for step in texts[start:end] if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
-        component = from_own_commits(replacement_proof.files_added, group, n)
-        region = regions(text)
-        print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or UNKNOWN))
-        if group:
-            print_figures(texts[start:end], component, n, allowance)
-        recorded = "- %s: " % ", ".join(region)
-        odd = [line.removeprefix(recorded) for line in held.splitlines() if line.startswith(recorded)]
-        for behaviour in odd or [UNKNOWN]:
-            print("\n- Odd behaviour kept: " + behaviour)
+        print_group(texts[start:end], held, n, allowance)
     return 0
 
 
