@@ -673,6 +673,16 @@ def test_6326_the_develop_legacy_launch_carries_the_issue_number_in_its_environm
     assert (launch[3] or {}).get("VERI_ISSUE") == "12"
 
 
+def test_6326_a_failed_legacy_prompt_build_stops_it_at_2c_with_no_develop_legacy_leaf(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("build-develop-prompt.sh", "legacy"): (2, "")})
+
+    assert (code, out.splitlines()[-1].startswith("stopped at 2c build-develop-prompt.sh legacy ")) == (2, True)
+    assert [c for c in fake.calls if c[0] == "detach-leaf.sh"] == []
+
+
 _DIFF_CHECKED_STEP = "the older cases allow it ⟦diff-checked⟧ ⟦criterion 1⟧"
 _SKILL_EDIT_STEP = "`skills/tdd/PLAN.md` states the look ⟦skill-edit⟧ ⟦criterion 2⟧"
 _GO_RED_STEP = "the guard fails, probe `a.py` `x` → `y` on `test_a` ⟦go-red⟧ ⟦criterion 3⟧"
