@@ -186,6 +186,17 @@ def unquoted_path(name, uncommented):
                for line in uncommented.splitlines() for m in unquoted.finditer(line))
 
 
+def path_matched(stem_, ext, uncommented, argued):
+    """Whether <uncommented>, or <argued> for a bare name, holds a path form of the script <stem_> that runs it."""
+    word = re.escape(os.fsencode(stem_))
+    name = word + rb"\.(?:" + b"|".join(re.escape(e) for e in {b"sh", b"py", os.fsencode(ext.lstrip("."))} if e) + rb")"
+    pathed = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1")
+    bare = re.compile(rb"[(\[,][ \t]*(['\"])" + name + rb"\1")
+    if pathed.search(uncommented) or bare.search(argued) or re.search(rb"/" + word + rb"['\"]", uncommented):
+        return True
+    return unquoted_path(name, uncommented)
+
+
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string literal
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
@@ -205,15 +216,9 @@ def invoking(stem_, ext, text):
     or a longer string (a message, `"x.sh: ..."`), or a bare name after `=` or an
     operator (a `who="x.sh"` label, a `"x.py" in command` test) runs nothing."""
     string = rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)"
-    word = re.escape(os.fsencode(stem_))
-    name = word + rb"\.(?:" + b"|".join(re.escape(e) for e in {b"sh", b"py", os.fsencode(ext.lstrip("."))} if e) + rb")"
-    pathed = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1")
-    bare = re.compile(rb"[(\[,][ \t]*(['\"])" + name + rb"\1")
     uncommented = without_comments(string, ext, text)
     argued = without_held_names(uncommented, string, parsed(text) if ext == ".py" else None)
-    if pathed.search(uncommented) or bare.search(argued) or re.search(rb"/" + word + rb"['\"]", uncommented):
-        return True
-    return unquoted_path(name, uncommented)
+    return path_matched(stem_, ext, uncommented, argued)
 
 
 def without_non_references(path, other, text):
