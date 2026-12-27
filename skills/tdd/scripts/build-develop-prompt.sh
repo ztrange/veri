@@ -15,6 +15,7 @@
 #   build-develop-prompt.sh cover     <issue-spec-file> <step-text> <test-cmd>
 #   build-develop-prompt.sh breaks    <issue-spec-file> <step-text> <test-cmd> <component-files>
 #   build-develop-prompt.sh transform <issue-spec-file> <step-text> <test-cmd>
+#   build-develop-prompt.sh legacy <issue-spec-file> <test-cmd> <ledger-file>
 #   build-develop-prompt.sh diff      <issue-spec-file> <step-text> <test-cmd> <fast-cmd>
 #   build-develop-prompt.sh structural <issue-spec-file> <candidate> <test-cmd> <issue-touched-files>
 #   build-develop-prompt.sh predicate <issue-spec-file> <candidate> <test-cmd> <issue-touched-files>

@@ -7,13 +7,13 @@ DEVELOP_INTERFACE_PHASES = INTERFACE_PHASES[:1] + ("beside",) + INTERFACE_PHASES
 PHASES = ("red", "green", "refactor", "cover", "seam", "break", "breaks", "surround", "transform", "diff", "structural",
           "predicate", "revise",
           "reconcile", "exhausted", "over-budget", "rebase", "replaces-report", "red-contradicted", "red-repair",
-          "red-supersede", "test-quality") + DEVELOP_INTERFACE_PHASES
+          "red-supersede", "test-quality", "legacy") + DEVELOP_INTERFACE_PHASES
 REVISE_PHASES = ("red", "green", "refactor", "transform", "diff")
 WANT = {"red": 4, "green": 7, "refactor": 5, "cover": 4, "seam": 4, "break": 4, "breaks": 5, "surround": 4,
         "transform": 4, "diff": 5, "structural": 5,
         "predicate": 5, "revise": 6, "reconcile": 6, "exhausted": 5, "over-budget": 6, "rebase": 7,
         "replaces-report": 6, "red-contradicted": 5, "red-repair": 6, "red-supersede": 6,
-        "test-quality": 4,
+        "test-quality": 4, "legacy": 4,
         **dict.fromkeys(DEVELOP_INTERFACE_PHASES, 4)}
 ACCEPTED_WANT = {**WANT, "dual-stub": 4}
 WANT_PHASES = "|".join(PHASES + ("dual-stub",))
@@ -81,8 +81,8 @@ def arguments(argv):
     if len(argv) < ACCEPTED_WANT[phase]:
         return Refusal(f"build-develop-prompt: {phase} needs {ACCEPTED_WANT[phase]} arguments, got {len(argv)}")
     args = argv[1:]
-    if phase == "test-quality":
-        args.insert(1, "-")  # no step: the leaf reads the run's test files, not one step
+    if phase in ("test-quality", "legacy"):
+        args.insert(1, "-")  # no step: these leaves read the whole run, not one step
     revised_phase = ""
     if phase == "revise":
         revised_phase = args.pop(0)

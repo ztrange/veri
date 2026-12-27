@@ -2549,3 +2549,28 @@ def test_main_6324_renders_a_breaks_prompt_with_the_shared_rules_the_step_and_th
     assert (out.startswith(shared), b"zorblat frobs a nitz" in out, b"src/zorblat.py\nsrc/nitz.py" in out,
             declared, re.findall(rb"\{\{[^}]*\}\}", out)) == (
         True, True, True, [("breaks", ["MUTANT:"], "exempt")], [])
+
+
+def test_main_6326_renders_a_legacy_prompt_with_the_shared_rules_the_spec_the_whole_ledger_and_the_test_command_and_no_step_declaring_function_and_mutation_lines_and_no_suite(
+        tmp_path, capsysbinary, build_develop_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"# spec\nfrob the quux\n")
+    plan = b"- [ ] zorblat frobs a nitz\n- [ ] nitz drops a quux"
+    ledger = tmp_path / "ledger.md"
+    ledger.write_bytes(plan + b"\n")
+    report_formats = importlib.import_module("veri.report_formats")
+    build_develop_prompt.main(["seam", str(spec), "s", "make test"])
+    shared = capsysbinary.readouterr().out.split(b"## Phase:", 1)[0]
+
+    code = build_develop_prompt.main(["legacy", str(spec), "zorblat-suite --all-tiers", str(ledger)])
+
+    out, err = capsysbinary.readouterr()
+    assert (code, err) == (0, b"")
+    declared = [(found["keys"], found["suite"]) for found in report_formats.parse(out.decode())]
+    build_develop_prompt.main(["bogus"])
+    refused = capsysbinary.readouterr().err
+    listed = (SCRIPTS / "prompts" / "REQUIREMENTS.md").read_bytes().splitlines()
+    assert (out.startswith(shared), b"frob the quux" in out, plan in out, b"zorblat-suite --all-tiers" in out,
+            declared, re.findall(rb"\{\{[^}]*\}\}", out), b"|test-quality|legacy|" in refused,
+            b"## skills/tdd/scripts/prompts/develop-legacy.md" in listed) == (
+        True, True, True, True, [(["FUNCTION:", "MUTATION:"], "exempt")], [], True, True)

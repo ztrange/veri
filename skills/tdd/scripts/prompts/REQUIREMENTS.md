@@ -1375,3 +1375,11 @@
 |---|---|---|
 | TQR1 | The fragment tells the leaf to delete only the test cases the step names, with any helper only those cases used, all in one `test:` commit, and to change no production code and no other case. | Fowler's two hats; the step removes the named cases and nothing else. |
 | TQR2 | The fragment asks, for each deleted case, for one break of the production code that fails it, as a patch file of its own under `.tdd/`, and one report line naming the suite, the deleted case, the kept case and that patch, and says the conductor applies each break itself to the tree before the deletions and restores a case whose kept case does not fail, the others staying deleted. | A script, not the leaf, proves each deletion, and one unproven case does not cost the others (PRD 060 D3, C4). |
+
+## skills/tdd/scripts/prompts/develop-legacy.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| DL1 | The prompt opens with the `{{SHARED}}` slot, carries the spec and the plan, and asks the leaf to name every function that exists today and that the plan will move, reshape or edit, and no other function of those files. | Only what the change touches is replaced (PRD 063 D2). |
+| DL2 | It tells the leaf to copy the file, break the function, run the test files covering it and then the test command it was given when those show no red, restore the file and prove `git diff` prints what it printed before; up to three breaks per function, the first one a test catches being enough for `watched`; and to break behaviour, never a message's wording alone. | Partial coverage never makes code legacy (#5943), and a leftover break would ship. |
+| DL3 | It ends with one `FUNCTION: <file> \| <symbol> \| watched` or `FUNCTION: <file> \| <symbol> \| legacy` line per function, each legacy one followed by a `MUTATION:` line per break tried, or the single line `FUNCTION: none`; and it asks for no test. | A script reads the lines and runs each break again. |

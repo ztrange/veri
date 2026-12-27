@@ -160,7 +160,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   In the leaf's stream, on stdout and in the stream file, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.
 - `$S/extract-result.sh` — pulls the final result text out of a leaf's stream-json (used
   by `run-leaf.sh`; passes plain text through unchanged).
-- `$S/build-develop-prompt.sh <red|green|refactor|cover|breaks|transform|diff|structural|predicate|revise|exhausted|reconcile|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|expand|beside|cover-new|dual-stub|migrate|contract-a|contract-b> …` — assemble a **developer** leaf's prompt from a
+- `$S/build-develop-prompt.sh <red|green|refactor|cover|breaks|transform|diff|structural|predicate|revise|exhausted|reconcile|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|legacy|expand|beside|cover-new|dual-stub|migrate|contract-a|contract-b> …` — assemble a **developer** leaf's prompt from a
   versioned template: `red <spec-file> <step-text> <test-cmd>`, `green <spec-file>
   <step-text> <test-cmd> <test-path> <target> <fast-cmd> [<owed-cases>]` (the optional 8th argument
   is the named cases still owed for deletion), `refactor <spec-file> <step-text>
@@ -168,7 +168,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   lines fill the prompt's near-duplicates section, which reads `none` when the argument is absent or the file empty;
   an unreadable pairs file exits 2 with no stdout), `breaks <spec-file> <step-text> <test-cmd> <component-files>`
   (the `develop-breaks` leaf that proposes `MUTANT:` rows against a replacement group's new component, editing and
-  running nothing; `<component-files>` is what `replacement-proof.sh <n> --files` prints, and an empty one is **exit 2**), `revise <phase> <spec-file> <step-text> <test-cmd>
+  running nothing; `<component-files>` is what `replacement-proof.sh <n> --files` prints, and an empty one is **exit 2**), `legacy <spec-file> <test-cmd> <ledger-file>`
+  (the `develop-legacy` leaf that reports each function the plan changes as `watched` or `legacy`, in `FUNCTION:` and `MUTATION:` lines), `revise <phase> <spec-file> <step-text> <test-cmd>
   <reason-file>` (reads `VERI_ISSUE`, the run's issue number, for the `check-earlier` command in the prompt; **exit 2** with one stderr line when it is not a number), `red-repair <case> <report-file> <superseded>…` (the Red leaf that repairs one case the step's own Red wrote, edited in place; never creates a suite). `revise red` with a reason file named `verify-pin.reason` builds the prompt whatever its `REASON:` line says, refusing no reason by its wording. A `<fast-cmd>` holding a shell operator (`&&`, `||`, `;`, `|` or a newline) is rendered as one `sh -c '<fast-cmd>'` command, so `timed-test-run.sh` records every part; every other argument, a `<case>` included, is rendered verbatim. Prints the prompt on stdout; **exit 2** with a diagnostic and **no
   stdout** on an unknown phase or a missing template, spec or reason file — never a partial
   prompt. The mirror of `build-verify-prompt.sh` and its opposite in emphasis: the verifier

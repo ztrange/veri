@@ -142,6 +142,8 @@ def _argument_values(parsed):
                 run_line.wrap_fast(value) if name == "<fast-cmd>" else value)
     if phase == "test-quality":
         values["TEST_FILES"] = os.fsencode(_bullets(args[3:]).lstrip("\n"))
+    if phase == "legacy":
+        values["PLAN"] = _read(args[3])
     if phase == "red-supersede":
         values["CASES"] = os.fsencode(_bullets(args[4:]))
     if phase == "red-repair":
