@@ -141,6 +141,7 @@ def load_wait(wt, n):
 
 SPEC = ".tdd/issue-%s-spec.md"
 LEAF = "verdict-plan"
+LEGACY_LEAF = "develop-legacy"
 
 
 def refresh_spec(n, wt):
@@ -168,9 +169,9 @@ def develop_legacy(n, wt, settled, ledger):
     prompt = ".tdd/develop-legacy.prompt"
     fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
-    launch(n, wt, "develop-legacy", fused.script("run-leaf.sh"), prompt,
+    launch(n, wt, LEGACY_LEAF, fused.script("run-leaf.sh"), prompt,
            env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
-    wait_passed(wt, n, "develop-legacy")
+    wait_passed(wt, n, LEGACY_LEAF)
     detach, look = fused.script("detach-command.sh"), "legacy-functions"
     name = look + ".sh"
     fused.checked(VERDICT_STEP, detach, "start", look, fused.script(name), n, cwd=wt)
