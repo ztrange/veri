@@ -72,25 +72,23 @@ def passed(held_names, targets, unbracketed, unstrung):
     return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\b(?:else|or|and))" + use, unaliased)
 
 
+def handed_parts(node):
+    """The sub-expressions of <node> whose values it hands on whole."""
+    fields = {ast.Starred: ("value",), ast.List: ("elts",), ast.BinOp: ("left", "right"), ast.BoolOp: ("values",),
+              ast.IfExp: ("orelse",), ast.Subscript: ("value",)}
+    if isinstance(node, ast.Subscript) and ast.unparse(node.slice) != ":":
+        return
+    for field, value in ast.iter_fields(node):
+        if field in fields.get(type(node), ()):
+            yield from value if isinstance(value, list) else [value]
+
+
 def handed(node):
     """The names and attributes the expression <node> hands on whole."""
     if isinstance(node, (ast.Name, ast.Attribute)):
         yield ast.unparse(node)
         return
-    parts = []
-    if isinstance(node, ast.Starred):
-        parts = [node.value]
-    elif isinstance(node, ast.List):
-        parts = node.elts
-    elif isinstance(node, ast.BinOp):
-        parts = [node.left, node.right]
-    elif isinstance(node, ast.BoolOp):
-        parts = node.values
-    elif isinstance(node, ast.IfExp):
-        parts = [node.orelse]
-    elif isinstance(node, ast.Subscript) and ast.unparse(node.slice) == ":":
-        parts = [node.value]
-    for part in parts:
+    for part in handed_parts(node):
         yield from handed(part)
 
 
