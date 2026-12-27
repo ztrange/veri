@@ -43,3 +43,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: `scope-check.sh` matches the recorded file as well as the symbol (ignoring the file leaves all 56 `test_scope_check.py` cases green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `scope-check.sh` matches the symbol as a whole word on its left side (removing the left boundary leaves all 56 cases green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `legacy-functions.sh` exits 2 with its usage line on bad arguments (changing the check to `if not argv` leaves `test_legacy_functions.py` and `test_emitted_text.py` green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `build-develop-prompt.sh legacy` with an unreadable ledger exits 2 with no stdout ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `plan-publish.sh` stops at `2c`, naming the wait, on any other answer of `detach-command.sh wait legacy-functions`, and does not go on to verify-plan ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `scope-check.sh` counts a region as covering a recorded function only when it names the file as a whole word ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
