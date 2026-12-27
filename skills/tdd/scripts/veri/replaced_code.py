@@ -83,6 +83,20 @@ def timed(one, cases, tree, allowance):
     return "%.1f" % (time.monotonic() - started)
 
 
+def from_own_commits(read, *args):
+    """<read>(*args), else an empty list when a step's own commits cannot be found."""
+    try:
+        return read(*args)
+    except (LookupError, OSError):
+        return []
+
+
+def retired_cases(pins, n, ended):
+    """The cases <pins>' commits added that are at <ended> and gone from HEAD."""
+    added = replacement_proof.cases_added(pins, n, ended)
+    return sorted(set(added) - set(replacement_proof.cases_added(pins, n)))
+
+
 def longest_function(spans):
     """The lines of the longest function lying inside one of the (source, first line, last line) <spans>."""
     lengths = (node.end_lineno - node.lineno + 1
@@ -109,7 +123,7 @@ def main(argv):
     for start, end in zip(surrounds, surrounds[1:] + [len(texts)], strict=True):
         text = texts[start]
         group = [step for step in texts[start:end] if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
-        name, component = ledger.body(text), replacement_proof.files_added(group, n)
+        name, component = ledger.body(text), from_own_commits(replacement_proof.files_added, group, n)
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or UNKNOWN))
         if group:
@@ -124,9 +138,8 @@ def main(argv):
             print("| longest function | %s | %s |" % (old_longest, new_longest))
             ended = surround_end(text, n)
             pins = [step for step in texts[start:end] if "surround" in ledger.listed_phases(step)]
-            added = replacement_proof.cases_added(pins, n, ended)
-            retired = sorted(set(added) - set(replacement_proof.cases_added(pins, n)))
-            own = replacement_proof.cases_added(group, n)
+            retired = from_own_commits(retired_cases, pins, n, ended)
+            own = from_own_commits(replacement_proof.cases_added, group, n)
             seconds = test_seconds(retired, allowance, ended), test_seconds(own, allowance)
             print("| test seconds | %s | %s |" % seconds)
     return 0
