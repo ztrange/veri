@@ -162,6 +162,12 @@ def mark_plan(path, number, step_count):
         "plan", ["steps=%d" % step_count])
 
 
+def refused(refusal):
+    if refusal:
+        print("scope-check.sh: " + refusal, file=sys.stderr)
+    return bool(refusal)
+
+
 def main(argv):
     if len(argv) != 2:
         print(USAGE, file=sys.stderr)
@@ -170,11 +176,9 @@ def main(argv):
     with open(path, encoding="utf-8") as lines:
         text = lines.read()
     steps = ledger.ledger_steps(text)
-    refusal = (ledger.multi_tag_refusal(steps) or ledger.untagged_refusal(steps)
+    if refused(ledger.multi_tag_refusal(steps) or ledger.untagged_refusal(steps)
                or row_move_refusal(steps, root) or replacement_group_refusal(steps)
-               or legacy_refusal(steps, path))
-    if refusal:
-        print("scope-check.sh: " + refusal, file=sys.stderr)
+               or legacy_refusal(steps, path)):
         return 1
     issue = ledger.LEDGER_NAME.fullmatch(os.path.basename(path))
     if issue:
@@ -188,9 +192,7 @@ def main(argv):
     if clashes:
         print("\n".join(clashes), file=sys.stderr)
         return 1
-    refusal = oversize_refusal(steps)
-    if refusal:
-        print("scope-check.sh: " + refusal, file=sys.stderr)
+    if refused(oversize_refusal(steps)):
         return 1
     if issue:
         mark_plan(path, issue.group(1), len(steps))
