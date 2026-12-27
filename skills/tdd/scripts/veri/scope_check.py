@@ -117,10 +117,11 @@ def seam_groups(steps):
 
 def oversize_refusal(steps):
     """The refusal for the first region with more than four replacement steps; else None."""
-    for region, following in seam_groups(steps):
-        if sum(ledger.has_kind(text, ledger.REPLACEMENT_MARK) for text in following) > 4:
-            return f"region needs more than four replacement steps: {region}"
-    return None
+    seams = (at for at, step in enumerate(steps) if ledger.listed_phases(step.text) == ledger.SEAM_PHASES)
+    seam = ledger.oversize_region(steps[next(seams, len(steps)):])
+    if seam is None:
+        return None
+    return f"region needs more than four replacement steps: {seam.rpartition(ledger.trailing_markers(seam))[0]}"
 
 
 def legacy_refusal(steps, ledger_path):
