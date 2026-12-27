@@ -1,0 +1,44 @@
+"""In-process cases for veri/legacy_functions.py, the module legacy-functions.sh is a shim over."""
+import importlib
+import json
+import subprocess
+
+import pytest
+
+GOOD = "FUNCTION: src/a.py | frob | legacy\nMUTATION: src/a.py | return 1 | return 2\n"
+
+
+@pytest.fixture
+def legacy_functions():
+    return importlib.import_module("veri.legacy_functions")
+
+
+@pytest.mark.parametrize("report", [
+    None,
+    "I looked at the plan.\n",
+    GOOD + "FUNCTION: src/a.py | nitz\n",
+    GOOD + "FUNCTION: src/a.py | nitz | untested\n",
+    GOOD + "FUNCTION: src/a.py | nitz | legacy\n",
+    "FUNCTION: src/a.py | nitz | legacy\n" + GOOD,
+    GOOD + "FUNCTION: src/a.py | nitz | legacy\nMUTATION: src/a.py | return 3\n",
+], ids=["no-file", "no-function-line", "two-fields", "unknown-status", "last-without-mutation",
+        "first-without-mutation", "two-field-mutation"])
+def test_a_report_that_cannot_be_read_exits_2_with_one_stderr_line_probing_and_recording_nothing(
+        tmp_path, run_cli, monkeypatch, legacy_functions, report):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n\n\ndef nitz():\n    return 3\n")
+    (tmp_path / ".tdd").mkdir()
+    if report is not None:
+        (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    started = []
+
+    def spy(args, *_, **__):
+        started.append(" ".join(map(str, args)))
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", spy)
+
+    code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, len(err.splitlines()), [c for c in started if "mutation-probe" in c],
+            (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)

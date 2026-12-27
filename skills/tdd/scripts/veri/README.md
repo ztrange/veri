@@ -666,6 +666,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
 - `build-verify-prompt.sh`: render the blind verifier's prompt.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
+- `legacy-functions.sh`: read the `develop-legacy` leaf's report.
 - `near-duplicates.sh`: list the blocks a commit added that repeat code in the files it touched.
 - `pin-target.sh`: read a pin leaf's target from its report.
 - `quality_findings`: test-quality.sh: list the test files a run's range touched, and check and record the develop-test-quality leaf's `FINDING:` lines.
