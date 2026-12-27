@@ -1,7 +1,9 @@
-This issue is a refactor: its spec carries a `## Refactor` section, so each step is one
-Cover → Transform → Verify cycle rather than a Red → Green → Refactor one. Five more checks
-apply to the steps tagged with a criterion; the first three only to a step that is neither
-⟦diff-checked⟧ nor a pin step:
+This issue is a refactor: its spec carries a `## Refactor` section, so each step outside a
+replacement group is one Cover → Transform → Verify cycle rather than a Red → Green → Refactor
+one, except the steps `REFACTOR-KIND.md` routes otherwise. Five more checks apply to the steps
+tagged with a criterion; the first three only to a step that is neither ⟦diff-checked⟧ nor a pin
+step nor part of a replacement group (from a ⟦phases: seam,surround⟧ step to its
+⟦retire-pins⟧ step):
 
 - REJECT a step that does not name one refactoring — the single transformation, by name, that
   its Transform applies, such as Extract Function or Move Function — rather than paraphrasing
