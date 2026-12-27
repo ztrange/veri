@@ -1,80 +1,103 @@
 ### 📊 Metrics — issue 6509
 
-Wall time for the issue: 6133 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 13 of 13 planned.
-GitHub calls: 156; largest kinds: GET repos/{owner}/{repo}/issues/{n} 30, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 19, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 19
+Wall time for the issue: 7670 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
+Steps done: 15 of 15 planned.
+GitHub calls: 207; largest kinds: GET repos/{owner}/{repo}/issues/{n} 38, POST repos/{owner}/{repo}/issues/{n}/comments 23, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 22
 Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Bail: 1798378621 branch-rejected
+Bail: 1798380247 branch-rejected
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $21.37 over 59 turns, in 1 sessions, on opus (estimate).
+Conductor own spending: $11.28 over 97 turns, in 2 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
-Conductor context: first turn 22131 tokens, largest 246681 tokens
+Conductor context: first turn 22131 tokens, largest 268161 tokens
+Conductor context: first turn 22131 tokens, largest 149600 tokens
+The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
 
 | turn | dollars | context |
 | --- | ---: | ---: |
-| 1 | $0.53 | 22131 |
-| 2 | $0.17 | 26811 |
-| 3 | $0.16 | 30914 |
-| 4 | $0.09 | 32411 |
-| 5 | $0.33 | 41624 |
-| 6 | $0.33 | 50487 |
-| 7 | $0.45 | 63021 |
-| 8 | $0.70 | 83334 |
-| 9 | $0.47 | 94724 |
-| 10 | $0.24 | 97912 |
-| 11 | $0.27 | 102075 |
-| 12 | $0.58 | 116341 |
-| 13 | $0.20 | 117349 |
-| 14 | $0.46 | 126829 |
-| 15 | $0.37 | 132759 |
-| 16 | $0.23 | 133637 |
-| 17 | $0.23 | 134675 |
-| 18 | $0.24 | 136025 |
-| 19 | $0.23 | 136853 |
-| 20 | $0.24 | 138092 |
-| 21 | $0.27 | 140022 |
-| 22 | $0.34 | 144479 |
-| 23 | $0.25 | 145626 |
-| 24 | $0.28 | 147525 |
-| 25 | $0.42 | 154139 |
-| 26 | $0.28 | 155747 |
-| 27 | $0.27 | 156841 |
-| 28 | $0.32 | 159691 |
-| 29 | $0.48 | 167548 |
-| 30 | $0.35 | 170813 |
-| 31 | $0.46 | 177453 |
-| 32 | $0.32 | 179114 |
-| 33 | $0.33 | 181226 |
-| 34 | $0.32 | 182963 |
-| 35 | $0.38 | 186390 |
-| 36 | $0.34 | 188331 |
-| 37 | $0.32 | 189615 |
-| 38 | $0.33 | 191234 |
-| 39 | $0.41 | 195428 |
-| 40 | $0.50 | 202219 |
-| 41 | $0.45 | 207257 |
-| 42 | $0.34 | 208350 |
-| 43 | $0.35 | 209761 |
-| 44 | $0.54 | 217155 |
-| 45 | $0.38 | 218883 |
-| 46 | $0.43 | 222261 |
-| 47 | $0.39 | 224224 |
-| 48 | $0.38 | 225665 |
-| 49 | $0.38 | 227159 |
-| 50 | $0.40 | 229049 |
-| 51 | $0.43 | 231846 |
-| 52 | $0.41 | 234010 |
-| 53 | $0.42 | 236216 |
-| 54 | $0.45 | 239418 |
-| 55 | $0.41 | 241147 |
-| 56 | $0.39 | 242070 |
-| 57 | $0.43 | 244145 |
-| 58 | $0.41 | 245690 |
-| 59 | $0.40 | 246681 |
+| 1 | $0.23 | 22131 |
+| 2 | $-0.12 | 26811 |
+| 3 | $-0.13 | 30914 |
+| 4 | $-0.20 | 32411 |
+| 5 | $0.03 | 41624 |
+| 6 | $0.04 | 50487 |
+| 7 | $0.15 | 63021 |
+| 8 | $0.41 | 83334 |
+| 9 | $0.18 | 94724 |
+| 10 | $-0.06 | 97912 |
+| 11 | $-0.02 | 102075 |
+| 12 | $0.29 | 116341 |
+| 13 | $-0.09 | 117349 |
+| 14 | $0.16 | 126829 |
+| 15 | $0.08 | 132759 |
+| 16 | $-0.07 | 133637 |
+| 17 | $-0.06 | 134675 |
+| 18 | $-0.05 | 136025 |
+| 19 | $-0.07 | 136853 |
+| 20 | $-0.05 | 138092 |
+| 21 | $-0.03 | 140022 |
+| 22 | $0.05 | 144479 |
+| 23 | $-0.04 | 145626 |
+| 24 | $-0.02 | 147525 |
+| 25 | $0.13 | 154139 |
+| 26 | $-0.02 | 155747 |
+| 27 | $-0.02 | 156841 |
+| 28 | $0.02 | 159691 |
+| 29 | $0.18 | 167548 |
+| 30 | $0.06 | 170813 |
+| 31 | $0.16 | 177453 |
+| 32 | $0.02 | 179114 |
+| 33 | $0.04 | 181226 |
+| 34 | $0.03 | 182963 |
+| 35 | $0.09 | 186390 |
+| 36 | $0.04 | 188331 |
+| 37 | $0.03 | 189615 |
+| 38 | $0.04 | 191234 |
+| 39 | $0.12 | 195428 |
+| 40 | $0.20 | 202219 |
+| 41 | $0.16 | 207257 |
+| 42 | $0.05 | 208350 |
+| 43 | $0.06 | 209761 |
+| 44 | $0.24 | 217155 |
+| 45 | $0.09 | 218883 |
+| 46 | $0.13 | 222261 |
+| 47 | $0.10 | 224224 |
+| 48 | $0.09 | 225665 |
+| 49 | $0.09 | 227159 |
+| 50 | $0.10 | 229049 |
+| 51 | $0.14 | 231846 |
+| 52 | $0.11 | 234010 |
+| 53 | $0.13 | 236216 |
+| 54 | $0.15 | 239418 |
+| 55 | $0.12 | 241147 |
+| 56 | $0.10 | 242070 |
+| 57 | $0.13 | 244145 |
+| 58 | $0.12 | 245690 |
+| 59 | $0.10 | 246681 |
+| 60 | $0.41 | 257675 |
+| 61 | $0.36 | 266686 |
+| 62 | $0.15 | 268161 |
+| 63 | $0.53 | 22131 |
+| 64 | $0.16 | 26482 |
+| 65 | $0.19 | 31374 |
+| 66 | $0.58 | 49199 |
+| 67 | $0.19 | 52962 |
+| 68 | $0.12 | 54439 |
+| 69 | $0.36 | 63643 |
+| 70 | $0.18 | 66355 |
+| 71 | $0.51 | 79965 |
+| 72 | $0.29 | 85772 |
+| 73 | $1.36 | 126884 |
+| 74 | $0.22 | 128014 |
+| 75 | $0.48 | 137672 |
+| 76 | $0.31 | 141236 |
+| 77 | $0.35 | 145726 |
+| 78 | $0.28 | 147848 |
+| 79 | $0.27 | 149600 |
 
 #### Conductor comments, by family
 
@@ -99,54 +122,56 @@ Conductor context: first turn 22131 tokens, largest 246681 tokens
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 44 | 16.02 |
-| preflight | 1 | 0.17 |
-| plan | 6 | 2.52 |
-| verify-green | 2 | 0.48 |
-| structural | 6 | 2.18 |
+| between | 61 | 9.43 |
+| preflight | 1 | -0.12 |
+| plan | 6 | 0.75 |
+| verify-green | 2 | -0.12 |
+| structural | 8 | 0.97 |
+| untimed | 18 | 0.00 |
+| refactor-loop | 1 | 0.36 |
 
-Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-sonnet-5-6.
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
 #### By phase
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 43 | 33 | 11 | 12 | 5045 | 246493 | 81913 | 0.28 |
-| red | 12 | 4 | 0 | 0 | 637 | 297 | 106 | 176 | 44330 | 2521563 | 390023 | 1.67 |
-| green | 8 | 4 | 0 | 0 | 758 | 204 | 73 | 114 | 29433 | 1604010 | 247604 | 1.07 |
-| refactor | 4 | 0 | 0 | 0 | 79 | 71 | 24 | 36 | 10736 | 388899 | 145568 | 0.51 |
-| pin | 4 | 4 | 0 | 0 | 72 | 42 | 16 | 28 | 6184 | 229460 | 81420 | 0.29 |
+| plan | 2 | 2 | 0 | 0 | 77 | 60 | 17 | 20 | 9150 | 391842 | 136838 | 0.47 |
+| red | 15 | 5 | 0 | 0 | 787 | 346 | 127 | 214 | 51957 | 3009269 | 475324 | 2.01 |
+| green | 10 | 5 | 0 | 0 | 882 | 224 | 81 | 128 | 32479 | 1726915 | 290891 | 1.22 |
+| refactor | 5 | 0 | 0 | 0 | 103 | 92 | 30 | 46 | 13690 | 515839 | 183952 | 0.65 |
+| pin | 5 | 5 | 0 | 0 | 88 | 52 | 20 | 34 | 7517 | 278856 | 103710 | 0.36 |
 | diff | 10 | 4 | 1 | 0 | 1102 | 224 | 95 | 146 | 34837 | 1744678 | 286153 | 1.24 |
-| predicate | 4 | 0 | 0 | 0 | 38 | 31 | 15 | 28 | 4090 | 199619 | 61596 | 0.21 |
-| cover | 3 | 0 | 0 | 0 | 127 | 46 | 18 | 34 | 6660 | 313894 | 58214 | 0.24 |
-| structural | 3 | 0 | 0 | 0 | 93 | 44 | 16 | 30 | 6597 | 331661 | 80271 | 0.30 |
+| predicate | 5 | 0 | 0 | 0 | 51 | 42 | 18 | 34 | 5370 | 246887 | 82590 | 0.28 |
+| cover | 4 | 0 | 0 | 0 | 170 | 72 | 27 | 52 | 10169 | 502878 | 79927 | 0.35 |
+| structural | 4 | 0 | 0 | 0 | 110 | 59 | 22 | 40 | 8674 | 437190 | 115411 | 0.42 |
 | transform | 1 | 1 | 0 | 0 | 78 | 15 | 7 | 14 | 2062 | 118144 | 17151 | 0.08 |
 | test-quality | 1 | 0 | 0 | 0 | 34 | 33 | 6 | 6 | 4833 | 46179 | 53640 | 0.19 |
-| branch | 3 | 0 | 3 | 0 | 582 | 136 | 37 | 56 | 20517 | 958004 | 142452 | 0.66 |
+| branch | 4 | 0 | 4 | 0 | 962 | 191 | 50 | 74 | 28734 | 1227451 | 184740 | 0.87 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | diff | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| branch | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| branch | 4 | 0 | 0 | 0 | 4 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 22 | 18 | 4 | 0 | 1800 | 454 | 170 | 250 | 67693 | 3026809 | 669594 | 2.65 |
-| developer | claude-sonnet-5-6 | 32 | 0 | 0 | 0 | 1843 | 722 | 254 | 430 | 107631 | 5675795 | 976411 | 4.09 |
+| verifier | claude-sonnet-5-6 | 27 | 22 | 5 | 0 | 2355 | 569 | 203 | 298 | 84912 | 3638647 | 832458 | 3.29 |
+| developer | claude-sonnet-5-6 | 39 | 0 | 0 | 0 | 2089 | 841 | 297 | 510 | 124560 | 6607481 | 1177869 | 4.85 |
 
 #### Rework and waste, by phase
 
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 0 | 0.00 |
-| green | 0 | 0.00 | 0 | 0.00 |
-| refactor | 0 | 0.00 | 0 | 0.00 |
-| pin | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 150 | 0.34 |
+| green | 0 | 0.00 | 124 | 0.15 |
+| refactor | 0 | 0.00 | 24 | 0.14 |
+| pin | 0 | 0.00 | 16 | 0.07 |
 | diff | 0 | 0.00 | 891 | 0.96 |
 | predicate | 0 | 0.00 | 0 | 0.00 |
 | cover | 0 | 0.00 | 0 | 0.00 |
@@ -171,7 +196,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_earlier.py::test_rerecord_earlier_keeps_the_record_of_a_frozen_case_edited_only_in_the_working_tree_2199: the `rerecord-earlier` exit code is discarded, so a bug that makes it exit 2 on a dirty working tree still passes; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 32 | 15 | 26 | 4327 | 238595 | 37163 | 0.16 | unknown | n/a | n/a | n/a |  |  | full |
 | fix what verify-branch rejected: UNPINNED: `rerecord-approved` re-records a case whose recorded file is gone when one other file holds it as same-titled twins (unmet as well: it exits 2) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 102 | 38 | 62 | 14954 | 735782 | 145653 | 0.59 | 490 | unknown | 0/5 | nothing-left |  |  | full |
 | fix what verify-branch rejected: UNPINNED: `rerecord-approved` reads another file only when the recorded file is gone at `HEAD`; a recorded file that still exists without the case must exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ | 8 | 2 | 0 | 0 | 0 | 0 | 133 | 51 | 90 | 19252 | 1048999 | 225933 | 0.86 | 491 | unknown | 0/5 | nothing-left |  |  | full |
-| fix what verify-branch rejected: UNPINNED: `rerecord-approved` writes the `helpers:` line of a case whose recorded file is gone under the other file's name, with the helper digest read from that file ⟦passes-at-base⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 68 | 27 | 42 | 10065 | 735669 | 65331 | 0.34 | 236 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `rerecord-approved` writes the `helpers:` line of a case whose recorded file is gone under the other file's name, with the helper digest read from that file ⟦passes-at-base⟧ ⟦branch-repair⟧ | 5 | 1 | 0 | 0 | 0 | 0 | 120 | 45 | 76 | 16931 | 1077450 | 143178 | 0.64 | 1487 | unknown | unknown | unknown |  |  | pin |
+| `rerecord-approved` re-records a named case whose recorded file is gone at HEAD at the one test file holding it when a file that is not a test file (`docs/notes.md`, say) holds a copy of the case too: only files `case_reader.is_test_path` accepts count as holders ⟦added⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 73 | 28 | 48 | 10877 | 535877 | 133807 | 0.50 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| `rerecord-approved` exits 2 naming the case and writes nothing when the recorded file of the named case is gone at HEAD and only a file that is not a test file holds the case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 27 | 11 | 20 | 4083 | 251070 | 55455 | 0.20 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -183,6 +210,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | rerecord-approved re-records a named case whose recorded file is gone at HEAD, its assertion lines changed or not, at the one other test file that holds it at HEAD, the record line and the tests-frozen-rerecord-approved event naming that file ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 27 | 0.14 |
 | fix what verify-branch rejected: UNPINNED: `rerecord-approved` re-records a case whose recorded file is gone when one other file holds it as same-titled twins (unmet as well: it exits 2) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 22 | 0.13 |
 | fix what verify-branch rejected: UNPINNED: `rerecord-approved` reads another file only when the recorded file is gone at `HEAD`; a recorded file that still exists without the case must exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 14 | 0.14 |
+| `rerecord-approved` re-records a named case whose recorded file is gone at HEAD at the one test file holding it when a file that is not a test file (`docs/notes.md`, say) holds a copy of the case too: only files `case_reader.is_test_path` accepts count as holders ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 24 | 0.14 |
 
 #### Structural pass
 
@@ -196,35 +224,36 @@ Stopped: nothing-structural
 | rerecord-approved re-records a named case whose recorded file is gone at HEAD, its assertion lines changed or not, at the one other test file that holds it at HEAD, the record line and the tests-frozen-rerecord-approved event naming that file ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix what verify-branch rejected: UNPINNED: `rerecord-approved` re-records a case whose recorded file is gone when one other file holds it as same-titled twins (unmet as well: it exits 2) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix what verify-branch rejected: UNPINNED: `rerecord-approved` reads another file only when the recorded file is gone at `HEAD`; a recorded file that still exists without the case must exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 5 | ? | ? | nothing-left 4, nothing-structural 1 |
+| `rerecord-approved` re-records a named case whose recorded file is gone at HEAD at the one test file holding it when a file that is not a test file (`docs/notes.md`, say) holds a copy of the case too: only files `case_reader.is_test_path` accepts count as holders ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 6 | ? | ? | nothing-left 5, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 9 | 8 | 19 | 98 | 21 | 9 | 8 | 8 | 37 | 39 | 140 | 38 | 8 | 8 | 29 | 39 | 14 | 40 | 16 | 4 | 16 | 15 | 17 | 41 | 8 | 8 | 39 | 2 | 9 | 39 | 9 | 39 | 8 | 9 | 20 | 97 | 18 | 11 | 8 | 20 | 98 | 19 | 40 | 11 | 12 |
-| fast | 45 | 44 | 83 | 0 | 38 | 39 | 71 | 0 | 40 | 45 | 41 | 45 | 44 | 47 | 44 | 46 | 47 | 41 | 41 | 45 | 43 | 44 | 69 | 0 | 46 | 67 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 9 | 8 | 19 | 98 | 21 | 9 | 8 | 8 | 37 | 39 | 140 | 38 | 8 | 8 | 29 | 39 | 14 | 40 | 16 | 4 | 16 | 15 | 17 | 41 | 8 | 8 | 39 | 2 | 9 | 39 | 9 | 39 | 8 | 9 | 20 | 97 | 18 | 11 | 8 | 20 | 98 | 19 | 40 | 11 | 12 | 9 | 10 | 23 | 99 | 19 | 7 | 14 |
+| fast | 45 | 44 | 83 | 0 | 38 | 39 | 71 | 0 | 40 | 45 | 41 | 45 | 44 | 47 | 44 | 46 | 47 | 41 | 41 | 45 | 43 | 44 | 69 | 0 | 46 | 67 | 0 | 49 | 92 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 1 | 1 | 0 | 0 | 0 | 0 | 99 |
-| baseline | 1 | 1 | 0 | 0 | 0 | 0 | 77 |
+| preflight | 2 | 2 | 0 | 0 | 0 | 0 | 209 |
+| baseline | 2 | 2 | 0 | 0 | 0 | 0 | 163 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 51 |
-| push | 18 | 18 | 0 | 0 | 0 | 0 | 34 |
+| push | 21 | 21 | 0 | 0 | 0 | 0 | 39 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 4 | 4 | 0 | 0 | 0 | 0 | 134 |
-| rebase | 10 | 0 | 0 | 4 | 6 | 0 | 9 |
-| structural | 2 | 2 | 0 | 0 | 0 | 0 | 405 |
-| branch-checks | 4 | 4 | 0 | 0 | 0 | 0 | 434 |
+| refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 178 |
+| rebase | 14 | 0 | 0 | 5 | 9 | 0 | 12 |
+| structural | 3 | 3 | 0 | 0 | 0 | 0 | 506 |
+| branch-checks | 5 | 5 | 0 | 0 | 0 | 0 | 544 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 424 | 680 | 175324 | 8702604 | 1646005 | 28.11 (estimate) |
+| total | 580 | 932 | 246079 | 20360568 | 2273680 | 19.42 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -234,5 +263,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 22 | 217120 | 138873 | 44 |
-| developer | claude-sonnet-5-6 | 32 | 295116 | 211616 | 64 |
+| verifier | claude-sonnet-5-6 | 27 | 282466 | 171938 | 54 |
+| developer | claude-sonnet-5-6 | 39 | 361149 | 257907 | 78 |
