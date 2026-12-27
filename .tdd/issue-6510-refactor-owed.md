@@ -72,3 +72,4 @@ applied | 3e5a15489a84ffedfe10b48e5f2e94966c794396 | Long Function: Extract Func
 taken | Leaky Scope: Move Statements into Function — `braced` is module-level in `coupling.py` but only `placeholders` uses it (not duplication removal, so not applied)
 applied | 12c7c56460487a3704343bd840b487794b96f13b | Leaky Scope: Move Statements into Function — `braced` is module-level in `coupling.py` but only `placeholders` uses it (not duplication removal, so not applied)	chore: record the structural pass's taken candidate (#6510)
 taken | Leaky Scope: Move Statements into Function — `placeholders` is module-level in `coupling.py` but only `invoking` uses it (not duplication removal, so not applied)
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — `placeholders` is module-level in `coupling.py` but only `invoking` uses it (not duplication removal, so not applied)
