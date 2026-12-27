@@ -9,6 +9,7 @@ import time
 import pytest
 
 import process_fakes
+from repo_builder import commit_all, git, new_repo
 
 SURROUND = "pin the region src/parse.py:10-80 behind bin/parse ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
 BUILD = "the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧"
@@ -1208,3 +1209,38 @@ def test_6329_test_runs_of_one_call_share_one_allowance_each_given_only_what_the
     seconds = [cells[1:] for cells in rows if cells[0] == "test seconds"]
     assert (code, seconds, sum(waited), now[0] - 1000) == (
         0, [["3.0", "3.0"], ["unknown", "unknown"]], pytest.approx(4), pytest.approx(10))
+
+
+@pytest.mark.process("git: a real repository and the temporary worktree of it that the pins run in")
+def test_6329_no_temporary_worktree_is_left_on_disk_or_listed_when_the_pins_run_fails(tmp_path, run_cli):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = new_repo(tmp_path / "repo")
+    ran_in = tmp_path / "ran-in"
+    pinned = f"- [x] {SURROUND} ⟂ seam done ⟂ surround done"
+    ledger = ".tdd__issue-7.md"
+
+    commit_all(repo, "plan", **{
+        ledger: f"- [ ] {SURROUND}\n- [ ] {BUILD}\n",
+        "CLAUDE.md": f"veri: one test file: pwd -P >> '{ran_in}'; touch left-by-the-run; exit 1\n",
+        "src__parse.py": "def parse(text):\n    return text\n",
+    })
+    commit_all(repo, "surround", **{
+        ledger: f"{pinned}\n- [ ] {BUILD}\n",
+        "tests__test_pins.py": "def test_pins_parse():\n    pass\n",
+    })
+    (repo / "tests" / "test_pins.py").unlink()
+    commit_all(repo, "replacement", **{
+        ledger: f"{pinned}\n- [x] {BUILD}\n",
+        "src__plan.py": "def plan(text):\n    return text\n",
+    })
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=repo)
+
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
+    before = [cells[1] for cells in rows if cells[0] == "test seconds"]
+    trees = ran_in.read_text().splitlines()
+    listed = [line.removeprefix("worktree ") for line in git(repo, "worktree", "list", "--porcelain").splitlines()
+              if line.startswith("worktree ")]
+    here = os.path.realpath(repo)
+    assert (code, before, len(trees), here in trees) == (0, ["unknown"], 1, False)
+    assert ([tree for tree in trees if os.path.exists(tree)], listed) == ([], [here])
