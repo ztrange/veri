@@ -38,11 +38,11 @@ def main(argv):
         text = extract_result.extract(handle.read())
     if not readable(text):
         return entry.refuse(f"legacy-functions.sh: cannot read the report {REPORT}")
-    if not any(key == "FUNCTION" and value.endswith(" | legacy") for key, value in LINE.findall(text)):
-        with open(f".tdd/issue-{argv[0]}-legacy", "w", encoding="utf-8"):
-            pass
-        return 3
-    return 0
+    legacy = [value.removesuffix(" | legacy") for key, value in LINE.findall(text)
+              if key == "FUNCTION" and value.endswith(" | legacy")]
+    with open(f".tdd/issue-{argv[0]}-legacy", "w", encoding="utf-8") as handle:
+        handle.writelines(f"{function}\n" for function in legacy)
+    return 0 if legacy else 3
 
 
 if __name__ == "__main__":

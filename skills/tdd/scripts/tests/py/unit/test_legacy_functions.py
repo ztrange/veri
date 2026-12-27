@@ -57,3 +57,26 @@ def test_a_report_naming_no_legacy_function_exits_3_and_leaves_an_empty_record(
 
     record = tmp_path / ".tdd" / "issue-7-legacy"
     assert (code, record.read_text() if record.exists() else None) == (3, "")
+
+
+def test_legacy_functions_whose_breaks_all_stay_unnoticed_are_recorded_and_a_watched_one_is_not(
+        tmp_path, run_cli, monkeypatch, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text(
+        "def frob():\n    return 1\n\n\ndef nitz():\n    return 3\n\n\ndef quux():\n    return 5\n")
+    (tmp_path / ".tdd").mkdir()
+    report = (GOOD + "MUTATION: src/a.py | return 1 | return None\n"
+              "FUNCTION: src/a.py | nitz | watched\n"
+              "FUNCTION: src/a.py | quux | legacy\nMUTATION: src/a.py | return 5 | return 6\n")
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+
+    def stay_green(args, *_, **__):
+        probe = "mutation-probe" in " ".join(map(str, args))
+        return subprocess.CompletedProcess(args, 1 if probe else 0, "" if probe else "make test\n", "")
+
+    monkeypatch.setattr(subprocess, "run", stay_green)
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None) == (0, "src/a.py | frob\nsrc/a.py | quux\n")
