@@ -22,6 +22,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: a space inside nested brackets of a parameter id (such as `t[a[0]b c[1]]`) stays part of its entry ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: in a `TESTS=` value with two ids that each hold an unbalanced `]` followed by a space, every one is kept whole, not only the first ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: an id with an unbalanced `]` followed by two spaced words (such as `t[x] y z]`) keeps every one of its spaces ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: after an id with an unbalanced `[`, a plain file followed by a node id with a bracket (`<file>.py::t[x [y] <other>.py <third>.py::u[z]`) runs as three entries ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: after an id with an unbalanced `[`, a plain file followed by a node id with a bracket (`<file>.py::t[x [y] <other>.py <third>.py::u[z]`) runs as three entries ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: an id with an unbalanced `[` whose later word holds `::` but no `.py` (such as `t[x [y] ns::a]`) stays one entry ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: an id with an unbalanced `[` whose later word holds a bracket before `.py` (such as `t[x [y] z[0].py w]`) stays one entry ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
