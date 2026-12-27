@@ -787,3 +787,14 @@ def test_a_script_name_in_a_list_declared_by_javascript_or_typescript_passed_who
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: veri/a.%s veri/b.%s\n" % (ext, ext), "")
+
+
+@pytest.mark.parametrize("call", ["spawn(...N)\n", 'spawn("x", ...N)\n', "run([...N])\n"],
+                         ids=["only argument", "after another argument", "inside a list"])
+def test_a_script_name_in_a_declared_list_passed_whole_to_a_call_through_a_spread_is_still_counted_6510(
+        call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'const N = ["a.js"]\n' + call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")
