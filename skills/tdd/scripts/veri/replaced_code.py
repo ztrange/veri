@@ -23,6 +23,12 @@ REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
 SYMBOL_RE = re.compile(r"`([^`(]+)(?:\(\))?` in `([^`]+)`")
 
 
+def regions(text):
+    """The regions step <text> names, else the step's text without the ledger's marks."""
+    name = ledger.body(text)
+    return REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
+
+
 def surround_end(text, n):
     """The commit that ended <text>'s Surround phase, else None."""
     path, step = run_dir.ledger(replacement_proof.CHECKOUT, n), ledger.unphased(text)
@@ -124,8 +130,8 @@ def main(argv):
     for start, end in zip(surrounds, surrounds[1:] + [len(texts)], strict=True):
         text = texts[start]
         group = [step for step in texts[start:end] if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
-        name, component = ledger.body(text), from_own_commits(replacement_proof.files_added, group, n)
-        region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
+        component = from_own_commits(replacement_proof.files_added, group, n)
+        region = regions(text)
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or UNKNOWN))
         if group:
             lines, first, last = old_code(region[0], text, n)

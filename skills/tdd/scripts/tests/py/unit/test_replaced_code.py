@@ -1,5 +1,6 @@
 """In-process cases for veri/replaced_code.py, the module replaced-code.sh is a shim over."""
 import importlib
+import json
 import os
 import re
 import shutil
@@ -136,6 +137,30 @@ def test_6329_each_entry_lists_one_bullet_per_odd_behaviour_recorded_for_its_reg
                for entry in out.split("- Old code:")[1:]]
     listed = [[held for held in entry if held] for entry in bullets]
     assert (code, listed) == (0, [[[empty], [hyphen]], [[tab]]])
+
+
+def test_6329_odd_behaviour_of_a_region_naming_no_file_is_recorded_and_listed_under_the_steps_text(
+    tmp_path, run_cli, fake_processes
+):
+    tick_ledger = importlib.import_module("veri.tick_ledger")
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    ledger = records / "issue-7.md"
+    ledger.write_text(
+        "- [ ] pin how a plan is read ⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done\n", encoding="utf-8")
+    behaviour = "a blank line ends the plan"
+    (records / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": f"ODD: {behaviour}\n"}) + "\n", encoding="utf-8")
+    fake_processes.answers({"git ls-tree": (0, "", "")})
+
+    ticked = tick_ledger.main(["--phase", "surround", str(ledger), "pin how a plan is read"])
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    recorded = [line for line in ledger.read_text(encoding="utf-8").splitlines() if line.endswith(behaviour)]
+    listed = [line for line in out.splitlines() if behaviour in line]
+    assert (ticked, recorded) == (0, [f"- pin how a plan is read: {behaviour}"])
+    assert (code, len(listed)) == (0, 1)
 
 
 def test_6329_ledger_with_no_surround_step_exits_3_and_prints_nothing(tmp_path, run_cli):
