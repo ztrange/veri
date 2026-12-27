@@ -233,6 +233,17 @@ def test_6329_ledger_with_no_surround_step_exits_3_and_prints_nothing(tmp_path, 
     assert (code, out) == (3, "")
 
 
+def test_6329_invalid_timeout_is_ignored_when_the_ledger_has_no_surround_step(tmp_path, run_cli):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (records / "issue-7.md").write_text("- [x] parse reads a plan ⟦criterion 1⟧\n", encoding="utf-8")
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path, env={"VERI_REPLACED_CODE_TIMEOUT": "0"})
+
+    assert (code, out) == (3, "")
+
+
 def test_6329_new_component_is_unknown_when_the_replacement_commits_left_no_non_test_file_at_head(
     tmp_path, run_cli, fed_commits, fake_processes
 ):
