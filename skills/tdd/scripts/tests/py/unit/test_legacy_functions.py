@@ -380,3 +380,17 @@ def test_an_unknown_status_followed_by_readable_mutation_lines_exits_2_probing_a
 
     assert (code, len(err.splitlines()), [c for c in fake.calls if "mutation-probe" in c],
             (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)
+
+
+def test_the_record_is_named_after_the_issue_number_given_and_no_other_record_is_written(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": GOOD}) + "\n")
+    with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": (1, "", "")})
+
+    code, _, _ = run_cli(legacy_functions, ["41"], cwd=tmp_path)
+
+    records = {record.name: record.read_text() for record in (tmp_path / ".tdd").glob("issue-*-legacy")}
+    assert (code, records) == (0, {"issue-41-legacy": "src/a.py | frob\n"})
