@@ -57,6 +57,32 @@ def placeholders(match):
     return b""
 
 
+def without_held_names(uncommented, string):
+    """<uncommented> with each tuple or list whose names invoking() skips blanked; <string> matches a literal."""
+    group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
+    held = re.compile(rb"^[ \t]*(\w+)(?::[\w.\[\], |]+)?[ \t]*=[ \t]*(~+)", re.MULTILINE)
+    def passed(held_name):
+        use = rb"\s*" + held_name + rb"(?!\w|\[(?!:\]))"
+        return re.search(rb"(?:[(,*=+]|\b(?:else|or|and))" + use, unstrung)
+    kept_spans = []
+    def flatten(m):
+        if not re.match(rb"[\w)\]!]", m.string[m.start() - 1:m.start()]):
+            return b"~" * len(m.group(0))
+        kept_spans.append(slice(*m.span()))
+        return b"!" * len(m.group(0))
+    unescaped = re.sub(rb"\\.", b"__", uncommented)
+    unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string,
+                      lambda m: b'""' + placeholders(m), unescaped)
+    flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
+    argued = bytearray(uncommented)
+    for m in held.finditer(flat):
+        if not passed(m.group(1)):
+            argued[slice(*m.span(2))] = b" " * len(m.group(2))
+    for span in kept_spans:
+        argued[span] = uncommented[span]
+    return argued
+
+
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string literal
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
@@ -79,29 +105,9 @@ def invoking(stem_, ext, text):
     name = word + rb"\.(?:" + b"|".join(re.escape(e) for e in {b"sh", b"py", os.fsencode(ext.lstrip("."))} if e) + rb")"
     pathed = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1")
     bare = re.compile(rb"[(\[,][ \t]*(['\"])" + name + rb"\1")
-    group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
-    held = re.compile(rb"^[ \t]*(\w+)(?::[\w.\[\], |]+)?[ \t]*=[ \t]*(~+)", re.MULTILINE)
     unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
     uncommented = comments[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
-    def passed(held_name):
-        use = rb"\s*" + held_name + rb"(?!\w|\[(?!:\]))"
-        return re.search(rb"(?:[(,*=+]|\b(?:else|or|and))" + use, unstrung)
-    kept_spans = []
-    def flatten(m):
-        if not re.match(rb"[\w)\]!]", m.string[m.start() - 1:m.start()]):
-            return b"~" * len(m.group(0))
-        kept_spans.append(slice(*m.span()))
-        return b"!" * len(m.group(0))
-    unescaped = re.sub(rb"\\.", b"__", uncommented)
-    unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string,
-                      lambda m: b'""' + placeholders(m), unescaped)
-    flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
-    argued = bytearray(uncommented)
-    for m in held.finditer(flat):
-        if not passed(m.group(1)):
-            argued[slice(*m.span(2))] = b" " * len(m.group(2))
-    for span in kept_spans:
-        argued[span] = uncommented[span]
+    argued = without_held_names(uncommented, string)
     if pathed.search(uncommented) or bare.search(argued) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
     return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
