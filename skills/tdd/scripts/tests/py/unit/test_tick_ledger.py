@@ -973,7 +973,7 @@ def test_tick_retire_already_holds_without_a_case_exits_1_naming_the_matcher_and
 
     no_case = tick_ledger.tick(str(ledger), "a one", mark=tick_ledger.Mark(reason_file=str(reason)))
     err = capsys.readouterr().err
-    held = tick_ledger.tick(str(ledger), "a one", case="tests/py/test_x.py::test_holds",
+    held = tick_ledger.tick(str(ledger), "a one", cases=["tests/py/test_x.py::test_holds"],
                             mark=tick_ledger.Mark(reason_file=str(reason)))
 
     assert (no_case, err) == (1, "tick-ledger.sh: a one: no case is named\n")
