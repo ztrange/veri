@@ -699,10 +699,11 @@ def group_of(region):
     "- [ ] report an empty plan as an error ⟦criterion 1⟧\n",
     group_of("wrap load() in src/plan.py:5-40 through bin/load"),
     group_of("wrap parse_all() in src/plan.py:10-80 through bin/parse-plan"),
+    group_of("wrap reparse() in src/plan.py:10-80 through bin/reparse"),
     group_of("wrap load() in src/plan.py:5-40 through parse"),
     "- [ ] make parse() in src/plan.py reject an empty plan ⟦criterion 1⟧\n",
-], ids=["no-such-step", "another-function-of-the-file", "symbol-only-begins-like-it", "named-only-as-the-seam",
-        "named-only-by-an-ordinary-step"])
+], ids=["no-such-step", "another-function-of-the-file", "symbol-only-begins-like-it",
+        "symbol-only-ends-like-it", "named-only-as-the-seam", "named-only-by-an-ordinary-step"])
 def test_6326_a_recorded_legacy_function_that_no_seam_surround_step_has_as_its_region_is_refused_with_exit_1(
     tmp_path, run_cli, scope_check, ledger_text
 ):
