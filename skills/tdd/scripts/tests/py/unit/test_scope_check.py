@@ -733,6 +733,20 @@ def test_6326_a_symbol_found_only_in_the_file_path_of_another_functions_region_d
     assert (code, err) == (1, "scope-check.sh: legacy function has no seam,surround step: src/parse.py | parse\n")
 
 
+def test_6326_a_function_of_the_same_name_in_another_file_does_not_cover_the_recorded_one(
+    tmp_path, run_cli, scope_check
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6326-legacy").write_text("src/plan.py | parse\n", encoding="utf-8")
+    ledger = tdd / "issue-6326.md"
+    ledger.write_text(group_of("wrap parse() in src/load.py:10-80 through bin/parse"), encoding="utf-8")
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, err) == (1, "scope-check.sh: legacy function has no seam,surround step: src/plan.py | parse\n")
+
+
 @pytest.mark.parametrize("record,ledger_text", [
     ("src/plan.py | parse\nsrc/plan.py | load\n",
      group_of("wrap parse() in src/plan.py:10-80 through bin/parse-plan")
