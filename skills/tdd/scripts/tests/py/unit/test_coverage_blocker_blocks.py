@@ -474,3 +474,27 @@ def test_main_6328_lists_and_announces_no_break_when_the_report_gives_none_to_li
     announcing = [line for line in problem.split("\n")
                   if "break" in line.lower() or "nobody noticed" in line.lower() or line.rstrip().endswith(":")]
     assert (code, len(created), "MUTATION:" in body, announcing) == (0, 1, False, [])
+
+
+def test_main_6328_files_the_issue_with_only_the_opt_in_and_filed_by_labels_without_looking_up_legacy_whatever_the_lookup_would_answer(
+        monkeypatch, tmp_path, coverage_blocker, capsys):
+    monkeypatch.setenv("VERI_LABEL", "ready-for-agent:mu")
+    seen = {}
+    for name, answer in (("present", True), ("absent", False), ("no-answer", None)):
+        looked_up = []
+
+        def fake_lookup(label, answer=answer, looked_up=looked_up):
+            looked_up.append(label)
+            if answer is None:
+                raise coverage_blocker.NoAnswer("HTTP 502")
+            return answer
+
+        monkeypatch.setattr(coverage_blocker, "gh_label_exists", fake_lookup, raising=False)
+
+        labels = _label_run(monkeypatch, tmp_path / name, coverage_blocker,
+                            "COVERED: no\nMUTATION: veri/a.py: parse `x` -> `y`\n")
+
+        seen[name] = (sorted(labels), looked_up, capsys.readouterr().err)
+
+    expected = (["filed-by:mu", "ready-for-agent:mu"], [], "")
+    assert seen == {"present": expected, "absent": expected, "no-answer": expected}
