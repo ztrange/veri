@@ -108,9 +108,10 @@ def test_main_1262_exits_0_with_the_new_issue_a_blocker_when_the_heading_carries
         code = coverage_blocker.main(["60"])
         body = written.get("60", "")
         kept = [line for line in original.split("\n") if line != "None."]
-        seen.append((code, sorted(blockers(body, "")), all(line in body.split("\n") for line in kept), expected))
+        lines = body.split("\n")
+        seen.append((code, sorted(blockers(body, "")), all(line in lines for line in kept), "None." in lines, expected))
 
-    assert [(c, b, k) for c, b, k, _ in seen] == [(0, e, True) for *_, e in seen]
+    assert [(c, b, k, n) for c, b, k, n, _ in seen] == [(0, e, True, False) for *_, e in seen]
 
 
 def test_main_1262_writes_nothing_exits_2_and_names_the_issue_on_stderr_when_the_create_answers_no_issue_number(
