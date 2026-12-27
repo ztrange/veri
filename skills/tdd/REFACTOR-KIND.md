@@ -1,6 +1,8 @@
    A **refactor-kind** run — the spec carries the `## Refactor` section `capture-spec.sh`
    writes for the `refactor` label — changes no behaviour, so it has no failing test to plan
-   around. Plan each step that is neither `⟦diff-checked⟧` nor a pin step as one named
+   around. The plan may hold a replacement group as `<base directory>/LEGACY.md` sets out (`Read`
+   it). Plan each step that is neither `⟦diff-checked⟧` nor a pin step nor part of a
+   replacement group as one named
    refactoring whose criterion is a shell predicate, false before the step and true after it:
    the smell being present is the step's Red. The plan verifier REJECTs such a step not
    written that way; a test-only step is REJECTed only when it is planned as anything but
@@ -8,7 +10,10 @@
    `⟦diff-checked⟧` or pin steps for its test-only criteria. A criterion saying that the
    characterization test files a coverage issue added are deleted (the one `release-covered.sh`
    appends) is planned as one `⟦diff-checked⟧` step, placed after every refactoring step of the
-   plan, that deletes those files and nothing else. In a
+   plan, that deletes those files and nothing else. A transform never moves or reshapes a
+   function `.tdd/issue-<n>-legacy` records, a Move included: plan that function's replacement
+   group in place of that refactoring step, and the issue's predicate must hold once the group
+   is done. In a
    refactor-kind plan, fold a deletion into the step that makes the code dead: never leave a
    no-op in place for a later step to delete, whose Cover would run on code nothing reaches.
    A refactoring whose changed interface has a caller in a test file (by
@@ -70,6 +75,7 @@
    reason appends (`<base directory>/DRAFT-PR.md`), which runs Red → Green → Refactor, since the
    test it owes would trip the transform's test freeze, and never Cover or Transform, or a Move,
    which runs Transform → Verify, as above, and never Cover, or a `⟦phases: …⟧` step, which runs `SKILL.md`'s `⟦phases: …⟧` path and never
+   Cover or Transform, or a `⟦replacement⟧` step, which runs Red → Green → Refactor and never
    Cover or Transform. After Cover, or first for a Move, a transform leaf, launched as below, applies the step's one named refactoring and
    commits it:
 
