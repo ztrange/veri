@@ -859,3 +859,53 @@ def test_6326_a_step_with_phases_other_than_seam_surround_does_not_cover_the_rec
     code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
 
     assert (code, err) == (1, "scope-check.sh: legacy function has no seam,surround step: src/plan.py | parse\n")
+
+
+def test_6328_a_region_with_five_replacement_steps_and_no_exempting_spec_is_refused_with_exit_1_and_no_plan_event(
+    tmp_path, run_cli, scope_check
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6328-spec.md").write_text("## Problem\n\nAn empty plan is accepted.\n", encoding="utf-8")
+    ledger = tdd / "issue-6328.md"
+    ledger.write_text(
+        seam_step(PARSE_REGION) + REPLACEMENT_STEP * 5 + MIGRATE_STEP + RETIRE_STEP, encoding="utf-8")
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert code == 1
+    assert PARSE_REGION in err
+    assert f"{PARSE_REGION} ⟦" not in err
+    assert "more than four replacement steps" in err
+    assert not (tdd / "events.jsonl").exists()
+
+
+@pytest.mark.parametrize("other_step, other_refusal", [
+    ("- [ ] greedy step ⟦criterion 2⟧ ⟦criterion 3⟧\n", "more than one criterion tag"),
+    ("- [ ] run every suite ⟦full-suite⟧\n", "carries no ⟦criterion k⟧ tag"),
+    (f"- [ ] {PLAIN_ROW_MOVE}\n- [ ] {SIGN_PIN}\n", "step names row PIN1 of signed unit skills/tdd/PIN.md"),
+    (seam_step(LOAD_REGION), f"region lacks its replacement, migrate and retire-pins steps: {LOAD_REGION}"),
+    ("- [ ] make dump() write a plan ⟦criterion 2⟧\n",
+     "legacy function has no seam,surround step: src/dump.py | dump"),
+    ("- [ ] add `skills/tdd/scripts/tests/py/unit/test_taken.py` ⟦criterion 2⟧\n",
+     "test_taken.py is new but its basename exists"),
+], ids=["two-criterion-tags", "untagged-full-suite", "row-move", "later-region-without-its-group",
+        "legacy-function-without-its-seam", "taken-test-basename"])
+def test_6328_a_ledger_with_a_five_replacement_region_and_another_exit_1_refusal_is_refused_for_the_other(
+    tmp_path, run_cli, scope_check, other_step, other_refusal
+):
+    tdd = _signed_units_repo(tmp_path)
+    (tdd / "issue-6328-spec.md").write_text("## Problem\n\nAn empty plan is accepted.\n", encoding="utf-8")
+    if "legacy function" in other_refusal:
+        (tdd / "issue-6328-legacy").write_text("src/dump.py | dump\n", encoding="utf-8")
+    taken = tmp_path / "skills/tdd/scripts/tests/py/test_taken.py"
+    taken.parent.mkdir(parents=True)
+    taken.write_text("", encoding="utf-8")
+    ledger = tdd / "issue-6328.md"
+    ledger.write_text(
+        seam_step(PARSE_REGION) + REPLACEMENT_STEP * 5 + MIGRATE_STEP + RETIRE_STEP + other_step, encoding="utf-8")
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, other_refusal in err, "more than four replacement steps" in err) == (1, True, False)
+    assert not (tdd / "events.jsonl").exists()
