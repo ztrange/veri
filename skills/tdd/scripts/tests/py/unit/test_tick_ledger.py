@@ -2,6 +2,7 @@
 import errno
 import importlib
 import io
+import json
 import os
 import resource
 import sys
@@ -1246,3 +1247,27 @@ def test_5252_after_write_of_an_already_holds_tick_returns_the_exit_code_of_its_
                              str(ledger), "Pin the thing"])
 
     assert code == 2
+
+
+def test_main_with_phase_surround_lists_each_odd_line_of_the_develop_surround_report_under_odd_behaviour_kept_at_the_ledgers_end_6329(
+        tmp_path, capsysbinary, tick_ledger):
+    step = "- [ ] surround `slug` in `slug.py` through `slug-cli` ⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done"
+    later = "- [ ] build the new slug ⟦replacement⟧ ⟦criterion 1⟧"
+    ledger = tmp_path / "issue-42.md"
+    ledger.write_text(f"# Plan for #42\n\n{step}\n{later}\n", encoding="utf-8")
+    report = ("TEST_PATH: tests/test_slug.py\n"
+              "ODD: an empty title\tgives ⟦none⟧ ⟂ twice\n"
+              "ODD: a trailing hyphen is kept\n"
+              "SUITE: GREEN — 3 passed\n")
+    (tmp_path / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": report}) + "\n", encoding="utf-8")
+
+    code = tick_ledger.main(["--phase", "surround", str(ledger), "surround `slug`"])
+    capsysbinary.readouterr()
+
+    lines = [line for line in ledger.read_text(encoding="utf-8").splitlines() if line]
+    bullets = lines[4:]
+    behaviours = ("an empty title gives [none] twice", "a trailing hyphen is kept")
+    assert (code, lines[:4]) == (0, ["# Plan for #42", step + " ⟂ surround done", later, "## Odd behaviour kept"])
+    assert [(bullet.startswith("- "), bullet.startswith("- ["), "slug.py" in bullet, behaviour in bullet)
+            for bullet, behaviour in zip(bullets, behaviours, strict=True)] == [(True, False, True, True)] * 2

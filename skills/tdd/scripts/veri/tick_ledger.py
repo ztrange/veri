@@ -8,10 +8,12 @@ import sys
 from dataclasses import dataclass
 
 import event
+import extract_result
 import git
 import ledger
 import ledger_writers
 import paths
+import replaced_code
 import tests_frozen
 import tests_frozen_rerecord
 
@@ -128,6 +130,19 @@ def changed_index(text, new):
 
 def changed_line(text, new):
     return new.split("\n")[changed_index(text, new)]
+
+
+def with_odd_behaviour(ledger_path, step_line, text):
+    """`text` with the odd behaviour the develop-surround report beside `ledger_path` names listed at its end."""
+    report = os.path.join(os.path.dirname(ledger_path), "develop-surround.out")
+    try:
+        with open(report) as handle:
+            found = re.findall(r"^ODD:(.*)$", extract_result.extract(handle.read()), re.M)
+    except FileNotFoundError:
+        return text
+    region = ", ".join(replaced_code.REGION_RE.findall(step_line))
+    bullets = "".join(f"- {region}: {ledger.flat(behaviour)}\n" for behaviour in found)
+    return f"{text}\n## Odd behaviour kept\n\n{bullets}"
 
 
 def tick_added(path, step_line):
@@ -345,6 +360,8 @@ def tick(ledger_path, matcher, *, case=None, cases=(), pending=False, phase=None
     step_line = changed_line(text, new)
     if go_red_refused(ledger_path, matcher, step_line):
         return 2
+    if mark.phase == "surround":
+        new = with_odd_behaviour(ledger_path, step_line, new)
     left = ledger.rewrite_ledger(ledger_path, new)
     if left is None:
         return after_write(ledger_path, step_line, mark)
