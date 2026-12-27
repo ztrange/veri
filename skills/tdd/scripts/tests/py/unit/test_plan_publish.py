@@ -770,3 +770,21 @@ def test_6326_a_develop_legacy_wait_that_runs_out_exits_3_on_a_waiting_on_line_b
 
     assert (code, out.splitlines()[-1]) == (3, "waiting on develop-legacy")
     assert "legacy-functions.sh" not in [os.path.basename(a) for c in fake.calls for a in (c[0], *c[1])]
+
+
+def test_6326_called_again_after_waiting_on_develop_legacy_it_only_waits_on_that_leaf_then_runs_legacy_functions(
+        publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    _pid(publish, "111\nTue Nov 17 07:00:00 2026\n")
+    steps = {("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")}
+    first, _, _, _ = publish(answers={**steps, ("wait-leaf.sh", "develop-legacy"): (3, "")})
+    code, out, err, fake = publish(fake=Fake(steps, pr=PR_URL + "\n"))
+
+    calls = [(c[0], c[1]) for c in fake.calls]
+    started = next(i for i, c in enumerate(calls) if c[0] == "detach-command.sh" and c[1][0] == "start")
+    assert (first, calls[:started]) == (3, [("wait-leaf.sh", ("develop-legacy",))])
+    assert os.path.basename(calls[started][1][2]) == "legacy-functions.sh"
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
+    assert [c for c in calls if c[0] in ("push-branch.sh", "gh") or c[1][:1] in (("add",), ("commit",))] == []
+    assert [c[1] for c in fake.calls if c[0] == "comment.sh"] == [("12", "verify-plan")]
+    assert code == 0

@@ -87,7 +87,8 @@ def run(n, settled, title):
     wt = settled["worktree"]
     waited = load_wait(wt, n)
     if waited is not None:
-        return verdict(n, wt, waited)
+        lines, leaf = waited
+        return verdict(n, wt, lines) if leaf == LEAF else legacy_look(n, wt, settled, lines)
     ledger = os.path.relpath(run_dir.ledger(".", n))
     plan_sha, k, texts = commit_plan(n, wt, ledger)
     fused.checked(PR_STEP, fused.script("push-branch.sh"), cwd=wt)
@@ -101,36 +102,36 @@ def run(n, settled, title):
              "pr_number=" + pr_url.rstrip("/").rsplit("/", 1)[-1]]
     if not all(ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) or ledgers.is_skill_edit(text)
                or ledgers.is_go_red(text) for text in texts):
-        develop_legacy(n, wt, settled, ledger)
-    launch_verdict_plan(n, wt, settled)
-    save_wait(wt, n, lines)
-    return verdict(n, wt, lines)
+        launch_develop_legacy(n, wt, settled, ledger)
+        save_wait(wt, n, LEGACY_LEAF, lines)
+        return legacy_look(n, wt, settled, lines)
+    return verify_plan(n, wt, settled, lines)
 
 
 def wait_record(wt, n):
     return run_dir.issue_file(wt, n, "-plan-publish-wait")
 
 
-def save_wait(wt, n, lines):
-    """Record the launched leaf's wait: the conductor it runs under (FC7) and the lines settled so far, so a second
+def save_wait(wt, n, leaf, lines):
+    """Record the launched <leaf>'s wait: the conductor it runs under (FC7) and the lines settled so far, so a second
     call only waits again (FC6)."""
     with open(wait_record(wt, n), "w") as f:
-        json.dump({"conductor": fused.conductor(wt), "lines": lines}, f)
+        json.dump({"conductor": fused.conductor(wt), "leaf": leaf, "lines": lines}, f)
 
 
 def load_wait(wt, n):
-    """The settled lines a first call recorded before its wait ran out; None when there is no usable record. A record
-    another conductor wrote is removed: its leaf is a dead run's (FC7)."""
+    """(settled lines, waited leaf) as a first call recorded them before its wait ran out; None when there is no
+    usable record. A record another conductor wrote is removed: its leaf is a dead run's (FC7)."""
     try:
         with open(wait_record(wt, n)) as f:
             record = json.load(f)
-        lines, theirs = record["lines"], record.get("conductor")
+        lines, leaf, theirs = record["lines"], record["leaf"], record.get("conductor")
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
     if theirs != fused.conductor(wt):
         os.remove(wait_record(wt, n))
         return None
-    return lines
+    return lines, leaf
 
 
 SPEC = ".tdd/issue-%s-spec.md"
@@ -157,14 +158,18 @@ def launch(n, wt, leaf, *command, **kw):
                   cwd=wt, **kw)
 
 
-def develop_legacy(n, wt, settled, ledger):
-    """The develop-legacy leaf, its prompt built with the all-tier command, launched and waited on; then
-    legacy-functions.sh, run detached and waited on: only its exit 3, no legacy function, goes on."""
+def launch_develop_legacy(n, wt, settled, ledger):
+    """The develop-legacy leaf, its prompt built with the all-tier command."""
     prompt = ".tdd/develop-legacy.prompt"
     fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
     launch(n, wt, LEGACY_LEAF, fused.script("run-leaf.sh"), prompt,
            env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
+
+
+def legacy_look(n, wt, settled, lines):
+    """Wait for develop-legacy, then run legacy-functions.sh detached and wait on it: only its exit 3, no legacy
+    function, goes on to verify-plan."""
     wait_passed(wt, n, LEGACY_LEAF)
     detach, look = fused.script("detach-command.sh"), "legacy-functions"
     name = look + ".sh"
@@ -177,6 +182,14 @@ def develop_legacy(n, wt, settled, ledger):
         raise fused.Stop(VERDICT_STEP, name + " exit " + answer, 2)
     if code != 1:
         raise fused.Stop(VERDICT_STEP, "detach-command.sh wait %s exit %d" % (look, code), code)
+    return verify_plan(n, wt, settled, lines)
+
+
+def verify_plan(n, wt, settled, lines):
+    """Launch verdict-plan, record its wait, and wait on it."""
+    launch_verdict_plan(n, wt, settled)
+    save_wait(wt, n, LEAF, lines)
+    return verdict(n, wt, lines)
 
 
 def launch_verdict_plan(n, wt, settled):
