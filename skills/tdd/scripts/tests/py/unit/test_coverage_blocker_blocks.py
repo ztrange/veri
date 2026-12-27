@@ -541,3 +541,26 @@ def test_main_6328_files_and_blocks_on_the_issue_for_the_oversize_region_when_th
     assert [word for word in ("replaced", "tdd", "deleted", "pins") if word not in criteria[0]] == []
     assert sorted(labels) == ["filed-by:mu", "ready-for-agent:mu"]
     assert blockers(written.get("60", ""), "") == [77]
+
+
+def test_main_6328_exits_2_naming_the_report_and_writes_no_issue_when_no_region_has_more_than_four_replacement_steps(
+        monkeypatch, tmp_path, coverage_blocker, capsys):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-60.md").write_text("\n".join(
+        ["# Plan for #60", ""]
+        + [line for name in ("parse", "render")
+           for line in ["- [ ] Seam `%s` in `veri/a.py` ⟦phases: seam,surround⟧ ⟦criterion 1⟧" % name]
+           + ["- [ ] %s behaviour %d ⟦replacement⟧ ⟦criterion 1⟧" % (name, i) for i in range(4)]]) + "\n")
+    monkeypatch.chdir(tmp_path)
+    writes = []
+    monkeypatch.setattr(coverage_blocker, "gh_rest_list", lambda path: "[]")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_create",
+                        lambda title, text, *extra, **fields:
+                        writes.append("create") or "https://github.com/owner/name/issues/77\n")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_view", lambda n, field: "## Blocked by\n\nNone\n")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_edit", lambda n, path: writes.append("edit"))
+
+    code = coverage_blocker.main(["60"])
+
+    captured = capsys.readouterr()
+    assert (code, writes, captured.out, ".tdd/develop-cover.out" in captured.err) == (2, [], "", True)
