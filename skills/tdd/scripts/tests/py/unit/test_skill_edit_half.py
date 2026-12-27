@@ -1025,3 +1025,20 @@ def test_5466_a_tracked_test_file_span_is_passed_as_a_pin_file_and_never_as_scop
     passed = start[0][3:]
     assert passed == ("--scope", "VERI_X_BUDGET", "--scope", "REVISE_BUDGET", "--scope", "BUDGETS",
                       ".tdd/issue-12-body", "CLAUDE.md", "tests/test_b.py"), start
+
+
+def test_6527_given_no_change_it_passes_the_steps_change_text_without_its_marks_after_added_and_before_scope(
+        monkeypatch, run_cli, tmp_path):
+    wt = _skill_edit_worktree(tmp_path)
+    step = ("reword `skills/tdd/SKILL.md` beside `BUDGETS`; change: drop the second sentence "
+            "⟦skill-edit⟧ ⟦added⟧ ⟦criterion 1⟧")
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % step)
+    calls = []
+    _fake_calls(monkeypatch, calls, [(0, "", "")])
+
+    run_cli(importlib.import_module("veri.skill_edit_half"), ["12"], cwd=str(tmp_path))
+
+    start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
+    assert len(start) == 1, calls
+    assert start[0][3:] == ("--added", step, "--change", "drop the second sentence", "--scope", "BUDGETS",
+                            ".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
