@@ -1130,3 +1130,18 @@ def test_a_script_name_in_a_tuple_or_list_assigned_across_an_indented_backslash_
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("held", [
+    'N = ("a.py",)\nM = N[0]\nrun(M)\n',
+    'N = ["a.py"]\nM = N[0]\nrun(M)\n',
+    'N = ("a.py",)\nM = N.index(x)\nrun(M)\n',
+    'N = ["a.py"]\nM = N.index(x)\nrun(M)\n',
+], ids=["tuple element", "list element", "tuple method answer", "list method answer"])
+def test_a_script_name_in_a_tuple_or_list_whose_element_or_method_answer_alone_is_passed_on_makes_no_pair_exit_3_6510(
+        held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": held}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
