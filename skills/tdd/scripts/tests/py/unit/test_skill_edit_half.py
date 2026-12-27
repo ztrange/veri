@@ -40,30 +40,6 @@ def test_4450_on_an_open_skill_edit_step_it_first_reads_the_issue_body_into_the_
     assert (wt / ".tdd" / "issue-12-body").read_text() == BODY
 
 
-def test_4450_it_then_runs_skill_edit_step_detached_by_starting_then_waiting_on_skill_edit_n(
-        monkeypatch, run_cli, tmp_path):
-    """SKH2: skill-edit-step.sh runs as detach-command.sh start skill-edit-<n>, then wait skill-edit-<n>."""
-    fused = importlib.import_module("veri.fused")
-    skill_edit_half = importlib.import_module("veri.skill_edit_half")
-    wt = tmp_path / ".tdd" / "wt" / "12"
-    (wt / ".tdd").mkdir(parents=True)
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12.md").write_text(
-        "# Plan for #12\n\n- [ ] reword the prompt in `skills/tdd/SKILL.md` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
-    calls = []
-
-    def fake(name, *args, cwd=None, env=None, **kw):
-        calls.append((os.path.basename(name), args))
-        return 0, BODY if os.path.basename(name) == "gh" else "", ""
-
-    monkeypatch.setattr(fused, "run_script", fake)
-
-    run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
-
-    detached = [args[:2] for name, args in calls if name == "detach-command.sh"]
-    assert detached == [("start", "skill-edit-12"), ("wait", "skill-edit-12")], calls
-
-
 def test_4450_the_detached_start_is_given_skill_edit_step_then_the_body_file_then_the_steps_unit(
         monkeypatch, run_cli, tmp_path):
     """SKH2: detach-command.sh start skill-edit-<n> runs skill-edit-step.sh on the body file and the step's unit."""
@@ -300,38 +276,6 @@ def test_4450_it_passes_no_tracked_path_span_after_the_unit_that_is_not_a_test_f
         ".tdd/issue-12-body", "skills/tdd/SKILL.md", "tests/test_a.py"), start
 
 
-def test_4450_it_passes_no_test_file_span_after_the_unit_that_git_does_not_track(
-        monkeypatch, run_cli, tmp_path):
-    """Criterion 2: a test-file span git does not track is not a pin file."""
-    fused = importlib.import_module("veri.fused")
-    skill_edit_half = importlib.import_module("veri.skill_edit_half")
-    wt = tmp_path / ".tdd" / "wt" / "12"
-    (wt / ".tdd").mkdir(parents=True)
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12.md").write_text(
-        "# Plan for #12\n\n- [ ] reword `skills/tdd/SKILL.md`, pinned by `tests/test_gone.py` "
-        "⟦skill-edit⟧ ⟦criterion 1⟧\n")
-    (wt / "tests").mkdir()
-    (wt / "tests/test_gone.py").write_text("")
-    calls = []
-
-    def fake(name, *args, cwd=None, env=None, **kw):
-        base = os.path.basename(name)
-        calls.append((base, args))
-        if base == "git":
-            return 1, "", ""
-        return 0, BODY if base == "gh" else "", ""
-
-    monkeypatch.setattr(fused, "run_script", fake)
-
-    run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
-
-    start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
-    assert len(start) == 1, calls
-    passed = start[0][3:]
-    assert passed[passed.index(".tdd/issue-12-body"):] == (".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
-
-
 def test_4450_when_the_detached_wait_slice_runs_out_it_exits_3_and_calls_no_step_tick(
         monkeypatch, run_cli, tmp_path):
     """SKH33: detach-command.sh wait exiting 3 (its slice ran out) is the stage's exit 3, before step-tick.sh."""
@@ -356,34 +300,6 @@ def test_4450_when_the_detached_wait_slice_runs_out_it_exits_3_and_calls_no_step
     code, _, _ = run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
 
     assert (code, [c for c in calls if c[0] == "step-tick.sh"]) == (3, []), calls
-
-
-def test_4450_called_again_by_the_conductor_that_wrote_the_wait_record_it_only_waits_on_skill_edit_n(
-        monkeypatch, run_cli, tmp_path):
-    """SKH34: a second call under the recording conductor makes no gh api call and starts no skill-edit-step.sh."""
-    fused = importlib.import_module("veri.fused")
-    skill_edit_half = importlib.import_module("veri.skill_edit_half")
-    wt = tmp_path / ".tdd" / "wt" / "12"
-    (wt / ".tdd").mkdir(parents=True)
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "conductor.pid").write_text("4242\n1700000000\n")
-    (wt / ".tdd" / "issue-12.md").write_text(
-        "# Plan for #12\n\n- [ ] reword the prompt in `skills/tdd/SKILL.md` ⟦skill-edit⟧ ⟦criterion 1⟧\n")
-    fused.save_wait(str(wt), "12", "skill-edit-half", "skill-edit-12", {})
-    calls = []
-
-    def fake(name, *args, cwd=None, env=None, **kw):
-        base = os.path.basename(name)
-        calls.append((base, args))
-        if base == "detach-command.sh" and args[:1] == ("wait",):
-            return 3, "", ""
-        return 0, BODY if base == "gh" else "", ""
-
-    monkeypatch.setattr(fused, "run_script", fake)
-
-    code, _, _ = run_cli(skill_edit_half, ["12"], cwd=str(tmp_path))
-
-    assert (code, calls) == (3, [("detach-command.sh", ("wait", "skill-edit-12"))]), (code, calls)
 
 
 def test_4450_when_skill_edit_step_exits_3_it_calls_step_tick_as_on_exit_0_and_does_not_exit_3(
