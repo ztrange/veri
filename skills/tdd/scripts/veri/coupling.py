@@ -28,11 +28,17 @@ def importing(stem_, text):
     ))
 
 
+def exhausted(pattern, repl, text):
+    """<text> with <pattern> replaced by <repl> until nothing matches."""
+    count = 1
+    while count:
+        text, count = pattern.subn(repl, text)
+    return text
+
+
 def braced(literal):
     """The bytes of <literal> inside a balanced pair of braces, braces included."""
-    flat, count = literal, 1
-    while count:
-        flat, count = re.subn(rb"\{[^{}]*\}", lambda m: b"\0" * len(m.group(0)), flat)
+    flat = exhausted(re.compile(rb"\{[^{}]*\}"), lambda m: b"\0" * len(m.group(0)), literal)
     return bytes(byte for byte, mask in zip(literal, flat, strict=True) if not mask)
 
 
@@ -73,9 +79,7 @@ def invoking(stem_, ext, text):
     unescaped = re.sub(rb"\\.", b"__", uncommented)
     unstrung = re.sub(rb'"{3}[\s\S]*?"{3}|' + rb"'{3}[\s\S]*?'{3}|" + string,
                       lambda m: b'""' + braced(m.group(0)), unescaped)
-    flat, count = re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped), 1
-    while count:
-        flat, count = group.subn(flatten, flat)
+    flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
     argued = bytearray(uncommented)
     for m in held.finditer(flat):
         if not passed(m.group(1)):
