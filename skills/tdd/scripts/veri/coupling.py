@@ -30,14 +30,14 @@ def importing(stem_, text):
 
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string
-    literal that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a
-    tuple or list, nested or not, outside any call or subscript in it, of an assignment on its own line, indented or
-    annotated or not, to a name never passed whole (unsubscripted or `[:]`) after `(`, `,`, `*`, `=`, `+`, `else` or
-    `or`; an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
-    extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`; only `#`
-    when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language) or a longer string
-    (a message, `"x.sh: ..."`), or a bare name after `=` or an operator (a `who="x.sh"` label, a `"x.py" in command`
-    test) runs nothing."""
+    literal that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple
+    or list, nested or not, outside any call or subscript in it, of an assignment on its own line, indented or
+    annotated or not, to a name never passed whole (unsubscripted or `[:]`) after `(`, `,`, `*`, `=`, `+`, `else`,
+    `or` or `and`; an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line
+    has it; or, extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or
+    `/* */`; only `#` when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language) or a longer
+    string (a message, `"x.sh: ..."`), or a bare name after `=` or an operator (a `who="x.sh"` label, a
+    `"x.py" in command` test) runs nothing."""
     # A string literal closed on its own line, kept whole so a comment marker inside it opens nothing, or a comment
     # opened at a line's start or after whitespace, never mid-word (a URL's `://`, a shell `${x//a/b}`, `${0%/*}` or
     # `lib/*`): a `#` line, or, outside Python, whose `//` is floor division and which has no `/* */`, a `//` line or a
@@ -54,7 +54,7 @@ def invoking(stem_, ext, text):
     unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
     uncommented = comments[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
     def passed(held_name):
-        return re.search(rb"(?:[(,*=+]|else|or)\s*" + held_name + rb"(?!\w|\[(?!:\]))", uncommented)
+        return re.search(rb"(?:[(,*=+]|else|or|and)\s*" + held_name + rb"(?!\w|\[(?!:\]))", uncommented)
     calls = []
     def flatten(m):
         if not re.match(rb"[\w)\]!]", m.string[m.start() - 1:m.start()]):
