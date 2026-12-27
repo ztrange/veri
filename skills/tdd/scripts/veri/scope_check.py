@@ -11,8 +11,8 @@ import sys
 import event
 import graded_file
 import ledger
+import markdown_sections
 import paths
-import prompt_template
 import requirements
 import tunables
 
@@ -194,7 +194,7 @@ def main(argv):
     if clashes:
         print("\n".join(clashes), file=sys.stderr)
         return 1
-    exempt = any(prompt_template.has_heading(spec_text.encode(), heading) for heading in (b"Region", b"Legacy"))
+    exempt = any(markdown_sections.has_heading(spec_text.encode(), heading) for heading in (b"Region", b"Legacy"))
     if not exempt and refused(oversize_refusal(steps)):
         return 1
     if issue:

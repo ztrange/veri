@@ -1,4 +1,11 @@
-"""Which lines of a Markdown text sit in a code fence."""
+"""Which lines of a Markdown text sit in a code fence, and whether it has a heading."""
+import re
+
+
+def has_heading(text, heading):
+    return re.search(rb"^## " + heading + rb"[ \t\r\v\f]*$", text, re.M) is not None
+
+
 def _run(line):
     indent = len(line) - len(line.lstrip())
     if indent <= 3:

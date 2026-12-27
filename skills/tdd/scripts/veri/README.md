@@ -149,6 +149,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 
 ## markdown_sections
 - `fenced_lines(text)`: a list of bools, True for each line inside a code fence (fence lines included).
+- `has_heading(text, heading)`: whether `## <heading>` is a line of the bytes; `prompt_template` hands it to the prompt builders and `scope_check` calls it.
 - `unfenced(text)`: `[(index, line)]` for each line outside a code fence; the question-file readers (`record_answer`, `status`) find their headings with it.
 
 ## paths
@@ -174,6 +175,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## report
 - `report_read(text, keys, *, optional_space=False, terminated_only=False)`: `{key: value}` for the `KEY: value` lines of a leaf report.
 - `report_values(text, key, *, occurrence="every", space="required", bullet=False, splitlines=False, strip=False)`: the values of `text`'s `key:` lines (str or bytes), each reader's own rule as options: `occurrence` `first`, `last` (value or None) or `every` (list); `space` `required`, `optional` or `kept` (a bare prefix, nothing removed); `bullet` lets a `- ` or `* ` precede the key; `splitlines` splits as `str.splitlines` rather than on `\n`; `strip` strips each line first.
+- `read_text(path)`: a file's text as strict UTF-8; raises OSError. `coverage_blocker` and `suite_red_resume` read reports with it.
 - `red_test_id(test_path, target)`: the Red case's id, `<target>` when it holds `::`, else `<test_path>::<target>`.
 
 ## requirements
@@ -693,7 +695,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 
 ## prompt_template
 - `read(path)`: the file's bytes without trailing newlines; raises OSError. `spec_text_of(path)`: the same, `b""` when unreadable.
-- `has_heading(text, heading)`: whether `## <heading>` is a line of the bytes.
+- `has_heading`: `markdown_sections.has_heading`, handed on to the prompt builders.
 - `expand_includes(text, prompts, chain=())`: `text` with every `{{INCLUDE:x}}` partial inlined; raises `IncludeRefused` for a missing or self-including partial.
 - `fill(text, pairs)`: `text` with each `{{NAME}}` replaced in order from `(name, value)` pairs; a callable value runs only while its placeholder is still in the text.
 
