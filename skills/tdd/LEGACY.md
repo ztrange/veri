@@ -100,9 +100,8 @@
    ```
    The leaf commits
    characterization tests that drive the region only through the seam, and edits no production
-   file. Each `MUTATION:` criterion of the spec, the criteria `coverage-blocker.sh` writes into the
-   legacy issue a refusing refactor files, is a row `develop-surround` owes in its step's mutant
-   table, beside the rows it proposes. After its wait exits 0, `$S/suite-reported.sh develop-surround` runs as `PHASED.md` sets
+   file. Each `MUTATION:` line of the issue's spec, which `coverage-blocker.sh` lists, is a row
+   `develop-surround` owes in its step's mutant table, beside the rows it proposes. After its wait exits 0, `$S/suite-reported.sh develop-surround` runs as `PHASED.md` sets
    out for a phase leaf. Then launch one `verify-surround` leaf through `supervise.sh`, named
    `verdict-surround` as *Launching a leaf* sets out:
    `run-verdict.sh --branch-base <base> --step "<STEP>" surround .tdd/issue-<n>-spec.md <test-path>`, `<test-path>` being
