@@ -44,3 +44,7 @@
 - Magic Literal: Replace Magic Literal — `develop-legacy` is written out in the leaf launch, the wait and the prompt and output paths of `develop_legacy`
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`, this step's parametrized case repeats the setup, `publish` call and assertions of the exit-0 and exit-2 `legacy-functions.sh` cases; one helper could hold them, or the exit-2 case could become a third parameter row
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` is over 400 lines; the #6326 cases could move to their own test module
+### When the wait on the `develop-legacy` leaf runs out, `plan-publish.sh` exits 3 with the last line `waiting on develop-legacy`, running no `legacy-functions.sh` ⟦criterion 1⟧
+- Duplicated Code: Extract Function — `wait_record`, `save_wait` and `load_wait` in `skills/tdd/scripts/veri/plan_publish.py` repeat those in `skills/tdd/scripts/veri/fused.py`; call the `fused` ones (this predates the cycle)
+- test-only | Duplicated Code: Extract Function — the `test_6326_*` cases in `skills/tdd/scripts/tests/py/unit/test_plan_publish.py` repeat the one-step ledger write, the `ledger-steps.sh` answer and the list of scripts run; move them into a shared helper
+- test-only | Large Module: Extract Class — split the `test_6326_*` cases out of `skills/tdd/scripts/tests/py/unit/test_plan_publish.py`, which is longer than 400 lines
