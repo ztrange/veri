@@ -841,3 +841,21 @@ def test_6326_a_legacy_record_whose_functions_all_have_their_seam_surround_group
     code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
 
     assert (code, err) == (0, "")
+
+
+def test_6326_a_step_with_phases_other_than_seam_surround_does_not_cover_the_recorded_function_it_names(
+    tmp_path, run_cli, scope_check
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6326-legacy").write_text("src/plan.py | parse\n", encoding="utf-8")
+    ledger = tdd / "issue-6326.md"
+    ledger.write_text(
+        "".join(f"- [ ] wrap parse() in src/plan.py:10-80 through bin/parse ⟦phases: {phases}⟧ ⟦criterion 1⟧\n"
+                for phases in ("seam", "surround", "migrate, contract-b")),
+        encoding="utf-8",
+    )
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, err) == (1, "scope-check.sh: legacy function has no seam,surround step: src/plan.py | parse\n")
