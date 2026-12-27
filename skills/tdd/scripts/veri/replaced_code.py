@@ -1,10 +1,14 @@
 """replaced-code.sh's section of a run's pull request body, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
+import os
 import re
+import subprocess
 import sys
+import time
 
 import case_history
+import detect_test_command
 import entry
 import ledger
 import replacement_proof
@@ -40,6 +44,20 @@ def old_code(region, text, n):
         return unread
     node = next((node for node in body if getattr(node, "name", None) == name), None)
     return (lines, node.lineno, node.end_lineno) if node else unread
+
+
+def test_seconds(group, n):
+    """The seconds the cases <group>'s own steps added take, each run through the one-test-file command;
+    `unknown` when the repo declares none or a run exits non-zero."""
+    one = detect_test_command.resolved("one test file", None, ".")
+    if one is None:
+        return UNKNOWN
+    cases = replacement_proof.cases_added(group, n)
+    started = time.monotonic()
+    for case in cases:
+        if subprocess.run(["sh", "-c", os.fsdecode(one), "sh", case], capture_output=True).returncode:
+            return UNKNOWN
+    return "%.1f" % (time.monotonic() - started)
 
 
 def longest_function(spans):
@@ -79,6 +97,7 @@ def main(argv):
             old_longest = longest_function([("\n".join(lines), first, last)])
             new_longest = UNKNOWN if unread else longest_function((held, 1, len(held.splitlines())) for held in built)
             print("| longest function | %s | %s |" % (old_longest, new_longest))
+            print("| test seconds | %s | %s |" % (UNKNOWN, test_seconds(group, n)))
     return 0
 
 
