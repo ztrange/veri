@@ -92,11 +92,11 @@ def bounded(argv, run=None, **kwargs):
     return done
 
 
-def bounded_group(argv, limit_name="VERI_GH_TIMEOUT", **kwargs):
+def bounded_group(argv, limit_name="VERI_GH_TIMEOUT", limit=None, **kwargs):
     """bounded, for a child that starts children of its own (git over ssh): it runs in a session of its own, and at
-    <limit_name>'s seconds (VERI_GH_TIMEOUT unless named) its whole process group is killed, so no ssh outlives it.
-    Same exit 124 and line, the line naming <limit_name>."""
-    limit = wait_seconds(limit_name, 1)
+    <limit> seconds, else <limit_name>'s (VERI_GH_TIMEOUT unless named), its whole process group is killed, so no
+    ssh outlives it. Same exit 124 and line, the line naming <limit_name>."""
+    limit = wait_seconds(limit_name, 1) if limit is None else limit
     with subprocess.Popen(argv, start_new_session=True, **kwargs) as child:
         try:
             out, err = child.communicate(timeout=limit)

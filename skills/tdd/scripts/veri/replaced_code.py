@@ -54,28 +54,31 @@ def old_code(region, text, n):
     return (lines, node.lineno, node.end_lineno) if node else unread
 
 
-def test_seconds(cases, rev=None):
+def test_seconds(cases, allowance, rev=None):
     """The seconds <cases> take, each run through the one-test-file command, in the checkout or in a temporary
     worktree of <rev>; `unknown` when the repo declares none, no case is left to run or a run exits non-zero."""
     one = detect_test_command.resolved("one test file", None, replacement_proof.CHECKOUT)
     if one is None or not cases:
         return UNKNOWN
     if rev is None:
-        return timed(os.fsdecode(one), cases, replacement_proof.CHECKOUT)
+        return timed(os.fsdecode(one), cases, replacement_proof.CHECKOUT, allowance)
     with tempfile.TemporaryDirectory() as scratch:
         tree = os.path.join(scratch, "tree")
         if not git.ok("worktree", "add", tree, rev):
             return UNKNOWN
-        seconds = timed(os.fsdecode(one), cases, tree)
+        seconds = timed(os.fsdecode(one), cases, tree, allowance)
         git.ok("worktree", "remove", "--force", tree)
         return seconds
 
 
-def timed(one, cases, tree):
+def timed(one, cases, tree, allowance):
     started = time.monotonic()
     for case in cases:
-        if github.bounded_group(["sh", "-c", one, "sh", case], "VERI_REPLACED_CODE_TIMEOUT", cwd=tree,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode:
+        began = time.monotonic()
+        ran = github.bounded_group(["sh", "-c", one, "sh", case], "VERI_REPLACED_CODE_TIMEOUT", allowance[0],
+                                   cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        allowance[0] -= time.monotonic() - began
+        if ran.returncode:
             return UNKNOWN
     return "%.1f" % (time.monotonic() - started)
 
@@ -101,6 +104,7 @@ def main(argv):
     surrounds = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     if not surrounds:
         return 3
+    allowance = [github.wait_seconds("VERI_REPLACED_CODE_TIMEOUT", 1)]
     print("## Replaced code")
     for start, end in zip(surrounds, surrounds[1:] + [len(texts)], strict=True):
         text = texts[start]
@@ -123,7 +127,8 @@ def main(argv):
             added = replacement_proof.cases_added(pins, n, ended)
             retired = sorted(set(added) - set(replacement_proof.cases_added(pins, n)))
             own = replacement_proof.cases_added(group, n)
-            print("| test seconds | %s | %s |" % (test_seconds(retired, ended), test_seconds(own)))
+            seconds = test_seconds(retired, allowance, ended), test_seconds(own, allowance)
+            print("| test seconds | %s | %s |" % seconds)
     return 0
 
 
