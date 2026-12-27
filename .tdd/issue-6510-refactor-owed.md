@@ -47,3 +47,4 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_coupling.py` is over 400 lines; move the `_6510` tuple and list cases to their own test file
 taken | Mysterious Name: Rename Variable — `calls` in `invoking()` also holds subscript spans; a name such as `kept_spans` would say what it holds (not duplication removal, so not applied)
 applied | bac527e2094e5e6fe43288fb6247cf6a3963cc96 | Mysterious Name: Rename Variable — `calls` in `invoking()` also holds subscript spans; a name such as `kept_spans` would say what it holds (not duplication removal, so not applied)	refactor: Rename Variable: calls in invoking() is now kept_spans (#6510)
+taken | Long Function: Extract Function — in `skills/tdd/scripts/veri/coupling.py`, `invoking()`'s body is over 30 counted lines. The bracket flattening and blanking of held names (`calls`, `flatten`, `held`, `argued`) could become a function of its own.
