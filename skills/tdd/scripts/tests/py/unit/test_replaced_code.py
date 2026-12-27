@@ -116,3 +116,29 @@ def test_6329_ledger_with_no_surround_step_exits_3_and_prints_nothing(tmp_path, 
     code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
 
     assert (code, out) == (3, "")
+
+
+def test_6329_new_component_is_unknown_when_the_replacement_commits_left_no_non_test_file_at_head(
+    tmp_path, run_cli, fed_commits, fake_processes
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    ledger = records / "issue-7.md"
+    for done in range(3):
+        ticked = [f"- [x] {SURROUND} ⟂ seam done ⟂ surround done\n", f"- [x] {BUILD}\n"][:done]
+        opened = [f"- [ ] {step}\n" for step in (SURROUND, BUILD)[done:]]
+        ledger.write_text("".join(ticked + opened), encoding="utf-8")
+        repo.add(".tdd/issue-7.md")
+        repo.commit(f"step {done}")
+    fake_processes.answers({
+        **repo.git_answers(),
+        "git diff-tree": (0, "src/scratch.py\0tests/test_plan.py\0", ""),
+        "git ls-tree": (0, "src/parse.py\0tests/test_plan.py\0", ""),
+    })
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    new = [line for line in out.splitlines() if line.startswith("- New component:")]
+    assert (code, new) == (0, ["- New component: unknown"])

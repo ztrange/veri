@@ -25,7 +25,7 @@ def main(argv):
     for text in surrounds:
         name, component = ledger.body(text), replacement_proof.files_added(group, n)
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
-        print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component)))
+        print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or "unknown"))
     return 0
 
 
