@@ -1,6 +1,8 @@
 """In-process cases for veri/replaced_code.py, the module replaced-code.sh is a shim over."""
 import importlib
 
+import pytest
+
 SURROUND = "pin the region src/parse.py:10-80 behind bin/parse ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
 BUILD = "the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧"
 MIGRATE = "move the callers and delete the region ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧"
@@ -67,3 +69,23 @@ def test_6329_replacement_group_is_printed_as_one_entry_naming_the_region_and_th
     assert [path for path in ("src/seam.py", "src/scratch.py", "tests/") if path in out] == []
     assert (bare_code, bare_out) == (2, "")
     assert "usage: replaced-code.sh <n>" in bare_err
+
+
+@pytest.mark.parametrize("named, region", [
+    ("src/parse.py:10-80", "src/parse.py:10-80"),
+    ("`parse()` in `src/parse.py`", "`parse()` in `src/parse.py`"),
+], ids=["line range", "symbol"])
+def test_6329_old_code_line_is_exactly_the_region_the_surround_step_names(
+    named, region, tmp_path, run_cli, fake_processes
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (records / "issue-7.md").write_text(
+        f"- [x] pin the region {named} behind `bin/parse` ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
+        " ⟂ seam done ⟂ surround done\n", encoding="utf-8")
+    fake_processes.answers({"git ls-tree": (0, "", "")})
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    assert (code, [line for line in out.splitlines() if line.startswith("- Old code:")]) == (0, [f"- Old code: {region}"])

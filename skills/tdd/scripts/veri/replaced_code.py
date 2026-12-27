@@ -1,5 +1,6 @@
 """replaced-code.sh's section of a run's pull request body, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import re
 import sys
 
 import entry
@@ -8,6 +9,7 @@ import replacement_proof
 import run_dir
 
 USAGE = "usage: replaced-code.sh <n>"
+REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
 
 
 def main(argv):
@@ -19,7 +21,8 @@ def main(argv):
     print("## Replaced code")
     for text in texts:
         if ledger.listed_phases(text) == ledger.SEAM_PHASES:
-            print("\n- Old code: %s\n- New component: %s" % (text, ", ".join(replacement_proof.files_added(group, n))))
+            region, component = REGION_RE.findall(text), replacement_proof.files_added(group, n)
+            print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component)))
     return 0
 
 
