@@ -357,3 +357,22 @@ def test_rerecord_approved_of_a_case_whose_recorded_file_is_gone_and_several_oth
                            cwd=tmp_path)
 
     assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
+
+
+def test_rerecord_approved_re_records_same_titled_twins_at_the_one_other_file_holding_them_6509(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    moved = "moved.test.ts"
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, JS_TWINS_FILE, JS_TWINS)[0]
+    (tmp_path / JS_TWINS_FILE).unlink()
+    (tmp_path / moved).write_text(JS_TWINS.replace("1 + 1", "3 - 1").replace("2 + 2", "5 - 1"))
+    repo.add(moved)
+    repo.commit("move both twins and edit them", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "ok", JS_TWINS_FILE + "::dup"],
+                   cwd=tmp_path)[0]
+    held = [line.split("\t")[0] for line in record.read_text().splitlines() if line.startswith("body: ")]
+    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
+
+    assert (code, held, _approved_events(tmp_path), checked) == (
+        0, ["body: %s" % moved] * 2, [("dup", moved, "ok")], (0, ""))
