@@ -13,6 +13,7 @@ import fused
 import fused_step
 import github
 import github_outage
+import ledger as ledgers
 import pr_body
 import run_dir
 import run_start
@@ -91,7 +92,7 @@ def run(n, settled, title):
     if waited is not None:
         return verdict(n, wt, waited)
     ledger = os.path.relpath(run_dir.ledger(".", n))
-    plan_sha, k = commit_plan(n, wt, ledger)
+    plan_sha, k, texts = commit_plan(n, wt, ledger)
     fused.checked(PR_STEP, fused.script("push-branch.sh"), cwd=wt)
     branch = fused.checked(PR_STEP, "git", "branch", "--show-current", cwd=wt).strip()
     pr_url = draft_pr(n, wt, settled, DraftPr(title, k, branch))
@@ -101,6 +102,8 @@ def run(n, settled, title):
     refresh_spec(n, wt)
     lines = ["plan_sha=" + plan_sha, "steps=%d" % k, "pr_url=" + pr_url,
              "pr_number=" + pr_url.rstrip("/").rsplit("/", 1)[-1]]
+    if not all(ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) for text in texts):
+        develop_legacy(n, wt, settled, ledger)
     launch_verdict_plan(n, wt, settled)
     save_wait(wt, n, lines)
     return verdict(n, wt, lines)
@@ -141,21 +144,35 @@ def refresh_spec(n, wt):
     fused.checked(VERDICT_STEP, fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt, ok=(0, 2, 3))
 
 
-def launch_verdict_plan(n, wt, settled):
-    """The verdict-plan leaf under *Launching a leaf* (FC8): the stop check, the completion files cleared, then the
-    detached supervise.sh with step 2c's arguments, no --step, VERI_TEST_CMD the fast tier (PT7, FC9)."""
+def launch(n, wt, leaf, *command, **kw):
+    """One leaf under *Launching a leaf* (FC8): the stop check, the completion files cleared, then the detached
+    supervise.sh running <command>."""
     code, out, _ = fused.call(fused.script("stop-requested.sh"), cwd=wt)
     mode = out.strip()
     if code not in (0, 3) or (code == 0 and mode != "at-ledger"):
         raise fused.Stop(VERDICT_STEP, "stop-requested.sh exit %d%s" % (code, " " + mode if mode else ""), code)
-    for name in (LEAF + ".exit", LEAF + ".pid"):
+    for name in (leaf + ".exit", leaf + ".pid"):
         with contextlib.suppress(FileNotFoundError):
             os.remove(run_dir.run_file(wt, name))
-    fused.checked(VERDICT_STEP, fused.script("detach-leaf.sh"), fused.script("supervise.sh"), LEAF,
-                  fused.script("run-verdict.sh"), "--branch-base", fused_step.branch_base(VERDICT_STEP, wt, n),
-                  "plan", SPEC % n, os.path.relpath(run_dir.ledger(".", n)), cwd=wt,
-                  env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
-                  out=".tdd/verify-plan.reason", err=".tdd/verify-plan.err")
+    fused.checked(VERDICT_STEP, fused.script("detach-leaf.sh"), fused.script("supervise.sh"), leaf, *command,
+                  cwd=wt, **kw)
+
+
+def develop_legacy(n, wt, settled, ledger):
+    """The develop-legacy leaf, its prompt built with the all-tier command, launched and waited on."""
+    prompt = ".tdd/develop-legacy.prompt"
+    fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
+                  settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
+    launch(n, wt, "develop-legacy", fused.script("run-leaf.sh"), prompt, out=".tdd/develop-legacy.out")
+    fused.checked(VERDICT_STEP, fused.script("wait-leaf.sh"), "develop-legacy", cwd=wt)
+
+
+def launch_verdict_plan(n, wt, settled):
+    """The verdict-plan leaf: step 2c's arguments, no --step, VERI_TEST_CMD the fast tier (PT7, FC9)."""
+    launch(n, wt, LEAF, fused.script("run-verdict.sh"), "--branch-base", fused_step.branch_base(VERDICT_STEP, wt, n),
+           "plan", SPEC % n, os.path.relpath(run_dir.ledger(".", n)),
+           env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
+           out=".tdd/verify-plan.reason", err=".tdd/verify-plan.err")
 
 
 def verdict(n, wt, lines):
@@ -175,11 +192,12 @@ def verdict(n, wt, lines):
 
 def commit_plan(n, wt, ledger):
     """Step 2.2: the scope check, then the ledger committed alone from a tree listing nothing else (PT1, PT2, PT8);
-    (plan sha, step count)."""
+    (plan sha, step count, step texts)."""
     fused.checked(LEDGER_STEP, fused.script("scope-check.sh"), ledger, ".", cwd=wt)
     with open(os.path.join(wt, ledger)) as f:
         steps = fused.checked(LEDGER_STEP, fused.script("ledger-steps.sh"), cwd=wt, stdin=f.read())
-    k = len([line for line in steps.splitlines() if line.strip()])
+    texts = [line.split("\t")[-1] for line in steps.splitlines() if line.strip()]
+    k = len(texts)
     listed = fused.checked(LEDGER_STEP, "git", "status", "--porcelain", "--untracked-files=all",
                            cwd=wt).splitlines()
     if [line for line in listed if line[3:] != ledger]:
@@ -192,7 +210,7 @@ def commit_plan(n, wt, ledger):
         with open(began) as f:
             secs = int(time.time()) - int(f.read().strip() or 0)
         event(wt, n, "stage-end", "stage=plan", "status=0", "secs=%d" % secs)
-    return plan_sha, k
+    return plan_sha, k, texts
 
 
 def draft_pr(n, wt, settled, draft):

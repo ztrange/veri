@@ -609,3 +609,33 @@ def test_6331_a_refused_gh_call_raises_a_stop_carrying_ghs_stderr(monkeypatch, t
         plan_publish.gh("6", "api", "repos/{owner}/{repo}/issues/12", wt=str(tmp_path))
 
     assert stopped.value.stderr == refusal
+
+
+@pytest.mark.parametrize("steps", [
+    ("one ⟦criterion 1⟧", "two ⟦diff-checked⟧ ⟦criterion 2⟧"),
+    ("one ⟦phases: seam,surround⟧ ⟦criterion 1⟧", "two ⟦phases: move⟧ ⟦criterion 2⟧"),
+], ids=["a Red/Green step beside a diff-checked one", "phases steps only"])
+def test_6326_a_plan_with_a_step_that_calls_for_the_look_launches_develop_legacy_before_verdict_plan(publish, steps):
+    ledger = "# Plan for #12\n\n" + "".join("- [ ] %s\n" % step for step in steps)
+    (publish.wt / ".tdd" / "issue-12.md").write_text(ledger)
+    records = importlib.import_module("veri.ledger").ledger_steps(ledger)
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "".join("\t".join(record) + "\n" for record in records))})
+
+    def short(args):
+        return tuple(os.path.basename(a) if a.endswith(".sh") else a for a in args)
+
+    launches = [i for i, c in enumerate(fake.calls) if c[0] == "detach-leaf.sh"]
+    assert [fake.calls[i][1][1] for i in launches] == ["develop-legacy", "verdict-plan"]
+    at = launches[0]
+    launch = fake.calls[at]
+    assert short(launch[1])[:4] == ("supervise.sh", "develop-legacy", "run-leaf.sh", ".tdd/develop-legacy.prompt")
+    assert launch[4]["out"] == ".tdd/develop-legacy.out"
+    assert fake.calls[at - 1][0] == "stop-requested.sh"
+    built = fake.call("build-develop-prompt.sh")
+    assert built[1] == ("legacy", ".tdd/issue-12-spec.md", "make test", ".tdd/issue-12.md")
+    assert built[4]["out"] == ".tdd/develop-legacy.prompt"
+    assert fake.calls.index(built) < at
+    assert fake.calls.index(fake.call("git", "commit")) < fake.calls.index(built)
+    assert ("wait-leaf.sh", ("develop-legacy",)) in [(c[0], c[1]) for c in fake.calls[at:launches[1]]]
+    assert code == 0
