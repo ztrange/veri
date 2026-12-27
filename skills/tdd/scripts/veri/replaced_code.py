@@ -16,27 +16,38 @@ SYMBOL_RE = re.compile(r"`([^`(]+)(?:\(\))?` in `([^`]+)`")
 
 
 def old_code(region, text, n):
-    """The lines of <region> at the commit that ended <text>'s Surround phase; none when they cannot be read."""
+    """<region>'s file at the commit that ended <text>'s Surround phase, and the region's first and last line in it;
+    an empty span when they cannot be read."""
+    unread = [], 1, 0
     if not REGION_RE.fullmatch(region):
-        return []
+        return unread
     path, step = run_dir.ledger(".", n), ledger.unphased(text)
     ended = next((rev for rev in reversed(case_history.revisions(path))
                   for item in ledger.ledger_items(case_history.text_at(rev, path))
                   if ledger.unphased(item.group(2)) == step and ledger.mark("surround", "done") in item.group(2)), None)
     if ended is None:
-        return []
+        return unread
     symbol = SYMBOL_RE.fullmatch(region)
     name, file = symbol.groups() if symbol else (None, region.rpartition(":")[0])
     lines = case_history.text_at(ended, file).splitlines()
     if not symbol:
         first, last = map(int, region.rpartition(":")[2].split("-"))
-        return lines[first - 1:last]
+        return lines, first, last
     try:
         body = ast.parse("\n".join(lines)).body
     except SyntaxError:
-        return []
+        return unread
     node = next((node for node in body if getattr(node, "name", None) == name), None)
-    return lines[node.lineno - 1:node.end_lineno] if node else []
+    return (lines, node.lineno, node.end_lineno) if node else unread
+
+
+def longest_function(spans):
+    """The lines of the longest function lying inside one of the (source, first line, last line) <spans>."""
+    lengths = (node.end_lineno - node.lineno + 1
+               for source, first, last in spans for node in ast.walk(ast.parse(source))
+               if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+               and first <= node.lineno <= node.end_lineno <= last)
+    return max(lengths, default="unknown")
 
 
 def main(argv):
@@ -55,11 +66,15 @@ def main(argv):
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or unknown))
         if group:
-            before = len(old_code(region[0], text, n)) or unknown
+            lines, first, last = old_code(region[0], text, n)
+            before = len(lines[first - 1:last]) or unknown
             built = [case_history.text_at("HEAD", path) for path in component]
             unread = not built or any("\0" in held for held in built)
             after = unknown if unread else sum(len(held.splitlines()) for held in built)
             print("\n| | before | after |\n|---|---|---|\n| lines | %s | %s |" % (before, after))
+            old_longest = longest_function([("\n".join(lines), first, last)])
+            new_longest = unknown if unread else longest_function((held, 1, len(held.splitlines())) for held in built)
+            print("| longest function | %s | %s |" % (old_longest, new_longest))
     return 0
 
 
