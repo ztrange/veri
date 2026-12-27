@@ -1524,3 +1524,53 @@ def test_6324_no_argument_is_refused_with_the_usage_line_and_exit_2(tmp_path, ru
     answer = run_cli(replacement_proof, [], cwd=tmp_path)
 
     assert answer == (2, "", "usage: replacement-proof.sh <n> [--files]\n")
+
+
+@pytest.mark.parametrize("owed", ["0", "two", "1.5"])
+@pytest.mark.parametrize("rebuilt, bailed", [
+    ("", []),
+    (REBUILT_PAIR, [("7", "replacement-unproven")]),
+], ids=["first-round-appends-a-pair", "spent-round-bails"])
+def test_6324_surviving_row_exits_1_and_gets_its_pair_or_bail_though_veri_surround_mutants_is_no_whole_number_from_1(
+    tmp_path, run_cli, fed_commits, monkeypatch, owed, rebuilt, bailed
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    bails = []
+
+    def call(name, *args, **kw):
+        if os.path.basename(name) == "bail.sh":
+            bails.append(args[:2])
+        return 0, "", ""
+
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "call", call)
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: "survived" if row[1] == "return 2" else "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    before_migrate = SEAM_DONE + REPLACEMENT_DONE + rebuilt
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + rebuilt + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(before_migrate + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, _, _ = run_cli(replacement_proof, ["7"], env={"VERI_SURROUND_MUTANTS": owed}, cwd=tmp_path)
+
+    committed = repo.snapshots[repo.head][1][".tdd/issue-7.md"]
+    assert committed.startswith(before_migrate) and committed.endswith(MIGRATE_OPEN)
+    appended = committed[len(before_migrate):-len(MIGRATE_OPEN)].splitlines()
+    assert (code, bails, [line.count("component.py | return 2 | return None") for line in appended]) == (
+        1, bailed, [] if bailed else [1, 1])
