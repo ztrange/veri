@@ -133,11 +133,11 @@ def print_figures(phases, component, n, allowance):
     lines, first, last = old_code(regions(text)[0], text, n)
     before = len(lines[first - 1:last]) or UNKNOWN
     built = [head_text(path) for path in component]
-    unread = not built or any(held is None or "\0" in held for held in built)
-    after = UNKNOWN if unread else sum(len(held.splitlines()) for held in built)
+    unread = not built or any(source is None or "\0" in source for source in built)
+    after = UNKNOWN if unread else sum(len(source.splitlines()) for source in built)
     print("\n| | before | after |\n|---|---|---|\n| lines | %s | %s |" % (before, after))
     old_longest = longest_function([("\n".join(lines), first, last)])
-    new_longest = UNKNOWN if unread else longest_function((held, 1, len(held.splitlines())) for held in built)
+    new_longest = UNKNOWN if unread else longest_function((source, 1, len(source.splitlines())) for source in built)
     print("| longest function | %s | %s |" % (old_longest, new_longest))
     ended = surround_end(text, n)
     pins = [step for step in phases if "surround" in ledger.listed_phases(step)]
