@@ -1297,3 +1297,38 @@ def test_6324_no_declared_one_test_file_command_exits_2_runs_no_probe_and_record
     assert (code, out, probed) == (2, "", [])
     assert (ledger.read_text(encoding="utf-8"), repo.head == built) == (
         SEAM_DONE + REPLACEMENT_DONE + MIGRATE_OPEN, True)
+
+
+def test_6324_group_with_a_replacement_step_still_open_is_not_ready_though_a_proof_could_run_and_records_nothing(
+    tmp_path, run_cli, fed_commits, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    probed = []
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", lambda *row: probed.append(row) or "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    ledger = records / "issue-7.md"
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE.replace("[x]", "[ ]") + REPLACEMENT_OPEN + MIGRATE_OPEN,
+                      encoding="utf-8")
+    repo.add("CLAUDE.md", ".tdd/issue-7.md")
+    repo.commit("plan")
+    (tmp_path / "component.py").write_text(
+        "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)), encoding="utf-8")
+    (tmp_path / "tests" / "test_component.py").write_text(
+        "def test_f1():\n    assert f1() == 1\n", encoding="utf-8")
+    ledger.write_text(SEAM_DONE + REPLACEMENT_DONE + REPLACEMENT_OPEN + MIGRATE_OPEN, encoding="utf-8")
+    repo.add("component.py", "tests/test_component.py", ".tdd/issue-7.md")
+    built = repo.commit("feat: the new component reads a plan")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+
+    code, out, _ = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, out, probed) == (2, "", [])
+    assert (ledger.read_text(encoding="utf-8"), repo.head == built) == (
+        SEAM_DONE + REPLACEMENT_DONE + REPLACEMENT_OPEN + MIGRATE_OPEN, True)
