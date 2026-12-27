@@ -105,11 +105,19 @@ def bound(node):
         yield node.target, node.value
 
 
+def in_class_scope(statements):
+    """Each of <statements>, and each node under an `if` among them."""
+    for statement in statements:
+        yield statement
+        if isinstance(statement, ast.If):
+            yield from in_class_scope(ast.iter_child_nodes(statement))
+
+
 def passed_in_tree(held_names, tree):
     """Whether one of <held_names>, or an alias or class attribute form of one, is passed whole to a call in <tree>."""
     nodes = list(ast.walk(tree))
     owners = {id(statement): ("self", "cls", node.name)
-              for node in nodes if isinstance(node, ast.ClassDef) for statement in node.body}
+              for node in nodes if isinstance(node, ast.ClassDef) for statement in in_class_scope(node.body)}
     assignments = [(ast.unparse(target), set(handed(value)), owners.get(id(node), ()))
                    for node in nodes for target, value in bound(node)]
     names, grown = set(), {os.fsdecode(name) for name in held_names}

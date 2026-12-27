@@ -1044,3 +1044,19 @@ def test_a_script_name_in_a_tuple_put_whole_into_a_passed_name_by_an_expression_
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("held", [
+    'class C:\n    N: tuple = ("a.py",)\n\n    def f(self):\n        run(self.N)\n',
+    'class C:\n    N: list = ["a.py"]\n\n\nrun(C.N)\n',
+    'class C:\n    if x:\n        N = ("a.py",)\n\n    def f(self):\n        run(self.N)\n',
+    'class C:\n    if x:\n        N = ["a.py"]\n\n\nrun(C.N)\n',
+], ids=["annotated through self", "annotated through the class name", "under an if through self",
+        "under an if through the class name"])
+def test_a_script_name_in_an_annotated_or_conditional_class_attribute_passed_whole_is_still_counted_6510(
+        held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": held}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
