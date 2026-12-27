@@ -23,7 +23,8 @@ def main(argv):
         return 3
     print("## Replaced code")
     for text in surrounds:
-        region, component = REGION_RE.findall(text), replacement_proof.files_added(group, n)
+        name, component = ledger.body(text), replacement_proof.files_added(group, n)
+        region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component)))
     return 0
 

@@ -91,6 +91,21 @@ def test_6329_old_code_line_is_exactly_the_region_the_surround_step_names(
     assert (code, [line for line in out.splitlines() if line.startswith("- Old code:")]) == (0, [f"- Old code: {region}"])
 
 
+def test_6329_old_code_of_a_step_naming_no_file_is_its_text_without_the_ledger_marks(tmp_path, run_cli, fake_processes):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (records / "issue-7.md").write_text(
+        "- [x] pin how a plan is read ⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done ⟂ surround done\n",
+        encoding="utf-8")
+    fake_processes.answers({"git ls-tree": (0, "", "")})
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    old = [line for line in out.splitlines() if line.startswith("- Old code:")]
+    assert (code, old) == (0, ["- Old code: pin how a plan is read"])
+
+
 def test_6329_ledger_with_no_surround_step_exits_3_and_prints_nothing(tmp_path, run_cli):
     replaced_code = importlib.import_module("veri.replaced_code")
     records = tmp_path / ".tdd"
