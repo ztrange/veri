@@ -8,4 +8,4 @@
 - [x] fix what verify-branch rejected: `make unit` and the affected test files are green, but criterion 4 is unmet: LY179 (`skills/tdd/LEGACY.md:103`), SN174 (`skills/tdd/scripts/prompts/develop-surround.md:47-49`) and F40 (`skills/vfile/SKILL.md:86-87`) still carry the old wording although their rows and `GRADED` entries were updated. ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] regrade `skills/tdd/LEGACY.md` ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] regrade `skills/tdd/scripts/prompts/develop-surround.md` ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 4⟧
-- [ ] regrade `skills/vfile/SKILL.md` ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 4⟧
+- [x] regrade `skills/vfile/SKILL.md` ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 4⟧
