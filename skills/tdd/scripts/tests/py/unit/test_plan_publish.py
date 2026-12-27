@@ -665,3 +665,25 @@ def test_6326_the_develop_legacy_launch_carries_the_issue_number_in_its_environm
 
     launch = next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "develop-legacy")
     assert (launch[3] or {}).get("VERI_ISSUE") == "12"
+
+
+_DIFF_CHECKED_STEP = "the older cases allow it ⟦diff-checked⟧ ⟦criterion 1⟧"
+_SKILL_EDIT_STEP = "`skills/tdd/PLAN.md` states the look ⟦skill-edit⟧ ⟦criterion 2⟧"
+_GO_RED_STEP = "the guard fails, probe `a.py` `x` → `y` on `test_a` ⟦go-red⟧ ⟦criterion 3⟧"
+
+
+@pytest.mark.parametrize("steps", [
+    (_DIFF_CHECKED_STEP,), (_SKILL_EDIT_STEP,), (_GO_RED_STEP,),
+    (_DIFF_CHECKED_STEP, _SKILL_EDIT_STEP, _GO_RED_STEP),
+], ids=["diff-checked alone", "skill-edit alone", "go-red alone", "the three mixed"])
+def test_6326_a_plan_of_steps_needing_no_look_launches_no_develop_legacy_and_runs_no_legacy_functions(publish, steps):
+    ledger = "# Plan for #12\n\n" + "".join("- [ ] %s\n" % step for step in steps)
+    (publish.wt / ".tdd" / "issue-12.md").write_text(ledger)
+    records = importlib.import_module("veri.ledger").ledger_steps(ledger)
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "".join("\t".join(record) + "\n" for record in records))})
+
+    run = [os.path.basename(a) for c in fake.calls for a in (c[0], *c[1])]
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
+    assert "legacy-functions.sh" not in run
+    assert code == 0
