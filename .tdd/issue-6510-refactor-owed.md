@@ -66,3 +66,4 @@ applied | 07312f0e8d1f040c6191539b78be9222e0de8a50 | Long Function: Extract Func
 taken | Long Function: Extract Function — `invoking` in `coupling.py` is longer than 30 lines; extract the masking of list and tuple names that are never passed whole
 applied | 1f349d479bc15a1d38ba2169e3ee2d97a71a05c4 | Long Function: Extract Function — `invoking` in `coupling.py` is longer than 30 lines; extract the masking of list and tuple names that are never passed whole	chore: record the structural pass's taken candidate (#6510)
 taken | Leaky Scope: Move Statements into Function — `braced` is a module-level function that only `invoking` uses
+applied | 4e0c815d5424cf40259ad7824676e7f9c903e61d | Leaky Scope: Move Statements into Function — `braced` is a module-level function that only `invoking` uses	refactor: Move Statements into Function: braced() into placeholders(), its only user (#6510)
