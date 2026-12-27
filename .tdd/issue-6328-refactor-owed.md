@@ -37,3 +37,7 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_scope_check.py` is over 400 lines; split its cases by refusal into separate test files
 - test-only | Magic Literal: Replace Magic Literal — the spec text `## Problem\n\nAn empty plan is accepted.\n` is written out 3 times in `skills/tdd/scripts/tests/py/unit/test_scope_check.py`
 - test-only | Duplicated Code: Extract Function — the `.tdd` directory, spec file and five-replacement ledger setup is repeated across the `test_6328_` cases in `skills/tdd/scripts/tests/py/unit/test_scope_check.py`
+### `scope-check.sh` exits 0 silently for a region of five `⟦replacement⟧` steps when the spec has the `## Legacy` heading `capture-spec.sh` writes and no `## Region`, and still exits 1 naming the region when the spec only mentions `## Legacy` inside a sentence; one parametrized case over the two, the heading's row being the one that fails first ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_scope_check.py`, the `## Region` and `## Legacy` heading cases have identical bodies; share one helper for the arrange, run and assert, or merge their parameter rows into one case
+- test-only | Duplicated Code: Extract Function — in the same file, the 6328 cases each repeat the `.tdd` directory, spec and five-replacement-step ledger setup; move it into one helper
+- test-only | Large Module: Move Function — `test_scope_check.py` is over 400 lines; move the replacement-group and region-limit cases into their own test file
