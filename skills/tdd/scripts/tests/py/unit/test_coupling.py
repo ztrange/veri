@@ -952,3 +952,13 @@ def test_a_script_name_in_a_tuple_assigned_by_a_chained_assignment_to_names_neve
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("call", ["run(A)\n", "run(B)\n"], ids=["first name", "second name"])
+def test_a_script_name_in_a_tuple_assigned_by_a_chained_assignment_with_either_name_passed_is_still_counted_6510(
+        call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'A = B = ("a.py",)\n' + call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
