@@ -1155,3 +1155,18 @@ def test_a_script_name_in_a_tuple_or_list_whose_element_or_method_answer_alone_i
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("assignment", [
+    'N, K = ("a.py",), 1\n',
+    'x = 1; N = ("a.py",)\n',
+    'if x: N = ("a.py",)\n',
+    'N += ("a.py",)\n',
+], ids=["unpacking", "after a semicolon", "on the line of an if", "augmented"])
+def test_a_script_name_in_a_tuple_bound_by_any_statement_form_of_a_parsed_python_file_and_never_passed_makes_no_pair_exit_3_6510(
+        assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": assignment}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")

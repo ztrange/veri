@@ -140,7 +140,40 @@ def parsed(text):
         return None
 
 
-def without_held_names(uncommented, string, tree):
+def listed(node, inside=False):
+    """The literals under <node> in a tuple or list, outside any call or subscript."""
+    if isinstance(node, (ast.Call, ast.Subscript)):
+        return
+    inside = inside or isinstance(node, (ast.Tuple, ast.List))
+    if inside and isinstance(node, ast.Constant):
+        yield node
+    for child in ast.iter_child_nodes(node):
+        yield from listed(child, inside)
+
+
+def without_listed(text, tree):
+    """The Python source <text>, parsed as <tree>, with each literal invoking() skips blanked."""
+    starts = [0]
+    for line in text.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+    blanked = bytearray(text)
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            continue
+        targets = {}
+        for target, value in bound(node):
+            targets.setdefault(value, []).append(target)
+        for value, names in targets.items():
+            if all(isinstance(n, ast.Name) for n in names) and not passed_in_tree(
+                    [os.fsencode(n.id) for n in names], tree):
+                for held in listed(value):
+                    start = starts[held.lineno - 1] + held.col_offset
+                    end = starts[held.end_lineno - 1] + held.end_col_offset
+                    blanked[start:end] = b" " * (end - start)
+    return bytes(blanked)
+
+
+def without_held_names(uncommented, string):
     """<uncommented> with each tuple or list whose names invoking() skips blanked; <string> matches a literal."""
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
     declared = rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?"
@@ -161,7 +194,7 @@ def without_held_names(uncommented, string, tree):
     argued = bytearray(uncommented)
     for m in held.finditer(flat.replace(b"\\\n", b"  ")):
         names = re.findall(rb"\w+", m.group(1))
-        if not (passed(names, targets, unbracketed, unstrung) if tree is None else passed_in_tree(names, tree)):
+        if not passed(names, targets, unbracketed, unstrung):
             argued[slice(*m.span(2))] = b" " * len(m.group(2))
     for span in kept_spans:
         argued[span] = uncommented[span]
@@ -205,7 +238,8 @@ def invoking(stem_, ext, text):
     ever passed whole (unsubscripted or
     `[:]`, no method or attribute) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
     `...`, `else`, `or` or `and` (these three as whole words), and not before `=` (a Python file that parses is read
-    on its tree instead: the name, an alias or a class attribute form (`self.N`, `cls.N`, `C.N`) of it must reach a
+    on its tree instead, any assignment statement to names counting wherever it stands, unpacking and `+=` included:
+    the name, an alias or a class attribute form (`self.N`, `cls.N`, `C.N`) of it must reach a
     call's argument whole; a line that only aliases a name,
     `M = N`, chained or to an attribute, indented, annotated or declared as above and inside no `(` or `[`, passes
     nothing: each alias is held to the same rule),
@@ -217,7 +251,11 @@ def invoking(stem_, ext, text):
     operator (a `who="x.sh"` label, a `"x.py" in command` test) runs nothing."""
     string = rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)"
     uncommented = without_comments(string, ext, text)
-    argued = without_held_names(uncommented, string, parsed(text) if ext == ".py" else None)
+    tree = parsed(text) if ext == ".py" else None
+    if tree is None:
+        argued = without_held_names(uncommented, string)
+    else:
+        argued = without_comments(string, ext, without_listed(text, tree))
     return path_matched(stem_, ext, uncommented, argued)
 
 
