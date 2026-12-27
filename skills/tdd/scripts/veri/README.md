@@ -273,6 +273,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_MODEL_VERIFIER` | `sonnet` | its readers' own words |
 | `VERI_MUTATION_ADDRESS_DOMAIN` | "" | its readers' own words |
 | `VERI_MUTATION_PROBE_TIMEOUT` | `600` | its readers' own words |
+| `VERI_REPLACED_CODE_TIMEOUT` | `480` | its readers' own words |
 | `VERI_NEW_SKILL` | "" | its readers' own words |
 | `VERI_NO_VERDICT_RETRIES` | `1` | its readers' own words |
 | `VERI_OAUTH_TOKEN` | "" | its readers' own words |

@@ -3,9 +3,12 @@ import importlib
 import os
 import re
 import shutil
+import subprocess
 import time
 
 import pytest
+
+import process_fakes
 
 SURROUND = "pin the region src/parse.py:10-80 behind bin/parse ⟦phases: seam,surround⟧ ⟦criterion 1⟧"
 BUILD = "the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧"
@@ -1006,3 +1009,98 @@ def test_6329_test_seconds_before_is_unknown_when_git_cannot_make_the_temporary_
 
     rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
     assert (code, [cells[1:] for cells in rows if cells[0] == "test seconds"]) == (0, [["unknown", "2.1"]])
+
+
+def test_6329_test_run_still_going_when_the_allowance_is_spent_is_stopped_and_its_side_reads_unknown(
+    tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "src").mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+    pinned = f"- [x] {SURROUND} ⟂ seam done ⟂ surround done"
+
+    for surround_line, build_box, files in (
+        (f"- [ ] {SURROUND}", " ", {"CLAUDE.md": 'veri: one test file: runcase "$1"\n',
+                                    "src/parse.py": "def parse(text):\n    return text\n"}),
+        (pinned, " ", {"tests/test_pins.py": "def test_pins_parse():\n    pass\n"}),
+        (pinned, "x", {"src/plan.py": "def plan(text):\n    return text\n",
+                       "tests/test_reads.py": "def test_reads():\n    pass\n"}),
+        (pinned, "x", {"tests/test_pins.py": None}),
+    ):
+        ledger.write_text(f"{surround_line}\n- [{build_box}] {BUILD}\n", encoding="utf-8")
+        for path, text in files.items():
+            if text is None:
+                (tmp_path / path).unlink()
+            else:
+                (tmp_path / path).write_text(text, encoding="utf-8")
+        repo.add(".tdd/issue-7.md", *files)
+        repo.commit("step")
+
+    now = [1000.0]
+    for clock in ("monotonic", "perf_counter", "time"):
+        monkeypatch.setattr(time, clock, lambda: now[0])
+        monkeypatch.setattr(time, clock + "_ns", lambda: int(now[0] * 1e9))
+
+    def one_test_file(line, **kwargs):
+        handed = re.fullmatch(r'(?:ba)?sh -c runcase "\$1" \S+ (\S+)', line)
+        if not handed:
+            return 0, "", ""
+        if handed.group(1) == "tests/test_reads.py::test_reads":
+            return process_fakes.HANGS
+        now[0] += 1.23
+        return 0, "", ""
+
+    def tree(rev):
+        name = rev.removesuffix("^").removesuffix("~1")
+        number = int((repo.head if name == "HEAD" else name)[1:]) - (name != rev)
+        return repo.snapshots[f"c{number}"][1]
+
+    def listed(paths):
+        return 0, "".join(path + "\0" for path in sorted(paths)), ""
+
+    fake = fake_processes.answers({
+        **repo.git_answers(),
+        "git diff-tree": lambda line, **kwargs: listed(set(tree(line.split()[-1])) - set(tree(line.split()[-2]))),
+        "git ls-tree": lambda line, **kwargs: listed(
+            tree(next(word for word in line.split() if re.fullmatch(r"HEAD|c\d+", word)))),
+        "git worktree add": (0, "", ""),
+        "git worktree remove": (0, "", ""),
+        "git worktree prune": (0, "", ""),
+    }, default=one_test_file)
+
+    bounds, children = [], []
+
+    def noting(wait):
+        def waiting(*args, **kwargs):
+            try:
+                return wait(*args, **kwargs)
+            except subprocess.TimeoutExpired as expired:
+                bounds.append(expired.timeout)
+                now[0] += expired.timeout
+                raise
+        return waiting
+
+    faked_popen = subprocess.Popen
+
+    def popen(*args, **kwargs):
+        child = faked_popen(*args, **kwargs)
+        child.communicate, child.wait = noting(child.communicate), noting(child.wait)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    monkeypatch.setattr(subprocess, "run", noting(subprocess.run))
+    monkeypatch.setattr(os, "getpgid", lambda pid: pid)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: [
+        child.send_signal(signum) for child in fake.popens if child.pid == pgid])
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path, env={"VERI_REPLACED_CODE_TIMEOUT": "7"})
+
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
+    assert (code, [cells[1:] for cells in rows if cells[0] == "test seconds"]) == (0, [["1.2", "unknown"]])
+    assert bounds and all(0 < bound <= 7 for bound in bounds)
+    assert [child for child in children if child.returncode is None and not child.signals] == []

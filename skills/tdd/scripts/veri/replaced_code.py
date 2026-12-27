@@ -12,6 +12,7 @@ import case_history
 import detect_test_command
 import entry
 import git
+import github
 import ledger
 import replacement_proof
 import run_dir
@@ -73,7 +74,8 @@ def test_seconds(cases, rev=None):
 def timed(one, cases, tree):
     started = time.monotonic()
     for case in cases:
-        if subprocess.run(["sh", "-c", one, "sh", case], cwd=tree, capture_output=True).returncode:
+        if github.bounded_group(["sh", "-c", one, "sh", case], "VERI_REPLACED_CODE_TIMEOUT", cwd=tree,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode:
             return UNKNOWN
     return "%.1f" % (time.monotonic() - started)
 
