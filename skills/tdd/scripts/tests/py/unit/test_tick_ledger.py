@@ -1285,3 +1285,22 @@ def test_main_with_phase_seam_records_no_odd_behaviour_with_an_earlier_regions_o
     capsysbinary.readouterr()
 
     assert (code, ledger.read_text(encoding="utf-8")) == (0, f"# Plan for #42\n\n{step} ⟂ seam done\n")
+
+
+def test_main_with_phase_surround_records_one_none_bullet_for_an_odd_none_report_and_nothing_for_a_report_never_read_6329(
+        tmp_path, capsysbinary, tick_ledger):
+    step = "- [ ] surround `parse` in `parse.py` through `parse-cli` ⟦phases: seam,surround⟧ ⟦criterion 2⟧ ⟂ seam done"
+    seed = f"# Plan for #42\n\n{step}\n"
+    ledgers = [tmp_path / name / "issue-42.md" for name in ("read", "unread")]
+    for ledger in ledgers:
+        ledger.parent.mkdir()
+        ledger.write_text(seed, encoding="utf-8")
+    (ledgers[0].parent / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": "ODD: none\nSUITE: GREEN — 3 passed\n"}) + "\n", encoding="utf-8")
+
+    codes = [tick_ledger.main(["--phase", "surround", str(ledger), "surround `parse`"]) for ledger in ledgers]
+    capsysbinary.readouterr()
+
+    ticked = f"# Plan for #42\n\n{step} ⟂ surround done\n"
+    recorded = f"{ticked}\n## Odd behaviour kept\n\n- `parse` in `parse.py`: none\n"
+    assert (codes, [ledger.read_text(encoding="utf-8") for ledger in ledgers]) == ([0, 0], [recorded, ticked])
