@@ -1015,10 +1015,14 @@ def test_6329_test_seconds_before_is_unknown_when_the_surround_commits_added_no_
         (pinned, " ", {"tests/test_pins.py": "def helper():\n    pass\n"}),
         (pinned, "x", {"src/plan.py": "def plan(text):\n    return text\n",
                        "tests/test_plan.py": older + "\n\ndef test_reads():\n    pass\n"}),
+        (pinned, "x", {"tests/test_pins.py": None}),
     ):
         ledger.write_text(f"{surround_line}\n- [{build_box}] {BUILD}\n", encoding="utf-8")
         for path, text in files.items():
-            (tmp_path / path).write_text(text, encoding="utf-8")
+            if text is None:
+                (tmp_path / path).unlink()
+            else:
+                (tmp_path / path).write_text(text, encoding="utf-8")
         repo.add(".tdd/issue-7.md", *files)
         repo.commit("step")
 
@@ -1033,7 +1037,8 @@ def test_6329_test_seconds_before_is_unknown_when_the_surround_commits_added_no_
     fake_processes.answers({
         **repo.git_answers(),
         "git diff-tree": lambda line, **kwargs: listed(set(tree(line.split()[-1])) - set(tree(line.split()[-2]))),
-        "git ls-tree": lambda line, **kwargs: listed(tree("HEAD")),
+        "git ls-tree": lambda line, **kwargs: listed(
+            tree(next(word for word in line.split() if re.fullmatch(r"HEAD|c\d+", word)))),
         "git worktree add": (0, "", ""),
         "git worktree remove": (0, "", ""),
         "sh -c": (0, "", ""),
