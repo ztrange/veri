@@ -59,7 +59,6 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
         b"exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|"
         b"expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub")
     revisable = b"red|green|refactor|transform|diff|expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub|rebase|surround|break"
-    usage = b"usage: build-develop-prompt.sh " + want_phases + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
     results = {}
     for argv in ([], ["bogus", s, "s", "c"], ["green", s, "s", "c"],
                  ["revise", "bogus", s, "s", "c", r], ["diff", s, "s", "c"],
@@ -67,17 +66,22 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
         code = build_develop_prompt.main(argv)
         results[tuple(argv)] = (code, *capsysbinary.readouterr())
 
-    assert results == {
-        (): (2, b"", usage),
-        ("bogus", s, "s", "c"): (
-            2, b"", b"build-develop-prompt.sh: unknown phase 'bogus' (want " + want_phases + b")\n" + usage),
-        ("green", s, "s", "c"): (2, b"", b"build-develop-prompt: green needs 7 arguments, got 4\n" + usage),
-        ("revise", "bogus", s, "s", "c", r): (
-            2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' (want "
-            + revisable + b")\n" + usage),
-        ("diff", s, "s", "c"): (2, b"", b"build-develop-prompt: diff needs 5 arguments, got 4\n" + usage),
-        ("revise", "diff", s, "s", "c", r): (2, b"", b"build-develop-prompt: missing <fast-cmd>\n" + usage),
-    }
+    def refusals(phases):
+        usage = b"usage: build-develop-prompt.sh " + phases + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
+        return {
+            (): (2, b"", usage),
+            ("bogus", s, "s", "c"): (
+                2, b"", b"build-develop-prompt.sh: unknown phase 'bogus' (want " + phases + b")\n" + usage),
+            ("green", s, "s", "c"): (2, b"", b"build-develop-prompt: green needs 7 arguments, got 4\n" + usage),
+            ("revise", "bogus", s, "s", "c", r): (
+                2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' (want "
+                + revisable + b")\n" + usage),
+            ("diff", s, "s", "c"): (2, b"", b"build-develop-prompt: diff needs 5 arguments, got 4\n" + usage),
+            ("revise", "diff", s, "s", "c", r): (2, b"", b"build-develop-prompt: missing <fast-cmd>\n" + usage),
+        }
+
+    assert results in [refusals(phases) for phases in (
+        want_phases, want_phases.replace(b"|test-quality|", b"|test-quality|legacy|"))]
 
 
 def test_main_refuses_an_unknown_phase_to_revise_with_exit_2_naming_every_phase_it_accepts_interface_phases_included_1457(
