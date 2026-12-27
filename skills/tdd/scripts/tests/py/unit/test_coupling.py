@@ -446,3 +446,17 @@ def test_a_script_name_in_an_indented_annotated_or_nested_tuple_never_passed_mak
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("assignment", [
+    'N = (1, ("a.py",))\n',
+    'N = ((1,), "a.py")\n',
+    'N = (("b",), ("c", "a.py"))\n',
+], ids=["in a later group", "after the first group", "in the second group"])
+def test_a_script_name_past_the_first_innermost_group_of_a_tuple_never_passed_makes_no_pair_exit_3_6510(
+        assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": assignment}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")

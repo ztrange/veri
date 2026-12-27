@@ -30,10 +30,10 @@ def importing(stem_, text):
 
 def invoking(stem_, ext, text):
     """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string
-    literal that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in the
-    first innermost tuple or list of an assignment on its own line, indented or annotated or not, to a name never
-    passed whole (unsubscripted) after `(`, `,`, `*` or `=`; an unquoted path after a `/` ending a word outside any
-    quote on its line, as a shell command line has it; or,
+    literal that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a
+    tuple or list, nested or not and holding no call or subscript, of an assignment on its own line, indented or
+    annotated or not, to a name never passed whole (unsubscripted) after `(`, `,`, `*` or `=`; an unquoted path
+    after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
     extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`; only `#`
     when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language) or a longer string
     (a message, `"x.sh: ..."`), or a bare name after `=` or an operator (a `who="x.sh"` label, a `"x.py" in command`
@@ -49,13 +49,19 @@ def invoking(stem_, ext, text):
     name = word + rb"\.(?:" + b"|".join(re.escape(e) for e in {b"sh", b"py", os.fsencode(ext.lstrip("."))} if e) + rb")"
     pathed = re.compile(rb"(['\"])[^'\"\n]*/" + name + rb"\1")
     bare = re.compile(rb"[(\[,][ \t]*(['\"])" + name + rb"\1")
-    held = re.compile(
-        rb"^[ \t]*(\w+)(?::[\w.\[\], |]+)?[ \t]*=[ \t]*[(\[]+[^()\[\]]*[)\]]", re.MULTILINE)
+    group = re.compile(rb"(?<![\w)\]])[(\[][^()\[\]]*[)\]]")
+    held = re.compile(rb"^[ \t]*(\w+)(?::[\w.\[\], |]+)?[ \t]*=[ \t]*(~+)", re.MULTILINE)
     unquoted = re.compile(rb"/" + name + rb"(?=[\s;|&)]|$)")
     uncommented = comments[ext != ".py"].sub(lambda m: m.group(1) or b"", text)
     def passed(held_name):
         return re.search(rb"[(,*=]\s*" + held_name + rb"(?![\w\[])", uncommented)
-    argued = held.sub(lambda m: m.group(0) if passed(m.group(1)) else b"", uncommented)
+    flat, count = uncommented, 1
+    while count:
+        flat, count = group.subn(lambda m: b"~" * len(m.group(0)), flat)
+    argued = bytearray(uncommented)
+    for m in held.finditer(flat):
+        if not passed(m.group(1)):
+            argued[slice(*m.span(2))] = b" " * len(m.group(2))
     if pathed.search(uncommented) or bare.search(argued) or re.search(rb"/" + word + rb"['\"]", uncommented):
         return True
     return any(not (line[:m.start()].count(b"'") % 2 or line[:m.start()].count(b'"') % 2)
