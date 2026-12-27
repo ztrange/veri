@@ -87,3 +87,4 @@ applied | 1a6b7e0a5ca8552f5a488357bd86aec1ccb9eb0d | Magic Literal: Replace Magi
 taken | Duplicated Code: Extract Function — the stop check in `plan_publish.launch` repeats the one in `fused.launch` in `skills/tdd/scripts/veri/fused.py`; one helper in `fused.py` could serve both
 not-done | out-of-bounds | Duplicated Code: Extract Function — the stop check in `plan_publish.launch` repeats the one in `fused.launch` in `skills/tdd/scripts/veri/fused.py`; one helper in `fused.py` could serve both
 taken | Magic Literal: Replace Magic Literal — `develop-legacy` is written out in the leaf launch, the wait and the prompt and output paths of `develop_legacy`
+applied | b1de6633d288ffe448069c836d2ddbc44e123571 | Magic Literal: Replace Magic Literal — `develop-legacy` is written out in the leaf launch, the wait and the prompt and output paths of `develop_legacy`	chore: record the structural pass's taken candidate (#6326)
