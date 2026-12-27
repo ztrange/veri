@@ -656,3 +656,12 @@ def test_6326_a_plan_of_only_skill_edit_or_only_go_red_steps_launches_no_develop
 
     assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
     assert code == 0
+
+
+def test_6326_the_develop_legacy_launch_carries_the_issue_number_in_its_environment(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n")})
+
+    launch = next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "develop-legacy")
+    assert (launch[3] or {}).get("VERI_ISSUE") == "12"

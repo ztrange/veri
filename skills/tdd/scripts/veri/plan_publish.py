@@ -164,7 +164,8 @@ def develop_legacy(n, wt, settled, ledger):
     prompt = ".tdd/develop-legacy.prompt"
     fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
-    launch(n, wt, "develop-legacy", fused.script("run-leaf.sh"), prompt, out=".tdd/develop-legacy.out")
+    launch(n, wt, "develop-legacy", fused.script("run-leaf.sh"), prompt,
+           env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
     fused.checked(VERDICT_STEP, fused.script("wait-leaf.sh"), "develop-legacy", cwd=wt)
 
 
