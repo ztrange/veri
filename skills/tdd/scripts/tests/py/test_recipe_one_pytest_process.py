@@ -751,3 +751,30 @@ def test_make_test_and_profile_with_tests_naming_a_parameter_id_that_holds_doubl
                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
         assert (ran.returncode, log.read_text().splitlines()) == (0, ['say "hi there" now']), \
             target + "\n" + ran.stdout + ran.stderr
+
+
+UNBALANCED_ID_CASE = '''import os
+
+import pytest
+
+
+@pytest.mark.parametrize("what", ["x] y", "x]"], ids=["x] y", "x]"])
+def test_row(what):
+    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
+        log.write(what + "\\n")
+'''
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds spaces and an unbalanced closing bracket")
+def test_make_test_with_tests_naming_a_parameter_id_with_an_unbalanced_bracket_runs_exactly_that_case_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=UNBALANCED_ID_CASE), tmp_path / "ran.log"
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[x] y]"
+    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, log.read_text().splitlines()) == (0, ["x] y"]), ran.stdout + ran.stderr
