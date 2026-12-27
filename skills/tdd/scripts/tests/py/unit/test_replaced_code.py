@@ -163,6 +163,32 @@ def test_6329_odd_behaviour_of_a_region_naming_no_file_is_recorded_and_listed_un
     assert (code, len(listed)) == (0, 1)
 
 
+def test_6329_odd_behaviour_of_a_step_naming_several_regions_is_recorded_and_listed_under_all_of_them(
+    tmp_path, run_cli, fake_processes
+):
+    tick_ledger = importlib.import_module("veri.tick_ledger")
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    ledger = records / "issue-7.md"
+    ledger.write_text(
+        "- [ ] pin `render()` in `src/render.py` and src/parse.py:10-80 behind `bin/render` "
+        "⟦phases: seam,surround⟧ ⟦criterion 1⟧ ⟂ seam done\n", encoding="utf-8")
+    behaviour = "a blank line ends the plan"
+    (records / "develop-surround.out").write_text(
+        json.dumps({"type": "result", "result": f"ODD: {behaviour}\n"}) + "\n", encoding="utf-8")
+    fake_processes.answers({"git ls-tree": (0, "", "")})
+
+    ticked = tick_ledger.main(["--phase", "surround", str(ledger), "src/parse.py:10-80"])
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    regions = "`render()` in `src/render.py`, src/parse.py:10-80"
+    recorded = [line for line in ledger.read_text(encoding="utf-8").splitlines() if line.endswith(behaviour)]
+    listed = [line for line in out.splitlines() if behaviour in line]
+    assert (ticked, recorded) == (0, [f"- {regions}: {behaviour}"])
+    assert (code, listed) == (0, [f"- Odd behaviour kept: {behaviour}"])
+
+
 def test_6329_entry_of_a_region_recorded_as_having_none_says_there_was_no_odd_behaviour(
     tmp_path, run_cli, fake_processes
 ):
