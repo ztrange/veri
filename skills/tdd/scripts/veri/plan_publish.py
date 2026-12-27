@@ -102,8 +102,9 @@ def run(n, settled, title):
     refresh_spec(n, wt)
     lines = ["plan_sha=" + plan_sha, "steps=%d" % k, "pr_url=" + pr_url,
              "pr_number=" + pr_url.rstrip("/").rsplit("/", 1)[-1]]
-    if not all(ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) or ledgers.is_skill_edit(text)
-               or ledgers.is_go_red(text) for text in texts):
+    if not os.path.exists(run_dir.issue_file(wt, n, "-legacy")) and not all(
+            ledgers.has_kind(text, ledgers.DIFF_CHECKED_MARK) or ledgers.is_skill_edit(text)
+            or ledgers.is_go_red(text) for text in texts):
         launch_develop_legacy(n, wt, settled, ledger)
         save_wait(wt, n, LEGACY_LEAF, lines)
         return legacy_look(n, wt, settled, lines)
