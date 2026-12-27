@@ -688,3 +688,13 @@ def test_a_script_name_in_a_tuple_or_list_passed_by_name_inside_a_list_to_a_call
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("prefix", ["rf", "fr", "F"])
+def test_a_script_name_in_a_tuple_passed_whole_in_a_placeholder_of_an_rf_fr_or_capital_f_string_is_still_counted_6510(
+        prefix, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\nmsg = %s"{run(N)}"\n' % prefix}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
