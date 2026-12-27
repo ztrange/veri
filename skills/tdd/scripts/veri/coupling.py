@@ -145,7 +145,7 @@ def without_held_names(uncommented, string, tree):
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
     declared = rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?"
     valued = rb"(?::[\w.!, |<>\"']+)?[ \t]*=[ \t]*"
-    held = re.compile(declared + rb"(\w+(?:[ \t]*=[ \t]*\w+)*)" + valued + rb"(?:\\\n)?(~+)", re.MULTILINE)
+    held = re.compile(declared + rb"(\w+(?:[ \t]*=[ \t]*\w+)*)" + valued + rb"(~+)", re.MULTILINE)
     targets = declared + rb"([\w.]+(?:[ \t]*=[ \t]*[\w.]+)*)" + valued
     kept_spans = []
     def flatten(m):
@@ -159,7 +159,7 @@ def without_held_names(uncommented, string, tree):
     unbracketed = exhausted(group, lambda m: b"!" * len(m.group(0)), unstrung)
     flat = exhausted(group, flatten, re.sub(string, lambda m: re.sub(rb"[()\[\]]", b"_", m.group(0)), unescaped))
     argued = bytearray(uncommented)
-    for m in held.finditer(flat):
+    for m in held.finditer(flat.replace(b"\\\n", b"  ")):
         names = re.findall(rb"\w+", m.group(1))
         if not (passed(names, targets, unbracketed, unstrung) if tree is None else passed_in_tree(names, tree)):
             argued[slice(*m.span(2))] = b" " * len(m.group(2))

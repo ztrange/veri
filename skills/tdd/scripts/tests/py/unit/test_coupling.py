@@ -1115,3 +1115,18 @@ def test_a_script_name_in_a_tuple_or_list_assigned_across_a_backslash_continued_
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("assignment", [
+    'N = \\\n    ("a.py",)\n',
+    'N = \\\n    ["a.py"]\n',
+    'N \\\n    = ("a.py",)\n',
+    'N \\\n    = ["a.py"]\n',
+], ids=["tuple after the equals", "list after the equals", "tuple before the equals", "list before the equals"])
+def test_a_script_name_in_a_tuple_or_list_assigned_across_an_indented_backslash_continuation_makes_no_pair_exit_3_6510(
+        assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": assignment}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
