@@ -16,7 +16,9 @@ SYMBOL_RE = re.compile(r"`([^`(]+)(?:\(\))?` in `([^`]+)`")
 
 
 def old_code(region, text, n):
-    """The lines of <region> at the commit that ended <text>'s Surround phase."""
+    """The lines of <region> at the commit that ended <text>'s Surround phase; none when they cannot be read."""
+    if not REGION_RE.fullmatch(region):
+        return []
     path, step = run_dir.ledger(".", n), ledger.unphased(text)
     ended = next(rev for rev in reversed(case_history.revisions(path))
                  for item in ledger.ledger_items(case_history.text_at(rev, path))
@@ -27,8 +29,8 @@ def old_code(region, text, n):
     if not symbol:
         first, last = map(int, region.rpartition(":")[2].split("-"))
         return lines[first - 1:last]
-    node = next(node for node in ast.parse("\n".join(lines)).body if getattr(node, "name", None) == name)
-    return lines[node.lineno - 1:node.end_lineno]
+    node = next((node for node in ast.parse("\n".join(lines)).body if getattr(node, "name", None) == name), None)
+    return lines[node.lineno - 1:node.end_lineno] if node else []
 
 
 def main(argv):
@@ -47,9 +49,9 @@ def main(argv):
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or "unknown"))
         if component:
-            before = len(old_code(region[0], text, n))
+            before = len(old_code(region[0], text, n)) or "unknown"
             after = sum(len(case_history.text_at("HEAD", path).splitlines()) for path in component)
-            print("\n| | before | after |\n|---|---|---|\n| lines | %d | %d |" % (before, after))
+            print("\n| | before | after |\n|---|---|---|\n| lines | %s | %d |" % (before, after))
     return 0
 
 
