@@ -64,7 +64,7 @@ def passed(held_name, targets, unbracketed, unstrung):
     for name in names:
         for chain in aliasing([name]).findall(unbracketed):
             names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
-    use = rb"\s*(?:" + b"|".join(names) + rb")(?!\w|\[(?!:\])|\s*==)"
+    use = rb"\s*(?:" + b"|".join(names) + rb")(?![\w.]|\[(?!:\])|\s*==)"
     unaliased = bytearray(unstrung)
     for m in aliasing(names).finditer(unbracketed):
         unaliased[slice(*m.span())] = b" " * len(m.group(0))
@@ -103,7 +103,7 @@ def invoking(stem_, ext, text):
     that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
     nested or not, outside any call or subscript in it, of an assignment or `const`, `let` or `var` declaration
     (exported or not) on its own line, indented or annotated or not, to a name never passed whole (unsubscripted or
-    `[:]`) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
+    `[:]`, no method or attribute) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
     `...`, `else`, `or` or `and` (these three as whole words), and not before `==` (a line that only aliases a name,
     `M = N`, chained or to an attribute, indented, annotated or declared as above and inside no `(` or `[`, passes
     nothing: each alias is held to the same rule),

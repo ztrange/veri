@@ -414,11 +414,9 @@ def test_a_several_line_type_only_statement_with_a_quote_in_a_brace_comment_is_n
     'CMD = ("a.py", "x")\nrun(args=CMD)\n',
     'N = (run("a.py"), 1)\n',
     'N = (run(x)(g(), "a.py"), 1)\n',
-    'M = (X[0]("a.py"), 1)\n',
 ], ids=["argument", "direct list", "direct tuple", "named list", "named tuple", "list after another argument",
         "tuple after another argument", "splatted list", "splatted tuple", "list by keyword", "tuple by keyword",
-        "call in a tuple never passed", "chained call in a tuple never passed",
-        "subscript call in a tuple never passed"])
+        "call in a tuple never passed", "chained call in a tuple never passed"])
 def test_a_bare_script_name_passed_to_a_call_is_still_counted_beside_a_tuple_never_passed_6510(
         call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n", "veri/b.py": 'NEXT_SCRIPTS = ("a.py", "c.sh")\n' + call}
@@ -432,6 +430,16 @@ def test_a_bare_script_name_in_a_call_after_a_parenthesis_in_a_tuple_never_passe
         tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n",
             "veri/b.py": 'NEXT_SCRIPTS = ("a.py", "c.sh")\nM = (f(x)("a.py"), 1)\n'}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+def test_a_bare_script_name_in_a_call_after_a_subscript_in_a_tuple_never_passed_is_still_counted_6510(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n",
+            "veri/b.py": 'NEXT_SCRIPTS = ("a.py", "c.sh")\nM = (X[0]("a.py"), 1)\n'}
     write(tmp_path, tree)
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
@@ -922,6 +930,15 @@ def test_a_script_name_in_a_tuple_or_list_whose_alias_is_passed_whole_to_a_call_
 def test_a_script_name_in_a_tuple_or_list_assigned_over_several_lines_never_passed_makes_no_pair_exit_3_6510(
         assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n", "veri/b.py": assignment}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_a_script_name_in_a_tuple_used_only_through_a_method_of_the_held_name_makes_no_pair_exit_3_6510(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\ni = N.index(x)\nrun(N.count(x))\n'}
     write(tmp_path, tree)
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
