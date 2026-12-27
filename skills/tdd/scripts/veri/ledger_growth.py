@@ -131,22 +131,29 @@ def record_rewordings(ledger, pre_text, text):
             event.mark_at(event.RunPlace(run, run_context), "step-reworded", ["from=" + was, "to=" + now])
 
 
+def find_step(lines, needle):
+    hits = [(i, STEP_RE.fullmatch(line)) for i, line in enumerate(lines)
+            if STEP_RE.fullmatch(line) and needle in line]
+    if not hits:
+        print(f"ledger-growth.sh: no step matches: {needle}", file=sys.stderr)
+        return None, 3
+    if len(hits) > 1:
+        print(f"ledger-growth.sh: needle matches {len(hits)} steps: {needle}", file=sys.stderr)
+        for _, match in hits:
+            print(f"  {match.group(4)}", file=sys.stderr)
+        return None, 2
+    return hits[0], 0
+
+
 def reopen(ledger, needle, change):
     try:
         lines = read_ledger(ledger).split("\n")
     except OSError as error:
         return unreadable(error)
-    hits = [(i, STEP_RE.fullmatch(line)) for i, line in enumerate(lines)
-            if STEP_RE.fullmatch(line) and needle in line]
-    if not hits:
-        print(f"ledger-growth.sh: no step matches: {needle}", file=sys.stderr)
-        return 3
-    if len(hits) > 1:
-        print(f"ledger-growth.sh: needle matches {len(hits)} steps: {needle}", file=sys.stderr)
-        for _, match in hits:
-            print(f"  {match.group(4)}", file=sys.stderr)
-        return 2
-    i, match = hits[0]
+    hit, refusal = find_step(lines, needle)
+    if refusal:
+        return refusal
+    i, match = hit
     step_body = body(match.group(4))
     if not is_skill_edit(step_body):
         print(f"ledger-growth.sh: not a skill-edit step: {step_body}", file=sys.stderr)
