@@ -116,3 +116,4 @@ applied | 20681b3da3af73c183938baa7d5f968cd65e44cf | Leaky Scope: Move Statement
 not-done | no-progress | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/replaced_code.py` into `main`, its only user
 taken | Long Function: Extract Function — move the per-region table printing (the lines, longest function and test seconds rows) out of `main` in skills/tdd/scripts/veri/replaced_code.py
 applied | 2bb280be95f6cd3cd9c3c3f0aec2c61739ad9cb9 | Long Function: Extract Function — move the per-region table printing (the lines, longest function and test seconds rows) out of `main` in skills/tdd/scripts/veri/replaced_code.py	refactor: Extract Function print_figures from replaced_code main (#6329)
+taken | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/replaced_code.py` is over 30 non-blank lines; extract the printing of one region's figure table (the `if group:` block) into its own function
