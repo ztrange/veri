@@ -5,11 +5,13 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 import case_history
 import detect_test_command
 import entry
+import git
 import ledger
 import replacement_proof
 import run_dir
@@ -20,16 +22,21 @@ REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
 SYMBOL_RE = re.compile(r"`([^`(]+)(?:\(\))?` in `([^`]+)`")
 
 
+def surround_end(text, n):
+    """The commit that ended <text>'s Surround phase, else None."""
+    path, step = run_dir.ledger(replacement_proof.CHECKOUT, n), ledger.unphased(text)
+    return next((rev for rev in reversed(case_history.revisions(path))
+                 for item in ledger.ledger_items(case_history.text_at(rev, path))
+                 if ledger.unphased(item.group(2)) == step and ledger.mark("surround", "done") in item.group(2)), None)
+
+
 def old_code(region, text, n):
     """<region>'s file at the commit that ended <text>'s Surround phase, and the region's first and last line in it;
     an empty span when they cannot be read."""
     unread = [], 1, 0
     if not REGION_RE.fullmatch(region):
         return unread
-    path, step = run_dir.ledger(replacement_proof.CHECKOUT, n), ledger.unphased(text)
-    ended = next((rev for rev in reversed(case_history.revisions(path))
-                  for item in ledger.ledger_items(case_history.text_at(rev, path))
-                  if ledger.unphased(item.group(2)) == step and ledger.mark("surround", "done") in item.group(2)), None)
+    ended = surround_end(text, n)
     if ended is None:
         return unread
     symbol = SYMBOL_RE.fullmatch(region)
@@ -46,18 +53,26 @@ def old_code(region, text, n):
     return (lines, node.lineno, node.end_lineno) if node else unread
 
 
-def test_seconds(group, n):
-    """The seconds the cases <group>'s own steps added take, each run through the one-test-file command;
-    `unknown` when the repo declares none, no case is left to run or a run exits non-zero."""
+def test_seconds(cases, rev=None):
+    """The seconds <cases> take, each run through the one-test-file command, in the checkout or in a temporary
+    worktree of <rev>; `unknown` when the repo declares none, no case is left to run or a run exits non-zero."""
     one = detect_test_command.resolved("one test file", None, replacement_proof.CHECKOUT)
-    if one is None:
+    if one is None or not cases:
         return UNKNOWN
-    cases = replacement_proof.cases_added(group, n)
-    if not cases:
-        return UNKNOWN
+    if rev is None:
+        return timed(os.fsdecode(one), cases, replacement_proof.CHECKOUT)
+    with tempfile.TemporaryDirectory() as scratch:
+        tree = os.path.join(scratch, "tree")
+        git.out("worktree", "add", tree, rev)
+        seconds = timed(os.fsdecode(one), cases, tree)
+        git.ok("worktree", "remove", "--force", tree)
+        return seconds
+
+
+def timed(one, cases, tree):
     started = time.monotonic()
     for case in cases:
-        if subprocess.run(["sh", "-c", os.fsdecode(one), "sh", case], capture_output=True).returncode:
+        if subprocess.run(["sh", "-c", one, "sh", case], cwd=tree, capture_output=True).returncode:
             return UNKNOWN
     return "%.1f" % (time.monotonic() - started)
 
@@ -100,7 +115,12 @@ def main(argv):
             old_longest = longest_function([("\n".join(lines), first, last)])
             new_longest = UNKNOWN if unread else longest_function((held, 1, len(held.splitlines())) for held in built)
             print("| longest function | %s | %s |" % (old_longest, new_longest))
-            print("| test seconds | %s | %s |" % (UNKNOWN, test_seconds(group, n)))
+            ended = surround_end(text, n)
+            pins = [step for step in texts[start:end] if "surround" in ledger.listed_phases(step)]
+            added = replacement_proof.cases_added(pins, n, ended)
+            retired = sorted(set(added) - set(replacement_proof.cases_added(pins, n)))
+            own = replacement_proof.cases_added(group, n)
+            print("| test seconds | %s | %s |" % (test_seconds(retired, ended), test_seconds(own)))
     return 0
 
 

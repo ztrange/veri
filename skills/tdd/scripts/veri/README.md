@@ -710,7 +710,7 @@ The one reader of SMELLS.md's smell table.
 ## replacement_proof
 - `CHECKOUT`: `"."`, the checkout a script works in when it is given none; `replaced_code`'s too.
 - `ready_group(n, wt)`: `(migrate step, replacement step texts, surround step texts)` of the group at its migrate phase in the checkout `wt`, else `(None, [], [])`.
-- `cases_added(group, n)`: the sorted `<file>::<case>` ids (a whole file for a non-pytest one) of the test cases the own commits of the steps `group` added that are still at `HEAD`.
+- `cases_added(group, n, at="HEAD")`: the sorted `<file>::<case>` ids (a whole file for a non-pytest one) of the test cases the own commits of the steps `group` added that are still at the commit `at`.
 - `files_added(group, n)`: the sorted non-test files the own commits of the steps `group` added that are still at `HEAD`.
 
 ## refactor_owed

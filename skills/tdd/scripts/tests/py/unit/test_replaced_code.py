@@ -1,6 +1,8 @@
 """In-process cases for veri/replaced_code.py, the module replaced-code.sh is a shim over."""
 import importlib
+import os
 import re
+import shutil
 import time
 
 import pytest
@@ -667,3 +669,102 @@ def test_6329_test_seconds_after_is_unknown_when_the_replacement_commits_left_no
 
     rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
     assert (code, [cells[2] for cells in rows if cells[0] == "test seconds"]) == (0, ["unknown"])
+
+
+def test_6329_test_seconds_before_is_the_measured_time_of_the_retired_pins_in_a_worktree_of_the_surround_end(
+    tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
+):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "src").mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+    pinned = f"- [x] {SURROUND} ⟂ seam done ⟂ surround done"
+    retire = "delete the pins ⟦retire-pins⟧ ⟦criterion 1⟧"
+    opened, retired = f"- [ ] {retire}", f"- [x] {retire}"
+
+    def case(name):
+        return f"def {name}():\n    pass\n\n\n"
+
+    for surround_line, build_box, retire_line, files in (
+        (f"- [ ] {SURROUND}", " ", opened, {"CLAUDE.md": 'veri: one test file: runcase "$1"\n',
+                                            "src/parse.py": "def parse(text):\n    return text\n",
+                                            "tests/test_plan.py": case("test_older")}),
+        (f"- [ ] {SURROUND} ⟂ seam done", " ", opened, {"src/seam.py": "from parse import parse\n"}),
+        (pinned, " ", opened, {"tests/test_pins.py": case("test_pins_parse"),
+                               "tests/test_plan.py": case("test_older") + case("test_pins_a_bad_line")}),
+        (pinned, "x", opened, {"src/plan.py": "def plan(text):\n    return text\n",
+                               "tests/test_reads.py": case("test_reads")}),
+        (pinned, "x", retired, {"tests/test_pins.py": None, "tests/test_plan.py": case("test_older")}),
+    ):
+        ledger.write_text(f"{surround_line}\n- [{build_box}] {BUILD}\n{retire_line}\n", encoding="utf-8")
+        for path, text in files.items():
+            if text is None:
+                (tmp_path / path).unlink()
+            else:
+                (tmp_path / path).write_text(text, encoding="utf-8")
+        repo.add(".tdd/issue-7.md", *files)
+        repo.commit("step")
+
+    takes = {"tests/test_pins.py::test_pins_parse": 1.23, "tests/test_plan.py::test_pins_a_bad_line": 2.14,
+             "tests/test_plan.py::test_older": 70.0, "tests/test_reads.py::test_reads": 30.0}
+    now = [1000.0]
+    for clock in ("monotonic", "perf_counter", "time"):
+        monkeypatch.setattr(time, clock, lambda: now[0])
+        monkeypatch.setattr(time, clock + "_ns", lambda: int(now[0] * 1e9))
+
+    def tree(rev):
+        name = rev.removesuffix("^").removesuffix("~1")
+        number = int((repo.head if name == "HEAD" else name)[1:]) - (name != rev)
+        return repo.snapshots[f"c{number}"][1]
+
+    worktrees = {}
+
+    def add_worktree(line, **kwargs):
+        path, rev = [word for word in fake.argvs[-1][fake.argvs[-1].index("add") + 1:]
+                     if not word.startswith("-")]
+        path = os.path.realpath(os.path.join(kwargs.get("cwd") or os.getcwd(), path))
+        worktrees[path] = rev
+        for name, text in tree(rev).items():
+            os.makedirs(os.path.dirname(os.path.join(path, name)), exist_ok=True)
+            with open(os.path.join(path, name), "w", encoding="utf-8") as handle:
+                handle.write(text)
+        return 0, "", ""
+
+    def remove_worktree(line, **kwargs):
+        shutil.rmtree(os.path.join(kwargs.get("cwd") or os.getcwd(), fake.argvs[-1][-1]))
+        return 0, "", ""
+
+    def one_test_file(line, **kwargs):
+        handed = re.fullmatch(r'(?:ba)?sh -c runcase "\$1" \S+ (\S+)', line)
+        if not handed:
+            return 0, "", ""
+        at = os.path.realpath(kwargs.get("cwd") or os.getcwd())
+        file, name = handed.group(1).split("::")
+        if f"def {name}(" not in tree(worktrees.get(at, "HEAD")).get(file, ""):
+            return 4, "", "not found"
+        now[0] += takes[handed.group(1)]
+        return 0, "", ""
+
+    def listed(paths):
+        return 0, "".join(path + "\0" for path in sorted(paths)), ""
+
+    fake = fake_processes.answers({
+        **repo.git_answers(),
+        "git diff-tree": lambda line, **kwargs: listed(set(tree(line.split()[-1])) - set(tree(line.split()[-2]))),
+        "git ls-tree": lambda line, **kwargs: listed(
+            tree(next(word for word in line.split() if re.fullmatch(r"HEAD|c\d+", word)))),
+        "git worktree add": add_worktree,
+        "git worktree remove": remove_worktree,
+        "git worktree prune": (0, "", ""),
+    }, default=one_test_file)
+
+    code, out, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in out.splitlines() if line.startswith("|")]
+    before = [cells[1] for cells in rows if cells[0] == "test seconds"]
+    left = [path for path in worktrees if os.path.exists(path)]
+    switched = [argv for argv in fake.argvs if {"checkout", "switch", "reset"} & set(argv)]
+    assert (code, before, list(worktrees.values()), left, switched) == (0, ["3.4"], ["c3"], [], [])
