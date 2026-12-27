@@ -41,3 +41,8 @@
 - test-only | Duplicated Code: Extract Function — the `tree`/`listed`/`fake_processes.answers` git stand-in and the ledger-and-files commit loop repeated across the cases in `test_replaced_code.py`, including this step's case, could become shared helpers
 - test-only | Large Module: Extract Class — `test_replaced_code.py` is over 400 lines; its `longest function` cases could move to their own test file
 - test-only | Long Function: Extract Function — several case bodies in `test_replaced_code.py` exceed 30 lines, mostly repository setup
+### The table of `replaced-code.sh <n>` has a `test seconds` row whose `after` figure is the measured seconds, to one decimal, that the component's own cases take at `HEAD`: the cases `replacement_proof.cases_added` lists for the group's `⟦replacement⟧` steps, never a pin, each run through the repo's `veri: one test file:` command ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `tree`/`listed`/`git diff-tree`/`git ls-tree`/`git show` fake answers repeated across the cases of skills/tdd/scripts/tests/py/unit/test_replaced_code.py into one shared helper
+- test-only | Duplicated Code: Extract Function — the loop that writes the ledger and files and commits them, and the table-row parsing, repeated across the cases of skills/tdd/scripts/tests/py/unit/test_replaced_code.py
+- test-only | Long Function: Extract Function — the cases of skills/tdd/scripts/tests/py/unit/test_replaced_code.py whose bodies exceed 30 lines
+- test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_replaced_code.py, which is longer than 400 lines
