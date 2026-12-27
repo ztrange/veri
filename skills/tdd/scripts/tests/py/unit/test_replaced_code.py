@@ -1515,3 +1515,15 @@ def test_6329_no_temporary_worktree_is_left_on_disk_or_listed_when_the_pins_run_
     here = os.path.realpath(repo)
     assert (code, before, len(trees), here in trees) == (0, ["unknown"], 1, False)
     assert ([tree for tree in trees if os.path.exists(tree)], listed) == ([], [here])
+
+
+def test_6329_exits_2_when_the_git_binary_cannot_be_started(tmp_path, run_cli, fake_processes):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (records / "issue-7.md").write_text(f"- [x] {SURROUND} ⟂ seam done ⟂ surround done\n", encoding="utf-8")
+    fake_processes.answers({"git ": FileNotFoundError(2, "No such file or directory", "git")})
+
+    code, _, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
+
+    assert code == 2

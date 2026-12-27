@@ -90,10 +90,14 @@ def timed(one, cases, tree, allowance):
 
 
 def from_own_commits(read, *args):
-    """<read>(*args), else an empty list when a step's own commits cannot be found."""
+    """<read>(*args), else an empty list when a step's own commits cannot be found; a git that cannot start raises."""
     try:
         return read(*args)
-    except (LookupError, OSError, git.GitFailed):
+    except git.GitFailed as failed:
+        if failed.returncode is None:
+            raise
+        return []
+    except (LookupError, OSError):
         return []
 
 
