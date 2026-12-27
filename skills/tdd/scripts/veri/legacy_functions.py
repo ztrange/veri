@@ -7,6 +7,7 @@ import entry
 import extract_result
 import fused
 
+SCRIPT = "legacy-functions.sh"
 USAGE = "usage: legacy-functions.sh <n>"
 REPORT = ".tdd/develop-legacy.out"
 LINE = re.compile(r"^(FUNCTION|MUTATION):[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)
@@ -46,14 +47,14 @@ def main(argv):
         text = extract_result.extract(handle.read())
     functions = read_report(text)
     if functions is None:
-        return entry.refuse(f"legacy-functions.sh: cannot read the report {REPORT}")
-    changed = fused.changed_paths("legacy-functions.sh", ".")
+        return entry.refuse(f"{SCRIPT}: cannot read the report {REPORT}")
+    changed = fused.changed_paths(SCRIPT, ".")
     if changed:
-        return entry.refuse(f"legacy-functions.sh: the leaf left the working tree changed: {', '.join(changed)}")
+        return entry.refuse(f"{SCRIPT}: the leaf left the working tree changed: {', '.join(changed)}")
     probed = [(value.removesuffix(" | legacy"), probe(mutations)) for value, mutations in functions
               if value.endswith(" | legacy")]
     if any(2 in codes for _, codes in probed):
-        return entry.refuse("legacy-functions.sh: a break got no answer from mutation-probe.sh")
+        return entry.refuse(f"{SCRIPT}: a break got no answer from mutation-probe.sh")
     legacy = [function for function, codes in probed if 0 not in codes]
     with open(f".tdd/issue-{argv[0]}-legacy", "w", encoding="utf-8") as handle:
         handle.writelines(f"{function}\n" for function in legacy)
