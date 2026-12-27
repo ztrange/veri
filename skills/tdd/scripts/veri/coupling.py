@@ -36,19 +36,18 @@ def exhausted(pattern, repl, text):
     return text
 
 
-def braced(literal, before=b""):
-    """The bytes of <literal> inside a balanced pair of braces that follows <before>, braces included."""
-    spans = []
-    def flatten(m):
-        if m.string.endswith(before, 0, m.start()):
-            spans.append(range(*m.span()))
-        return b"\0" * len(m.group(0))
-    exhausted(re.compile(rb"\{[^{}]*\}"), flatten, literal)
-    return bytes(byte for at, byte in enumerate(literal) if any(at in span for span in spans))
-
-
 def placeholders(match):
     """The bytes a placeholder can stand in of the string literal <match> found: none of a plain string."""
+    def braced(literal, before=b""):
+        """The bytes of <literal> inside a balanced pair of braces that follows <before>, braces included."""
+        spans = []
+        def flatten(m):
+            if m.string.endswith(before, 0, m.start()):
+                spans.append(range(*m.span()))
+            return b"\0" * len(m.group(0))
+        exhausted(re.compile(rb"\{[^{}]*\}"), flatten, literal)
+        return bytes(byte for at, byte in enumerate(literal) if any(at in span for span in spans))
+
     literal = match.group(0)
     if literal.startswith(b"`"):
         return braced(literal, b"$")
