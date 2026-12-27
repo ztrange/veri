@@ -194,7 +194,8 @@ def main(argv):
     if clashes:
         print("\n".join(clashes), file=sys.stderr)
         return 1
-    if not prompt_template.has_heading(spec_text.encode(), b"Region") and refused(oversize_refusal(steps)):
+    exempt = any(prompt_template.has_heading(spec_text.encode(), heading) for heading in (b"Region", b"Legacy"))
+    if not exempt and refused(oversize_refusal(steps)):
         return 1
     if issue:
         mark_plan(path, issue.group(1), len(steps))

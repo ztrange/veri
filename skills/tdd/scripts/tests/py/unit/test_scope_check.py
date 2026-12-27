@@ -948,3 +948,24 @@ def test_6328_a_region_with_five_replacement_steps_passes_only_when_the_spec_has
 
     assert (code, out, PARSE_REGION in err) == (expected_code, "", refused)
     assert refused or err == ""
+
+
+@pytest.mark.parametrize("spec, expected_code, refused", [
+    ("## Problem\n\nA function is too large.\n\n## Legacy\n\n"
+     "Run kind: legacy. Each step names a region and the seam that drives it (LEGACY.md).\n", 0, False),
+    ("## Problem\n\nThe issue's spec has no ## Legacy section.\n", 1, True),
+], ids=["legacy-heading", "legacy-mentioned-in-a-sentence"])
+def test_6328_a_region_with_five_replacement_steps_passes_with_a_legacy_heading_in_the_spec(
+    tmp_path, run_cli, scope_check, spec, expected_code, refused
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6328-spec.md").write_text(spec, encoding="utf-8")
+    ledger = tdd / "issue-6328.md"
+    ledger.write_text(
+        seam_step(PARSE_REGION) + REPLACEMENT_STEP * 5 + MIGRATE_STEP + RETIRE_STEP, encoding="utf-8")
+
+    code, out, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, out, PARSE_REGION in err) == (expected_code, "", refused)
+    assert refused or err == ""
