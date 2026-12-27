@@ -75,6 +75,20 @@ def issue_body(n, region, oversize, mutations):
     return text
 
 
+def file_or_reuse(n, text, opt_in):
+    title = "Replace the untested code #%s changes" % n
+    url = existing(title, "Cover the behaviour #%s refactors" % n)
+    if url is not None:
+        return url
+    label = tunables.get("VERI_LABEL")
+    lane = label.rsplit(":", 1)[1] if ":" in label else "main"
+    try:
+        labels = ((label,) if opt_in else ()) + ("filed-by:" + lane,)
+        return gh_issue_create(title, text, *labels).rstrip("\n")
+    except NoAnswer:
+        return None
+
+
 def main(argv):
     if not argv or not argv[0]:
         print(USAGE, file=sys.stderr)
@@ -106,16 +120,9 @@ def main(argv):
             return 2
         region = step.text
     text = issue_body(n, region, oversize, mutations)
-    title = "Replace the untested code #%s changes" % n
-    url = existing(title, "Cover the behaviour #%s refactors" % n)
+    url = file_or_reuse(n, text, bool(mutations) or oversize)
     if url is None:
-        label = tunables.get("VERI_LABEL")
-        lane = label.rsplit(":", 1)[1] if ":" in label else "main"
-        try:
-            labels = ((label,) if mutations or oversize else ()) + ("filed-by:" + lane,)
-            url = gh_issue_create(title, text, *labels).rstrip("\n")
-        except NoAnswer:
-            return 2
+        return 2
     try:
         body = gh_issue_view(n, "body")
     except NoAnswer:
