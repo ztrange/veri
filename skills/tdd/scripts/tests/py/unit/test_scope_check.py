@@ -909,3 +909,22 @@ def test_6328_a_ledger_with_a_five_replacement_region_and_another_exit_1_refusal
 
     assert (code, other_refusal in err, "more than four replacement steps" in err) == (1, True, False)
     assert not (tdd / "events.jsonl").exists()
+
+
+@pytest.mark.parametrize("ledger_text", [
+    seam_step(PARSE_REGION) + REPLACEMENT_STEP * 4 + MIGRATE_STEP + RETIRE_STEP,
+    seam_step(PARSE_REGION) + REPLACEMENT_STEP * 3 + MIGRATE_STEP + RETIRE_STEP
+    + seam_step(LOAD_REGION) + REPLACEMENT_STEP * 3 + MIGRATE_STEP + RETIRE_STEP,
+], ids=["one-region-of-four", "two-regions-of-three"])
+def test_6328_a_ledger_with_at_most_four_replacement_steps_per_region_passes_silently(
+    tmp_path, run_cli, scope_check, ledger_text
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6328-spec.md").write_text("## Problem\n\nAn empty plan is accepted.\n", encoding="utf-8")
+    ledger = tdd / "issue-6328.md"
+    ledger.write_text(ledger_text, encoding="utf-8")
+
+    code, out, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, out, err) == (0, "", "")
