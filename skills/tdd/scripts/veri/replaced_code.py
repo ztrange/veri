@@ -42,7 +42,7 @@ def old_code(region, text, n):
 def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
-    n = argv[0]
+    n, unknown = argv[0], "unknown"
     texts = [step.text for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(".", n)))]
     surrounds = [at for at, text in enumerate(texts) if ledger.listed_phases(text) == ledger.SEAM_PHASES]
     if not surrounds:
@@ -53,12 +53,12 @@ def main(argv):
         group = [step for step in texts[start:end] if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
         name, component = ledger.body(text), replacement_proof.files_added(group, n)
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
-        print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or "unknown"))
+        print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or unknown))
         if group:
-            before = len(old_code(region[0], text, n)) or "unknown"
+            before = len(old_code(region[0], text, n)) or unknown
             built = [case_history.text_at("HEAD", path) for path in component]
             unread = not built or any("\0" in held for held in built)
-            after = "unknown" if unread else sum(len(held.splitlines()) for held in built)
+            after = unknown if unread else sum(len(held.splitlines()) for held in built)
             print("\n| | before | after |\n|---|---|---|\n| lines | %s | %s |" % (before, after))
     return 0
 
