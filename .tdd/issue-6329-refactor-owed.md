@@ -111,3 +111,4 @@ taken | Leaky Scope: Move Statements into Function — `REGION_RE` in `skills/td
 not-done | no-predicate | Leaky Scope: Move Statements into Function — `REGION_RE` in `skills/tdd/scripts/veri/replaced_code.py` is used only by `main` and could move into it (not duplication removal, so not applied)
 taken | Leaky Scope: Move Statements into Function — `SYMBOL_RE` in skills/tdd/scripts/veri/replaced_code.py is used only by `old_code`; not applied because it is not duplication removal
 applied | ae6e5bc8b722a32171b693a548ec5c6bf1726cd7 | Leaky Scope: Move Statements into Function — `SYMBOL_RE` in skills/tdd/scripts/veri/replaced_code.py is used only by `old_code`; not applied because it is not duplication removal	chore: record the structural pass's taken candidate (#6329)
+taken | Leaky Scope: Move Statements into Function — move `SYMBOL_RE` in `skills/tdd/scripts/veri/replaced_code.py` into `old_code`, its only user
