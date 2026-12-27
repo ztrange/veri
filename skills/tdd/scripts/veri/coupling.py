@@ -59,7 +59,7 @@ def placeholders(match):
 def without_held_names(uncommented, string):
     """<uncommented> with each tuple or list whose names invoking() skips blanked; <string> matches a literal."""
     group = re.compile(rb"[(\[][^()\[\]]*[)\]]")
-    held = re.compile(rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?(\w+)(?::[\w.!, |]+)?[ \t]*=[ \t]*(~+)",
+    held = re.compile(rb"^[ \t]*(?:(?:export[ \t]+)?(?:const|let|var)[ \t]+)?(\w+)(?::[\w.!, |<>]+)?[ \t]*=[ \t]*(~+)",
                       re.MULTILINE)
     def passed(held_name):
         use = rb"\s*" + held_name + rb"(?!\w|\[(?!:\]))"
