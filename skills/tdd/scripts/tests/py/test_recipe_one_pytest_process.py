@@ -867,3 +867,20 @@ def test_make_test_with_tests_naming_no_suite_between_an_unclosed_bracket_and_a_
     assert (ran.returncode, log.read_text().splitlines(), "== pytest" in ran.stdout,
             "refusing: bogus selects no suite" in ran.stderr.splitlines()) == (2, [], False, True), \
         ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make test started for real over a planted tree, naming two of its files by one shell glob")
+def test_make_test_with_tests_naming_files_by_a_shell_glob_runs_each_matching_file_and_nothing_else_6513(tmp_path):
+    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
+    unit = "skills/tdd/scripts/tests/py/unit"
+    for name in ("one", "two"):
+        (tree / unit / ("test_a_%s.py" % name)).write_text(PLANTED_CASES.split("@pytest.mark.process")[0].replace("pytest small", name))
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=%s/test_a*.py" % unit], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, sorted(log.read_text().splitlines())) == (0, ["one", "two"]), ran.stdout + ran.stderr
