@@ -573,6 +573,21 @@ def test_make_test_with_tests_naming_a_parameter_id_that_holds_spaces_runs_exact
 
 
 @pytest.mark.timeout(60)
+@pytest.mark.process("make unit started for real over a planted tree, naming one node id whose parameter id holds spaces")
+def test_make_unit_with_unit_tests_naming_a_parameter_id_that_holds_spaces_runs_exactly_that_case_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    named = "UNIT_TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[passes with spaces]"
+    ran = subprocess.run(["make", "-C", str(tree), "unit", named], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, log.read_text().splitlines()) == (0, ["passes with spaces"]), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
 @pytest.mark.process("make test started for real over a planted tree, naming a node id, a node id whose parameter id holds spaces and a file")
 def test_make_test_with_tests_naming_several_entries_one_with_a_spaced_parameter_id_runs_each_and_nothing_else_6513(tmp_path):
     tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
