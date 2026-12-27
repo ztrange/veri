@@ -707,3 +707,15 @@ def test_6326_after_develop_legacy_ends_0_it_runs_legacy_functions_detached_and_
     assert calls.index(("wait-leaf.sh", ("develop-legacy",))) < fake.calls.index(start)
     assert fake.calls.index(wait) < verdict_plan
     assert code == 0
+
+
+def test_6326_legacy_functions_recording_functions_stops_it_at_2c_naming_that_script_before_verdict_plan(publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (0, "")})
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 2c "), "legacy-functions.sh" in last, last.endswith(" exit 0")) == (
+        1, True, True, True), last
+    assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["develop-legacy"]
