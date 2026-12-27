@@ -177,6 +177,26 @@ def test_a_break_that_gets_no_answer_exits_2_and_writes_no_record(
     assert (code, (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, False)
 
 
+def test_a_later_break_of_a_function_that_gets_no_answer_exits_2_and_writes_no_record(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    report = GOOD + "MUTATION: src/a.py | return 1 | return None\n"
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+
+    def no_answer_for_the_second(line, **_):
+        words = fake.argvs[-1]
+        return 2 if words[words.index("--") - 1] == "return None" else 1, "", ""
+
+    fake = with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""),
+                                     "mutation-probe.sh": no_answer_for_the_second})
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, False)
+
+
 @pytest.mark.parametrize("status, path", [
     (" M src/other.py\n", "src/other.py"),
     ("?? src/a.py.orig\n", "src/a.py.orig"),
