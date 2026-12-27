@@ -687,3 +687,23 @@ def test_6326_a_plan_of_steps_needing_no_look_launches_no_develop_legacy_and_run
     assert [c[1][1] for c in fake.calls if c[0] == "detach-leaf.sh"] == ["verdict-plan"]
     assert "legacy-functions.sh" not in run
     assert code == 0
+
+
+def test_6326_after_develop_legacy_ends_0_it_runs_legacy_functions_detached_and_its_exit_3_goes_on_to_verdict_plan(
+        publish):
+    (publish.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] one ⟦criterion 1⟧\n")
+    code, out, err, fake = publish(answers={
+        ("ledger-steps.sh", None): (0, "1\topen\t-\t0\t0\t1\tone ⟦criterion 1⟧\n"),
+        ("detach-command.sh", "wait"): (1, "3\n")})
+
+    detached = [c for c in fake.calls if c[0] == "detach-command.sh"]
+    assert [c[1][0] for c in detached] == ["start", "wait"]
+    start, wait = detached
+    assert (os.path.basename(start[1][2]), start[1][3:]) == ("legacy-functions.sh", ("12",))
+    assert wait[1][1] == start[1][1]
+    assert (start[2], wait[2]) == (str(publish.wt), str(publish.wt))
+    calls = [(c[0], c[1][:2]) for c in fake.calls]
+    verdict_plan = next(i for i, c in enumerate(fake.calls) if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-plan")
+    assert calls.index(("wait-leaf.sh", ("develop-legacy",))) < fake.calls.index(start)
+    assert fake.calls.index(wait) < verdict_plan
+    assert code == 0

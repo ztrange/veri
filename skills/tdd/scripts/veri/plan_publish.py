@@ -160,13 +160,19 @@ def launch(n, wt, leaf, *command, **kw):
 
 
 def develop_legacy(n, wt, settled, ledger):
-    """The develop-legacy leaf, its prompt built with the all-tier command, launched and waited on."""
+    """The develop-legacy leaf, its prompt built with the all-tier command, launched and waited on; then
+    legacy-functions.sh, run detached and waited on: only its exit 3, no legacy function, goes on."""
     prompt = ".tdd/develop-legacy.prompt"
     fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
     launch(n, wt, "develop-legacy", fused.script("run-leaf.sh"), prompt,
            env=tunables.with_values(VERI_ISSUE=n), out=".tdd/develop-legacy.out")
     fused.checked(VERDICT_STEP, fused.script("wait-leaf.sh"), "develop-legacy", cwd=wt)
+    detach = fused.script("detach-command.sh")
+    fused.checked(VERDICT_STEP, detach, "start", "legacy-functions", fused.script("legacy-functions.sh"), n, cwd=wt)
+    code, out, _ = fused.call(detach, "wait", "legacy-functions", cwd=wt)
+    if (code, out.strip()) != (1, "3"):
+        raise fused.Stop(VERDICT_STEP, "detach-command.sh wait legacy-functions exit %d" % code, code)
 
 
 def launch_verdict_plan(n, wt, settled):
