@@ -11,6 +11,7 @@ import event
 import graded_file
 import ledger
 import paths
+import prompt_template
 import requirements
 import tunables
 
@@ -181,6 +182,7 @@ def main(argv):
                or legacy_refusal(steps, path)):
         return 1
     issue = ledger.LEDGER_NAME.fullmatch(os.path.basename(path))
+    spec_text = ""
     if issue:
         spec = os.path.join(os.path.dirname(os.path.abspath(path)), f"issue-{issue.group(1)}-spec.md")
         if os.path.exists(spec):
@@ -192,7 +194,7 @@ def main(argv):
     if clashes:
         print("\n".join(clashes), file=sys.stderr)
         return 1
-    if refused(oversize_refusal(steps)):
+    if not prompt_template.has_heading(spec_text.encode(), b"Region") and refused(oversize_refusal(steps)):
         return 1
     if issue:
         mark_plan(path, issue.group(1), len(steps))
