@@ -1,7 +1,8 @@
 #!/bin/sh
 # release-covered.sh — put back on the queue the refactor issue a done legacy coverage issue blocked. A shim over veri/release_covered.py.
 #
-# When issue <n>'s title is `Cover the behaviour #<m> refactors` (the title coverage-blocker.sh files) and #<m> is
+# When issue <n>'s title is `Cover the behaviour #<m> refactors` (the title coverage-blocker.sh files) or
+# `Replace the untested code #<m> changes`, and #<m> is
 # open and labelled `bailed`, first appends ` && { test ! -f <file> || sh -c '<one-file command>' _ <file>; }` to #<m>'s last `Test command:` line for
 # each test file the coverage issue's merged PR added that the line does not name (a run that passes once <file> is deleted), and
 # prints `amended #<m> test command: <files>`. It also appends to #<m>'s `## Acceptance criteria` one unchecked criterion to delete
