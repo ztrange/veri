@@ -63,24 +63,8 @@ def run(argv):
     if not waiting and graded_after_ledger(wt, n, unit):
         return tick(n, wt)
     if not waiting:
-        read, body, _ = fused.call("gh", "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", cwd=wt,
-                                   run=github.bounded)
-        if read != 0:
+        if not start_author(wt, argv, step, job):
             return 2
-        with open(os.path.join(wt, ".tdd", "issue-%s-body" % n), "w") as f:
-            f.write(body)
-        body_file = os.path.join(".tdd", "issue-%s-body" % n)
-        added = ["--added", step.rstrip("\n")] if ledger.is_added(step.rstrip("\n")) else []
-        text = step.rstrip("\n")
-        text = text.removesuffix(ledger.trailing_markers(text))
-        unquoted = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), text)
-        at = unquoted.rfind(" change: ")
-        written = text[at + len(" change: "):] if at >= 0 else ""
-        change = ["--change", argv[2] if argv[2:] else written] if argv[2:] or written else []
-        pinned = pins(step, wt)
-        change += [a for s in spans_after_unit(step) if s not in pinned for a in ("--scope", s)]
-        fused.call(DETACH, "start", job, STEP, *added, *change, body_file, ledger.unit_of(step),
-                   *pinned, cwd=wt)
         fused.save_wait(wt, n, wait_key, job, {})
     waited, out, _ = fused.call(DETACH, "wait", job, cwd=wt)
     if waited == 3:
@@ -90,6 +74,29 @@ def run(argv):
     if code not in (0, 3):
         return 1 if code == 1 else 2
     return tick(n, wt)
+
+
+def start_author(wt, argv, step, job):
+    n, given = argv[0], argv[2:]
+    read, body, _ = fused.call("gh", "api", "repos/{owner}/{repo}/issues/%s" % n, "-q", ".body", cwd=wt,
+                               run=github.bounded)
+    if read != 0:
+        return False
+    with open(os.path.join(wt, ".tdd", "issue-%s-body" % n), "w") as f:
+        f.write(body)
+    body_file = os.path.join(".tdd", "issue-%s-body" % n)
+    added = ["--added", step.rstrip("\n")] if ledger.is_added(step.rstrip("\n")) else []
+    text = step.rstrip("\n")
+    text = text.removesuffix(ledger.trailing_markers(text))
+    unquoted = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), text)
+    at = unquoted.rfind(" change: ")
+    written = text[at + len(" change: "):] if at >= 0 else ""
+    change = ["--change", given[0] if given else written] if given or written else []
+    pinned = pins(step, wt)
+    change += [a for s in spans_after_unit(step) if s not in pinned for a in ("--scope", s)]
+    fused.call(DETACH, "start", job, STEP, *added, *change, body_file, ledger.unit_of(step),
+               *pinned, cwd=wt)
+    return True
 
 
 def tick(n, wt):
