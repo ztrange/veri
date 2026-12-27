@@ -639,3 +639,16 @@ def test_a_script_name_in_a_tuple_whose_name_only_stands_in_braces_that_are_no_p
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("mention", [
+    'msg = `use {run(N)}`\n',
+    'msg = `use \\${run(N)}`\n',
+], ids=["braces with no dollar", "braces after an escaped dollar"])
+def test_a_script_name_in_a_tuple_whose_name_only_stands_in_template_braces_with_no_dollar_makes_no_pair_exit_3_6510(
+        mention, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'N = ["a.js"]\n' + mention}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
