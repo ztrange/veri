@@ -122,8 +122,10 @@ def legacy_refusal(steps, ledger_path):
     with open(record) as lines:
         functions = lines.read().splitlines()
     for function in functions:
-        words = [r"(?<!\w)" + re.escape(word) + r"(?!\w)" for word in function.split(" | ")]
-        if not any(all(re.search(word, region) for word in words) for region in regions):
+        file, _, symbol = function.partition(" | ")
+        file_word, symbol_word = (r"(?<!\w)" + re.escape(word) + r"(?!\w)" for word in (file, symbol))
+        if not any(re.search(file_word, region) and re.search(symbol_word, region.replace(file, ""))
+                   for region in regions):
             return f"legacy function has no seam,surround step: {function}"
     return None
 
