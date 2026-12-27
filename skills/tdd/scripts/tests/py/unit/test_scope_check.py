@@ -738,3 +738,23 @@ def test_6326_a_recorded_legacy_function_that_no_seam_surround_step_has_as_its_r
     assert code == 1
     assert re.search(r"src/plan\.py\b", err) and re.search(r"\bparse\b", err)
     assert not (tdd / "events.jsonl").exists()
+
+
+@pytest.mark.parametrize("record,ledger_text", [
+    ("src/plan.py | parse\nsrc/plan.py | load\n",
+     group_of("wrap parse() in src/plan.py:10-80 through bin/parse-plan")
+     + group_of("wrap load() in src/plan.py:90-120 through bin/load")),
+    ("", "- [ ] report an empty plan as an error ⟦criterion 1⟧\n"),
+], ids=["every-function-has-its-group", "empty-record"])
+def test_6326_a_legacy_record_whose_functions_all_have_their_seam_surround_group_passes_silently(
+    tmp_path, run_cli, scope_check, record, ledger_text
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "issue-6326-legacy").write_text(record, encoding="utf-8")
+    ledger = tdd / "issue-6326.md"
+    ledger.write_text(ledger_text, encoding="utf-8")
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert (code, err) == (0, "")
