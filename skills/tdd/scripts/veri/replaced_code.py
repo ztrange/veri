@@ -1,6 +1,7 @@
 """replaced-code.sh's section of a run's pull request body, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
+import dataclasses
 import os
 import re
 import subprocess
@@ -19,6 +20,14 @@ import run_dir
 
 USAGE = "usage: replaced-code.sh <n>"
 UNKNOWN = "unknown"
+
+
+@dataclasses.dataclass(frozen=True)
+class Region:
+    """One region's ledger steps, the run's issue number and the test seconds left to the whole call."""
+    phases: list
+    n: str
+    allowance: list
 
 
 def surround_end(text, n):
@@ -119,8 +128,9 @@ def longest_function(spans):
         return UNKNOWN
 
 
-def print_figures(phases, component, n, allowance):
-    """The before and after table of the region whose ledger steps are <phases> and whose new files are <component>."""
+def print_figures(region, component):
+    """The before and after table of <region> whose new files are <component>."""
+    phases, n, allowance = region.phases, region.n, region.allowance
     text = phases[0]
     group = [step for step in phases if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
     lines, first, last = old_code(ledger.regions(text)[0], text, n)
@@ -140,15 +150,16 @@ def print_figures(phases, component, n, allowance):
     print("| test seconds | %s | %s |" % seconds)
 
 
-def print_group(phases, held, n, allowance):
-    """The entry of the region whose ledger steps are <phases>, with the odd behaviour ledger text <held> records."""
+def print_group(region, held):
+    """The entry of <region>, with the odd behaviour ledger text <held> records."""
+    phases, n = region.phases, region.n
     group = [step for step in phases if ledger.has_kind(step, ledger.REPLACEMENT_MARK)]
     component = from_own_commits(replacement_proof.files_added, group, n)
-    region = ledger.regions(phases[0])
-    print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or UNKNOWN))
+    names = ledger.regions(phases[0])
+    print("\n- Old code: %s\n- New component: %s" % (", ".join(names), ", ".join(component) or UNKNOWN))
     if group:
-        print_figures(phases, component, n, allowance)
-    recorded = "- %s: " % ", ".join(region)
+        print_figures(region, component)
+    recorded = "- %s: " % ", ".join(names)
     odd = [line.removeprefix(recorded) for line in held.splitlines() if line.startswith(recorded)]
     for behaviour in odd or [UNKNOWN]:
         print("\n- Odd behaviour kept: " + behaviour)
@@ -167,7 +178,7 @@ def main(argv):
     allowance = [bounded_child.wait_seconds("VERI_REPLACED_CODE_TIMEOUT", 1)]
     print("## Replaced code")
     for start, end in zip(surrounds, surrounds[1:] + [len(texts)], strict=True):
-        print_group(texts[start:end], held, n, allowance)
+        print_group(Region(texts[start:end], n, allowance), held)
     return 0
 
 
