@@ -54,10 +54,12 @@ def main(argv):
         name, component = ledger.body(text), replacement_proof.files_added(group, n)
         region = REGION_RE.findall(text) or [name.removesuffix(ledger.trailing_markers(name))]
         print("\n- Old code: %s\n- New component: %s" % (", ".join(region), ", ".join(component) or "unknown"))
-        if component:
+        if group:
             before = len(old_code(region[0], text, n)) or "unknown"
-            after = sum(len(case_history.text_at("HEAD", path).splitlines()) for path in component)
-            print("\n| | before | after |\n|---|---|---|\n| lines | %s | %d |" % (before, after))
+            built = [case_history.text_at("HEAD", path) for path in component]
+            unread = not built or any("\0" in held for held in built)
+            after = "unknown" if unread else sum(len(held.splitlines()) for held in built)
+            print("\n| | before | after |\n|---|---|---|\n| lines | %s | %s |" % (before, after))
     return 0
 
 
