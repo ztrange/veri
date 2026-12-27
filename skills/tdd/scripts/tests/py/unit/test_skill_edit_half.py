@@ -1098,3 +1098,20 @@ def test_6527_given_no_change_on_a_reopened_step_holding_an_earlier_change_it_pa
     assert (reopened, len(start)) == (0, 1), calls
     assert start[0][3:] == ("--added", step, "--change", "tighten the wording",
                             ".tdd/issue-12-body", "skills/tdd/SKILL.md"), start
+
+
+def test_6527_given_no_change_it_passes_whole_a_change_text_that_quotes_change_in_a_backticked_span(
+        monkeypatch, run_cli, tmp_path):
+    wt = _skill_edit_worktree(tmp_path)
+    text = "state the form as `; change: <text>` ahead of its marks"
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [ ] reword `skills/tdd/SKILL.md`; change: %s ⟦skill-edit⟧ ⟦criterion 1⟧\n" % text)
+    calls = []
+    _fake_calls(monkeypatch, calls, [(0, "", "")])
+
+    run_cli(importlib.import_module("veri.skill_edit_half"), ["12"], cwd=str(tmp_path))
+
+    start = [args for name, args in calls if name == "detach-command.sh" and args[:1] == ("start",)]
+    assert len(start) == 1, calls
+    passed = start[0][3:]
+    assert passed[passed.index("--change") + 1] == text, start
