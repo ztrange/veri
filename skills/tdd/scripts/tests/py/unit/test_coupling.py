@@ -504,3 +504,16 @@ def test_a_script_name_after_a_string_holding_an_escaped_quote_before_an_unmatch
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("call", [
+    'N = ("a.py",)\nrun(x + N)\n',
+    'N = ("a.py",)\nrun(N[:])\n',
+], ids=["joined to another tuple", "whole slice"])
+def test_a_script_name_in_a_tuple_reaching_a_call_whole_through_an_expression_is_still_counted_6510(
+        call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
