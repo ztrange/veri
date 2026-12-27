@@ -1535,3 +1535,15 @@ def test_6329_exits_2_when_the_ledger_cannot_be_read(tmp_path, run_cli):
     code, _, _ = run_cli(replaced_code, ["7"], cwd=tmp_path)
 
     assert code == 2
+
+
+@pytest.mark.parametrize("value", ["0", "1.5"])
+def test_6329_exits_2_when_the_timeout_is_not_a_whole_number_of_at_least_1(value, tmp_path, run_cli):
+    replaced_code = importlib.import_module("veri.replaced_code")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (records / "issue-7.md").write_text(f"- [x] {SURROUND} ⟂ seam done ⟂ surround done\n", encoding="utf-8")
+
+    code, _, err = run_cli(replaced_code, ["7"], cwd=tmp_path, env={"VERI_REPLACED_CODE_TIMEOUT": value})
+
+    assert (code, "VERI_REPLACED_CODE_TIMEOUT" in err) == (2, True)
