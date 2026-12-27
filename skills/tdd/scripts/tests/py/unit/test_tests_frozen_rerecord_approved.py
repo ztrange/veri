@@ -447,3 +447,20 @@ def test_rerecord_approved_of_a_case_whose_recorded_file_is_gone_and_only_a_non_
                            cwd=tmp_path)
 
     assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
+
+
+def test_rerecord_approved_re_records_at_the_one_defining_file_when_another_test_file_only_names_the_case_6509(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    moved, mention = "test_moved.py", "test_mention.py"
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, CASE % ("one", 1))[0]
+    (tmp_path / SUITE).unlink()
+    (tmp_path / moved).write_text(CASE % ("one", 10))
+    (tmp_path / mention).write_text("# test_one is covered elsewhere\n" + CASE % ("two", 2))
+    repo.add(moved, mention)
+    repo.commit("move the case, edit it and name it in another test file", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"], cwd=tmp_path)[0]
+    held = [line.split("\t")[0] for line in record.read_text().splitlines() if line.startswith("body: ")]
+
+    assert (code, held, _approved_events(tmp_path)) == (0, ["body: %s" % moved], [("test_one", moved, "yes")])
