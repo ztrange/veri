@@ -3,5 +3,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: `with_missing_rows` asks no follow-up when the first reply has no `END GRADES` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `with_missing_rows` drops follow-up grade lines for rows that were not missing, including rows already graded ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `with_missing_rows` reads the last `BEGIN GRADES` block of a follow-up reply ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `with_missing_rows` drops the `VERDICT` lines of the first reply and the follow-up before working out the merged verdict ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: `with_missing_rows` drops the `VERDICT` lines of the first reply and the follow-up before working out the merged verdict ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `agreed_signature` uses the already computed signature, without re-reading the tree, when the tree's formula is the running module ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
