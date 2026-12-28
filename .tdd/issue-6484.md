@@ -39,7 +39,7 @@
 - [x] `resume-start.sh` stops at 4, launching no `verdict-test-change`, when that `rerecord-rebased` exits 2 or any code other than 0, 1 and 3 ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] `resume-start.sh` has added the pre-rebase sha to `.tdd/issue-<n>-rebased-from` before that launch, keeping any sha it already holds ⟦criterion 1⟧
 - [x] On verdict 0 there, `resume-start.sh` re-records the judged cases through `rerecord-approved` with the text of `.tdd/verify-test-change.reason` as `--approval` ⟦criterion 1⟧
-- [ ] On a verdict other than 0 there, `resume-start.sh` runs no `rerecord-approved`, so every frozen record stays as it was ⟦criterion 1⟧
+- [x] On a verdict other than 0 there, `resume-start.sh` runs no `rerecord-approved`, so every frozen record stays as it was ⟦criterion 1⟧
 - [ ] On verdict 0 there, `resume-start.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 1⟧
 - [ ] On a verdict other than 0 there, `resume-start.sh` posts no `test-change` comment ⟦criterion 1⟧
 - [ ] Once that PASS is re-recorded and commented, `resume-start.sh` goes on in the same call to pick the next step and settle its `step=` and `pr_url=` lines ⟦criterion 1⟧
