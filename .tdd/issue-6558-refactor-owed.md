@@ -39,3 +39,8 @@
 - Magic Literal: Replace Magic Literal — the answer `"caught"` is written out 3 times in `skills/tdd/scripts/veri/break_check.py` (`answer_alone`, and twice in `check`); name it once. It is not duplication removal from this cycle's code.
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 412 lines, over the 400 limit; split its cases across two test files.
 - test-only | Duplicated Code: Extract Function — in `test_break_check.py`, the lines that write `breaks.jsonl`, import `veri.break_check` and call `run_cli` repeat across the cases, including this cycle's parametrized one; move them into one helper.
+### a row whose `old` starts at two places of `file` that overlap (`aa` in `aaa`) is there twice, so it is `no-answer` and its break is never applied ⟦added⟧ ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — name the answer `"caught"`, written out three times across `answer_alone` and `check` in `skills/tdd/scripts/veri/break_check.py`
+- Magic Literal: Replace Magic Literal — name the row keys `"file"` and `"old"`, each written out three or more times across `applies`, `changed_bytes` and `run_broken` in `skills/tdd/scripts/veri/break_check.py`
+- test-only | Duplicated Code: Extract Function — one helper in `skills/tdd/scripts/tests/py/unit/test_break_check.py` that writes the rows to `breaks.jsonl`, imports `veri.break_check` and calls `run_cli`, lines that the new overlapping-`old` case repeats from the earlier cases
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 433 lines, over the 400-line threshold; move one group of cases, such as the `case` runner ones, to its own test file
