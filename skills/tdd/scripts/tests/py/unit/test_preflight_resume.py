@@ -1148,3 +1148,24 @@ def test_6484_a_passed_test_change_verdict_rerecords_the_judged_case_with_its_re
                              "tests/test_one.py::test_same")),
         ("worktree-setup.sh", ("12",)),
         ("detach-command.sh", ("start", "preflight-fast-12"))])
+
+
+@pytest.mark.parametrize("verdict, reason", [
+    (1, "tests/test_one.py::test_same lost a check\nVERDICT: REJECT\n"),
+    (2, "the verifier gave no verdict\n")], ids=["reject", "no answer"])
+def test_6484_a_test_change_verdict_other_than_0_rerecords_nothing_and_leaves_every_frozen_record_as_it_was(
+        drive, monkeypatch, verdict, reason):
+    wt = drive.wt
+    step = _finished_step(wt)
+    record = wt / frozen_record.record_path(step)
+    before = record.read_bytes()
+    (wt / ".tdd" / "verify-test-change.reason").write_text(reason)
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (verdict, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+
+    drive(handed_back=True, fake=fake)
+
+    waited = [args for script, args, _, _ in fake.calls if script == "wait-leaf.sh"]
+    approved = [args for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)]
+    assert (waited[:1], approved, record.read_bytes()) == ([("verdict-test-change",)], [], before)
