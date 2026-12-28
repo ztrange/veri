@@ -849,6 +849,35 @@ def test_a_run_alive_interval_of_0_writes_no_run_alive_event_however_long_the_le
     assert (status, len(alive)) == ("success", 0)
 
 
+def test_a_turn_arriving_2_5_run_alive_intervals_late_is_made_up_with_a_run_alive_on_that_turn_and_the_next(monkeypatch, tmp_path, supervise, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.setenv("VERI_RUN_ALIVE_INTERVAL", "10")
+    monkeypatch.setenv("VERI_ISSUE", "42")
+    launch = a_launch(supervise, tmp_path, watch=supervise.Watch(False, "100000", "180", "1", 0.0))
+    clock = {"t": 1000}
+    turns = iter([1025, 1026, 1027])
+
+    def pause(_poll):
+        later = next(turns, None)
+        if later is None:
+            pathlib.Path(launch.rcfile).write_text("0\n")
+        else:
+            clock["t"] = later
+
+    leaf_launched(monkeypatch, fake_processes, {})
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+
+    status, _reason, _rc, _a0 = supervise.attempt_once(supervise.LeafHolder(), launch, None)
+
+    events = (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()
+    alive = [line for line in events if '"event":"run-alive"' in line.replace(" ", "")]
+    assert (status, len(alive)) == ("success", 2)
+
+
 def a_launch(supervise, tmp_path, **fields):
     """A Launch of the leaf `exp-leaf` with every file under `tmp_path`; `fields` replace any of them."""
     return supervise.Launch(**{
