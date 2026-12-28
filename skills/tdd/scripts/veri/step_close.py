@@ -241,10 +241,8 @@ def judge(here, cases):
     wt, n, step = here.wt, here.n, here.step
     leaf = "verdict-test-change"
     if fused.load_wait(wt, n, NAME) is None:
-        fused.launch(SUBSTEP, wt, leaf, "run-verdict.sh", "--branch-base", fused_step.branch_base(SUBSTEP, wt, n),
-                     "test-change", SPEC % n, *cases, env=fused.step_env(n, step),
-                     out=run_dir.run_file("", "verify-test-change.reason"),
-                     err=run_dir.run_file("", "verify-test-change.err"))
+        args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP, wt, n), cases)
+        fused.launch(SUBSTEP, wt, leaf, *args, env=fused.step_env(n, step), **files)
         fused.save_wait(wt, n, NAME, leaf, {})
     return fused.wait(wt, n, NAME, leaf)
 

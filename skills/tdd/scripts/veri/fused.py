@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 
+import run_dir
 from case_history import unquoted
 
 SCRIPTS = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
@@ -218,6 +219,13 @@ def launch(where, wt, name, command, *args, env, out, err, clear=()):
             os.remove(os.path.join(wt, path))
     checked(where, script("detach-leaf.sh"), script("supervise.sh"), name, script(command), *args, cwd=wt, env=env,
             out=out, err=err)
+
+
+def test_change_launch(n, base, cases):
+    """launch()'s (command and args, output files) for the test-change verdict over <cases>."""
+    return (("run-verdict.sh", "--branch-base", base, "test-change", run_dir.issue_file("", n, "-spec.md"), *cases),
+            {"out": run_dir.run_file("", "verify-test-change.reason"),
+             "err": run_dir.run_file("", "verify-test-change.err")})
 
 
 def refused_by(where, wt):

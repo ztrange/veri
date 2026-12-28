@@ -84,10 +84,8 @@ def refused_cases(wt, ledger, refused):
 
 def launch_test_change(n, wt, cases):
     base = recorded_base(n, wt, run_dir.main_tree_from_files(wt))
-    fused.launch(SET_UP_STEP, wt, "verdict-test-change", "run-verdict.sh", "--branch-base", base, "test-change",
-                 ".tdd/issue-%s-spec.md" % n, *cases, env=tunables.with_values(VERI_ISSUE=n),
-                 out=run_dir.run_file("", "verify-test-change.reason"),
-                 err=run_dir.run_file("", "verify-test-change.err"))
+    args, files = fused.test_change_launch(n, base, cases)
+    fused.launch(SET_UP_STEP, wt, "verdict-test-change", *args, env=tunables.with_values(VERI_ISSUE=n), **files)
 
 
 def recorded_base(n, wt, main):
