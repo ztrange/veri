@@ -24,8 +24,8 @@ NAME = "step-close"
 USAGE = "usage: step-close.sh <n>"
 LEDGER = run_dir.ledger("", "%s")
 SUBSTEP = "6"
-REFACTOR_HALF = ".tdd/issue-%s-refactor-half"
-SPEC = ".tdd/issue-%s-spec.md"
+REFACTOR_HALF = run_dir.issue_file("", "%s", "-refactor-half")
+SPEC = run_dir.issue_file("", "%s", "-spec.md")
 TESTS_FROZEN = "tests-frozen.sh"
 COMMENT = "comment.sh"
 
@@ -123,7 +123,7 @@ def mirror(wt, n, step):
     queuing = None
     for k in re.findall(r"⟦criterion (\d+)⟧", step):
         if asked(fused.script("criterion-finished.sh"), k, cwd=wt, stdin=ledger_text(wt, n),
-                 err=".tdd/criterion-finished.err") == 0:
+                 err=run_dir.run_file("", "criterion-finished.err")) == 0:
             if queuing is None:
                 queuing = top is not None and (github_queue.on_hold(top) or github_queue.down(top))
             if queuing:
@@ -203,7 +203,7 @@ def leave_rejected(here, green_sha, cases):
     with contextlib.suppress(FileNotFoundError):
         reason = test_change_reason(wt)
     reason += "".join("\nTEST_CHANGE: %s" % case for case in cases)
-    with open(os.path.join(wt, ".tdd", "verify-refactor.reason"), "w") as f:
+    with open(run_dir.run_file(wt, "verify-refactor.reason"), "w") as f:
         f.write(reason)
     half = fused.read_settled(os.path.join(wt, REFACTOR_HALF % n))
     green = fused_step.record(fused_step.StageRun("refactor-half", wt, n), step)
@@ -216,7 +216,7 @@ def leave_rejected(here, green_sha, cases):
 def skipped_cases(wt, refused, said):
     """`<file>::<case>` of each frozen case a `skipped:` line of <said> names and a line of <refused> names."""
     cases = set()
-    for path in pathlib.Path(wt, ".tdd").glob("tests-frozen-*.record"):
+    for path in pathlib.Path(run_dir.run_file(wt, "")).glob("tests-frozen-*.record"):
         for name, case, _ in filter(None, map(body_record, path.read_text().splitlines())):
             if (any(line.startswith("skipped: %s %s (" % (name, case)) for line in said.splitlines())
                     and any(line.startswith(case + " (") for line in refused.splitlines())):
@@ -231,7 +231,8 @@ def judge(here, cases):
     if fused.load_wait(wt, n, NAME) is None:
         fused.launch(SUBSTEP, wt, leaf, "run-verdict.sh", "--branch-base", fused_step.branch_base(SUBSTEP, wt, n),
                      "test-change", SPEC % n, *cases, env=fused.step_env(n, step),
-                     out=".tdd/verify-test-change.reason", err=".tdd/verify-test-change.err")
+                     out=run_dir.run_file("", "verify-test-change.reason"),
+                     err=run_dir.run_file("", "verify-test-change.err"))
         fused.save_wait(wt, n, NAME, leaf, {})
     return fused.wait(wt, n, NAME, leaf)
 
@@ -244,7 +245,7 @@ def approve(wt, n, cases):
 
 
 def test_change_reason(wt):
-    with open(os.path.join(wt, ".tdd", "verify-test-change.reason")) as f:
+    with open(run_dir.run_file(wt, "verify-test-change.reason")) as f:
         return f.read()
 
 
@@ -252,7 +253,7 @@ def commit(here):
     """The tree check (CO4, D10), then the clear, the `chore: refactor verified` commit and its push (CO5), the
     stage's end."""
     wt, n, step = here.wt, here.n, here.step
-    allowed = {LEDGER % n, ".tdd/issue-%s-added.md" % n, run_dir.refactor_owed("", n)}
+    allowed = {LEDGER % n, run_dir.issue_file("", n, "-added.md"), run_dir.refactor_owed("", n)}
     if set(fused.changed_paths(SUBSTEP, wt)) - allowed:
         raise fused.Stop(SUBSTEP, "tree-check", 1)
     fused.checked(SUBSTEP, fused.script("clear-refactor-pending.sh"), LEDGER % n, step, cwd=wt)
@@ -274,7 +275,7 @@ def stop_check(wt, at=SUBSTEP):
 def stage_end(wt, n):
     """The refactor-loop stage ends with status 0 once the push exits 0, before the mirror and the stop check."""
     try:
-        with open(os.path.join(wt, ".tdd", "stage-rl.t")) as f:
+        with open(run_dir.run_file(wt, "stage-rl.t")) as f:
             started = int(f.read().strip())
     except (OSError, ValueError) as error:
         raise fused.Stop(SUBSTEP, "no .tdd/stage-rl.t", 2) from error
