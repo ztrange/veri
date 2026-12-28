@@ -239,6 +239,11 @@ def _snapshot(lines):
     return {path: _read_text(path) for _, path, __ in earlier_records(lines, "")}
 
 
+def _write_back(snapshot):
+    for path, text in snapshot.items():
+        write_record(path, [text])
+
+
 def assertions_kept(frozen, new):
     return not collections.Counter(case_identity.assertion_statements(frozen)) - collections.Counter(
         case_identity.assertion_statements(new))
@@ -265,8 +270,7 @@ def rerecord_refactored(ledger, green, check_earlier):
         lines, green, exempt, recorded_helpers, rerecorded, kept, issue))
     snapshot = _snapshot(lines)
     if not rewrite_records(earlier_records(lines, ""), rewrite):
-        for path, text in snapshot.items():
-            write_record(path, [text])
+        _write_back(snapshot)
         return 2
     code = check_earlier(ledger, "", sanctioned=exempt)
     if code != 0:
@@ -341,8 +345,7 @@ def rerecord_approved(ledger, approval, cases):
                           ["case=" + case, "file=" + at[(name, case)], "approval=" + approval])
         return 0
     # A record that could not be written keeps no rewrite of the others: the approval took whole or not at all.
-    for path, text in snapshot.items():
-        write_record(path, [text])
+    _write_back(snapshot)
     return 2
 
 
