@@ -99,8 +99,7 @@ def await_test_change(refused):
         save_pending(wt, n, fused.TEST_CHANGE_LEAF, refused.what, refused.code, refused.cases)
         raise fused.Waiting(fused.TEST_CHANGE_LEAF)
     if verdict == 2:
-        if call(script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
-            raise Stop(SET_UP_STEP, "stop-requested.sh exit 0 now", 2)
+        fused.stop_if_now(SET_UP_STEP, wt, call, Stop)
         bail_test_change(refused, "no-verdict", 2)
     return verdict
 

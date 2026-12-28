@@ -218,8 +218,7 @@ def _settle_test_change(resume, state):
     n, wt = resume.n, resume.wt
     verdict = fused.wait(wt, n, REBASE_OWNER, state["leaf"])
     if verdict == 2:
-        if fused.call(fused.script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
-            raise fused.Stop(SUBSTEP_4, "stop-requested.sh exit 0 now", 2)
+        fused.stop_if_now(SUBSTEP_4, wt, fused.call, fused.Stop)
         fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
                       run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
         raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)

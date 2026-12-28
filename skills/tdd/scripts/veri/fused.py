@@ -209,6 +209,12 @@ def check_stop(where, wt):
         raise Stop(where, "stop-requested.sh exit %d%s" % (code, " " + mode if mode else ""), code)
 
 
+def stop_if_now(where, wt, call, stop):
+    """Raise <stop> at <where> with exit 2 when stop-requested.sh, run through <call>, says now."""
+    if call(script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
+        raise stop(where, "stop-requested.sh exit 0 now", 2)
+
+
 def launch(where, wt, name, command, *args, env, out, err, clear=()):
     """A leaf under *Launching a leaf* (FC8): the stop check, refused_by(), the completion files and <clear> removed,
     then detach-leaf.sh supervise.sh <name> <command> <args>, its stdout to <out> and its stderr to <err>."""
