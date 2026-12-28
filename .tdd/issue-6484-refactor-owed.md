@@ -193,3 +193,4 @@ not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `n, 
 - test-only | Large Module: Extract Class — split `test_resume_start.py` (over 400 lines), moving the carried-rebase and test-change cases into their own test file
 taken | Long Function: Extract Function — `handed_back` in `skills/tdd/scripts/veri/preflight.py` is over 30 lines; move the re-record and `test-change` verdict tail into its own function
 applied | c2a76770bf1c9b3fd73bd8e660068d72e3ac3e70 | Long Function: Extract Function — `handed_back` in `skills/tdd/scripts/veri/preflight.py` is over 30 lines; move the re-record and `test-change` verdict tail into its own function	refactor: extract rerecord_or_judge from handed_back (#6484)
+taken | Magic Literal: Replace Magic Literal — name the leaf `"verdict-test-change"` once; it is written in `preflight.launch_test_change` and twice around `step_close`'s `judge` and its caller
