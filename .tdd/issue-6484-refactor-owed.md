@@ -168,3 +168,7 @@ not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `n, 
 - Large Module: Extract Class — `skills/tdd/scripts/veri/preflight.py` is over 400 lines; move the test-change settlement functions into their own module
 - test-only | Duplicated Code: Extract Function — the `#6484` cases in `test_resume_start.py` repeat the same setup (`_carry`, the ledger step, `record_path`, writing the frozen record); extract one helper
 - test-only | Large Module: Extract Class — `test_resume_start.py` is over 400 lines; move the carried-rebase `test-change` cases into their own test file
+### On the `resume-start.sh` path, a case an unticked `⟦puts-back: <file>::<case>⟧` step already names is left out of the judgement, so a REJECT there adds no second step for it, and when no case is left to judge the resume goes on, as `preflight.sh` does ⟦added⟧ ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — in `test_resume_start.py`, move the repeated setup of the `test_6484_*` carried-rebase cases (`_carry`, the step line, `record_path`, writing the frozen record) into one helper
+- test-only | Duplicated Code: Extract Function — in `test_resume_start.py`, move the repeated reading of the judged cases and `⟦puts-back: …⟧` steps from `fake.calls` (the left-out test and the partial-REJECT test) into one helper
+- test-only | Large Module: Extract Class — `test_resume_start.py` is over 400 lines; move the carried-rebase test-change cases and their stand-ins to their own test file
