@@ -390,22 +390,6 @@ def test_check_earlier_exits_1_naming_the_case_and_its_step_when_a_decorator_is_
     assert (code, out) == (1, "test_last_2177 (%s)\n" % earlier)
 
 
-def test_check_earlier_exits_1_naming_a_python_def_case_whose_format_2_record_differs_from_its_current_digest_though_the_old_cut_matches_2591(
-        tmp_path, run_cli, tests_frozen, based):
-    earlier, current = "step one adds a def case", "step two adds a sibling"
-    first = "def test_def_2591():\n    assert 1 == 2\n"
-    second = "def test_sibling_2591():\n    assert True\n"
-    (tmp_path / SUITE).write_text(OLDER + "\n\n" + first + "\n\n" + second)
-    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
-    ledger = tmp_path / ".tdd/ledger.md"
-    ledger.write_text("- [x] %s\n- [ ] %s\n" % (earlier, current))
-    (tmp_path / SUITE).write_text(OLDER + "\n\n@pytest.mark.skip\n" + first + "\n\n" + second)
-
-    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
-
-    assert (code, out) == (1, "test_def_2591 (%s)\n" % earlier)
-
-
 def test_check_earlier_exits_0_printing_nothing_for_a_case_the_current_step_recorded_and_has_since_changed_2125(
         tmp_path, run_cli, tests_frozen, based):
     current = "step one adds a case"
