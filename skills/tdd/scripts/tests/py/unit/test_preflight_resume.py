@@ -1361,3 +1361,34 @@ def test_6484_once_the_step_a_rejected_test_change_adds_is_committed_preflight_s
     assert (code, then[:2]) == (0, [
         ("worktree-setup.sh", ("12",)),
         ("detach-command.sh", ("start", "preflight-fast-12", "sh"))])
+
+
+def test_6484_a_call_resuming_a_waiting_test_change_verdict_that_rejected_commits_the_added_step_then_baselines(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+    drive(handed_back=True, fake=fake)
+    first = len(fake.calls)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake.answers[("wait-leaf.sh", "verdict-test-change")] = (1, "")
+    fake.answers[("rebase-onto-default.sh", None)] = (3, "")
+
+    code, out, _ = drive(fake=fake)
+
+    def step_of(script, args):
+        if script == "add-ledger-step.sh":
+            return "add"
+        if script == "git" and args[:1] in (("add",), ("commit",)):
+            return args[0]
+        if script == "worktree-setup.sh":
+            return "set up"
+        if script == "detach-command.sh" and args[:2] == ("start", "preflight-fast-12"):
+            return "baseline"
+
+    then = [s for s in (step_of(script, args) for script, args, _, _ in fake.calls[first:]) if s]
+    added = then.index("add") if "add" in then else len(then)
+    assert (code, "stopped at" in out, then[added:added + 5]) == (
+        0, False, ["add", "add", "commit", "set up", "baseline"])
