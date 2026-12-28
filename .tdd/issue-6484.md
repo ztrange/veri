@@ -12,7 +12,7 @@
 - [x] `preflight.sh` called again by the same conductor while `verdict-test-change` runs only waits for that leaf: it launches no second one and repeats no call already made, the rebase and `rerecord-rebased` included ⟦criterion 1⟧
 - [x] On verdict 0 `preflight.sh` runs `tests-frozen.sh rerecord-approved` with the text of `.tdd/verify-test-change.reason` as `--approval` and the judged ids, then goes on to the second `worktree-setup.sh` call and the baseline ⟦criterion 1⟧
 - [x] On a verdict other than 0 `preflight.sh` runs no `rerecord-approved`, so every frozen record stays as it was ⟦criterion 1⟧
-- [x] On verdict 0 `preflight.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 1⟧ ⟂ refactor pending
+- [x] On verdict 0 `preflight.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 1⟧
 - [ ] A `rerecord-approved` that exits 2 stops `preflight.sh` at 3 with exit 2, posting no `test-change` comment and starting no baseline ⟦criterion 1⟧
 - [ ] A `verdict-test-change` that exits 2 runs `bail.sh <n> no-verdict test-change` and stops `preflight.sh` with exit 2, its last line `stopped at 3 bailed no-verdict`, re-recording nothing and adding no step ⟦criterion 1⟧
 - [ ] A `verdict-test-change` that exits 2 while `stop-requested.sh` exits 0 printing `now` stops `preflight.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧

@@ -45,3 +45,8 @@
 - Magic Literal: Replace Magic Literal — name the leaf `"verdict-test-change"` once; it is `TEST_CHANGE_LEAF` in `preflight.py` and written out again in `step_close.py`'s `judge` and in its caller's `Stop` message
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, share the `_finished_step`, `Fake`, `veri.fused` `run_script` patch and `drive(handed_back=True, ...)` lines that the passed-verdict `test_6484_*` case repeats from the other test-change cases
 - test-only | Large Module: Extract Class — move the `test_6484_*` cases and their helpers out of `test_preflight_resume.py`, which is over 400 lines, into their own test file
+### On verdict 0 `preflight.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 1⟧
+- Long Function: Extract Function — move the refused-rerecord block of `handed_back` in skills/tdd/scripts/veri/preflight.py (verdict, `rerecord-approved`, comment) into its own function
+- test-only | Duplicated Code: Extract Function — share the identical `Captures` class of the two spec-capture tests in test_preflight_resume.py
+- test-only | Duplicated Code: Extract Function — share the `Fake(wt, _refusing(step))` plus `fused.run_script` monkeypatch setup repeated across the test-change tests in test_preflight_resume.py
+- test-only | Large Module: Move Function — move the test-change cases of test_preflight_resume.py (over 400 lines) into their own test file
