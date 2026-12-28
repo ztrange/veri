@@ -188,55 +188,76 @@ def _record_merged(stack, closed):
         print("stack-land.sh: the merged events were not recorded: %s" % " ".join(said.split())[:300], file=sys.stderr)
 
 
-def main(argv):
+def _settings(argv):
+    """((size, window, stack), None): VERI_SLICE_COMMITS, the settle window and the stack branch; (None, exit code)
+    when the landing ends on its arguments, a GitHub outage or a setting."""
     if argv not in ([], ["--now"]):
-        return entry.refuse(usage=USAGE)
+        return None, entry.refuse(usage=USAGE)
     try:
         outage = os.path.exists(os.path.join(run_dir.main_tree_from_files(), ".tdd", "github-outage"))
     except OSError as error:
-        return entry.refuse("the main working tree cannot be read (%s), so whether GitHub is out is not known"
-                            % error, prefix="stack-land: ")
+        return None, entry.refuse("the main working tree cannot be read (%s), so whether GitHub is out is not known"
+                                  % error, prefix="stack-land: ")
     if outage:
         print("stack-land: .tdd/github-outage exists, so a landing waits for the GitHub outage to end; nothing read,"
               " locked or landed", file=sys.stderr)
-        return 3
+        return None, 3
     size = tunables.get("VERI_SLICE_COMMITS")
     if not (size.isascii() and size.isdigit() and int(size) >= 1):
-        return entry.refuse("VERI_SLICE_COMMITS must be a whole number of 1 or more: %r" % size, prefix="stack-land: ")
+        return None, entry.refuse("VERI_SLICE_COMMITS must be a whole number of 1 or more: %r" % size,
+                                  prefix="stack-land: ")
     window, refusal = merge_common.settle_window()
     if refusal:
-        return entry.refuse(refusal, prefix="stack-land: ")
+        return None, entry.refuse(refusal, prefix="stack-land: ")
     try:
         stack = stack_branch.named(".")
     except stack_branch.Refused as refused:
-        return entry.refuse("stack-branch.sh exits 2: %s" % refused, prefix="stack-land: ")
+        return None, entry.refuse("stack-branch.sh exits 2: %s" % refused, prefix="stack-land: ")
     if stack is None:
-        return entry.refuse("stack-branch.sh exits 3: the repository's CLAUDE.md names no stack branch",
-                            prefix="stack-land: ")
+        return None, entry.refuse("stack-branch.sh exits 3: the repository's CLAUDE.md names no stack branch",
+                                  prefix="stack-land: ")
+    return (size, window, stack), None
+
+
+def _tested_cut(stack, size, now):
+    """((cut, default), None): the stack's tested cut and the default branch; (None, exit code) when the stack is red,
+    there is no tested cut or, without <now>, the stack is live and the cut fewer than <size> commits ahead."""
     code, said = stack_fix.script("stack-red.sh", limit=stack_fix.NETWORK)
     if code == 0:
         red, url = (said.split() + ["", ""])[:2]
         print("stack-land: the stack is red: CI failed on %s (%s); nothing cut or merged" % (red, url), file=sys.stderr)
-        return 1
+        return None, 1
     if code == 2:
-        return entry.refuse("stack-red.sh exits 2: no answer on the stack's CI; nothing cut or merged",
-                            prefix="stack-land: ")
+        return None, entry.refuse("stack-red.sh exits 2: no answer on the stack's CI; nothing cut or merged",
+                                  prefix="stack-land: ")
     code, said = stack_fix.script("stack-green.sh", limit=stack_fix.NETWORK)
     if code == 3:
         print("stack-land: stack-green.sh exits 3: no tested issue end to cut at; nothing to land", file=sys.stderr)
-        return 3
+        return None, 3
     if code == 2:
-        return entry.refuse("stack-green.sh exits 2: no answer on the stack's tested cut; nothing cut or merged",
-                            prefix="stack-land: ")
+        return None, entry.refuse("stack-green.sh exits 2: no answer on the stack's tested cut; nothing cut or merged",
+                                  prefix="stack-land: ")
     cut = said.split()[0]
     default = git.default_branch(cwd=".")
     ahead = int(git.out("rev-list", "--count", "origin/%s..%s" % (default, cut)))
-    if argv != ["--now"] and ahead < int(size):
+    if not now and ahead < int(size):
         live = stack_live.live(stack)
         if live:
             print("stack-land: the cut %s is %d commits ahead of origin/%s, fewer than VERI_SLICE_COMMITS (%s), and the"
                   " stack is live: %s; nothing landed" % (cut, ahead, default, size, live), file=sys.stderr)
-            return 3
+            return None, 3
+    return (cut, default), None
+
+
+def main(argv):
+    settings, ended = _settings(argv)
+    if settings is None:
+        return ended
+    size, window, stack = settings
+    tested, ended = _tested_cut(stack, size, argv == ["--now"])
+    if tested is None:
+        return ended
+    cut, default = tested
     code, _ = stack_fix.script("merge-lock.sh", "take", "--pid", str(os.getpid()))
     if code != 0:
         return entry.refuse("merge-lock.sh take exits %d: the merge lock not taken; nothing fetched, pushed or opened"
