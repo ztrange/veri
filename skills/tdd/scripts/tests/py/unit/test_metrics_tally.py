@@ -67,6 +67,15 @@ def test_a_reroute_whose_kind_is_not_repair_adds_no_revise_phase_to_its_step(met
     assert tally.spent.get("one", {}).get("revise phases", {}) == {}
 
 
+def test_a_repair_reroute_keeps_the_revise_count_and_budget_its_step_and_phase_already_have(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take({"event": "revise", "step": "one", "phase": "green", "budget": "3"})
+    tally.take({"event": "reroute", "step": "one", "phase": "green", "kind": "repair", "budget": "2"})
+
+    assert tally.spent["one"]["revise phases"] == {"green": (1, "3")}
+
+
 @pytest.mark.parametrize("step", ["one", ""], ids=["step", "no step"])
 @pytest.mark.parametrize("event", [
     "step-start", "step-done", "test-run", "structural-pass", "pin", "launch", "exit", "usage", "verdict",
