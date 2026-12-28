@@ -78,3 +78,6 @@
 - Magic Literal: Replace Magic Literal — `".tdd"` is written out 3 or more times in `step_close.py`; name it once (not duplication removal, so not applied here)
 - test-only | Duplicated Code: Extract Function — the verdict-test-change cases in `test_step_close.py` repeat the same setup (ledger, frozen record, spec, branch base) and the same `rerecord-refactored` refusing `Fake` subclass; move both into a shared helper
 - test-only | Large Module: Move Function — `test_step_close.py` is longer than 400 lines; move the verdict-test-change cases into their own test file
+### `tests-frozen.sh rerecord-refactored`, when writing one of several frozen records fails after an earlier one was already rewritten, exits 2 with every record it had rewritten written back byte-identical to what it was before the call, pinned by a case where the second of two record writes fails ⟦added⟧ ⟦criterion 4⟧
+- test-only | Duplicated Code: Extract Function — the `..._6483` two-record case and the `..._4554` closing-check case in `test_tests_frozen_rerecord_refactored.py` repeat the same two-step repository setup; move it into one helper
+- test-only | Duplicated Code: Extract Function — the `open` stand-in that raises `OSError(28, ...)` for one record is written out in several cases of `test_tests_frozen_rerecord_refactored.py`; make it one helper
