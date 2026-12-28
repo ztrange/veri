@@ -51,6 +51,14 @@ def test_a_pin_verdict_pass_after_a_pin_event_keeps_the_steps_kind_pin(metrics_t
     assert tally.spent["one"][metrics_tally.KIND] == "pin"
 
 
+def test_a_pin_verdict_reject_does_not_mark_its_step_already_satisfied(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take({"event": "verdict", "phase": "pin", "step": "one", "verdict": "REJECT"})
+
+    assert tally.spent.get("one", {}).get(metrics_tally.KIND) is None
+
+
 def test_a_reroute_whose_kind_is_not_repair_adds_no_revise_phase_to_its_step(metrics_tally):
     tally = metrics_tally.Tally({}, False)
 
