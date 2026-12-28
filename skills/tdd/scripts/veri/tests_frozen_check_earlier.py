@@ -155,7 +155,7 @@ def _changed_line(step, frozen, owner, nows):
     return entry
 
 
-def _put_back_keys(lines):
+def put_back_keys(lines):
     """The (file, case) keys the unticked steps of `lines` name in a trailing ⟦puts-back: …⟧ mark."""
     keys = []
     for line in lines:
@@ -212,7 +212,7 @@ def check_earlier(ledger, step, exempt=(), sanctioned=()):
         parsed = parse_replaces(step)
         exempt = list(exempt) + (parsed[0] if parsed else [])
         latest, helper_digests = _latest_records(lines, step)
-        spared = (exempt, list(sanctioned) + _put_back_keys(lines))
+        spared = (exempt, list(sanctioned) + put_back_keys(lines))
         changed = _judge_earlier(step, latest, helper_digests, spared)
     except NoAnswer as error:
         remove_pass_marker(step)

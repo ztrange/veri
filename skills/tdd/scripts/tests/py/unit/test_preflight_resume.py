@@ -1665,3 +1665,30 @@ def test_6484_a_reject_with_neither_next_nor_locking_step_tagged_adds_a_step_wit
 
     added = [line for line in ledger.read_text().splitlines() if "⟦puts-back: " in line]
     assert (code, [line.endswith(" ⟦added⟧ ⟦criterion %d⟧" % criterion) for line in added]) == (0, [True])
+
+
+def test_6484_a_case_an_unticked_puts_back_step_already_names_is_left_out_of_the_judgement(drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    repaired, other = owned.values()
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "".join("- [x] %s\n" % step for step in owned)
+        + "- [ ] put the check back ⟦puts-back: %s⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧\n" % repaired)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    fake = _routed(monkeypatch, Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal),
+                                          ("stop-requested.sh", None): (3, ""),
+                                          ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    judged = [list(args[args.index(".tdd/issue-12-spec.md") + 1:])
+              for script, args, _, _ in fake.calls if script == "detach-leaf.sh"]
+    marked = [case for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"
+              for text in args[3:] for case in owned.values() if "⟦puts-back: %s⟧" % case in text]
+    assert (code, judged, marked) == (0, [[other]], [other])

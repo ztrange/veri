@@ -981,6 +981,7 @@ The `check-earlier` subcommand and the judgement of a frozen case that `check` s
 - `check_earlier(ledger, step, exempt=(), sanctioned=())`: the subcommand; returns the exit code.
 - `FrozenCase(name, case, digests, text, helpers)`: a case as frozen. `keeps_assertions(frozen, before, after)`: True when `after` keeps the frozen body's assertions and helpers.
 - `verify_green_skipped(number)`: True when the run of issue `number` skips verify-green.
+- `put_back_keys(lines)`: the (file, case) keys the unticked steps of `lines` name in a trailing `⟦puts-back: <file>::<case>⟧` mark.
 
 ## tests_frozen_rerecord
 The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands, and the readers both modules share; it never imports `tests_frozen`.

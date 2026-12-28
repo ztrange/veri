@@ -35,6 +35,7 @@ from preflight_support import (
     script,
     stopped,
 )
+from tests_frozen_check_earlier import put_back_keys
 from tests_frozen_rerecord import earlier_records
 
 USAGE = "usage: preflight.sh <n> <slug>"
@@ -92,9 +93,11 @@ def handed_back(n, wt, ledger):
             raise Stop(SET_UP_STEP, label(*rerecord), code)
         with open(run_dir.issue_file(wt, n, REBASED_FROM), "a") as f:
             f.write(pre + "\n")
-        refused = RefusedRerecord(n, wt, label(*rerecord), code, cases)
-        launch_test_change(refused)
-        settle_test_change(refused)
+        unjudged = without_put_back(wt, ledger, cases)
+        if unjudged:
+            refused = RefusedRerecord(n, wt, label(*rerecord), code, unjudged)
+            launch_test_change(refused)
+            settle_test_change(refused)
     checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
 
 
@@ -166,6 +169,12 @@ def refused_cases(wt, ledger, refused):
     """`<file>::<case>` of each `<case> (<owning step>)` line of <refused>, from that step's frozen record."""
     owned = {"%s (%s)" % (case, step): name + "::" + case for name, case, step in locked_cases(wt, ledger)}
     return list(filter(None, map(owned.get, refused.splitlines())))
+
+
+def without_put_back(wt, ledger, cases):
+    """<cases> less those an unticked step's ⟦puts-back: …⟧ mark names."""
+    put_back = set(map("::".join, put_back_keys(read_ledger(os.path.join(wt, ledger)).splitlines())))
+    return [case for case in cases if case not in put_back]
 
 
 def locked_cases(wt, ledger):
