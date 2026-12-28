@@ -87,13 +87,13 @@ def passed(held_names, targets, unbracketed, unstrung):
         for chain in chains:
             names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
     use = rb"\s*(?:" + b"|".join(names) + whole
-    unaliased = bytearray(unstrung)
+    searchable = bytearray(unstrung)
     for m in aliasing(names).finditer(unbracketed):
-        unaliased[slice(*m.span())] = BLANK * len(m.group(0))
+        searchable[slice(*m.span())] = BLANK * len(m.group(0))
     for at in grouped:
-        unaliased[at:at + 1] = BLANK
+        searchable[at:at + 1] = BLANK
     ternary = rb"\?\s*(?:(?:[^;\n]|\n(?=[^;()]*\)))*:)?"
-    return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|" + ternary + rb"|\|\||&&|\b(?:else|or|and))" + use, unaliased)
+    return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|" + ternary + rb"|\|\||&&|\b(?:else|or|and))" + use, searchable)
 
 
 def handed_parts(node):
