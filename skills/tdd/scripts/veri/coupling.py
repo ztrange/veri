@@ -63,14 +63,7 @@ def passed(held_names, targets, unbracketed, unstrung):
         return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
     names = list(held_names)
     whole = rb")(?![\w.]|\[(?!:\])|\s*=)"
-    for name in names:
-        conditioned = rb"if[ \t]*\([ \t]*(\w+)[ \t]*=[ \t]*(?:" + name + whole
-        for chain in aliasing([name]).findall(unbracketed) + re.findall(conditioned, unstrung):
-            names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
-    use = rb"\s*(?:" + b"|".join(names) + whole
-    unaliased = bytearray(unstrung)
-    for m in aliasing(names).finditer(unbracketed):
-        unaliased[slice(*m.span())] = b" " * len(m.group(0))
+    conditions, grouped = [], []
     for m in re.finditer(rb"\b(?:if|while)[ \t]*\(", unstrung):
         grouping = [True]
         for at in range(m.end(), len(unstrung)):
@@ -83,7 +76,21 @@ def passed(held_names, targets, unbracketed, unstrung):
             if not grouping:
                 break
             if grouping[-1]:
-                unaliased[at:at + 1] = b" "
+                grouped.append(at)
+        conditions.append(unstrung[m.end():at])
+    for name in names:
+        conditioned = rb"([\w.]+(?:[ \t]*=[ \t]*[\w.]+)*)[ \t]*=[ \t]*(?:" + name + whole
+        chains = aliasing([name]).findall(unbracketed)
+        for condition in conditions:
+            chains += re.findall(conditioned, condition)
+        for chain in chains:
+            names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
+    use = rb"\s*(?:" + b"|".join(names) + whole
+    unaliased = bytearray(unstrung)
+    for m in aliasing(names).finditer(unbracketed):
+        unaliased[slice(*m.span())] = b" " * len(m.group(0))
+    for at in grouped:
+        unaliased[at:at + 1] = b" "
     return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\?(?:[^;\n]*:)?|\|\||&&|\b(?:else|or|and))" + use, unaliased)
 
 

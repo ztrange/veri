@@ -1297,3 +1297,21 @@ def test_a_script_name_in_a_declared_list_given_to_a_name_in_an_if_and_passed_th
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")
+
+
+@pytest.mark.parametrize("condition", [
+    "while (m = N) { run(m) }\n",
+    "if ((m = N)) { run(m) }\n",
+    "if (x && (m = N)) { run(m) }\n",
+    "if (\n  m = N) { run(m) }\n",
+    "if (o.m = N) { run(o.m) }\n",
+    "if (a = m = N) { run(a) }\n",
+], ids=["assigned in a while", "in its own parenthesis", "in a parenthesis after and", "on the line after the if",
+        "to an attribute", "chained"])
+def test_a_script_name_in_a_declared_list_given_to_a_name_anywhere_in_a_condition_and_passed_through_it_is_still_counted_6510(
+        condition, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'const N = ["a.js"]\n' + condition}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")
