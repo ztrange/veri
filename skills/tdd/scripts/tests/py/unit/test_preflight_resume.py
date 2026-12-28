@@ -1271,3 +1271,16 @@ def test_6484_a_call_resuming_a_waiting_test_change_verdict_that_passed_rerecord
         ("comment.sh", ("12", "test-change", "tests/test_one.py::test_same")),
         ("worktree-setup.sh", ("12",)),
         ("detach-command.sh", ("start", "preflight-fast-12", "sh"))])
+
+
+def test_6484_a_preflight_that_has_settled_every_named_case_leaves_no_rebased_from_file(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    approved = [args[-1] for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)]
+    assert (code, approved, (wt / ".tdd" / "issue-12-rebased-from").exists()) == (
+        0, ["tests/test_one.py::test_same"], False)

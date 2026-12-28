@@ -39,6 +39,7 @@ USAGE = "usage: preflight.sh <n> <slug>"
 SET_UP_STEP = 3
 TEST_CHANGE_LEAF = "verdict-test-change"
 WORKTREE_SETUP = "worktree-setup.sh"
+REBASED_FROM = "-rebased-from"
 
 
 @dataclass(frozen=True)
@@ -87,7 +88,7 @@ def handed_back(n, wt, ledger):
         cases = refused_cases(wt, ledger, out)
         if not cases:
             raise Stop(SET_UP_STEP, label(*rerecord), code)
-        with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
+        with open(run_dir.issue_file(wt, n, REBASED_FROM), "a") as f:
             f.write(pre + "\n")
         refused = RefusedRerecord(n, wt, label(*rerecord), code, cases)
         launch_test_change(refused)
@@ -105,6 +106,7 @@ def settle_test_change(refused):
     checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger_path(n), "--approval", reason, *cases,
             cwd=wt)
     checked(SET_UP_STEP, script("comment.sh"), n, "test-change", *cases, cwd=wt)
+    os.remove(run_dir.issue_file(wt, n, REBASED_FROM))
 
 
 def await_test_change(refused):
