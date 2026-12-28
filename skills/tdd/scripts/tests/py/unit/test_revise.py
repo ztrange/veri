@@ -973,6 +973,27 @@ def test_a_replacement_steps_revise_whose_copied_code_exits_1_spends_the_attempt
 
 
 @pytest.mark.parametrize("phase", ["green", "refactor"])
+def test_a_replacement_steps_revise_with_its_verifier_switched_off_still_spends_the_attempt_on_copied_code_6325(
+        revise, phase):
+    step = "one thing is replaced ⟦replacement⟧ ⟦criterion 3⟧"
+    if phase == "refactor":
+        _refactor(revise)
+        rejected = revise.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+        rejected.write_text(json.dumps(dict(json.loads(rejected.read_text()), step=step)))
+        (revise.wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] %s ⟂ refactor pending\n" % step)
+    else:
+        (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    (revise.wt / ".tdd" / "issue-12-red-half").write_text(RED_HALF % step)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text("%s\n" % phase)
+    code, out, err, fake = revise(answers={("copied-code.sh", None): (1, "src/new.py:3-7\n"),
+                                           ("wait-leaf.sh", "revise-%s-2" % phase): (3, "")}, argv=("12", phase))
+
+    assert (code, fake.launched()) == (3, ["revise-%s-1" % phase, "revise-%s-2" % phase]), out + err
+    assert "verify-%s-skipped" % phase not in [c[1][0] for c in fake.calls if c[0] == "event.sh"]
+    assert not (revise.wt / ".tdd" / ("verdict-%s.exit" % phase)).exists()
+
+
+@pytest.mark.parametrize("phase", ["green", "refactor"])
 def test_an_unmarked_steps_revise_never_calls_copied_code_and_launches_its_verifier_6325(revise, phase):
     if phase == "refactor":
         _refactor(revise)

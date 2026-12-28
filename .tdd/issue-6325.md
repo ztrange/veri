@@ -52,4 +52,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `copied-code.sh` skips the `\ No newline at end of file` marker, so line numbers and blocks stay right for a file with no trailing newline ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a braced-language definition with `*` in its leading words (e.g. `function* read(`) is found ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a braced-language definition whose signature wraps after `=` is found ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `revise.sh` on a `[replacement]` step with `green` or `refactor` verification switched off still spends the attempt when `copied-code.sh` exits 1 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: `revise.sh` on a `[replacement]` step with `green` or `refactor` verification switched off still spends the attempt when `copied-code.sh` exits 1 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
