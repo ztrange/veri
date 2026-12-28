@@ -2299,6 +2299,16 @@ def test_fails_at_head_is_false_for_a_gate_that_passes_there_with_the_same_outpu
     assert verify_gates.fails_at_head("make lint", "warning\n") is False
 
 
+def test_fails_at_head_is_false_when_the_outputs_differ_only_in_surrounding_whitespace_6540(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    through_fixture(fake_processes, lambda args, **_: subprocess.CompletedProcess(
+        args, 1 if str(args[0]) == "sh" else 0, b"red\n" if str(args[0]) == "sh" else b"", b""))
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.fails_at_head("make lint", "  red\n\n") is False
+
+
 def test_fails_at_head_runs_the_gate_under_a_veri_head_scratch_directory_6540(tmp_path, monkeypatch, fake_processes):
     monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
     ran_in = []
