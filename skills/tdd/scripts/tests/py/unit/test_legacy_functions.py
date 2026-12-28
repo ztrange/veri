@@ -35,8 +35,8 @@ def test_a_report_that_cannot_be_read_exits_2_with_one_stderr_line_probing_and_r
     if report is not None:
         (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
     probeable = {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": (1, "", "")}
-    fake = fake_processes.answers(probeable if request.node.callspec.id == "first-without-mutation" else {},
-                                  default=(0, "", ""))
+    probed = request.node.callspec.id in ("first-without-mutation", "two-field-mutation")
+    fake = fake_processes.answers(probeable if probed else {}, default=(0, "", ""))
 
     code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
