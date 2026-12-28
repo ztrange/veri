@@ -2258,6 +2258,30 @@ def test_main_reads_the_branch_prompts_spec_rows_named_mid_line_by_a_blob_url_an
                                             b"past-the-range")]) == (0, [False, True, True, False])
 
 
+@pytest.mark.parametrize("listed, named", [
+    ("ZZ1, ZZ2", ["ZZ1", "ZZ2"]),
+    ("ZZ1–ZZ3", ["ZZ1", "ZZ2", "ZZ3"]),
+    ("ZZ1-3", ["ZZ1", "ZZ2", "ZZ3"]),
+    ("ZZ1, ZZ3-4", ["ZZ1", "ZZ3", "ZZ4"]),
+    ("Zz1, Zz2", ["Zz1", "Zz2"]),
+], ids=["comma-list", "en-dash-range", "bare-end-first-range", "bare-end-later-range", "lowercase-prefix"])
+def test_main_reads_exactly_the_branch_prompts_spec_rows_each_form_of_a_rows_list_names_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt, listed, named):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(f"Spec: specs/prd-zz.md , rows {listed}\n".encode())
+    at_base = "".join(f"| {row} | wording-of-{row} |\n" for row in ("ZZ1", "ZZ2", "ZZ3", "ZZ4", "ZZ5", "Zz1", "Zz2", "Zz3"))
+
+    def show(line, **_):
+        return (0, at_base, "") if line.endswith("0123abcdef:specs/prd-zz.md") else (1, "", "")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, re.findall(rb"wording-of-(\w+)", out)) == (0, [row.encode() for row in named])
+
+
 def test_main_separates_the_branch_prompts_spec_row_blocks_from_several_spec_lines_with_a_blank_line_6558(
         tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
     monkeypatch.chdir(tmp_path)
