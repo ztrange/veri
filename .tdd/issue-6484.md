@@ -22,7 +22,7 @@
 - [x] `tests-frozen.sh check-earlier` does not refuse a changed case that an unticked ledger step names in a trailing `⟦puts-back: <file>::<case>⟧` mark, so a pending refactor's close and the repair step's own checks go on until that step has run ⟦criterion 2⟧
 - [x] `tests-frozen.sh check-earlier` still refuses a changed case whose `⟦puts-back: <file>::<case>⟧` step is ticked ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [x] On verdict 1 `preflight.sh` adds, through `add-ledger-step.sh`, one step before the next unchecked step, saying to put back in the named case the check the verifier's reason names, carrying that reason and marked `⟦puts-back: <file>::<case>⟧ ⟦diff-checked⟧` ⟦criterion 2⟧
-- [ ] `preflight.sh` commits the step a REJECT added, the ledger and its `-added.md` record alone, as a `plan:` commit ⟦criterion 2⟧
+- [x] `preflight.sh` commits the step a REJECT added, the ledger and its `-added.md` record alone, as a `plan:` commit ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] Once the step a REJECT added is committed, `preflight.sh` goes on to the second `worktree-setup.sh` call and the baseline instead of stopping ⟦criterion 2⟧
 - [ ] A `preflight.sh` call that resumes a waiting `verdict-test-change` and reads a REJECT adds and commits the step as the launching call does, then goes on to the second `worktree-setup.sh` call and the baseline, instead of raising the saved refusal ⟦added⟧ ⟦criterion 2⟧
 - [ ] A reason of several lines, or one holding `⟦…⟧` marks or ` ⟂ `, still gives one ledger line whose only marks are the step's own ⟦criterion 2⟧

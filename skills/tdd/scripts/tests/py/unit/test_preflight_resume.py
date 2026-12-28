@@ -1322,3 +1322,24 @@ def test_6484_a_rejected_test_change_adds_one_puts_back_step_carrying_the_reason
     said = text.removesuffix(marks)
     assert (path, where, anchored, text.endswith(marks), case in said, reason in said) == (
         ".tdd/issue-12.md", "before", ["- [ ] add three ⟦criterion 1⟧"], True, True, True)
+
+
+def test_6484_the_step_a_rejected_test_change_adds_is_committed_with_its_added_record_alone_as_a_plan_commit(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    drive(handed_back=True, fake=fake)
+
+    def paths(args):
+        return sorted(os.path.relpath(os.path.join(str(wt), path), str(wt)) for path in args[args.index("--") + 1:])
+
+    after = fake.calls[fake.names().index("add-ledger-step.sh") + 1:]
+    staged = [paths(args) for script, args, _, _ in after if script == "git" and args[:1] == ("add",)]
+    committed = [(args[args.index("-m") + 1].startswith("plan: "), paths(args))
+                 for script, args, _, _ in after if script == "git" and args[:1] == ("commit",)]
+    both = [".tdd/issue-12-added.md", ".tdd/issue-12.md"]
+    assert (staged, committed) == ([both], [(True, both)])
