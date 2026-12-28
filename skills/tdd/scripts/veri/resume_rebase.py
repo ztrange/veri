@@ -170,7 +170,14 @@ def _rerecord(n, wt, pre):
         args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n), cases)
         fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n),
                      **files)
-        fused.checked(SUBSTEP_4, fused.script("wait-leaf.sh"), preflight.TEST_CHANGE_LEAF, cwd=wt)
+        wait = (fused.script("wait-leaf.sh"), preflight.TEST_CHANGE_LEAF)
+        verdict = fused.call(*wait, cwd=wt)[0]
+        if verdict == 2:
+            fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
+                          run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
+            raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
+        if verdict:
+            raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
         step_close.approve(wt, n, cases, SUBSTEP_4)
         return
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
