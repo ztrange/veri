@@ -922,3 +922,21 @@ def test_trap_given_a_launch_kills_the_leaf_with_its_watchs_grace_and_writes_2_t
     assert calls == [("kill_tree", holder.leaf, 2.5), ("end_seen", holder.seen, 2.5),
                      *([("on_exit",)] if given_on_exit else []), ("_exit", 2)]
     assert pathlib.Path(launch.exitfile).read_text().strip() == "2"
+
+
+def test_attempt_once_given_a_leaf_whose_exit_code_file_appears_as_poll_finds_it_ended_answers_from_the_file_not_killed_external(
+        monkeypatch, tmp_path, supervise, fake_processes):
+    launch = a_launch(supervise, tmp_path)
+    leaf_launched(monkeypatch, fake_processes, {})
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(supervise, "pause", lambda _poll: None)
+
+    def poll(_leaf):
+        pathlib.Path(launch.rcfile).write_text("0\n")
+        return 0
+
+    monkeypatch.setattr(process_fakes.FakePopen, "poll", poll)
+
+    status, reason, rc, _a0 = supervise.attempt_once(supervise.LeafHolder(), launch, None)
+
+    assert (status, reason, rc) == ("success", "", "0")
