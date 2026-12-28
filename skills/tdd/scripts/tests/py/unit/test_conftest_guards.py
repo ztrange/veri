@@ -377,6 +377,40 @@ def test_2246_the_inherited_tmpdir_guard_fails_planted_cases_that_create_in_it_t
         assert str(inherited / leak) in output
 
 
+def test_the_inherited_tmpdir_guard_still_fails_creation_outside_a_checkout_that_sits_under_it_naming_the_path_issue_6551(pytester, monkeypatch, tmp_path):
+    inherited = tmp_path / "inherited"
+    checkout = inherited / "checkout"
+    checkout.mkdir(parents=True)
+    monkeypatch.setenv("TMPDIR", str(inherited))
+    monkeypatch.setattr(conftest.tempfile, "tempdir", str(inherited))
+    monkeypatch.setattr(conftest, "ROOT", checkout)
+    monkeypatch.setattr(conftest, "ROOT_NAME", str(checkout))
+    pytester.makepyfile(test_planted="""
+        import os
+        import pathlib
+
+        INHERITED = pathlib.Path(%r)
+
+        def test_leaks_through_mkdir():
+            (INHERITED / "checkout-sibling-mkdir").mkdir()
+
+        def test_leaks_through_open():
+            with open(INHERITED / "leak-open", "w") as handle:
+                handle.write("x")
+
+        def test_leaks_through_os_open():
+            os.close(os.open(str(INHERITED / "checkout-sibling-os-open"), os.O_CREAT | os.O_WRONLY))
+    """ % str(inherited))
+
+    result = pytester.runpytest_inprocess("-p", "no:cacheprovider", plugins=[conftest])
+
+    result.assert_outcomes(failed=3)
+    output = result.stdout.str()
+    assert "the inherited TMPDIR" in output
+    for leak in ("checkout-sibling-mkdir", "leak-open", "checkout-sibling-os-open"):
+        assert str(inherited / leak) in output
+
+
 def test_the_inherited_tmpdir_guard_lets_a_module_that_is_not_a_test_file_create_in_it_through_mkdir_open_or_os_open(pytester, monkeypatch, tmp_path):
     inherited = tmp_path / "inherited"
     inherited.mkdir()
