@@ -793,3 +793,17 @@ def test_6325_in_a_linked_worktree_the_branch_base_is_read_from_the_main_working
     found = copied_code(linked, "12")
 
     assert (found.returncode, found.stdout) == (1, "src/loader.py:2-6\n" + COPIED), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_unchanged_region_lines_of_a_modified_file_neither_count_as_copied_nor_join_a_run(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    kept = COPIED + APART + FIRST + SECOND + THIRD
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, "src__store.py": "def load(path):\n" + kept,
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("def load(path):\n" + kept + FOURTH + FIFTH)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (3, ""), found.stderr
