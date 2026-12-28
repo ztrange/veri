@@ -194,7 +194,8 @@ def judged_reply(leaf, command, guard, retries):
             return marked
 
 
-def main(argv):
+def read_arguments(argv):
+    """An exit code once the arguments are refused, else (options, words, test_ids, leaf, flags)."""
     options = dict.fromkeys(VALUE_FLAGS, "")
     words = list(argv)
     while words and takes_a_value(words[0]):
@@ -221,6 +222,14 @@ def main(argv):
     words, test_ids = pin_ids(words)
     if len(words) > 4:
         return entry.to_contract(build_verify_prompt.refuse("build-verify-prompt: too many arguments"))
+    return options, words, test_ids, leaf, flags
+
+
+def main(argv):
+    read = read_arguments(argv)
+    if isinstance(read, int):
+        return read
+    options, words, test_ids, leaf, flags = read
     # The commit a verifier reads its run lines, and whether it is veri's own tree, at (#4263): the `--branch-base` the
     # conductor recorded (#4375, #4376), never a merge base with a remote-tracking ref a leaf could rewrite.
     base = options["--branch-base"]
