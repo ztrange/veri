@@ -809,3 +809,29 @@ def test_6558_rows_applied_together_never_rewrite_the_text_another_row_inserted(
     run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert [state for state in seen if state != original] == [b"flag = not False\nenabled = True\n"]
+
+
+def test_6558_in_a_half_proven_red_by_the_other_halfs_green_a_sub_half_of_two_rows_proven_red_the_same_way_is_not_run(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    applied = []
+
+    def red_on_seventh(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        applied.append(broken)
+        return (int("seventh" in broken), "", "")
+
+    fake_processes.answers({}, default=red_on_seventh)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    answers = ["caught" if name == "seventh" else "unpinned" for name in names]
+    assert (code, out) == (1, "".join(f"{name}: {answer}\n" for name, answer in zip(names, answers, strict=True)))
+    assert {"fifth", "sixth", "seventh", "eighth"} not in applied
+    assert {"seventh", "eighth"} not in applied
