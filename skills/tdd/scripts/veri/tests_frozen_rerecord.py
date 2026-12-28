@@ -240,8 +240,7 @@ def _snapshot(lines):
 
 
 def _write_back(snapshot):
-    for path, text in snapshot.items():
-        write_record(path, [text])
+    return all([write_record(path, [text]) for path, text in snapshot.items()])
 
 
 def assertions_kept(frozen, new):
@@ -276,9 +275,8 @@ def rerecord_refactored(ledger, green, check_earlier):
     if code != 0:
         # A failed check, exit 1 or 2, keeps no rewrite: .tdd/ is gitignored, so a record left at the refactored
         # digests would make the revert route skip every case (#4554).
-        for path, text in snapshot.items():
-            if not write_record(path, [text]):
-                return 2
+        if not _write_back(snapshot):
+            return 2
     else:
         tests_frozen_rewritten.log_rerecords(green, rerecorded, kept[1])
     return code
