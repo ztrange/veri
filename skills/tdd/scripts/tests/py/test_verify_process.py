@@ -3240,3 +3240,22 @@ def test_fails_at_head_leaves_no_scratch_worktree_registered_in_the_repository_6
                             capture_output=True, text=True).stdout
     assert (result, [line for line in listed.splitlines() if line.startswith("worktree ")]) == (
         True, ["worktree %s" % os.path.realpath(tmp_path)])
+
+
+@pytest.mark.process("verify_gates.fails_at_head adds a real git worktree of HEAD~1 under a temp directory")
+def test_fails_at_head_removes_its_scratch_temp_directory_6540(tmp_path, monkeypatch):
+    verify_gates = importlib.import_module("veri.verify_gates")
+    new_repo(tmp_path)
+    for message in ("base", "red"):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", message],
+                       cwd=tmp_path, check=True)
+    monkeypatch.chdir(tmp_path)
+    temp_root = Path(os.path.realpath(tmp_path)) / "temp-root"
+    temp_root.mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(temp_root))
+    ran_in = tmp_path / "gate-ran-in"
+
+    result = verify_gates.fails_at_head('pwd > "%s"; exit 1' % ran_in, "")
+
+    scratch = Path(ran_in.read_text().strip()).parent
+    assert (result, scratch.parent, list(temp_root.iterdir())) == (True, temp_root, [])
