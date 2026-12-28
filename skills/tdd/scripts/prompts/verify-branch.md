@@ -23,10 +23,15 @@ found, not the first few. A value the diff only gives a name, the value itself u
 not a behaviour to list, and needs neither a case nor a break.
 
 A break is code you change on purpose to see whether a case goes red. A behaviour whose case
-you can name by reading the tests needs no break. Run each break against the test files
-`{{AFFECTED_SUITES}}` prints only. Then apply the breaks none of them caught together and run
-the fast command, `{{FAST_CMD}}`, once: green, every one of them is unpinned; red, split the
-set in halves and run each half the same way. Never run the full test command once per break.
+you can name by reading the tests needs no break. Write every other break as one JSON line with
+`name`, `file`, `old` (text that occurs exactly once in `file`) and `new`, adding `case` (the
+test file or node id you expect to catch it) when you can name one. Put all the lines in one
+file outside the repository and check them with one call of
+`{{BREAK_CHECK}} <that file> -- <command>`, where `<command>` runs the test files
+`{{AFFECTED_SUITES}}` prints and then the fast command, `{{FAST_CMD}}` (join the two with `&&`
+inside one `sh -c`). Run no break by hand. A behaviour whose row the script calls `unpinned`
+is unpinned; correct each `no-answer` row and give it to the script again. Never run the full
+test command once per break.
 
 PASS if the branch satisfies every acceptance criterion. REJECT, naming each criterion or
 behaviour the diff leaves unmet or unpinned by a case, otherwise, and write one

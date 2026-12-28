@@ -1,0 +1,162 @@
+"""break-check.sh's computations, run in-process."""
+if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+from itertools import combinations
+from pathlib import Path
+
+import detect_test_command
+import entry
+from mutation_probe import load_failure, run_with, time_bound
+
+USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
+NO_ANSWER = "no-answer"
+CAUGHT = "caught"
+UNPINNED = "unpinned"
+FILE = "file"
+OLD = "old"
+NEW = "new"
+
+
+def main(argv):
+    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
+    if len(argv) < 3 or argv[1] != "--":
+        return entry.refuse(usage=USAGE)
+    rows = []
+    for number, line in enumerate(Path(argv[0]).read_text().splitlines(), 1):
+        row = parsed(line)
+        if row is None:
+            return entry.refuse(f"break-check.sh: line {number} is not a row")
+        rows.append(row)
+    if run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=time_bound()).returncode:
+        return entry.refuse("break-check.sh: the command is red with no break applied")
+    answers = [answer_alone(row) for row in rows]
+    rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
+    together = iter(check(rest, argv[2:]) if rest else [])
+    answers = [answer or next(together) for answer in answers]
+    for row, answer in zip(rows, answers, strict=True):
+        print(f"{row['name']}: {answer}")
+    if NO_ANSWER in answers:
+        return 2
+    return 1 if UNPINNED in answers else 0
+
+
+def parsed(line):
+    try:
+        row = json.loads(line)
+    except ValueError:
+        return None
+    if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("name", FILE, OLD, NEW)):
+        return row
+    return None
+
+
+def answer_alone(row):
+    if not applies(row):
+        return NO_ANSWER
+    return answer_by_case(row)
+
+
+def applies(row):
+    path = Path(row[FILE])
+    if row[OLD] == row[NEW] or not path.is_file():
+        return False
+    content, old = path.read_bytes(), row[OLD].encode()
+    return old in content and content.find(old) == content.rfind(old)
+
+
+def case_runner():
+    quiet = detect_test_command.resolved("quiet test files", None, ".")
+    if quiet:
+        return os.fsdecode(quiet) + ' "$@"'
+    one = detect_test_command.resolved("one test file", None, ".")
+    return one and os.fsdecode(one)
+
+
+def answer_by_case(row):
+    runner = "case" in row and case_runner()
+    if not runner:
+        return None
+    command = ["sh", "-c", runner, "sh", row["case"]]
+    bound = time_bound()
+    try:
+        ran = run_broken([row], command, timeout=bound)
+        if not ran.returncode or run_broken([], command, timeout=bound).returncode:
+            return None
+    except subprocess.TimeoutExpired:
+        return NO_ANSWER
+    return NO_ANSWER if unloaded(ran) else CAUGHT
+
+
+def unloaded(ran):
+    return load_failure(ran) or re.search(r"^ERROR [^\s:]+(?: - |$)", ran.stdout, re.M)
+
+
+def check(rows, command):
+    if overlapping(rows):
+        return split(rows, command)
+    ran, hung = None, False
+    try:
+        ran = run_broken(rows, command, timeout=time_bound())
+    except subprocess.TimeoutExpired:
+        hung = True
+    if ran and not ran.returncode:
+        return [UNPINNED] * len(rows)
+    unanswered = hung or ran and unloaded(ran)
+    if len(rows) == 1:
+        return [NO_ANSWER if unanswered else CAUGHT]
+    return split(rows, command) if unanswered else split_red(rows, command)
+
+
+def check_red(rows, command):
+    if len(rows) == 1:
+        return [CAUGHT]
+    return split_red(rows, command)
+
+
+def split(rows, command):
+    half = len(rows) // 2
+    return check(rows[:half], command) + check(rows[half:], command)
+
+
+def split_red(rows, command):
+    half = len(rows) // 2
+    first = check(rows[:half], command)
+    second = check_red if set(first) == {UNPINNED} else check
+    return first + second(rows[half:], command)
+
+
+def overlapping(rows):
+    return any(a & b for a, b in combinations(map(changed_bytes, rows), 2))
+
+
+def start_of(row):
+    return Path(row[FILE]).read_bytes().find(row[OLD].encode())
+
+
+def changed_bytes(row):
+    start = start_of(row)
+    path = Path(row[FILE]).resolve()
+    return {(path, at) for at in range(start, start + len(row[OLD].encode()))}
+
+
+def run_broken(rows, command, timeout=None):
+    broken = {}
+    for row in sorted(rows, key=start_of, reverse=True):
+        path = Path(row[FILE]).resolve()
+        content = broken.get(path) or path.read_bytes()
+        start = start_of(row)
+        broken[path] = content[:start] + row[NEW].encode() + content[start + len(row[OLD].encode()):]
+    pipe = subprocess.PIPE
+    with tempfile.TemporaryDirectory() as cache:
+        env = {**os.environ, "PYTHONPYCACHEPREFIX": cache}
+        return run_with(broken, command, stdout=pipe, stderr=pipe, text=True, timeout=timeout, env=env)
+
+
+if __name__ == "__main__":
+    entry.run(main, sys.argv[1:])

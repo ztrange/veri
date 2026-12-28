@@ -33,7 +33,7 @@ def rendered(tmp_path, fake_processes, monkeypatch):
     extra.write_bytes(b"x\n")
     bdp = importlib.import_module("veri.build_develop_prompt")
     bvp = importlib.import_module("veri.build_verify_prompt")
-    monkeypatch.setattr(bvp, "touching_cases", lambda path: b"")
+    monkeypatch.setattr(importlib.import_module("veri.verify_prompt_slots"), "touching_cases", lambda path: b"")
     prompts, refused = [], []
     fake_processes.answers(
         {"git ls-files": (0, "", ""), "git cat-file": (0, "", ""), "git rev-parse": (0, SHA + "\n", "")})

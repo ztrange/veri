@@ -1098,6 +1098,48 @@ def test_main_renders_no_every_case_exists_check_in_the_expand_or_migrate_prompt
     assert carries == {"expand": (0, False), "migrate": (0, False)}
 
 
+def test_main_numbers_the_last_phase_check_4_outside_expand_cover_new_and_migrate_6558(
+        tmp_path, capsysbinary, build_verify_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
+    step = ("Interface change: frob(nitz, quux) becomes zorblat(nitz) "
+            "⟦phases: expand, migrate, contract-a⟧ ⟦criterion 2⟧")
+
+    code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", "contract-a", str(spec),
+                                     "tests/py/test_zorblat.py", "0123abc"])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, re.findall(rb"(?m)^(\d+)\. \*\*Every case the step asks for exists", out)) == (0, [b"4"])
+
+
+def test_main_numbers_the_last_phase_check_5_in_migrate_6558(
+        tmp_path, capsysbinary, build_verify_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
+    step = ("Interface change: frob(nitz, quux) becomes zorblat(nitz) "
+            "⟦phases: expand, migrate⟧ ⟦criterion 2⟧")
+
+    code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", "migrate", str(spec),
+                                     "tests/py/test_zorblat.py", "0123abc"])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, re.findall(rb"(?m)^(\d+)\. \*\*Every case the step asks for exists", out)) == (0, [b"5"])
+
+
+@pytest.mark.parametrize("phase", ["expand", "cover-new"])
+def test_main_numbers_the_last_phase_check_5_in_expand_and_cover_new_6558(
+        tmp_path, capsysbinary, build_verify_prompt, phase):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
+    step = f"Interface change: frob(nitz, quux) becomes zorblat(nitz) ⟦phases: {phase}⟧ ⟦criterion 2⟧"
+
+    code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", phase, str(spec),
+                                     "tests/py/test_zorblat.py", "0123abc"])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, re.findall(rb"(?m)^(\d+)\. \*\*Every case the step asks for exists", out)) == (0, [b"5"])
+
+
 def test_main_renders_the_expand_migrate_contract_a_and_contract_b_verify_prompts_with_exit_0_no_stderr_and_each_its_own_phase_heading(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
@@ -1422,6 +1464,32 @@ def test_main_renders_a_red_prompt_without_fast_cmd_byte_identical_to_the_templa
 
     expected = (0, (b"shared rules\nspec: the criteria\nlast check.\n\nPASS only if\n", True), b"")
     assert (plain, with_env) == (expected, expected)
+
+
+def test_main_renders_a_red_prompt_with_fast_cmd_with_the_fast_check_fragments_trailing_newlines_stripped_6558(
+        tmp_path, capsysbinary):
+    scripts = tmp_path / "scripts"
+    (scripts / "veri").mkdir(parents=True)
+    module_path = scripts / "veri" / "build_verify_prompt.py"
+    module_path.write_bytes((SCRIPTS / "veri" / "build_verify_prompt.py").read_bytes())
+    (scripts / "prompts").mkdir()
+    for name, text in {
+            "verify-red.md": b"{{SHARED}}\nspec: {{ISSUE_SPEC}}\nlast check.{{RED_FAST_CHECK}}\n\nPASS only if\n",
+            "_shared.md": b"shared rules\n",
+            "_verify-red-fast.md": b"FAST CHECK\n\n\n",
+            "_verify-output-contract.md": CLOSING}.items():
+        (scripts / "prompts" / name).write_bytes(text)
+    loader = importlib.util.spec_from_file_location("fast_build_verify_prompt", module_path)
+    module = importlib.util.module_from_spec(loader)
+    loader.loader.exec_module(module)
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"the criteria\n")
+
+    code = module.main(["--fast-cmd", "make unit", "red", str(spec), "tests/a.test.sh", "case one"])
+    out, err = capsysbinary.readouterr()
+
+    expected = b"shared rules\nspec: the criteria\nlast check.\n\nFAST CHECK\n\nPASS only if\n"
+    assert (code, split_closing(out), err) == (0, (expected, True), b"")
 
 
 def test_main_renders_a_verify_beside_prompt_telling_the_blind_verifier_to_reject_a_diff_that_changes_the_old_interfaces_behaviour_or_makes_it_a_proxy_2826(
@@ -1951,6 +2019,17 @@ def test_4106_plan_fills_the_legacy_slot_with_the_legacy_fragment_for_a_legacy_s
         "legacy": (0, True, False), "plain": (0, False, False), "refactor": (0, False, False)}
 
 
+def test_6558_a_legacy_heading_adds_the_legacy_plan_paragraph_in_the_plan_phase_alone(tmp_path):
+    optional_fragments = importlib.import_module("veri.verify_prompt_slots").optional_fragments
+    spec = tmp_path / "spec.md"
+    spec.write_text("the spec\n\n## Legacy\n\nRun kind: legacy.\n")
+
+    added = {phase: "LEGACY_PLAN" in optional_fragments("wrap the parser", phase, "make unit", str(spec), "prompts")
+             for phase in ("plan", "red", "green", "refactor", "diff", "branch")}
+
+    assert added == {"plan": True, "red": False, "green": False, "refactor": False, "diff": False, "branch": False}
+
+
 def test_6323_plan_fills_the_legacy_slot_for_a_ledger_holding_a_seam_surround_step_though_the_spec_has_no_legacy_section(
         tmp_path, spec, run_cli, build_verify_prompt):
     ledger = tmp_path / "ledger.md"
@@ -2193,6 +2272,81 @@ def test_main_reads_the_branch_prompts_spec_rows_named_mid_line_by_a_blob_url_an
                                             b"past-the-range")]) == (0, [False, True, True, False])
 
 
+@pytest.mark.parametrize("listed, named", [
+    ("ZZ1, ZZ2", ["ZZ1", "ZZ2"]),
+    ("ZZ1–ZZ3", ["ZZ1", "ZZ2", "ZZ3"]),
+    ("ZZ1-3", ["ZZ1", "ZZ2", "ZZ3"]),
+    ("ZZ1, ZZ3-4", ["ZZ1", "ZZ3", "ZZ4"]),
+    ("Zz1, Zz2", ["Zz1", "Zz2"]),
+], ids=["comma-list", "en-dash-range", "bare-end-first-range", "bare-end-later-range", "lowercase-prefix"])
+def test_main_reads_exactly_the_branch_prompts_spec_rows_each_form_of_a_rows_list_names_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt, listed, named):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(f"Spec: specs/prd-zz.md , rows {listed}\n".encode())
+    at_base = "".join(f"| {row} | wording-of-{row} |\n" for row in ("ZZ1", "ZZ2", "ZZ3", "ZZ4", "ZZ5", "Zz1", "Zz2", "Zz3"))
+
+    def show(line, **_):
+        return (0, at_base, "") if line.endswith("0123abcdef:specs/prd-zz.md") else (1, "", "")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, re.findall(rb"wording-of-(\w+)", out)) == (0, [row.encode() for row in named])
+
+
+def test_main_separates_the_branch_prompts_spec_row_blocks_from_several_spec_lines_with_a_blank_line_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(b"Spec: specs/prd-zz.md , rows ZZ1\nSpec: specs/prd-yy.md , rows YY1\n")
+
+    def show(line, **_):
+        if line.endswith("0123abcdef:specs/prd-zz.md"):
+            return (0, "| ZZ1 | first-file-wording |\n", "")
+        return (0, "| YY1 | second-file-wording |\n", "") if line.endswith("0123abcdef:specs/prd-yy.md") else (1, "", "")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, b"| ZZ1 | first-file-wording |\n\n| YY1 | second-file-wording |" in out) == (0, True)
+
+
+def test_main_takes_only_lines_that_start_with_a_pipe_as_the_branch_prompts_spec_rows_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(b"Spec: specs/prd-zz.md , rows ZZ1\n")
+    at_base = "Prose naming | ZZ1 | mid-line-pipe-wording\n| ZZ1 | table-row-wording |\n"
+
+    def show(line, **_):
+        return (0, at_base, "") if line.endswith("0123abcdef:specs/prd-zz.md") else (1, "", "")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, b"table-row-wording" in out, b"mid-line-pipe-wording" in out) == (0, True, False)
+
+
+def test_main_reads_the_branch_prompts_spec_rows_from_a_spec_holding_non_utf8_bytes_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(b"Frob \xff\xfe must nitz.\n\nSpec: specs/prd-zz.md , rows ZZ1\n")
+
+    def show(line, **_):
+        return (0, "| ZZ1 | named-row-wording |\n", "") if line.endswith("0123abcdef:specs/prd-zz.md") else (1, "", "")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, b"Frob \xff\xfe must nitz." in out, b"| ZZ1 | named-row-wording |" in out) == (0, True, True)
+
+
 def test_main_renders_the_branch_prompt_without_rows_and_names_the_spec_file_absent_at_the_branch_base(
         tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
     monkeypatch.chdir(tmp_path)
@@ -2207,6 +2361,41 @@ def test_main_renders_the_branch_prompt_without_rows_and_names_the_spec_file_abs
     out, err = capsysbinary.readouterr()
 
     assert (code, b"Frob must nitz." in out, b"specs/prd-new.md" in err) == (0, True, True)
+
+
+def test_main_warns_that_a_spec_path_absent_at_the_branch_base_has_its_rows_left_out_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(b"Spec: specs/prd-new.md , rows ZZ1\n")
+
+    def show(line, **_):
+        return (128, "", "fatal: path 'specs/prd-new.md' does not exist in '0123abcdef'\n")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    _, err = capsysbinary.readouterr()
+
+    assert (code, err) == (
+        0, b"build-verify-prompt: specs/prd-new.md is not at the branch base 0123abcdef; its rows are left out\n")
+
+
+def test_main_keeps_the_second_spec_files_rows_when_the_first_is_absent_at_the_branch_base_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(b"Spec: specs/prd-new.md , rows ZZ1\nSpec: specs/prd-yy.md , rows YY1\n")
+
+    def show(line, **_):
+        if line.endswith("0123abcdef:specs/prd-yy.md"):
+            return (0, "| YY1 | second-file-wording |\n", "")
+        return (128, "", "fatal: path does not exist in '0123abcdef'\n")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, b"| YY1 | second-file-wording |" in out) == (0, True)
 
 
 def test_main_carries_no_spec_rows_in_a_non_branch_prompt_whose_spec_file_names_a_spec_line(
@@ -2309,6 +2498,48 @@ def test_main_fills_affected_suites_in_a_verify_template_with_the_absolute_path_
     out, _ = capsysbinary.readouterr()
 
     assert split_closing(out)[0] == f"shared rules\nrun {scripts}/affected-suites.sh HEAD\n".encode()
+
+
+def test_main_fills_break_check_in_a_verify_template_with_the_absolute_path_of_break_check_sh_beside_it_6558(
+        tmp_path, capsysbinary, spec):
+    scripts = tmp_path / "scripts"
+    (scripts / "veri").mkdir(parents=True)
+    (scripts / "veri" / "build_verify_prompt.py").write_bytes(
+        (SCRIPTS / "veri" / "build_verify_prompt.py").read_bytes())
+    (scripts / "prompts").mkdir()
+    (scripts / "prompts" / "verify-red.md").write_bytes(b"run {{BREAK_CHECK}} breaks\n")
+    (scripts / "prompts" / "_shared.md").write_bytes(b"shared rules\n")
+    (scripts / "prompts" / "_verify-output-contract.md").write_bytes(CLOSING)
+    loader = importlib.util.spec_from_file_location(
+        "break_check_build_verify_prompt", scripts / "veri" / "build_verify_prompt.py")
+    module = importlib.util.module_from_spec(loader)
+    loader.loader.exec_module(module)
+
+    assert module.main(["red", str(spec), "tests/test_a.py"]) == 0
+    out, _ = capsysbinary.readouterr()
+
+    assert split_closing(out)[0] == f"run {scripts}/break-check.sh breaks\n".encode()
+
+
+def test_main_fills_mutation_probe_in_a_verify_template_with_the_absolute_path_of_mutation_probe_sh_beside_it_6558(
+        tmp_path, capsysbinary, spec):
+    scripts = tmp_path / "scripts"
+    (scripts / "veri").mkdir(parents=True)
+    (scripts / "veri" / "build_verify_prompt.py").write_bytes(
+        (SCRIPTS / "veri" / "build_verify_prompt.py").read_bytes())
+    (scripts / "prompts").mkdir()
+    (scripts / "prompts" / "verify-red.md").write_bytes(b"run {{MUTATION_PROBE}} probes\n")
+    (scripts / "prompts" / "_shared.md").write_bytes(b"shared rules\n")
+    (scripts / "prompts" / "_verify-output-contract.md").write_bytes(CLOSING)
+    loader = importlib.util.spec_from_file_location(
+        "mutation_probe_build_verify_prompt", scripts / "veri" / "build_verify_prompt.py")
+    module = importlib.util.module_from_spec(loader)
+    loader.loader.exec_module(module)
+
+    assert module.main(["red", str(spec), "tests/test_a.py"]) == 0
+    out, _ = capsysbinary.readouterr()
+
+    assert split_closing(out)[0] == f"run {scripts}/mutation-probe.sh probes\n".encode()
 
 
 @pytest.mark.parametrize("phase_args", [["green", "t"], ["transform", "t", "0123abc"]], ids=["green", "transform"])
