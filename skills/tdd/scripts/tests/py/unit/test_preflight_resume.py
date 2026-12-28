@@ -1553,3 +1553,22 @@ def test_6484_a_reject_whose_reason_names_no_judged_case_by_id_adds_one_step_for
     marked = [[case for case in owned.values() if text.endswith(" ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case)]
               for script, args, _, _ in fake.calls if script == "add-ledger-step.sh" for text in args[3:]]
     assert (code, marked) == (0, [[case] for case in owned.values()])
+
+
+def test_6484_a_reject_on_a_ledger_with_no_unchecked_step_adds_the_step_after_its_last_step(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("- [x] %s\n- [x] add two ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    drive(handed_back=True, fake=fake)
+
+    added = [args for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    assert len(added) == 1, added
+    path, where, anchor, *texts = added[0]
+    anchored = [line for line in ledger.read_text().splitlines() if anchor in line]
+    marked = [text.endswith(" ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧") for text in texts]
+    assert (path, where, anchored, marked) == (
+        ".tdd/issue-12.md", "after", ["- [x] add two ⟦criterion 1⟧"], [True])

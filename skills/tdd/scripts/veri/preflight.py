@@ -128,14 +128,14 @@ def test_change_reason(wt):
 
 
 def add_puts_back(refused):
-    """Adds, before the next unchecked step, the step that puts back what the REJECT's reason names."""
+    """Adds, before the next unchecked step, else after the last one, the step putting back what the REJECT names."""
     wt, path = refused.wt, ledger_path(refused.n)
     reason = flat(test_change_reason(wt))
     steps = ledger_steps(read_ledger(os.path.join(wt, path)))
-    anchor = next(step.text for step in steps if handed_out(step))
+    where, anchor = next((("before", step.text) for step in steps if handed_out(step)), ("after", steps[-1].text))
     texts = ["put back in %s the check the verifier's reason names: %s ⟦puts-back: %s⟧ ⟦diff-checked⟧"
              % (case, reason, case) for case in refused.cases]
-    checked(SET_UP_STEP, script("add-ledger-step.sh"), path, "before", anchor, *texts, cwd=wt)
+    checked(SET_UP_STEP, script("add-ledger-step.sh"), path, where, anchor, *texts, cwd=wt)
     for command in plan_commit_commands(path, "plan: put-back step for a rejected test change"):
         checked(SET_UP_STEP, *command, cwd=wt)
 

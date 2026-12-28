@@ -29,7 +29,7 @@
 - [x] A REJECT whose reason names several judged cases adds one step per named case, all before the next unchecked step ⟦criterion 2⟧
 - [x] After a REJECT that names only some of the judged cases, the cases it does not name are judged again by a further `verdict-test-change`, so its PASS re-records them and no locked case is left refused without a step ⟦criterion 2⟧
 - [x] A REJECT whose reason names none of the judged cases by id adds a step for each of them ⟦criterion 2⟧
-- [ ] When the ledger has no unchecked step, the step a REJECT adds goes after its last step ⟦criterion 2⟧
+- [x] When the ledger has no unchecked step, the step a REJECT adds goes after its last step ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] When the next unchecked step carries no `⟦criterion k⟧` tag, the step a REJECT adds carries the criterion of the step that locked the case, so `add-ledger-step.sh` does not refuse it ⟦criterion 2⟧
 - [ ] When neither the next unchecked step nor the step that locked the case carries a `⟦criterion k⟧` tag, the step a REJECT adds carries the first criterion any ledger step names, and criterion 1 when none names one, so `add-ledger-step.sh` does not refuse it ⟦criterion 2⟧
 - [ ] A case an unticked `⟦puts-back: <file>::<case>⟧` step already names is left out of the judgement, so a resume before that step ran adds no second step for it ⟦criterion 2⟧
