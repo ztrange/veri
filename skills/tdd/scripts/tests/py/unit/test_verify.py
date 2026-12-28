@@ -327,6 +327,24 @@ def test_main_puts_a_check_from_1_to_5_on_a_green_verdict_event_and_none_for_an_
         record("verdict", "verdict=" + word, "reason=" + reason, *check, issue="931", step="5")])
 
 
+def test_main_puts_no_check_on_a_refactor_verdict_event_whose_reply_names_one_6540(
+        tmp_path, monkeypatch, events, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("VERI_ISSUE", "931")
+    monkeypatch.setenv("VERI_STEP", "5")
+    answering_leaf(monkeypatch, fake_processes, b"CHECK: 3\nVERDICT: REJECT\nREASON: the behaviour changed\n")
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    returned = verify.main([*BRANCH, "--fast-cmd", "make unit", "--step-green", "0123abc",
+                            "refactor", "spec.md", "tests/x.test.sh", "0123abc"])
+
+    assert (returned, events.records()) == (1, [
+        record("verdict", "verdict=REJECT", "reason=the behaviour changed", issue="931", step="5", phase="refactor")])
+
+
 @pytest.mark.parametrize("leaf_out", [
     b"CHECK: 3\nVERDICT: REJECT\nREASON: the pass is not genuine\nsee the diff\n",
     b"VERDICT: REJECT\nCHECK: 3\nREASON: the pass is not genuine\nsee the diff\n",
