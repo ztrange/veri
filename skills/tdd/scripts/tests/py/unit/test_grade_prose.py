@@ -2432,3 +2432,24 @@ def test_6537_the_verdict_lines_of_the_first_reply_and_the_follow_up_are_dropped
     grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md")
 
     assert (grading.code, grading.verdict, grading.failing) == (0, "PASS", ()), capsys.readouterr().err
+
+
+def test_6537_a_unit_edited_while_it_is_graded_is_signed_as_the_graded_text_when_the_trees_formula_is_the_running_one(
+        tmp_path, monkeypatch, capsys, grade_prose, fake_processes):
+    _grader_tree(tmp_path, monkeypatch, grade_prose, fake_processes, "")
+    claims = grade_prose.requirements.claims("REQUIREMENTS.md", "unit.md")
+    graded_text = grade_prose.stamp(["The working tree says green.\n", claims, "sonnet-4"])
+
+    def launch(line, **kwargs):
+        (tmp_path / "unit.md").write_text("Edited after the grader read it.\n")
+        (tmp_path / ".tdd" / "grade-prose.log").write_text(json.dumps(
+            {"type": "result", "result": "BEGIN GRADES\nA1: PASS - blue\nVERDICT: PASS\nEND GRADES\n"}) + "\n")
+        return (0, "", "")
+
+    fake_processes.answers({"supervise.sh": launch})
+
+    grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md")
+
+    graded = tmp_path / "GRADED"
+    fields = graded.read_text().split() if graded.exists() else []
+    assert (grading.code, fields[:2]) == (0, ["unit.md", graded_text]), capsys.readouterr().err
