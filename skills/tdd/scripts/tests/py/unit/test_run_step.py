@@ -1806,3 +1806,22 @@ def test_6483_after_a_test_change_reject_and_a_passing_revise_refactor_half_fini
     assert not [c[1] for c in stages.calls if c[0] == "comment.sh" and c[1][:2] == ("12", "refactor")], stages.calls
     assert (tdd / "refactor-half-note.md").read_text() == (
         "refactor 1/5\nStopped: nothing-left\nStructural (0):\nCosmetic (0):\n")
+
+
+@pytest.mark.parametrize("closed, last", [(2, "seam=step-close code=2 next=" + REFACTOR),
+                                          (3, "seam=step-close code=3 next=run-step.sh 12")])
+def test_6483_a_step_close_exit_other_than_1_beside_a_refactor_half_rejected_record_calls_no_revise(step, closed, last):
+    rejected = step.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+
+    class RejectedAtClose(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "step-close.sh":
+                rejected.write_text(REJECTED.replace("verdict-green", "verdict-refactor"))
+                return closed, "stopped at 6 verdict-test-change exit %d\n" % closed, ""
+            return code, out, err
+
+    code, out, err, stages = step(stages=RejectedAtClose())
+
+    assert stages.names() == list(STAGES), (out, err)
+    assert (code, out.splitlines()[-1]) == (closed, last)
