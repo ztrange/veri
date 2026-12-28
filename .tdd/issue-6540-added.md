@@ -7,5 +7,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: `verify_gates.added_markers` detects an added `<<<<<<< ` marker on its own (matching only `>>>>>>> ` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `verify_gates.passes_in` includes the gate's stderr in its output (discarding stderr stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `verify_gates.passes_in` gives the gate `/dev/null` as stdin (inheriting stdin stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `verify_gates.fails_at_head` removes its scratch git worktree (skipping `worktree remove` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `verify_gates.fails_at_head` removes its scratch git worktree (skipping `worktree remove` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `verify_gates.fails_at_head` removes its scratch temp directory (skipping `rmtree` fails only the ruff unused-import audit) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
