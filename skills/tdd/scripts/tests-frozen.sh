@@ -29,11 +29,13 @@
 # rerecord-approved re-records exactly the named cases of the earlier records at their HEAD bodies, each with its
 # helpers: line, on a human's non-empty --approval text, and logs one tests-frozen-rerecord-approved event per case
 # (case, file, approval). A case is named <file>::<case>, or by a bare case name that must match exactly one recorded
-# case. Exit 0 re-recorded; 2 no answer: no case or approval given, a named case no record holds, or one it cannot
-# re-record that another test file holds, a
+# case. Exit 0 re-recorded; 2 no answer: no case or approval given, a named case no record holds, or one other test
+# files hold that it cannot place, a
 # bare name matching more than one recorded case (each match named; nothing written), or a record that cannot be written (every rewritten record restored).
 # A case whose recorded file is gone at HEAD is re-recorded at the one other test file holding it; exit 2 when several
-# do. A case no test file at HEAD holds is dropped from its record (exit 0).
+# do. A case no test file at HEAD holds is dropped from its record (exit 0); the test-change prompt
+# (build-verify-prompt.sh) says HEAD holds no such case for it; its exit 2 for a body at HEAD is left to a case other
+# test files hold that it cannot place.
 #
 # rerecord-earlier, for a ⟦diff-checked⟧ step, rewrites the earlier steps' frozen records of the cases
 # that step's own diff (step base..HEAD) changed, at their content at HEAD; any other step exits 3. It follows a case
