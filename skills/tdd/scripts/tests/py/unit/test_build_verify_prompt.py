@@ -1126,6 +1126,20 @@ def test_main_numbers_the_last_phase_check_5_in_migrate_6558(
     assert (code, re.findall(rb"(?m)^(\d+)\. \*\*Every case the step asks for exists", out)) == (0, [b"5"])
 
 
+@pytest.mark.parametrize("phase", ["expand", "cover-new"])
+def test_main_numbers_the_last_phase_check_5_in_expand_and_cover_new_6558(
+        tmp_path, capsysbinary, build_verify_prompt, phase):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
+    step = f"Interface change: frob(nitz, quux) becomes zorblat(nitz) ⟦phases: {phase}⟧ ⟦criterion 2⟧"
+
+    code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", phase, str(spec),
+                                     "tests/py/test_zorblat.py", "0123abc"])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, re.findall(rb"(?m)^(\d+)\. \*\*Every case the step asks for exists", out)) == (0, [b"5"])
+
+
 def test_main_renders_the_expand_migrate_contract_a_and_contract_b_verify_prompts_with_exit_0_no_stderr_and_each_its_own_phase_heading(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
