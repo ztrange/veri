@@ -34,7 +34,7 @@
 - [x] When neither the next unchecked step nor the step that locked the case carries a `⟦criterion k⟧` tag, the step a REJECT adds carries the first criterion any ledger step names, and criterion 1 when none names one, so `add-ledger-step.sh` does not refuse it ⟦criterion 2⟧
 - [x] A case an unticked `⟦puts-back: <file>::<case>⟧` step already names is left out of the judgement, so a resume before that step ran adds no second step for it ⟦criterion 2⟧
 - [x] A REJECT of a case that a ticked `⟦puts-back: <file>::<case>⟧` step names runs `bail.sh <n> revise-exhausted test-change`, its note naming the case and the reason, and stops `preflight.sh` with exit 1, its last line `stopped at 3 bailed revise-exhausted`, adding no step ⟦criterion 3⟧
-- [ ] `resume-start.sh`, when the `rerecord-rebased` after a carried rebase's verify-rebase PASS exits 1, launches `verdict-test-change` over the named cases ⟦criterion 1⟧
+- [x] `resume-start.sh`, when the `rerecord-rebased` after a carried rebase's verify-rebase PASS exits 1, launches `verdict-test-change` over the named cases ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] `resume-start.sh` still stops at 4 with exit 1, launching no `verdict-test-change`, when that `rerecord-rebased` exits 1 naming no recorded case ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] `resume-start.sh` stops at 4, launching no `verdict-test-change`, when that `rerecord-rebased` exits 2 or any code other than 0, 1 and 3 ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] `resume-start.sh` has added the pre-rebase sha to `.tdd/issue-<n>-rebased-from` before that launch, keeping any sha it already holds ⟦criterion 1⟧

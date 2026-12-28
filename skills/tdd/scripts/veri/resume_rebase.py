@@ -146,11 +146,25 @@ def _rebased(resume, state, pre):
     fused.checked(SUBSTEP_4, fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
     fused.mark(SUBSTEP_4, wt, n, state["step"], "resume-rebase", "from=" + pre, "rebased=" + head)
-    fused.checked(SUBSTEP_4, fused.script("tests-frozen.sh"), "rerecord-rebased",
-                  os.path.relpath(run_dir.ledger(".", n)), pre, cwd=wt, ok=(0, 3))
+    _rerecord(n, wt, pre)
     with open(os.path.join(wt, REBASED % n), "w") as f:
         f.write(pre + "\n")
     os.remove(os.path.join(wt, BASE_KEPT % n))
+
+
+def _rerecord(n, wt, pre):
+    """The frozen tests re-recorded on the rebased tip; a refusal launches verdict-test-change over the cases it names,
+    then stops."""
+    ledger = os.path.relpath(run_dir.ledger(".", n))
+    rerecord = (fused.script("tests-frozen.sh"), "rerecord-rebased", ledger, pre)
+    code, out, _ = fused.call(*rerecord, cwd=wt)
+    if code in (0, 3):
+        return
+    import preflight
+    args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n),
+                                           preflight.refused_cases(wt, ledger, out))
+    fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
+    raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
 
 
 def _end_step_diff(n, wt, pre):
