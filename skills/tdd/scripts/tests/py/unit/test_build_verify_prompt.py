@@ -2260,6 +2260,23 @@ def test_main_renders_the_branch_prompt_without_rows_and_names_the_spec_file_abs
     assert (code, b"Frob must nitz." in out, b"specs/prd-new.md" in err) == (0, True, True)
 
 
+def test_main_warns_that_a_spec_path_absent_at_the_branch_base_has_its_rows_left_out_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(b"Spec: specs/prd-new.md , rows ZZ1\n")
+
+    def show(line, **_):
+        return (128, "", "fatal: path 'specs/prd-new.md' does not exist in '0123abcdef'\n")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    _, err = capsysbinary.readouterr()
+
+    assert (code, err) == (
+        0, b"build-verify-prompt: specs/prd-new.md is not at the branch base 0123abcdef; its rows are left out\n")
+
+
 def test_main_carries_no_spec_rows_in_a_non_branch_prompt_whose_spec_file_names_a_spec_line(
         tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
     monkeypatch.chdir(tmp_path)
