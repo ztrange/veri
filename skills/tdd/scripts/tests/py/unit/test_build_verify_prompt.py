@@ -2040,9 +2040,10 @@ def test_6483_a_lint_repair_step_outside_the_diff_phase_renders_with_no_declared
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"the spec\n")
     monkeypatch.chdir(repo)
+    suite = "tests/test_a.py"
 
     code, out, err = run_cli(build_verify_prompt, ["--step", LINT_STEP, "--fast-cmd", "make unit", "green", str(spec),
-                                                   "tests/test_a.py", "test_a"])
+                                                   suite, "test_a"])
 
     assert (code, err, "## Phase: verify-green" in out) == (0, "", True)
 
