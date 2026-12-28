@@ -213,8 +213,7 @@ def stopping(step, *args):
     except Stop as s:
         return stopped(s.step, s.what, s.code)
     except fused.Waiting as waiting:
-        sys.stdout.write("waiting on %s\n" % waiting.name)
-        return 3
+        return fused.waiting_exit(waiting)
 
 
 def fresh_setup(n, slug, detect):
