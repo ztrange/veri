@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import commit_all, new_repo
+from repo_builder import commit_all, git, new_repo
 
 COPIED = """    handle = open(path)
     text = handle.read()
@@ -779,3 +779,17 @@ def test_6325_five_region_lines_in_a_git_ignored_run_file_exit_3_and_print_nothi
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (3, ""), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real linked worktree")
+def test_6325_in_a_linked_worktree_the_branch_base_is_read_from_the_main_working_trees_record(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, ".tdd__issue-12.md": LEDGER})
+    linked = repo / ".tdd" / "wt" / "12"
+    git(repo, "worktree", "add", "-q", "-b", "tdd/12-reader", str(linked))
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (linked / "src" / "loader.py").write_text("def load(path):\n" + COPIED + "    return tuple(rows)\n")
+
+    found = copied_code(linked, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/loader.py:2-6\n" + COPIED), found.stderr
