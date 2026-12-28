@@ -1023,3 +1023,28 @@ def test_attempt_once_removes_the_lock_wait_marker_the_leaf_left_behind_before_r
     supervise.attempt_once(supervise.LeafHolder(), launch, None)
 
     assert not marker.exists()
+
+
+def test_attempt_once_scans_for_the_leafs_descendants_once_per_awake_second_however_many_turns_fall_in_it_6536(
+        monkeypatch, tmp_path, supervise, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    launch = a_launch(supervise, tmp_path)
+    clock, scans = {"a": 1000}, []
+    later_turns = iter([1000, 1000, 1001, 1001])
+
+    def pause(_poll):
+        a = next(later_turns, None)
+        if a is None:
+            pathlib.Path(launch.rcfile).write_text("0\n")
+        else:
+            clock["a"] = a
+
+    leaf_launched(monkeypatch, fake_processes, {})
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: scans.append(clock["a"]) or {})
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["a"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["a"])
+    monkeypatch.setattr(supervise, "pause", pause)
+
+    supervise.attempt_once(supervise.LeafHolder(), launch, None)
+
+    assert scans == [1000, 1001]
