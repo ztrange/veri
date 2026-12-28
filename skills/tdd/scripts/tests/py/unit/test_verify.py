@@ -1630,6 +1630,32 @@ def test_main_preserves_a_reject_malformed_or_no_verdict_attempt_under_its_attem
     assert (could_not in captured.err) == (preserver != 0)
 
 
+def test_settled_verdict_preserves_a_failed_verdicts_tree_under_the_leafs_veri_attempt_6540(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "931")
+    monkeypatch.setenv("VERI_STEP", "7")
+    preserved = []
+
+    def fake(args, *_, **__):
+        words = [str(a) for a in args]
+        if "commit-tree" in words:
+            return subprocess.CompletedProcess(args, 0, "c" * 40 + "\n", "")
+        if "update-ref" in words:
+            preserved.append(words)
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    through_fixture(fake_processes, fake)
+    verify = importlib.import_module("veri.verify")
+    role = {"VERI_ACTOR": "verifier", "VERI_PHASE": "green", "VERI_ATTEMPT": "2"}
+    guard = type("Guard", (), {"tree": "a" * 40})()
+
+    code = verify.settled_verdict({"--step": ""}, "green", "verify-green", guard,
+                                  (role, b"VERDICT: REJECT\nbad\n", 1, "bad", False, False))
+
+    assert (code, preserved) == (1, [["git", "update-ref", "refs/veri/attempts/931/7/verify-green-2", "c" * 40]])
+
+
 def test_main_writes_every_line_it_prints_the_em_dash_in_its_refusals_included_as_utf8_bytes_under_lc_all_c(
         tmp_path, monkeypatch, fake_processes):
     monkeypatch.chdir(tmp_path)
