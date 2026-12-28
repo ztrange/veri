@@ -702,6 +702,20 @@ def test_6484_the_test_change_verdict_leaf_resume_start_launches_is_handed_the_r
     assert handed == ["12"]
 
 
+def test_6484_the_test_change_verdict_resume_start_launches_is_given_the_runs_recorded_branch_base(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)},
+                                              waits={"verdict-test-change": [3]}))
+
+    bases = [c[1][c[1].index("--branch-base") + 1] for c in fake.calls
+             if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-test-change"]
+    assert bases == [BRANCH_BASE]
+
+
 def test_6484_a_carried_rebase_whose_re_record_exits_1_naming_no_recorded_case_stops_launching_no_test_change(resume):
     _carry(resume)
     step = LEDGER.splitlines()[2][len("- [x] "):]
