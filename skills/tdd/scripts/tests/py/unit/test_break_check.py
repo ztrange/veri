@@ -410,3 +410,24 @@ def test_6558_a_row_whose_break_cannot_be_applied_is_no_answer_the_other_rows_ar
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (2, "bad: no-answer\ngood: unpinned\n")
+
+
+def test_6558_a_row_whose_old_starts_at_two_overlapping_places_of_its_file_is_no_answer_and_its_break_is_never_applied(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"aaa\n")
+    row = {"name": "overlapped", "file": "one.py", "old": "aa", "new": "b"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append((tmp_path / "one.py").read_bytes())
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "overlapped: no-answer\n")
+    assert set(seen) == {b"aaa\n"}

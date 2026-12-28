@@ -38,7 +38,10 @@ def answer_alone(row):
 
 def applies(row):
     path = Path(row["file"])
-    return row["old"] != row["new"] and path.is_file() and path.read_bytes().count(row["old"].encode()) == 1
+    if row["old"] == row["new"] or not path.is_file():
+        return False
+    content, old = path.read_bytes(), row["old"].encode()
+    return old in content and content.find(old) == content.rfind(old)
 
 
 def case_runner():

@@ -7,4 +7,4 @@
 - [ ] a row whose red run names only test ids in its `ERROR` summary lines (`ERROR <file>::<case>`, a setup or fixture error) is `caught` ⟦criterion 3⟧
 - [x] two rows that name one file by different spellings (`one.py` and its absolute path) and change different text of it are both applied in the run of rows together, so a row that turns `<command…>` red is `caught` and never lost to the other row's write of the same file ⟦added⟧ ⟦criterion 1⟧
 - [x] when every row is `caught` by its own `case`, `break-check.sh` makes no run of rows together: `<command…>` is called once in all, for the run with no break applied, a call count this criterion names, since each such run is the slow one the script is there to save ⟦added⟧ ⟦criterion 1⟧
-- [ ] a row whose `old` starts at two places of `file` that overlap (`aa` in `aaa`) is there twice, so it is `no-answer` and its break is never applied ⟦added⟧ ⟦criterion 3⟧
+- [x] a row whose `old` starts at two places of `file` that overlap (`aa` in `aaa`) is there twice, so it is `no-answer` and its break is never applied ⟦added⟧ ⟦criterion 3⟧
