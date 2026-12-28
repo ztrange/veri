@@ -316,9 +316,12 @@ def test_the_guards_survive_a_faked_subprocess_run_and_ignore_a_suite_path_passe
 
     result.assert_outcomes(failed=7, passed=1)
     output = result.stdout.str()
-    assert "test_planted.py::test_git_from_the_module_directory_with_run_faked" in output
-    assert "test_planted.py::test_git_with_no_cwd_with_run_faked " in output
-    assert "test_planted.py::test_git_with_no_cwd_with_run_faked_by_its_dotted_string" in output
+    for name, directory, command in (
+        ("test_git_from_the_module_directory_with_run_faked", module_directory, "git worktree list"),
+        ("test_git_with_no_cwd_with_run_faked", repository, "git rev-parse --show-toplevel"),
+        ("test_git_with_no_cwd_with_run_faked_by_its_dotted_string", repository, "git rev-parse --show-toplevel"),
+    ):
+        assert "test_planted.py::%s starts git against the repository the tests live in: %s (%s)" % (name, directory, command) in output
     assert "test_planted.py::test_echo_carries_a_suite_path" not in output.replace("PASSED", "")
     for location in ("/.veri-probe-absent", "/root/.profile", "/proc/self/status", "/etc/hosts"):
         assert "opens the system location %s at " % location in output
