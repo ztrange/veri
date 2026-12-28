@@ -50,3 +50,9 @@
 - Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/break_check.py`, `USAGE` is used only by `main`
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, share the repeated setup that writes `breaks.jsonl`, imports `veri.break_check` and calls `run_cli`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 466 lines; move the `case`-runner tests into their own test file
+### a red run whose pytest summary names a file that failed to load, an `ERROR <file>` line with no `::` in it, makes its row `no-answer`, exit 2: veri's own `quiet test files` command runs with `--tb=no` and prints a module that failed to load only so, with exit 1 and no collection-error text ⟦criterion 3⟧
+- Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is used only by `unloaded`; move the pattern into that function
+- Leaky Scope: Move Statements into Function — `USAGE` in `break_check.py` is used only by `main`; move the string into that function
+- test-only | Duplicated Code: Extract Function — in `test_break_check.py`, the pytest-summary load-failure case repeats the file, `CLAUDE.md`, rows and breaks-file setup of the exit-4/collection-error case; extract a shared builder
+- test-only | Duplicated Code: Extract Function — in `test_break_check.py`, many cases repeat writing the rows to `breaks.jsonl`, importing `veri.break_check` and calling `run_cli`; extract a helper
+- test-only | Large Module: Extract Class — `test_break_check.py` is over 400 lines; split the load-failure and `case` runner cases into their own test files
