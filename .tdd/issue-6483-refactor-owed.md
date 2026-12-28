@@ -86,3 +86,4 @@
 - test-only | Duplicated Code: Extract Function — in the same file, the `open` stand-in that raises `OSError(28, ...)` for one record is written out in several cases; make it one helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_refactored.py` is over 400 lines; split its cases into separate test files
 taken | Long Parameter List: Introduce Parameter Object — `_option_refusal`, `_phase_input_refusal` and `_sha_slots` in `skills/tdd/scripts/veri/build_verify_prompt.py` take 5 parameters each
+applied | 29dc935314fbf13baa1bb79473cf459bc2aeab60 | Long Parameter List: Introduce Parameter Object — `_option_refusal`, `_phase_input_refusal` and `_sha_slots` in `skills/tdd/scripts/veri/build_verify_prompt.py` take 5 parameters each	refactor: Introduce Parameter Object, pass Request to build_verify_prompt's three refusal and slot checks (#6483)
