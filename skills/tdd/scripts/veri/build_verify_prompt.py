@@ -34,7 +34,7 @@ from prompt_template import read as _read
 from replaces_case import is_replaces_case_step
 from verify_prompt_frozen_changes import UnheldCase, test_change
 from verify_prompt_frozen_changes import section as frozen_changes
-from verify_prompt_pins import HEX_SHA, pin_ids, pin_ids_refusal
+from verify_prompt_pins import HEX_SHA, TEST_CHANGE, pin_ids, pin_ids_refusal
 from verify_prompt_touching import touching_cases
 
 PHASES = ("red", "green", "refactor", "pin", "plan", "rebase", "transform", "diff", "surround", "break")
@@ -176,7 +176,7 @@ def _option_refusal(request):
                 " pass one")
     if step_green and phase != "refactor":
         return f"build-verify-prompt: --step-green is the refactor phase's alone, not {phase}'s"
-    if phase not in PHASES + INTERFACE_PHASES + VERIFY_ONLY_PHASES + ("test-change",):
+    if phase not in PHASES + INTERFACE_PHASES + VERIFY_ONLY_PHASES + (TEST_CHANGE,):
         return f"build-verify-prompt: unknown phase '{phase}' (want {WANT_PHASES})"
     return None
 
@@ -208,7 +208,7 @@ def _sha_slots(request):
             return None, ("build-verify-prompt: diff takes <spec-file> <step-base-sha>, and its branch base from "
                           f"--branch-base, not a third positional ('{fourth}')")
         shas = (("<step-base-sha>", "STEP_BASE_SHA", test_path), ("--branch-base", "BASE_SHA", branch_base))
-    elif phase == "test-change" and step_arg:
+    elif phase == TEST_CHANGE and step_arg:
         return None, "build-verify-prompt: test-change takes no --step, which is not among its inputs"
     elif phase == "branch":
         shas = (("--branch-base", "BASE_SHA", branch_base),)
@@ -384,7 +384,7 @@ def _filled(request, slots, fragments):
     if refused is not None:
         return refused
     try:
-        test_changes = [(b"TEST_CHANGES", test_change(request.test_ids))] if request.phase == "test-change" else []
+        test_changes = [(b"TEST_CHANGES", test_change(request.test_ids))] if request.phase == TEST_CHANGE else []
     except UnheldCase as unheld:
         return _cannot(f"build-verify-prompt: a frozen record and HEAD do not both hold '{unheld}'")
     out = fill(template, (*paragraphs, *_content_slots(request, shared, values),

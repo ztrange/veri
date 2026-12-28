@@ -711,6 +711,7 @@ The one reader of SMELLS.md's smell table.
 
 ## verify_prompt_pins
 - `HEX_SHA`: the compiled pattern of a commit name, 7-40 lowercase hex characters (use `fullmatch`).
+- `TEST_CHANGE`: the name of the `test-change` phase.
 - `pin_ids(words)`: `(positionals, test ids)`: for `pin`, the first four words and every word after the spec file; any other phase, `words` and `()`.
 - `pin_ids_refusal(test_ids)`: why the `pin` phase's test ids cannot be judged, or `""` when they can.
 
