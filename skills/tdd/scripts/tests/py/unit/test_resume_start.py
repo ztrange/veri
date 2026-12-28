@@ -912,6 +912,20 @@ def test_6484_after_a_carried_rebase_a_verdict_test_change_that_exits_2_bails_no
     assert (resume.wt / ".tdd" / "issue-12.md").read_text() == LEDGER
 
 
+def test_6484_the_no_verdict_bail_for_test_change_carries_the_verdicts_reason_file_as_its_note(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("no verdict line")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)},
+                                              waits={"verdict-test-change": [2]}))
+
+    bails = [c[1] for c in fake.calls if c[0] == "bail.sh"]
+    assert bails == [("12", "no-verdict", "test-change", "--note-file", ".tdd/verify-test-change.reason")]
+
+
 def test_6484_after_a_carried_rebase_a_verdict_test_change_that_exits_2_under_a_stop_now_stops_without_bailing(resume):
     _carry(resume)
     step = LEDGER.splitlines()[2][len("- [x] "):]
