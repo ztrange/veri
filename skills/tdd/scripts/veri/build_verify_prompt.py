@@ -361,7 +361,8 @@ def _content_slots(request, shared, values):
 def _command_slots(request, slots, run_lines):
     scripts = ((b"TIMED_TEST_RUN", "timed-test-run"), (b"AFFECTED_SUITES", "affected-suites"),
                (b"PRE_EXISTING_RED", "suite-red-resume"), (b"MUTATION_PROBE", "mutation-probe"),
-               (b"DISCARDED_EXIT", "discarded-exit"), (b"NEAR_DUPLICATES", "near-duplicates"))
+               (b"DISCARDED_EXIT", "discarded-exit"), (b"NEAR_DUPLICATES", "near-duplicates"),
+               (b"BREAK_CHECK", "break-check"))
     # STEP_GREEN_SHA, the step's green tick, is the refactor's file bounds; the ledger's last commit, BASE_SHA,
     # bounds only the reviewed range (#4544).
     texts = ((b"TEST_PATHS", " ".join(request.test_ids)), (b"TEST_PATH", request.test_path),
