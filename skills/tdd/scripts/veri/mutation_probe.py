@@ -15,7 +15,6 @@ from affected_suites import TREE_AUDITS
 from event_log import read_events, run_keeping_journal
 
 USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
-BEFORE_USAGE = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
 MESSAGE_PREFIX = "mutation-probe.sh: "
 NO_ANSWER = 2
 
@@ -124,8 +123,9 @@ def contents_at(sha, keep):
 
 
 def before_state(argv):
+    before_usage = "usage: mutation-probe.sh --before <sha> --keep <test-path> -- <command…>"
     if len(argv) < 6 or argv[2] != "--keep" or argv[4] != "--":
-        sys.stderr.write(BEFORE_USAGE + "\n")
+        sys.stderr.write(before_usage + "\n")
         return NO_ANSWER
     sha, keep, command = argv[1], argv[3], argv[5:]
     if not re.fullmatch(r"[0-9a-f]{7,40}", sha):
