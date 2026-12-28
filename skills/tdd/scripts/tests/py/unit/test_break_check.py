@@ -539,3 +539,28 @@ def test_6558_a_row_whose_red_run_names_only_test_ids_in_its_pytest_error_summar
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (0, "first: caught\n")
+
+
+def test_6558_a_row_that_stops_the_tests_from_loading_in_a_combined_run_and_is_singled_out_by_the_other_halfs_green_is_no_answer(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "two.py").write_bytes(b"second = 2\n")
+    rows = [
+        {"name": "good", "file": "one.py", "old": "first = 1", "new": "first = 10"},
+        {"name": "unloadable", "file": "two.py", "old": "second = 2", "new": "second = ("},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    summary = "=== short test summary info ===\nERROR tests/test_two.py\n1 error in 0.12s\n"
+
+    def tests_fail_to_load_with_the_second_break(line, **kwargs):
+        if (tmp_path / "two.py").read_bytes() == b"second = (\n":
+            return (1, summary, "")
+        return (0, "", "")
+
+    fake_processes.answers({}, default=tests_fail_to_load_with_the_second_break)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "good: unpinned\nunloadable: no-answer\n")
