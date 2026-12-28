@@ -1641,3 +1641,74 @@ def test_a_script_name_in_a_tuple_or_list_reaching_a_call_through_a_later_name_p
 def test_a_script_name_only_in_a_comment_or_a_never_passed_tuple_or_list_beside_others_is_not_counted_6510(
         ext, text, coupling):
     assert not coupling.invoking("a", ext, text.encode())
+
+
+@pytest.mark.parametrize("ext, text", [
+    (".py", 'N = ("a.py",)\nrun({*N})'),
+    (".py", 'N = ("a.py",)\nrun({N})'),
+    (".py", 'N = ("a.py",)\nrun({"args": N})'),
+    (".py", 'N = ("a.py",)\nrun(env={"A": N})'),
+    (".py", 'N = ("a.py",)\nrun({**{"a": N}})'),
+    (".py", 'N = ("a.py",)\nasync def f(): run(await N)'),
+    (".py", 'N = ("a.py",)\nrun([n for n in N])'),
+    (".py", 'N = ("a.py",)\nrun(n for n in N)'),
+    (".py", 'N = ("a.py",)\nrun({n: 1 for n in N})'),
+    (".py", 'N = ("a.py",)\nrun([N for x in y])'),
+    (".py", 'N = ("a.py",)\nM = {"args": N}\nrun(M)'),
+    (".py", 'N = ("a.py",)\nrun(lambda: N)'),
+    (".py", 'N = ("a.py",)\nrun(*(x or [N]))'),
+    (".js", 'const N = ["a.js"];\nrun({ args: N })'),
+    (".js", 'const N = ["a.js"];\nrun({ N })'),
+    (".js", 'const N = ["a.js"];\nrun({N})'),
+    (".js", 'const N = ["a.js"];\nrun({ a: 1, args: N })'),
+    (".js", 'const N = ["a.js"];\nrun({ "args": N })'),
+    (".js", 'const N = ["a.js"];\nrun({\n  args: N,\n})'),
+    (".js", 'const N = ["a.js"];\nrun(await N)'),
+    (".js", 'const N = ["a.js"];\nM = { args: N }\nrun(M)'),
+    (".js", 'const N = ["a.js"];\nrun({ ...N })'),
+    (".js", 'const N = ["a.js"];\nrun([{ args: N }])'),
+    (".js", 'const N = ["a.js"];\nrun([{ N }])'),
+    (".js", 'const N = ["a.js"];\nrun(x, { N })'),
+    (".js", 'const N = ["a.js"];\nM = { N }\nrun(M)'),
+    (".js", 'const N = ["a.js"];\nrun({ a: { N } })'),
+    (".js", 'const N = ["a.js"];\nrun(x ? { N } : 0)'),
+    (".js", 'const N = ["a.js"];\nrun(x || { N })'),
+    (".js", 'const N = ["a.js"];\nrun(x && { N })'),
+    (".js", 'const N = ["a.js"];\nconst A = N;\nrun({ A })'),
+    (".js", 'const NAMES = ["a.js"];\nrun({ NAMES })'),
+])
+def test_a_script_name_in_a_tuple_or_list_reaching_a_call_inside_any_other_expression_is_still_counted_6510(
+        ext, text, coupling):
+    assert coupling.invoking("a", ext, text.encode())
+
+
+@pytest.mark.parametrize("ext, text", [
+    (".py", 'N = ("a.py",)\nrun(x in N)'),
+    (".py", 'N = ("a.py",)\nrun(N == x)'),
+    (".py", 'N = ("a.py",)\nrun(not N)'),
+    (".py", 'N = ("a.py",)\nrun(x if N else y)'),
+    (".py", 'N = ("a.py",)\nrun(N[0])'),
+    (".py", 'N = ("a.py",)\nrun(N[1:])'),
+    (".py", 'N = ("a.py",)\nrun(N.index(x))'),
+    (".py", 'N = ("a.py",)\nrun([x for x in y if N])'),
+    (".py", 'N = ("a.py",)\nrun(f"{N[0]}")'),
+    (".py", 'N = ("a.py",)\nprint(f"one of {N}")'),
+    (".py", 'N = ("a.py",)\nM = {"a": N}'),
+    (".py", 'N = ("a.py",)\nM = [n for n in N]'),
+    (".py", 'N = ("a.py",)\nif N: run(x)'),
+    (".py", 'N = ("a.py",)\nwhile x in N: run(x)'),
+    (".py", 'N = ("a.py",)\nrun(x)[N]'),
+    (".py", 'N = ("a.py",)\nrun(x[N])'),
+    (".py", 'N = ("a.py",)\nx = y[N]'),
+    (".js", 'const N = ["a.js"];\nM = { args: N[0] }'),
+    (".js", 'const N = ["a.js"];\nrun({ args: N.length })'),
+    (".js", 'const N = ["a.js"];\nif (x) { y(N[0]) }'),
+    (".js", 'const N = ["a.js"];\n`${N}`'),
+    (".js", 'const N = ["a.js"];\nawaitN'),
+    (".js", 'const N = ["a.js"];\nrun({ N: 1 })'),
+    (".js", 'const N = ["a.js"];\nrun({ args: N[0] })'),
+    (".py", 'N = ("a.py",)\nrun(N := x)'),
+])
+def test_a_script_name_in_a_tuple_or_list_only_tested_compared_indexed_or_formatted_is_not_counted_6510(
+        ext, text, coupling):
+    assert not coupling.invoking("a", ext, text.encode())

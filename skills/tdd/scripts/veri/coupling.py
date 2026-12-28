@@ -99,25 +99,30 @@ def passed(held_names, targets, unbracketed, unstrung):
     for at in grouped:
         searchable[at:at + 1] = BLANK
     ternary = rb"\?\s*(?:(?:[^;\n]|\n(?=[^;()]*\)))*:)?"
-    return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|" + ternary + rb"|\|\||&&|\b(?:else|or|and))" + use, searchable)
+    keyed = rb"[{,]\s*(?:\w+|\"\")\s*:"
+    shorthand = rb"[(\[,=:?&|]\s*\{\s*(?:" + b"|".join(names) + rb")(?=\s*[,}])"
+    operators = rb"[(\[,*+]|(?<![=!<>])=|\.{3}|" + ternary + rb"|" + keyed + rb"|\|\||&&|\b(?:else|or|and|await)\b"
+    return re.search(rb"(?:" + operators + rb")" + use + rb"|" + shorthand, searchable)
 
 
 def handed_parts(node):
-    """The sub-expressions of <node> whose values it hands on whole."""
-    fields = {ast.Starred: ("value",), ast.List: ("elts",), ast.Tuple: ("elts",),
-              ast.BinOp: ("left", "right"), ast.BoolOp: ("values",), ast.IfExp: ("body", "orelse"),
-              ast.Subscript: ("value",), ast.NamedExpr: ("value",)}
+    """The sub-expressions of <node> whose values it may hand on whole: all but one it only tests, compares, negates,
+    formats or reads an element of."""
+    if isinstance(node, (ast.Compare, ast.UnaryOp, ast.JoinedStr)):
+        return
     if isinstance(node, ast.Subscript) and ast.unparse(node.slice) != ":":
         return
+    tested = {ast.IfExp: "test", ast.comprehension: "ifs"}
     for field, value in ast.iter_fields(node):
-        if field in fields.get(type(node), ()):
-            yield from value if isinstance(value, list) else [value]
+        if field != tested.get(type(node)):
+            yield from (part for part in (value if isinstance(value, list) else [value]) if isinstance(part, ast.AST))
 
 
 def handed(node):
     """The names and attributes the expression <node> hands on whole."""
     if isinstance(node, (ast.Name, ast.Attribute)):
-        yield ast.unparse(node)
+        if isinstance(node.ctx, ast.Load):
+            yield ast.unparse(node)
         return
     for part in handed_parts(node):
         yield from handed(part)
@@ -201,9 +206,10 @@ def without_listed(text, tree):
         for target, value in bound(node):
             targets.setdefault(value, []).append(target)
         for value, names in targets.items():
-            if all(isinstance(n, ast.Name) for n in names) and not passed_in_tree(
+            literals = list(listed(value))
+            if literals and all(isinstance(n, ast.Name) for n in names) and not passed_in_tree(
                     [os.fsencode(n.id) for n in names], tree):
-                for held in listed(value):
+                for held in literals:
                     start = starts[held.lineno - 1] + held.col_offset
                     end = starts[held.end_lineno - 1] + held.end_col_offset
                     blanked[start:end] = BLANK * (end - start)
@@ -276,13 +282,14 @@ def invoking(stem_, ext, text):
     `[:]`, no method or attribute) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
     `...`, `?`, a `:` after a `?` (on its line, or with a line break just after the `?`,
     or before a `)` with no `(` or `;` between), `||`, `&&`, `else`,
-    `or` or `and` (these three as whole words), and not before `=`, and not
+    `or`, `and` or `await` (these four as whole words), a key and `:` in braces, or alone in the braces of an object
+    (`{ N }`), and not before `=`, and not
     in an `if (...)` or `while (...)` condition outside any call in it (a Python file that parses is read
     on its tree instead, any assignment statement to names counting wherever it stands, unpacking and `+=` included:
     the name, an alias or a class attribute form (`self.N`, `cls.N`, `C.N`) of it must reach a
-    call's argument whole; a line that only aliases a name,
-    `M = N`, chained or to an attribute, indented, annotated or declared as above and inside no `(` or `[`, passes
-    nothing: each alias is held to the same rule, as is `M` in `if (M = N)`),
+    call's argument whole, inside any expression but one that tests, compares, negates, formats or indexes it; a line
+    that only aliases a name, `M = N`, chained or to an attribute, indented, annotated or declared as above and inside
+    no `(` or `[`, passes nothing: each alias is held to the same rule, as is `M` in `if (M = N)`),
     each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
     an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
     extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;
