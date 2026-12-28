@@ -2305,6 +2305,23 @@ def test_added_markers_asks_git_log_for_uncoloured_built_in_diffs_so_the_markers
     assert verify_gates.added_markers("0123abc") == [("4567def", "docs/backend.md")]
 
 
+def test_red_gate_failure_asks_the_next_gate_after_one_failing_only_on_missing_modules_6540(
+        monkeypatch, fake_processes):
+    monkeypatch.setenv("VERI_TEST_CMD", "make typecheck && make lint && make test")
+
+    def gates(args, cwd=None, **_):
+        words = [str(a) for a in args]
+        if words[0] != "sh" or cwd != ".":
+            return subprocess.CompletedProcess(args, 0, b"", b"")
+        output = b"a.ts(1,1): error TS2307: no module\n" if words[-1] == "make typecheck" else b"lint broke\n"
+        return subprocess.CompletedProcess(args, 1, output, b"")
+
+    through_fixture(fake_processes, gates)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.red_gate_failure() == "GATE: make lint fails on the Red's tree: lint broke"
+
+
 def test_main_refuses_a_branch_call_with_a_test_path_and_id_naming_the_test_path_6540(
         tmp_path, monkeypatch, capfdbinary, fake_processes):
     monkeypatch.chdir(tmp_path)
