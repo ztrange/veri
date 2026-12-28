@@ -227,9 +227,9 @@ def _settle_test_change(resume, state):
         try:
             preflight_test_change.bail_if_put_back_before(
                 preflight_test_change.RefusedRerecord(n, wt, "", verdict, named))
+            preflight_test_change.add_puts_back(n, wt, named, partial(pr_finish.answered, SUBSTEP_4))
         except preflight_support.Stop as stop:
             raise fused.Stop(SUBSTEP_4, stop.what, stop.code) from stop
-        preflight_test_change.add_puts_back(n, wt, named, partial(pr_finish.answered, SUBSTEP_4))
         _judge_and_settle(resume, state, [case for case in state["cases"] if case not in named])
         return
     if verdict:
