@@ -1282,3 +1282,22 @@ def test_6484_after_a_carried_rebase_a_failing_add_ledger_step_after_a_reject_st
 
     assert (code, out.splitlines()[-1].startswith("stopped at 4 "), "add-ledger-step.sh" in fake.names()) == (
         2, True, True)
+
+
+@pytest.mark.parametrize("verb", ["add", "commit"])
+def test_6484_after_a_carried_rebase_a_failing_git_add_or_commit_of_the_put_back_step_stops_at_4(
+        resume, monkeypatch, verb):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("tests/t.py::test_a lost its check\nVERDICT: REJECT\n")
+    fake = Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step), ("git", verb): (1, "")},
+                  waits={"verdict-test-change": [1]})
+    monkeypatch.setattr(importlib.import_module("preflight_support"), "run_script", fake)
+
+    code, out, _, _ = resume(fake=fake)
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 4 git %s " % verb), "next-unchecked.sh" in fake.names()) == (
+        2, True, False)
