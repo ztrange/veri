@@ -46,7 +46,7 @@
 - [x] A `rerecord-approved` that exits 2 there stops `resume-start.sh` at 4 with exit 2, posting no `test-change` comment and settling nothing ⟦criterion 1⟧
 - [x] A `verdict-test-change` that exits 2 there runs `bail.sh <n> no-verdict test-change` and stops `resume-start.sh` with exit 2, its last line `stopped at 4 bailed no-verdict`, re-recording nothing and adding no step ⟦criterion 1⟧
 - [x] A `verdict-test-change` that exits 2 there while `stop-requested.sh` exits 0 printing `now` stops `resume-start.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧
-- [x] Once every case named there is settled, `resume-start.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧ ⟂ refactor pending
+- [x] Once every case named there is settled, `resume-start.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧
 - [ ] `resume-start.sh` keeps `.tdd/issue-<n>-rebased-from` when a case named there is left unsettled, on a `verdict-test-change` that exits 2 and on a `rerecord-approved` that exits 2 ⟦criterion 1⟧
 - [ ] `resume-start.sh` called again while that `verdict-test-change` runs waits for it, launching no `develop-rebase`, no `verdict-rebase` and no second push ⟦criterion 1⟧
 - [ ] After a REJECT there, the step it added is the one `resume-start.sh` picks and settles as `step=`, not the step that was next before it ⟦criterion 2⟧
