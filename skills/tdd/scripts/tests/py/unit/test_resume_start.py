@@ -779,6 +779,20 @@ def test_6484_on_a_test_change_pass_after_a_carried_rebase_the_comment_follows_t
                      ("comment.sh", ("12", "test-change", "tests/t.py::test_a", "tests/t.py::test_c"))]
 
 
+def test_6484_on_a_test_change_pass_after_a_carried_rebase_the_same_call_settles_the_next_step_and_the_pr(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("PASS: main moved the check")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)}))
+
+    settled = "step=two ⟦criterion 2⟧\npr_url=%s\nverify_plan=skip\n" % PR_URL
+    assert (code, out.endswith(settled)) == (0, True)
+    assert (resume.wt / ".tdd" / "issue-12-resume-start").read_text() == settled
+
+
 @pytest.mark.parametrize("verdict", [1, 2])
 def test_6484_on_a_test_change_verdict_other_than_0_after_a_carried_rebase_nothing_is_re_recorded(resume, verdict):
     _carry(resume)
