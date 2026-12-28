@@ -14,3 +14,10 @@ Refactor-kind run, all in `skills/tdd/scripts/veri/grade_prose.py`, no new modul
 - [x] In the branch's diff of `skills/tdd/scripts/veri/grade_prose.py`, the `grading` event is still journalled before the signature is compared, and an earlier REJECT of the same text is still looked up before the signature is recorded ⟦diff-checked⟧ ⟦criterion 2⟧
 - [x] In the branch's diff no existing test's assertion changes, a test file changes only by added cases or to follow a moved name, and any module the diff adds is indexed in `skills/tdd/scripts/veri/README.md` ⟦diff-checked⟧ ⟦criterion 3⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `grading_inputs` turns a `ValueError` from `unit_text` into a code 2 refusal, with the reason on stderr, before any launch ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the follow-up launch for left-out rows, and the re-grade launches, keep their streams under the `.rows` log name (`GraderLaunches.launch_rows`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `with_missing_rows` asks no follow-up when the first reply has no `END GRADES` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `with_missing_rows` drops follow-up grade lines for rows that were not missing, including rows already graded ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `with_missing_rows` reads the last `BEGIN GRADES` block of a follow-up reply ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `with_missing_rows` drops the `VERDICT` lines of the first reply and the follow-up before working out the merged verdict ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `agreed_signature` uses the already computed signature, without re-reading the tree, when the tree's formula is the running module ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
