@@ -21,7 +21,7 @@ def sole_holder(name, case):
 def holders(name, case):
     """(path, bodies) of each test file holding `case` at HEAD, searched as `name`'s language spells it."""
     found = []
-    holding =case_history.paths_holding if name.endswith((".py", ".go")) else case_history.paths_holding_escaped
+    holding = case_history.paths_holding if name.endswith((".py", ".go")) else case_history.paths_holding_escaped
     for path in holding(HEAD, case):
         if not is_test_path(path) or any(part.startswith(".") for part in path.split("/")[:-1]):
             continue
