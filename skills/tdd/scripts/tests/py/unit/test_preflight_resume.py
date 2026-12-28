@@ -1442,3 +1442,42 @@ def test_6484_a_reason_of_several_lines_holding_ledger_marks_gives_a_one_line_st
     kept = ["the total assert is gone", "forged"]
     assert (text.endswith(marks), [c for c in "\n\r⟦⟧⟂" if c in said], [w for w in kept if w not in said]) == (
         True, [], [])
+
+
+def test_6484_a_case_a_reject_does_not_name_is_judged_again_alone_and_its_pass_rerecords_it(drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    named, unnamed = owned.values()
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("".join("- [x] %s\n" % step for step in owned)
+                                             + "- [ ] add three ⟦criterion 1⟧\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    judged = []
+
+    class RejectsOneThenPasses(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "detach-leaf.sh":
+                judged.append(list(args[args.index(".tdd/issue-12-spec.md") + 1:]))
+            if os.path.basename(name) != "wait-leaf.sh":
+                return answer
+            rejecting = len(judged) == 1
+            (wt / ".tdd" / "verify-test-change.reason").write_text(
+                "%s lost an assert\nVERDICT: REJECT\n" % named if rejecting else "VERDICT: PASS\n")
+            return int(rejecting), "", ""
+
+    fake = _routed(monkeypatch, RejectsOneThenPasses(
+        wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal), ("stop-requested.sh", None): (3, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    marked = [case for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"
+              for text in args[3:] for case in owned.values()
+              if text.endswith(" ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case)]
+    approved = [case for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)
+                for case in args if case in owned.values()]
+    assert (code, judged, marked, approved) == (0, [[named, unnamed], [unnamed]], [named], [unnamed])

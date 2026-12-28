@@ -3,7 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import conductor_launch
 import event
@@ -99,11 +99,18 @@ def handed_back(n, wt, ledger):
 
 
 def settle_test_change(refused):
-    """Acts on the launched verdict: a PASS re-records the cases and posts the comment, a REJECT adds the put-back step,
-    any other stops as <refused>."""
+    """Acts on the launched verdict: a PASS re-records the cases and posts the comment, a REJECT adds the put-back step
+    and judges the cases it does not name again, any other stops as <refused>."""
     verdict = await_test_change(refused)
     if verdict == 1:
-        add_puts_back(refused)
+        reason = test_change_reason(refused.wt)
+        named = [case for case in refused.cases if case in reason] or refused.cases
+        add_puts_back(replace(refused, cases=named))
+        unnamed = [case for case in refused.cases if case not in named]
+        if unnamed:
+            refused = replace(refused, cases=unnamed)
+            launch_test_change(refused)
+            settle_test_change(refused)
         return
     if verdict != 0:
         raise Stop(SET_UP_STEP, refused.what, refused.code)
