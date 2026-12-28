@@ -1370,3 +1370,21 @@ def test_a_script_name_in_a_tuple_or_list_reaching_a_call_by_any_form_in_a_file_
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: veri/a.%s veri/b.%s\n" % (ext, ext), "")
+
+
+@pytest.mark.parametrize("use", [
+    'A = B = N\nrun(A)\n',
+    'A = B = N\nrun(B)\n',
+    'print "x"\nA = B = N\nmsg = rf"{run(A)}"\n',
+    'print "x"\nA = B = N\nmsg = fr"{run(B)}"\n',
+    'print "x"\nA = B = N\nmsg = RF"{run(A)}"\n',
+    'print "x"\nA = B = N\nmsg = F"{run(B)}"\n',
+], ids=["parses, first name", "parses, second name", "does not parse, rf", "does not parse, fr", "does not parse, RF",
+        "does not parse, F"])
+def test_a_script_name_in_a_tuple_passed_through_either_name_of_a_chained_alias_is_still_counted_6510(
+        use, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + use}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
