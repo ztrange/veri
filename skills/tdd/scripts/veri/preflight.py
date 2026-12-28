@@ -66,7 +66,7 @@ def handed_back(n, wt, ledger):
     if code not in (0, 3):
         cases = refused_cases(wt, ledger, out)
         if cases:
-            with open(run_dir.issue_file(wt, n, "-rebased-from"), "w") as f:
+            with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
                 f.write(pre + "\n")
             launch_test_change(n, wt, cases)
         raise Stop(SET_UP_STEP, label(*rerecord), code)
