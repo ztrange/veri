@@ -1445,6 +1445,20 @@ def test_6484_the_step_a_rejected_test_change_adds_is_committed_with_its_added_r
     assert (staged, committed) == ([both], [(True, both)])
 
 
+def test_6484_a_failing_add_ledger_step_after_a_reject_stops_at_3_and_commits_nothing(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+    fake.answers[("add-ledger-step.sh", None)] = (2, "")
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    commits = [args for script, args, _, _ in fake.calls if script == "git" and args[:1] == ("commit",)]
+    assert (code, out.splitlines()[-1].startswith("stopped at 3 "), commits) == (2, True, [])
+
+
 def test_6484_once_the_step_a_rejected_test_change_adds_is_committed_preflight_sets_up_again_and_baselines(
         drive, monkeypatch):
     wt = drive.wt
