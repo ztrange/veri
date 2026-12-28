@@ -813,6 +813,31 @@ def test_6558_a_line_that_is_no_row_exits_2_with_one_stderr_line_naming_its_numb
     assert re.search(r"\b3\b", err)
 
 
+def test_6558_a_line_whose_name_file_old_or_new_is_not_text_exits_2_with_one_stderr_line_naming_its_number(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\nsecond = 2\n")
+    good = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    bad = {"name": "second", "file": "one.py", "old": "second = 2", "new": "second = 20"}
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append(line)
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+    break_check = importlib.import_module("veri.break_check")
+    answered = {}
+    for key in ("name", "file", "old", "new"):
+        rows = [good, good, {**bad, key: 7}]
+        (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+        code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+        answered[key] = (code, out, len(err.splitlines()), bool(re.search(r"\bline 3\b", err)))
+
+    assert answered == dict.fromkeys(("name", "file", "old", "new"), (2, "", 1, True))
+    assert seen == []
+
+
 def test_6558_rows_applied_together_never_rewrite_the_text_another_row_inserted(
     run_cli, fake_processes, tmp_path
 ):
