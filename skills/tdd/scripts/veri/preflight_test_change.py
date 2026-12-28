@@ -20,6 +20,7 @@ from tests_frozen_rerecord import earlier_records
 
 SET_UP_STEP = 3
 REBASED_FROM = "-rebased-from"
+CASE_SEPARATOR = "::"
 
 
 @dataclass(frozen=True)
@@ -80,7 +81,7 @@ def insert_puts_back(n, wt, cases):
     where, anchor = next((("before", step.text) for step in steps if handed_out(step)), ("after", steps[-1].text))
     texts = ["put back in %s the check the verifier's reason names: %s ⟦puts-back: %s⟧ ⟦diff-checked⟧"
              % (case, reason, case) for case in cases]
-    locking = {name + "::" + case: step for name, case, step in locked_cases(wt, path)}
+    locking = {name + CASE_SEPARATOR + case: step for name, case, step in locked_cases(wt, path)}
     first = next((step.criterion for step in steps if step.criterion), "1")
     batches = [([], texts)] if any(step.text == anchor and step.criterion for step in steps) else [
         (["--criterion", ledger_steps("- [x] " + locking[case])[0].criterion or first], [text])
@@ -114,7 +115,7 @@ def bail_if_put_back_before(refused):
     """Bails revise-exhausted when a ledger step's ⟦puts-back: …⟧ mark names a case of <refused>, which holds none an
     unticked step names."""
     steps = ledger_steps(read_ledger(os.path.join(refused.wt, ledger_path(refused.n))))
-    put_back = set(map("::".join, put_back_keys("- [ ] " + step.text for step in steps)))
+    put_back = set(map(CASE_SEPARATOR.join, put_back_keys("- [ ] " + step.text for step in steps)))
     again = [case for case in refused.cases if case in put_back]
     if again:
         with open(run_dir.run_file(refused.wt, fused.TEST_CHANGE_REASON), "a") as note:
@@ -124,13 +125,13 @@ def bail_if_put_back_before(refused):
 
 def refused_cases(wt, ledger, refused):
     """`<file>::<case>` of each `<case> (<owning step>)` line of <refused>, from that step's frozen record."""
-    owned = {"%s (%s)" % (case, step): name + "::" + case for name, case, step in locked_cases(wt, ledger)}
+    owned = {"%s (%s)" % (case, step): name + CASE_SEPARATOR + case for name, case, step in locked_cases(wt, ledger)}
     return list(filter(None, map(owned.get, refused.splitlines())))
 
 
 def without_put_back(wt, ledger, cases):
     """<cases> less those an unticked step's ⟦puts-back: …⟧ mark names."""
-    put_back = set(map("::".join, put_back_keys(read_ledger(os.path.join(wt, ledger)).splitlines())))
+    put_back = set(map(CASE_SEPARATOR.join, put_back_keys(read_ledger(os.path.join(wt, ledger)).splitlines())))
     return [case for case in cases if case not in put_back]
 
 
