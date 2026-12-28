@@ -11,3 +11,8 @@
 - Long Function: Extract Function — move the refused-rerecord block of `handed_back` in `skills/tdd/scripts/veri/preflight.py` (record `pre` in `-rebased-from`, launch the test-change verdict, raise `Stop`) into its own function
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, share the frozen-record, ledger and branch-base setup that the `test_6484_*` cases repeat
 - test-only | Large Module: Move Function — move the `test_6484_*` refused-rerecord cases out of `test_preflight_resume.py`, which is over 400 lines, into their own test file
+### `preflight.sh` exits 3, its last line `waiting on verdict-test-change`, when that leaf's wait slice runs out ⟦criterion 1⟧
+- Long Function: Extract Function — `preflight.handed_back` is over 30 lines; move the refused-rerecord block (record the pre-rebase sha, launch, wait) into its own function
+- Magic Literal: Replace Magic Literal — `"verdict-test-change"` is written out three times in `preflight.py` (launch, `wait-leaf.sh`, `Waiting`); give it one name
+- test-only | Duplicated Code: Extract Function — the `test_6484_*` cases in `test_preflight_resume.py` repeat the same step, frozen record, ledger and branch-base setup; move it into one helper
+- test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; move the `test_6484_*` refused-rerecord cases into their own test file
