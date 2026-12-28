@@ -2362,3 +2362,20 @@ def test_rebase_gate_names_a_dirty_file_whose_name_is_not_utf_8_in_its_own_bytes
     assert (code, capfdbinary.readouterr().err) == (
         2, b"verify: the tree has uncommitted changes to tracked files, so HEAD is not what the verifier would judge: "
            b"docs/caf\xe9.md\n")
+
+
+def test_rebase_gate_scans_for_conflict_markers_from_the_onto_sha_not_the_pre_rebase_sha_6540(
+        capfdbinary, fake_processes):
+    log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
+
+    def git(args, **_):
+        out = log if "0123abc..HEAD" in [str(a) for a in args] else b""
+        return subprocess.CompletedProcess(args, 0, out, b"")
+
+    through_fixture(fake_processes, git)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    code = verify_gates.rebase_gate(["rebase", "spec.md", "0123abc", "89abcde"], {})
+
+    assert (code, capfdbinary.readouterr().out) == (
+        1, b"rebase committed conflict markers: 4567def docs/backend.md\n")
