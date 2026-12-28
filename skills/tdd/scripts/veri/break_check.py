@@ -20,6 +20,7 @@ CAUGHT = "caught"
 UNPINNED = "unpinned"
 FILE = "file"
 OLD = "old"
+NEW = "new"
 
 
 def main(argv):
@@ -50,7 +51,7 @@ def parsed(line):
         row = json.loads(line)
     except ValueError:
         return None
-    if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("name", FILE, OLD, "new")):
+    if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("name", FILE, OLD, NEW)):
         return row
     return None
 
@@ -63,7 +64,7 @@ def answer_alone(row):
 
 def applies(row):
     path = Path(row[FILE])
-    if row[OLD] == row["new"] or not path.is_file():
+    if row[OLD] == row[NEW] or not path.is_file():
         return False
     content, old = path.read_bytes(), row[OLD].encode()
     return old in content and content.find(old) == content.rfind(old)
@@ -144,7 +145,7 @@ def run_broken(rows, command, timeout=None):
     for row in rows:
         path = Path(row[FILE]).resolve()
         content = broken.get(path) or path.read_bytes()
-        broken[path] = content.replace(row[OLD].encode(), row["new"].encode())
+        broken[path] = content.replace(row[OLD].encode(), row[NEW].encode())
     pipe = subprocess.PIPE
     with tempfile.TemporaryDirectory() as cache:
         env = {**os.environ, "PYTHONPYCACHEPREFIX": cache}
