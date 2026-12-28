@@ -927,6 +927,34 @@ def test_a_rerecord_approved_exit_2_stops_step_close_with_2_posting_no_comment_a
     assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
 
 
+def test_a_non_zero_test_change_comment_stops_step_close_with_its_code_clearing_and_committing_nothing_6483(
+        close, tmp_path):
+    earlier = "zero works ⟦criterion 9⟧"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+    (close.wt / ".tdd" / "verify-test-change.reason").write_text("acceptable\nVERDICT: PASS\n")
+
+    class Refused(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            approved = any(c[1][:1] == ("rerecord-approved",) for c in self.calls)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",) and not approved:
+                return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            if os.path.basename(name) == "comment.sh" and args[1:2] == ("test-change",):
+                return 2, "", ""
+            return answer
+
+    code, out, err, fake = close(fake=Refused(), ledger=ledger)
+
+    assert code == 2, out
+    assert out.splitlines()[-1].startswith("stopped at 6 comment.sh 12 test-change")
+    assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
+
+
 def test_a_verdict_test_change_reject_leaves_the_refactor_half_rejected_record_and_exits_1_changing_nothing_else_6483(
         close, tmp_path):
     earlier = "zero works ⟦criterion 9⟧"
