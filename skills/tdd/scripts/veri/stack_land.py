@@ -307,6 +307,43 @@ def _head_to_merge(slice_branch, cut, default, pr):
     return head, None
 
 
+def _merge(pr, repo, number, head):
+    """(the merge call's exit code, None) once <pr> is merged at <head> over REST with no refusal read in the answer;
+    (None, exit code), the merge lock freed, on a refusal under the repository's rules or for a head mismatch."""
+    said = []
+
+    def gate(gh, *args):
+        run = github.run_gh(*args, stderr=subprocess.PIPE)
+        said.append(run.stderr or "")
+        return run.returncode
+
+    code = merge_common.merge(gate, pr, repo, number, head, driver="rest")
+    if re.search(RULES, said[-1]):
+        return None, _freed("the merge of %s was refused under the repository's rules (exit %d): %s; the merge lock"
+                            " freed, nothing retried" % (pr, code, " ".join(said[-1].split())))
+    if "HTTP 409" in said[-1]:
+        return None, _refused("the merge of %s was refused: its head is not the sha sent, the head mismatch (exit %d):"
+                              " %s; the merge lock freed, nothing retried" % (pr, code, " ".join(said[-1].split())))
+    return code, None
+
+
+def _landing(stack, pr, cut, repo, number, window, code):
+    """Wait for the merge of <pr>, whose call exited <code>, to show: once it does, print and record it, free the merge
+    lock and do what follows the landing; when the settle window ends first, free the lock and refuse."""
+    answers = merge_common.settle(lambda: _pull(repo, number), window, wait_first=bool(code))
+    if merge_common.merged(answers[-1]):
+        closed = re.findall(r"^Closes #(\d+)$", answers[-1].get("body") or "", re.M)
+        print("pull request: %s\nmerge commit: %s\nissues closed: %s"
+              % (pr, answers[-1].get("merge_commit_sha"), " ".join("#" + n for n in closed)))
+        _record_merged(stack, closed)
+        stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
+        return _after(pr, cut, repo, closed)
+    last = answers[-1] or {}
+    return _freed("%s did not read merged by the end of the settle window after the merge call exited %d (last"
+                  " read: state %s, merged %s); the merge lock freed, nothing retried"
+                  % (pr, code, repr(last.get("state"))[:40], repr(last.get("merged"))[:40]))
+
+
 def main(argv):
     settings, ended = _settings(argv)
     if settings is None:
@@ -326,35 +363,11 @@ def main(argv):
             return ended
         pr = _pull_request(stack, slice_branch, cut, default)
         repo, number = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)
-        said = []
-
-        def gate(gh, *args):
-            run = github.run_gh(*args, stderr=subprocess.PIPE)
-            said.append(run.stderr or "")
-            return run.returncode
-
         head, ended = _head_to_merge(slice_branch, cut, default, pr)
         if head is None:
             return ended
-        code = merge_common.merge(gate, pr, repo, number, head, driver="rest")
-        if re.search(RULES, said[-1]):
-            return _freed("the merge of %s was refused under the repository's rules (exit %d): %s; the merge lock"
-                          " freed, nothing retried" % (pr, code, " ".join(said[-1].split())))
-        if "HTTP 409" in said[-1]:
-            return _refused("the merge of %s was refused: its head is not the sha sent, the head mismatch (exit %d):"
-                            " %s; the merge lock freed, nothing retried" % (pr, code, " ".join(said[-1].split())))
-        answers = merge_common.settle(lambda: _pull(repo, number), window, wait_first=bool(code))
-        if merge_common.merged(answers[-1]):
-            closed = re.findall(r"^Closes #(\d+)$", answers[-1].get("body") or "", re.M)
-            print("pull request: %s\nmerge commit: %s\nissues closed: %s"
-                  % (pr, answers[-1].get("merge_commit_sha"), " ".join("#" + n for n in closed)))
-            _record_merged(stack, closed)
-            stack_fix.script("merge-lock.sh", "release", "--pid", str(os.getpid()))
-            return _after(pr, cut, repo, closed)
-        last = answers[-1] or {}
-        return _freed("%s did not read merged by the end of the settle window after the merge call exited %d (last"
-                      " read: state %s, merged %s); the merge lock freed, nothing retried"
-                      % (pr, code, repr(last.get("state"))[:40], repr(last.get("merged"))[:40]))
+        code, ended = _merge(pr, repo, number, head)
+        return ended if code is None else _landing(stack, pr, cut, repo, number, window, code)
     except _Unanswered as unanswered:
         return _freed("%s; the merge lock freed, nothing merged" % unanswered)
     except BaseException:
