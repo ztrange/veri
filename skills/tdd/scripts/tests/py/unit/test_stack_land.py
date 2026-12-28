@@ -486,6 +486,21 @@ def test_when_a_pull_request_of_the_slice_branchs_head_is_already_open_reuses_it
     assert (code, world.opened, world.gh) == (0, [], [merge]), err
 
 
+def test_an_open_pull_request_of_the_slice_branchs_head_reading_cross_repository_is_not_reused_and_a_new_one_is_opened(
+        monkeypatch, run_cli, stack_land):
+    cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7)
+    github = importlib.import_module("veri.github")
+    forks = github.pulls_in(json.dumps([{"number": 88, "html_url": "https://github.com/owner/repo/pull/88", "state": "OPEN",
+                                         "isCrossRepository": True}]))
+    monkeypatch.setattr(github, "stack_pulls", lambda head, base: forks)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    merge = ("gh", "api", "-X", "PUT", "repos/owner/repo/pulls/90/merge", "-f", "merge_method=rebase", "-f", "sha=" + cut)
+    assert (code, world.opened, world.gh) == (0, [("stack-slice-3f2a9c1d0b", "trunk")], [merge]), err
+
+
 def test_the_slice_pull_requests_body_has_one_closes_line_per_issue_whose_pull_request_merged_into_the_stack_in_the_slices_range_carries_closes(
         monkeypatch, run_cli, stack_land):
     cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"
