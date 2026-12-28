@@ -143,3 +143,4 @@ not-done | no-progress | Leaky Scope: Move Statements into Function — in `skil
 taken | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is used only by `unloaded`; move the pattern into that function
 applied | 31fffff8313a5f59ab94cd2c9ee475b2cee3b9c8 | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is used only by `unloaded`; move the pattern into that function	chore: record the structural pass's taken candidate (#6558)
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `break_check.py` is used only by `main`; move the string into that function
+taken | Flag Argument: Remove Flag Argument — `check(rows, command, known_red)` in `skills/tdd/scripts/veri/break_check.py` takes a boolean that picks whether the combined run is made; split the halving of a set already known to be red into its own function
