@@ -324,6 +324,7 @@ def test_6484_a_test_change_verdict_still_running_when_its_wait_slice_ends_exits
 def test_6484_a_test_change_verdict_that_ends_within_its_wait_slice_is_read_in_the_same_call(drive, monkeypatch):
     wt = drive.wt
     step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
     fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (0, "")})
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
                         lambda name, *args, **kw: fake(name, *args))
@@ -331,8 +332,8 @@ def test_6484_a_test_change_verdict_that_ends_within_its_wait_slice_is_read_in_t
     code, out, _ = drive(handed_back=True, fake=fake)
 
     waited = [args for script, args, _, _ in fake.calls if script == "wait-leaf.sh"]
-    assert (waited, code == 3, "waiting on verdict-test-change" in out.splitlines()) == (
-        [("verdict-test-change",)], False, False)
+    assert (waited, code, "waiting on verdict-test-change" in out.splitlines()) == (
+        [("verdict-test-change",)], 0, False)
 
 
 def test_6484_a_worktree_with_no_spec_holds_the_captured_one_when_the_test_change_verdict_is_launched(drive, monkeypatch):
