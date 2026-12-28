@@ -2233,6 +2233,22 @@ def test_added_markers_detects_an_added_opening_marker_on_its_own_6540(fake_proc
     assert verify_gates.added_markers("0123abc") == [("4567def", "docs/backend.md")]
 
 
+def test_added_markers_asks_git_log_for_uncoloured_built_in_diffs_so_the_markers_are_read_6540(fake_processes):
+    log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
+
+    def git(args, **_):
+        words = [str(a) for a in args]
+        out = log if "--no-ext-diff" in words else b"commit 4567def\n\nEXTERNAL-DRIVER-OUTPUT\n"
+        if "--no-color" not in words:
+            out = b"".join(b"\x1b[32m%s\x1b[m\n" % line for line in out.splitlines())
+        return subprocess.CompletedProcess(args, 0, out, b"")
+
+    through_fixture(fake_processes, git)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.added_markers("0123abc") == [("4567def", "docs/backend.md")]
+
+
 def test_main_refuses_a_branch_call_with_a_test_path_and_id_naming_the_test_path_6540(
         tmp_path, monkeypatch, capfdbinary, fake_processes):
     monkeypatch.chdir(tmp_path)
