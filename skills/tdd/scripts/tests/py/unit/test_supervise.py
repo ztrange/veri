@@ -1006,3 +1006,20 @@ def test_attempt_once_reaps_a_leaf_that_has_written_its_exit_code_file_but_not_y
     supervise.attempt_once(supervise.LeafHolder(), launch, None)
 
     assert process_fakes.FakePopen.pid in reaped
+
+
+def test_attempt_once_removes_the_lock_wait_marker_the_leaf_left_behind_before_returning_6536(
+        monkeypatch, tmp_path, supervise, fake_processes):
+    launch = a_launch(supervise, tmp_path)
+    marker = pathlib.Path(launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"])
+
+    def launched():
+        marker.write_text("")
+        pathlib.Path(launch.rcfile).write_text("0\n")
+
+    leaf_launched(monkeypatch, fake_processes, {}, on_launch=launched)
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+
+    supervise.attempt_once(supervise.LeafHolder(), launch, None)
+
+    assert not marker.exists()

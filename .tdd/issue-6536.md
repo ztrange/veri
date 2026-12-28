@@ -20,4 +20,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `attempt_once` returns the lock-wait-shifted `clocks.a0`, not the start reading, so `secs=` leaves out lock waiting (returning the unshifted `a0` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `watch_leaf` advances `alive_at` by one `run-alive` interval, not to the current time ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `settle_outcome` reaps the leaf with `leaf.wait()` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `settle_outcome` removes the lock-wait marker after the attempt (only ruff's unused-variable check noticed its removal; no behaviour case did) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: `settle_outcome` removes the lock-wait marker after the attempt (only ruff's unused-variable check noticed its removal; no behaviour case did) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
