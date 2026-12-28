@@ -2349,6 +2349,21 @@ def test_red_gate_failure_asks_the_next_gate_after_one_failing_only_on_missing_m
     assert verify_gates.red_gate_failure() == "GATE: make lint fails on the Red's tree: lint broke"
 
 
+def test_red_gate_failure_calls_a_gate_already_red_on_missing_modules_pre_existing_6540(monkeypatch, fake_processes):
+    monkeypatch.setenv("VERI_TEST_CMD", "make typecheck && make test")
+
+    def gates(args, **_):
+        if str(args[0]) != "sh":
+            return subprocess.CompletedProcess(args, 0, b"", b"")
+        return subprocess.CompletedProcess(args, 1, b"a.ts(1,1): error TS2307: no module\n", b"")
+
+    through_fixture(fake_processes, gates)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.red_gate_failure() == (
+        "verify: make typecheck is red before the Red (a pre-existing red suite, not the Red's fault)")
+
+
 def test_main_refuses_a_branch_call_with_a_test_path_and_id_naming_the_test_path_6540(
         tmp_path, monkeypatch, capfdbinary, fake_processes):
     monkeypatch.chdir(tmp_path)
