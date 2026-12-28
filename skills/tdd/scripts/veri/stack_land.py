@@ -272,6 +272,16 @@ def _pushed_slice(stack, cut):
     return slice_branch, None
 
 
+def _pull_request(stack, slice_branch, cut, default):
+    """The url of the open pull request from <slice_branch> onto <default>, opened when none is open."""
+    reused = _read("listing the open pull requests from " + slice_branch, github.stack_pulls, slice_branch, default)
+    if reused:
+        return reused[0].html_url
+    return _read("opening the pull request from %s to %s" % (slice_branch, default), github.pr_open, slice_branch,
+                 default, "Land %s at %s" % (stack, cut[:10]),
+                 _closes(stack, default, cut) + _unproven(default, cut))
+
+
 def main(argv):
     settings, ended = _settings(argv)
     if settings is None:
@@ -289,13 +299,7 @@ def main(argv):
         slice_branch, ended = _pushed_slice(stack, cut)
         if slice_branch is None:
             return ended
-        reused = _read("listing the open pull requests from " + slice_branch, github.stack_pulls, slice_branch, default)
-        if reused:
-            pr = reused[0].html_url
-        else:
-            pr = _read("opening the pull request from %s to %s" % (slice_branch, default), github.pr_open, slice_branch,
-                       default, "Land %s at %s" % (stack, cut[:10]),
-                       _closes(stack, default, cut) + _unproven(default, cut))
+        pr = _pull_request(stack, slice_branch, cut, default)
         repo, number = pr.removeprefix("https://github.com/").rsplit("/pull/", 1)
         said = []
 
