@@ -57,3 +57,24 @@ def test_a_reroute_whose_kind_is_not_repair_adds_no_revise_phase_to_its_step(met
     tally.take({"event": "reroute", "step": "one", "phase": "green", "kind": "red", "budget": "2"})
 
     assert tally.spent.get("one", {}).get("revise phases", {}) == {}
+
+
+@pytest.mark.parametrize("step", ["one", ""], ids=["step", "no step"])
+@pytest.mark.parametrize("event", [
+    "step-start", "step-done", "test-run", "structural-pass", "pin", "launch", "exit", "usage", "verdict",
+    "verify-refactor-skipped", "verify-branch-skipped", "verify-diff-skipped", "verify-green-skipped",
+    "verify-pin-skipped", "verify-red-skipped", "grading", "adjudicated", "revise", "reroute", "refactor",
+    "step-over-budget", "step-split", "retry", "relaunch", "bail",
+])
+def test_take_hands_count_event_every_event_but_the_ones_it_returns_early_on(event, step, metrics_tally,
+                                                                             monkeypatch):
+    tally = metrics_tally.Tally({}, False)
+    calls = []
+    monkeypatch.setattr(tally, "count_event", lambda *args: calls.append(args))
+    line = {"event": event, "step": step, "phase": "green"}
+
+    tally.take(line)
+
+    returns_early = event == "test-run" or bool(step) and event in (
+        "step-start", "step-done", "revise", "refactor", "step-over-budget", "step-split")
+    assert calls == ([] if returns_early else [(event, step, "green", line)])
