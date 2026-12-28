@@ -22,18 +22,24 @@ def main(argv):
     return 1 if "unpinned" in answers else 0
 
 
-def check(rows, command):
+def check(rows, command, known_red=False):
+    if not known_red and not run_broken(rows, command):
+        return ["unpinned"] * len(rows)
+    if len(rows) == 1:
+        return ["caught"]
+    half = len(rows) // 2
+    first = check(rows[:half], command)
+    return first + check(rows[half:], command, known_red="caught" not in first)
+
+
+def run_broken(rows, command):
     broken = {}
     for row in rows:
         path = Path(row["file"])
         content = broken.get(path) or path.read_bytes()
         broken[path] = content.replace(row["old"].encode(), row["new"].encode())
-    if not run_with(broken, command, timeout=None).returncode:
-        return ["unpinned"] * len(rows)
-    if len(rows) == 1:
-        return ["caught"]
-    half = len(rows) // 2
-    return check(rows[:half], command) + check(rows[half:], command)
+    return run_with(broken, command, timeout=None).returncode
+
 
 if __name__ == "__main__":
     entry.run(main, sys.argv[1:])

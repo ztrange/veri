@@ -95,3 +95,27 @@ def test_6558_a_red_combined_run_is_split_in_halves_down_to_single_rows_and_only
     assert (code, out) == (1, "first: caught\nsecond: unpinned\nthird: caught\nfourth: unpinned\n")
     assert {"first", "second"} in applied
     assert {"third", "fourth"} in applied
+
+
+def test_6558_of_two_rows_together_red_with_the_first_green_alone_the_second_is_caught_without_ever_running_alone(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    applied = []
+
+    def red_on_second(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        applied.append(broken)
+        return (int("second" in broken), "", "")
+
+    fake_processes.answers({}, default=red_on_second)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\nsecond: caught\n")
+    assert {"second"} not in applied
