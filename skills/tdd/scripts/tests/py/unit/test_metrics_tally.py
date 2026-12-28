@@ -78,3 +78,19 @@ def test_take_hands_count_event_every_event_but_the_ones_it_returns_early_on(eve
     returns_early = event == "test-run" or bool(step) and event in (
         "step-start", "step-done", "revise", "refactor", "step-over-budget", "step-split")
     assert calls == ([] if returns_early else [(event, step, "green", line)])
+
+
+@pytest.mark.parametrize("event", [
+    "step-start", "step-done", "test-run", "structural-pass", "pin", "launch", "exit", "usage", "verdict",
+    "verify-refactor-skipped", "verify-branch-skipped", "verify-diff-skipped", "verify-green-skipped",
+    "verify-pin-skipped", "verify-red-skipped", "grading", "adjudicated", "revise", "reroute", "refactor",
+    "step-over-budget", "step-split", "retry", "relaunch", "bail",
+])
+def test_take_opens_an_attempt_for_every_event_naming_a_phase_and_step_but_the_step_bounds_and_test_runs(
+        event, metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take({"event": event, "step": "one", "phase": "green", "attempt": "1"})
+
+    opens_none = event in ("step-start", "step-done", "test-run")
+    assert list(tally.attempts_spent) == ([] if opens_none else [("one", "green", "1")])
