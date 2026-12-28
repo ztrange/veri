@@ -44,3 +44,9 @@
 - Magic Literal: Replace Magic Literal — name the row keys `"file"` and `"old"`, each written out three or more times across `applies`, `changed_bytes` and `run_broken` in `skills/tdd/scripts/veri/break_check.py`
 - test-only | Duplicated Code: Extract Function — one helper in `skills/tdd/scripts/tests/py/unit/test_break_check.py` that writes the rows to `breaks.jsonl`, imports `veri.break_check` and calls `run_cli`, lines that the new overlapping-`old` case repeats from the earlier cases
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 433 lines, over the 400-line threshold; move one group of cases, such as the `case` runner ones, to its own test file
+### a row whose break stops its own `case` from loading, told by the one check `mutation-probe.sh` makes of a mutated run (exit 4, or a collection error in the output), which `veri/mutation_probe.py` gives as a function both scripts call, is `no-answer`, exit 2, with `mutation-probe.sh`'s own output and exit codes unchanged ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/break_check.py`, name the answers `"no-answer"` and `"caught"`, each written out 3 times
+- Flag Argument: Remove Flag Argument — in `skills/tdd/scripts/veri/break_check.py`, `check`'s boolean `known_red` picks whether the combined run is made; split the halving of an already-red set into its own function
+- Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/break_check.py`, `USAGE` is used only by `main`
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, share the repeated setup that writes `breaks.jsonl`, imports `veri.break_check` and calls `run_cli`
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 466 lines; move the `case`-runner tests into their own test file
