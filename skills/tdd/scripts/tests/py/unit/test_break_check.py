@@ -932,3 +932,29 @@ def test_6558_a_row_whose_old_holds_non_ascii_text_is_applied_as_exactly_its_bre
     run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert [state for state in seen if state != original] == ["naïve = 'thé'\nkept = 2\n".encode()]
+
+
+def test_6558_two_rows_whose_old_texts_overlap_only_past_a_non_ascii_character_are_never_applied_in_one_run(
+    run_cli, fake_processes, tmp_path
+):
+    original = "éé=ab\n".encode()
+    (tmp_path / "one.py").write_bytes(original)
+    rows = [
+        {"name": "first", "file": "one.py", "old": "éé=ab", "new": "éé!=ab"},
+        {"name": "second", "file": "one.py", "old": "b", "new": "c"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    applied = []
+
+    def red_on_second(line, **kwargs):
+        applied.append((tmp_path / "one.py").read_bytes())
+        return (int(applied[-1] == "éé=ac\n".encode()), "", "")
+
+    fake_processes.answers({}, default=red_on_second)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    alone = {"éé!=ab\n".encode(), "éé=ac\n".encode()}
+    assert [state for state in applied if state not in alone | {original}] == []
+    assert (code, out) == (1, "first: unpinned\nsecond: caught\n")
