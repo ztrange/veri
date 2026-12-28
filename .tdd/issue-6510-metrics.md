@@ -1,10 +1,10 @@
 ### 📊 Metrics — issue 6510
 
-Wall time for the issue: 43910 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 44519 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 2 s, excluded from it.
-Steps done: 60 of 61 planned.
-GitHub calls: 1363; largest kinds: GET repos/{owner}/{repo}/issues/{n} 253, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 150, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 125
-Outcome: the run bailed — branch-rejected, a process failure.
+Steps done: 61 of 62 planned.
+GitHub calls: 1399; largest kinds: GET repos/{owner}/{repo}/issues/{n} 256, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 154, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 126
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6520.
 Lane: ready-for-agent
 Bail: 1798403263 branch-rejected
 Bail: 1798411656 branch-rejected
@@ -13,8 +13,9 @@ Bail: 1798423965 branch-rejected
 Bail: 1798426397 branch-rejected
 Switch to vish: 1798426526 fallback
 Bail: 1798471727 branch-rejected
+Switch to vish: 1798471835 fallback
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $42.65 over 819 turns, in 20 sessions, on opus.
+Conductor own spending: $43.50 over 842 turns, in 21 sessions, on opus.
 Conductor context: first turn 22130 tokens, largest 177700 tokens
 Conductor context: first turn 22130 tokens, largest 137859 tokens
 Conductor context: first turn 22130 tokens, largest 161548 tokens
@@ -585,7 +586,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 16 | 9 | 7 | 0 | 734 | 643 | 77 | 126 | 94932 | 1907927 | 738508 | 2.99 |
+| plan | 17 | 10 | 7 | 0 | 762 | 663 | 81 | 132 | 98031 | 1988335 | 789257 | 3.15 |
 | red | 136 | 51 | 0 | 0 | 6246 | 2472 | 1012 | 1662 | 343905 | 19527937 | 3516046 | 14.71 |
 | pin | 32 | 31 | 0 | 0 | 534 | 360 | 133 | 238 | 51494 | 1929016 | 580462 | 2.16 |
 | green | 106 | 51 | 2 | 0 | 8235 | 2522 | 688 | 1218 | 351726 | 12718382 | 2313342 | 10.83 |
@@ -597,7 +598,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | structural | 12 | 0 | 0 | 0 | 345 | 180 | 81 | 152 | 26083 | 1466516 | 230399 | 0.98 |
 | transform | 11 | 9 | 1 | 0 | 613 | 129 | 63 | 114 | 17878 | 880187 | 141805 | 0.62 |
 | test-quality | 1 | 0 | 0 | 0 | 29 | 28 | 6 | 8 | 3871 | 71859 | 30233 | 0.12 |
-| branch | 8 | 0 | 8 | 0 | 1671 | 675 | 108 | 158 | 112119 | 2431981 | 354346 | 2.25 |
+| branch | 9 | 1 | 8 | 0 | 1908 | 755 | 118 | 172 | 123566 | 2623739 | 399509 | 2.50 |
 | legacy | 2 | 0 | 0 | 0 | 60 | 46 | 13 | 22 | 6507 | 257266 | 31420 | 0.17 |
 
 #### REJECT outcomes
@@ -607,13 +608,13 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | plan | 7 | 7 | 0 | 0 | 0 | 0 | 0 |
 | green | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | transform | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| branch | 8 | 0 | 0 | 0 | 8 | 0 | 0 |
+| branch | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 173 | 154 | 18 | 0 | 9234 | 3388 | 868 | 1502 | 501248 | 14450768 | 3710821 | 15.74 |
+| verifier | claude-sonnet-5-6 | 175 | 156 | 18 | 0 | 9499 | 3488 | 882 | 1522 | 515794 | 14722934 | 3806733 | 16.15 |
 | developer | claude-sonnet-5-6 | 238 | 0 | 0 | 0 | 10719 | 4859 | 1664 | 2874 | 667880 | 32481103 | 6091832 | 25.34 |
 | adjudicator | claude-opus-5-6 | 1 | 0 | 0 | 0 | 29 | 23 | 6 | 8 | 2674 | 65991 | 31423 | 0.22 |
 | developer | claude-opus-5-6 | 9 | 0 | 0 | 0 | 871 | 352 | 106 | 150 | 46928 | 1980116 | 302234 | 2.03 |
@@ -825,21 +826,21 @@ Stopped: nothing-structural
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 20 | 20 | 0 | 0 | 0 | 0 | 2031 |
-| baseline | 21 | 21 | 0 | 0 | 0 | 0 | 1492 |
+| preflight | 21 | 21 | 0 | 0 | 0 | 0 | 2145 |
+| baseline | 22 | 22 | 0 | 0 | 0 | 0 | 1564 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
-| push | 124 | 124 | 0 | 0 | 0 | 0 | 238 |
+| push | 125 | 125 | 0 | 0 | 0 | 0 | 240 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 38 | 35 | 0 | 0 | 0 | 3 | 9043 |
-| rebase | 45 | 9 | 0 | 12 | 24 | 0 | 162 |
+| rebase | 48 | 9 | 0 | 13 | 26 | 0 | 164 |
 | structural | 4 | 4 | 0 | 0 | 0 | 0 | 2032 |
-| branch-checks | 9 | 9 | 0 | 0 | 0 | 0 | 830 |
+| branch-checks | 10 | 10 | 0 | 0 | 0 | 0 | 939 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 3463 | 5542 | 1642492 | 99516198 | 13144307 | 85.98 |
+| total | 3500 | 5584 | 1663575 | 100281343 | 13318013 | 87.24 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -857,7 +858,7 @@ Green rejects by check: 3 2, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 173 | 1758328 | 1136498 | 346 |
+| verifier | claude-sonnet-5-6 | 175 | 1803016 | 1143111 | 350 |
 | developer | claude-sonnet-5-6 | 242 | 2270577 | 1613347 | 484 |
 | adjudicator | claude-opus-5-6 | 1 | 10973 | 0 | 2 |
 | developer | claude-opus-5-6 | 5 | 79070 | 0 | 10 |
