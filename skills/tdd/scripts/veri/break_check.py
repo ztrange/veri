@@ -19,10 +19,10 @@ def main(argv):
         path = Path(row["file"])
         content = broken.get(path) or path.read_bytes()
         broken[path] = content.replace(row["old"].encode(), row["new"].encode())
-    run_with(broken, argv[2:], timeout=None)
+    red = run_with(broken, argv[2:], timeout=None).returncode != 0
     for row in rows:
-        print(f"{row['name']}: unpinned")
-    return 1
+        print(f"{row['name']}: {'caught' if red else 'unpinned'}")
+    return 0 if red else 1
 
 
 if __name__ == "__main__":
