@@ -310,6 +310,29 @@ def test_after_the_lock_is_taken_a_failed_fetch_exits_2_and_frees_the_merge_lock
         2, "", True, [("merge-lock.sh", "take"), ("merge-lock.sh", "release")]), err
 
 
+def test_a_failed_git_fetch_is_refused_naming_git_fetch_origin_failed_nothing_read_or_pushed_after_it_the_lock_freed(
+        monkeypatch, run_cli, stack_land):
+    cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7)
+    git = importlib.import_module("veri.git")
+    faked = git.network
+
+    def network(*args, **kwargs):
+        if args[:1] == ("fetch",):
+            world.network.append(args)
+            return subprocess.CompletedProcess(["git", *args], 128, "", "fatal: unable to access origin\n")
+        return faked(*args, **kwargs)
+
+    monkeypatch.setattr(git, "network", network)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    refusal = ("stack-land: git fetch origin failed (exit 128): fatal: unable to access origin; the merge lock freed,"
+               " nothing pushed or opened")
+    assert (code, out, refusal in err, world.network, [ran[:2] for ran in world.scripts[-2:]]) == (
+        2, "", True, [("fetch", "--prune", "origin")], [("merge-lock.sh", "take"), ("merge-lock.sh", "release")]), err
+
+
 def test_after_the_fetch_creates_the_slice_branch_named_after_the_first_10_characters_of_the_cut_at_the_cut_on_origin(
         monkeypatch, run_cli, stack_land):
     cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"
