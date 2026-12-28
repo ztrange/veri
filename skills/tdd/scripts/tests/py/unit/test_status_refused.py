@@ -431,3 +431,17 @@ def test_6541_a_plan_title_containing_a_spaced_em_dash_is_kept_whole(tmp_path, m
 
     listed = [(r.get("issue"), r.get("title")) for r in json.loads(out)["runs"]]
     assert listed == [("7", "lamps — the second kind — glow")]
+
+
+def test_6541_a_plan_heading_with_no_spaced_em_dash_is_both_the_issue_and_the_title(tmp_path, monkeypatch, fake_processes):
+    status = importlib.import_module("veri.status")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".tdd" / "issue-7.md").write_text("# Plan for #99 lamps glow\n")
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    fake_processes.answers({"git -C": (0, "b\n", "")})
+
+    _, out = status.json_document(scope="", read_states=False)
+
+    listed = [(r.get("issue"), r.get("title")) for r in json.loads(out)["runs"]]
+    assert listed == [("99 lamps glow", "99 lamps glow")]
