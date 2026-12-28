@@ -824,6 +824,22 @@ def test_6484_on_a_test_change_verdict_other_than_0_after_a_carried_rebase_no_te
     assert (fake.launched()[-1], comments) == ("verdict-test-change", [])
 
 
+def test_6484_after_a_carried_rebase_a_rerecord_approved_that_exits_2_stops_at_4_with_no_comment_and_nothing_settled(
+        resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("PASS: main moved the check")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step),
+                                               ("tests-frozen.sh", "rerecord-approved"): (2, "")}))
+
+    comments = [c[1] for c in fake.calls if c[0] == "comment.sh" and c[1][1:2] == ("test-change",)]
+    assert (code, out.splitlines()[-1].split()[:3], comments) == (2, ["stopped", "at", "4"], [])
+    assert not (resume.wt / ".tdd" / "issue-12-resume-start").exists()
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
