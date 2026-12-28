@@ -105,7 +105,7 @@ def fragment(placeholder, path, prompts_b):
 def content_slots(request, shared, values):
     step_arg, phase, spec = request.step_arg, request.phase, _read(request.spec_arg)
     written = b"**one new failing test**"
-    if phase == "red" and is_replaces_case_step(step_arg):
+    if is_replaces_case_step(step_arg):
         written = b"**one replacement case per named case** (judge each of them, not only the target test)"
     number = 5 if phase in ("expand", "cover-new", "migrate") else 4
     return ((b"LAST_PHASE_CHECK", _last_phase_check(step_arg, phase, number)), (b"RED_WRITTEN", written),
