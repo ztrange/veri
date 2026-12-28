@@ -2,6 +2,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import sys
+from typing import NamedTuple
 
 import conductor_launch
 import event
@@ -136,8 +137,15 @@ def refuse_unreachable(wt):
             raise Stop(SET_UP_STEP, "setup-failed", 2)
 
 
-def set_up(n, slug, detect):
+class Invocation(NamedTuple):
+    n: str
+    slug: str
+    detect: str
+
+
+def set_up(invocation):
     """The run's worktree, made ready for its baseline suite: (worktree, fast tier command, issue body file)."""
+    n, slug, detect = invocation
     wt = checked(SET_UP_STEP, script("issue-worktree.sh"), n, slug).strip()
     checked(SET_UP_STEP, script("stop-requested.sh"), "--clear", cwd=wt, ok=(0, 3))
     marker = run_dir.run_file(wt, "ci-conflict-rebased")
@@ -209,7 +217,7 @@ def stopping(step, *args):
         return 3
 
 
-def fresh_setup(n, slug, detect):
+def fresh_setup(invocation):
     """A launch with no waiting preflight to resume: the environment and readiness checks, then the worktree's set-up;
     the exit code preflight stops with, else (worktree, fast tier command, issue body file)."""
     answered = {}
@@ -219,7 +227,7 @@ def fresh_setup(n, slug, detect):
     stop = check_readiness(answered.get("user", ""))
     if stop is not None:
         return stop
-    return set_up(n, slug, detect)
+    return set_up(invocation)
 
 
 def run(argv, wt):
@@ -234,7 +242,7 @@ def run(argv, wt):
         wt, fast, body_file = prepared(wt, detect, *resumed_inputs(n, wt))
         saved = None
     elif saved is None:
-        ready = fresh_setup(n, slug, detect)
+        ready = fresh_setup(Invocation(n, slug, detect))
         if isinstance(ready, int):
             return ready
         wt, fast, body_file = ready

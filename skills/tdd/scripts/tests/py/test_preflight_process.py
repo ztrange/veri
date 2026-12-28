@@ -66,7 +66,7 @@ def set_up_in(repo, monkeypatch):
 
     monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
     try:
-        return 0, preflight.set_up("12", "slug", str(SCRIPTS / "detect-test-command.sh"))[1]
+        return 0, preflight.set_up(preflight.Invocation("12", "slug", str(SCRIPTS / "detect-test-command.sh")))[1]
     except preflight.Stop as stop:
         set_up_in.stop = stop
         return stop.code, None
