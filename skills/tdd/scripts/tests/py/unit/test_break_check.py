@@ -983,3 +983,43 @@ def test_6558_two_rows_whose_old_texts_overlap_only_past_a_non_ascii_character_a
     alone = {"éé!=ab\n".encode(), "éé=ac\n".encode()}
     assert [state for state in applied if state not in alone | {original}] == []
     assert (code, out) == (1, "first: unpinned\nsecond: caught\n")
+
+
+@pytest.mark.parametrize("latest_seconds, bound", [(400, 800), (200, 600)])
+def test_6558_with_the_probe_timeout_unset_every_run_is_bounded_by_twice_the_latest_green_changed_run_and_never_below_600(
+    run_cli, fake_processes, monkeypatch, tmp_path, latest_seconds, bound
+):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    record = {"event": "test-run", "tier": "changed", "suites": "a", "seconds": latest_seconds, "status": 0}
+    (tmp_path / ".tdd" / "events.jsonl").write_text(json.dumps(record) + "\n")
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10", "case": "tests/test_one.py"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+
+    def only_the_case_is_red(line, **kwargs):
+        return (int("run-quiet --short" in line), "", "")
+
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=only_the_case_is_red)
+    bounds = set()
+    communicate = FakePopen.communicate
+
+    def recording_the_bound(child, input=None, timeout=None):
+        for command in ("run-the-tests", "run-quiet --short"):
+            if command in " ".join(child.args):
+                bounds.add((command, (tmp_path / "one.py").read_bytes(), timeout))
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\n")
+    assert bounds == {
+        ("run-the-tests", b"first = 1\n", bound),
+        ("run-quiet --short", b"first = 10\n", bound),
+        ("run-quiet --short", b"first = 1\n", bound),
+        ("run-the-tests", b"first = 10\n", bound),
+    }
