@@ -521,6 +521,27 @@ def test_6558_a_single_row_with_no_case_whose_red_run_names_a_file_that_failed_t
     assert (code, out) == (2, "first: no-answer\n")
 
 
+def test_6558_a_red_run_whose_pytest_summary_names_a_file_with_its_error_message_is_no_answer_and_exits_2(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = ("}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    summary = "=== short test summary info ===\nERROR tests/test_one.py - SyntaxError: '(' was never closed\n1 error in 0.12s\n"
+
+    def summary_names_the_file_when_broken(line, **kwargs):
+        if (tmp_path / "one.py").read_bytes() == b"first = (\n":
+            return (1, summary, "")
+        return (0, "", "")
+
+    fake_processes.answers({}, default=summary_names_the_file_when_broken)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "first: no-answer\n")
+
+
 def test_6558_a_row_whose_red_run_names_only_test_ids_in_its_pytest_error_summary_lines_is_caught_and_exits_0(
     run_cli, fake_processes, tmp_path
 ):
