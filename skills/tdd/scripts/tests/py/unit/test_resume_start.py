@@ -1019,3 +1019,31 @@ def test_6484_after_a_reject_of_a_carried_rebase_the_added_step_is_the_one_picke
     picked = [line for line in out.splitlines() if line.startswith("step=")]
     assert (code, ["⟦puts-back: tests/t.py::test_a⟧" in line for line in picked]) == (0, [True])
     assert picked[0] + "\n" in (resume.wt / ".tdd" / "issue-12-resume-start").read_text()
+
+
+def test_6484_after_a_carried_rebase_a_reject_naming_some_cases_puts_back_those_and_judges_the_rest(
+        resume, monkeypatch):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("".join("body: tests/t.py\t%s\t0\n" % c for c in ("test_a", "test_c")))
+    refused = "test_a (%s)\ntest_c (%s)\n" % (step, step)
+    reasons = ["REJECT: tests/t.py::test_a lost its check", "PASS: main moved the check"]
+
+    class Judged(Rebase):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-leaf.sh" and args[1] == "verdict-test-change":
+                (resume.wt / ".tdd" / "verify-test-change.reason").write_text(reasons.pop(0))
+            return super().__call__(name, *args, **kw)
+
+    fake = Judged({("tests-frozen.sh", "rerecord-rebased"): (1, refused)}, waits={"verdict-test-change": [1, 0]})
+    monkeypatch.setattr(importlib.import_module("preflight_support"), "run_script", fake)
+
+    resume(fake=fake)
+
+    put_back = [arg.split("⟦puts-back: ")[1].split("⟧")[0]
+                for c in fake.calls if c[0] == "add-ledger-step.sh" for arg in c[1] if "⟦puts-back: " in arg]
+    judged = [c[1][c[1].index("test-change") + 2:] for c in fake.calls
+              if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-test-change"]
+    assert (put_back, judged) == (
+        ["tests/t.py::test_a"], [("tests/t.py::test_a", "tests/t.py::test_c"), ("tests/t.py::test_c",)])

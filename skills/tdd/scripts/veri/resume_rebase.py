@@ -172,18 +172,24 @@ def _rerecord(resume, state, pre):
     if code == 1 and cases:
         with open(run_dir.issue_file(wt, n, preflight.REBASED_FROM), "a") as f:
             f.write(pre + "\n")
-        args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n), cases)
-        fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n),
-                     **files)
-        state.update(leaf=preflight.TEST_CHANGE_LEAF, cases=cases)
-        fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
+        _judge(resume, state, cases)
         return _settle_test_change(resume, state)
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
 
 
+def _judge(resume, state, cases):
+    """Launches verdict-test-change over <cases> and records the wait."""
+    import preflight
+    n, wt = resume.n, resume.wt
+    args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n), cases)
+    fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
+    state.update(leaf=preflight.TEST_CHANGE_LEAF, cases=cases)
+    fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
+
+
 def _settle_test_change(resume, state):
-    """Waits on the launched verdict-test-change; a PASS re-records its cases, a REJECT adds their put-back step,
-    anything else stops."""
+    """Waits on the launched verdict-test-change; a PASS re-records its cases, a REJECT adds the put-back step for the
+    cases it names and judges the rest again, anything else stops."""
     import preflight
     n, wt = resume.n, resume.wt
     verdict = fused.wait(wt, n, REBASE_OWNER, state["leaf"])
@@ -194,7 +200,12 @@ def _settle_test_change(resume, state):
                       run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
         raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
     if verdict == 1:
-        preflight.insert_puts_back(n, wt, state["cases"])
+        named = preflight.named_cases(preflight.test_change_reason(wt), state["cases"])
+        preflight.insert_puts_back(n, wt, named)
+        unnamed = [case for case in state["cases"] if case not in named]
+        if unnamed:
+            _judge(resume, state, unnamed)
+            _settle_test_change(resume, state)
         return
     if verdict:
         wait = (fused.script("wait-leaf.sh"), state["leaf"])

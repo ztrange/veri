@@ -107,7 +107,7 @@ def settle_test_change(refused):
     verdict = await_test_change(refused)
     if verdict == 1:
         reason = test_change_reason(refused.wt)
-        named = [case for case in refused.cases if re.search(re.escape(case) + r"(?!\w)", reason)] or refused.cases
+        named = named_cases(reason, refused.cases)
         bail_if_put_back_before(replace(refused, cases=named))
         add_puts_back(replace(refused, cases=named))
         unnamed = [case for case in refused.cases if case not in named]
@@ -124,6 +124,11 @@ def settle_test_change(refused):
             cwd=wt)
     checked(SET_UP_STEP, script("comment.sh"), n, "test-change", *cases, cwd=wt)
     os.remove(run_dir.issue_file(wt, n, REBASED_FROM))
+
+
+def named_cases(reason, cases):
+    """<cases> the REJECT's <reason> names, every one when it names none."""
+    return [case for case in cases if re.search(re.escape(case) + r"(?!\w)", reason)] or cases
 
 
 def test_change_reason(wt):
