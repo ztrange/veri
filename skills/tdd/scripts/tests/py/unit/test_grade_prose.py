@@ -2365,3 +2365,24 @@ def test_6537_the_left_out_rows_follow_up_and_both_re_grades_keep_their_streams_
         "grade-prose-unit.md.rows.log": streams[1],
         "grade-prose-unit.md.rows.2.log": streams[2],
         "grade-prose-unit.md.rows.3.log": streams[3]}), capsys.readouterr().err
+
+
+def test_6537_a_follow_up_grading_an_already_graded_row_again_keeps_only_the_line_of_the_missing_row(
+        tmp_path, monkeypatch, capsys, grade_prose, fake_processes):
+    _grader_tree(tmp_path, monkeypatch, grade_prose, fake_processes, "")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n| A2 | The widget is round. | because |\n")
+    replies = iter([_ROW_A1_ONLY,
+                    "BEGIN GRADES\nA1: FAIL - not blue\nA2: PASS - round\nVERDICT: REJECT\nEND GRADES\n"])
+
+    def launch(line, **kwargs):
+        (tmp_path / ".tdd" / "grade-prose.log").write_text(
+            json.dumps({"type": "result", "result": next(replies)}) + "\n")
+        return (0, "", "")
+
+    fake_processes.answers({"supervise.sh": launch})
+
+    grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md")
+
+    assert (grading.code, grading.verdict, grading.failing) == (0, "PASS", ()), capsys.readouterr().err
