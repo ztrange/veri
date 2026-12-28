@@ -249,6 +249,29 @@ def _tested_cut(stack, size, now):
     return (cut, default), None
 
 
+def _pushed_slice(stack, cut):
+    """(the slice branch, None) once <cut> is fetched for and pushed to it; (None, exit code), the merge lock freed,
+    when the fetch, the read of the branch or the push fails or origin holds the branch at another commit."""
+    fetch = git.network("fetch", "--prune", "origin", cwd=".")
+    if fetch.returncode:
+        return None, _freed("git fetch origin failed (exit %d): %s; the merge lock freed, nothing pushed or opened"
+                            % (fetch.returncode, fetch.stderr.strip()))
+    slice_branch = "%s-slice-%s" % (stack, cut[:10])
+    read = git.network("ls-remote", "--heads", "origin", "refs/heads/%s" % slice_branch, cwd=".")
+    if read.returncode:
+        return None, _freed("git ls-remote of the slice branch %s failed (exit %d): %s; the merge lock freed, nothing"
+                            " pushed" % (slice_branch, read.returncode, read.stderr.strip()))
+    listed = read.stdout.split()
+    if listed and listed[0] != cut:
+        return None, _freed("the slice branch %s is already on origin at another commit, %s; the merge lock freed,"
+                            " nothing pushed" % (slice_branch, listed[0]))
+    push = git.network("push", "origin", "%s:refs/heads/%s" % (cut, slice_branch), cwd=".")
+    if push.returncode:
+        return None, _freed("git push of the slice branch %s failed (exit %d): %s; the merge lock freed, nothing opened"
+                            " or merged" % (slice_branch, push.returncode, push.stderr.strip()))
+    return slice_branch, None
+
+
 def main(argv):
     settings, ended = _settings(argv)
     if settings is None:
@@ -263,23 +286,9 @@ def main(argv):
         return entry.refuse("merge-lock.sh take exits %d: the merge lock not taken; nothing fetched, pushed or opened"
                             % code, prefix="stack-land: ")
     try:
-        fetch = git.network("fetch", "--prune", "origin", cwd=".")
-        if fetch.returncode:
-            return _freed("git fetch origin failed (exit %d): %s; the merge lock freed, nothing pushed or opened"
-                          % (fetch.returncode, fetch.stderr.strip()))
-        slice_branch = "%s-slice-%s" % (stack, cut[:10])
-        read = git.network("ls-remote", "--heads", "origin", "refs/heads/%s" % slice_branch, cwd=".")
-        if read.returncode:
-            return _freed("git ls-remote of the slice branch %s failed (exit %d): %s; the merge lock freed, nothing"
-                          " pushed" % (slice_branch, read.returncode, read.stderr.strip()))
-        listed = read.stdout.split()
-        if listed and listed[0] != cut:
-            return _freed("the slice branch %s is already on origin at another commit, %s; the merge lock freed,"
-                          " nothing pushed" % (slice_branch, listed[0]))
-        push = git.network("push", "origin", "%s:refs/heads/%s" % (cut, slice_branch), cwd=".")
-        if push.returncode:
-            return _freed("git push of the slice branch %s failed (exit %d): %s; the merge lock freed, nothing opened"
-                          " or merged" % (slice_branch, push.returncode, push.stderr.strip()))
+        slice_branch, ended = _pushed_slice(stack, cut)
+        if slice_branch is None:
+            return ended
         reused = _read("listing the open pull requests from " + slice_branch, github.stack_pulls, slice_branch, default)
         if reused:
             pr = reused[0].html_url
