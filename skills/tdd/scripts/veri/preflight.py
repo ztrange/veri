@@ -104,7 +104,7 @@ def settle_test_change(refused):
     verdict = await_test_change(refused)
     if verdict == 1:
         reason = test_change_reason(refused.wt)
-        named = [case for case in refused.cases if case in reason] or refused.cases
+        named = [case for case in refused.cases if re.search(re.escape(case) + r"(?!\w)", reason)] or refused.cases
         add_puts_back(replace(refused, cases=named))
         unnamed = [case for case in refused.cases if case not in named]
         if unnamed:
