@@ -2477,3 +2477,28 @@ def test_main_leaves_no_prompt_file_when_the_phases_gate_refuses_6540(tmp_path, 
     code = verify.main([*BRANCH, "rebase", "spec.md", "0123abc", "4567def"])
 
     assert (code, list((tmp_path / ".tdd").glob("*.prompt"))) == (2, [])
+
+
+def test_main_builds_the_prompt_from_the_repositorys_toplevel_when_run_from_a_subdirectory_6540(
+        tmp_path, monkeypatch, fake_processes):
+    (tmp_path / ".git").mkdir()
+    work = tmp_path / "sub"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    write_inputs(work)
+
+    def fake(args, *_, **__):
+        words = [str(a) for a in args]
+        name = os.path.basename(words[0])
+        if name == "supervise.sh":
+            return subprocess.CompletedProcess(args, 0, GREEN.encode(), None)
+        if name == "git" and words[-1] == "0123abc:./CLAUDE.md":
+            return subprocess.CompletedProcess(args, 0, b'veri: one test file: TOPLEVEL-RUNNER "$1"\n', b"")
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    through_fixture(fake_processes, fake)
+    verify = importlib.import_module("veri.verify")
+
+    verify.main([*BRANCH, *FAST, "green", "spec.md", "tests/x.test.sh"])
+
+    assert "TOPLEVEL-RUNNER" in (tmp_path / ".tdd" / "verify-green.prompt").read_text()
