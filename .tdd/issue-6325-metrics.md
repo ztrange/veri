@@ -1,57 +1,85 @@
 ### 📊 Metrics — issue 6325
 
-Wall time for the issue: 6260 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 8904 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 53 of 53 planned.
-GitHub calls: 68; largest kinds: GET repos/{owner}/{repo}/issues/{n} 17, POST repos/{owner}/{repo}/issues/{n}/comments 7, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 5
-Outcome: the run bailed — branch-rejected, a process failure.
+Steps done: 57 of 57 planned.
+GitHub calls: 120; largest kinds: GET repos/{owner}/{repo}/issues/{n} 30, POST repos/{owner}/{repo}/issues/{n}/comments 14, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 8
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6450.
 Lane: ready-for-agent
 Bail: 1798419143 branch-rejected
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $13.19 over 36 turns, in 1 sessions, on opus (estimate).
+Conductor own spending: $10.89 over 89 turns, in 2 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
-Conductor context: first turn 22128 tokens, largest 208890 tokens
+Conductor context: first turn 22128 tokens, largest 225587 tokens
+Conductor context: first turn 22134 tokens, largest 153195 tokens
+The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
 
 | turn | dollars | context |
 | --- | ---: | ---: |
-| 1 | $0.53 | 22128 |
-| 2 | $0.07 | 23464 |
-| 3 | $0.38 | 35065 |
-| 4 | $0.21 | 40180 |
-| 5 | $0.26 | 46724 |
-| 6 | $0.42 | 58427 |
-| 7 | $1.10 | 92010 |
-| 8 | $0.46 | 102598 |
-| 9 | $0.18 | 103351 |
-| 10 | $0.67 | 120675 |
-| 11 | $0.21 | 121718 |
-| 12 | $0.20 | 122330 |
-| 13 | $0.44 | 131004 |
-| 14 | $0.26 | 133276 |
-| 15 | $0.25 | 134952 |
-| 16 | $0.34 | 139458 |
-| 17 | $0.24 | 140596 |
-| 18 | $0.26 | 142303 |
-| 19 | $0.35 | 146869 |
-| 20 | $0.27 | 148463 |
-| 21 | $0.26 | 149623 |
-| 22 | $0.29 | 151968 |
-| 23 | $0.31 | 154673 |
-| 24 | $0.49 | 163277 |
-| 25 | $0.33 | 166105 |
-| 26 | $0.34 | 169137 |
-| 27 | $0.29 | 170455 |
-| 28 | $0.30 | 171878 |
-| 29 | $0.40 | 176601 |
-| 30 | $0.34 | 178979 |
-| 31 | $0.72 | 194025 |
-| 32 | $0.50 | 200862 |
-| 33 | $0.39 | 203799 |
-| 34 | $0.37 | 205877 |
-| 35 | $0.35 | 207298 |
-| 36 | $0.36 | 208890 |
+| 1 | $0.24 | 22128 |
+| 2 | $-0.21 | 23464 |
+| 3 | $0.09 | 35065 |
+| 4 | $-0.08 | 40180 |
+| 5 | $-0.03 | 46724 |
+| 6 | $0.13 | 58427 |
+| 7 | $0.81 | 92010 |
+| 8 | $0.17 | 102598 |
+| 9 | $-0.11 | 103351 |
+| 10 | $0.39 | 120675 |
+| 11 | $-0.08 | 121718 |
+| 12 | $-0.08 | 122330 |
+| 13 | $0.15 | 131004 |
+| 14 | $-0.02 | 133276 |
+| 15 | $-0.04 | 134952 |
+| 16 | $0.05 | 139458 |
+| 17 | $-0.04 | 140596 |
+| 18 | $-0.02 | 142303 |
+| 19 | $0.06 | 146869 |
+| 20 | $-0.02 | 148463 |
+| 21 | $-0.03 | 149623 |
+| 22 | $0.01 | 151968 |
+| 23 | $0.02 | 154673 |
+| 24 | $0.20 | 163277 |
+| 25 | $0.05 | 166105 |
+| 26 | $0.05 | 169137 |
+| 27 | $0.00 | 170455 |
+| 28 | $0.02 | 171878 |
+| 29 | $0.11 | 176601 |
+| 30 | $0.05 | 178979 |
+| 31 | $0.43 | 194025 |
+| 32 | $0.21 | 200862 |
+| 33 | $0.10 | 203799 |
+| 34 | $0.08 | 205877 |
+| 35 | $0.07 | 207298 |
+| 36 | $0.07 | 208890 |
+| 37 | $0.49 | 224317 |
+| 38 | $0.08 | 225587 |
+| 39 | $0.53 | 22134 |
+| 40 | $0.15 | 25925 |
+| 41 | $0.37 | 36835 |
+| 42 | $0.16 | 40228 |
+| 43 | $0.21 | 45307 |
+| 44 | $0.36 | 55020 |
+| 45 | $0.21 | 59204 |
+| 46 | $0.13 | 60671 |
+| 47 | $0.39 | 70610 |
+| 48 | $0.33 | 78051 |
+| 49 | $0.14 | 78727 |
+| 50 | $0.27 | 83848 |
+| 51 | $0.15 | 84816 |
+| 52 | $0.20 | 87225 |
+| 53 | $0.51 | 99919 |
+| 54 | $0.57 | 113787 |
+| 55 | $0.28 | 117339 |
+| 56 | $0.38 | 124045 |
+| 57 | $0.71 | 141403 |
+| 58 | $0.27 | 143229 |
+| 59 | $0.36 | 148004 |
+| 60 | $0.29 | 150178 |
+| 61 | $0.28 | 152157 |
+| 62 | $0.26 | 153195 |
 
 #### Conductor comments, by family
 
@@ -76,38 +104,39 @@ Conductor context: first turn 22128 tokens, largest 208890 tokens
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 31 | 11.88 |
-| develop-rebase | 1 | 0.18 |
-| verify-rebase | 4 | 1.13 |
+| between | 57 | 11.03 |
+| develop-rebase | 1 | -0.11 |
+| verify-rebase | 4 | -0.02 |
+| untimed | 27 | 0.00 |
 
-Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-sonnet-5-5, claude-sonnet-5-6.
+Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
 #### By phase
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 1 | 0 | 0 | 0 | 3 | 1 | 1 | 2 | 161 | 649 | 4746 | 0.01 |
-| plan | 1 | 1 | 0 | 0 | 42 | 15 | 5 | 10 | 2155 | 181891 | 48392 | 0.16 |
+| contradiction | 2 | 0 | 0 | 0 | 8 | 4 | 2 | 4 | 583 | 1298 | 9803 | 0.03 |
+| plan | 2 | 2 | 0 | 0 | 107 | 63 | 18 | 28 | 9413 | 728110 | 134595 | 0.50 |
 | rebase | 4 | 2 | 0 | 0 | 2811 | 143 | 46 | 84 | 22009 | 1136676 | 183713 | 0.79 |
 | prose | 1 | 0 | 0 | 0 | 20 | 18 | 1 | 2 | 3241 | 649 | 11737 | 0.06 |
 | test-quality | 1 | 0 | 0 | 0 | 78 | 75 | 19 | 14 | 11875 | 596291 | 226322 | 0.74 |
 | diff | 2 | 1 | 0 | 0 | 265 | 34 | 15 | 28 | 4865 | 268009 | 40640 | 0.18 |
-| branch | 2 | 0 | 2 | 0 | 668 | 180 | 52 | 52 | 27231 | 1691476 | 194727 | 0.93 |
-| red | 5 | 0 | 0 | 0 | 263 | 122 | 54 | 92 | 18181 | 1175216 | 166648 | 0.72 |
-| pin | 5 | 5 | 0 | 0 | 127 | 66 | 29 | 52 | 9468 | 449656 | 97177 | 0.38 |
+| branch | 4 | 1 | 3 | 0 | 1451 | 342 | 92 | 92 | 52051 | 2724908 | 385730 | 1.76 |
+| red | 9 | 0 | 0 | 0 | 498 | 223 | 97 | 164 | 33673 | 2094316 | 300215 | 1.30 |
+| pin | 9 | 9 | 0 | 0 | 218 | 109 | 49 | 88 | 15946 | 724152 | 172767 | 0.66 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| branch | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
+| branch | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 11 | 9 | 2 | 0 | 3550 | 340 | 110 | 156 | 50735 | 2738616 | 476555 | 1.97 |
-| developer | claude-sonnet-5-6 | 9 | 0 | 0 | 0 | 704 | 295 | 110 | 176 | 45049 | 2760599 | 481064 | 1.93 |
+| verifier | claude-sonnet-5-6 | 18 | 15 | 3 | 0 | 4489 | 593 | 183 | 250 | 89291 | 4592763 | 829351 | 3.43 |
+| developer | claude-sonnet-5-6 | 13 | 0 | 0 | 0 | 939 | 396 | 153 | 248 | 60541 | 3679699 | 614631 | 2.51 |
 
 #### Rework and waste, by phase
 
@@ -134,6 +163,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: a braced-language definition with `*` in its leading words (e.g. `function* read(`) is found ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 17 | 30 | 4999 | 296422 | 42655 | 0.19 | 243 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: a braced-language definition whose signature wraps after `=` is found ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 16 | 30 | 5261 | 367951 | 60035 | 0.24 | 220 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: `revise.sh` on a `[replacement]` step with `green` or `refactor` verification switched off still spends the attempt when `copied-code.sh` exits 1 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 15 | 28 | 5632 | 345976 | 65199 | 0.25 | 230 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `copied-code.sh` compares with the nearest `[phases: seam,surround]` step before the open step, not a later group's surround step already in the ledger ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 16 | 28 | 5789 | 296627 | 62992 | 0.25 | 329 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `copied-code.sh` run in a linked worktree reads the run's branch base from the main working tree's `issue-<n>-branch-base` record ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 34 | 18 | 28 | 5269 | 299618 | 47238 | 0.20 | 264 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: only added lines are compared; unchanged non-blank context lines in a modified file neither count as copied nor join a run (criterion 1) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 39 | 15 | 26 | 5887 | 253650 | 41589 | 0.19 | 243 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a Python `<symbol>` region starts at its `def` or `class` line, leaving decorators out (stated in SCRIPTS.md) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 34 | 14 | 26 | 5025 | 343701 | 57338 | 0.23 | 223 | unknown | unknown | unknown |  |  | pin |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -149,28 +182,28 @@ Stopped: nothing-structural
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| all | 78 | 448 | 67 | 433 |  |  |  |
-| fast | 71 | 77 |  |  |  |  |  |
-| changed | 14 | 52 | 20 | 21 | 19 | 19 | 15 |
-| target | 4 | 0 | 4 | 4 | 4 | 4 | 4 |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| all | 78 | 448 | 67 | 433 |  |  |  |  |  |  |  |  |
+| fast | 71 | 77 |  |  |  |  |  |  |  |  |  |  |
+| changed | 14 | 52 | 20 | 21 | 19 | 19 | 15 | 22 | 20 | 22 | 20 |  |
+| target | 4 | 0 | 4 | 4 | 4 | 4 | 4 | 3 | 5 | 3 | 4 | 4 |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 1 | 1 | 0 | 0 | 0 | 0 | 137 |
-| baseline | 1 | 1 | 0 | 0 | 0 | 0 | 113 |
-| rebase | 12 | 1 | 4 | 5 | 2 | 0 | 91 |
-| push | 4 | 4 | 0 | 0 | 0 | 0 | 16 |
-| branch-checks | 3 | 3 | 0 | 0 | 0 | 0 | 488 |
+| preflight | 2 | 2 | 0 | 0 | 0 | 0 | 333 |
+| baseline | 2 | 2 | 0 | 0 | 0 | 0 | 274 |
+| rebase | 18 | 1 | 4 | 8 | 5 | 0 | 97 |
+| push | 5 | 5 | 0 | 0 | 0 | 0 | 18 |
+| branch-checks | 5 | 5 | 0 | 0 | 0 | 0 | 822 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 222 | 336 | 99186 | 5500513 | 974102 | 17.16 (estimate) |
+| total | 404 | 580 | 182953 | 13382496 | 1686301 | 16.92 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -180,8 +213,8 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 2 | 16483 | 1298 | 4 |
-| verifier | claude-sonnet-5-6 | 11 | 123512 | 59517 | 22 |
-| developer | claude-sonnet-5-6 | 9 | 77609 | 59517 | 18 |
+| grader | claude-sonnet-5-5 | 3 | 21540 | 1947 | 6 |
+| verifier | claude-sonnet-5-6 | 18 | 223945 | 85969 | 36 |
+| developer | claude-sonnet-5-6 | 13 | 114962 | 85969 | 26 |
 
 Gradings: 1, PASS 1, REJECT 0, cost $0.06, efforts default
