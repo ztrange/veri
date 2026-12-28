@@ -1299,3 +1299,26 @@ def test_6484_a_preflight_that_stops_with_a_named_case_unsettled_keeps_the_rebas
 
     record = wt / ".tdd" / "issue-12-rebased-from"
     assert (code, record.exists() and record.read_text()) == (2, PRE + "\n")
+
+
+def test_6484_a_rejected_test_change_adds_one_puts_back_step_carrying_the_reason_before_the_next_unchecked_step(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n- [ ] add four ⟦criterion 1⟧\n" % step)
+    reason = "the merge dropped the assert on the total"
+    (wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    drive(handed_back=True, fake=fake)
+
+    added = [args[-4:] for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    assert len(added) == 1, added
+    path, where, anchor, text = added[0]
+    anchored = [line for line in ledger.read_text().splitlines() if anchor in line]
+    case = "tests/test_one.py::test_same"
+    marks = " ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case
+    said = text.removesuffix(marks)
+    assert (path, where, anchored, text.endswith(marks), case in said, reason in said) == (
+        ".tdd/issue-12.md", "before", ["- [ ] add three ⟦criterion 1⟧"], True, True, True)

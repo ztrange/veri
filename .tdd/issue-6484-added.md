@@ -11,7 +11,7 @@
 - [ ] `resume-start.sh` has added the pre-rebase sha to `.tdd/issue-<n>-rebased-from` before that launch, keeping any sha it already holds ⟦criterion 1⟧
 - [ ] On verdict 0 there, `resume-start.sh` re-records the judged cases through `rerecord-approved` with the reason as the approval, and the resume goes on to its settled lines ⟦criterion 1⟧
 - [ ] On verdict 0 there, `resume-start.sh` posts `comment.sh <n> test-change` with the judged ids ⟦criterion 1⟧
-- [ ] On verdict 1 `preflight.sh` adds, through `add-ledger-step.sh`, one step before the next unchecked step, saying to put back in the named case the check the verifier's reason names, carrying that reason and marked `⟦puts-back: <file>::<case>⟧ ⟦diff-checked⟧` ⟦criterion 2⟧
+- [x] On verdict 1 `preflight.sh` adds, through `add-ledger-step.sh`, one step before the next unchecked step, saying to put back in the named case the check the verifier's reason names, carrying that reason and marked `⟦puts-back: <file>::<case>⟧ ⟦diff-checked⟧` ⟦criterion 2⟧
 - [ ] `preflight.sh` commits the step a REJECT added, the ledger and its `-added.md` record alone, as a `plan:` commit ⟦criterion 2⟧
 - [ ] Once the step a REJECT added is committed, `preflight.sh` goes on to the second `worktree-setup.sh` call and the baseline instead of stopping ⟦criterion 2⟧
 - [ ] `resume-start.sh` still stops at 4 with exit 1, launching no `verdict-test-change`, when that `rerecord-rebased` exits 1 naming no recorded case ⟦passes-at-base⟧ ⟦criterion 1⟧

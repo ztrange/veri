@@ -19,6 +19,7 @@ import run_records
 import stack_branch
 import tunables
 from frozen_record import body_record
+from ledger import flat, handed_out, ledger_steps, read_ledger
 from preflight_baseline import Launch, Settled, baseline_suite, finish
 from preflight_readiness import check_environment, check_readiness
 from preflight_support import (
@@ -98,15 +99,33 @@ def handed_back(n, wt, ledger):
 
 def settle_test_change(refused):
     """Acts on the launched verdict: a PASS re-records the cases and posts the comment, any other stops as <refused>."""
-    if await_test_change(refused) != 0:
+    verdict = await_test_change(refused)
+    if verdict == 1:
+        add_puts_back(refused)
+    if verdict != 0:
         raise Stop(SET_UP_STEP, refused.what, refused.code)
     n, wt, cases = refused.n, refused.wt, refused.cases
-    with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
-        reason = f.read()
+    reason = test_change_reason(wt)
     checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger_path(n), "--approval", reason, *cases,
             cwd=wt)
     checked(SET_UP_STEP, script("comment.sh"), n, "test-change", *cases, cwd=wt)
     os.remove(run_dir.issue_file(wt, n, REBASED_FROM))
+
+
+def test_change_reason(wt):
+    with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
+        return f.read()
+
+
+def add_puts_back(refused):
+    """Adds, before the next unchecked step, the step that puts back what the REJECT's reason names."""
+    wt, path = refused.wt, ledger_path(refused.n)
+    reason = flat(test_change_reason(wt))
+    steps = ledger_steps(read_ledger(os.path.join(wt, path)))
+    anchor = next(step.text for step in steps if handed_out(step))
+    texts = ["put back in %s the check the verifier's reason names: %s ⟦puts-back: %s⟧ ⟦diff-checked⟧"
+             % (case, reason, case) for case in refused.cases]
+    checked(SET_UP_STEP, script("add-ledger-step.sh"), path, "before", anchor, *texts, cwd=wt)
 
 
 def await_test_change(refused):
