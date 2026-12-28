@@ -1472,6 +1472,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `CONTRACTS`: per record-writing stage (`red-half`, `green-half`, `refactor-half`), the keys of its record the next stage reads that no committed fact holds (PRD 038.1 SC5). `READS`: per reading stage (`green-half`, `revise`, `reroute`, `refactor-half`, `step-close`), the stages whose records it reads, in order (`refactor-half`: `green-half`, then `red-half` for a Green `green-half.sh` did not finish).
 - `table()`: the contracts as `script-help.sh seam-settle.sh` prints them.
 
+## refactor_half
+- `first_budget(wt)`: `refactor-budget.sh 0`'s exit, 0 or 3, and the budget it printed; any other exit is a `fused.Stop`.
+- `launch_verdict(where, ctx, settled)`: launches verdict-refactor with the arguments `refactor-half.sh` and `revise.sh`'s re-verify share, stopping at `where`.
+
 ## reroute
 - `NAME`: the owner of `reroute.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `answered(wt, n)`: a verify-green REJECT a reroute answered: `.tdd/verdict-green.exit` and green-half's rejected record removed.
