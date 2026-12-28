@@ -502,51 +502,64 @@ class Clocks:
         return self.idle_tool(a, pid) or silent
 
 
-def attempt_once(holder, launch, preexec):
-    name, log, rcfile = launch.name, launch.log, launch.rcfile
-    leaf_env, watch = launch.leaf_env, launch.watch
-    poll, kill_poll = watch.poll, watch.kill_poll
-    leaf, t0, a0 = start_attempt(holder, launch, preexec)
-    waitfile = leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]
-    status = reason = ""
-    rc = "0"
-    scanned_at = None
-    alive_every = tunables.run_alive_interval()
-    alive_at = a0
-    clocks = Clocks(log, waitfile, watch, t0, a0)
+def how_it_ended(leaf, rcfile):
+    """(status, reason, rc) of a leaf that has ended, else None; the exit-code file is read before the leaf is
+    polled."""
+    if os.path.isfile(rcfile):
+        with open(rcfile) as f:
+            rc = f.read().rstrip("\n")
+        return "success" if rc == "0" else "failure", "", rc
+    if leaf.poll() is not None and not os.path.isfile(rcfile):
+        return "killed-external", "killed-external", "0"
+    return None
+
+
+def kill_stuck(launch, leaf, reason):
+    """Kills the stuck leaf's tree; `reason`, with the tool call its log then shows in flight."""
+    kill_tree(leaf, launch.watch.kill_poll)
+    tool = log_in_flight_tool(launch.log)
+    return f"{reason}; in-flight tool call {tool}" if tool else reason
+
+
+def watch_leaf(holder, launch, leaf, clocks, alive_every):
+    """Turn by turn until the leaf ends or is killed as stuck: (status, reason, rc)."""
+    alive_at, scanned_at = clocks.a0, None
     while True:
-        if os.path.isfile(rcfile):
-            with open(rcfile) as f:
-                rc = f.read().rstrip("\n")
-            status = "success" if rc == "0" else "failure"
-            break
-        if leaf.poll() is not None and not os.path.isfile(rcfile):
-            status = reason = "killed-external"
-            break
+        if ended := how_it_ended(leaf, launch.rcfile):
+            return ended
         t, a = int(now()), awake_seconds()
         clocks.lock_wait(t, a)
-        reason = clocks.stuck_reason(t, a, leaf.pid)
-        if reason:
-            status = "killed-stuck"
-            kill_tree(leaf, kill_poll)
-            tool = log_in_flight_tool(log)
-            if tool:
-                reason += f"; in-flight tool call {tool}"
-            break
+        if reason := clocks.stuck_reason(t, a, leaf.pid):
+            return "killed-stuck", kill_stuck(launch, leaf, reason), "0"
         if alive_every and a - alive_at >= alive_every:
             alive_at += alive_every
-            event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive", (f"name={name}",))
+            event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive", (f"name={launch.name}",))
         if a != scanned_at:
             holder.seen.update(descendant_starts(leaf.pid))
             scanned_at = a
-        pause(poll)
+        pause(launch.watch.poll)
+
+
+def settle_outcome(holder, launch, leaf, status, reason):
+    """Reaps the leaf and ends what it started; (status, reason), a stuck leaf's written result outranks the kill."""
     leaf.wait()
-    end_seen(holder.seen, kill_poll)
-    tolerated(name, "remove", waitfile, discard, waitfile)
+    end_seen(holder.seen, launch.watch.kill_poll)
+    waitfile = launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]
+    tolerated(launch.name, "remove", waitfile, discard, waitfile)
     if status == "killed-stuck":
-        outcome = recover_finished_leaf(name, log, reason)
+        outcome = recover_finished_leaf(launch.name, launch.log, reason)
         if outcome is not None:
-            status, reason = outcome, ""
+            return outcome, ""
+    return status, reason
+
+
+def attempt_once(holder, launch, preexec):
+    leaf, t0, a0 = start_attempt(holder, launch, preexec)
+    waitfile = launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]
+    alive_every = tunables.run_alive_interval()
+    clocks = Clocks(launch.log, waitfile, launch.watch, t0, a0)
+    status, reason, rc = watch_leaf(holder, launch, leaf, clocks, alive_every)
+    status, reason = settle_outcome(holder, launch, leaf, status, reason)
     return status, reason, rc, clocks.a0
 
 
