@@ -764,3 +764,27 @@ def test_6558_a_line_that_is_no_row_exits_2_with_one_stderr_line_naming_its_numb
     assert len(err.splitlines()) == 1
     assert seen == []
     assert re.search(r"\b3\b", err)
+
+
+def test_6558_rows_applied_together_never_rewrite_the_text_another_row_inserted(
+    run_cli, fake_processes, tmp_path
+):
+    original = b"flag = ready()\nenabled = False\n"
+    (tmp_path / "one.py").write_bytes(original)
+    rows = [
+        {"name": "flag", "file": "one.py", "old": "ready()", "new": "not False"},
+        {"name": "enabled", "file": "one.py", "old": "False", "new": "True"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append((tmp_path / "one.py").read_bytes())
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert [state for state in seen if state != original] == [b"flag = not False\nenabled = True\n"]

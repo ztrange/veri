@@ -133,19 +133,23 @@ def overlapping(rows):
     return any(a & b for a, b in combinations(map(changed_bytes, rows), 2))
 
 
+def start_of(row):
+    return Path(row[FILE]).read_bytes().find(row[OLD].encode())
+
+
 def changed_bytes(row):
-    old = row[OLD].encode()
-    start = Path(row[FILE]).read_bytes().find(old)
+    start = start_of(row)
     path = Path(row[FILE]).resolve()
-    return {(path, at) for at in range(start, start + len(old))}
+    return {(path, at) for at in range(start, start + len(row[OLD].encode()))}
 
 
 def run_broken(rows, command, timeout=None):
     broken = {}
-    for row in rows:
+    for row in sorted(rows, key=start_of, reverse=True):
         path = Path(row[FILE]).resolve()
         content = broken.get(path) or path.read_bytes()
-        broken[path] = content.replace(row[OLD].encode(), row[NEW].encode())
+        start = start_of(row)
+        broken[path] = content[:start] + row[NEW].encode() + content[start + len(row[OLD].encode()):]
     pipe = subprocess.PIPE
     with tempfile.TemporaryDirectory() as cache:
         env = {**os.environ, "PYTHONPYCACHEPREFIX": cache}
