@@ -276,14 +276,20 @@ def main(argv):
     launched = launched_reply(leaf, built, flags)
     if isinstance(launched, int):
         return launched
-    guard, (role, out, code, reason, no_verdict, probe_timed_out) = launched
-    if code == 0 and words[0] == "green" and options["--step"]:
+    guard, reply = launched
+    return settled_verdict(options, words[0], leaf, guard, reply)
+
+
+def settled_verdict(options, phase, leaf, guard, reply):
+    """The exit code for a standing reply, its verdict journalled, a failed one's tree kept and its reason printed."""
+    role, out, code, reason, no_verdict, probe_timed_out = reply
+    if code == 0 and phase == "green" and options["--step"]:
         surviving = survivors(options["--step"])
         if surviving[0]:
             code, reason = surviving
     word = {0: "PASS", 1: "REJECT"}.get(code, "malformed")
     cause = ["cause=verify-timeout"] if probe_timed_out else ["cause=no-verdict"] if no_verdict else []
-    check = named_check(out) if words[0] == "green" else []
+    check = named_check(out) if phase == "green" else []
     judged = ["tree=" + guard.tree] if guard.tree else []
     marked = mark(role, "verdict", "verdict=" + word, "reason=" + reason.split("\n", 1)[0], *cause, *check, *judged,
                   "name=" + leaf)
