@@ -11,3 +11,5 @@
 - [ ] fix what verify-branch rejected: UNPINNED: `test-change` accepts more than five `<file>::<case>` ids ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a non-zero `rerecord-refactored` after `rerecord-approved` stops `step-close` with nothing cleared or committed ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a non-zero `comment.sh test-change` stops `step-close` with nothing cleared or committed ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] a refactor revise whose rejection reason holds no `TEST_CHANGE:` line gets no sentence saying it may edit the named cases and their helpers ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] a revise of a phase other than refactor whose rejection reason holds `TEST_CHANGE:` lines gets no sentence saying it may edit the named cases and their helpers ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
