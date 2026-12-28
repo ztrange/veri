@@ -34,3 +34,9 @@
 - test-only | Duplicated Code: Extract Function — the two `Captures` classes in the spec-capture cases of `test_preflight_resume.py` are identical apart from what they read at launch
 - test-only | Duplicated Code: Extract Function — several test-change cases in `test_preflight_resume.py` repeat the same `veri.fused` `run_script` patch followed by the `handed_back=True` drive
 - test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; move the test-change cases and their helpers into their own test file
+### `preflight.sh` called again by the same conductor while `verdict-test-change` runs only waits for that leaf: it launches no second one and repeats no call already made, the rebase and `rerecord-rebased` included ⟦criterion 1⟧
+- Long Function: Extract Function — move the refused-rerecord part of `handed_back` in `skills/tdd/scripts/veri/preflight.py` (the `rerecord-rebased` call, the `-rebased-from` write, launch, wait and `Stop`) into its own function; the body is 32 non-blank lines
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, the new `test_6484_a_call_made_while_the_test_change_verdict_runs_only_waits_for_it` repeats the `_finished_step`, `Fake` and `veri.fused` `run_script` patch lines of the still-running and ends-within-the-slice cases; share them in one helper
+- test-only | Duplicated Code: Extract Function — the two `Captures` classes in the spec-capture cases of the same test file differ only in what they read at launch; share one
+- test-only | Magic Literal: Replace Magic Literal — `"verdict-test-change"` is written out 3 or more times in the same test file; name it once
+- test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; move the `test_6484_*` cases and their helpers into their own test file
