@@ -431,3 +431,87 @@ def test_gate_20_a_digest_file_it_cannot_parse_refuses_with_a_launch_refused_eve
 
     assert (lines[0].startswith(REFUSING.format("develop-red", f"the skill snapshot {snapshot} could not be checked: ")),
             code, exit_written, journal[0]) == (True, 2, True, "launch-refused")
+
+
+def refused_for(line, name="develop-red"):
+    return (REFUSING.format(name, line),)
+
+
+def stop_now(root):
+    (root / ".tdd").mkdir(exist_ok=True)
+    (root / ".tdd" / "stop").write_text("now\n")
+
+
+def unpassed_red(root):
+    (root / ".tdd").mkdir(exist_ok=True)
+    (root / ".tdd" / "events.jsonl").write_text(json.dumps({"event": "launch", "step": "1", "phase": "red"}) + "\n")
+
+
+@pytest.mark.parametrize("gates", [
+    "2-3", "3-6", "5-6", "6-7", "9-10", "10-11", "11-13", "14-15", "15-16", "15-17", "17-18", "16-19", "18-19", "19-20"])
+def test_an_input_tripping_two_gates_is_refused_with_the_earlier_gates_lines(
+        gates, tmp_path, work_tree, monkeypatch, fake_processes):
+    env, argv, tree = {}, ["develop-red", "true"], "tree\n"
+    if gates == "2-3":
+        env, argv = {"VERI_TIMEOUT": "soon"}, ["develop-red"]
+        lines = ("supervise: missing <cmd>", supervise.USAGE)
+    elif gates == "3-6":
+        env = {"VERI_TIMEOUT": "soon", "VERI_KILL_POLL": "x"}
+        lines = ("supervise: VERI_TIMEOUT is not a number: 'soon'",)
+    elif gates == "5-6":
+        env = {"VERI_ISSUE": "7", "VERI_KILL_POLL": "x"}
+        pin = work_tree / ".tdd" / "issue-7-timeout"
+        pin.parent.mkdir()
+        pin.write_text("0\n")
+        lines = (f"supervise: {pin} must hold a whole number of seconds >= 1: '0'",)
+    elif gates == "6-7":
+        env = {"VERI_KILL_POLL": "x", "VERI_HEARTBEAT": "x"}
+        lines = ("supervise: VERI_KILL_POLL must be a non-negative number: x",)
+    elif gates == "9-10":
+        env = {"VERI_STUCK_RETRIES": "x", "VERI_STEP": ""}
+        lines = ("supervise: VERI_STUCK_RETRIES is not a number: 'x'",)
+    elif gates == "10-11":
+        env, argv = {"VERI_STEP": ""}, [*argv, "--step", ""]
+        lines = refused_for("VERI_STEP is set but empty")
+    elif gates == "11-13":
+        argv = ["develop-red", "run-leaf.sh", "--step", ""]
+        lines = refused_for("--step is empty")
+    elif gates == "14-15":
+        argv = ["develop-red", "run-leaf.sh", "empty.md"]
+        (work_tree / "empty.md").write_text("")
+        stop_now(work_tree)
+        lines = refused_for("the prompt file empty.md is empty")
+    elif gates == "15-16":
+        env, argv = {"VERI_STEP": "1"}, ["develop-green", "true"]
+        unpassed_red(work_tree)
+        stop_now(work_tree)
+        lines = refused_for("a stop (now) is pending", "develop-green")
+    elif gates == "15-17":
+        argv, tree = ["verify-red", "true"], None
+        stop_now(work_tree)
+        lines = refused_for("a stop (now) is pending", "verify-red")
+    elif gates == "17-18":
+        argv, tree = ["verify-red", "true"], None
+        lines = refused_for("the work-tree hash could not be computed", "verify-red")
+    elif gates == "16-19":
+        env, argv = {"VERI_STEP": "1"}, ["develop-green", "true"]
+        live_owner(work_tree, "develop-red")
+        unpassed_red(work_tree)
+        lines = refused_for("step 1 has no verify-red PASS after its latest red leaf", "develop-green")
+    elif gates == "18-19":
+        argv = ["verify-red", "true"]
+        live_owner(work_tree, "develop-red")
+        lines = refused_for(
+            "step (unset) has no current check-earlier pass marker (run tests-frozen.sh check-earlier first)", "verify-red")
+    else:
+        argv = ["revise-red", "true"]
+        (snapshot_serving(tmp_path, monkeypatch, work_tree) / "scripts" / "status.sh").write_text("echo edited\n")
+        (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\n")
+        lines = refused_for(f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree", "revise-red")
+    for var, value in env.items():
+        monkeypatch.setenv(var, value)
+    fake_processes.answers({
+        HEAD: (0, "abc\n", ""), TOP: (0, f"{work_tree}\n", ""), "git check-ignore": (1, "", ""), "git add": (0, "", ""),
+        "git write-tree": (128, "", "") if tree is None else (0, tree, "")})
+
+    assert supervise.launch_plan(argv).lines == lines
