@@ -29,3 +29,8 @@
 - Magic Literal: Replace Magic Literal — the `-spec.md` suffix is written twice in `preflight.launch_test_change` and again in `fused.test_change_launch`; name it once
 - test-only | Duplicated Code: Extract Function — the two spec cases `test_6484_a_worktree_with_no_spec_holds_the_captured_one_when_the_test_change_verdict_is_launched` and `test_6484_a_worktree_holding_a_spec_keeps_it_when_the_test_change_verdict_is_launched` in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py` repeat the same `Captures` fake class and the same frozen record, ledger, branch-base, patch and drive setup; share them in one helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py` is over 400 lines; move the `test_6484_*` cases into their own test file
+### In a cloud-root run, the worktree is handed to uid 1000 before `verdict-test-change` is launched, as the baseline's end hands it before the first leaf ⟦criterion 1⟧
+- Long Function: Extract Function — `handed_back` in `skills/tdd/scripts/veri/preflight.py` is over 30 lines; move its refused-rerecord branch (record the pre-rebase sha, launch, wait) into its own function
+- test-only | Duplicated Code: Extract Function — the two `Captures` classes in the spec-capture cases of `test_preflight_resume.py` are identical apart from what they read at launch
+- test-only | Duplicated Code: Extract Function — several test-change cases in `test_preflight_resume.py` repeat the same `veri.fused` `run_script` patch followed by the `handed_back=True` drive
+- test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; move the test-change cases and their helpers into their own test file
