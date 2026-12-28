@@ -388,3 +388,32 @@ def test_5246_a_wt_directory_not_named_for_an_issue_is_absent_from_the_runs_whil
     code, out = status.json_document(scope="", read_states=False)
 
     assert (code, [r["issue"] for r in json.loads(out)["runs"]]) == (0, ["7"])
+
+
+def test_6541_a_plan_vanishing_before_its_read_leaves_an_idle_run_unlisted_and_an_active_one_listed_as_its_directory_name(tmp_path, monkeypatch, fake_processes):
+    status = importlib.import_module("veri.status")
+    ledgers = []
+    for name in ("7", "8"):
+        run = tmp_path / ".tdd" / "wt" / name
+        (run / ".tdd").mkdir(parents=True)
+        ledger = run / ".tdd" / ("issue-%s.md" % name)
+        ledger.write_text("# Plan for #99 — t\n")
+        ledgers.append(ledger)
+    (tmp_path / ".tdd" / "wt" / "8" / ".tdd" / "events.jsonl").write_text(
+        json.dumps({"ts": 100, "issue": "8", "event": "launch"}) + "\n")
+    real_isfile = os.path.isfile
+
+    def isfile_then_removal(path):
+        found = real_isfile(path)
+        if found and str(path) in [str(ledger) for ledger in ledgers]:
+            os.remove(path)
+        return found
+
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    fake_processes.answers({"git -C": (0, "b\n", "")})
+    monkeypatch.setattr(os.path, "isfile", isfile_then_removal)
+
+    _, out = status.json_document(read_states=False)
+
+    listed = [(r.get("issue"), r.get("title"), r.get("step")) for r in json.loads(out)["runs"]]
+    assert listed == [("8", "", "")]
