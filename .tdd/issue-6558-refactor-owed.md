@@ -68,3 +68,6 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, move the repeated writing of `breaks.jsonl`, the import of `veri.break_check` and the `run_cli` call into one helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 614 lines, over the 400-line limit; move the `case` runner and load-failure cases into their own test files
 - test-only | Long Function: Extract Function — the probe-timeout case in `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 30 lines; move the `killpg` stand-in and the bound recording into a helper
+### a row whose own `case`, red with the break, outlives the time bound in its run with no break applied is `no-answer`, the other rows are still answered, and the exit is 2 ⟦added⟧ ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the two time-bound cases (and the other `quiet test files` cases) repeat the same file, `CLAUDE.md` and `breaks.jsonl` setup and the `git rev-parse` and `os.killpg` stand-ins, which a shared helper could build
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines, so its own-case cases could move to a second test module
