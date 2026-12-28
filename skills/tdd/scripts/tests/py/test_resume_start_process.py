@@ -829,3 +829,67 @@ def test_6484_the_step_a_reject_adds_is_committed_with_its_added_record_alone_as
     assert (git(wt, "log", "-1", "--format=%s").startswith("plan: "),
             sorted(git(wt, "show", "--name-only", "--format=", "HEAD").split())) == (True, [added, LEDGER])
     assert git(wt, "status", "--porcelain", "--", LEDGER, added) == ""
+
+
+@pytest.mark.process("resume-start in-process over real git and the real tests-frozen.sh: a scratch repository whose "
+                     "rebase merged the default branch's edit into a locked case")
+def test_6484_a_passed_case_a_rebase_merged_the_default_branchs_edit_into_passes_check_earlier(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    preflight_support = importlib.import_module("veri.preflight_support")
+    resume_start = importlib.import_module("veri.resume_start")
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    real = fused.run_script
+    run_env = {**IDENTITY, "VERI_ISSUE": "12"}
+    case = "def test_a():\n    a = %d\n    b = 0\n    c = 0\n    d = 0\n    assert f() == %d\n"
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12")
+    commit_all(wt, "base", **{"tests__test_t.py": case % (1, 1)})
+    git(wt, "checkout", "-q", "-b", "tdd/12-x")
+    (wt / ".tdd").mkdir()
+    (wt / LEDGER).write_text(PLAN)
+    (wt / "tests" / "test_t.py").write_text(case % (5, 1))
+    recorded = run_cli(tests_frozen, ["record", "--step", "one ⟦criterion 1⟧", "tests/test_t.py"], cwd=str(wt),
+                       env=run_env)
+    assert recorded[0] == 0, recorded
+    git(wt, "add", "tests/test_t.py")
+    git(wt, "add", "-f", LEDGER)
+    git(wt, "commit", "-q", "-m", "one (#12)")
+    pre = git(wt, "rev-parse", "HEAD")
+    git(wt, "checkout", "-q", "main")
+    onto = commit_all(wt, "a sibling", **{"tests__test_t.py": case % (1, 3)})
+    origin_head_at(wt)
+    git(wt, "checkout", "-q", "tdd/12-x")
+    subprocess.run(["git", "rebase", "-q", onto], cwd=wt, env={**os.environ, **IDENTITY}, capture_output=True,
+                   check=True, timeout=60)
+    assert (wt / "tests" / "test_t.py").read_text() == case % (5, 3)
+    for name, text in {
+            "preflight": "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n" % wt,
+            "run-start": "run=resume\nspec=.tdd/issue-12-spec.md\nverify_plan=skip\n",
+            "spec.md": "## Acceptance criteria\n\n- [x] first\n- [ ] second\n",
+            "rebased-from": pre + "\n",
+            "branch-base": onto + "\n"}.items():
+        (wt / ".tdd" / ("issue-12-" + name)).write_text(text)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("PASS: both edits keep the check")
+    launched = []
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        what = os.path.basename(name)
+        if what in ("git", "tests-frozen.sh"):
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if what == "detach-leaf.sh":
+            launched.append(args[1])
+        if what in ("next-pending-refactor.sh", "stop-requested.sh"):
+            return 3, "", ""
+        said = {"gh": "https://github.com/o/r/pull/77\n", "next-unchecked.sh": STEP + "\n",
+                "ledger-steps.sh": STEP + "\n"}
+        return 0, said.get(what, ""), ""
+
+    check = ["check-earlier", LEDGER, "--step", STEP]
+    stale = run_cli(tests_frozen, check, cwd=str(wt), env=run_env)[0]
+    monkeypatch.setattr(fused, "run_script", answer)
+    monkeypatch.setattr(preflight_support, "run_script", answer)
+    code, out, err = run_cli(resume_start, ["12"], cwd=str(tmp_path), env=run_env)
+
+    assert (stale, code, launched) == (1, 0, ["verdict-test-change"]), out + err
+    checked = run_cli(tests_frozen, check, cwd=str(wt), env=run_env)
+    assert checked[0] == 0, checked
