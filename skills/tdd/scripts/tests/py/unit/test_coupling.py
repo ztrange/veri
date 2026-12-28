@@ -1466,3 +1466,38 @@ def test_a_script_name_in_a_tuple_never_passed_in_a_file_on_either_reading_path_
 def test_a_script_name_in_a_declared_list_passed_to_a_call_in_any_of_these_javascript_forms_is_still_counted_6510(
         use, coupling):
     assert coupling.invoking("a", ".js", b'const N = ["a.js"];\n' + use.encode())
+
+
+@pytest.mark.parametrize("use", [
+    'if\t(x && N) {}\n',
+    'if (x  &&  (N)) {}\n',
+    'if (x &&\t(N)) {}\n',
+    'if (x || (N)) {}\n',
+    'if (!!(N)) {}\n',
+    'if (x && !(N)) {}\n',
+    'run(Nx)\n',
+    'run(N[:1])\n',
+    'y = a ? b : c; k: N\n',
+    'y = a ? b : c\nk: N\n',
+    'y = a ? b : c\nk: N;\n)\n',
+    'y = a ? b : c\nk: N\nf()\n',
+    'z = x ? y in N : 0\n',
+    'if (m = x) { run(m) }\n',
+    'const M = N[0]\nrun(M)\n',
+    'M = N;\nN = M;\n',
+    'y = x | N\n',
+    'y = x & N\n',
+    'y = "s"\nN\n',
+    'AA = BB = N\n',
+    'A\t=\tB\t=\tN\n',
+    'A  =  B  =  N\n',
+    'A=B=N\n',
+    'o.mm = o.kk = N\n',
+    'const M = N  ;\n',
+    'const M = N\t\t;\n',
+    'const M = N  \n',
+    '`${x} run(N) }`\n',
+])
+def test_a_script_name_in_a_declared_list_passed_to_no_call_in_any_of_these_javascript_forms_is_not_counted_6510(
+        use, coupling):
+    assert not coupling.invoking("a", ".js", b'const N = ["a.js"];\n' + use.encode())
