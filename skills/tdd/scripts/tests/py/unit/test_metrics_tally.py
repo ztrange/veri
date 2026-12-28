@@ -119,3 +119,11 @@ def test_a_grading_whose_verdict_is_another_word_is_counted_as_neither_pass_nor_
     tally.take({"event": "grading", "verdict": "UNTESTABLE"})
 
     assert (tally.gradings["count"], tally.gradings["PASS"], tally.gradings["REJECT"]) == (1, 0, 0)
+
+
+def test_a_revise_naming_no_phase_adds_no_revise_cycle(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take({"event": "revise", "step": "one"})
+
+    assert tally.revise_cycles == {}
