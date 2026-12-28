@@ -661,19 +661,6 @@ def test_a_script_name_in_a_tuple_whose_name_only_stands_in_braces_that_are_no_p
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
 
 
-@pytest.mark.parametrize("mention", [
-    'msg = `use {run(N)}`\n',
-    'msg = `use \\${run(N)}`\n',
-], ids=["braces with no dollar", "braces after an escaped dollar"])
-def test_a_script_name_in_a_tuple_whose_name_only_stands_in_template_braces_with_no_dollar_makes_no_pair_exit_3_6510(
-        mention, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'N = ["a.js"]\n' + mention}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
 @pytest.mark.parametrize("assignment", [
     'N = ("a.py", "c.sh")\n',
     'N = ("c.sh", "a.py")\n',
@@ -759,35 +746,6 @@ def test_a_script_name_in_a_tuple_passed_by_name_on_the_line_after_a_parenthesis
     ("js", 'export const N = ["a.js"]\n'),
     ("ts", 'const N: string[] = ["a.ts"]\n'),
     ("ts", 'export const N: string[] = ["a.ts"]\n'),
-    ("js", 'const N = ["a.js"]\nconsole.log(N[0] + x)\n'),
-    ("ts", 'const N: string[] = ["a.ts"]\nconsole.log(N[0] + x)\n'),
-], ids=["const", "let", "var", "export const", "annotated const", "annotated export const", "element taken",
-        "annotated element taken"])
-def test_a_script_name_in_a_list_declared_by_javascript_or_typescript_never_passed_makes_no_pair_exit_3_6510(
-        ext, declaration, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a." + ext: 'import "./b.%s";\n' % ext, "veri/b." + ext: declaration}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
-def test_a_script_name_in_a_list_declared_with_a_generic_type_never_passed_makes_no_pair_exit_3_6510(
-        tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.ts": 'import "./b.ts";\n', "veri/b.ts": 'const N: Array<string> = ["a.ts"]\n'}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
-@pytest.mark.parametrize("ext, declaration", [
-    ("js", 'const N = ["a.js"]\n'),
-    ("js", 'let N = ["a.js"]\n'),
-    ("js", 'var N = ["a.js"]\n'),
-    ("js", 'export const N = ["a.js"]\n'),
-    ("ts", 'const N: string[] = ["a.ts"]\n'),
-    ("ts", 'export const N: string[] = ["a.ts"]\n'),
 ], ids=["const", "let", "var", "export const", "annotated const", "annotated export const"])
 def test_a_script_name_in_a_list_declared_by_javascript_or_typescript_passed_whole_is_still_counted_6510(
         ext, declaration, tmp_path, monkeypatch, capsys, coupling, fake_processes):
@@ -830,8 +788,7 @@ def test_a_script_name_in_a_declared_list_passed_whole_to_a_call_through_a_condi
     ("py", "import b\n", 'N = ("a.py",)\nx == N\n'),
     ("py", "import b\n", 'N = ("a.py",)\nx != N\n'),
     ("py", "import b\n", 'N = ("a.py",)\nx <= N\n'),
-    ("js", 'import "./b.js";\n', 'const N = ["a.js"]\nx === N\n'),
-], ids=["equal", "not equal", "less or equal", "javascript strict equal"])
+], ids=["equal", "not equal", "less or equal"])
 def test_a_script_name_in_a_tuple_or_list_whose_name_is_only_compared_makes_no_pair_exit_3_6510(
         ext, imports, held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a." + ext: imports, "veri/b." + ext: held}
@@ -867,36 +824,6 @@ def test_a_script_name_in_a_tuple_or_list_whose_name_is_compared_and_passed_whol
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
 
 
-@pytest.mark.parametrize("held", [
-    'N = ("a.py",)\nM = N\n',
-    'N = ["a.py"]\nM = N\n',
-    'N = ("a.py",)\nM = N\nM[0] + x\n',
-    'N = ["a.py"]\nM = N\nM[0] + x\n',
-], ids=["tuple", "list", "tuple element of the alias taken", "list element of the alias taken"])
-def test_a_script_name_in_a_tuple_or_list_whose_name_is_only_aliased_makes_no_pair_exit_3_6510(
-        held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.py": "import b\n", "veri/b.py": held}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
-@pytest.mark.parametrize("ext, imports, held", [
-    ("py", "import b\n", 'N = ("a.py",)\ndef f():\n    M = N\n'),
-    ("py", "import b\n", 'N = ("a.py",)\nM: tuple = N\n'),
-    ("py", "import b\n", 'N = ("a.py",)\nM = N  # why\n'),
-    ("js", 'import "./b.js";\n', 'const N = ["a.js"];\nconst M = N;\n'),
-], ids=["indented in a function", "annotated", "followed by a comment", "javascript const"])
-def test_a_script_name_in_a_tuple_or_list_only_aliased_however_the_alias_line_is_written_makes_no_pair_exit_3_6510(
-        ext, imports, held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a." + ext: imports, "veri/b." + ext: held}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
 @pytest.mark.parametrize("call", [
     'run(\n    args=N\n)\n',
     'M = K = N\nrun(M)\n',
@@ -909,19 +836,6 @@ def test_a_script_name_in_a_tuple_passed_by_a_keyword_line_or_a_chained_or_attri
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
-
-
-@pytest.mark.parametrize("held", [
-    'N = ("a.py",)\nM = K = N\n',
-    'N = ("a.py",)\nself.m = N\n',
-], ids=["chained alias", "attribute target"])
-def test_a_script_name_in_a_tuple_only_aliased_by_a_chained_or_attribute_assignment_makes_no_pair_exit_3_6510(
-        held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.py": "import b\n", "veri/b.py": held}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
 
 
 @pytest.mark.parametrize("held", [
@@ -952,15 +866,6 @@ def test_a_script_name_in_a_tuple_or_list_assigned_over_several_lines_never_pass
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
 
 
-def test_a_script_name_in_a_tuple_used_only_through_a_method_of_the_held_name_makes_no_pair_exit_3_6510(
-        tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\ni = N.index(x)\nrun(N.count(x))\n'}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
 def test_a_script_name_in_a_tuple_assigned_by_a_chained_assignment_to_names_never_passed_makes_no_pair_exit_3_6510(
         tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n", "veri/b.py": 'A = B = ("a.py",)\n'}
@@ -978,26 +883,6 @@ def test_a_script_name_in_a_tuple_assigned_by_a_chained_assignment_with_either_n
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
-
-
-@pytest.mark.parametrize("word", ["if", "surf"], ids=["ends in f", "ends in rf"])
-def test_a_script_name_in_a_tuple_named_in_braces_after_a_word_merely_ending_in_f_or_rf_makes_no_pair_exit_3_6510(
-        word, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n%s"{run(N)}"\nprint "x"\n' % word}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
-@pytest.mark.parametrize("assignment", ['N = ("a.py",)\n', 'N = ["a.py"]\n'], ids=["tuple", "list"])
-def test_a_script_name_in_a_tuple_or_list_never_passed_in_a_python_file_that_does_not_parse_makes_no_pair_exit_3_6510(
-        assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.py": "import b\n", "veri/b.py": assignment + 'print "x"\n'}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
 
 
 @pytest.mark.parametrize("assignment", ['N = ("a.py",)\n', 'N = ["a.py"]\n'], ids=["tuple", "list"])
@@ -1088,21 +973,6 @@ def test_a_script_name_in_an_annotated_or_conditional_class_attribute_passed_who
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
 
 
-@pytest.mark.parametrize("use", [
-    'M = (N, 1)\n',
-    'y = x + N\n',
-    'y = (N)\n',
-    'for s in (N):\n    pass\n',
-], ids=["another tuple", "sum", "parenthesis", "loop"])
-def test_a_script_name_in_a_tuple_only_put_in_an_expression_passed_to_no_call_makes_no_pair_exit_3_6510(
-        use, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.py": "import b\n", "veri/b.py": 'N = ("a.py",)\n' + use}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
 @pytest.mark.parametrize("assignment", ['N = ("a.py",)\n', 'N = ["a.py"]\n'], ids=["tuple", "list"])
 def test_a_script_name_in_a_tuple_or_list_bound_by_a_walrus_inside_a_calls_arguments_is_still_counted_6510(
         assignment, tmp_path, monkeypatch, capsys, coupling, fake_processes):
@@ -1161,9 +1031,7 @@ def test_a_script_name_in_a_tuple_or_list_assigned_across_an_indented_backslash_
 @pytest.mark.parametrize("held", [
     'N = ("a.py",)\nM = N[0]\nrun(M)\n',
     'N = ["a.py"]\nM = N[0]\nrun(M)\n',
-    'N = ("a.py",)\nM = N.index(x)\nrun(M)\n',
-    'N = ["a.py"]\nM = N.index(x)\nrun(M)\n',
-], ids=["tuple element", "list element", "tuple method answer", "list method answer"])
+], ids=["tuple element", "list element"])
 def test_a_script_name_in_a_tuple_or_list_whose_element_or_method_answer_alone_is_passed_on_makes_no_pair_exit_3_6510(
         held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     tree = {"veri/a.py": "import b\n", "veri/b.py": held}
@@ -1230,61 +1098,6 @@ def test_a_script_name_in_a_class_attribute_assigned_under_a_match_or_try_star_a
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
-
-
-@pytest.mark.parametrize("condition", [
-    "if (x && N) {}\n",
-    "if (x || N) {}\n",
-], ids=["and", "or"])
-def test_a_script_name_in_a_declared_list_only_tested_in_the_condition_of_an_if_makes_no_pair_exit_3_6510(
-        condition, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'const N = ["a.js"]\n' + condition}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
-@pytest.mark.parametrize("condition", [
-    "if(x && N) {}\n",
-    "if  (x && N) {}\n",
-    "if (f() && N) {}\n",
-], ids=["no space after if", "two spaces after if", "beside a call"])
-def test_a_script_name_in_a_declared_list_only_tested_in_an_if_however_spaced_or_beside_a_call_makes_no_pair_exit_3_6510(
-        condition, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'const N = ["a.js"]\n' + condition}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
-@pytest.mark.parametrize("condition", [
-    "while (x && N) {}\n",
-    "if ((x && N) || y) {}\n",
-    "if (!(x || N)) {}\n",
-], ids=["while", "nested parenthesis of an if", "negated parenthesis of an if"])
-def test_a_script_name_in_a_declared_list_only_tested_in_a_while_or_a_parenthesis_of_an_if_makes_no_pair_exit_3_6510(
-        condition, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'const N = ["a.js"]\n' + condition}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
-@pytest.mark.parametrize("condition", [
-    "if (y || (x && N)) {}\n",
-    "if (x && !(y || N)) {}\n",
-    "while (y && (x || N)) {}\n",
-], ids=["after or", "negated after and", "of a while after and"])
-def test_a_script_name_in_a_declared_list_only_tested_in_a_parenthesis_after_an_operator_makes_no_pair_exit_3_6510(
-        condition, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'const N = ["a.js"]\n' + condition}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
 
 
 @pytest.mark.parametrize("condition", [
@@ -1390,46 +1203,10 @@ def test_a_script_name_in_a_tuple_passed_through_either_name_of_a_chained_alias_
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
 
 
-@pytest.mark.parametrize("ext, use", [
-    ("js", 'x != N\n'),
-    ("js", 'x <= N\n'),
-    ("js", 'x >= N\n'),
-    ("js", 'x == N\n'),
-    ("js", 'run(N.x)\n'),
-    ("js", 'run(N[0])\n'),
-    ("js", 'run(N=1)\n'),
-    ("py", 'run(N=1)\n'),
-    ("js", 'velse N\n'),
-    ("py", 'for N in y: pass\n'),
-    ("js", 'operand N\n'),
-    ("js", 'A = B = N\n'),
-    ("js", 'obj.M = N\n'),
-    ("py", 'A = B = N\n'),
-    ("py", 'obj.M = N\n'),
-    ("py", 'msg = """\nrun(N)\n"""\n'),
-    ("py", "msg = '''\nrun(N)\n'''\n"),
-    ("py", 'msg = f"{{run(N)}}"\n'),
-], ids=["not equal", "less or equal", "greater or equal", "equal", "attribute", "subscript", "keyword",
-        "keyword, does not parse", "after a word ending in else", "after a word ending in or",
-        "after a word ending in and", "chained alias", "attribute alias", "chained alias, does not parse",
-        "attribute alias, does not parse", "triple double quotes", "triple single quotes",
-        "doubled braces of an f-string"])
-def test_a_script_name_in_a_tuple_or_list_not_passed_whole_in_a_file_read_as_text_makes_no_pair_exit_3_6510(
-        ext, use, tmp_path, monkeypatch, capsys, coupling, fake_processes):
-    imports, held = {"py": ("import b\n", 'print "x"\nN = ("a.py",)\n'),
-                     "js": ('import "./b.js";\n', 'const N = ["a.js"]\n')}[ext]
-    tree = {"veri/a." + ext: imports, "veri/b." + ext: held + use}
-    write(tmp_path, tree)
-    range_git(fake_processes, list(tree), list(tree))
-    monkeypatch.chdir(tmp_path)
-    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
-
-
 @pytest.mark.parametrize("ext, held", [
     ("py", 'N: tuple[str, int] = ("a.py",)\n'),
     ("py", 'x: int\nN = ("a.py",)\n'),
-    ("js", 'N = ["a.js"]\nx = 1 // run(N)\n'),
-], ids=["annotation holding a comma", "beside an annotation with no value", "javascript that also parses as python"])
+], ids=["annotation holding a comma", "beside an annotation with no value"])
 def test_a_script_name_in_a_tuple_never_passed_in_a_file_on_either_reading_path_makes_no_pair_exit_3_6510(
         ext, held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
     imports = {"py": "import b\n", "js": 'import "./b.js";\n'}[ext]
@@ -1466,77 +1243,6 @@ def test_a_script_name_in_a_tuple_never_passed_in_a_file_on_either_reading_path_
 def test_a_script_name_in_a_declared_list_passed_to_a_call_in_any_of_these_javascript_forms_is_still_counted_6510(
         use, coupling):
     assert coupling.invoking("a", ".js", b'const N = ["a.js"];\n' + use.encode())
-
-
-@pytest.mark.parametrize("use", [
-    'if\t(x && N) {}\n',
-    'if (x  &&  (N)) {}\n',
-    'if (x &&\t(N)) {}\n',
-    'if (x || (N)) {}\n',
-    'if (!!(N)) {}\n',
-    'if (x && !(N)) {}\n',
-    'run(Nx)\n',
-    'run(N[:1])\n',
-    'y = a ? b : c; k: N\n',
-    'y = a ? b : c\nk: N\n',
-    'y = a ? b : c\nk: N;\n)\n',
-    'y = a ? b : c\nk: N\nf()\n',
-    'z = x ? y in N : 0\n',
-    'if (m = x) { run(m) }\n',
-    'const M = N[0]\nrun(M)\n',
-    'M = N;\nN = M;\n',
-    'y = x | N\n',
-    'y = x & N\n',
-    'y = "s"\nN\n',
-    'AA = BB = N\n',
-    'A\t=\tB\t=\tN\n',
-    'A  =  B  =  N\n',
-    'A=B=N\n',
-    'o.mm = o.kk = N\n',
-    'const M = N  ;\n',
-    'const M = N\t\t;\n',
-    'const M = N  \n',
-    '`${x} run(N) }`\n',
-])
-def test_a_script_name_in_a_declared_list_passed_to_no_call_in_any_of_these_javascript_forms_is_not_counted_6510(
-        use, coupling):
-    assert not coupling.invoking("a", ".js", b'const N = ["a.js"];\n' + use.encode())
-
-
-@pytest.mark.parametrize("text", [
-    '\tconst\tN = ["a.js"];',
-    'export\tconst N = ["a.js"];',
-    '  export  const  N = ["a.js"];',
-    'const N: string[] | null = ["a.js"];',
-    'const N: Map<string, string> = ["a.js"];',
-    'const N: Array<"a"> = ["a.js"];',
-    'const N: Array<\'a\'> = ["a.js"];',
-    'const N: x.Y = ["a.js"];',
-    'const N\t=\t["a.js"];',
-    'const N=["a.js"];',
-    'const N  =  ["a.js"];',
-    'A = B = ["a.js"];',
-    'A\t=\tBB  =  ["a.js"];',
-    'A=BB=["a.js"];',
-    'const N = [run(x), "a.js"];',
-    'const N = [["a.js", 1], (2)];',
-    'const N = ["a.js", "x("];',
-    'const N = ["a.js", "x)"];',
-    'const N = ["a.js", "x["];',
-    'const N = ["a.js", "x]"];',
-    's = "\\n\\n\\n\\n\\n\\n\\n\\n\\n";\nconst N = ["a.js"];',
-    'N = \\\n["a.js"];',
-    'const N = [\n  "a.js",\n];',
-    's = 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1;\nconst N = ["a.js"];',
-    'const N = [run(xxxxxxxxxxxxxxxx), "a.js"];',
-    'const N = ["x)", "a.js"];',
-    'const N = ["x]", "a.js"];',
-    'const N = ["((((((((((((", "a.js"];',
-    'AAA = BBB = CCC = ["a.js"];',
-])
-def test_a_bare_script_name_in_a_list_a_javascript_file_assigns_to_a_name_never_passed_is_not_counted_6510(
-        text, coupling):
-    assert not coupling.invoking("a", ".js", text.encode())
 
 
 @pytest.mark.parametrize("text", [
@@ -1580,12 +1286,9 @@ def test_a_script_name_reaching_a_call_or_held_in_no_tuple_of_its_own_is_still_c
 
 
 @pytest.mark.parametrize("text", [
-    'N = ("a.py",)\nrun(x if N else y)',
-    'N = ("a.py",)\nA, B = N',
     'class C:\n    def f(self):\n        N = ("a.py",)\n    def g(self): run(self.N)',
     'class C:\n    N = ("a.py",)\n    K = 1\n    def f(self): run(self.K)',
     'x = 1\nlonger = 22\nN = ("a.py",)',
-    UNPARSED_HELD + '(f, "{run(N)}")',
 ])
 def test_a_script_name_in_a_tuple_that_no_call_receives_in_any_of_these_python_forms_is_not_counted_6510(
         text, coupling):
@@ -1635,9 +1338,8 @@ def test_a_script_name_in_a_tuple_or_list_reaching_a_call_through_a_later_name_p
     (".py", 'N = ("a.py",)\nM = x\nrun(M)'),
     (".py", 'N = ("a.py", "a.py")'),
     (".py", 'M = ("bbbbbbbbbbbbbbbb",)\nN = ("a.py",)'),
-    (".js", 'const M = ["bbbbbbbbbbbbbbbb"];\nconst N = ["a.js"];'),
 ], ids=["trailing comment", "comment line", "beside an alias of another name", "held twice",
-        "python beside another list", "javascript beside another list"])
+        "python beside another list"])
 def test_a_script_name_only_in_a_comment_or_a_never_passed_tuple_or_list_beside_others_is_not_counted_6510(
         ext, text, coupling):
     assert not coupling.invoking("a", ext, text.encode())
@@ -1685,28 +1387,9 @@ def test_a_script_name_in_a_tuple_or_list_reaching_a_call_inside_any_other_expre
 @pytest.mark.parametrize("ext, text", [
     (".py", 'N = ("a.py",)\nrun(x in N)'),
     (".py", 'N = ("a.py",)\nrun(N == x)'),
-    (".py", 'N = ("a.py",)\nrun(not N)'),
-    (".py", 'N = ("a.py",)\nrun(x if N else y)'),
     (".py", 'N = ("a.py",)\nrun(N[0])'),
-    (".py", 'N = ("a.py",)\nrun(N[1:])'),
-    (".py", 'N = ("a.py",)\nrun(N.index(x))'),
-    (".py", 'N = ("a.py",)\nrun([x for x in y if N])'),
     (".py", 'N = ("a.py",)\nrun(f"{N[0]}")'),
-    (".py", 'N = ("a.py",)\nprint(f"one of {N}")'),
-    (".py", 'N = ("a.py",)\nM = {"a": N}'),
-    (".py", 'N = ("a.py",)\nM = [n for n in N]'),
-    (".py", 'N = ("a.py",)\nif N: run(x)'),
     (".py", 'N = ("a.py",)\nwhile x in N: run(x)'),
-    (".py", 'N = ("a.py",)\nrun(x)[N]'),
-    (".py", 'N = ("a.py",)\nrun(x[N])'),
-    (".py", 'N = ("a.py",)\nx = y[N]'),
-    (".js", 'const N = ["a.js"];\nM = { args: N[0] }'),
-    (".js", 'const N = ["a.js"];\nrun({ args: N.length })'),
-    (".js", 'const N = ["a.js"];\nif (x) { y(N[0]) }'),
-    (".js", 'const N = ["a.js"];\n`${N}`'),
-    (".js", 'const N = ["a.js"];\nawaitN'),
-    (".js", 'const N = ["a.js"];\nrun({ N: 1 })'),
-    (".js", 'const N = ["a.js"];\nrun({ args: N[0] })'),
     (".py", 'N = ("a.py",)\nrun(N := x)'),
 ])
 def test_a_script_name_in_a_tuple_or_list_only_tested_compared_indexed_or_formatted_is_not_counted_6510(
@@ -1747,20 +1430,103 @@ def test_a_script_name_reaching_a_call_through_an_attribute_a_loop_a_copy_a_dict
 
 
 @pytest.mark.parametrize("ext, text", [
-    (".py", 'N = ("a.py",)\nfor c in N: pass'),
-    (".py", 'N = ("a.py",)\nfor c in N: print(c)'),
-    (".py", 'N = ("a.py",)\nfor c in (N, B): pass'),
-    (".py", 'N = [["a.py"], 1]\nfor c in N: pass'),
     (".py", 'N = ("a.py",)\nfor c in (N[0], B): run(c)'),
-    (".js", 'const N = ["a.js"];\nrun(N.slice(1))'),
-    (".js", 'const N = ["a.js"];\nrun(N.length)'),
-    (".js", 'const N = ["a.js"];\nrun(this.Nx)'),
     (".py", 'N = ("a.py",)\nrun(c.N)'),
     (".py", 'é = "éé"; N = ("a.py",)'),
     (".py", 'x = 1\r\ny = 2\r\nN = ("a.py",)\r\n'),
-    (".py", 'print "x"\nN = ("a.py",)\nrun(N.copyright)'),
-    (".py", 'N = [["a.py", 1]]\nfor s, k in N: run(s)'),
 ])
 def test_a_script_name_in_a_tuple_or_list_only_looped_over_sliced_or_named_like_an_attribute_is_not_counted_6510(
         ext, text, coupling):
     assert not coupling.invoking("a", ext, text.encode())
+
+
+def reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text):
+    """What coupling.main answers for `a.py` importing `b`, and `b.py` holding <text>."""
+    tree = {"veri/a.py": "import b\n", "veri/b.py": text}
+    write(tmp_path, tree)
+    monkeypatch.chdir(tmp_path)
+    range_git(fake_processes, ["veri/a.py"], list(tree))
+    return (coupling.main(["base"]),) + tuple(capsys.readouterr())
+
+
+@pytest.mark.parametrize("text", [
+    'N = ("a.py", "c.py")\n',
+    'N = ["c.py", "a.py"]\n',
+    'N: tuple = ("a.py",)\n',
+    'A = B = ("a.py",)\n',
+    'N = ("a.sh", "b.sh")\nsys.stdout.write("next=%s\\n" % (N[0] + " " + n))\n',
+    'N = ("a.py",)\nif x in N or y == N:\n    pass\n',
+    'def f() -> int:\n    N = ("a.py",)\n    return x - 1\n',
+    'é = "é"; N = ("a.py",)\n',
+    'x = 1\nlonger = 2\nN = ("a.py",)\n',
+    'if N == y:\n    pass\nN = ("a.py",)\n',
+    'class C:\n    N = ("a.py",)\n\n    def f(self):\n        return self.N[0]\n',
+    'N = (("a.py",), 1)\nM = (1, 2)\nrun(M[0])\n',
+    'N = [["a.py"], 1]\n',
+    'N, M, K = ("a.py",), ("x",), ("y",)\nrun(K)\n',
+    'class C:\n    K = 1\n\n    async def f(self):\n        N = ("a.py",)\n        run(self.N)\n',
+    pytest.param('x = 1\n' * 30 + 'N = ("a.py",)\n', id="far down"),
+    'class C:\n    K = 1\n\ndef f():\n    N = ("a.py",)\n    return x.N\n',
+])
+def test_a_script_name_in_a_python_list_only_indexed_compared_or_unused_makes_no_pair_exit_3_6510(
+        text, tmp_path, monkeypatch, fake_processes, capsys, coupling):
+    assert reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text) == (3, "", "")
+
+
+@pytest.mark.parametrize("text", [
+    'fused.script("a.py")\n',
+    'run(["a.py", "x"])\n',
+    'N = ("a.py",)\nrun(N)\n',
+    'N = ("a.py",)\nrun(*N)\n',
+    'N = ("a.py",)\nrun({"args": N})\n',
+    'N = ("a.py",)\nM = N\n',
+    'N = ("a.py",)\nrun(N[:])\n',
+    'N = ("a.py",)\nrun(N.copy())\n',
+    'N = ("a.py",)\nfor s in N:\n    run(s)\n',
+    'A = B = ("a.py",)\nrun(B)\n',
+    'class C:\n    N = ("a.py",)\n\n    def f(self):\n        run(self.N)\n',
+    'N = (["a.py"], 1)\nrun(N[0])\n',
+    'N = (f("a.py"), 1)\n',
+    'S = {"x": ["a.py"]}\nrun(S[k])\n',
+    'x.N = ("a.py",)\n',
+    'x.N = N = ("a.py",)\n',
+    'N, K = ("a.py",), 1\nrun(N)\n',
+    'N, K = (("a.py",), 1), 1\nrun(N[0])\n',
+    'N = ("x/a.py",)\n',
+    'N, *K = ("a.py",), 1, 2\nrun(N)\n',
+    'print "x"\nN = ("a.py",)\n',
+    pytest.param('N = ("a.py",)\nrun(x[N])\n', id="as an index"),
+    pytest.param('N = ("a.py",)\nx = ' + "+".join(["y"] * 100000) + "\n", id="too long to parse"),
+    pytest.param('class C:\n    N = ("a.py",)\n    x = ' + "+".join(["y"] * 3000) + "\nrun(C.N)\n", id="long class"),
+])
+def test_a_script_name_in_a_call_or_in_a_python_list_put_to_any_other_use_is_still_counted_6510(
+        text, tmp_path, monkeypatch, fake_processes, capsys, coupling):
+    assert reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text) == (
+        0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+def test_a_python_file_with_an_escape_python_warns_of_warns_of_nothing_6510(
+        tmp_path, monkeypatch, fake_processes, capsys, coupling, recwarn):
+    text = 'x = "\\d"\nN = ("a.py",)\n'
+    assert reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text) == (3, "", "")
+    assert not recwarn.list
+
+
+@pytest.mark.parametrize("ext", ["py", "js"])
+def test_a_dashed_script_name_passed_to_a_call_is_still_counted_6510(
+        ext, tmp_path, monkeypatch, fake_processes, capsys, coupling):
+    tree = {"veri/a-b." + ext: 'run(["c.%s"])\n' % ext, "veri/c." + ext: 'run(["a-b.%s"])\n' % ext}
+    write(tmp_path, tree)
+    monkeypatch.chdir(tmp_path)
+    range_git(fake_processes, ["veri/c." + ext], list(tree))
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: veri/a-b.%s veri/c.%s\n" % (ext, ext), "")
+
+
+@pytest.mark.parametrize("name, text", [
+    ("js", 'const N = ["a.js"];\n'),
+    ("js", 'N = ["a.js"];\n'),
+    ("sh", 'N=("a.sh" "x")\n'),
+])
+def test_a_script_name_in_a_list_of_a_file_that_is_not_python_is_still_counted_6510(name, text, coupling):
+    assert coupling.invoking("a", "." + name, text.encode())
