@@ -137,11 +137,6 @@ class Waiting(Exception):
         self.name = name
 
 
-def waiting_exit(waiting):
-    sys.stdout.write("waiting on %s\n" % waiting.name)
-    return 3
-
-
 def entry(argv, name, run):
     """A fused half's main: <run>(n) for `<name> <n>`; its usage and 2 on other arguments, the `stopped at` line on
     a Stop, the `waiting on` line and 3 on a Waiting."""
@@ -153,7 +148,8 @@ def entry(argv, name, run):
     except Stop as stop:
         return stopped(stop)
     except Waiting as waiting:
-        return waiting_exit(waiting)
+        sys.stdout.write("waiting on %s\n" % waiting.name)
+        return 3
 
 
 def step_env(n, step, **more):
