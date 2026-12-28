@@ -99,8 +99,7 @@ def unloaded(ran):
 
 def check(rows, command):
     if overlapping(rows):
-        half = len(rows) // 2
-        return check(rows[:half], command) + check(rows[half:], command)
+        return split(rows, command)
     ran, hung = None, False
     try:
         ran = run_broken(rows, command, timeout=time_bound())
@@ -111,7 +110,7 @@ def check(rows, command):
     unanswered = hung or ran and unloaded(ran)
     if len(rows) == 1:
         return [NO_ANSWER if unanswered else CAUGHT]
-    return split(rows, command, red=not unanswered)
+    return split(rows, command) if unanswered else split_red(rows, command)
 
 
 def check_red(rows, command):
@@ -119,13 +118,18 @@ def check_red(rows, command):
         return check(rows, command)
     if len(rows) == 1:
         return [CAUGHT]
-    return split(rows, command, red=True)
+    return split_red(rows, command)
 
 
-def split(rows, command, red):
+def split(rows, command):
+    half = len(rows) // 2
+    return check(rows[:half], command) + check(rows[half:], command)
+
+
+def split_red(rows, command):
     half = len(rows) // 2
     first = check(rows[:half], command)
-    second = check_red if red and set(first) == {UNPINNED} else check
+    second = check_red if set(first) == {UNPINNED} else check
     return first + second(rows[half:], command)
 
 
