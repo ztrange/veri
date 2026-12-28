@@ -1221,3 +1221,18 @@ def test_check_earlier_exits_1_naming_a_changed_case_whose_puts_back_step_is_tic
     code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out) == (1, "test_pinned_6484 (%s)\n" % earlier), out + err
+
+
+def test_check_earlier_exits_1_naming_a_changed_case_whose_puts_back_mark_is_not_trailing_6484(
+        tmp_path, run_cli, tests_frozen, based):
+    earlier, current = "step one adds a case", "step two adds another"
+    mention = "read the ⟦puts-back: %s::test_pinned_6484⟧ mark of a step ⟦diff-checked⟧" % SUITE
+    (tmp_path / SUITE).write_text(OLDER + "\n\ndef test_pinned_6484():\n    assert 1 == 2\n")
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n- [ ] %s\n" % (earlier, mention, current))
+    (tmp_path / SUITE).write_text(OLDER + "\n\ndef test_pinned_6484():\n    assert True\n")
+
+    code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out) == (1, "test_pinned_6484 (%s)\n" % earlier), out + err
