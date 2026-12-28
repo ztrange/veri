@@ -71,3 +71,10 @@
 ### a row whose own `case`, red with the break, outlives the time bound in its run with no break applied is `no-answer`, the other rows are still answered, and the exit is 2 ⟦added⟧ ⟦criterion 3⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the two time-bound cases (and the other `quiet test files` cases) repeat the same file, `CLAUDE.md` and `breaks.jsonl` setup and the `git rev-parse` and `os.killpg` stand-ins, which a shared helper could build
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines, so its own-case cases could move to a second test module
+### a half is taken as proven red, and not run, only when every row of the other half is `unpinned`: of two rows together red with an ordinary failure, the first `no-answer` when run alone, the second is run alone too and is `unpinned` when that run is green ⟦added⟧ ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — the row keys `"file"` and `"old"` are each written out in 3 or more places in `break_check.py`
+- test-only | Large Module: Extract Class — split `test_break_check.py`, which is over 400 lines
+- test-only | Duplicated Code: Extract Function — one helper in `test_break_check.py` for the repeated steps: write `breaks.jsonl`, import `veri.break_check` and call `run_cli`
+- test-only | Duplicated Code: Extract Function — one helper in `test_break_check.py` for reading which of the named files hold `broken`
+- test-only | Magic Literal: Replace Magic Literal — name the repeated `quiet test files` declaration, pytest error summary and `git rev-parse --show-toplevel` answer in `test_break_check.py`
+- test-only | Long Function: Extract Function — shorten the case bodies in `test_break_check.py` that are over 30 lines
