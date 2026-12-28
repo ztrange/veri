@@ -1098,6 +1098,20 @@ def test_main_renders_no_every_case_exists_check_in_the_expand_or_migrate_prompt
     assert carries == {"expand": (0, False), "migrate": (0, False)}
 
 
+def test_main_numbers_the_last_phase_check_4_outside_expand_cover_new_and_migrate_6558(
+        tmp_path, capsysbinary, build_verify_prompt):
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
+    step = ("Interface change: frob(nitz, quux) becomes zorblat(nitz) "
+            "⟦phases: expand, migrate, contract-a⟧ ⟦criterion 2⟧")
+
+    code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", "contract-a", str(spec),
+                                     "tests/py/test_zorblat.py", "0123abc"])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, re.findall(rb"(?m)^(\d+)\. \*\*Every case the step asks for exists", out)) == (0, [b"4"])
+
+
 def test_main_renders_the_expand_migrate_contract_a_and_contract_b_verify_prompts_with_exit_0_no_stderr_and_each_its_own_phase_heading(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
