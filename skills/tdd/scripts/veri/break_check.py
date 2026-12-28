@@ -15,6 +15,7 @@ from mutation_probe import load_failure, run_with, time_bound
 USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
 NO_ANSWER = "no-answer"
 CAUGHT = "caught"
+UNPINNED = "unpinned"
 UNLOADED_FILE = re.compile(r"^ERROR [^\s:]+(?: - |$)", re.M)
 
 
@@ -32,7 +33,7 @@ def main(argv):
         print(f"{row['name']}: {answer}")
     if NO_ANSWER in answers:
         return 2
-    return 1 if "unpinned" in answers else 0
+    return 1 if UNPINNED in answers else 0
 
 
 def answer_alone(row):
@@ -82,11 +83,11 @@ def check(rows, command, known_red=False):
         return check(rows[:half], command) + check(rows[half:], command)
     ran = None if known_red else run_broken(rows, command)
     if ran and not ran.returncode:
-        return ["unpinned"] * len(rows)
+        return [UNPINNED] * len(rows)
     if len(rows) == 1:
         return [NO_ANSWER if ran and unloaded(ran) else CAUGHT]
     first = check(rows[:half], command)
-    proven = set(first) == {"unpinned"} and not (ran and unloaded(ran))
+    proven = set(first) == {UNPINNED} and not (ran and unloaded(ran))
     return first + check(rows[half:], command, known_red=proven)
 
 
