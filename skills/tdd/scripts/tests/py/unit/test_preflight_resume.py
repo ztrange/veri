@@ -1696,6 +1696,21 @@ def test_6484_a_case_an_unticked_puts_back_step_already_names_is_left_out_of_the
     assert (code, judged, marked) == (0, [[other]], [other])
 
 
+def test_6484_cases_all_named_by_unticked_puts_back_steps_launch_no_test_change_verdict(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] %s\n- [ ] put the check back ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧ ⟦added⟧ "
+        "⟦criterion 1⟧\n" % step)
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    rerecorded = [args[0] for script, args, _, _ in fake.calls if script == "tests-frozen.sh"]
+    launched = [args for script, args, _, _ in fake.calls if script == "detach-leaf.sh"]
+    assert (code, "rerecord-rebased" in rerecorded, launched) == (0, True, [])
+
+
 def test_6484_a_reject_of_a_case_a_ticked_puts_back_step_names_bails_revise_exhausted_and_adds_no_step(
         drive, monkeypatch):
     wt = drive.wt
