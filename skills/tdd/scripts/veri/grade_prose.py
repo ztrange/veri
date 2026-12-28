@@ -291,6 +291,46 @@ def grading_inputs(path, unit, read=None):
     return None, (model, effort, text, shown, claims)
 
 
+class GraderLaunches:
+    """One grading's grader launches, each one's stream kept under .tdd under its own name."""
+
+    def __init__(self, unit, shown, claims, model, effort):
+        import grader_leaf
+        self.unit, self.shown, self.claims = unit, shown, claims
+        self.effort_args = () if effort is None else ("--effort", effort)
+        self.env = grader_leaf.grader_env(model)
+        self.counts = {}
+
+    def launch(self, path, retry=""):
+        """Run the grader leaf on the prompt file `path`: its stream, None when it exited non-zero."""
+        self.counts[retry] = self.counts.get(retry, 0) + 1
+        retry += "" if self.counts[retry] == 1 else ".%d" % self.counts[retry]
+        ran = leaf.launch("grade-prose", path, *self.effort_args, env=self.env)
+        live = os.path.join(".tdd", "grade-prose.log")
+        try:
+            with open(live, encoding="utf-8") as log:
+                text = log.read()
+        except FileNotFoundError:
+            text = ""
+        # A safeguard-stopped grader exits non-zero (#5387's did); its stream, not its exit, names the stop.
+        if ran.returncode and not safeguard_stopped(text):
+            return None
+        shutil.copyfile(live, os.path.join(
+            ".tdd", "grade-prose-" + re.sub(r"[^A-Za-z0-9._-]", "_", self.unit) + retry + ".log"))
+        return text
+
+    def launch_rows(self, ids):
+        """`launch` on a prompt holding only the claims rows `ids` names."""
+        import grader_leaf
+        rows = "".join(r + "\n" for r in self.claims.splitlines() if r.split("\t", 1)[0] in ids)
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as g:
+            g.write(grader_leaf.prompt(self.unit, self.shown, rows))
+        try:
+            return self.launch(g.name, ".rows")
+        finally:
+            os.unlink(g.name)
+
+
 def grade_unit(path, unit, read=None):
     """Grade `unit` against the requirements list `path` names: what `grade-prose.sh <path> <unit>` does.
 
@@ -306,10 +346,9 @@ def grade_unit(path, unit, read=None):
     if refused is not None:
         return refused
     model, effort, text, shown, claims = inputs
-    effort_args = () if effort is None else ("--effort", effort)
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(grader_leaf.prompt(unit, shown, claims))
-    env = grader_leaf.grader_env(model)
+    launches = GraderLaunches(unit, shown, claims, model, effort)
     raw_retries = tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True)
     try:
         retries = tunables.tokens(raw_retries)
@@ -317,38 +356,10 @@ def grade_unit(path, unit, read=None):
         print("grade-prose.sh: VERI_NO_VERDICT_RETRIES must be a non-negative integer, got '%s'"
               % raw_retries, file=sys.stderr)
         return grader_leaf.Grading(2)
-    launches = {}
-
-    def launch(path, retry=""):
-        launches[retry] = launches.get(retry, 0) + 1
-        retry += "" if launches[retry] == 1 else ".%d" % launches[retry]
-        ran = leaf.launch("grade-prose", path, *effort_args, env=env)
-        live = os.path.join(".tdd", "grade-prose.log")
-        try:
-            with open(live, encoding="utf-8") as log:
-                text = log.read()
-        except FileNotFoundError:
-            text = ""
-        # A safeguard-stopped grader exits non-zero (#5387's did); its stream, not its exit, names the stop.
-        if ran.returncode and not safeguard_stopped(text):
-            return None
-        shutil.copyfile(live, os.path.join(
-            ".tdd", "grade-prose-" + re.sub(r"[^A-Za-z0-9._-]", "_", unit) + retry + ".log"))
-        return text
-
-    def launch_rows(ids):
-        rows = "".join(r + "\n" for r in claims.splitlines() if r.split("\t", 1)[0] in ids)
-        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as g:
-            g.write(grader_leaf.prompt(unit, shown, rows))
-        try:
-            return launch(g.name, ".rows")
-        finally:
-            os.unlink(g.name)
-
     wanted = [row.split("\t", 1)[0] for row in claims.splitlines()]
     try:
         for _ in range(retries + 1):
-            raw = launch(f.name)
+            raw = launches.launch(f.name)
             if raw is None:
                 return grader_leaf.no_verdict("the grader leaf exited non-zero")
             reply = extract(raw)
@@ -367,7 +378,7 @@ def grade_unit(path, unit, read=None):
     seen = grader_leaf.graded_ids(reply)
     missing = [i for i in wanted if i not in seen]
     if missing and "END GRADES" in reply and grader_leaf.keeps_protocol(reply, wanted):
-        more = launch_rows(set(missing))
+        more = launches.launch_rows(set(missing))
         if (ended := follow_up_fault(more)) is not None:
             return ended
         follow = extract(more)
@@ -391,7 +402,7 @@ def grade_unit(path, unit, read=None):
         counted = set(asked)
         for _ in range(2):
             for _try in range(retries + 1):
-                more = launch_rows(asked)
+                more = launches.launch_rows(asked)
                 if (ended := follow_up_fault(more)) is not None:
                     return ended
                 again = extract(more)
