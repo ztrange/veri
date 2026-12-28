@@ -67,27 +67,30 @@ def handed_back(n, wt, ledger):
     code, out, _ = call(*rerecord, cwd=wt)
     if code not in (0, 3):
         cases = refused_cases(wt, ledger, out)
-        verdict = None
-        if cases:
-            with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
-                f.write(pre + "\n")
-            launch_test_change(n, wt, cases)
-            verdict = await_test_change(n, wt, label(*rerecord), code)
-        if verdict != 0:
+        if not cases:
             raise Stop(SET_UP_STEP, label(*rerecord), code)
-        with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
-            reason = f.read()
-        checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval", reason, *cases,
-                cwd=wt)
-        checked(SET_UP_STEP, script("comment.sh"), n, "test-change", *cases, cwd=wt)
+        with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
+            f.write(pre + "\n")
+        launch_test_change(n, wt, cases)
+        settle_test_change(n, wt, ledger, label(*rerecord), code, cases)
     checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
 
 
-def await_test_change(n, wt, refused, code):
+def settle_test_change(n, wt, ledger, refused, code, cases):
+    """Acts on the launched verdict: a PASS re-records <cases> and posts the comment, any other stops as <refused>."""
+    if await_test_change(n, wt, refused, code, cases) != 0:
+        raise Stop(SET_UP_STEP, refused, code)
+    with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
+        reason = f.read()
+    checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval", reason, *cases, cwd=wt)
+    checked(SET_UP_STEP, script("comment.sh"), n, "test-change", *cases, cwd=wt)
+
+
+def await_test_change(n, wt, refused, code, cases):
     """The launched verdict's exit code; a wait that runs out is recorded for a second call."""
     verdict = call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)[0]
     if verdict == 3:
-        save_pending(wt, n, TEST_CHANGE_LEAF, refused, code)
+        save_pending(wt, n, TEST_CHANGE_LEAF, refused, code, cases)
         raise fused.Waiting(TEST_CHANGE_LEAF)
     if verdict == 2:
         call(script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
@@ -198,6 +201,11 @@ def set_up(n, slug, detect):
     refuse_unreachable(wt)
     if os.path.exists(run_dir.run_file(wt, "handed-back")):
         handed_back(n, wt, ledger)
+    return prepared(n, wt, ledger, resume, detect)
+
+
+def prepared(n, wt, ledger, resume, detect):
+    """set_up's answer for a worktree that is set up: (worktree, fast tier command, issue body file)."""
     body_file = issue_body(n, wt)
     checked(SET_UP_STEP, script("requirements-preflight.sh"), body_file, *([ledger] if resume else []), cwd=wt)
     # The fast command every leaf and verifier is handed is read at the branch base, the merge base of HEAD and
@@ -261,9 +269,12 @@ def run(argv, wt):
     saved = load_pending(wt, n)
     fast = body_file = None
     if saved and saved[0] == TEST_CHANGE_LEAF:
-        await_test_change(n, wt, *saved[1:])
-        raise Stop(SET_UP_STEP, *saved[1:])
-    if saved is None:
+        ledger = os.path.relpath(run_dir.ledger(".", n))
+        settle_test_change(n, wt, ledger, *saved[1:])
+        checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+        wt, fast, body_file = prepared(n, wt, ledger, True, detect)
+        saved = None
+    elif saved is None:
         ready = fresh_setup(n, slug, detect)
         if isinstance(ready, int):
             return ready

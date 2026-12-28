@@ -1220,3 +1220,31 @@ def test_6484_a_rerecord_approved_that_exits_2_stops_at_3_with_no_test_change_co
     commented = [args for script, args, _, _ in fake.calls if script == "comment.sh" and args[1:2] == ("test-change",)]
     started = [args for script, args, _, _ in fake.calls if script == "detach-command.sh" and args[:1] == ("start",)]
     assert (code, "stopped at 3 tests-frozen.sh rerecord-approved " in out, commented, started) == (2, True, [], [])
+
+
+def test_6484_a_call_resuming_a_waiting_test_change_verdict_that_passed_rerecords_comments_sets_up_and_baselines(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+    drive(handed_back=True, fake=fake)
+    first = len(fake.calls)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake.answers[("wait-leaf.sh", "verdict-test-change")] = (0, "")
+    fake.answers[("rebase-onto-default.sh", None)] = (3, "")
+
+    code, out, _ = drive(fake=fake)
+
+    then = [(script, tuple(a.strip() for a in args) if script == "tests-frozen.sh" else args[:3])
+            for script, args, _, _ in fake.calls[first:]
+            if args[:1] == ("rerecord-approved",) or (script == "comment.sh" and args[1:2] == ("test-change",))
+            or script == "worktree-setup.sh" or (script == "detach-command.sh" and args[:1] == ("start",))]
+    approved = next((i for i, c in enumerate(then) if c[0] == "tests-frozen.sh"), len(then))
+    relaunched = [args for script, args, _, _ in fake.calls[first:] if script == "detach-leaf.sh"]
+    assert (code, relaunched, then[approved:approved + 4]) == (0, [], [
+        ("tests-frozen.sh", ("rerecord-approved", ".tdd/issue-12.md", "--approval", "VERDICT: PASS",
+                             "tests/test_one.py::test_same")),
+        ("comment.sh", ("12", "test-change", "tests/test_one.py::test_same")),
+        ("worktree-setup.sh", ("12",)),
+        ("detach-command.sh", ("start", "preflight-fast-12", "sh"))])
