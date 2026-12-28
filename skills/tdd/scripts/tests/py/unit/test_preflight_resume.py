@@ -264,11 +264,14 @@ def _refusing(step):
             ("stop-requested.sh", None): (3, "")}
 
 
-def _verdict_ends(wt, monkeypatch, step, code):
-    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (code, "")})
+def _routed(monkeypatch, fake):
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
                         lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
     return fake
+
+
+def _verdict_ends(wt, monkeypatch, step, code):
+    return _routed(monkeypatch, Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (code, "")}))
 
 
 def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_launched(drive, monkeypatch):
@@ -1219,9 +1222,8 @@ def test_6484_a_test_change_verdict_that_exits_2_under_a_now_stop_request_stops_
                 self.answers[("stop-requested.sh", None)] = (0, "now\n")
             return answer
 
-    fake = StoppedWhileJudging(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (2, "")})
-    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
-                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+    fake = _routed(monkeypatch, StoppedWhileJudging(
+        wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (2, "")}))
 
     code, _, _ = drive(handed_back=True, fake=fake)
 
