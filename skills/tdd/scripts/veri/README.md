@@ -902,7 +902,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 The tests-frozen rule: recording and checking that a step's tests are not changed afterwards, ticking a ledger step (which re-records the earlier steps' cases), gating an already-holding step, routing a wrong test, and the git history of cases. Builds on Ledger and plan, Run state and journal and Foundations.
 
 - `case_identity`: when a case in the tree is the same case as a recorded one (moves, renames, refactors) and the digest of the helpers it calls; tests_frozen decides, this module only identifies.
-- `moved_case`: the one other test file holding a recorded case whose own file has moved, and the record line naming it; `tests_frozen_rerecord` calls it.
+- `moved_case`: the one other test file holding a recorded case whose own file has moved, and the record line naming it; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
 - `tests_frozen_shared`: what `tests-frozen.sh`'s command modules share.
 - `tests_frozen_record`: its `record` command.
 - `tests_frozen_rewritten`: the judgement of a frozen record line after a refactor or a rebase rewrote the history under it; `tests_frozen_rerecord` calls it and writes the records.
@@ -937,6 +937,11 @@ When a case in the tree is the same case as a recorded one; `tests_frozen`, `tes
 - `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `assertion_statements(body)`: each assertion line with its continuation lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`. `tree_text(path)`: a tree file's text, `""` when it cannot be read.
 - `helpers_in(text, body)`: the helper text a body calls. `helper_digest(text, body)`: the digest of its assertion lines. `called_helpers(rev, name, body)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body)`: the digest over the helpers beside `name`.
 - `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(recorded, text, consumed)`: the case a rename left, where `recorded` is a `Recorded` namedtuple of `(name, case, digest)`. `changed_by_refactor(name, case)`: whether a refactor changed the case.
+
+## moved_case
+The one other test file holding a recorded case whose own file has moved; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
+- `sole_holder(name, case)`: `(path, bodies)` of the one other test file holding `case` at HEAD, when HEAD no longer holds `name`; else `None`.
+- `moved_to(name, case, recorded)`: `sole_holder`'s answer as `(path, body)` when that body keeps `recorded`'s assertion lines, else `None`. `moved_line(found, case)`: the record line naming it, with its `helpers:` line when the body calls a helper.
 
 ## frozen_record
 The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its pass marker.

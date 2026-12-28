@@ -9,6 +9,7 @@ import case_history
 import case_identity
 import case_reader
 import frozen_record
+import moved_case
 import run_dir
 import tunables
 from tests_frozen_rerecord import earlier_records
@@ -194,12 +195,14 @@ def test_change(test_ids):
         if (name, case) not in digests:
             raise UnheldCase(test_id)
         frozen = _frozen(_Record(name, case, digests[name, case]))
-        now = dict(case_reader.cut_cases(case_history.text_at("HEAD", name))).get(case)
+        holder = moved_case.sole_holder(name, case)
+        at = holder[0] if holder else name
+        now = dict(case_reader.cut_cases(case_history.text_at("HEAD", at))).get(case)
         if frozen is None or now is None:
             raise UnheldCase(test_id)
         rev, locked, _ = frozen
         parts.append("#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n```\n%s\n```"
-                     % (test_id, with_helpers(rev, name, locked), with_helpers("HEAD", name, now)))
+                     % (test_id, with_helpers(rev, name, locked), with_helpers("HEAD", at, now)))
     return "\n\n".join(parts).encode()
 
 
