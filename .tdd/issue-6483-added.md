@@ -1,0 +1,1 @@
+- [ ] `tests-frozen.sh rerecord-refactored`, when writing one of several frozen records fails after an earlier one was already rewritten, exits 2 with every record it had rewritten written back byte-identical to what it was before the call, pinned by a case where the second of two record writes fails ⟦added⟧ ⟦criterion 4⟧
