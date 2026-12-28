@@ -86,4 +86,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: an `add-ledger-step.sh` failure under `resume-start` after a REJECT ends in a `stopped at 4 …` line ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a failing `add-ledger-step.sh` stops the run instead of going on to commit ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a failing `git add` or `git commit` of the put-back step stops the run ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the put-back step is placed before the next handed-out step, passing over open `[full-suite]` and `[human-owed]` steps ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the put-back step is placed before the next handed-out step, passing over open `[full-suite]` and `[human-owed]` steps ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧

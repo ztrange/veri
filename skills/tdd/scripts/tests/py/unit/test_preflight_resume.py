@@ -1837,3 +1837,29 @@ def test_6484_a_reject_of_a_case_a_ticked_puts_back_step_names_bails_revise_exha
             [(case in note, reason in note) for note in notes]) == (
         1, "stopped at 3 bailed revise-exhausted",
         [("12", "revise-exhausted", "test-change", "--note-file")], [], [(True, True)])
+
+
+def test_6484_the_put_back_step_goes_before_the_next_handed_out_step_past_open_full_suite_and_human_owed_ones(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    owed = ["- [ ] run the whole suite ⟦full-suite⟧ ⟦criterion 1⟧",
+            "- [ ] rotate the key ⟦human-owed⟧ ⟦criterion 1⟧"]
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("".join(line + "\n" for line in ["- [x] " + step, *owed, "- [ ] add three ⟦criterion 1⟧"]))
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+
+    class AddsForReal(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "add-ledger-step.sh":
+                return answer
+            return add_ledger_step.main(list(args)), "", ""
+
+    fake = _routed(monkeypatch, AddsForReal(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    opened = [line for line in ledger.read_text().splitlines() if line.startswith("- [ ] ")]
+    assert (code, ["⟦puts-back: " in line for line in opened], opened[:2]) == (0, [False, False, True, False], owed)
