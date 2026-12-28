@@ -350,6 +350,33 @@ def first_reply(launches, prompt, wanted, retries):
     return None, raw, reply
 
 
+def with_missing_rows(launches, reply, wanted):
+    """Ask once for the rows of `wanted` a well-formed `reply` left out and merge the answer into it:
+    `(None, reply)`, or `(the ending Grading, None)` when the follow-up gives no verdict or leaves a row out."""
+    import grader_leaf
+    seen = grader_leaf.graded_ids(reply)
+    missing = [i for i in wanted if i not in seen]
+    if not (missing and "END GRADES" in reply and grader_leaf.keeps_protocol(reply, wanted)):
+        return None, reply
+    more = launches.launch_rows(set(missing))
+    if (ended := follow_up_fault(more)) is not None:
+        return ended, None
+    follow = extract(more)
+    if "BEGIN GRADES" in follow:
+        follow = follow[follow.rindex("BEGIN GRADES"):].partition("END GRADES")[0]
+        added = grader_leaf.drop_off_list(
+            [line for line in follow.splitlines()[1:] if not line.startswith("VERDICT")], missing)
+        kept = [line for line in reply.partition("END GRADES")[0].splitlines() if not line.startswith("VERDICT")]
+        lines = kept + added
+        verdict = "REJECT" if any(": FAIL" in line for line in lines) else "PASS"
+        reply = "\n".join(lines + ["VERDICT: " + verdict, "END GRADES"])
+    still = [i for i in missing if i not in grader_leaf.graded_ids(reply)]
+    if still:
+        return grader_leaf.no_verdict("GRADES block is missing requirement IDs %s; the follow-up for them was tried"
+                                      % ", ".join(still)), None
+    return None, reply
+
+
 def grade_unit(path, unit, read=None):
     """Grade `unit` against the requirements list `path` names: what `grade-prose.sh <path> <unit>` does.
 
@@ -385,25 +412,9 @@ def grade_unit(path, unit, read=None):
             return safeguard_stop()
         return grader_leaf.no_verdict("the reply has no BEGIN GRADES block")
     reply = "\n".join(grader_leaf.drop_off_list(reply[reply.rindex("BEGIN GRADES"):].split("\n"), wanted))
-    seen = grader_leaf.graded_ids(reply)
-    missing = [i for i in wanted if i not in seen]
-    if missing and "END GRADES" in reply and grader_leaf.keeps_protocol(reply, wanted):
-        more = launches.launch_rows(set(missing))
-        if (ended := follow_up_fault(more)) is not None:
-            return ended
-        follow = extract(more)
-        if "BEGIN GRADES" in follow:
-            follow = follow[follow.rindex("BEGIN GRADES"):].partition("END GRADES")[0]
-            added = grader_leaf.drop_off_list(
-                [line for line in follow.splitlines()[1:] if not line.startswith("VERDICT")], missing)
-            kept = [line for line in reply.partition("END GRADES")[0].splitlines() if not line.startswith("VERDICT")]
-            lines = kept + added
-            verdict = "REJECT" if any(": FAIL" in line for line in lines) else "PASS"
-            reply = "\n".join(lines + ["VERDICT: " + verdict, "END GRADES"])
-        still = [i for i in missing if i not in grader_leaf.graded_ids(reply)]
-        if still:
-            return grader_leaf.no_verdict("GRADES block is missing requirement IDs %s; the follow-up for them was tried"
-                              % ", ".join(still))
+    ended, reply = with_missing_rows(launches, reply, wanted)
+    if ended is not None:
+        return ended
     fault, failed, said = grader_leaf.read_block(reply, wanted)
     if fault:
         return grader_leaf.no_verdict(fault)
