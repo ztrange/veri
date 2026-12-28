@@ -1459,6 +1459,21 @@ def test_6484_a_failing_add_ledger_step_after_a_reject_stops_at_3_and_commits_no
     assert (code, out.splitlines()[-1].startswith("stopped at 3 "), commits) == (2, True, [])
 
 
+@pytest.mark.parametrize("verb", ["add", "commit"])
+def test_6484_a_failing_git_add_or_commit_of_the_put_back_step_stops_at_3(drive, monkeypatch, verb):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+    fake.answers[("git", verb)] = (1, "")
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 3 "), "git %s " % verb in last) == (1, True, True)
+
+
 def test_6484_once_the_step_a_rejected_test_change_adds_is_committed_preflight_sets_up_again_and_baselines(
         drive, monkeypatch):
     wt = drive.wt
