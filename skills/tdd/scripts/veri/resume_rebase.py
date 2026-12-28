@@ -56,9 +56,13 @@ def carried_rebase(resume, preflight, text):
 def _left_rebased_from(resume):
     """A rebased-from file an earlier launch left: the frozen tests re-recorded against its last sha."""
     import preflight
-    shas = (_read(resume.wt, run_dir.issue_file(".", resume.n, preflight.REBASED_FROM)) or "").split()
-    if shas:
-        _rerecord(resume, {}, shas[-1])
+    waited = fused.load_wait(resume.wt, resume.n, REBASE_OWNER)
+    if waited is not None:
+        _settle_test_change(resume, waited[1])
+    else:
+        shas = (_read(resume.wt, run_dir.issue_file(".", resume.n, preflight.REBASED_FROM)) or "").split()
+        if shas:
+            _rerecord(resume, {}, shas[-1])
 
 
 def _start_rebase(resume, preflight, text):
