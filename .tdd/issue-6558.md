@@ -5,7 +5,7 @@
 - [x] `break-check.sh` exits 2 with one stderr line and no row answered, no break ever applied, when `<command…>` is red with no break applied ⟦criterion 3⟧
 - [x] when the run of several rows together is red, `break-check.sh` splits them in halves and runs each half the same way, down to a single row, so that of four rows, one in each half turning `<command…>` red, those two are `caught` and the other two `unpinned`, exit 1 ⟦criterion 2⟧
 - [x] a half is not run when the other half's green already proves it red: of two rows together red, the first green alone, the second is `caught` and `<command…>` never runs on a tree holding the second break alone ⟦criterion 2⟧
-- [ ] two rows that change the same text (their `old` texts overlap in one file) are never applied in one run, and each still gets its own answer ⟦criterion 2⟧
+- [x] two rows that change the same text (their `old` texts overlap in one file) are never applied in one run, and each still gets its own answer ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] a row whose `case` is red with the break and green without it, run alone through the repository's `quiet test files` command as `detect_test_command` resolves it, the case passed as that command's argument, is `caught`, and `<command…>` never runs with that break applied ⟦criterion 1⟧
 - [ ] a row whose `case` stays green with its break is not answered by that case: it is applied with the other rows that are not caught and answered by `<command…>` ⟦criterion 1⟧
 - [ ] a row whose `case` is red without the break too is not `caught` by it: it is applied with the other rows that are not caught and answered by `<command…>` ⟦criterion 1⟧

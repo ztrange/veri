@@ -2,6 +2,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
 import sys
+from itertools import combinations
 from pathlib import Path
 
 import entry
@@ -23,13 +24,25 @@ def main(argv):
 
 
 def check(rows, command, known_red=False):
+    half = len(rows) // 2
+    if overlapping(rows):
+        return check(rows[:half], command) + check(rows[half:], command)
     if not known_red and not run_broken(rows, command):
         return ["unpinned"] * len(rows)
     if len(rows) == 1:
         return ["caught"]
-    half = len(rows) // 2
     first = check(rows[:half], command)
     return first + check(rows[half:], command, known_red="caught" not in first)
+
+
+def overlapping(rows):
+    return any(a & b for a, b in combinations(map(changed_bytes, rows), 2))
+
+
+def changed_bytes(row):
+    old = row["old"].encode()
+    start = Path(row["file"]).read_bytes().find(old)
+    return {(row["file"], at) for at in range(start, start + len(old))}
 
 
 def run_broken(rows, command):
