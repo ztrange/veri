@@ -3200,3 +3200,10 @@ def test_6399_verify_sh_diff_exits_1_naming_a_case_deleted_from_a_test_file_whos
     assert (code, out.strip(), started.exists()) == (
         1, "step deleted test cases an earlier step added: tests/test_caf\u00e9 start.py::test_refuses_start",
         False), err
+
+
+@pytest.mark.process("verify_gates.passes_in runs a real sh gate that writes to stderr and exits 1")
+def test_passes_in_includes_the_gates_stderr_in_its_output_6540(tmp_path):
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.passes_in("echo offending-line >&2; exit 1", str(tmp_path)) == (False, "offending-line\n")
