@@ -198,11 +198,12 @@ def test_change(test_ids):
         holder = moved_case.sole_holder(name, case)
         at = holder[0] if holder else name
         now = dict(case_reader.cut_cases(case_history.text_at("HEAD", at))).get(case)
-        if frozen is None or now is None:
+        if frozen is None or (now is None and moved_case.holders(name, case)):
             raise UnheldCase(test_id)
         rev, locked, _ = frozen
-        parts.append("#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n```\n%s\n```"
-                     % (test_id, with_helpers(rev, name, locked), with_helpers("HEAD", at, now)))
+        head = "HEAD holds no such case." if now is None else "```\n%s\n```" % with_helpers("HEAD", at, now)
+        parts.append("#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n%s"
+                     % (test_id, with_helpers(rev, name, locked), head))
     return "\n\n".join(parts).encode()
 
 
