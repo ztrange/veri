@@ -1590,3 +1590,14 @@ def test_a_script_name_reaching_a_call_or_held_in_no_tuple_of_its_own_is_still_c
 def test_a_script_name_in_a_tuple_that_no_call_receives_in_any_of_these_python_forms_is_not_counted_6510(
         text, coupling):
     assert not coupling.invoking("a", ".py", text.encode())
+
+
+@pytest.mark.parametrize("ext, text", [
+    (".js", 'const N = ["a.js"];\nrun(cmd=N)'),
+    (".py", UNPARSED_HELD + 'run(args=N)'),
+    (".py", 'run(N := ("a.py",))'),
+    (".py", 'def f(x=("a.py",)): run(x)'),
+], ids=["javascript by keyword", "unparsed python by keyword", "walrus argument", "parameter default"])
+def test_a_script_name_in_a_tuple_or_list_passed_whole_by_keyword_or_by_name_is_still_counted_6510(
+        ext, text, coupling):
+    assert coupling.invoking("a", ext, text.encode())
