@@ -81,13 +81,17 @@ def check(rows, command, known_red=False):
     half = len(rows) // 2
     if overlapping(rows):
         return check(rows[:half], command) + check(rows[half:], command)
-    ran = None if known_red else run_broken(rows, command)
+    ran, hung = None, False
+    try:
+        ran = None if known_red else run_broken(rows, command, timeout=time_bound())
+    except subprocess.TimeoutExpired:
+        hung = True
     if ran and not ran.returncode:
         return [UNPINNED] * len(rows)
     if len(rows) == 1:
-        return [NO_ANSWER if ran and unloaded(ran) else CAUGHT]
+        return [NO_ANSWER if hung or ran and unloaded(ran) else CAUGHT]
     first = check(rows[:half], command)
-    proven = set(first) == {UNPINNED} and not (ran and unloaded(ran))
+    proven = set(first) == {UNPINNED} and not (hung or ran and unloaded(ran))
     return first + check(rows[half:], command, known_red=proven)
 
 

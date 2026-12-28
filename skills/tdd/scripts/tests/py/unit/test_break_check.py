@@ -670,3 +670,34 @@ def test_6558_of_two_rows_together_red_with_the_first_no_answer_alone_the_second
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (2, "first: no-answer\nsecond: unpinned\n")
+
+
+def test_6558_a_row_that_makes_the_combined_run_outlive_the_probe_timeout_is_split_out_as_no_answer_the_other_rows_are_still_answered_and_it_exits_2(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "two.py").write_bytes(b"second = 2\n")
+    rows = [
+        {"name": "good", "file": "one.py", "old": "first = 1", "new": "first = 10"},
+        {"name": "endless", "file": "two.py", "old": "second = 2", "new": "second = 20"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def never_returns_with_the_second_break(line, **kwargs):
+        if (tmp_path / "two.py").read_bytes() == b"second = 20\n":
+            return HANGS
+        return (0, "", "")
+
+    fake = fake_processes.answers({}, default=never_returns_with_the_second_break)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (2, "good: unpinned\nendless: no-answer\n")
+    assert (tmp_path / "two.py").read_bytes() == b"second = 2\n"
