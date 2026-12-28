@@ -2208,3 +2208,11 @@ def test_added_markers_reports_the_marked_file_without_the_b_prefix_of_the_diff_
     verify_gates = importlib.import_module("veri.verify_gates")
 
     assert verify_gates.added_markers("0123abc") == [("4567def", "docs/backend.md")]
+
+
+def test_added_markers_detects_an_added_opening_marker_on_its_own_6540(fake_processes):
+    log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
+    through_fixture(fake_processes, lambda args, **_: subprocess.CompletedProcess(args, 0, log, b""))
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.added_markers("0123abc") == [("4567def", "docs/backend.md")]
