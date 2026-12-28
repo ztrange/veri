@@ -10,7 +10,7 @@
 - [x] A `.tdd/issue-<n>-spec.md` the worktree already holds is not captured again before that launch ⟦criterion 1⟧
 - [x] In a cloud-root run, the worktree is handed to uid 1000 before `verdict-test-change` is launched, as the baseline's end hands it before the first leaf ⟦criterion 1⟧
 - [x] `preflight.sh` called again by the same conductor while `verdict-test-change` runs only waits for that leaf: it launches no second one and repeats no call already made, the rebase and `rerecord-rebased` included ⟦criterion 1⟧
-- [ ] On verdict 0 `preflight.sh` runs `tests-frozen.sh rerecord-approved` with the text of `.tdd/verify-test-change.reason` as `--approval` and the judged ids, then goes on to the second `worktree-setup.sh` call and the baseline ⟦criterion 1⟧
+- [x] On verdict 0 `preflight.sh` runs `tests-frozen.sh rerecord-approved` with the text of `.tdd/verify-test-change.reason` as `--approval` and the judged ids, then goes on to the second `worktree-setup.sh` call and the baseline ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] On a verdict other than 0 `preflight.sh` runs no `rerecord-approved`, so every frozen record stays as it was ⟦criterion 1⟧
 - [ ] On verdict 0 `preflight.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 1⟧
 - [ ] A `rerecord-approved` that exits 2 stops `preflight.sh` at 3 with exit 2, posting no `test-change` comment and starting no baseline ⟦criterion 1⟧

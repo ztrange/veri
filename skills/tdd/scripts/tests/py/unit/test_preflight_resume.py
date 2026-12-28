@@ -1124,3 +1124,27 @@ def test_6484_a_call_made_while_the_test_change_verdict_runs_only_waits_for_it(d
 
     assert (code, out.splitlines()[-1], [c[:2] for c in fake.calls[first:]]) == (
         3, "waiting on verdict-test-change", [("wait-leaf.sh", ("verdict-test-change",))])
+
+
+def test_6484_a_passed_test_change_verdict_rerecords_the_judged_case_with_its_reason_then_sets_up_and_baselines(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    reason = "the lost check is still made by tests/test_two.py::test_two\nVERDICT: PASS"
+    (wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\n")
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (0, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    calls = [(c[0], c[1]) for c in fake.calls]
+    refused = next(i for i, c in enumerate(calls) if c[1][:1] == ("rerecord-rebased",))
+    then = [(script, tuple(a.strip() for a in args) if script == "tests-frozen.sh" else args[:2])
+            for script, args in calls[refused + 1:]
+            if script in ("tests-frozen.sh", "worktree-setup.sh", "detach-command.sh") and args[:1] != ("wait",)]
+    assert (code, then[:3]) == (0, [
+        ("tests-frozen.sh", ("rerecord-approved", ".tdd/issue-12.md", "--approval", reason,
+                             "tests/test_one.py::test_same")),
+        ("worktree-setup.sh", ("12",)),
+        ("detach-command.sh", ("start", "preflight-fast-12"))])

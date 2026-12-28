@@ -67,21 +67,28 @@ def handed_back(n, wt, ledger):
     code, out, _ = call(*rerecord, cwd=wt)
     if code not in (0, 3):
         cases = refused_cases(wt, ledger, out)
+        verdict = None
         if cases:
             with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
                 f.write(pre + "\n")
             launch_test_change(n, wt, cases)
-            await_test_change(n, wt, label(*rerecord), code)
-        raise Stop(SET_UP_STEP, label(*rerecord), code)
+            verdict = await_test_change(n, wt, label(*rerecord), code)
+        if verdict != 0:
+            raise Stop(SET_UP_STEP, label(*rerecord), code)
+        with open(run_dir.run_file(wt, "verify-test-change.reason")) as f:
+            reason = f.read()
+        checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval", reason, *cases,
+                cwd=wt)
     checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
 
 
 def await_test_change(n, wt, refused, code):
-    """Waits on the launched verdict, recording the wait for a second call; then stops as the refused re-record did."""
-    if call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)[0] == 3:
+    """The launched verdict's exit code; a wait that runs out is recorded for a second call."""
+    verdict = call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)[0]
+    if verdict == 3:
         save_pending(wt, n, TEST_CHANGE_LEAF, refused, code)
         raise fused.Waiting(TEST_CHANGE_LEAF)
-    raise Stop(SET_UP_STEP, refused, code)
+    return verdict
 
 
 def refused_cases(wt, ledger, refused):
@@ -250,6 +257,7 @@ def run(argv, wt):
     fast = body_file = None
     if saved and saved[0] == TEST_CHANGE_LEAF:
         await_test_change(n, wt, *saved[1:])
+        raise Stop(SET_UP_STEP, *saved[1:])
     if saved is None:
         ready = fresh_setup(n, slug, detect)
         if isinstance(ready, int):
