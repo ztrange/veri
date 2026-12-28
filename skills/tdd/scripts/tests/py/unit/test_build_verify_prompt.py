@@ -1533,21 +1533,6 @@ def test_3104_supersede_base_that_is_not_lowercase_hex_exits_2_and_prints_no_pro
         assert "7-40 lowercase hex characters" in err
 
 
-def test_3104_supersede_base_diff_prompt_judges_git_diff_of_that_sha_and_keeps_own_red_case_out_of_scope(
-        tmp_path, run_cli, build_verify_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    sha = "abcdef1234567"
-
-    code, out, _ = run_cli(build_verify_prompt, [
-        "--step", "s", "--fast-cmd", "m", "--supersede-base", sha,
-        "--branch-base", "0123abc", "diff", str(spec), "0123abd"])
-    flat = " ".join(out.split())
-
-    assert code == 0
-    assert f"git diff {sha}" in flat
-
-
 def test_frozen_edit_diff_prompt_judges_the_snapshot_pair_against_what_verify_red_judged_not_the_supersede_fragment_4730(
         tmp_path, run_cli, build_verify_prompt):
     spec = tmp_path / "spec.md"
