@@ -2095,8 +2095,13 @@ def test_main_refuses_an_input_tripping_two_refusals_with_the_earlier_ones_lines
 
     through_fixture(fake_processes, fake)
     verify = importlib.import_module("veri.verify")
+    builder_usage = (b"usage: build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>]"
+                     b" [--branch-base <sha>] [--step-green <sha>] <phase> <issue-spec-file> <test-path> [<target-test-id>]"
+                     b"\n       build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> pin <issue-spec-file> <test-id>..."
+                     b"\n       build-verify-prompt.sh --branch-base <sha> test-change <issue-spec-file> <file>::<case>..."
+                     b"\n       build-verify-prompt.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>")
     expected = (expected_err.replace(b"<usage>", USAGE)
-                .replace(b"<builder usage>", os.fsencode(verify.build_verify_prompt.USAGE))
+                .replace(b"<builder usage>", builder_usage)
                 .replace(b"<home>", os.fsencode(tmp_path)))
 
     code = verify.main(list(argv))
