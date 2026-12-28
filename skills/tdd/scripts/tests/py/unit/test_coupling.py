@@ -1388,3 +1388,38 @@ def test_a_script_name_in_a_tuple_passed_through_either_name_of_a_chained_alias_
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.py veri/b.py\n", "")
+
+
+@pytest.mark.parametrize("ext, use", [
+    ("js", 'x != N\n'),
+    ("js", 'x <= N\n'),
+    ("js", 'x >= N\n'),
+    ("js", 'x == N\n'),
+    ("js", 'run(N.x)\n'),
+    ("js", 'run(N[0])\n'),
+    ("js", 'run(N=1)\n'),
+    ("py", 'run(N=1)\n'),
+    ("js", 'velse N\n'),
+    ("py", 'for N in y: pass\n'),
+    ("js", 'operand N\n'),
+    ("js", 'A = B = N\n'),
+    ("js", 'obj.M = N\n'),
+    ("py", 'A = B = N\n'),
+    ("py", 'obj.M = N\n'),
+    ("py", 'msg = """\nrun(N)\n"""\n'),
+    ("py", "msg = '''\nrun(N)\n'''\n"),
+    ("py", 'msg = f"{{run(N)}}"\n'),
+], ids=["not equal", "less or equal", "greater or equal", "equal", "attribute", "subscript", "keyword",
+        "keyword, does not parse", "after a word ending in else", "after a word ending in or",
+        "after a word ending in and", "chained alias", "attribute alias", "chained alias, does not parse",
+        "attribute alias, does not parse", "triple double quotes", "triple single quotes",
+        "doubled braces of an f-string"])
+def test_a_script_name_in_a_tuple_or_list_not_passed_whole_in_a_file_read_as_text_makes_no_pair_exit_3_6510(
+        ext, use, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    imports, held = {"py": ("import b\n", 'print "x"\nN = ("a.py",)\n'),
+                     "js": ('import "./b.js";\n', 'const N = ["a.js"]\n')}[ext]
+    tree = {"veri/a." + ext: imports, "veri/b." + ext: held + use}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
