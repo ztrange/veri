@@ -48,3 +48,25 @@ def test_6558_a_single_row_whose_run_with_its_break_is_red_is_reported_caught_an
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (0, "first: caught\n")
+
+
+def test_6558_a_command_red_with_no_break_applied_exits_2_with_one_stderr_line_no_row_answered_and_no_break_applied(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    seen = []
+
+    def always_red(line, **kwargs):
+        seen.append((tmp_path / "one.py").read_bytes())
+        return (1, "", "")
+
+    fake_processes.answers({}, default=always_red)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "")
+    assert len(err.splitlines()) == 1
+    assert set(seen) == {b"first = 1\n"}

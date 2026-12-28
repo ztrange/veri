@@ -14,6 +14,8 @@ def main(argv):
     if len(argv) < 3 or argv[1] != "--":
         return entry.refuse(usage=USAGE)
     rows = [json.loads(line) for line in Path(argv[0]).read_text().splitlines()]
+    if run_with({}, argv[2:], timeout=None).returncode:
+        return entry.refuse("break-check.sh: the command is red with no break applied")
     broken = {}
     for row in rows:
         path = Path(row["file"])
