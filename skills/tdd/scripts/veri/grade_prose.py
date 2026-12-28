@@ -264,6 +264,33 @@ def printed(grading):
     return grading.code
 
 
+def grading_inputs(path, unit, read=None):
+    """`(None, (model, effort, text, shown, claims))`, or `(the refusing Grading, None)` with its reason on stderr."""
+    import grader_leaf
+    try:
+        model = grader_model()
+        effort = grader_conf().get("effort")
+    except ValueError as e:
+        print("grade-prose.sh: %s" % e, file=sys.stderr)
+        return grader_leaf.Grading(2), None
+    if not re.search(r"(^|-)\d+(-|$)", model):
+        print("grade-prose.sh: grader.conf model %r names no version" % model, file=sys.stderr)
+        return grader_leaf.Grading(2), None
+    if effort is not None and effort not in EFFORTS:
+        print("grade-prose.sh: grader.conf effort %r is not one of %s" % (effort, ", ".join(EFFORTS)), file=sys.stderr)
+        return grader_leaf.Grading(2), None
+    try:
+        text = unit_text(unit, read)
+    except ValueError as e:
+        print("grade-prose.sh: %s" % e, file=sys.stderr)
+        return grader_leaf.Grading(2), None
+    shown = signed_text(unit, text)
+    claims = requirements.claims(path, unit)
+    if not claims.strip():
+        return grader_leaf.no_verdict("%s has no requirements list for %s" % (path, unit)), None
+    return None, (model, effort, text, shown, claims)
+
+
 def grade_unit(path, unit, read=None):
     """Grade `unit` against the requirements list `path` names: what `grade-prose.sh <path> <unit>` does.
 
@@ -275,28 +302,11 @@ def grade_unit(path, unit, read=None):
     on stderr."""
     import graded_file
     import grader_leaf
-    try:
-        model = grader_model()
-        effort = grader_conf().get("effort")
-    except ValueError as e:
-        print("grade-prose.sh: %s" % e, file=sys.stderr)
-        return grader_leaf.Grading(2)
+    refused, inputs = grading_inputs(path, unit, read)
+    if refused is not None:
+        return refused
+    model, effort, text, shown, claims = inputs
     effort_args = () if effort is None else ("--effort", effort)
-    if not re.search(r"(^|-)\d+(-|$)", model):
-        print("grade-prose.sh: grader.conf model %r names no version" % model, file=sys.stderr)
-        return grader_leaf.Grading(2)
-    if effort is not None and effort not in EFFORTS:
-        print("grade-prose.sh: grader.conf effort %r is not one of %s" % (effort, ", ".join(EFFORTS)), file=sys.stderr)
-        return grader_leaf.Grading(2)
-    try:
-        text = unit_text(unit, read)
-    except ValueError as e:
-        print("grade-prose.sh: %s" % e, file=sys.stderr)
-        return grader_leaf.Grading(2)
-    shown = signed_text(unit, text)
-    claims = requirements.claims(path, unit)
-    if not claims.strip():
-        return grader_leaf.no_verdict("%s has no requirements list for %s" % (path, unit))
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(grader_leaf.prompt(unit, shown, claims))
     env = grader_leaf.grader_env(model)
