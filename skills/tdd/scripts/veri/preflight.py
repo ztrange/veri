@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import os
 import re
 import sys
+from dataclasses import dataclass
 
 import conductor_launch
 import event
@@ -39,6 +40,22 @@ SET_UP_STEP = 3
 TEST_CHANGE_LEAF = "verdict-test-change"
 WORKTREE_SETUP = "worktree-setup.sh"
 
+
+@dataclass(frozen=True)
+class RefusedRerecord:
+    """A rerecord-rebased run <n>'s worktree refused: its label, its exit code and the cases it named."""
+    n: str
+    wt: str
+    what: str
+    code: int
+    cases: list
+
+
+def ledger_path(n):
+    """The run's ledger, relative to its worktree."""
+    return os.path.relpath(run_dir.ledger(".", n))
+
+
 def handed_back(n, wt, ledger):
     """PREFLIGHT.md step 3's block for a worktree issue-worktree.sh handed back: discard a killed leaf's leftovers,
     rebase onto the default branch and, when that moved the branch, mark it, re-record the frozen tests (RP4) and run
@@ -72,26 +89,30 @@ def handed_back(n, wt, ledger):
             raise Stop(SET_UP_STEP, label(*rerecord), code)
         with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
             f.write(pre + "\n")
-        launch_test_change(n, wt, cases)
-        settle_test_change(n, wt, ledger, label(*rerecord), code, cases)
+        refused = RefusedRerecord(n, wt, label(*rerecord), code, cases)
+        launch_test_change(refused)
+        settle_test_change(refused)
     checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
 
 
-def settle_test_change(n, wt, ledger, refused, code, cases):
-    """Acts on the launched verdict: a PASS re-records <cases> and posts the comment, any other stops as <refused>."""
-    if await_test_change(n, wt, refused, code, cases) != 0:
-        raise Stop(SET_UP_STEP, refused, code)
+def settle_test_change(refused):
+    """Acts on the launched verdict: a PASS re-records the cases and posts the comment, any other stops as <refused>."""
+    if await_test_change(refused) != 0:
+        raise Stop(SET_UP_STEP, refused.what, refused.code)
+    n, wt, cases = refused.n, refused.wt, refused.cases
     with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
         reason = f.read()
-    checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval", reason, *cases, cwd=wt)
+    checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger_path(n), "--approval", reason, *cases,
+            cwd=wt)
     checked(SET_UP_STEP, script("comment.sh"), n, "test-change", *cases, cwd=wt)
 
 
-def await_test_change(n, wt, refused, code, cases):
+def await_test_change(refused):
     """The launched verdict's exit code; a wait that runs out is recorded for a second call."""
+    n, wt = refused.n, refused.wt
     verdict = call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)[0]
     if verdict == 3:
-        save_pending(wt, n, TEST_CHANGE_LEAF, refused, code, cases)
+        save_pending(wt, n, TEST_CHANGE_LEAF, refused.what, refused.code, refused.cases)
         raise fused.Waiting(TEST_CHANGE_LEAF)
     if verdict == 2:
         call(script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
@@ -111,9 +132,10 @@ def refused_cases(wt, ledger, refused):
     return list(filter(None, map(owned.get, refused.splitlines())))
 
 
-def launch_test_change(n, wt, cases):
+def launch_test_change(refused):
+    n, wt = refused.n, refused.wt
     base = recorded_base(n, wt, run_dir.main_tree_from_files(wt))
-    args, files = fused.test_change_launch(n, base, cases)
+    args, files = fused.test_change_launch(n, base, refused.cases)
     if not os.path.exists(run_dir.issue_file(wt, n, "-spec.md")):
         fused.checked(SET_UP_STEP, script("capture-spec.sh"), n, cwd=wt, out=run_dir.issue_file("", n, "-spec.md"))
     pinned_scripts.hand_to_leaf_user(wt)
@@ -193,7 +215,7 @@ def set_up(n, slug, detect):
     marker = run_dir.run_file(wt, "ci-conflict-rebased")
     if os.path.exists(marker):
         os.remove(marker)
-    ledger = os.path.relpath(run_dir.ledger(".", n))
+    ledger = ledger_path(n)
     resume = os.path.exists(os.path.join(wt, ledger))
     CARRIED["run"] = "resume" if resume else "fresh"
     if not resume:
@@ -202,24 +224,33 @@ def set_up(n, slug, detect):
     refuse_unreachable(wt)
     if os.path.exists(run_dir.run_file(wt, "handed-back")):
         handed_back(n, wt, ledger)
-    return prepared(n, wt, ledger, resume, detect)
+    return prepared(wt, detect, *(resumed_inputs(n, wt) if resume else fresh_inputs(n, wt)))
 
 
-def prepared(n, wt, ledger, resume, detect):
-    """set_up's answer for a worktree that is set up: (worktree, fast tier command, issue body file)."""
+def resumed_inputs(n, wt):
+    """A resumed run's (issue body file, branch base), the base the one its fresh launch recorded."""
     body_file = issue_body(n, wt)
-    checked(SET_UP_STEP, script("requirements-preflight.sh"), body_file, *([ledger] if resume else []), cwd=wt)
+    checked(SET_UP_STEP, script("requirements-preflight.sh"), body_file, ledger_path(n), cwd=wt)
+    return body_file, recorded_base(n, wt, run_dir.main_tree_from_files(wt))
+
+
+def fresh_inputs(n, wt):
+    """A fresh run's (issue body file, branch base), the base recorded in the main working tree."""
+    body_file = issue_body(n, wt)
+    checked(SET_UP_STEP, script("requirements-preflight.sh"), body_file, cwd=wt)
+    main = run_dir.main_tree_from_files(wt)
+    base = fresh_base(wt, main)
+    run_pins.write_branch_base(main, n, base)
+    return body_file, base
+
+
+def prepared(wt, detect, body_file, base):
+    """set_up's answer for a worktree that is set up: (worktree, fast tier command, issue body file)."""
     # The fast command every leaf and verifier is handed is read at the branch base, the merge base of HEAD and
     # origin/HEAD (origin/<stack> on a stacked run) a verifier reads its run lines at, so a CLAUDE.md a leaf committed
     # on a resumed branch never sets it; with no base, detect-test-command.sh refuses (exit 2), never reading the
     # working tree (#4263). A fresh run records it in the main working tree once the branch is cut, and a resume reads
     # it back from there, never recomputing it from refs a leaf can rewrite (#4374).
-    main = run_dir.main_tree_from_files(wt)
-    if resume:
-        base = recorded_base(n, wt, main)
-    else:
-        base = fresh_base(wt, main)
-        run_pins.write_branch_base(main, n, base)
     fast = checked(SET_UP_STEP, detect, "--tier", "fast", "--issue", body_file, "--at", base, wt, cwd=wt).strip()
     return wt, fast, body_file
 
@@ -270,10 +301,9 @@ def run(argv, wt):
     saved = load_pending(wt, n)
     fast = body_file = None
     if saved and saved[0] == TEST_CHANGE_LEAF:
-        ledger = os.path.relpath(run_dir.ledger(".", n))
-        settle_test_change(n, wt, ledger, *saved[1:])
+        settle_test_change(RefusedRerecord(n, wt, *saved[1:]))
         checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
-        wt, fast, body_file = prepared(n, wt, ledger, True, detect)
+        wt, fast, body_file = prepared(wt, detect, *resumed_inputs(n, wt))
         saved = None
     elif saved is None:
         ready = fresh_setup(n, slug, detect)
