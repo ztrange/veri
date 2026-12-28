@@ -2306,3 +2306,30 @@ def test_6537_a_unit_whose_heading_matches_no_line_is_refused_by_grade_unit_with
 
     assert (grading.code, capsys.readouterr().err, launched) == (
         2, "grade-prose.sh: unit.md#Gone: its heading matches 0 unfenced heading lines of unit.md, not one\n", [])
+
+
+def test_6537_the_left_out_rows_follow_up_and_both_re_grades_keep_their_streams_under_the_rows_log_name(
+        tmp_path, monkeypatch, capsys, grade_prose, fake_processes):
+    _grader_tree(tmp_path, monkeypatch, grade_prose, fake_processes, "")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n| A2 | The widget is round. | because |\n")
+    fail = "BEGIN GRADES\nA2: FAIL - %s\nVERDICT: REJECT\nEND GRADES\n"
+    streams = [json.dumps({"type": "result", "result": reply}) + "\n"
+               for reply in (_ROW_A1_ONLY, fail % "follow-up", fail % "first re-grade", fail % "second re-grade")]
+    replies = iter(streams)
+
+    def launch(line, **kwargs):
+        (tmp_path / ".tdd" / "grade-prose.log").write_text(next(replies))
+        return (0, "", "")
+
+    fake_processes.answers({"supervise.sh": launch})
+
+    grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md")
+
+    kept = {log.name: log.read_text() for log in (tmp_path / ".tdd").glob("grade-prose-*.log")}
+    assert (grading.code, kept) == (1, {
+        "grade-prose-unit.md.log": streams[0],
+        "grade-prose-unit.md.rows.log": streams[1],
+        "grade-prose-unit.md.rows.2.log": streams[2],
+        "grade-prose-unit.md.rows.3.log": streams[3]}), capsys.readouterr().err
