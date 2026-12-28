@@ -737,6 +737,28 @@ def test_6484_a_carried_rebase_whose_re_record_exits_1_adds_the_pre_rebase_sha_t
     assert held_at_launch == [[earlier, PRE]]
 
 
+def test_6484_on_a_test_change_pass_after_a_carried_rebase_the_named_cases_are_re_recorded_with_the_reason(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text(
+        "".join("body: tests/t.py\t%s\t0\n" % case for case in ("test_a", "test_b", "test_c")))
+    refused = "test_a (%s)\ntest_c (%s)\n" % (step, step)
+    reason = "PASS: main moved the check, and test_b still makes it"
+
+    class Judged(Rebase):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-leaf.sh" and args[1] == "verdict-test-change":
+                (resume.wt / ".tdd" / "verify-test-change.reason").write_text(reason)
+            return super().__call__(name, *args, **kw)
+
+    code, out, err, fake = resume(fake=Judged({("tests-frozen.sh", "rerecord-rebased"): (1, refused)}))
+
+    approvals = [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("rerecord-approved",)]
+    assert approvals == [("rerecord-approved", ".tdd/issue-12.md", "--approval", reason,
+                          "tests/t.py::test_a", "tests/t.py::test_c")]
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):

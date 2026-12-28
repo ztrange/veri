@@ -155,7 +155,7 @@ def _rebased(resume, state, pre):
 
 def _rerecord(n, wt, pre):
     """The frozen tests re-recorded on the rebased tip; a refusal launches verdict-test-change over the cases it names,
-    if any, then stops."""
+    if any, re-records them on its PASS, then stops."""
     ledger = os.path.relpath(run_dir.ledger(".", n))
     rerecord = (fused.script("tests-frozen.sh"), "rerecord-rebased", ledger, pre)
     code, out, _ = fused.call(*rerecord, cwd=wt)
@@ -169,6 +169,9 @@ def _rerecord(n, wt, pre):
         args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n), cases)
         fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n),
                      **files)
+        fused.checked(SUBSTEP_4, fused.script("wait-leaf.sh"), preflight.TEST_CHANGE_LEAF, cwd=wt)
+        fused.checked(SUBSTEP_4, fused.script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval",
+                      preflight.test_change_reason(wt), *cases, cwd=wt)
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
 
 
