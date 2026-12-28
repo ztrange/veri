@@ -911,3 +911,24 @@ def test_6558_in_a_half_proven_red_by_the_other_halfs_green_a_sub_half_of_two_ro
     assert (code, out) == (1, "".join(f"{name}: {answer}\n" for name, answer in zip(names, answers, strict=True)))
     assert {"fifth", "sixth", "seventh", "eighth"} not in applied
     assert {"seventh", "eighth"} not in applied
+
+
+def test_6558_a_row_whose_old_holds_non_ascii_text_is_applied_as_exactly_its_break_and_the_bytes_after_it_stay(
+    run_cli, fake_processes, tmp_path
+):
+    original = "naïve = 'café →'\nkept = 2\n".encode()
+    (tmp_path / "one.py").write_bytes(original)
+    row = {"name": "first", "file": "one.py", "old": "naïve = 'café →'", "new": "naïve = 'thé'"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append((tmp_path / "one.py").read_bytes())
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert [state for state in seen if state != original] == ["naïve = 'thé'\nkept = 2\n".encode()]
