@@ -74,3 +74,6 @@
 - Long Function: Extract Function — move the rerecord-rebased block at the end of `handed_back` in `skills/tdd/scripts/veri/preflight.py` (the call, `refused_cases`, the rebased-from append, then launch and settle) into its own function
 - test-only | Duplicated Code: Extract Function — in `test_preflight_resume.py`, several `test_6484_*` cases repeat the same setup (`_finished_step`, write `verify-test-change.reason`, `_verdict_ends`), which one helper could do
 - test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; move the `test_6484_*` test-change cases and their helpers into their own test file
+### `preflight.sh` commits the step a REJECT added, the ledger and its `-added.md` record alone, as a `plan:` commit ⟦criterion 2⟧
+- Duplicated Code: Extract Function — `skills/tdd/scripts/veri/diff_step.py` (the regrade steps' `paths`, `git add` and `git commit` lines) repeats what `fused_step.plan_commit_commands` now does, and could call it; left because this transform kept to one file outside the touched list
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, the two rejected-test-change cases repeat the same arrangement (finished step, ledger, REJECT reason file, `_verdict_ends`, `drive`), which could move into one helper
