@@ -162,8 +162,10 @@ def _refused(message=None):
     return refuse(message), b""
 
 
-def _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit):
+def _option_refusal(request):
     """The message refusing an option's value, its pairing or the phase's name, or None."""
+    phase, branch_base, supersede_base = request.phase, request.branch_base, request.supersede_base
+    step_green, frozen_edit = request.step_green, request.frozen_edit
     for flag, value in (("--branch-base", branch_base), ("--step-green", step_green), ("--frozen-edit", frozen_edit)):
         if value and not HEX_SHA.fullmatch(value):
             return f"build-verify-prompt: {flag} needs 7-40 lowercase hex characters, got '{value}'"
@@ -179,8 +181,10 @@ def _option_refusal(phase, branch_base, supersede_base, step_green, frozen_edit)
     return None
 
 
-def _phase_input_refusal(phase, fast_cmd, branch_base, supersede_base, test_path):
+def _phase_input_refusal(request):
     """The message refusing an input the phase lacks or does not take, or None."""
+    phase, fast_cmd, test_path = request.phase, request.fast_cmd, request.test_path
+    branch_base, supersede_base = request.branch_base, request.supersede_base
     if "fast-cmd" in NEEDS.get(phase, ()) and not fast_cmd:
         return f"build-verify-prompt: {phase} needs --fast-cmd '<fast-tier test command>'"
     if phase in ("pin", "surround") and not branch_base:
@@ -193,8 +197,10 @@ def _phase_input_refusal(phase, fast_cmd, branch_base, supersede_base, test_path
     return None
 
 
-def _sha_slots(step_arg, phase, test_path, fourth, branch_base):
+def _sha_slots(request):
     """(the template's commit slots, None), or (None, the message refusing what the phase takes them from)."""
+    step_arg, phase, branch_base = request.step_arg, request.phase, request.branch_base
+    test_path, fourth = request.test_path, request.test_id
     if phase == "diff":
         if not step_arg:
             return None, "build-verify-prompt: diff needs --step '<STEP>'"
@@ -263,18 +269,18 @@ def _cannot(message):
 
 
 def _checked_slots(request):
-    phase, branch_base, supersede_base = request.phase, request.branch_base, request.supersede_base
-    refused = _option_refusal(phase, branch_base, supersede_base, request.step_green, request.frozen_edit)
+    phase = request.phase
+    refused = _option_refusal(request)
     refused = refused or (phase == "pin" and pin_ids_refusal(request.test_ids))
     if refused:
         return None, _refused(refused)
     cap = tunables.get("VERI_PLAN_TOUCHING_CASES")
     if phase == "plan" and not tunables.parses("VERI_PLAN_TOUCHING_CASES", cap):
         return None, _cannot(f"build-verify-prompt: VERI_PLAN_TOUCHING_CASES must be a whole number, got '{cap}'")
-    refused = _phase_input_refusal(phase, request.fast_cmd, branch_base, supersede_base, request.test_path)
+    refused = _phase_input_refusal(request)
     if refused is not None:
         return None, _refused(refused)
-    slots, refused = _sha_slots(request.step_arg, phase, request.test_path, request.test_id, branch_base)
+    slots, refused = _sha_slots(request)
     if refused is not None:
         return None, _refused(refused)
     if phase == "refactor" and not request.step_green:
