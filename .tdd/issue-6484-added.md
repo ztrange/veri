@@ -52,7 +52,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: preflight passes `VERI_ISSUE` to the `verdict-test-change` leaf it launches (`env=None` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: resume-start passes `VERI_ISSUE` to the `verdict-test-change` leaf it launches (`env=None` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: in preflight, a `test-change` verdict exit other than 0 to 3 stops instead of passing (treating exit 4 as a PASS stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: in resume-start, a `test-change` verdict exit other than 0 to 3 stops instead of passing (treating exit 4 as a PASS stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: in resume-start, a `test-change` verdict exit other than 0 to 3 stops instead of passing (treating exit 4 as a PASS stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: preflight launching the verdict only after a `rerecord-rebased` exit 1 (it currently judges any exit but 0 or 3 that names a case, unlike `resume_rebase.py`, and adding `code != 1` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: resume-start's `test-change` verdict is given the run's recorded branch base (passing `0000000` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: preflight keeps `issue-<n>-rebased-from` after a REJECT that names every judged case (removing it stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧

@@ -867,6 +867,20 @@ def test_6484_after_a_carried_rebase_a_rerecord_approved_that_exits_2_stops_at_4
     assert not (resume.wt / ".tdd" / "issue-12-resume-start").exists()
 
 
+def test_6484_after_a_carried_rebase_a_test_change_verdict_exit_outside_0_to_3_stops_at_4_rerecording_nothing(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("PASS: main moved the check")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)},
+                                              waits={"verdict-test-change": [4]}))
+
+    approvals = [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("rerecord-approved",)]
+    assert (code, out.splitlines()[-1].split()[:3], approvals) == (4, ["stopped", "at", "4"], [])
+
+
 def test_6484_after_a_carried_rebase_a_verdict_test_change_that_exits_2_bails_no_verdict_and_stops_at_4(resume):
     _carry(resume)
     step = LEDGER.splitlines()[2][len("- [x] "):]
