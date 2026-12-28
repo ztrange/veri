@@ -3,7 +3,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: `start_leaf` raises a held signal again once `holder.leaf` is set (dropping `signal.raise_signal(held)` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `start_leaf` resets `holder.launching` and `holder.held` when starting the process raises ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `start_leaf` empties `holder.seen` for each new attempt ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `Clocks.stuck_reason` reports the idle tool over the silent log when both windows expire in the same turn ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: `Clocks.stuck_reason` reports the idle tool over the silent log when both windows expire in the same turn ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `attempt_once` returns the lock-wait-shifted `clocks.a0`, not the start reading, so `secs=` leaves out lock waiting (returning the unshifted `a0` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `watch_leaf` advances `alive_at` by one `run-alive` interval, not to the current time ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `settle_outcome` reaps the leaf with `leaf.wait()` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧

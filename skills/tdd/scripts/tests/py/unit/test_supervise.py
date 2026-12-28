@@ -940,3 +940,15 @@ def test_attempt_once_given_a_leaf_whose_exit_code_file_appears_as_poll_finds_it
     status, reason, rc, _a0 = supervise.attempt_once(supervise.LeafHolder(), launch, None)
 
     assert (status, reason, rc) == ("success", "", "0")
+
+
+def test_clocks_stuck_reason_reports_the_idle_tool_over_the_silent_log_when_both_windows_expire_in_the_same_turn_6536(
+        monkeypatch, tmp_path, supervise):
+    monkeypatch.setattr(supervise, "mtime_of", lambda _log: "1000")
+    monkeypatch.setattr(supervise, "tree_cpu_seconds", lambda _pid: 7.0)
+    watch = supervise.Watch(True, "100000", "100", "1", 0.0, "100")
+    clocks = supervise.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, "1000", 1000)
+
+    reasons = [clocks.stuck_reason(t, t, 4242) for t in (1000, 1101)]
+
+    assert reasons == ["", "no descendant CPU for 101s (VERI_TOOL_IDLE window 100s)"]
