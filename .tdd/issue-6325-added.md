@@ -36,3 +36,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: a braced-language definition with `*` in its leading words (e.g. `function* read(`) is found ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a braced-language definition whose signature wraps after `=` is found ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `revise.sh` on a `[replacement]` step with `green` or `refactor` verification switched off still spends the attempt when `copied-code.sh` exits 1 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `copied-code.sh` compares with the nearest `[phases: seam,surround]` step before the open step, not a later group's surround step already in the ledger ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `copied-code.sh` run in a linked worktree reads the run's branch base from the main working tree's `issue-<n>-branch-base` record ⟦branch-repair⟧ ⟦criterion 3⟧
