@@ -160,3 +160,4 @@ applied | 69ace18c9851d61a09d59ca89f54cf514902c949 | Flag Argument: Remove Flag 
 taken | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is read only by `unloaded`; move it into that function
 applied | b4625ec8b3e711dcc87b2f891bf82f53b6f2c4c0 | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is read only by `unloaded`; move it into that function	chore: record the structural pass's taken candidate (#6558)
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `break_check.py` is read only by `main`; move it into that function
+taken | Magic Literal: Replace Magic Literal — the row keys "file" and "old" (and "new") are each written out in 3 or more places across `parsed`, `applies`, `changed_bytes` and `run_broken` in skills/tdd/scripts/veri/break_check.py
