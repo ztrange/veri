@@ -2033,6 +2033,20 @@ def test_4123_a_lint_repair_diff_prompt_with_no_declared_lint_command_exits_2_pr
                        " declares no `veri: lint:` line\n")
 
 
+def test_6483_a_lint_repair_step_outside_the_diff_phase_renders_with_no_declared_lint_command(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"the spec\n")
+    monkeypatch.chdir(repo)
+
+    code, out, err = run_cli(build_verify_prompt, ["--step", LINT_STEP, "--fast-cmd", "make unit", "green", str(spec),
+                                                   "tests/test_a.py", "test_a"])
+
+    assert (code, err, "## Phase: verify-green" in out) == (0, "", True)
+
+
 def test_4123_build_verify_prompt_keeps_its_usage_line_and_options_and_reads_the_lint_command_from_no_environment(
         tmp_path, monkeypatch, run_cli, build_verify_prompt):
     assert build_verify_prompt.USAGE.encode() + b"\n" == USAGE

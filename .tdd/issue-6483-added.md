@@ -17,4 +17,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `run-step.sh` sends `step-close` to `revise.sh <n> refactor` only on exit 1, not on another exit code with a refactor-half rejected record present ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: verify-test-change is launched only over cases a `skipped:` line names; a case named only by the refused list is not sent ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the `verdict-test-change` leaf's stderr goes to `.tdd/verify-test-change.err` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the lint-repair paragraph and its missing-lint-command refusal apply to the `diff` phase only ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the lint-repair paragraph and its missing-lint-command refusal apply to the `diff` phase only ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
