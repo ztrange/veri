@@ -50,3 +50,8 @@
 - test-only | Duplicated Code: Extract Function — share the identical `Captures` class of the two spec-capture tests in test_preflight_resume.py
 - test-only | Duplicated Code: Extract Function — share the `Fake(wt, _refusing(step))` plus `fused.run_script` monkeypatch setup repeated across the test-change tests in test_preflight_resume.py
 - test-only | Large Module: Move Function — move the test-change cases of test_preflight_resume.py (over 400 lines) into their own test file
+### A `verdict-test-change` that exits 2 runs `bail.sh <n> no-verdict test-change` and stops `preflight.sh` with exit 2, its last line `stopped at 3 bailed no-verdict`, re-recording nothing and adding no step ⟦criterion 1⟧
+- Long Function: Extract Function — `handed_back` in skills/tdd/scripts/veri/preflight.py is over 30 lines; move its refused-case settlement (the `if code not in (0, 3):` block) into its own function
+- Duplicated Code: Extract Function — the `rerecord-approved` then `comment.sh test-change` sequence, with its reason read, in skills/tdd/scripts/veri/preflight.py:78-82 repeats `approve` and `test_change_reason` in skills/tdd/scripts/veri/step_close.py; share one helper (left because an earlier step wrote it, not this cycle)
+- test-only | Duplicated Code: Extract Function — in skills/tdd/scripts/tests/py/unit/test_preflight_resume.py, several test-change cases, this step's included, repeat the same setup (`wt`, `_finished_step`, reason file, `_verdict_ends`)
+- test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_preflight_resume.py is over 400 lines; move the #6484 test-change cases and their helpers into their own test file

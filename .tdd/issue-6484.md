@@ -14,7 +14,8 @@
 - [x] On a verdict other than 0 `preflight.sh` runs no `rerecord-approved`, so every frozen record stays as it was ⟦criterion 1⟧
 - [x] On verdict 0 `preflight.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 1⟧
 - [x] A `rerecord-approved` that exits 2 stops `preflight.sh` at 3 with exit 2, posting no `test-change` comment and starting no baseline ⟦criterion 1⟧
-- [x] A `verdict-test-change` that exits 2 runs `bail.sh <n> no-verdict test-change` and stops `preflight.sh` with exit 2, its last line `stopped at 3 bailed no-verdict`, re-recording nothing and adding no step ⟦criterion 1⟧ ⟂ refactor pending
+- [x] A `verdict-test-change` that exits 2 runs `bail.sh <n> no-verdict test-change` and stops `preflight.sh` with exit 2, its last line `stopped at 3 bailed no-verdict`, re-recording nothing and adding no step ⟦criterion 1⟧
+- [ ] A `preflight.sh` call that resumes a waiting `verdict-test-change` acts on the verdict it reads as the launching call does, instead of raising the saved refusal whatever the verdict is: on a PASS it re-records the judged cases through `rerecord-approved`, posts the `test-change` comment and goes on to the second `worktree-setup.sh` call and the baseline ⟦added⟧ ⟦criterion 1⟧
 - [ ] A `verdict-test-change` that exits 2 while `stop-requested.sh` exits 0 printing `now` stops `preflight.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧
 - [ ] Once every named case is settled, `preflight.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧
 - [ ] `preflight.sh` keeps `.tdd/issue-<n>-rebased-from` when a named case is left unsettled, on a `verdict-test-change` that exits 2 and on a `rerecord-approved` that exits 2, so a resume can still judge the case ⟦criterion 1⟧
@@ -23,6 +24,7 @@
 - [ ] On verdict 1 `preflight.sh` adds, through `add-ledger-step.sh`, one step before the next unchecked step, saying to put back in the named case the check the verifier's reason names, carrying that reason and marked `⟦puts-back: <file>::<case>⟧ ⟦diff-checked⟧` ⟦criterion 2⟧
 - [ ] `preflight.sh` commits the step a REJECT added, the ledger and its `-added.md` record alone, as a `plan:` commit ⟦criterion 2⟧
 - [ ] Once the step a REJECT added is committed, `preflight.sh` goes on to the second `worktree-setup.sh` call and the baseline instead of stopping ⟦criterion 2⟧
+- [ ] A `preflight.sh` call that resumes a waiting `verdict-test-change` and reads a REJECT adds and commits the step as the launching call does, then goes on to the second `worktree-setup.sh` call and the baseline, instead of raising the saved refusal ⟦added⟧ ⟦criterion 2⟧
 - [ ] A reason of several lines, or one holding `⟦…⟧` marks or ` ⟂ `, still gives one ledger line whose only marks are the step's own ⟦criterion 2⟧
 - [ ] A REJECT whose reason names several judged cases adds one step per named case, all before the next unchecked step ⟦criterion 2⟧
 - [ ] After a REJECT that names only some of the judged cases, the cases it does not name are judged again by a further `verdict-test-change`, so its PASS re-records them and no locked case is left refused without a step ⟦criterion 2⟧
