@@ -907,6 +907,21 @@ def test_6484_after_a_carried_rebase_a_case_left_unsettled_by_an_exit_2_keeps_re
     assert (code, record.exists() and record.read_text().split()) == (2, [PRE])
 
 
+def test_6484_called_again_while_the_test_change_verdict_of_a_carried_rebase_runs_it_only_waits_for_it(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    answers = {("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)}
+    resume(fake=Rebase(answers, waits={"verdict-test-change": [3]}))
+
+    code, out, err, fake = resume(fake=Rebase(answers, waits={"verdict-test-change": [3]}))
+
+    waits = [c[1][:1] for c in fake.calls if c[0] == "wait-leaf.sh"]
+    assert (waits, fake.launched(), "push-branch.sh" in fake.names(), code) == (
+        [("verdict-test-change",)], [], False, 3)
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):

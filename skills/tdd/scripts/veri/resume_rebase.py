@@ -38,10 +38,16 @@ def carried_rebase(resume, preflight, text):
             f.write((_read(wt, BASE_RECORD % n) or "") + "\n")
     waited = fused.load_wait(wt, n, REBASE_OWNER)
     state = waited[1] if waited is not None else _start_rebase(resume, preflight, text)
-    cause = _rebase_leaves(resume, state)
-    if cause is None:
-        return _rebased(resume, state, pre)
-    return _unresolved(resume, preflight, state, cause)
+    if "cases" in state:
+        _settle_test_change(resume, state)
+    else:
+        cause = _rebase_leaves(resume, state)
+        if cause is not None:
+            return _unresolved(resume, preflight, state, cause)
+        _rebased(resume, state, pre)
+    with open(os.path.join(wt, REBASED % n), "w") as f:
+        f.write(pre + "\n")
+    os.remove(os.path.join(wt, BASE_KEPT % n))
 
 
 def _start_rebase(resume, preflight, text):
@@ -143,21 +149,19 @@ def _verify(resume, state):
 
 
 def _rebased(resume, state, pre):
-    """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded, then REBASED."""
+    """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded."""
     n, wt = resume.n, resume.wt
     _end_step_diff(n, wt, pre)
     fused.checked(SUBSTEP_4, fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
     fused.mark(SUBSTEP_4, wt, n, state["step"], "resume-rebase", "from=" + pre, "rebased=" + head)
-    _rerecord(n, wt, pre)
-    with open(os.path.join(wt, REBASED % n), "w") as f:
-        f.write(pre + "\n")
-    os.remove(os.path.join(wt, BASE_KEPT % n))
+    _rerecord(resume, state, pre)
 
 
-def _rerecord(n, wt, pre):
+def _rerecord(resume, state, pre):
     """The frozen tests re-recorded on the rebased tip; a refusal launches verdict-test-change over the cases it names,
     if any, and re-records them on its PASS; else stops."""
+    n, wt = resume.n, resume.wt
     ledger = os.path.relpath(run_dir.ledger(".", n))
     rerecord = (fused.script("tests-frozen.sh"), "rerecord-rebased", ledger, pre)
     code, out, _ = fused.call(*rerecord, cwd=wt)
@@ -171,20 +175,28 @@ def _rerecord(n, wt, pre):
         args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n), cases)
         fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n),
                      **files)
-        wait = (fused.script("wait-leaf.sh"), preflight.TEST_CHANGE_LEAF)
-        verdict = fused.call(*wait, cwd=wt)[0]
-        if verdict == 2:
-            if fused.call(fused.script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
-                raise fused.Stop(SUBSTEP_4, "stop-requested.sh exit 0 now", 2)
-            fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
-                          run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
-            raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
-        if verdict:
-            raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
-        step_close.approve(wt, n, cases, SUBSTEP_4)
-        os.remove(run_dir.issue_file(wt, n, preflight.REBASED_FROM))
-        return
+        state.update(leaf=preflight.TEST_CHANGE_LEAF, cases=cases)
+        fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
+        return _settle_test_change(resume, state)
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
+
+
+def _settle_test_change(resume, state):
+    """Waits on the launched verdict-test-change; a PASS re-records its cases, anything else stops."""
+    import preflight
+    n, wt = resume.n, resume.wt
+    verdict = fused.wait(wt, n, REBASE_OWNER, state["leaf"])
+    if verdict == 2:
+        if fused.call(fused.script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
+            raise fused.Stop(SUBSTEP_4, "stop-requested.sh exit 0 now", 2)
+        fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
+                      run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
+        raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
+    if verdict:
+        wait = (fused.script("wait-leaf.sh"), state["leaf"])
+        raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
+    step_close.approve(wt, n, state["cases"], SUBSTEP_4)
+    os.remove(run_dir.issue_file(wt, n, preflight.REBASED_FROM))
 
 
 def _end_step_diff(n, wt, pre):

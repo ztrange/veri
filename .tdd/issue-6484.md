@@ -48,7 +48,7 @@
 - [x] A `verdict-test-change` that exits 2 there while `stop-requested.sh` exits 0 printing `now` stops `resume-start.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧
 - [x] Once every case named there is settled, `resume-start.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧
 - [x] `resume-start.sh` keeps `.tdd/issue-<n>-rebased-from` when a case named there is left unsettled, on a `verdict-test-change` that exits 2 and on a `rerecord-approved` that exits 2 ⟦criterion 1⟧
-- [ ] `resume-start.sh` called again while that `verdict-test-change` runs waits for it, launching no `develop-rebase`, no `verdict-rebase` and no second push ⟦criterion 1⟧
+- [x] `resume-start.sh` called again while that `verdict-test-change` runs waits for it, launching no `develop-rebase`, no `verdict-rebase` and no second push ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] After a REJECT there, the step it added is the one `resume-start.sh` picks and settles as `step=`, not the step that was next before it ⟦criterion 2⟧
 - [ ] `resume-start.sh` commits the step a REJECT there added, the ledger and its `-added.md` record alone, as a `plan:` commit, so `step-tick.sh`'s `rerecord-earlier` finds a commit holding it ⟦criterion 2⟧
 - [ ] A REJECT there of a case that a ticked `⟦puts-back: <file>::<case>⟧` step names runs `bail.sh <n> revise-exhausted test-change`, its note naming the case and the reason, and stops `resume-start.sh` with exit 1, its last line `stopped at 4 bailed revise-exhausted`, adding no step ⟦criterion 3⟧
