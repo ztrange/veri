@@ -115,3 +115,4 @@ not-done | out-of-bounds | Large Module: Extract Class — the file is 410 lines
 taken | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `skills/tdd/scripts/veri/break_check.py` is used only by `unloaded`
 applied | dc43e49910b4714f07fe78dac634767ce255313a | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `skills/tdd/scripts/veri/break_check.py` is used only by `unloaded`	refactor: Move Statements into Function, the unloaded-file pattern now lives in unloaded (#6558)
 taken | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/break_check.py`, read only by `main`, into `main`; left because it is not duplication removal
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/break_check.py`, read only by `main`, into `main`; left because it is not duplication removal
