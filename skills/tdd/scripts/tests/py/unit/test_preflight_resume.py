@@ -1245,6 +1245,19 @@ def test_6484_a_test_change_verdict_that_exits_2_under_a_now_stop_request_stops_
     assert (code, [args[:3] for script, args, _, _ in fake.calls if script == "bail.sh"]) == (2, [])
 
 
+def test_6484_a_test_change_verdict_exit_outside_0_to_3_stops_at_3_rerecording_nothing(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 4)
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    approved = [args for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)]
+    assert (code, out.splitlines()[-1].startswith("stopped at 3 tests-frozen.sh rerecord-rebased "), approved) == (
+        1, True, [])
+
+
 def test_6484_a_rerecord_approved_that_exits_2_stops_at_3_with_no_test_change_comment_and_no_baseline(
         drive, monkeypatch):
     wt = drive.wt
