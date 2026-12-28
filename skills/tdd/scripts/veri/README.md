@@ -1238,9 +1238,6 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 - `settle_window()`: `((reads, sleep), None)` from `VERI_MERGE_SETTLE_READS` and `VERI_MERGE_SETTLE_SLEEP`, or `(None, refusal)` when either is unusable. `settle(read, window, wait_first=False)`: the answers of `read()` over the window, ending at the first that `merged(pull)` (its `merged` is `True`).
 - `ci_wait(wait)`: `wait()`'s exit code once it answers other than 3, calling it again on a 3.
 
-## stack_live
-- `live(stack)`: what keeps `stack` live, said in a few words: the open pull requests onto it from this repository, else the runs whose journal's last conductor-start names a living conductor; `None` when it is idle.
-
 ## pr_body
 - `draft_body(n, k)`, `draft_args(base, branch, title, body)`: step 2.3's draft PR body for issue `<n>` with `<k>` steps planned, and the `gh` arguments opening `<branch>`'s draft PR onto `<base>` with it, printing its url.
 
