@@ -759,6 +759,26 @@ def test_6484_on_a_test_change_pass_after_a_carried_rebase_the_named_cases_are_r
                           "tests/t.py::test_a", "tests/t.py::test_c")]
 
 
+def test_6484_on_a_test_change_pass_after_a_carried_rebase_the_comment_follows_the_re_record_with_the_judged_ids(
+        resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text(
+        "".join("body: tests/t.py\t%s\t0\n" % case for case in ("test_a", "test_b", "test_c")))
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("PASS: main moved the check")
+    refused = "test_a (%s)\ntest_c (%s)\n" % (step, step)
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, refused)}))
+
+    acted = [(c[0], c[1][:2]) if c[0] == "tests-frozen.sh" else (c[0], c[1])
+             for c in fake.calls
+             if (c[0], c[1][:1]) == ("tests-frozen.sh", ("rerecord-approved",))
+             or (c[0], c[1][1:2]) == ("comment.sh", ("test-change",))]
+    assert acted == [("tests-frozen.sh", ("rerecord-approved", ".tdd/issue-12.md")),
+                     ("comment.sh", ("12", "test-change", "tests/t.py::test_a", "tests/t.py::test_c"))]
+
+
 @pytest.mark.parametrize("verdict", [1, 2])
 def test_6484_on_a_test_change_verdict_other_than_0_after_a_carried_rebase_nothing_is_re_recorded(resume, verdict):
     _carry(resume)

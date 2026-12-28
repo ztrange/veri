@@ -172,6 +172,7 @@ def _rerecord(n, wt, pre):
         fused.checked(SUBSTEP_4, fused.script("wait-leaf.sh"), preflight.TEST_CHANGE_LEAF, cwd=wt)
         fused.checked(SUBSTEP_4, fused.script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval",
                       preflight.test_change_reason(wt), *cases, cwd=wt)
+        fused.checked(SUBSTEP_4, fused.script("comment.sh"), n, "test-change", *cases, cwd=wt)
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
 
 
