@@ -1520,3 +1520,36 @@ def test_6484_a_case_whose_id_only_begins_the_id_a_reject_names_is_judged_again_
     approved = [case for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)
                 for case in args if case in owned.values()]
     assert (code, judged, marked, approved) == (0, [[unnamed, named], [unnamed]], [named], [unnamed])
+
+
+def test_6484_a_reject_whose_reason_names_no_judged_case_by_id_adds_one_step_for_each_of_them(drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("".join("- [x] %s\n" % step for step in owned)
+                                             + "- [ ] add three ⟦criterion 1⟧\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    verdicts = []
+
+    class RejectsOnceThenPasses(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "wait-leaf.sh":
+                return answer
+            verdicts.append(int(not verdicts))
+            (wt / ".tdd" / "verify-test-change.reason").write_text(
+                "the merge dropped an assert\nVERDICT: REJECT\n" if verdicts[-1] else "VERDICT: PASS\n")
+            return verdicts[-1], "", ""
+
+    fake = _routed(monkeypatch, RejectsOnceThenPasses(
+        wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal), ("stop-requested.sh", None): (3, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    marked = [[case for case in owned.values() if text.endswith(" ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case)]
+              for script, args, _, _ in fake.calls if script == "add-ledger-step.sh" for text in args[3:]]
+    assert (code, marked) == (0, [[case] for case in owned.values()])
