@@ -1030,6 +1030,38 @@ def test_a_follow_up_reply_leaving_the_missing_requirement_id_out_again_makes_gr
     assert (code, "missing" in err and "A2" in err, events.exists()) == (2, True, False), (code, err)
 
 
+def test_a_first_reply_with_no_end_grades_leaving_out_a_requirement_id_is_followed_by_no_second_launch_and_exits_2_6537(
+        tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
+    (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
+    (tmp_path / "skills" / "tdd" / "grader.conf").write_text("model=sonnet-4\n")
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n| A2 | The widget is round. | because |\n")
+    (tmp_path / ".tdd").mkdir()
+    replies = iter(['{"type":"result","subtype":"success","is_error":false,"result":'
+                    '"BEGIN GRADES\\nA1: PASS - ok\\nVERDICT: PASS"}\n',
+                    '{"type":"result","subtype":"success","is_error":false,"result":'
+                    '"BEGIN GRADES\\nA2: PASS - ok\\nVERDICT: PASS\\nEND GRADES"}\n'])
+    launched = []
+
+    def launch(line, **kwargs):
+        launched.append(fake.argvs[-1])
+        (tmp_path / ".tdd" / "grade-prose.log").write_text(next(replies, ""))
+        return (0, "", "")
+
+    monkeypatch.delenv("VERI_NO_VERDICT_RETRIES", raising=False)
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(grade_prose, "SCRIPTS", str(tmp_path / "skills" / "tdd" / "scripts"))
+    fake = fake_processes.answers({}, default=launch)
+
+    code, out, err = run_cli(grade_prose, ["REQUIREMENTS.md", "unit.md"], cwd=tmp_path)
+
+    events = tmp_path / ".tdd" / "events.jsonl"
+    assert (len(launched), code, "missing requirement IDs A2" in err, events.exists()) == (1, 2, True, False), (
+        code, err)
+
+
 def test_a_follow_up_reply_grading_the_missing_id_and_an_id_outside_its_list_keeps_the_merged_on_list_verdict_naming_the_off_list_id_3295(
         tmp_path, monkeypatch, run_cli, grade_prose, fake_processes):
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
