@@ -767,3 +767,65 @@ def test_6476_a_rebase_repair_whose_commit_fails_is_not_verified_and_exits_2_nam
     assert code == 2, out + err
     assert launched == ["develop-rebase", "verdict-rebase", "revise-rebase"]
     assert "git commit" in err
+
+
+@pytest.mark.process("resume-start in-process over real git: a scratch repository whose ledger a REJECT of a "
+                     "test change grows")
+def test_6484_the_step_a_reject_adds_is_committed_with_its_added_record_alone_as_a_plan_commit(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    preflight_support = importlib.import_module("veri.preflight_support")
+    resume_start = importlib.import_module("veri.resume_start")
+    record_path = importlib.import_module("frozen_record").record_path
+    real = fused.run_script
+    added = ".tdd/issue-12-added.md"
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12")
+    base = commit_all(wt, "base", **{"shared.txt": "base\n"})
+    origin_head_at(wt)
+    git(wt, "checkout", "-q", "-b", "tdd/12-x")
+    (wt / ".tdd").mkdir()
+    (wt / LEDGER).write_text(PLAN)
+    git(wt, "add", "-f", LEDGER)
+    git(wt, "commit", "-q", "-m", "one (#12)")
+    pre = git(wt, "rev-parse", "HEAD")
+    for name, text in {
+            "preflight": "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n"
+                         "conflict=shared.txt\npre_rebase_sha=%s\n" % (wt, pre),
+            "run-start": "run=resume\nspec=.tdd/issue-12-spec.md\nverify_plan=skip\n",
+            "spec.md": "## Acceptance criteria\n\n- [x] first\n- [ ] second\n",
+            "branch-base": base + "\n"}.items():
+        (wt / ".tdd" / ("issue-12-" + name)).write_text(text)
+    (wt / record_path("one ⟦criterion 1⟧")).write_text("body: tests/t.py\ttest_a\t0\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text("REJECT: tests/t.py::test_a lost its check")
+    (wt / "staged.txt").write_text("staged by someone else\n")
+    git(wt, "add", "staged.txt")
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        what = os.path.basename(name)
+        if what == "git":
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if what == "add-ledger-step.sh":
+            path, _, anchor, text = args
+            line = "- [ ] %s ⟦criterion 2⟧\n" % text
+            (wt / path).write_text((wt / path).read_text().replace("- [ ] " + anchor, line + "- [ ] " + anchor))
+            (wt / added).write_text(line)
+        if what == "tests-frozen.sh":
+            return 1, "test_a (one ⟦criterion 1⟧)\n", ""
+        if what == "wait-leaf.sh" and args[0] == "verdict-test-change":
+            return 1, "", ""
+        if what in ("next-pending-refactor.sh", "stop-requested.sh"):
+            return 3, "", ""
+        said = {"extract-result.sh": "REBASE: RESOLVED\n", "gh": "https://github.com/o/r/pull/77\n",
+                "next-unchecked.sh": STEP + "\n", "ledger-steps.sh": STEP + "\n"}
+        return 0, said.get(what, ""), ""
+
+    (wt / ".tdd" / "develop-rebase.out").write_text("REBASE: RESOLVED\n")
+    monkeypatch.setattr(fused, "run_script", answer)
+    monkeypatch.setattr(preflight_support, "run_script", answer)
+    code, out, err = run_cli(resume_start, ["12"], cwd=str(tmp_path), env=IDENTITY)
+
+    assert code == 0, out + err
+    assert "⟦puts-back: tests/t.py::test_a⟧" in (wt / LEDGER).read_text()
+    assert (git(wt, "log", "-1", "--format=%s").startswith("plan: "),
+            sorted(git(wt, "show", "--name-only", "--format=", "HEAD").split())) == (True, [added, LEDGER])
+    assert git(wt, "status", "--porcelain", "--", LEDGER, added) == ""

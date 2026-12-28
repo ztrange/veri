@@ -43,6 +43,7 @@ SET_UP_STEP = 3
 TEST_CHANGE_LEAF = "verdict-test-change"
 WORKTREE_SETUP = "worktree-setup.sh"
 REBASED_FROM = "-rebased-from"
+PUTS_BACK_SUBJECT = "plan: put-back step for a rejected test change"
 
 
 @dataclass(frozen=True)
@@ -139,7 +140,7 @@ def test_change_reason(wt):
 def add_puts_back(refused):
     """Adds the put-back step for what the REJECT names, and commits it."""
     path = insert_puts_back(refused.n, refused.wt, refused.cases)
-    for command in plan_commit_commands(path, "plan: put-back step for a rejected test change"):
+    for command in plan_commit_commands(path, PUTS_BACK_SUBJECT):
         checked(SET_UP_STEP, *command, cwd=refused.wt)
 
 
