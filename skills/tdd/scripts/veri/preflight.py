@@ -19,7 +19,8 @@ import run_records
 import stack_branch
 import tunables
 from frozen_record import body_record
-from ledger import added_file, flat, handed_out, ledger_steps, read_ledger
+from fused_step import plan_commit_commands
+from ledger import flat, handed_out, ledger_steps, read_ledger
 from preflight_baseline import Launch, Settled, baseline_suite, finish
 from preflight_readiness import check_environment, check_readiness
 from preflight_support import (
@@ -126,10 +127,8 @@ def add_puts_back(refused):
     texts = ["put back in %s the check the verifier's reason names: %s ⟦puts-back: %s⟧ ⟦diff-checked⟧"
              % (case, reason, case) for case in refused.cases]
     checked(SET_UP_STEP, script("add-ledger-step.sh"), path, "before", anchor, *texts, cwd=wt)
-    paths = [path, added_file(path)]
-    checked(SET_UP_STEP, "git", "add", "--", *paths, cwd=wt)
-    checked(SET_UP_STEP, "git", "commit", "-q", "-m", "plan: put-back step for a rejected test change", "--", *paths,
-            cwd=wt)
+    for command in plan_commit_commands(path, "plan: put-back step for a rejected test change"):
+        checked(SET_UP_STEP, *command, cwd=wt)
 
 
 def await_test_change(refused):
