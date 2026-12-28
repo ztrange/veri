@@ -185,3 +185,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — the modu
 - Long Function: Extract Function — `passed` in `skills/tdd/scripts/veri/coupling.py` has a body of 34 non-blank lines; extract the scan that collects `conditions` and `grouped` from `if`/`while` headers into its own function
 - test-only | Duplicated Code: Extract Function — in `test_coupling.py`, the two `..._passed_through_a_conditional_..._is_still_counted_6510` cases added by this cycle have identical bodies; merge them into one parametrized case or a shared helper
 - test-only | Large Module: Extract Class — `test_coupling.py` is 1343 lines; split it by the behaviour its cases cover
+taken | Deep Nesting: Extract Function — in `without_listed` (`skills/tdd/scripts/veri/coupling.py`), the two offset statements and the blanking sit 4 blocks deep (`for node` → `for value` → `if` → `for held`); extract the span blanking of one value into its own function
