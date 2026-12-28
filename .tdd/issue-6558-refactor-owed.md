@@ -93,3 +93,8 @@
 - test-only | Duplicated Code: Extract Function — in `test_break_check.py`, the timeout cases repeat the `killpg` stub and the `run_cli` call with `VERI_MUTATION_PROBE_TIMEOUT`; extract a helper that runs a hanging command
 - test-only | Magic Literal: Replace Magic Literal — `"breaks.jsonl"` and `"run-the-tests"` are written out in many cases of `test_break_check.py`; name each once
 - test-only | Large Module: Move Function — `test_break_check.py` is longer than 400 lines; move the case-runner and load-failure cases into their own test files
+### `break-check.sh` exits 2 with one stderr line naming the line's number, before any run, when a line of the breaks file is not a JSON object holding `name`, `file`, `old` and `new` as text; one parametrized case over a line that is not JSON, one that is no object, and one that lacks a key ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — the row keys "file" and "old" (and "new") are each written out in 3 or more places across `parsed`, `applies`, `changed_bytes` and `run_broken` in skills/tdd/scripts/veri/break_check.py
+- Flag Argument: Remove Flag Argument — `check(rows, command, known_red=False)` in skills/tdd/scripts/veri/break_check.py uses the boolean to pick between running the rows and taking them as already red
+- test-only | Duplicated Code: Extract Function — the cases in skills/tdd/scripts/tests/py/unit/test_break_check.py repeat the same lines to write breaks.jsonl, import `veri.break_check` and call `run_cli`; a shared helper would hold them
+- test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_break_check.py is longer than 400 lines; its cases could be split by behaviour
