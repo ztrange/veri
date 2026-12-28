@@ -206,6 +206,32 @@ def test_6558_two_rows_that_name_one_file_by_relative_and_absolute_path_and_chan
     assert (code, out) == (1, "first: unpinned\nsecond: caught\n")
 
 
+def test_6558_two_rows_that_change_the_same_text_and_are_both_green_are_each_run_alone_and_reported_unpinned(
+    run_cli, fake_processes, tmp_path
+):
+    original = b"total = price + tax + tip\n"
+    (tmp_path / "one.py").write_bytes(original)
+    rows = [
+        {"name": "first", "file": "one.py", "old": "price + tax", "new": "price - tax"},
+        {"name": "second", "file": "one.py", "old": "tax + tip", "new": "tax - tip"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    applied = []
+
+    def green(line, **kwargs):
+        applied.append((tmp_path / "one.py").read_bytes())
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    broken = [b"total = price - tax + tip\n", b"total = price + tax - tip\n"]
+    assert (code, out) == (1, "first: unpinned\nsecond: unpinned\n")
+    assert [state for state in applied if state != original] == broken
+
+
 def test_6558_two_rows_that_name_one_file_by_relative_and_absolute_path_and_change_different_text_are_both_applied_together(
     run_cli, fake_processes, tmp_path
 ):
