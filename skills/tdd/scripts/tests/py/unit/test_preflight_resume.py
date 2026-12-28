@@ -1284,3 +1284,18 @@ def test_6484_a_preflight_that_has_settled_every_named_case_leaves_no_rebased_fr
     approved = [args[-1] for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)]
     assert (code, approved, (wt / ".tdd" / "issue-12-rebased-from").exists()) == (
         0, ["tests/test_one.py::test_same"], False)
+
+
+@pytest.mark.parametrize("verdict, approved", [(2, 0), (0, 2)], ids=["no verdict", "rerecord-approved fails"])
+def test_6484_a_preflight_that_stops_with_a_named_case_unsettled_keeps_the_rebased_from_file(
+        drive, monkeypatch, verdict, approved):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, verdict)
+    fake.answers[("tests-frozen.sh", "rerecord-approved")] = (approved, "")
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    record = wt / ".tdd" / "issue-12-rebased-from"
+    assert (code, record.exists() and record.read_text()) == (2, PRE + "\n")
