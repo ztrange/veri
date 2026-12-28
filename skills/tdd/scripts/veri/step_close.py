@@ -27,7 +27,7 @@ LEDGER = run_dir.ledger("", "%s")
 SUBSTEP = "6"
 HALF_STAGE = "refactor-half"
 REFACTOR_HALF = run_dir.issue_file("", "%s", "-refactor-half")
-SPEC = run_dir.issue_file("", "%s", "-spec.md")
+SPEC = run_dir.issue_file("", "%s", fused.SPEC_SUFFIX)
 TESTS_FROZEN = "tests-frozen.sh"
 COMMENT = "comment.sh"
 

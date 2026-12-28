@@ -10,7 +10,7 @@ import run_dir
 import step_close
 import tunables
 
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.issue_file("", "%s", fused.SPEC_SUFFIX)
 SUBSTEP_4 = "4"
 NEXT_PENDING = "next-pending-refactor.sh"
 REBASE_OWNER = "resume-rebase"
