@@ -212,6 +212,8 @@ def stopping(step, *args):
         return step(*args)
     except Stop as s:
         return stopped(s.step, s.what, s.code)
+    except fused.Stop as s:
+        return stopped(s.where, s.what, s.code or 1)
     except fused.Waiting as waiting:
         sys.stdout.write("waiting on %s\n" % waiting.name)
         return 3

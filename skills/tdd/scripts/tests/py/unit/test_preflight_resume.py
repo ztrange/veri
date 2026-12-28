@@ -334,6 +334,17 @@ def test_6484_a_test_change_verdict_still_running_when_its_wait_slice_ends_exits
     assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-test-change")
 
 
+def test_6484_a_stop_request_met_while_launching_the_test_change_verdict_ends_in_a_stopped_at_3_line(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    fake = _routed(monkeypatch, Fake(wt, {**_refusing(step), ("stop-requested.sh", None): (0, "now\n")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 3 stop-requested.sh exit 0 now")
+
+
 def test_6484_a_test_change_verdict_that_ends_within_its_wait_slice_is_read_in_the_same_call(drive, monkeypatch):
     wt = drive.wt
     step = _finished_step(wt)
