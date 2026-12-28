@@ -26,10 +26,11 @@ LEDGER = run_dir.ledger("", "%s")
 SUBSTEP = "6"
 REFACTOR_HALF = ".tdd/issue-%s-refactor-half"
 SPEC = ".tdd/issue-%s-spec.md"
+TESTS_FROZEN = "tests-frozen.sh"
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_step_close.py fails
 # when one is a script SKILL.md's Refactor loop section does not name (FC19).
-CALLS = ("graded-changed.sh", "tests-frozen.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
+CALLS = ("graded-changed.sh", TESTS_FROZEN, "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
          "run-verdict.sh", "wait-leaf.sh", "clear-refactor-pending.sh", "push-branch.sh", "event.sh", "comment.sh",
          "criterion-finished.sh", "ledger-steps.sh", "tick-issue-criterion.sh", "next-unchecked.sh",
          "run-affordable.sh")
@@ -178,7 +179,7 @@ def checks(here, green_sha):
     """6's checks before the clear (CO2, CO3): graded units, the refactored re-record."""
     wt, n = here.wt, here.n
     fused.checked(SUBSTEP, fused.script("graded-changed.sh"), green_sha, cwd=wt)
-    rerecord = (fused.script("tests-frozen.sh"), "rerecord-refactored", LEDGER % n, green_sha)
+    rerecord = (fused.script(TESTS_FROZEN), "rerecord-refactored", LEDGER % n, green_sha)
     code, refused, said = fused.call(*rerecord, cwd=wt)
     if code == 0:
         return
@@ -236,7 +237,7 @@ def judge(here, cases):
 
 def approve(wt, n, cases):
     """<cases> re-recorded with the verify-test-change reason as the approval."""
-    fused.checked(SUBSTEP, fused.script("tests-frozen.sh"), "rerecord-approved", LEDGER % n, "--approval",
+    fused.checked(SUBSTEP, fused.script(TESTS_FROZEN), "rerecord-approved", LEDGER % n, "--approval",
                   test_change_reason(wt), *cases, cwd=wt)
     fused.checked(SUBSTEP, fused.script("comment.sh"), n, "test-change", *cases, cwd=wt)
 
