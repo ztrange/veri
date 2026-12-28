@@ -654,6 +654,65 @@ def whole_number_settings():
     return numbers
 
 
+def input_refusal(argv, step, role, leaf_env):
+    """Gates 10 to 15 of `launch_plan`: the refusal, or None."""
+    name = argv[0]
+    if "VERI_STEP" in tunables.environment() and not step:
+        return launch_refused(role, leaf_env, name, "VERI_STEP is set but empty")
+    if "--step" in argv and argv[argv.index("--step") + 1:][:1] == [""]:
+        return launch_refused(role, leaf_env, name, "--step is empty")
+    runs_leaf = os.path.basename(argv[1]) == "run-leaf.sh"
+    if runs_leaf and len(argv) < 3:
+        return launch_refused(role, leaf_env, name, "run-leaf.sh was given no prompt argument")
+    if runs_leaf and not os.path.exists(argv[2]):
+        return launch_refused(role, leaf_env, name, f"the prompt file {argv[2]} does not exist")
+    if runs_leaf and os.path.isfile(argv[2]) and not os.path.getsize(argv[2]):
+        return launch_refused(role, leaf_env, name, f"the prompt file {argv[2]} is empty")
+    stopfile = run_dir.run_file("", "stop")
+    if os.path.isfile(stopfile):
+        with open(stopfile) as f:
+            if (mode := f.read().strip()) in ("at-leaf", "now"):
+                return launch_refused(role, leaf_env, name, f"a stop ({mode}) is pending")
+    return None
+
+
+def evidence_refusal(name, step, issue, exitfile):
+    """Gates 16 to 18 of `launch_plan`: the refusal, or None."""
+    refusing = f"supervise: refusing to launch {name}: "
+    if name.startswith("develop-green") and step and red_awaits_pass(step) and not ci_repair_step(issue, step):
+        return Refusal(f"{refusing}step {step} has no verify-red PASS after its latest red leaf", exit_file=exitfile)
+    if name.startswith(("verify-red", "verify-green")) and not work_tree_hash():
+        return Refusal(f"{refusing}the work-tree hash could not be computed", exit_file=exitfile)
+    if name.startswith(("verify-red", "verify-green")) \
+            and not ((text := step_text(issue, step) if step else None) is not None and pass_marker_current(text)):
+        return Refusal(f"{refusing}step {step or '(unset)'} has no current check-earlier pass marker"
+                       " (run tests-frozen.sh check-earlier first)", exit_file=exitfile)
+    return None
+
+
+def owner_refusal(name, ownerfile, exitfile):
+    """Gate 19 of `launch_plan`: the refusal, or None."""
+    owner = None
+
+    def same_name_alive():
+        nonlocal owner
+        owner = still_alive_owner(ownerfile)
+        return owner is not None and owner[1] == name
+
+    owner_ended(same_name_alive)
+    if owner is None:
+        return None
+    owner_pid, owner_name = owner
+    return Refusal(f"supervise: refusing to launch {name}: leaf {owner_name or '?'} (pid {owner_pid})"
+                   " is still alive in this worktree", exit_file=exitfile if owner_name != name else None)
+
+
+def snapshot_refusal(issue, name, role, leaf_env):
+    """Gate 20 of `launch_plan`: the refusal, or None."""
+    changed = snapshot_change(issue)
+    return launch_refused(role, leaf_env, name, changed) if changed else None
+
+
 def launch_plan(argv):
     """May this leaf launch, and with what settings: a `Launch`, or the first gate's `Refusal`.
 
@@ -732,47 +791,13 @@ def launch_plan(argv):
                     PYTEST_LEG_LOCK_WAIT_MARKER=os.environ.get("PYTEST_LEG_LOCK_WAIT_MARKER")
                     or full_run_lock.wait_marker(os.getpid()))
     step = tunables.read("VERI_STEP")
-    if "VERI_STEP" in tunables.environment() and not step:
-        return launch_refused(role, leaf_env, name, "VERI_STEP is set but empty")
-    if "--step" in argv and argv[argv.index("--step") + 1:][:1] == [""]:
-        return launch_refused(role, leaf_env, name, "--step is empty")
-    runs_leaf = os.path.basename(argv[1]) == "run-leaf.sh"
-    if runs_leaf and len(argv) < 3:
-        return launch_refused(role, leaf_env, name, "run-leaf.sh was given no prompt argument")
-    if runs_leaf and not os.path.exists(argv[2]):
-        return launch_refused(role, leaf_env, name, f"the prompt file {argv[2]} does not exist")
-    if runs_leaf and os.path.isfile(argv[2]) and not os.path.getsize(argv[2]):
-        return launch_refused(role, leaf_env, name, f"the prompt file {argv[2]} is empty")
-    stopfile = run_dir.run_file("", "stop")
-    if os.path.isfile(stopfile):
-        with open(stopfile) as f:
-            if (mode := f.read().strip()) in ("at-leaf", "now"):
-                return launch_refused(role, leaf_env, name, f"a stop ({mode}) is pending")
-    refusing = f"supervise: refusing to launch {name}: "
-    if name.startswith("develop-green") and step and red_awaits_pass(step) and not ci_repair_step(issue, step):
-        return Refusal(f"{refusing}step {step} has no verify-red PASS after its latest red leaf", exit_file=exitfile)
-    if name.startswith(("verify-red", "verify-green")) and not work_tree_hash():
-        return Refusal(f"{refusing}the work-tree hash could not be computed", exit_file=exitfile)
-    if name.startswith(("verify-red", "verify-green")) \
-            and not ((text := step_text(issue, step) if step else None) is not None and pass_marker_current(text)):
-        return Refusal(f"{refusing}step {step or '(unset)'} has no current check-earlier pass marker"
-                       " (run tests-frozen.sh check-earlier first)", exit_file=exitfile)
     ownerfile = run_dir.run_file("", "leaf.owner")
-    owner = None
-
-    def same_name_alive():
-        nonlocal owner
-        owner = still_alive_owner(ownerfile)
-        return owner is not None and owner[1] == name
-
-    owner_ended(same_name_alive)
-    if owner is not None:
-        owner_pid, owner_name = owner
-        return Refusal(f"{refusing}leaf {owner_name or '?'} (pid {owner_pid}) is still alive in this worktree",
-                       exit_file=exitfile if owner_name != name else None)
-    changed = snapshot_change(issue)
-    if changed:
-        return launch_refused(role, leaf_env, name, changed)
+    refused = (input_refusal(argv, step, role, leaf_env)
+               or evidence_refusal(name, step, issue, exitfile)
+               or owner_refusal(name, ownerfile, exitfile)
+               or snapshot_refusal(issue, name, role, leaf_env))
+    if refused:
+        return refused
     return Launch(name, argv[1:], role, model, leaf_env, log, rcfile, exitfile, ownerfile, retries,
                   Watch(watched, timeout, heartbeat, poll, kill_poll, tool_idle))
 
