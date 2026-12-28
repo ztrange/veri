@@ -1523,6 +1523,29 @@ def test_6484_a_call_resuming_a_waiting_test_change_verdict_that_rejected_commit
         0, False, ["add", "add", "commit", "set up", "baseline"])
 
 
+def test_6484_a_call_after_one_that_settled_a_waited_test_change_verdict_then_stopped_does_not_settle_it_again(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+    drive(handed_back=True, fake=fake)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake.answers[("wait-leaf.sh", "verdict-test-change")] = (1, "")
+    fake.answers[("rebase-onto-default.sh", None)] = (3, "")
+    fake.answers[("worktree-setup.sh", None)] = (2, "")
+    stopped_code, _, _ = drive(fake=fake)
+    first = len(fake.calls)
+    del fake.answers[("worktree-setup.sh", None)]
+
+    code, _, _ = drive(fake=fake)
+
+    again = [script for script, args, _, _ in fake.calls[first:]
+             if script in ("wait-leaf.sh", "add-ledger-step.sh", "bail.sh")]
+    assert (stopped_code, code, again) == (2, 0, [])
+
+
 def test_6484_a_reason_of_several_lines_holding_ledger_marks_gives_a_one_line_step_with_only_its_own_marks(
         drive, monkeypatch):
     wt = drive.wt

@@ -23,6 +23,7 @@ from preflight_support import (
     Stop,
     call,
     checked,
+    drop_pending,
     issue_body,
     label,
     load_pending,
@@ -240,6 +241,7 @@ def run(argv, wt):
     fast = body_file = None
     if saved and saved[0] == fused.TEST_CHANGE_LEAF:
         settle_test_change(RefusedRerecord(n, wt, *saved[1:]))
+        drop_pending(wt, n)
         checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
         wt, fast, body_file = prepared(wt, detect, *resumed_inputs(n, wt))
         saved = None
