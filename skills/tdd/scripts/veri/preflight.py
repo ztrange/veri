@@ -35,6 +35,7 @@ from tests_frozen_rerecord import earlier_records
 
 USAGE = "usage: preflight.sh <n> <slug>"
 SET_UP_STEP = 3
+TEST_CHANGE_LEAF = "verdict-test-change"
 
 def handed_back(n, wt, ledger):
     """PREFLIGHT.md step 3's block for a worktree issue-worktree.sh handed back: discard a killed leaf's leftovers,
@@ -69,8 +70,8 @@ def handed_back(n, wt, ledger):
             with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
                 f.write(pre + "\n")
             launch_test_change(n, wt, cases)
-            call(script("wait-leaf.sh"), "verdict-test-change", cwd=wt)
-            raise fused.Waiting("verdict-test-change")
+            call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)
+            raise fused.Waiting(TEST_CHANGE_LEAF)
         raise Stop(SET_UP_STEP, label(*rerecord), code)
     checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
 
@@ -89,7 +90,7 @@ def refused_cases(wt, ledger, refused):
 def launch_test_change(n, wt, cases):
     base = recorded_base(n, wt, run_dir.main_tree_from_files(wt))
     args, files = fused.test_change_launch(n, base, cases)
-    fused.launch(SET_UP_STEP, wt, "verdict-test-change", *args, env=tunables.with_values(VERI_ISSUE=n), **files)
+    fused.launch(SET_UP_STEP, wt, TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
 
 
 def recorded_base(n, wt, main):
