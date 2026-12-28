@@ -807,3 +807,22 @@ def test_6325_unchanged_region_lines_of_a_modified_file_neither_count_as_copied_
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout) == (3, ""), found.stderr
+
+
+DECORATORS = "@first\n@second\n@third\n@fourth\n"
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+@pytest.mark.parametrize("symbol, opening", [("read", "def read(path):\n"), ("Reader", "class Reader:\n")],
+                         ids=["def", "class"])
+def test_6325_a_decorated_python_region_starts_at_its_def_or_class_line(tmp_path, symbol, opening):
+    repo = new_repo(tmp_path / "repo")
+    body = "".join(COPIED.splitlines(keepends=True)[:4])
+    base = commit_all(repo, "base", **{"src__reader.py": DECORATORS + opening + body, "src__store.py": "import os\n",
+                                       ".tdd__issue-12.md": LEDGER.replace("::read`", "::%s`" % symbol)})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\n" + DECORATORS + opening + body)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:6-10\n" + opening + body), found.stderr
