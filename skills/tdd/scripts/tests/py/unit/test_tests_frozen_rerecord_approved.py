@@ -448,3 +448,16 @@ def test_rerecord_approved_of_a_case_no_test_file_at_head_holds_drops_it_from_it
     checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
 
     assert (code, "\ttest_one\t" in text, "\ttest_two\t" in text, checked) == (0, False, True, (0, ""))
+
+
+def test_rerecord_approved_logs_an_event_for_a_case_it_drops_because_no_test_file_at_head_holds_it_6483(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE,
+                   CASE % ("one", 1) + "\n\n" + CASE % ("two", 2))[0]
+    (tmp_path / SUITE).write_text(CASE % ("two", 2))
+    repo.commit("delete test_one", all=True)
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "the verifier: redundant",
+                                  SUITE + "::test_one"], cwd=tmp_path)[0]
+
+    assert (code, _approved_events(tmp_path)) == (0, [("test_one", SUITE, "the verifier: redundant")])
