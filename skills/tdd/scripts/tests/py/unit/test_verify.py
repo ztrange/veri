@@ -2374,6 +2374,21 @@ def test_rebase_gate_names_a_dirty_file_whose_name_is_not_utf_8_in_its_own_bytes
            b"docs/caf\xe9.md\n")
 
 
+def test_rebase_gate_separates_several_dirty_files_with_a_comma_and_a_space_6540(capfdbinary, fake_processes):
+    def git(args, **_):
+        out = b" M docs/a.md\n M docs/b.md\n" if "status" in [str(a) for a in args] else b""
+        return subprocess.CompletedProcess(args, 0, out, b"")
+
+    through_fixture(fake_processes, git)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    code = verify_gates.rebase_gate(["rebase", "spec.md", "0123abc"], {})
+
+    assert (code, capfdbinary.readouterr().err) == (
+        2, b"verify: the tree has uncommitted changes to tracked files, so HEAD is not what the verifier would judge: "
+           b"docs/a.md, docs/b.md\n")
+
+
 def test_rebase_gate_scans_for_conflict_markers_from_the_onto_sha_not_the_pre_rebase_sha_6540(
         capfdbinary, fake_processes):
     log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
