@@ -3575,6 +3575,46 @@ def test_test_change_prompt_carries_a_go_cases_helpers_from_its_sibling_test_fil
     assert (code, [re.findall(r"if total != (\d+)", half) for half in (before, after)]) == (0, [["6111"], ["6333"]])
 
 
+def test_test_change_prompt_carries_a_moved_cases_helpers_from_the_file_it_moved_to_6483(
+        tmp_path, monkeypatch, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    prompts = tmp_path / "prompts-6483"
+    prompts.mkdir()
+    (prompts / "verify-test-change.md").write_text("SLOT-BEGIN\n{{TEST_CHANGES}}\nSLOT-END\n")
+    (prompts / "_shared.md").write_text("shared\n")
+    (prompts / "_verify-output-contract.md").write_text("contract\n")
+    monkeypatch.setattr(build_verify_prompt, "PROMPTS", str(prompts))
+    suite, moved = "tests/test_suite.py", "tests/test_moved.py"
+    earlier = "step one adds a case"
+    locked, at_head = (f"def check_6483(total):\n    assert total == {n}\n\n\n"
+                       f"def test_pinned_6483():\n    check_6483({n})\n" for n in ("6111", "6333"))
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    repo.commit("base")
+    (tmp_path / suite).write_text(locked)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=tmp_path)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n" % earlier)
+    repo.add("tests", ".tdd")
+    repo.commit("locked")
+    (tmp_path / suite).unlink()
+    (tmp_path / moved).write_text(at_head)
+    repo.add("tests")
+    repo.commit("move the case", all=True)
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--branch-base", "0123abc", "test-change", str(spec),
+                                                 suite + "::test_pinned_6483"], cwd=tmp_path)
+
+    section = out.partition("SLOT-BEGIN\n")[2].partition("\nSLOT-END")[0]
+    before, _, after = section.partition("Body at HEAD:")
+    assert (code, [re.findall(r"def check_6483\(total\):\n    assert total == (\d+)", half)
+                   for half in (before, after)]) == (0, [["6111"], ["6333"]])
+
+
 def test_test_change_prompt_exits_2_naming_the_id_whose_locked_body_no_revision_holds_6483(
         tmp_path, monkeypatch, run_cli, fed_commits, build_verify_prompt):
     tests_frozen = importlib.import_module("veri.tests_frozen")
