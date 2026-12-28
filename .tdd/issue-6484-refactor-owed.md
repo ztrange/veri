@@ -172,3 +172,8 @@ not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `n, 
 - test-only | Duplicated Code: Extract Function — in `test_resume_start.py`, move the repeated setup of the `test_6484_*` carried-rebase cases (`_carry`, the step line, `record_path`, writing the frozen record) into one helper
 - test-only | Duplicated Code: Extract Function — in `test_resume_start.py`, move the repeated reading of the judged cases and `⟦puts-back: …⟧` steps from `fake.calls` (the left-out test and the partial-REJECT test) into one helper
 - test-only | Large Module: Extract Class — `test_resume_start.py` is over 400 lines; move the carried-rebase test-change cases and their stand-ins to their own test file
+### `resume-start.sh` commits the step a REJECT there added, the ledger and its `-added.md` record alone, as a `plan:` commit, so `step-tick.sh`'s `rerecord-earlier` finds a commit holding it ⟦criterion 2⟧
+- Duplicated Code: Extract Function — the no-answer branch (`stop-requested.sh` check, then `no-verdict` bail) in `resume_rebase._settle_test_change` repeats the one in `preflight.await_test_change`; left because this step's change did not write either block
+- Large Module: Extract Class — `preflight.py` is over 400 lines; the test-change verdict functions could move to their own module
+- test-only | Duplicated Code: Extract Function — the new `test_6484_the_step_a_reject_adds_is_committed_...` case repeats the repository setup, preflight-file loop and `answer` stand-in of the other cases in `test_resume_start_process.py`
+- test-only | Large Module: Move Function — `test_resume_start_process.py` is over 400 lines
