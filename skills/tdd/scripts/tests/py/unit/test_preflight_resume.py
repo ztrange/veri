@@ -1324,6 +1324,37 @@ def test_6484_a_rejected_test_change_adds_one_puts_back_step_carrying_the_reason
         ".tdd/issue-12.md", "before", ["- [ ] add three ⟦criterion 1⟧"], True, True, True)
 
 
+def test_6484_a_reject_naming_two_judged_cases_adds_one_step_for_each_before_the_next_unchecked_step(
+        drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("".join("- [x] %s\n" % step for step in owned)
+                      + "- [ ] add three ⟦criterion 1⟧\n- [ ] add four ⟦criterion 1⟧\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text(
+        "%s and %s each lost an assert\nVERDICT: REJECT\n" % tuple(owned.values()))
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    fake = _routed(monkeypatch, Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal),
+                                          ("stop-requested.sh", None): (3, ""),
+                                          ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    drive(handed_back=True, fake=fake)
+
+    added = [args for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    assert len(added) == 1, added
+    path, where, anchor, *texts = added[0]
+    anchored = [line for line in ledger.read_text().splitlines() if anchor in line]
+    marked = [[case for case in owned.values() if text.endswith(" ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case)]
+              for text in texts]
+    assert (path, where, anchored, marked) == (
+        ".tdd/issue-12.md", "before", ["- [ ] add three ⟦criterion 1⟧"], [[case] for case in owned.values()])
+
+
 def test_6484_the_step_a_rejected_test_change_adds_is_committed_with_its_added_record_alone_as_a_plan_commit(
         drive, monkeypatch):
     wt = drive.wt

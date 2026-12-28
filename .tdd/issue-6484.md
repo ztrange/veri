@@ -26,7 +26,7 @@
 - [x] Once the step a REJECT added is committed, `preflight.sh` goes on to the second `worktree-setup.sh` call and the baseline instead of stopping ⟦criterion 2⟧
 - [x] A `preflight.sh` call that resumes a waiting `verdict-test-change` and reads a REJECT adds and commits the step as the launching call does, then goes on to the second `worktree-setup.sh` call and the baseline, instead of raising the saved refusal ⟦added⟧ ⟦criterion 2⟧
 - [x] A reason of several lines, or one holding `⟦…⟧` marks or ` ⟂ `, still gives one ledger line whose only marks are the step's own ⟦criterion 2⟧
-- [ ] A REJECT whose reason names several judged cases adds one step per named case, all before the next unchecked step ⟦criterion 2⟧
+- [x] A REJECT whose reason names several judged cases adds one step per named case, all before the next unchecked step ⟦criterion 2⟧
 - [ ] After a REJECT that names only some of the judged cases, the cases it does not name are judged again by a further `verdict-test-change`, so its PASS re-records them and no locked case is left refused without a step ⟦criterion 2⟧
 - [ ] A REJECT whose reason names none of the judged cases by id adds a step for each of them ⟦criterion 2⟧
 - [ ] When the ledger has no unchecked step, the step a REJECT adds goes after its last step ⟦criterion 2⟧
