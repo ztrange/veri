@@ -98,7 +98,7 @@ def fragment(placeholder, path, prompts_b):
     if placeholder in GREEN_PARAGRAPHS:
         return expand_includes(b"\n\n" + value, prompts_b)
     if placeholder == "RED_FAST_CHECK":
-        return b"\n\n" + value.rstrip(b"\n")
+        return b"\n\n" + value
     return value
 
 
