@@ -75,7 +75,7 @@ def handed_back(n, wt, ledger):
             verdict = await_test_change(n, wt, label(*rerecord), code)
         if verdict != 0:
             raise Stop(SET_UP_STEP, label(*rerecord), code)
-        with open(run_dir.run_file(wt, "verify-test-change.reason")) as f:
+        with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
             reason = f.read()
         checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval", reason, *cases,
                 cwd=wt)

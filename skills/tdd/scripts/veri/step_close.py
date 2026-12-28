@@ -255,7 +255,7 @@ def approve(wt, n, cases):
 
 
 def test_change_reason(wt):
-    with open(run_dir.run_file(wt, "verify-test-change.reason")) as f:
+    with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
         return f.read()
 
 
