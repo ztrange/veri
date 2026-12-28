@@ -241,14 +241,8 @@ def gated_prompt(options, words, test_ids):
     return built if refused is None else refused
 
 
-def main(argv):
-    read = read_arguments(argv)
-    if isinstance(read, int):
-        return read
-    options, words, test_ids, leaf, flags = read
-    built = gated_prompt(options, words, test_ids)
-    if isinstance(built, int):
-        return built
+def launched_reply(leaf, built, flags):
+    """An exit code when no reply stands, else (the tree's guard, judged_reply's tuple)."""
     top = event.toplevel()
     run = top if top and top != os.getcwd() else ""
     run_state = os.path.join(run, ".tdd")
@@ -268,9 +262,21 @@ def main(argv):
         return 2
     command = [sibling("supervise.sh"), leaf, sibling("run-leaf.sh"), prompt_path, *flags]
     reply = judged_reply(leaf, command, guard, retries)
-    if isinstance(reply, int):
-        return reply
-    role, out, code, reason, no_verdict, probe_timed_out = reply
+    return reply if isinstance(reply, int) else (guard, reply)
+
+
+def main(argv):
+    read = read_arguments(argv)
+    if isinstance(read, int):
+        return read
+    options, words, test_ids, leaf, flags = read
+    built = gated_prompt(options, words, test_ids)
+    if isinstance(built, int):
+        return built
+    launched = launched_reply(leaf, built, flags)
+    if isinstance(launched, int):
+        return launched
+    guard, (role, out, code, reason, no_verdict, probe_timed_out) = launched
     if code == 0 and words[0] == "green" and options["--step"]:
         surviving = survivors(options["--step"])
         if surviving[0]:
