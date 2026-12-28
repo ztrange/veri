@@ -330,19 +330,19 @@ def post_step_done(issue, note_file=None):
     return post_and_record(Comment(issue, "step-done", with_note(body, note_file)))
 
 
+def issue_only_poster(rest):
+    posters = {"verify-plan": post_verify_plan, "pin": post_pin, "retire": post_retire, "plan": post_plan}
+    return posters.get(rest[0]) if len(rest) == 1 else None
+
+
 def main(argv):
     if len(argv) == 5 and argv[1:4] == [BAILED, "--pr", "--note-file"]:
         return post_bailed(argv[0], argv[4], pr=True)
     if len(argv) == 4 and argv[1] == BAILED and argv[2] == "--note-file":
         return post_bailed(argv[0], argv[3])
-    if argv[1:] == ["verify-plan"]:
-        return post_verify_plan(argv[0])
-    if argv[1:] == ["pin"]:
-        return post_pin(argv[0])
-    if argv[1:] == ["retire"]:
-        return post_retire(argv[0])
-    if argv[1:] == ["plan"]:
-        return post_plan(argv[0])
+    poster = issue_only_poster(argv[1:])
+    if poster:
+        return poster(argv[0])
     if argv[1:] == [VERIFY_REFACTOR, "--skipped"]:
         return post_verify_skipped()
     if argv[1:2] == ["test-change"]:
