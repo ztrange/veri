@@ -1424,6 +1424,32 @@ def test_main_renders_a_red_prompt_without_fast_cmd_byte_identical_to_the_templa
     assert (plain, with_env) == (expected, expected)
 
 
+def test_main_renders_a_red_prompt_with_fast_cmd_with_the_fast_check_fragments_trailing_newlines_stripped_6558(
+        tmp_path, capsysbinary):
+    scripts = tmp_path / "scripts"
+    (scripts / "veri").mkdir(parents=True)
+    module_path = scripts / "veri" / "build_verify_prompt.py"
+    module_path.write_bytes((SCRIPTS / "veri" / "build_verify_prompt.py").read_bytes())
+    (scripts / "prompts").mkdir()
+    for name, text in {
+            "verify-red.md": b"{{SHARED}}\nspec: {{ISSUE_SPEC}}\nlast check.{{RED_FAST_CHECK}}\n\nPASS only if\n",
+            "_shared.md": b"shared rules\n",
+            "_verify-red-fast.md": b"FAST CHECK\n\n\n",
+            "_verify-output-contract.md": CLOSING}.items():
+        (scripts / "prompts" / name).write_bytes(text)
+    loader = importlib.util.spec_from_file_location("fast_build_verify_prompt", module_path)
+    module = importlib.util.module_from_spec(loader)
+    loader.loader.exec_module(module)
+    spec = tmp_path / "spec.md"
+    spec.write_bytes(b"the criteria\n")
+
+    code = module.main(["--fast-cmd", "make unit", "red", str(spec), "tests/a.test.sh", "case one"])
+    out, err = capsysbinary.readouterr()
+
+    expected = b"shared rules\nspec: the criteria\nlast check.\n\nFAST CHECK\n\nPASS only if\n"
+    assert (code, split_closing(out), err) == (0, (expected, True), b"")
+
+
 def test_main_renders_a_verify_beside_prompt_telling_the_blind_verifier_to_reject_a_diff_that_changes_the_old_interfaces_behaviour_or_makes_it_a_proxy_2826(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
