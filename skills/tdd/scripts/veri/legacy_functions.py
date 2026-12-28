@@ -20,8 +20,8 @@ def fields(value):
 
 
 def read_report(text):
-    """(value, MUTATION: values) of each FUNCTION: line; None unless there is one, each is `none` or names a watched
-    or legacy function, and each legacy one is followed by a readable MUTATION: line."""
+    """(value, MUTATION: values) of each FUNCTION: line; None unless there is one, each is `none` or names a watched,
+    uncalled or legacy function, and each legacy one is followed by a readable MUTATION: line."""
     functions = []
     for key, value in LINE.findall(text):
         if key == "FUNCTION":
@@ -29,7 +29,7 @@ def read_report(text):
         elif functions:
             functions[-1][1].append(fields(value))
     good = all(value == "none" or (row := fields(value))
-               and (row[2] == "watched" or row[2] == "legacy" and mutations and all(mutations))
+               and (row[2] in ("watched", "uncalled") or row[2] == "legacy" and mutations and all(mutations))
                for value, mutations in functions)
     return functions if functions and good else None
 
