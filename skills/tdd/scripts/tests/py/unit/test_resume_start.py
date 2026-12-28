@@ -988,6 +988,17 @@ def test_6484_called_again_while_the_test_change_verdict_of_a_left_rebased_from_
         [("wait-leaf.sh", "verdict-test-change"), ("tests-frozen.sh", "rerecord-approved")], [], 0)
 
 
+@pytest.mark.parametrize("rerecorded", [0, 3])
+def test_6484_a_left_rebased_from_with_no_case_left_to_judge_is_removed_and_the_step_picked(resume, rerecorded):
+    record = resume.wt / ".tdd" / "issue-12-rebased-from"
+    record.parent.mkdir(exist_ok=True)
+    record.write_text("d" * 40 + "\n" + PRE + "\n")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (rerecorded, "")}))
+
+    assert (code, fake.launched(), record.exists(), "next-unchecked.sh" in fake.names()) == (0, [], False, True)
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
