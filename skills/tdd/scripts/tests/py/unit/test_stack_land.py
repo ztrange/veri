@@ -436,6 +436,23 @@ def test_opens_a_ready_not_draft_pull_request_from_the_slice_branch_to_the_defau
     assert world.opened == [("stack-slice-3f2a9c1d0b", "trunk")], err
 
 
+def test_the_slice_pull_request_is_opened_with_the_title_land_stack_at_the_first_10_characters_of_the_cut(
+        monkeypatch, run_cli, stack_land):
+    cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"
+    World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7)
+    github, titles = importlib.import_module("veri.github"), []
+
+    def pr_open(head, base, title, body):
+        titles.append(title)
+        return "https://github.com/owner/repo/pull/90"
+
+    monkeypatch.setattr(github, "pr_open", pr_open)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    assert titles == ["Land stack at 3f2a9c1d0b"], err
+
+
 def test_when_a_pull_request_of_the_slice_branchs_head_is_already_open_reuses_it_and_opens_none(
         monkeypatch, run_cli, stack_land):
     cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/88"
