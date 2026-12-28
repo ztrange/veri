@@ -90,6 +90,31 @@ def test_a_signal_after_a_failed_launch_exits_2_at_once_killing_nothing(tmp_path
     assert (killed, raised.value.args, exitfile.read_text().strip()) == ([], (2,), "2")
 
 
+def test_start_leaf_raising_leaves_the_holder_neither_launching_nor_holding_the_signal_that_arrived(
+        tmp_path, monkeypatch, fake_processes):
+    import signal
+
+    trapped_exits(monkeypatch)
+
+    def failing(_line, **_kwargs):
+        signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+        raise FileNotFoundError("no sh")
+
+    fake_processes.answers({"": failing})
+    holder = supervise.LeafHolder()
+    launch = a_launch(supervise, tmp_path)
+    saved = {sig: signal.getsignal(sig) for sig in supervise.TRAPPED}
+    try:
+        supervise.trap(holder, launch, set())
+        with pytest.raises(FileNotFoundError):
+            supervise.start_leaf(holder, launch, None)
+    finally:
+        for sig, handler in saved.items():
+            signal.signal(sig, handler)
+
+    assert (holder.launching, holder.held) == (False, None)
+
+
 def test_a_signal_during_a_retrys_launch_is_held_then_kills_only_the_new_leaf(tmp_path, monkeypatch, fake_processes):
     import signal
 
