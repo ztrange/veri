@@ -42,7 +42,8 @@ def overlapping(rows):
 def changed_bytes(row):
     old = row["old"].encode()
     start = Path(row["file"]).read_bytes().find(old)
-    return {(row["file"], at) for at in range(start, start + len(old))}
+    path = Path(row["file"]).resolve()
+    return {(path, at) for at in range(start, start + len(old))}
 
 
 def run_broken(rows, command):
