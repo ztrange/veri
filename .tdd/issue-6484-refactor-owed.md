@@ -112,3 +112,6 @@ not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `n, 
 - test-only | Duplicated Code: Extract Function — in `test_preflight_resume.py`, move the repeated setup into a helper: frozen records for the `owned` steps, the ledger and the branch-base record
 ### `resume-start.sh`, when the `rerecord-rebased` after a carried rebase's verify-rebase PASS exits 1, launches `verdict-test-change` over the named cases ⟦criterion 1⟧
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_resume_start.py` is longer than 400 lines; the carried-rebase cases and their `Rebase` fake could move to their own test module
+### `resume-start.sh` still stops at 4 with exit 1, launching no `verdict-test-change`, when that `rerecord-rebased` exits 1 naming no recorded case ⟦passes-at-base⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — move the shared carried-rebase setup (`_carry`, the locked step, `record_path`, the record write) of the two `test_6484_a_carried_rebase_whose_re_record_exits_1_…` cases in `test_resume_start.py` into one helper
+- test-only | Large Module: Move Function — split the carried-rebase cases out of `test_resume_start.py`, which is over 400 lines
