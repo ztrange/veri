@@ -319,8 +319,8 @@ def _approved_line(texts, seen, key, name):
 def rerecord_approved(ledger, approval, cases):
     """`rerecord-approved`: re-record the named `cases` of every earlier record at their HEAD bodies, each with its
     `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. A case whose
-    recorded file is gone is read at the one other file holding it. Each re-recorded case logs one
-    `tests-frozen-rerecord-approved` event carrying the approval as given."""
+    recorded file is gone is read at the one other file holding it; one no test file holds is dropped. Each case logs
+    one `tests-frozen-rerecord-approved` event carrying the approval as given."""
     lines = _ledger_lines_from_toplevel(ledger)
     recorded = {(body[0], body[1]) for _, __, records in earlier_records(lines, "")
                 for body in filter(None, map(body_record, records))}
@@ -328,13 +328,16 @@ def rerecord_approved(ledger, approval, cases):
     at = {key: _approved_file(*key) for key in chosen}
     texts = {name: case_history.text_at("HEAD", name, quiet=True) for name in at.values()}
     heads = {key: "\n".join(case_identity.bodies_of(texts[at[key]], key[1])) for key in chosen}
-    gone = ["%s (%s)" % (case, name) for name, case in sorted(heads) if not heads[(name, case)]]
+    absent = {key for key in chosen if not heads[key]}
+    gone = ["%s (%s)" % (case, name) for name, case in sorted(absent) if moved_case.holders(name, case)]
     if gone:
         raise _NoAnswer("HEAD does not hold %s" % ", ".join(gone))
     seen = {}
 
     def rewrite(line):
         key = line.frozen[:2]
+        if key in absent:
+            return None
         return _approved_line(texts, seen, key, at[key]) if key in chosen else line.text
     snapshot = _snapshot(lines)
     if rewrite_records(earlier_records(lines, ""), tests_frozen_rewritten.by_line(rewrite)):

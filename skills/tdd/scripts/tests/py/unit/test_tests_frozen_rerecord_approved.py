@@ -432,3 +432,19 @@ def test_rerecord_approved_re_records_at_the_one_defining_file_when_another_test
     held = [line.split("\t")[0] for line in record.read_text().splitlines() if line.startswith("body: ")]
 
     assert (code, held, _approved_events(tmp_path)) == (0, ["body: %s" % moved], [("test_one", moved, "yes")])
+
+
+def test_rerecord_approved_of_a_case_no_test_file_at_head_holds_drops_it_from_its_record_so_check_earlier_passes_6483(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE,
+                   CASE % ("one", 1) + "\n\n" + CASE % ("two", 2))[0]
+    (tmp_path / SUITE).write_text(CASE % ("two", 2))
+    repo.commit("delete test_one", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "the verifier: redundant",
+                                  SUITE + "::test_one"], cwd=tmp_path)[0]
+    text = record.read_text()
+    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
+
+    assert (code, "\ttest_one\t" in text, "\ttest_two\t" in text, checked) == (0, False, True, (0, ""))

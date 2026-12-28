@@ -12,15 +12,21 @@ def sole_holder(name, case):
     """(path, bodies) of the one other file holding `case` at HEAD, when HEAD no longer holds `name`; else None."""
     if name in case_history.paths_at("HEAD", os.path.dirname(name)):
         return None
-    holders = []
-    holding = case_history.paths_holding if name.endswith((".py", ".go")) else case_history.paths_holding_escaped
+    found = holders(name, case)
+    return found[0] if len(found) == 1 else None
+
+
+def holders(name, case):
+    """(path, bodies) of each test file holding `case` at HEAD, searched as `name`'s language spells it."""
+    found = []
+    holding =case_history.paths_holding if name.endswith((".py", ".go")) else case_history.paths_holding_escaped
     for path in holding("HEAD", case):
         if not is_test_path(path) or any(part.startswith(".") for part in path.split("/")[:-1]):
             continue
         bodies = case_identity.bodies_of(case_history.text_at("HEAD", path, quiet=True), case)
         if bodies:
-            holders.append((path, bodies))
-    return holders[0] if len(holders) == 1 else None
+            found.append((path, bodies))
+    return found
 
 
 def moved_to(name, case, recorded):

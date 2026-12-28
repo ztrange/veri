@@ -940,7 +940,7 @@ When a case in the tree is the same case as a recorded one; `tests_frozen`, `tes
 
 ## moved_case
 The one other test file holding a recorded case whose own file has moved; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
-- `sole_holder(name, case)`: `(path, bodies)` of the one other test file holding `case` at HEAD, when HEAD no longer holds `name`; else `None`.
+- `sole_holder(name, case)`: `(path, bodies)` of the one other test file holding `case` at HEAD, when HEAD no longer holds `name`; else `None`. `holders(name, case)`: `(path, bodies)` of every test file holding `case` at HEAD.
 - `moved_to(name, case, recorded)`: `sole_holder`'s answer as `(path, body)` when that body keeps `recorded`'s assertion lines, else `None`. `moved_line(found, case)`: the record line naming it, with its `helpers:` line when the body calls a helper.
 
 ## frozen_record
