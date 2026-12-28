@@ -3223,3 +3223,20 @@ def test_passes_in_gives_the_gate_an_empty_stdin_and_not_the_callers_6540(tmp_pa
         os.close(saved)
 
     assert result == (True, "")
+
+
+@pytest.mark.process("verify_gates.fails_at_head adds and removes a real git worktree of HEAD~1")
+def test_fails_at_head_leaves_no_scratch_worktree_registered_in_the_repository_6540(tmp_path, monkeypatch):
+    verify_gates = importlib.import_module("veri.verify_gates")
+    new_repo(tmp_path)
+    for message in ("base", "red"):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", message],
+                       cwd=tmp_path, check=True)
+    monkeypatch.chdir(tmp_path)
+
+    result = verify_gates.fails_at_head("exit 1", "")
+
+    listed = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=tmp_path, check=True,
+                            capture_output=True, text=True).stdout
+    assert (result, [line for line in listed.splitlines() if line.startswith("worktree ")]) == (
+        True, ["worktree %s" % os.path.realpath(tmp_path)])
