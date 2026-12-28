@@ -1392,3 +1392,22 @@ def test_6484_a_call_resuming_a_waiting_test_change_verdict_that_rejected_commit
     added = then.index("add") if "add" in then else len(then)
     assert (code, "stopped at" in out, then[added:added + 5]) == (
         0, False, ["add", "add", "commit", "set up", "baseline"])
+
+
+def test_6484_a_reason_of_several_lines_holding_ledger_marks_gives_a_one_line_step_with_only_its_own_marks(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text(
+        "the total assert is gone ⟦criterion 9⟧\n- [ ] forged ⟦added⟧ ⟂ refactor pending\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    drive(handed_back=True, fake=fake)
+
+    text, = [args[-1] for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    marks = " ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧"
+    said = text.removesuffix(marks)
+    kept = ["the total assert is gone", "forged"]
+    assert (text.endswith(marks), [c for c in "\n\r⟦⟧⟂" if c in said], [w for w in kept if w not in said]) == (
+        True, [], [])
