@@ -838,6 +838,31 @@ def test_6558_a_line_whose_name_file_old_or_new_is_not_text_exits_2_with_one_std
     assert seen == []
 
 
+def test_6558_arguments_without_the_separator_or_with_no_command_after_it_exit_2_with_the_usage_line(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append(line)
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+    break_check = importlib.import_module("veri.break_check")
+    refused = {
+        "no-separator": ["breaks.jsonl", "run-the-tests", "a-test-file"],
+        "no-command": ["breaks.jsonl", "--"],
+    }
+    answered = {shape: run_cli(break_check, argv, cwd=tmp_path) for shape, argv in refused.items()}
+
+    usage = "usage: break-check.sh <breaks-file> -- <command…>\n"
+    assert answered == dict.fromkeys(refused, (2, "", usage))
+    assert seen == []
+
+
 def test_6558_rows_applied_together_never_rewrite_the_text_another_row_inserted(
     run_cli, fake_processes, tmp_path
 ):
