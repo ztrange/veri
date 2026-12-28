@@ -264,6 +264,13 @@ def _refusing(step):
             ("stop-requested.sh", None): (3, "")}
 
 
+def _verdict_ends(wt, monkeypatch, step, code):
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (code, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+    return fake
+
+
 def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_launched(drive, monkeypatch):
     wt = drive.wt
     step = _finished_step(wt)
@@ -1132,9 +1139,7 @@ def test_6484_a_passed_test_change_verdict_rerecords_the_judged_case_with_its_re
     step = _finished_step(wt)
     reason = "the lost check is still made by tests/test_two.py::test_two\nVERDICT: PASS"
     (wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\n")
-    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (0, "")})
-    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
-                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
 
     code, out, _ = drive(handed_back=True, fake=fake)
 
@@ -1155,9 +1160,7 @@ def test_6484_a_passed_test_change_verdict_posts_the_test_change_comment_naming_
     wt = drive.wt
     step = _finished_step(wt)
     (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
-    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (0, "")})
-    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
-                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
 
     drive(handed_back=True, fake=fake)
 
@@ -1178,9 +1181,7 @@ def test_6484_a_test_change_verdict_other_than_0_rerecords_nothing_and_leaves_ev
     record = wt / frozen_record.record_path(step)
     before = record.read_bytes()
     (wt / ".tdd" / "verify-test-change.reason").write_text(reason)
-    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (verdict, "")})
-    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
-                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+    fake = _verdict_ends(wt, monkeypatch, step, verdict)
 
     drive(handed_back=True, fake=fake)
 
