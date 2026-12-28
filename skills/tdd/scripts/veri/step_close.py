@@ -8,7 +8,6 @@ import pathlib
 import re
 import sys
 import time
-from functools import partial
 
 import fused
 import fused_step
@@ -195,7 +194,7 @@ def checks(here, green_sha):
         leave_rejected(here, green_sha, skipped)
     if verdict:
         raise fused.Stop(SUBSTEP, "%s exit %d" % (fused.TEST_CHANGE_LEAF, verdict), verdict)
-    approve(wt, n, skipped, partial(fused.checked, SUBSTEP))
+    fused.approve_test_change(SUBSTEP, wt, n, skipped)
     fused.checked(SUBSTEP, *rerecord, cwd=wt)
 
 
@@ -204,7 +203,7 @@ def leave_rejected(here, green_sha, cases):
     wt, n, step = here.wt, here.n, here.step
     reason = ""
     with contextlib.suppress(FileNotFoundError):
-        reason = test_change_reason(wt)
+        reason = fused.test_change_reason(wt)
     reason += "".join("\nTEST_CHANGE: %s" % case for case in cases)
     with open(run_dir.run_file(wt, "verify-refactor.reason"), "w") as f:
         f.write(reason)
@@ -246,19 +245,6 @@ def judge(here, cases):
         fused.launch(SUBSTEP, wt, leaf, *args, env=fused.step_env(n, step), **files)
         fused.save_wait(wt, n, NAME, leaf, {})
     return fused.wait(wt, n, NAME, leaf)
-
-
-def approve(wt, n, cases, run):
-    """<cases> re-recorded with the verify-test-change reason as the approval, then commented on the issue, each
-    script call made through <run>."""
-    run(fused.script(TESTS_FROZEN), "rerecord-approved", LEDGER % n, "--approval", test_change_reason(wt), *cases,
-        cwd=wt)
-    run(fused.script(COMMENT), n, "test-change", *cases, cwd=wt)
-
-
-def test_change_reason(wt):
-    with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
-        return f.read()
 
 
 def commit(here):

@@ -239,6 +239,19 @@ def test_change_launch(n, base, cases):
              "err": run_dir.run_file("", "verify-test-change.err")})
 
 
+def test_change_reason(wt):
+    with open(run_dir.run_file(wt, TEST_CHANGE_REASON)) as f:
+        return f.read()
+
+
+def approve_test_change(where, wt, n, cases, run=checked):
+    """<cases> re-recorded with the verify-test-change reason as the approval, then commented on the issue, each
+    script call made through <run> at <where>."""
+    run(where, script("tests-frozen.sh"), "rerecord-approved", run_dir.ledger("", n), "--approval",
+        test_change_reason(wt), *cases, cwd=wt)
+    run(where, script("comment.sh"), n, "test-change", *cases, cwd=wt)
+
+
 def refused_by(where, wt):
     """Stop at <where> with exit 2 while `.tdd/leaf.owner` names a live leaf, as supervise.sh would refuse the launch,
     before a launch touches any file: a refused launch leaves every leaf output as it was (#5044)."""

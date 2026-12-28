@@ -8,7 +8,6 @@ import fused_step
 import pr_finish
 import preflight_support
 import run_dir
-import step_close
 import tunables
 
 SPEC = run_dir.issue_file("", "%s", fused.SPEC_SUFFIX)
@@ -224,7 +223,7 @@ def _settle_test_change(resume, state):
                       run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
         raise fused.Stop(SUBSTEP_4, "bailed " + NO_VERDICT, 2)
     if verdict == 1:
-        named = preflight_test_change.named_cases(step_close.test_change_reason(wt), state["cases"])
+        named = preflight_test_change.named_cases(fused.test_change_reason(wt), state["cases"])
         try:
             preflight_test_change.bail_if_put_back_before(
                 preflight_test_change.RefusedRerecord(n, wt, "", verdict, named))
@@ -236,7 +235,7 @@ def _settle_test_change(resume, state):
     if verdict:
         wait = (fused.script("wait-leaf.sh"), state["leaf"])
         raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
-    step_close.approve(wt, n, state["cases"], partial(fused.checked, SUBSTEP_4))
+    fused.approve_test_change(SUBSTEP_4, wt, n, state["cases"])
     os.remove(run_dir.issue_file(wt, n, preflight_test_change.REBASED_FROM))
 
 

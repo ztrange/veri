@@ -14,7 +14,6 @@ from frozen_record import body_record
 from fused_step import plan_commit_commands
 from ledger import flat, handed_out, ledger_steps, read_ledger
 from preflight_support import Stop, call, checked, save_pending, script
-from step_close import approve, test_change_reason
 from tests_frozen_check_earlier import put_back_keys
 from tests_frozen_rerecord import earlier_records
 
@@ -43,7 +42,7 @@ def settle_test_change(refused):
     and judges the cases it does not name again, any other stops as <refused>."""
     verdict = await_test_change(refused)
     if verdict == 1:
-        reason = test_change_reason(refused.wt)
+        reason = fused.test_change_reason(refused.wt)
         named = named_cases(reason, refused.cases)
         bail_if_put_back_before(replace(refused, cases=named))
         add_puts_back(refused.n, refused.wt, named, partial(checked, SET_UP_STEP))
@@ -56,7 +55,7 @@ def settle_test_change(refused):
     if verdict != 0:
         raise Stop(SET_UP_STEP, refused.what, refused.code)
     n, wt, cases = refused.n, refused.wt, refused.cases
-    approve(wt, n, cases, partial(checked, SET_UP_STEP))
+    fused.approve_test_change(SET_UP_STEP, wt, n, cases, checked)
     os.remove(run_dir.issue_file(wt, n, REBASED_FROM))
 
 
@@ -76,7 +75,7 @@ def insert_puts_back(n, wt, cases):
     """Adds, before the next unchecked step, else after the last one, the step putting back what the REJECT names;
     the ledger's path."""
     path = ledger_path(n)
-    reason = flat(test_change_reason(wt))
+    reason = flat(fused.test_change_reason(wt))
     steps = ledger_steps(read_ledger(os.path.join(wt, path)))
     where, anchor = next((("before", step.text) for step in steps if handed_out(step)), ("after", steps[-1].text))
     texts = ["put back in %s the check the verifier's reason names: %s ⟦puts-back: %s⟧ ⟦diff-checked⟧"

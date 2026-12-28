@@ -634,6 +634,8 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `TEST_CHANGE_LEAF`: the name of the leaf that gives the `test-change` verdict.
 - `TEST_CHANGE_REASON`: the file name, under `.tdd/`, of the `test-change` verdict's reason.
 - `test_change_launch(n, base, cases)`: `launch`'s command and arguments, and its `out` and `err`, for the `test-change` verdict over `cases`.
+- `test_change_reason(wt)`: the text of the run's verify-test-change reason file.
+- `approve_test_change(where, wt, n, cases, run=checked)`: the `cases` re-recorded with that reason as the approval, then the `test-change` comment, each call made as `run(where, …)`, which raises on a failure at `<where>`. `preflight_test_change` passes `preflight_support.checked`, for its own `Stop`.
 - `report(where, wt, path, *keys, every=False)`: a leaf's report lines through `extract-result.sh`, printing none of it (FC2). `changed_paths(where, wt)`: each changed or untracked file, one by one (`git status --porcelain --untracked-files=all`), a rename by its new path.
 
 ## harvest_usage
@@ -1502,12 +1504,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
-
-## step_close
-- `approve(wt, n, cases, run)`: the `cases` re-recorded with the verify-test-change reason as the approval, then the `test-change` comment, each script call made through the caller's runner, whose stop a failing call raises. `preflight` and `resume_rebase` share it.
-- `test_change_reason(wt)`: the text of the run's verify-test-change reason file. `preflight` shares it.
-- `mirror(wt, n, step)`, `next_stop(wt, n)`, `stop_check(wt, at=SUBSTEP)`: the step-done mirror, where the run goes next (`draft-pr` or `cycle`) and the stop ask; `step_tick` shares them.
-- `unforeseen_stops(at)`: a context manager turning an error that is neither a Stop nor a Waiting into a Stop at `at` with exit 2; `step_tick` shares it.
 
 ## revise_verdict
 - `NAME`: the owner of `revise.sh`'s wait record. `SPEC`: the run's spec path, `%s` for the issue. `SKIPPED`: the answer of a re-verify the run switched off. `STAGES`: the stage script of each phase.
