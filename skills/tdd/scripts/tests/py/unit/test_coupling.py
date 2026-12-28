@@ -1577,3 +1577,16 @@ UNPARSED_HELD = 'print "x"\nN = ("a.py",)\n'
 ])
 def test_a_script_name_reaching_a_call_or_held_in_no_tuple_of_its_own_is_still_counted_6510(text, coupling):
     assert coupling.invoking("a", ".py", text.encode())
+
+
+@pytest.mark.parametrize("text", [
+    'N = ("a.py",)\nrun(x if N else y)',
+    'N = ("a.py",)\nA, B = N',
+    'class C:\n    def f(self):\n        N = ("a.py",)\n    def g(self): run(self.N)',
+    'class C:\n    N = ("a.py",)\n    K = 1\n    def f(self): run(self.K)',
+    'x = 1\nlonger = 22\nN = ("a.py",)',
+    UNPARSED_HELD + '(f, "{run(N)}")',
+])
+def test_a_script_name_in_a_tuple_that_no_call_receives_in_any_of_these_python_forms_is_not_counted_6510(
+        text, coupling):
+    assert not coupling.invoking("a", ".py", text.encode())
