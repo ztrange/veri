@@ -282,6 +282,31 @@ def _pull_request(stack, slice_branch, cut, default):
                  _closes(stack, default, cut) + _unproven(default, cut))
 
 
+def _head_to_merge(slice_branch, cut, default, pr):
+    """(the head to merge, None): <cut> itself while it holds origin/<default>, else its rebase, pushed to
+    <slice_branch> under a lease and green on CI; (None, exit code), the merge lock freed, when the rebase conflicts,
+    the push fails or CI is red or gives no answer."""
+    if git.ok("merge-base", "--is-ancestor", "origin/" + default, cut, cwd="."):
+        return cut, None
+    try:
+        head = _rebased(cut, default)
+    except _Conflict as conflict:
+        return None, _declined("the rebase of the slice branch %s onto origin/%s conflicts: %s"
+                               % (slice_branch, default, " ".join(str(conflict).split())), pr)
+    leased = git.network("push", "--force-with-lease=%s:%s" % (slice_branch, cut), "origin",
+                         "%s:refs/heads/%s" % (head, slice_branch), cwd=".")
+    if leased.returncode:
+        return None, _freed(_kept("the leased push of the rebased head %s to the slice branch %s failed (exit %d): %s"
+                                  % (head, slice_branch, leased.returncode, " ".join(leased.stderr.split())), pr))
+    ci = merge_common.ci_wait(lambda: stack_fix.script("wait-ci.sh", pr, "540", "", head)[0])
+    if ci == 1:
+        return None, _declined("CI is red on the rebased head %s of the slice branch %s" % (head, slice_branch), pr)
+    if ci != 0:
+        return None, _freed(_kept("wait-ci.sh exits %d: no answer on CI at the rebased head %s of the slice branch %s"
+                                  % (ci, head, slice_branch), pr))
+    return head, None
+
+
 def main(argv):
     settings, ended = _settings(argv)
     if settings is None:
@@ -308,24 +333,9 @@ def main(argv):
             said.append(run.stderr or "")
             return run.returncode
 
-        head = cut
-        if not git.ok("merge-base", "--is-ancestor", "origin/" + default, cut, cwd="."):
-            try:
-                head = _rebased(cut, default)
-            except _Conflict as conflict:
-                return _declined("the rebase of the slice branch %s onto origin/%s conflicts: %s"
-                                 % (slice_branch, default, " ".join(str(conflict).split())), pr)
-            leased = git.network("push", "--force-with-lease=%s:%s" % (slice_branch, cut), "origin",
-                                 "%s:refs/heads/%s" % (head, slice_branch), cwd=".")
-            if leased.returncode:
-                return _freed(_kept("the leased push of the rebased head %s to the slice branch %s failed (exit %d): %s"
-                                    % (head, slice_branch, leased.returncode, " ".join(leased.stderr.split())), pr))
-            ci = merge_common.ci_wait(lambda: stack_fix.script("wait-ci.sh", pr, "540", "", head)[0])
-            if ci == 1:
-                return _declined("CI is red on the rebased head %s of the slice branch %s" % (head, slice_branch), pr)
-            if ci != 0:
-                return _freed(_kept("wait-ci.sh exits %d: no answer on CI at the rebased head %s of the slice branch %s"
-                                    % (ci, head, slice_branch), pr))
+        head, ended = _head_to_merge(slice_branch, cut, default, pr)
+        if head is None:
+            return ended
         code = merge_common.merge(gate, pr, repo, number, head, driver="rest")
         if re.search(RULES, said[-1]):
             return _freed("the merge of %s was refused under the repository's rules (exit %d): %s; the merge lock"
