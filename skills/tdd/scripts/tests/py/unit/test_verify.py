@@ -2263,6 +2263,32 @@ def test_fails_at_head_answers_when_removing_its_scratch_directory_fails_6540(tm
     assert verify_gates.fails_at_head("make lint", "red\n") is True
 
 
+def test_fails_at_head_leaves_no_scratch_worktree_or_directory_when_the_gate_run_raises_6540(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    worktrees = set()
+
+    def gate_raises(args, **_):
+        words = [str(a) for a in args]
+        if words[0] == "sh":
+            raise RuntimeError("gate run broke")
+        if "add" in words:
+            os.mkdir(words[-2])
+            worktrees.add(words[-2])
+        if "remove" in words:
+            os.rmdir(words[-1])
+            worktrees.discard(words[-1])
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    through_fixture(fake_processes, gate_raises)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    with pytest.raises(RuntimeError, match="gate run broke"):
+        verify_gates.fails_at_head("make lint", "red\n")
+
+    assert (worktrees, list(tmp_path.iterdir())) == (set(), [])
+
+
 def test_added_markers_asks_git_log_for_uncoloured_built_in_diffs_so_the_markers_are_read_6540(fake_processes):
     log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
 
