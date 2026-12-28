@@ -11,7 +11,7 @@
 - [x] No test's assertion changes: the branch's diff touches a file under `skills/tdd/scripts/tests/` only to add cases or to follow a moved name, and `skills/tdd/scripts/veri/README.md` indexes `stack_live` ⟦diff-checked⟧ ⟦criterion 4⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_settings` refuses with exit 2 and "the main working tree cannot be read" when the outage check raises `OSError` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `_tested_cut` refuses with "stack-green.sh exits 2: no answer on the stack's tested cut" (the existing case still passes with the branch disabled) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `_tested_cut` refuses with "stack-green.sh exits 2: no answer on the stack's tested cut" (the existing case still passes with the branch disabled) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_pushed_slice` stops on a failed `git fetch`, freeing the lock with the "git fetch origin failed" refusal (the existing case still passes with the branch disabled) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_pull_request` opens the pull request with the title "Land <stack> at <cut10>" ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_landing` passes `wait_first=bool(code)` to the settle window, so it waits before the first read after a non-zero merge call ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
