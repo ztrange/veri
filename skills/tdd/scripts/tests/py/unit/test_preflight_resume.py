@@ -249,6 +249,31 @@ def test_6484_a_refused_rerecord_launches_one_test_change_verdict_over_every_nam
                          "tests/test_one.py::test_same", "tests/test_two.py::test_same"]]
 
 
+def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_launched(drive, monkeypatch):
+    wt, step = drive.wt, "add one ⟦criterion 1⟧"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    at_launch = []
+
+    class ReadsAtLaunch(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            if os.path.basename(name) == "detach-leaf.sh":
+                record = wt / ".tdd" / "issue-12-rebased-from"
+                at_launch.append(record.read_text().split() if record.exists() else None)
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    fake = ReadsAtLaunch(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
+                              ("stop-requested.sh", None): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
+
+    drive(handed_back=True, fake=fake)
+
+    assert at_launch == [[PRE]]
+
+
 def test_a_setup_command_that_fails_after_the_resume_rebase_stops_at_3_and_starts_no_baseline_suite_6279(drive):
     class SetupFailsOnceRebased(Fake):
         def __call__(self, name, *args, cwd=None, env=None):
