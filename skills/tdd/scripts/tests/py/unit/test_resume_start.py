@@ -1076,3 +1076,35 @@ def test_6484_after_a_carried_rebase_a_reject_naming_some_cases_puts_back_those_
               if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-test-change"]
     assert (put_back, judged) == (
         ["tests/t.py::test_a"], [("tests/t.py::test_a", "tests/t.py::test_c"), ("tests/t.py::test_c",)])
+
+
+def test_6484_after_a_carried_rebase_a_reject_of_a_case_a_ticked_puts_back_step_names_bails_revise_exhausted(
+        resume, monkeypatch):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    case = "tests/t.py::test_a"
+    (resume.wt / ".tdd" / "issue-12.md").write_text(LEDGER.replace(
+        "- [ ] two", "- [x] put it back ⟦puts-back: %s⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧\n- [ ] two" % case))
+    reason = "the merge dropped the assert on the total"
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\nVERDICT: REJECT\n")
+    notes = []
+
+    class ReadsTheBailNote(Rebase):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            if os.path.basename(name) == "bail.sh" and "--note-file" in args:
+                with open(os.path.join(cwd, args[args.index("--note-file") + 1])) as note:
+                    notes.append(note.read())
+            return super().__call__(name, *args, cwd=cwd, env=env, **kw)
+
+    fake = ReadsTheBailNote({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)},
+                            waits={"verdict-test-change": [1]})
+    monkeypatch.setattr(importlib.import_module("preflight_support"), "run_script", fake)
+
+    code, out, _, _ = resume(fake=fake)
+
+    added = [c[1] for c in fake.calls if c[0] == "add-ledger-step.sh"]
+    assert (code, out.splitlines()[-1], fake.bails(), len(added),
+            [(case in note, reason in note) for note in notes]) == (
+        1, "stopped at 4 bailed revise-exhausted", [("12", "revise-exhausted", "test-change")], 0, [(True, True)])
