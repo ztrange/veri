@@ -6,6 +6,7 @@ from functools import partial
 import fused
 import fused_step
 import pr_finish
+import preflight_support
 import run_dir
 import step_close
 import tunables
@@ -55,14 +56,14 @@ def carried_rebase(resume, preflight, text):
 
 def _left_rebased_from(resume):
     """A rebased-from file an earlier launch left: the frozen tests re-recorded against its last sha."""
-    import preflight
+    import preflight_test_change
     waited = fused.load_wait(resume.wt, resume.n, REBASE_OWNER)
     if waited is not None:
         _settle_test_change(resume, waited[1])
     else:
-        shas = (_read(resume.wt, run_dir.issue_file(".", resume.n, preflight.REBASED_FROM)) or "").split()
+        shas = (_read(resume.wt, run_dir.issue_file(".", resume.n, preflight_test_change.REBASED_FROM)) or "").split()
         if shas and _rerecord(resume, {}, shas[-1]):
-            os.remove(run_dir.issue_file(resume.wt, resume.n, preflight.REBASED_FROM))
+            os.remove(run_dir.issue_file(resume.wt, resume.n, preflight_test_change.REBASED_FROM))
 
 
 def _start_rebase(resume, preflight, text):
@@ -183,12 +184,12 @@ def _rerecord(resume, state, pre):
     code, out, _ = fused.call(*rerecord, cwd=wt)
     if code in (0, 3):
         return True
-    import preflight
-    cases = preflight.refused_cases(wt, ledger, out)
+    import preflight_test_change
+    cases = preflight_test_change.refused_cases(wt, ledger, out)
     if code == 1 and cases:
-        with open(run_dir.issue_file(wt, n, preflight.REBASED_FROM), "a") as f:
+        with open(run_dir.issue_file(wt, n, preflight_test_change.REBASED_FROM), "a") as f:
             f.write(pre + "\n")
-        _judge_and_settle(resume, state, preflight.without_put_back(wt, ledger, cases))
+        _judge_and_settle(resume, state, preflight_test_change.without_put_back(wt, ledger, cases))
         return
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
 
@@ -212,7 +213,7 @@ def _judge(resume, state, cases):
 def _settle_test_change(resume, state):
     """Waits on the launched verdict-test-change; a PASS re-records its cases, a REJECT adds the put-back step for the
     cases it names and judges the rest again, anything else stops."""
-    import preflight
+    import preflight_test_change
     n, wt = resume.n, resume.wt
     verdict = fused.wait(wt, n, REBASE_OWNER, state["leaf"])
     if verdict == 2:
@@ -222,19 +223,20 @@ def _settle_test_change(resume, state):
                       run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
         raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
     if verdict == 1:
-        named = preflight.named_cases(preflight.test_change_reason(wt), state["cases"])
+        named = preflight_test_change.named_cases(step_close.test_change_reason(wt), state["cases"])
         try:
-            preflight.bail_if_put_back_before(preflight.RefusedRerecord(n, wt, "", verdict, named))
-        except preflight.Stop as stop:
+            preflight_test_change.bail_if_put_back_before(
+                preflight_test_change.RefusedRerecord(n, wt, "", verdict, named))
+        except preflight_support.Stop as stop:
             raise fused.Stop(SUBSTEP_4, stop.what, stop.code) from stop
-        preflight.add_puts_back(n, wt, named, partial(pr_finish.answered, SUBSTEP_4))
+        preflight_test_change.add_puts_back(n, wt, named, partial(pr_finish.answered, SUBSTEP_4))
         _judge_and_settle(resume, state, [case for case in state["cases"] if case not in named])
         return
     if verdict:
         wait = (fused.script("wait-leaf.sh"), state["leaf"])
         raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
     step_close.approve(wt, n, state["cases"], partial(fused.checked, SUBSTEP_4))
-    os.remove(run_dir.issue_file(wt, n, preflight.REBASED_FROM))
+    os.remove(run_dir.issue_file(wt, n, preflight_test_change.REBASED_FROM))
 
 
 def _end_step_diff(n, wt, pre):

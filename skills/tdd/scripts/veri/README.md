@@ -1391,6 +1391,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `preflight_baseline`: preflight's baseline suite tiers and the settled lines it prints once they pass.
 - `preflight_readiness`: preflight's environment and readiness checks, with the permissions record.
 - `preflight_support`: the process helpers, pending wait and carried state `preflight`'s modules share.
+- `preflight_test_change`: the test-change verdict over the locked cases a rebase changed, and what it settles; `preflight` and `resume_rebase` import it.
 - `plan-publish.sh`: SKILL.md step 2's fixed tail once the plan is written, in one call.
 - `run-start.sh`: SKILL.md step 1's fixed calls after preflight, in one call.
 - `resume-start.sh`: RESUME.md sub-steps 1-4's fixed calls and the owed verify-plan launch, in one call.
@@ -1578,6 +1579,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `issue_body(n, wt)`: a temporary file holding the issue's body.
 - `CARRIED`: what one run of `preflight` settles for the rest of it. `save_pending(wt, n, *fields)`, `load_pending(wt, n)`: the wait record preflight exits 3 on, written once a suite is started and before the wait on it, so a call killed while waiting is picked up by the next one; `drop_pending(wt, n)` removes it when the baseline ends or stops. `carried_lines()`: its `stray=` and `rebased_from=` lines. `stopped(step, what, code)`: prints them and `stopped at <step> <what>`, returning `code`.
 - `leased_push(wt, pre)`: publish a resume rebase that moved the branch, from a clean tree.
+
+## preflight_test_change
+- `RefusedRerecord(n, wt, what, code, cases)`: a refused `rerecord-rebased`. `refused_cases(wt, ledger, refused)`, `without_put_back(wt, ledger, cases)`, `named_cases(reason, cases)`: the cases to judge. `launch_test_change(refused)`, `settle_test_change(refused)`: the verdict's launch and settlement.
+- `bail_if_put_back_before(refused)`, `add_puts_back(n, wt, cases, run)`: the second-REJECT bail and the committed put-back step.
+- `recorded_base(n, wt, main)`, `ledger_path(n)`, `SET_UP_STEP`, `REBASED_FROM`: what `preflight` shares with the judgement.
 
 ## run_start
 - `preflight_file(n)`: the settled file `preflight.sh` wrote for issue `<n>`, under its worktree when called from the main tree, else under this directory's `.tdd/`.
