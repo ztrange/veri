@@ -2094,6 +2094,20 @@ def test_a_pass_through_a_non_default_reader_in_a_tree_whose_signature_takes_no_
     assert (grading.code, grading.out, named, (tmp_path / "GRADED").exists()) == (2, "", (True, True), False), err
 
 
+def test_6537_a_grading_whose_tree_formula_gives_no_signature_exits_2_with_its_grading_event_already_journalled(
+        tmp_path, monkeypatch, capsys, grade_prose, fake_processes):
+    _grader_tree(tmp_path, monkeypatch, grade_prose, fake_processes,
+                 "BEGIN GRADES\nA1: PASS - blue\nVERDICT: PASS\nEND GRADES\n")
+    _tree_whose_signature_takes_no_text(tmp_path, grade_prose)
+
+    grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md", read=lambda file: "The default branch says blue.\n")
+
+    events = tmp_path / ".tdd" / "events.jsonl"
+    journalled = [(e.get("event"), e.get("unit"), e.get("verdict"))
+                  for e in map(json.loads, events.read_text().splitlines() if events.exists() else [])]
+    assert (grading.code, journalled) == (2, [("grading", "unit.md", "PASS")]), capsys.readouterr().err
+
+
 def test_4336_convert_reads_each_requirements_md_once_per_call_and_writes_the_signatures_signature_gives(
         tmp_path, monkeypatch, grade_prose):
     (tmp_path / "skills" / "tdd" / "scripts").mkdir(parents=True)
