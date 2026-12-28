@@ -512,3 +512,17 @@ def test_the_one_stderr_line_on_a_report_that_cannot_be_read_names_the_report_fi
     code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert (code, [".tdd/develop-legacy.out" in line for line in err.splitlines()]) == (2, [True])
+
+
+def test_6535_a_report_whose_only_function_is_uncalled_with_a_proof_line_exits_3_and_leaves_an_empty_record(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / ".tdd").mkdir()
+    report = ("FUNCTION: src/a.py | unused | uncalled\n"
+              "PROOF: git grep -n unused prints its definition only\n")
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    with_git(fake_processes, {})
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None) == (3, "")
