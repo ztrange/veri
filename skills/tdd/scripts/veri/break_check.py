@@ -23,7 +23,7 @@ def main(argv):
     if len(argv) < 3 or argv[1] != "--":
         return entry.refuse(usage=USAGE)
     rows = [json.loads(line) for line in Path(argv[0]).read_text().splitlines()]
-    if run_with({}, argv[2:], timeout=None).returncode:
+    if run_with({}, argv[2:], timeout=time_bound()).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
     answers = [answer_alone(row) for row in rows]
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]

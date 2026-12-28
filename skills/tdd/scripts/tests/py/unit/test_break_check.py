@@ -701,3 +701,33 @@ def test_6558_a_row_that_makes_the_combined_run_outlive_the_probe_timeout_is_spl
 
     assert (code, out) == (2, "good: unpinned\nendless: no-answer\n")
     assert (tmp_path / "two.py").read_bytes() == b"second = 2\n"
+
+
+def test_6558_a_command_that_with_no_break_applied_outlives_the_probe_timeout_exits_2_with_one_stderr_line_and_no_row_answered(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    seen = []
+
+    def command_never_returns(line, **kwargs):
+        if line != "run-the-tests":
+            return (0, "", "")
+        seen.append((tmp_path / "one.py").read_bytes())
+        return HANGS
+
+    fake = fake_processes.answers({}, default=command_never_returns)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (2, "")
+    assert len(err.splitlines()) == 1
+    assert seen == [b"first = 1\n"]
