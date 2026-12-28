@@ -29,3 +29,6 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the cases repeat writing `breaks.jsonl`, importing `veri.break_check` and calling `run_cli` with `run-the-tests`; move these into one helper
 - test-only | Duplicated Code: Extract Function — in the same file, the last two cases repeat the setup that writes the `kept` files and the `quiet test files` line in `CLAUDE.md`, builds the rows and registers the `git rev-parse` answer; move it into one helper
 - test-only | Duplicated Code: Extract Function — in the same file, the two overlapping-rows cases share their file setup, `red_on_second` and the `alone` assertion; move the shared part into one helper, keeping expected values literal
+### in a repository that declares no `quiet test files` command and has none by default, a row's `case` runs through its `one test file` command, the case as its `"$1"` ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `test_break_check.py`, move the repeated writing of the rows to `breaks.jsonl`, the import of `veri.break_check` and the `run_cli` call into one helper
+- test-only | Mysterious Name: Rename Variable — `fake_processes_seen` in the `one test file` case holds the installed process fake, so rename it to `processes`
