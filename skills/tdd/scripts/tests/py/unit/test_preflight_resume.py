@@ -5,7 +5,7 @@ import os
 import re
 
 import pytest
-from veri import run_dir
+from veri import frozen_record, run_dir
 
 PRE = "a" * 40
 POST = "b" * 40
@@ -221,6 +221,32 @@ def test_4023_rerecord_rebased_exit_3_goes_on_and_any_other_failure_stops(drive,
     code, out, fake = drive(ledger=True, handed_back=True, answers={("tests-frozen.sh", None): (rerecord, "")})
 
     assert (code, fake.names()[-1] == "tests-frozen.sh") == ((1, True) if stops else (0, False))
+
+
+def test_6484_a_refused_rerecord_launches_one_test_change_verdict_over_every_named_case(drive, monkeypatch):
+    wt, base = drive.wt, "c" * 40
+    owned = {"add one (RP4) ⟦criterion 1⟧": "tests/test_one.py", "add two ⟦criterion 1⟧": "tests/test_two.py"}
+    for step, name in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(name, "test_same", step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("".join("- [x] %s\n" % step for step in owned))
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write(base + "\n")
+
+    class AnyRunner(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    fake = AnyRunner(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "".join("test_same (%s)\n" % s for s in owned)),
+                          ("stop-requested.sh", None): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
+
+    drive(handed_back=True, fake=fake)
+
+    launches = [[os.path.basename(a) for a in args[:3]] + list(args[3:])
+                for script, args, _, _ in fake.calls if script == "detach-leaf.sh"]
+    assert launches == [["supervise.sh", "verdict-test-change", "run-verdict.sh", "--branch-base", base,
+                         "test-change", ".tdd/issue-12-spec.md",
+                         "tests/test_one.py::test_same", "tests/test_two.py::test_same"]]
 
 
 def test_a_setup_command_that_fails_after_the_resume_rebase_stops_at_3_and_starts_no_baseline_suite_6279(drive):

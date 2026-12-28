@@ -6,6 +6,7 @@ import sys
 
 import conductor_launch
 import event
+import fused
 import git
 import github_outage
 import leaf_launch_env
@@ -16,6 +17,7 @@ import run_pins
 import run_records
 import stack_branch
 import tunables
+from frozen_record import body_record
 from preflight_baseline import Launch, Settled, baseline_suite, finish
 from preflight_readiness import check_environment, check_readiness
 from preflight_support import (
@@ -24,10 +26,12 @@ from preflight_support import (
     call,
     checked,
     issue_body,
+    label,
     load_pending,
     script,
     stopped,
 )
+from tests_frozen_rerecord import earlier_records
 
 USAGE = "usage: preflight.sh <n> <slug>"
 SET_UP_STEP = 3
@@ -57,8 +61,33 @@ def handed_back(n, wt, ledger):
     head = checked(SET_UP_STEP, "git", "rev-parse", "HEAD", cwd=wt).strip()
     checked(SET_UP_STEP, script("event.sh"), "resume-rebase", "from=" + pre, "rebased=" + head, cwd=wt,
             env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
-    checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-rebased", ledger, pre, cwd=wt, ok=(0, 3))
+    rerecord = (script("tests-frozen.sh"), "rerecord-rebased", ledger, pre)
+    code, out, _ = call(*rerecord, cwd=wt)
+    if code not in (0, 3):
+        cases = refused_cases(wt, ledger, out)
+        if cases:
+            launch_test_change(n, wt, cases)
+        raise Stop(SET_UP_STEP, label(*rerecord), code)
     checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+
+
+def refused_cases(wt, ledger, refused):
+    """`<file>::<case>` of each `<case> (<owning step>)` line of <refused>, from that step's frozen record."""
+    os.chdir(wt)
+    with open(ledger, encoding="utf-8") as f:
+        steps = f.read().splitlines()
+    owned = {"%s (%s)" % (case, step): name + "::" + case
+             for step, _, records in earlier_records(steps, "")
+             for name, case, _ in filter(None, map(body_record, records))}
+    return list(filter(None, map(owned.get, refused.splitlines())))
+
+
+def launch_test_change(n, wt, cases):
+    base = recorded_base(n, wt, run_dir.main_tree_from_files(wt))
+    fused.launch(SET_UP_STEP, wt, "verdict-test-change", "run-verdict.sh", "--branch-base", base, "test-change",
+                 ".tdd/issue-%s-spec.md" % n, *cases, env=tunables.with_values(VERI_ISSUE=n),
+                 out=run_dir.run_file("", "verify-test-change.reason"),
+                 err=run_dir.run_file("", "verify-test-change.err"))
 
 
 def recorded_base(n, wt, main):
