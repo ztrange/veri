@@ -1601,3 +1601,29 @@ def test_a_script_name_in_a_tuple_that_no_call_receives_in_any_of_these_python_f
 def test_a_script_name_in_a_tuple_or_list_passed_whole_by_keyword_or_by_name_is_still_counted_6510(
         ext, text, coupling):
     assert coupling.invoking("a", ext, text.encode())
+
+
+@pytest.mark.parametrize("ext, text", [
+    (".js", 'const N = ["a.js"];\nconst A = N;\nconst B = N;\nrun(B)'),
+    (".js", 'const N = ["a.js"];\nif (x) {}\nif (m = N) { run(m) }'),
+    (".js", 'const N = ["a.js"];\nif (m = N, k = N) { run(k) }'),
+    (".js", 'const A = B = ["a.js"];\nrun(B)'),
+    (".js", 'const NAMES = ["a.js"];\nif (m = NAMES) { run(m) }'),
+    (".js", 'const NAMES = ["a.js"];\nconst Mmm = NAMES;\nrun(Mmm)'),
+    (".js", 'const N = ["a.js"];\nrun(\n  M = N\n)'),
+    (".js", 'const N = ["a.js"];\n`${x} ${run(N)}`'),
+    (".py", 'A = B = ("a.py",)\nrun(B)'),
+    (".py", 'N = obj.x = ("a.py",)\nrun(obj.x)'),
+    (".py", 'N = ("a.py",)\ndef f(z, y, M=N): run(M)'),
+    (".py", 'N = ("a.py",)\ndef f(z, y, /, M=N): run(M)'),
+    (".py", 'N = ("a.py",)\ndef f(z, M=N, /): run(M)'),
+    (".py", 'N = ("a.py",)\ndef f(a=1, M=N): run(M)'),
+    (".py", 'N = ("a.py",)\ndef f(mm=N): run(mm)'),
+    (".py", 'N = ("a.py",)\nA, M = 1, N\nrun(M)'),
+    (".py", 'N = ("a.py",)\nrun(a=1, b=N)'),
+    (".py", 'class Cee:\n    K = 1\n    NN = ("a.py",)\nrun(Cee.NN)'),
+    (".py", 'class C:\n    K = 1\n    NN = ("a.py",)\n    def f(self): run(self.NN)'),
+])
+def test_a_script_name_in_a_tuple_or_list_reaching_a_call_through_a_later_name_parameter_or_element_is_still_counted_6510(
+        ext, text, coupling):
+    assert coupling.invoking("a", ext, text.encode())
