@@ -2233,6 +2233,14 @@ def test_added_markers_detects_an_added_opening_marker_on_its_own_6540(fake_proc
     assert verify_gates.added_markers("0123abc") == [("4567def", "docs/backend.md")]
 
 
+def test_added_markers_reads_non_utf_8_bytes_in_the_diff_as_replacement_characters_6540(fake_processes):
+    log = b"commit 4567def\n\n--- a/docs/caf\xe9.md\n+++ b/docs/caf\xe9.md\n@@ -0,0 +1 @@\n+>>>>>>> topic\n"
+    through_fixture(fake_processes, lambda args, **_: subprocess.CompletedProcess(args, 0, log, b""))
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.added_markers("0123abc") == [("4567def", "docs/caf\ufffd.md")]
+
+
 def test_added_markers_asks_git_log_for_uncoloured_built_in_diffs_so_the_markers_are_read_6540(fake_processes):
     log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
 
