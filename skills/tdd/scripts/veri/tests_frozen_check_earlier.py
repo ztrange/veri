@@ -1,6 +1,7 @@
 """tests-frozen.sh's check-earlier command, and the judgement of a frozen case it shares with check."""
 import dataclasses
 import os
+import re
 import sys
 
 import case_history
@@ -20,6 +21,7 @@ from frozen_record import (
     work_tree_hash,
     write_pass_marker,
 )
+from ledger import STEP_RE, trailing_markers
 from tests_frozen_rerecord import USAGE, earlier_records, issue
 from tests_frozen_shared import (
     NoAnswer,
@@ -153,6 +155,16 @@ def _changed_line(step, frozen, owner, nows):
     return entry
 
 
+def _put_back_keys(lines):
+    """The (file, case) keys the unticked steps of `lines` name in a trailing ⟦puts-back: …⟧ mark."""
+    keys = []
+    for line in lines:
+        found = STEP_RE.fullmatch(line)
+        if found and found.group(2) == " ":
+            keys += re.findall(r"⟦puts-back: ([^⟧]+)::([^⟧]+)⟧", trailing_markers(line))
+    return keys
+
+
 def _judge_earlier(step, latest, helper_digests, spared):
     """The lines naming the changed cases of `latest`, those in `spared` (exempt cases, sanctioned keys) apart."""
     exempt, sanctioned = spared
@@ -200,7 +212,8 @@ def check_earlier(ledger, step, exempt=(), sanctioned=()):
         parsed = parse_replaces(step)
         exempt = list(exempt) + (parsed[0] if parsed else [])
         latest, helper_digests = _latest_records(lines, step)
-        changed = _judge_earlier(step, latest, helper_digests, (exempt, sanctioned))
+        spared = (exempt, list(sanctioned) + _put_back_keys(lines))
+        changed = _judge_earlier(step, latest, helper_digests, spared)
     except NoAnswer as error:
         remove_pass_marker(step)
         return no_answer(error)

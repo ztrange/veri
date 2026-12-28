@@ -19,7 +19,7 @@
 - [x] A `verdict-test-change` that exits 2 while `stop-requested.sh` exits 0 printing `now` stops `preflight.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧
 - [x] Once every named case is settled, `preflight.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧
 - [x] `preflight.sh` keeps `.tdd/issue-<n>-rebased-from` when a named case is left unsettled, on a `verdict-test-change` that exits 2 and on a `rerecord-approved` that exits 2, so a resume can still judge the case ⟦criterion 1⟧
-- [ ] `tests-frozen.sh check-earlier` does not refuse a changed case that an unticked ledger step names in a trailing `⟦puts-back: <file>::<case>⟧` mark, so a pending refactor's close and the repair step's own checks go on until that step has run ⟦criterion 2⟧
+- [x] `tests-frozen.sh check-earlier` does not refuse a changed case that an unticked ledger step names in a trailing `⟦puts-back: <file>::<case>⟧` mark, so a pending refactor's close and the repair step's own checks go on until that step has run ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] `tests-frozen.sh check-earlier` still refuses a changed case whose `⟦puts-back: <file>::<case>⟧` step is ticked ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [ ] On verdict 1 `preflight.sh` adds, through `add-ledger-step.sh`, one step before the next unchecked step, saying to put back in the named case the check the verifier's reason names, carrying that reason and marked `⟦puts-back: <file>::<case>⟧ ⟦diff-checked⟧` ⟦criterion 2⟧
 - [ ] `preflight.sh` commits the step a REJECT added, the ledger and its `-added.md` record alone, as a `plan:` commit ⟦criterion 2⟧

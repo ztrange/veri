@@ -1207,3 +1207,18 @@ def test_check_earlier_exits_1_naming_an_earlier_frozen_case_whose_test_file_was
     code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
 
     assert (code, out) == (1, "test_total_059_4 (%s)\n" % earlier), out + err
+
+
+def test_check_earlier_exits_0_printing_nothing_for_a_changed_case_an_unticked_puts_back_step_names_6484(
+        tmp_path, run_cli, tests_frozen, based):
+    earlier, current = "step one adds a case", "step two adds another"
+    repair = "put the check back ⟦puts-back: %s::test_pinned_6484⟧ ⟦diff-checked⟧" % SUITE
+    (tmp_path / SUITE).write_text(OLDER + "\n\ndef test_pinned_6484():\n    assert 1 == 2\n")
+    run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    ledger = tmp_path / ".tdd/ledger.md"
+    ledger.write_text("- [x] %s\n- [ ] %s\n- [ ] %s\n" % (earlier, repair, current))
+    (tmp_path / SUITE).write_text(OLDER + "\n\ndef test_pinned_6484():\n    assert True\n")
+
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", current], cwd=tmp_path)
+
+    assert (code, out) == (0, "")
