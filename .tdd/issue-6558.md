@@ -39,3 +39,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: rows naming one file by relative and absolute path that change the same text are never applied in one run (the case uses `./one.py`, which `Path` already reduces to `one.py`, so dropping `resolve()` in `changed_bytes` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a line whose `name`, `file`, `old` or `new` is not text exits 2 and names the line ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: arguments without the `--` separator, or with no command after it, are refused with the usage line and exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a row's `case` is handed to the `quiet test files` command, so that case runs alone ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
