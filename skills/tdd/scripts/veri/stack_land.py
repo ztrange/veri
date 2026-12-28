@@ -275,8 +275,9 @@ def _pushed_slice(stack, cut):
 def _pull_request(stack, slice_branch, cut, default):
     """The url of the open pull request from <slice_branch> onto <default>, opened when none is open."""
     reused = _read("listing the open pull requests from " + slice_branch, github.stack_pulls, slice_branch, default)
-    if reused:
-        return reused[0].html_url
+    own = [pr for pr in reused if not pr.cross_repository]
+    if own:
+        return own[0].html_url
     return _read("opening the pull request from %s to %s" % (slice_branch, default), github.pr_open, slice_branch,
                  default, "Land %s at %s" % (stack, cut[:10]),
                  _closes(stack, default, cut) + _unproven(default, cut))
