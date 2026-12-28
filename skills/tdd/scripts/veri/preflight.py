@@ -90,7 +90,8 @@ def refused_cases(wt, ledger, refused):
 def launch_test_change(n, wt, cases):
     base = recorded_base(n, wt, run_dir.main_tree_from_files(wt))
     args, files = fused.test_change_launch(n, base, cases)
-    fused.checked(SET_UP_STEP, script("capture-spec.sh"), n, cwd=wt, out=run_dir.issue_file("", n, "-spec.md"))
+    if not os.path.exists(run_dir.issue_file(wt, n, "-spec.md")):
+        fused.checked(SET_UP_STEP, script("capture-spec.sh"), n, cwd=wt, out=run_dir.issue_file("", n, "-spec.md"))
     fused.launch(SET_UP_STEP, wt, TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
 
 

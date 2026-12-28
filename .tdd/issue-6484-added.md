@@ -3,7 +3,7 @@
 - [x] `preflight.sh` has written the pre-rebase sha to `.tdd/issue-<n>-rebased-from` before it launches `verdict-test-change`, so the prompt can find the locked body ⟦criterion 1⟧
 - [x] When `.tdd/issue-<n>-rebased-from` already holds an earlier rebase's sha, `preflight.sh` adds the new one after it and keeps the earlier, so a second rebase loses no history holding a locked body ⟦criterion 1⟧
 - [x] `preflight.sh` exits 3, its last line `waiting on verdict-test-change`, when that leaf's wait slice runs out ⟦criterion 1⟧
-- [ ] A `.tdd/issue-<n>-spec.md` the worktree already holds is not captured again before that launch ⟦criterion 1⟧
+- [x] A `.tdd/issue-<n>-spec.md` the worktree already holds is not captured again before that launch ⟦criterion 1⟧
 - [ ] On a verdict other than 0 `preflight.sh` runs no `rerecord-approved`, so every frozen record stays as it was ⟦criterion 1⟧
 - [ ] A later `preflight.sh` whose `rebase-onto-default.sh` exits 3 while `.tdd/issue-<n>-rebased-from` is there runs `rerecord-rebased` against its last sha and judges the cases an earlier launch left with no verdict (a no-answer bail or a killed conductor); the committed `test_4023_a_rebase_that_did_not_move_the_branch_goes_on_with_no_event_and_no_rerecord` pins that without the file none runs ⟦criterion 1⟧
 - [ ] Once every named case is settled, `preflight.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧
