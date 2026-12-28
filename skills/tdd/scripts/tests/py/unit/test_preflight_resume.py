@@ -1150,6 +1150,24 @@ def test_6484_a_passed_test_change_verdict_rerecords_the_judged_case_with_its_re
         ("detach-command.sh", ("start", "preflight-fast-12"))])
 
 
+def test_6484_a_passed_test_change_verdict_posts_the_test_change_comment_naming_the_judged_case_after_the_rerecord(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (0, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+
+    drive(handed_back=True, fake=fake)
+
+    posted = [(script, args[:1] if script == "tests-frozen.sh" else args)
+              for script, args, _, _ in fake.calls
+              if args[:1] == ("rerecord-approved",) or (script == "comment.sh" and args[1:2] == ("test-change",))]
+    assert posted == [("tests-frozen.sh", ("rerecord-approved",)),
+                      ("comment.sh", ("12", "test-change", "tests/test_one.py::test_same"))]
+
+
 @pytest.mark.parametrize("verdict, reason", [
     (1, "tests/test_one.py::test_same lost a check\nVERDICT: REJECT\n"),
     (2, "the verifier gave no verdict\n")], ids=["reject", "no answer"])

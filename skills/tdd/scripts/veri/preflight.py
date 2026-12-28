@@ -79,6 +79,7 @@ def handed_back(n, wt, ledger):
             reason = f.read()
         checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval", reason, *cases,
                 cwd=wt)
+        checked(SET_UP_STEP, script("comment.sh"), n, "test-change", *cases, cwd=wt)
     checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
 
 
