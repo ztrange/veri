@@ -187,3 +187,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — the modu
 - test-only | Large Module: Extract Class — `test_coupling.py` is 1343 lines; split it by the behaviour its cases cover
 taken | Deep Nesting: Extract Function — in `without_listed` (`skills/tdd/scripts/veri/coupling.py`), the two offset statements and the blanking sit 4 blocks deep (`for node` → `for value` → `if` → `for held`); extract the span blanking of one value into its own function
 not-done | transform-rejected | Deep Nesting: Extract Function — in `without_listed` (`skills/tdd/scripts/veri/coupling.py`), the two offset statements and the blanking sit 4 blocks deep (`for node` → `for value` → `if` → `for held`); extract the span blanking of one value into its own function
+taken | Magic Literal: Replace Magic Literal — the blanking byte `b" "` is written in `passed`, `without_listed` and `without_held_names` in `skills/tdd/scripts/veri/coupling.py`; give it one name
