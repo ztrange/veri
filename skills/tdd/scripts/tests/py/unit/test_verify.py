@@ -2200,3 +2200,11 @@ def test_main_refuses_an_input_tripping_two_refusals_with_the_earlier_ones_lines
 
     captured = capfdbinary.readouterr()
     assert (code, captured.out, captured.err, "supervise.sh" in launched) == (2, b"", expected, False)
+
+
+def test_added_markers_reports_the_marked_file_without_the_b_prefix_of_the_diff_header_6540(fake_processes):
+    log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+>>>>>>> topic\n"
+    through_fixture(fake_processes, lambda args, **_: subprocess.CompletedProcess(args, 0, log, b""))
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.added_markers("0123abc") == [("4567def", "docs/backend.md")]
