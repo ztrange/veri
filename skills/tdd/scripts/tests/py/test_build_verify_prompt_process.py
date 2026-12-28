@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from repo_builder import git
+from repo_builder import git, new_repo
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 SPEC_TEXT = 'slugify("Hello & World/Foo") must return "hello-world-foo" — see {ref}\\n done.\n'
@@ -73,7 +73,7 @@ def test_test_change_prompt_finds_the_locked_body_and_its_helper_in_the_history_
     (repo / "tests").mkdir(parents=True)
     (repo / ".tdd").mkdir()
     (repo / suite).write_text("# base\n")
-    git(repo, "init", "-q", "-b", "tdd/6484-rebased")
+    new_repo(repo, "tdd/6484-rebased")
     git(repo, "add", "tests")
     git(repo, "commit", "-q", "-m", "base")
     base = git(repo, "rev-parse", "HEAD")

@@ -9,6 +9,7 @@ from veri import frozen_record, run_dir
 
 PRE = "a" * 40
 POST = "b" * 40
+LOCKED_FILE = "tests/test_one.py"
 
 
 @pytest.fixture(autouse=True)
@@ -252,7 +253,7 @@ def test_6484_a_refused_rerecord_launches_one_test_change_verdict_over_every_nam
 def _finished_step(wt):
     step = "add one ⟦criterion 1⟧"
     (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+        frozen_record.body_line(LOCKED_FILE, "test_same", step) + "\n")
     (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
     with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
         record.write("c" * 40 + "\n")
@@ -1578,7 +1579,7 @@ def test_6484_a_reject_before_an_untagged_next_step_adds_a_step_with_the_locking
     wt = drive.wt
     step = "add two ⟦criterion 2⟧"
     (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+        frozen_record.body_line(LOCKED_FILE, "test_same", step) + "\n")
     ledger = wt / ".tdd" / "issue-12.md"
     ledger.write_text("- [x] add one ⟦criterion 1⟧\n- [x] %s\n- [ ] add three\n" % step)
     with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
@@ -1644,7 +1645,7 @@ def test_6484_a_reject_with_neither_next_nor_locking_step_tagged_adds_a_step_wit
     wt = drive.wt
     step = "add two"
     (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+        frozen_record.body_line(LOCKED_FILE, "test_same", step) + "\n")
     ledger = wt / ".tdd" / "issue-12.md"
     ledger.write_text("- [x] %s\n%s- [ ] add three\n" % (step, others))
     with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
