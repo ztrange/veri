@@ -417,3 +417,17 @@ def test_6541_a_plan_vanishing_before_its_read_leaves_an_idle_run_unlisted_and_a
 
     listed = [(r.get("issue"), r.get("title"), r.get("step")) for r in json.loads(out)["runs"]]
     assert listed == [("8", "", "")]
+
+
+def test_6541_a_plan_title_containing_a_spaced_em_dash_is_kept_whole(tmp_path, monkeypatch, fake_processes):
+    status = importlib.import_module("veri.status")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".tdd" / "issue-7.md").write_text("# Plan for #7 — lamps — the second kind — glow\n")
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    fake_processes.answers({"git -C": (0, "b\n", "")})
+
+    _, out = status.json_document(scope="", read_states=False)
+
+    listed = [(r.get("issue"), r.get("title")) for r in json.loads(out)["runs"]]
+    assert listed == [("7", "lamps — the second kind — glow")]
