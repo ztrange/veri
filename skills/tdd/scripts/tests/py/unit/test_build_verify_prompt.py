@@ -2521,6 +2521,27 @@ def test_main_fills_break_check_in_a_verify_template_with_the_absolute_path_of_b
     assert split_closing(out)[0] == f"run {scripts}/break-check.sh breaks\n".encode()
 
 
+def test_main_fills_mutation_probe_in_a_verify_template_with_the_absolute_path_of_mutation_probe_sh_beside_it_6558(
+        tmp_path, capsysbinary, spec):
+    scripts = tmp_path / "scripts"
+    (scripts / "veri").mkdir(parents=True)
+    (scripts / "veri" / "build_verify_prompt.py").write_bytes(
+        (SCRIPTS / "veri" / "build_verify_prompt.py").read_bytes())
+    (scripts / "prompts").mkdir()
+    (scripts / "prompts" / "verify-red.md").write_bytes(b"run {{MUTATION_PROBE}} probes\n")
+    (scripts / "prompts" / "_shared.md").write_bytes(b"shared rules\n")
+    (scripts / "prompts" / "_verify-output-contract.md").write_bytes(CLOSING)
+    loader = importlib.util.spec_from_file_location(
+        "mutation_probe_build_verify_prompt", scripts / "veri" / "build_verify_prompt.py")
+    module = importlib.util.module_from_spec(loader)
+    loader.loader.exec_module(module)
+
+    assert module.main(["red", str(spec), "tests/test_a.py"]) == 0
+    out, _ = capsysbinary.readouterr()
+
+    assert split_closing(out)[0] == f"run {scripts}/mutation-probe.sh probes\n".encode()
+
+
 @pytest.mark.parametrize("phase_args", [["green", "t"], ["transform", "t", "0123abc"]], ids=["green", "transform"])
 def test_5363_the_green_and_transform_verifiers_render_a_compound_fast_command_as_one_wrapped_command(
         tmp_path, capsysbinary, build_verify_prompt, phase_args):
