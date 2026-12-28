@@ -196,3 +196,33 @@ def test_6558_two_rows_that_name_one_file_by_relative_and_absolute_path_and_chan
 
     assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
     assert b"first = 10\nsecond = 20\n" in applied
+
+
+def test_6558_a_row_whose_case_run_alone_by_the_quiet_test_files_command_is_red_only_with_the_break_is_caught(
+    run_cli, fake_processes, tmp_path
+):
+    original, broken = b"first = 1\n", b"first = 10\n"
+    (tmp_path / "one.py").write_bytes(original)
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_one.py::test_first"
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10", "case": case}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    alone, together = [], []
+
+    def answer(line, **kwargs):
+        content = (tmp_path / "one.py").read_bytes()
+        if "run-quiet --short" in line and case in line:
+            alone.append(content)
+            return (int(content == broken), "", "")
+        assert line == "run-the-tests"
+        together.append(content)
+        return (0, "", "")
+
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=answer)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\n")
+    assert set(alone) == {original, broken}
+    assert broken not in together

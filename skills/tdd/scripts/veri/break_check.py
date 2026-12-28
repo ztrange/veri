@@ -1,10 +1,12 @@
 """break-check.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
+import os
 import sys
 from itertools import combinations
 from pathlib import Path
 
+import detect_test_command
 import entry
 from mutation_probe import run_with
 
@@ -17,10 +19,21 @@ def main(argv):
     rows = [json.loads(line) for line in Path(argv[0]).read_text().splitlines()]
     if run_with({}, argv[2:], timeout=None).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    answers = check(rows, argv[2:])
+    quiet = detect_test_command.resolved("quiet test files", None, ".")
+    answers = ["caught" if caught_by_case(row, quiet) else None for row in rows]
+    rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
+    together = iter(check(rest, argv[2:]))
+    answers = [answer or next(together) for answer in answers]
     for row, answer in zip(rows, answers, strict=True):
         print(f"{row['name']}: {answer}")
     return 1 if "unpinned" in answers else 0
+
+
+def caught_by_case(row, quiet):
+    if "case" not in row:
+        return False
+    command = ["sh", "-c", os.fsdecode(quiet) + ' "$@"', "sh", row["case"]]
+    return run_broken([row], command) and not run_broken([], command)
 
 
 def check(rows, command, known_red=False):
