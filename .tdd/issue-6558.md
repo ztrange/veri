@@ -42,4 +42,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a row's `case` is handed to the `quiet test files` command, so that case runs alone ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] a row whose `old` holds non-ASCII text is applied as exactly its break: the bytes of `file` after `old` stay as they were ⟦added⟧ ⟦criterion 1⟧
 - [x] two rows of one file whose `old` texts overlap only past a non-ASCII character (`éé=ab` and `b`) change the same text, so they are never applied in one run ⟦added⟧ ⟦criterion 2⟧
-- [ ] in `skills/tdd/scripts/veri/break_check.py`, `check_red` loses its branch on overlapping rows, which no input reaches: a set is proven red only after a run of rows that do not overlap, and a half of such a set has none either; behaviour stays unchanged and no test changes ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧
+- [x] in `skills/tdd/scripts/veri/break_check.py`, `check_red` loses its branch on overlapping rows, which no input reaches: a set is proven red only after a run of rows that do not overlap, and a half of such a set has none either; behaviour stays unchanged and no test changes ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧
