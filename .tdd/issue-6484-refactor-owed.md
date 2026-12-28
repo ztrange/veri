@@ -129,3 +129,9 @@ not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `n, 
 - Duplicated Code: Extract Function — `test_change_reason` is written out identically in `preflight.py` and `step_close.py`; keep one copy in `fused.py` beside `TEST_CHANGE_REASON`
 - test-only | Duplicated Code: Extract Function — the `test_6484_*` cases in `skills/tdd/scripts/tests/py/unit/test_resume_start.py` repeat the lines that read the locked step, import `frozen_record.record_path` and write its record; move them into one helper
 - test-only | Large Module: Extract Class — move the carried-rebase cases out of `skills/tdd/scripts/tests/py/unit/test_resume_start.py`, which is over 400 lines, into their own test file
+### Once that PASS is re-recorded and commented, `resume-start.sh` goes on in the same call to pick the next step and settle its `step=` and `pr_url=` lines ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `"develop-rebase"` leaf, written out three or more times in `resume_rebase.py`
+- test-only | Duplicated Code: Extract Function — the repeated step, `record_path` and frozen-record setup lines of the `test_6484_*` carried-rebase cases in `test_resume_start.py` into one helper
+- test-only | Large Module: Extract Class — split the carried-rebase cases out of `test_resume_start.py`, which is over 400 lines
+- out-of-bounds | Duplicated Code: Extract Function — `preflight.settle_test_change` repeats the re-record and comment calls of `step_close.approve`; call the helper there too
+- out-of-bounds | Duplicated Code: Extract Function — `test_change_reason` is defined identically in `preflight.py` and `step_close.py`; keep one
