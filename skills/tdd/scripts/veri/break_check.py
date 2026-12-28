@@ -94,22 +94,36 @@ def unloaded(ran):
     return load_failure(ran) or re.search(r"^ERROR [^\s:]+(?: - |$)", ran.stdout, re.M)
 
 
-def check(rows, command, known_red=False):
-    half = len(rows) // 2
+def check(rows, command):
     if overlapping(rows):
+        half = len(rows) // 2
         return check(rows[:half], command) + check(rows[half:], command)
     ran, hung = None, False
     try:
-        ran = None if known_red else run_broken(rows, command, timeout=time_bound())
+        ran = run_broken(rows, command, timeout=time_bound())
     except subprocess.TimeoutExpired:
         hung = True
     if ran and not ran.returncode:
         return [UNPINNED] * len(rows)
+    unanswered = hung or ran and unloaded(ran)
     if len(rows) == 1:
-        return [NO_ANSWER if hung or ran and unloaded(ran) else CAUGHT]
+        return [NO_ANSWER if unanswered else CAUGHT]
+    return split(rows, command, red=not unanswered)
+
+
+def check_red(rows, command):
+    if overlapping(rows):
+        return check(rows, command)
+    if len(rows) == 1:
+        return [CAUGHT]
+    return split(rows, command, red=True)
+
+
+def split(rows, command, red):
+    half = len(rows) // 2
     first = check(rows[:half], command)
-    proven = set(first) == {UNPINNED} and not (hung or ran and unloaded(ran))
-    return first + check(rows[half:], command, known_red=proven)
+    second = check_red if red and set(first) == {UNPINNED} else check
+    return first + second(rows[half:], command)
 
 
 def overlapping(rows):
