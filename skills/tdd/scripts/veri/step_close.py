@@ -53,22 +53,23 @@ def run(n):
         return 1
     for uncovered in read_half(wt, n).get("uncovered_spec", []):
         raise fused.Stop(SUBSTEP, "uncovered_spec=" + uncovered, 1)
-    green_sha = green_commit(wt, n, step)
+    green_sha = green_commit(here)
     fused_step.refresh(here, "refactor-half", {"green_sha": green_sha})
-    checks(wt, n, step, green_sha)
+    checks(here, green_sha)
     # Past the checks the push may have landed: an unforeseen error names 6, so the conductor goes on from 6
     # rather than redoing the branch from its start, which would end the stage and post step-done twice.
     with unforeseen_stops(SUBSTEP):
-        commit(wt, n, step)
+        commit(here)
         mirror(wt, n, step)
         stop_check(wt)
         return fused.settle(wt, n, NAME, ["next=" + next_stop(wt, n)])
 
 
-def green_commit(wt, n, step):
+def green_commit(here):
     # The step's green commit is the last that changed its refactor-pending line's count: a later plan commit that
     # only inserted a step after it leaves that count alone (#4510). The checkbox's "] " anchors the text, so a
     # step whose text ends in this one's is not matched.
+    wt, n, step = here.wt, here.n, here.step
     line = "] " + step + PENDING_MARK
     green_sha = fused.checked(SUBSTEP, "git", "log", "-1", "--format=%H", "-S", line, "--", LEDGER % n, cwd=wt).strip()
     if not green_sha:
@@ -172,8 +173,9 @@ def asked(name, *args, **kw):
     return code
 
 
-def checks(wt, n, step, green_sha):
+def checks(here, green_sha):
     """6's checks before the clear (CO2, CO3): graded units, the refactored re-record."""
+    wt, n = here.wt, here.n
     fused.checked(SUBSTEP, fused.script("graded-changed.sh"), green_sha, cwd=wt)
     rerecord = (fused.script("tests-frozen.sh"), "rerecord-refactored", LEDGER % n, green_sha)
     code, refused, said = fused.call(*rerecord, cwd=wt)
@@ -182,17 +184,18 @@ def checks(wt, n, step, green_sha):
     skipped = skipped_cases(wt, refused, said) if code == 1 else ()
     if not skipped:
         raise fused.Stop(SUBSTEP, fused.shown(*rerecord) + " exit %d" % code, code)
-    verdict = judge(wt, n, step, skipped)
+    verdict = judge(here, skipped)
     if verdict == 1:
-        leave_rejected(wt, n, step, green_sha, skipped)
+        leave_rejected(here, green_sha, skipped)
     if verdict:
         raise fused.Stop(SUBSTEP, "verdict-test-change exit %d" % verdict, verdict)
     approve(wt, n, skipped)
     fused.checked(SUBSTEP, *rerecord, cwd=wt)
 
 
-def leave_rejected(wt, n, step, green_sha, cases):
+def leave_rejected(here, green_sha, cases):
     """refactor-half's rejected record and verify-refactor reason, which `revise.sh <n> refactor` starts from."""
+    wt, n, step = here.wt, here.n, here.step
     reason = ""
     with contextlib.suppress(FileNotFoundError):
         reason = test_change_reason(wt)
@@ -218,8 +221,9 @@ def skipped_cases(wt, refused, said):
     return cases
 
 
-def judge(wt, n, step, cases):
+def judge(here, cases):
     """verdict-test-change over <cases>, launched unless this conductor already has, and waited on: its code."""
+    wt, n, step = here.wt, here.n, here.step
     leaf = "verdict-test-change"
     if fused.load_wait(wt, n, NAME) is None:
         fused.launch(SUBSTEP, wt, leaf, "run-verdict.sh", "--branch-base", fused_step.branch_base(SUBSTEP, wt, n),
@@ -241,9 +245,10 @@ def test_change_reason(wt):
         return f.read()
 
 
-def commit(wt, n, step):
+def commit(here):
     """The tree check (CO4, D10), then the clear, the `chore: refactor verified` commit and its push (CO5), the
     stage's end."""
+    wt, n, step = here.wt, here.n, here.step
     allowed = {LEDGER % n, ".tdd/issue-%s-added.md" % n, run_dir.refactor_owed("", n)}
     if set(fused.changed_paths(SUBSTEP, wt)) - allowed:
         raise fused.Stop(SUBSTEP, "tree-check", 1)
