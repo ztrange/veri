@@ -1501,3 +1501,39 @@ def test_a_script_name_in_a_declared_list_passed_to_a_call_in_any_of_these_javas
 def test_a_script_name_in_a_declared_list_passed_to_no_call_in_any_of_these_javascript_forms_is_not_counted_6510(
         use, coupling):
     assert not coupling.invoking("a", ".js", b'const N = ["a.js"];\n' + use.encode())
+
+
+@pytest.mark.parametrize("text", [
+    '\tconst\tN = ["a.js"];',
+    'export\tconst N = ["a.js"];',
+    '  export  const  N = ["a.js"];',
+    'const N: string[] | null = ["a.js"];',
+    'const N: Map<string, string> = ["a.js"];',
+    'const N: Array<"a"> = ["a.js"];',
+    'const N: Array<\'a\'> = ["a.js"];',
+    'const N: x.Y = ["a.js"];',
+    'const N\t=\t["a.js"];',
+    'const N=["a.js"];',
+    'const N  =  ["a.js"];',
+    'A = B = ["a.js"];',
+    'A\t=\tBB  =  ["a.js"];',
+    'A=BB=["a.js"];',
+    'const N = [run(x), "a.js"];',
+    'const N = [["a.js", 1], (2)];',
+    'const N = ["a.js", "x("];',
+    'const N = ["a.js", "x)"];',
+    'const N = ["a.js", "x["];',
+    'const N = ["a.js", "x]"];',
+    's = "\\n\\n\\n\\n\\n\\n\\n\\n\\n";\nconst N = ["a.js"];',
+    'N = \\\n["a.js"];',
+    'const N = [\n  "a.js",\n];',
+    's = 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1 \\\n+ 1;\nconst N = ["a.js"];',
+    'const N = [run(xxxxxxxxxxxxxxxx), "a.js"];',
+    'const N = ["x)", "a.js"];',
+    'const N = ["x]", "a.js"];',
+    'const N = ["((((((((((((", "a.js"];',
+    'AAA = BBB = CCC = ["a.js"];',
+])
+def test_a_bare_script_name_in_a_list_a_javascript_file_assigns_to_a_name_never_passed_is_not_counted_6510(
+        text, coupling):
+    assert not coupling.invoking("a", ".js", text.encode())
