@@ -388,6 +388,31 @@ def test_6558_with_no_quiet_test_files_command_a_rows_case_is_run_by_the_one_tes
     assert sorted(alone) == [('run-one --only="$1"', [case], original), ('run-one --only="$1"', [case], broken)]
 
 
+def test_6558_with_both_a_quiet_test_files_and_a_one_test_file_command_a_rows_case_runs_through_the_quiet_one_only(
+    run_cli, fake_processes, tmp_path
+):
+    original, broken = b"first = 1\n", b"first = 10\n"
+    (tmp_path / "one.py").write_bytes(original)
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: run-one "$1"\nveri: quiet test files: run-quiet --short\n')
+    case = "tests/test_one.py::test_first"
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10", "case": case}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    lines = []
+
+    def answer(line, **kwargs):
+        lines.append(line)
+        return (int((tmp_path / "one.py").read_bytes() == broken and case in line), "", "")
+
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=answer)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\n")
+    assert [line for line in lines if "run-quiet --short" in line and case in line]
+    assert not [line for line in lines if "run-one" in line]
+
+
 def test_6558_with_neither_a_quiet_test_files_nor_a_one_test_file_command_a_row_with_a_case_is_applied_with_the_other_rows_and_answered_by_the_command(
     run_cli, fake_processes, tmp_path
 ):
