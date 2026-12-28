@@ -127,3 +127,4 @@ applied | 009f108d1c6f4e418834a80f3fd2e719cc89adf6 | Flag Argument: Remove Flag 
 taken | Magic Literal: Replace Magic Literal — `"caught"` is written out three times in `skills/tdd/scripts/veri/break_check.py` (in `main` and twice in `check`); name the answer once
 applied | 40c9aee398d3fc405b6c1ab55f575af458700c2b | Magic Literal: Replace Magic Literal — `"caught"` is written out three times in `skills/tdd/scripts/veri/break_check.py` (in `main` and twice in `check`); name the answer once	chore: record the structural pass's taken candidate (#6558)
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
+taken | Magic Literal: Replace Magic Literal — name the `"caught"` answer in `skills/tdd/scripts/veri/break_check.py`, where it is written out in `main`, in `check`'s single-row return and in `check`'s `known_red` test
