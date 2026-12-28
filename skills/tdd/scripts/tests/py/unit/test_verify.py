@@ -2406,6 +2406,24 @@ def test_rebase_gate_scans_for_conflict_markers_from_the_onto_sha_not_the_pre_re
         1, b"rebase committed conflict markers: 4567def docs/backend.md\n")
 
 
+def test_rebase_gate_separates_several_committed_conflict_markers_with_a_comma_and_a_space_6540(
+        capfdbinary, fake_processes):
+    log = (b"commit 4567def\n\n--- a/docs/a.md\n+++ b/docs/a.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
+           b"--- a/docs/b.md\n+++ b/docs/b.md\n@@ -0,0 +1 @@\n+>>>>>>> topic\n")
+
+    def git(args, **_):
+        out = log if "log" in [str(a) for a in args] else b""
+        return subprocess.CompletedProcess(args, 0, out, b"")
+
+    through_fixture(fake_processes, git)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    code = verify_gates.rebase_gate(["rebase", "spec.md", "0123abc"], {})
+
+    assert (code, capfdbinary.readouterr().out) == (
+        1, b"rebase committed conflict markers: 4567def docs/a.md, 4567def docs/b.md\n")
+
+
 def test_only_missing_module_errors_ignores_a_ts_code_not_written_as_an_error_6540():
     verify_gates = importlib.import_module("veri.verify_gates")
     output = "a.ts(1,1): error TS2307: Cannot find module './TS2322' or its corresponding type declarations.\n"
