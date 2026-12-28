@@ -30,7 +30,7 @@
 - [x] When that leaf ends within the wait slice, `preflight.sh` does not exit 3 waiting on it: it reads the verdict in the same call ⟦criterion 1⟧
 - [x] `preflight.sh` keeps `.tdd/issue-<n>-rebased-from` when a named case is left unsettled, on a `verdict-test-change` that exits 2 and on a `rerecord-approved` that exits 2, so a resume can still judge the case ⟦criterion 1⟧
 - [x] When neither the next unchecked step nor the step that locked the case carries a `⟦criterion k⟧` tag, the step a REJECT adds carries the first criterion any ledger step names, and criterion 1 when none names one, so `add-ledger-step.sh` does not refuse it ⟦criterion 2⟧
-- [ ] `resume-start.sh` stops at 4, launching no `verdict-test-change`, when that `rerecord-rebased` exits 2 or any code other than 0, 1 and 3 ⟦passes-at-base⟧ ⟦criterion 1⟧
+- [x] `resume-start.sh` stops at 4, launching no `verdict-test-change`, when that `rerecord-rebased` exits 2 or any code other than 0, 1 and 3 ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] `resume-start.sh` keeps `.tdd/issue-<n>-rebased-from` when a case named there is left unsettled, on a `verdict-test-change` that exits 2 and on a `rerecord-approved` that exits 2 ⟦criterion 1⟧
 - [ ] `resume-start.sh` commits the step a REJECT there added, the ledger and its `-added.md` record alone, as a `plan:` commit, so `step-tick.sh`'s `rerecord-earlier` finds a commit holding it ⟦criterion 2⟧
 - [ ] When that `rerecord-rebased` against the file's last sha exits 0 or 3, no case is left to judge: `resume-start.sh` launches no `verdict-test-change`, removes `.tdd/issue-<n>-rebased-from` and goes on to pick the next step ⟦criterion 1⟧
