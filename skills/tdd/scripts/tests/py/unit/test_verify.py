@@ -1741,6 +1741,18 @@ def test_main_writes_every_line_it_prints_the_em_dash_in_its_refusals_included_a
     ]
 
 
+def test_launched_reply_strips_only_trailing_newlines_from_the_prompt_it_writes_6540(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    answering_leaf(monkeypatch, fake_processes, GREEN)
+    verify = importlib.import_module("veri.verify")
+
+    verify.launched_reply("verify-green", b"the prompt \t\r\n\n", [])
+
+    assert (tmp_path / ".tdd" / "verify-green.prompt").read_bytes() == b"the prompt \t\r"
+
+
 def build_prompt(words, monkeypatch):
     built, captured = io.BytesIO(), sys.stdout
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(built, write_through=True))
