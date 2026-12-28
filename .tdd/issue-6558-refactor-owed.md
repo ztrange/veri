@@ -56,3 +56,7 @@
 - test-only | Duplicated Code: Extract Function — in `test_break_check.py`, the pytest-summary load-failure case repeats the file, `CLAUDE.md`, rows and breaks-file setup of the exit-4/collection-error case; extract a shared builder
 - test-only | Duplicated Code: Extract Function — in `test_break_check.py`, many cases repeat writing the rows to `breaks.jsonl`, importing `veri.break_check` and calling `run_cli`; extract a helper
 - test-only | Large Module: Extract Class — `test_break_check.py` is over 400 lines; split the load-failure and `case` runner cases into their own test files
+### when the rows applied together stop the tests from loading, they are split as a red run is, the one row that does it is `no-answer`, also when the other half's green is what singles it out, the other rows are still answered, and the exit is 2 ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — the repeated write of `breaks.jsonl`, the `importlib` import and the `run_cli` call in `test_break_check.py` could move into one helper
+- test-only | Large Module: Extract Class — `test_break_check.py` is over 400 lines; its load-failure cases could move to their own test file
+- test-only | Magic Literal: Replace Magic Literal — the `veri: quiet test files: run-quiet --short` line and the `run-the-tests` command are written out many times in `test_break_check.py`
