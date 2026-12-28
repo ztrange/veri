@@ -27,11 +27,12 @@ SUBSTEP = "6"
 REFACTOR_HALF = ".tdd/issue-%s-refactor-half"
 SPEC = ".tdd/issue-%s-spec.md"
 TESTS_FROZEN = "tests-frozen.sh"
+COMMENT = "comment.sh"
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_step_close.py fails
 # when one is a script SKILL.md's Refactor loop section does not name (FC19).
 CALLS = ("graded-changed.sh", TESTS_FROZEN, "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
-         "run-verdict.sh", "wait-leaf.sh", "clear-refactor-pending.sh", "push-branch.sh", "event.sh", "comment.sh",
+         "run-verdict.sh", "wait-leaf.sh", "clear-refactor-pending.sh", "push-branch.sh", "event.sh", COMMENT,
          "criterion-finished.sh", "ledger-steps.sh", "tick-issue-criterion.sh", "next-unchecked.sh",
          "run-affordable.sh")
 Criterion = collections.namedtuple("Criterion", "wt n k")
@@ -117,7 +118,7 @@ def mirror(wt, n, step):
     answer while github-status reports one, which queues that criterion and every later one. A body read or tick a
     rate limit refused queues them the same way and starts the queue's hold; while that hold is on, every finished
     criterion is queued with no GitHub call."""
-    fused.checked(SUBSTEP, fused.script("comment.sh"), n, "step-done", cwd=wt)
+    fused.checked(SUBSTEP, fused.script(COMMENT), n, "step-done", cwd=wt)
     top = github_queue.root(wt)
     queuing = None
     for k in re.findall(r"⟦criterion (\d+)⟧", step):
@@ -239,7 +240,7 @@ def approve(wt, n, cases):
     """<cases> re-recorded with the verify-test-change reason as the approval."""
     fused.checked(SUBSTEP, fused.script(TESTS_FROZEN), "rerecord-approved", LEDGER % n, "--approval",
                   test_change_reason(wt), *cases, cwd=wt)
-    fused.checked(SUBSTEP, fused.script("comment.sh"), n, "test-change", *cases, cwd=wt)
+    fused.checked(SUBSTEP, fused.script(COMMENT), n, "test-change", *cases, cwd=wt)
 
 
 def test_change_reason(wt):
