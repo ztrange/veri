@@ -687,6 +687,21 @@ def test_6484_a_carried_rebase_whose_re_record_exits_1_launches_verdict_test_cha
     assert launches == [("test-change", ".tdd/issue-12-spec.md", "tests/t.py::test_a", "tests/t.py::test_c")]
 
 
+def test_6484_the_test_change_verdict_leaf_resume_start_launches_is_handed_the_runs_issue_number(resume, monkeypatch):
+    _carry(resume)
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)},
+                                              waits={"verdict-test-change": [3]}))
+
+    handed = [(env or {}).get("VERI_ISSUE") for script, args, _, env, _ in fake.calls
+              if script == "detach-leaf.sh" and args[1:2] == ("verdict-test-change",)]
+    assert handed == ["12"]
+
+
 def test_6484_a_carried_rebase_whose_re_record_exits_1_naming_no_recorded_case_stops_launching_no_test_change(resume):
     _carry(resume)
     step = LEDGER.splitlines()[2][len("- [x] "):]
