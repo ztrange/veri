@@ -28,13 +28,15 @@ def with_git(fake_processes, table, status=""):
 ], ids=["no-file", "no-function-line", "two-fields", "unknown-status", "last-without-mutation",
         "first-without-mutation", "two-field-mutation"])
 def test_a_report_that_cannot_be_read_exits_2_with_one_stderr_line_probing_and_recording_nothing(
-        tmp_path, run_cli, fake_processes, legacy_functions, report):
+        tmp_path, run_cli, fake_processes, legacy_functions, request, report):
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n\n\ndef nitz():\n    return 3\n")
     (tmp_path / ".tdd").mkdir()
     if report is not None:
         (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
-    fake = fake_processes.answers({}, default=(0, "", ""))
+    probeable = {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": (1, "", "")}
+    fake = fake_processes.answers(probeable if request.node.callspec.id == "first-without-mutation" else {},
+                                  default=(0, "", ""))
 
     code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
