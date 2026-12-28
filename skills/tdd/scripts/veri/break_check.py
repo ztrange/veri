@@ -49,7 +49,7 @@ def changed_bytes(row):
 def run_broken(rows, command):
     broken = {}
     for row in rows:
-        path = Path(row["file"])
+        path = Path(row["file"]).resolve()
         content = broken.get(path) or path.read_bytes()
         broken[path] = content.replace(row["old"].encode(), row["new"].encode())
     return run_with(broken, command, timeout=None).returncode

@@ -171,3 +171,28 @@ def test_6558_two_rows_that_name_one_file_by_different_paths_and_change_the_same
     alone = {b"total = price - tax + tip\n", b"total = price + tax - tip\n"}
     assert [state for state in applied if state not in alone | {original}] == []
     assert (code, out) == (1, "first: unpinned\nsecond: caught\n")
+
+
+def test_6558_two_rows_that_name_one_file_by_relative_and_absolute_path_and_change_different_text_are_both_applied_together(
+    run_cli, fake_processes, tmp_path
+):
+    original = b"first = 1\nsecond = 2\n"
+    (tmp_path / "one.py").write_bytes(original)
+    rows = [
+        {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"},
+        {"name": "second", "file": str(tmp_path / "one.py"), "old": "second = 2", "new": "second = 20"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    applied = []
+
+    def red_on_first(line, **kwargs):
+        applied.append((tmp_path / "one.py").read_bytes())
+        return (int(b"first = 10" in applied[-1]), "", "")
+
+    fake_processes.answers({}, default=red_on_first)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
+    assert b"first = 10\nsecond = 20\n" in applied
