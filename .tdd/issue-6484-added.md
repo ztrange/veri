@@ -2,7 +2,7 @@
 - [x] `preflight.sh`, when `tests-frozen.sh rerecord-rebased` exits 1, launches `verdict-test-change` once over every case its `<case> (<owning step>)` lines name, each as `<file>::<case>` resolved from the owning step's frozen record, with the run's recorded branch base; the committed `test_4023_rerecord_rebased_exit_3_goes_on_and_any_other_failure_stops` pins that an exit 1 naming no recorded case stops at 3 ⟦criterion 1⟧
 - [x] `preflight.sh` has written the pre-rebase sha to `.tdd/issue-<n>-rebased-from` before it launches `verdict-test-change`, so the prompt can find the locked body ⟦criterion 1⟧
 - [x] When `.tdd/issue-<n>-rebased-from` already holds an earlier rebase's sha, `preflight.sh` adds the new one after it and keeps the earlier, so a second rebase loses no history holding a locked body ⟦criterion 1⟧
-- [ ] `preflight.sh` exits 3, its last line `waiting on verdict-test-change`, when that leaf's wait slice runs out ⟦criterion 1⟧
+- [x] `preflight.sh` exits 3, its last line `waiting on verdict-test-change`, when that leaf's wait slice runs out ⟦criterion 1⟧
 - [ ] A `.tdd/issue-<n>-spec.md` the worktree already holds is not captured again before that launch ⟦criterion 1⟧
 - [ ] On a verdict other than 0 `preflight.sh` runs no `rerecord-approved`, so every frozen record stays as it was ⟦criterion 1⟧
 - [ ] A later `preflight.sh` whose `rebase-onto-default.sh` exits 3 while `.tdd/issue-<n>-rebased-from` is there runs `rerecord-rebased` against its last sha and judges the cases an earlier launch left with no verdict (a no-answer bail or a killed conductor); the committed `test_4023_a_rebase_that_did_not_move_the_branch_goes_on_with_no_event_and_no_rerecord` pins that without the file none runs ⟦criterion 1⟧

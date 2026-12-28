@@ -293,6 +293,24 @@ def test_6484_a_second_rebase_adds_its_pre_rebase_sha_after_the_earlier_one_on_r
     assert (wt / ".tdd" / "issue-12-rebased-from").read_text().split() == [earlier, PRE]
 
 
+def test_6484_a_test_change_verdict_still_running_when_its_wait_slice_ends_exits_3_waiting_on_it(drive, monkeypatch):
+    wt, step = drive.wt, "add one ⟦criterion 1⟧"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    fake = Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
+                     ("stop-requested.sh", None): (3, ""),
+                     ("wait-leaf.sh", "verdict-test-change"): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-test-change")
+
+
 def test_a_setup_command_that_fails_after_the_resume_rebase_stops_at_3_and_starts_no_baseline_suite_6279(drive):
     class SetupFailsOnceRebased(Fake):
         def __call__(self, name, *args, cwd=None, env=None):

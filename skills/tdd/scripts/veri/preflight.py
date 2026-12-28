@@ -69,6 +69,8 @@ def handed_back(n, wt, ledger):
             with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
                 f.write(pre + "\n")
             launch_test_change(n, wt, cases)
+            call(script("wait-leaf.sh"), "verdict-test-change", cwd=wt)
+            raise fused.Waiting("verdict-test-change")
         raise Stop(SET_UP_STEP, label(*rerecord), code)
     checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
 
@@ -205,11 +207,14 @@ def main(argv):
 
 
 def stopping(step, *args):
-    """`step(*args)`, a `Stop` it raises turned into its exit code."""
+    """`step(*args)`, a `Stop` it raises turned into its exit code, a `Waiting` into the `waiting on` line and 3."""
     try:
         return step(*args)
     except Stop as s:
         return stopped(s.step, s.what, s.code)
+    except fused.Waiting as waiting:
+        sys.stdout.write("waiting on %s\n" % waiting.name)
+        return 3
 
 
 def fresh_setup(n, slug, detect):
