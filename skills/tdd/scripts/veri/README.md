@@ -686,6 +686,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `verify_flags`: the flags run-verdict.sh, verify.sh and build-verify-prompt.sh share that take a value.
 - `verify_prompt_frozen_changes`: build-verify-prompt.sh: the section carrying the diff of each earlier frozen case the step changed, and the `.tdd/verify-<phase>-frozen-shown` record of the cases shown.
 - `verify_prompt_pins`: build-verify-prompt.sh and verify.sh: the commit-name pattern and the `pin` phase's test ids, split off the arguments and checked.
+- `verify_prompt_slots`: build-verify-prompt.sh: the values its template's slots take from the request, the step, the spec and the ledger.
 - `verify_prompt_touching`: build-verify-prompt.sh: the `plan` phase's section naming the test cases touching the files the plan names.
 
 ## candidates
