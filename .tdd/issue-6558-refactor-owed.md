@@ -142,3 +142,4 @@ applied | 16917ac16ee49d0fa0f6871804ea2b8e0b393254 | Flag Argument: Remove Flag 
 not-done | no-progress | Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/break_check.py`, `USAGE` is used only by `main`
 taken | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is used only by `unloaded`; move the pattern into that function
 applied | 31fffff8313a5f59ab94cd2c9ee475b2cee3b9c8 | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is used only by `unloaded`; move the pattern into that function	chore: record the structural pass's taken candidate (#6558)
+not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `break_check.py` is used only by `main`; move the string into that function
