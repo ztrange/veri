@@ -1,0 +1,29 @@
+"""veri/metrics_tally.py called directly: what `Tally.take` folds one event into."""
+import importlib
+
+import pytest
+
+
+@pytest.fixture
+def metrics_tally():
+    return importlib.import_module("veri.metrics_tally")
+
+
+@pytest.mark.parametrize("mark", [
+    {"event": "step-start"},
+    {"event": "step-done"},
+    {"event": "pin"},
+    {"event": "verdict", "phase": "pin", "verdict": "PASS"},
+    {"event": "verify-refactor-skipped"},
+    {"event": "reroute", "kind": "repair", "phase": "green"},
+    {"event": "refactor", "pass": "1"},
+    {"event": "revise", "phase": "refactor"},
+    {"event": "step-over-budget", "spent": "900"},
+    {"event": "step-split", "at": "2"},
+], ids=lambda mark: mark["event"])
+def test_an_event_naming_no_step_adds_no_step_mark_recovered_step_or_refactor_pass(mark, metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take(mark)
+
+    assert (tally.spent, tally.recovered, tally.passes, tally.open_passes) == ({}, set(), {}, {})
