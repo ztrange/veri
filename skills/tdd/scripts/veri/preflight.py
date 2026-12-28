@@ -89,6 +89,10 @@ def await_test_change(n, wt, refused, code):
     if verdict == 3:
         save_pending(wt, n, TEST_CHANGE_LEAF, refused, code)
         raise fused.Waiting(TEST_CHANGE_LEAF)
+    if verdict == 2:
+        call(script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
+             run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
+        raise Stop(SET_UP_STEP, "bailed no-verdict", 2)
     return verdict
 
 

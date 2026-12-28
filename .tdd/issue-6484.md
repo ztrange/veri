@@ -14,7 +14,7 @@
 - [x] On a verdict other than 0 `preflight.sh` runs no `rerecord-approved`, so every frozen record stays as it was ⟦criterion 1⟧
 - [x] On verdict 0 `preflight.sh` posts `comment.sh <n> test-change` with the judged ids once `rerecord-approved` has exited 0 ⟦criterion 1⟧
 - [x] A `rerecord-approved` that exits 2 stops `preflight.sh` at 3 with exit 2, posting no `test-change` comment and starting no baseline ⟦criterion 1⟧
-- [ ] A `verdict-test-change` that exits 2 runs `bail.sh <n> no-verdict test-change` and stops `preflight.sh` with exit 2, its last line `stopped at 3 bailed no-verdict`, re-recording nothing and adding no step ⟦criterion 1⟧
+- [x] A `verdict-test-change` that exits 2 runs `bail.sh <n> no-verdict test-change` and stops `preflight.sh` with exit 2, its last line `stopped at 3 bailed no-verdict`, re-recording nothing and adding no step ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] A `verdict-test-change` that exits 2 while `stop-requested.sh` exits 0 printing `now` stops `preflight.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧
 - [ ] Once every named case is settled, `preflight.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧
 - [ ] `preflight.sh` keeps `.tdd/issue-<n>-rebased-from` when a named case is left unsettled, on a `verdict-test-change` that exits 2 and on a `rerecord-approved` that exits 2, so a resume can still judge the case ⟦criterion 1⟧

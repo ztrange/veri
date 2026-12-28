@@ -1190,6 +1190,23 @@ def test_6484_a_test_change_verdict_other_than_0_rerecords_nothing_and_leaves_ev
     assert (waited[:1], approved, record.read_bytes()) == ([("verdict-test-change",)], [], before)
 
 
+def test_6484_a_test_change_verdict_that_exits_2_bails_no_verdict_and_stops_at_3_rerecording_and_adding_nothing(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    ledger = wt / ".tdd" / "issue-12.md"
+    before = ledger.read_bytes()
+    fake = _verdict_ends(wt, monkeypatch, step, 2)
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    bailed = [args[:4] for script, args, _, _ in fake.calls if script == "bail.sh"]
+    changed = [script for script, args, _, _ in fake.calls
+               if args[:1] == ("rerecord-approved",) or script == "add-ledger-step.sh"]
+    assert (code, out.splitlines()[-1], bailed, changed, ledger.read_bytes()) == (
+        2, "stopped at 3 bailed no-verdict", [("12", "no-verdict", "test-change", "--note-file")], [], before)
+
+
 def test_6484_a_rerecord_approved_that_exits_2_stops_at_3_with_no_test_change_comment_and_no_baseline(
         drive, monkeypatch):
     wt = drive.wt
