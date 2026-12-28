@@ -275,6 +275,19 @@ def _verdict_ends(wt, monkeypatch, step, code):
     return _routed(monkeypatch, Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (code, "")}))
 
 
+def test_6484_the_test_change_verdict_leaf_preflight_launches_is_handed_the_runs_issue_number(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+
+    drive(handed_back=True, fake=fake)
+
+    handed = [(env or {}).get("VERI_ISSUE") for script, args, _, env in fake.calls
+              if script == "detach-leaf.sh" and args[1:2] == ("verdict-test-change",)]
+    assert handed == ["12"]
+
+
 def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_launched(drive, monkeypatch):
     wt = drive.wt
     step = _finished_step(wt)
