@@ -153,93 +153,164 @@ class Tally:
         step = line.get("step", "")
         phase = line.get("phase", "")
         self.route_green_rejects(event, step, line)
-        if event == "verdict" and phase and step and line.get("verdict") in ("PASS", "REJECT"):
-            self.first_verdicts.setdefault((phase, step), line["verdict"])
-        if event == "revise" and phase:
-            self.revise_cycles[phase] += 1
-        if event == "structural-pass":
-            self.structural = line
         if event in ("step-start", "step-done") and step:
-            self.step_mark(step)[event] = line
-            if event == "step-done":
-                self.recovered.add(step)
+            self.take_step_bound(line)
             return
         if event == "test-run":
-            seconds = line.get("seconds")
-            if seconds not in (None, ""):
-                self.tier_runs.setdefault(line.get("tier") or UNKNOWN, []).append(str(seconds))
+            self.take_test_run(line)
             return
-        if event == "pin" and step:
+        attempt = self.attempt_in(phase, step, line.get("attempt", ""))
+        taker = self.TAKERS.get(event)
+        if taker is not None and taker(self, line, attempt):
+            return
+        self.count_event(event, step, phase, line)
+
+    def take_step_bound(self, line):
+        step = line["step"]
+        self.step_mark(step)[line["event"]] = line
+        if line["event"] == "step-done":
+            self.recovered.add(step)
+
+    def take_test_run(self, line):
+        seconds = line.get("seconds")
+        if seconds not in (None, ""):
+            self.tier_runs.setdefault(line.get("tier") or UNKNOWN, []).append(str(seconds))
+
+    def take_structural_pass(self, line, attempt):
+        self.structural = line
+
+    def take_pin(self, line, attempt):
+        step = line.get("step", "")
+        if step:
             self.recovered.add(step)
             self.step_mark(step)[KIND] = "pin"
-        elif event == "verdict" and phase == "pin" and line.get("verdict") == "PASS" and step:
-            self.step_mark(step).setdefault(KIND, "already-satisfied")
+
+    def take_launch(self, line, attempt):
+        step = line.get("step", "")
+        phase = line.get("phase", "")
         attempt_no = line.get("attempt", "")
-        attempt = self.attempt_in(phase, step, attempt_no)
-        if event == "launch":
-            self.launched[(step, phase, attempt_no)] = line
-            self.launch_names[(step, phase, attempt_no, line.get("actor"))] = line.get("name", "")
-            self.step_mark(step).setdefault("leaf phases", set()).add(phase)
-        if event == "exit":
-            awake = span(reading(self.launched.get((step, phase, attempt_no)), "awake", self.clocked),
-                         reading(line, "awake", self.clocked))
-            seconds = int(awake if awake is not None else (line.get("secs") or 0))
-            self.add_seconds(phase, step, line, "wall s", seconds)
-            if attempt is not None:
-                attempt[WALL] += seconds
-            if phase == "refactor":
-                self.open_pass(step)[WALL] += seconds
-        elif event == "usage":
-            self.count_usage(phase, step, attempt, line)
-        elif event == "verdict" and line.get("verdict") == "REJECT" and attempt is not None:
+        self.launched[(step, phase, attempt_no)] = line
+        self.launch_names[(step, phase, attempt_no, line.get("actor"))] = line.get("name", "")
+        self.step_mark(step).setdefault("leaf phases", set()).add(phase)
+
+    def take_exit(self, line, attempt):
+        step = line.get("step", "")
+        phase = line.get("phase", "")
+        launch = self.launched.get((step, phase, line.get("attempt", "")))
+        awake = span(reading(launch, "awake", self.clocked), reading(line, "awake", self.clocked))
+        seconds = int(awake if awake is not None else (line.get("secs") or 0))
+        self.add_seconds(phase, step, line, "wall s", seconds)
+        if attempt is not None:
+            attempt[WALL] += seconds
+        if phase == "refactor":
+            self.open_pass(step)[WALL] += seconds
+
+    def take_usage(self, line, attempt):
+        self.count_usage(line.get("phase", ""), line.get("step", ""), attempt, line)
+
+    def take_verdict(self, line, attempt):
+        step = line.get("step", "")
+        phase = line.get("phase", "")
+        word = line.get("verdict")
+        if phase and step and word in ("PASS", "REJECT"):
+            self.first_verdicts.setdefault((phase, step), word)
+        if phase == "pin" and word == "PASS" and step:
+            self.step_mark(step).setdefault(KIND, "already-satisfied")
+        if word == "REJECT" and attempt is not None:
             self.rejected.append((step, phase, attempt))
-        if event == "verdict" and phase == "green" and line.get("verdict") == "REJECT":
-            self.green_rejects.append([step, attempt_no, None, line.get("check", ""), line.get("reason")])
-        if event == "verdict" and phase == "refactor":
+        if phase == "green" and word == "REJECT":
+            self.green_rejects.append(
+                [step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")])
+        if phase == "refactor":
             current = self.open_pass(step)
             current["verdict"] = line.get("verdict", "")
             self.settle_pass(step, current)
-        if event == "verify-refactor-skipped" and step:
+
+    def take_refactor_skipped(self, line, attempt):
+        step = line.get("step", "")
+        if step:
             self.open_pass(step)["verdict"] = "skipped"
             if line.get("reason") == "switched-off":
                 self.switched_off += 1
-        skipped = SWITCHED_OFF_EVENTS.get(event)
-        if skipped and line.get("reason") == "switched-off":
+
+    def take_switched_off(self, line, attempt):
+        skipped = SWITCHED_OFF_EVENTS[line["event"]]
+        if line.get("reason") == "switched-off":
             self.switched_off_by[skipped] = self.switched_off_by.get(skipped, 0) + 1
-        if event == "grading":
-            gradings = self.gradings
-            gradings["count"] += 1
-            if line.get("verdict") in ("PASS", "REJECT"):
-                gradings[line["verdict"]] += 1
-            gradings[DOLLARS] += float(line.get("cost_usd") or 0)
-            if line.get("effort"):
-                gradings["efforts"].add(line["effort"])
-        if event == "adjudicated":
-            outcome = line.get("outcome")
-            self.adjudications[outcome] = self.adjudications.get(outcome, 0) + 1
-        if event == "revise" and step:
-            per_phase = self.step_mark(step).setdefault("revise phases", {})
-            per_phase[phase] = (per_phase.get(phase, (0, ""))[0] + 1, line.get("budget", ""))
-            if phase == "refactor":
-                self.open_pass(step)["revise"] += 1
-            return
-        if event == "reroute" and step and line.get("kind") == "repair":
-            self.step_mark(step).setdefault("revise phases", {}).setdefault(phase, (0, line.get("budget", "")))
-        if event == "refactor" and step:
-            mark = self.step_mark(step)
-            mark["transforms"] = line.get("transforms", "")
-            mark["refactor"] = line.get("budget", "")
-            mark["stopped"] = line.get("stopped", "")
-            current = self.open_pass(step)
-            self.passes[(step, line.get("pass", ""))] = (line, current)
-            current["marked"] = True
-            self.settle_pass(step, current)
-            return
-        if event in CELL_MARKS and step:
-            column, attribute = CELL_MARKS[event]
-            self.step_mark(step)[column] = line.get(attribute, "")
-            return
-        self.count_event(event, step, phase, line)
+
+    def take_grading(self, line, attempt):
+        gradings = self.gradings
+        gradings["count"] += 1
+        if line.get("verdict") in ("PASS", "REJECT"):
+            gradings[line["verdict"]] += 1
+        gradings[DOLLARS] += float(line.get("cost_usd") or 0)
+        if line.get("effort"):
+            gradings["efforts"].add(line["effort"])
+
+    def take_adjudicated(self, line, attempt):
+        outcome = line.get("outcome")
+        self.adjudications[outcome] = self.adjudications.get(outcome, 0) + 1
+
+    def take_revise(self, line, attempt):
+        """True when the event names a step: it is then not counted."""
+        step = line.get("step", "")
+        phase = line.get("phase", "")
+        if phase:
+            self.revise_cycles[phase] += 1
+        if not step:
+            return False
+        per_phase = self.step_mark(step).setdefault("revise phases", {})
+        per_phase[phase] = (per_phase.get(phase, (0, ""))[0] + 1, line.get("budget", ""))
+        if phase == "refactor":
+            self.open_pass(step)["revise"] += 1
+        return True
+
+    def take_reroute(self, line, attempt):
+        step = line.get("step", "")
+        if step and line.get("kind") == "repair":
+            phases = self.step_mark(step).setdefault("revise phases", {})
+            phases.setdefault(line.get("phase", ""), (0, line.get("budget", "")))
+
+    def take_refactor(self, line, attempt):
+        """True when the event names a step: it is then not counted."""
+        step = line.get("step", "")
+        if not step:
+            return False
+        mark = self.step_mark(step)
+        mark["transforms"] = line.get("transforms", "")
+        mark["refactor"] = line.get("budget", "")
+        mark["stopped"] = line.get("stopped", "")
+        current = self.open_pass(step)
+        self.passes[(step, line.get("pass", ""))] = (line, current)
+        current["marked"] = True
+        self.settle_pass(step, current)
+        return True
+
+    def take_cell_mark(self, line, attempt):
+        """True when the event names a step: it is then not counted."""
+        step = line.get("step", "")
+        if not step:
+            return False
+        column, attribute = CELL_MARKS[line["event"]]
+        self.step_mark(step)[column] = line.get(attribute, "")
+        return True
+
+    TAKERS = {
+        "structural-pass": take_structural_pass,
+        "pin": take_pin,
+        "launch": take_launch,
+        "exit": take_exit,
+        "usage": take_usage,
+        "verdict": take_verdict,
+        "verify-refactor-skipped": take_refactor_skipped,
+        **dict.fromkeys(SWITCHED_OFF_EVENTS, take_switched_off),
+        "grading": take_grading,
+        "adjudicated": take_adjudicated,
+        "revise": take_revise,
+        "reroute": take_reroute,
+        "refactor": take_refactor,
+        **dict.fromkeys(CELL_MARKS, take_cell_mark),
+    }
 
     def count_usage(self, phase, step, attempt, line):
         self.add_seconds(phase, step, line, "API s",
