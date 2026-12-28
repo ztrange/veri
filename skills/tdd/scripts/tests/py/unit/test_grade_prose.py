@@ -1,7 +1,9 @@
 """In-process cases for veri/grade_prose.py, the module grade-prose.sh is a shim over."""
 import importlib
 import json
+import pathlib
 import subprocess
+import tempfile
 
 import pytest
 
@@ -2256,3 +2258,38 @@ def test_5050_signed_still_lists_a_unit_the_branch_signed_whose_graded_signature
     code, out, err = run_cli(grade_prose, ["--signed", "base"], cwd=tmp_path)
 
     assert (code, out) == (0, "REQUIREMENTS.md\tunit.md\n"), err
+
+
+_ROW_A1_ONLY = "BEGIN GRADES\nA1: PASS - blue\nVERDICT: PASS\nEND GRADES\n"
+_ROW_A2_ONLY = "BEGIN GRADES\nA2: PASS - round\nVERDICT: PASS\nEND GRADES\n"
+
+
+@pytest.mark.parametrize("leaves, code", [
+    ([(0, _ROW_A1_ONLY), (0, _ROW_A2_ONLY)], 0),
+    ([(1, "")], 2),
+    ([(0, _ROW_A1_ONLY), (1, "")], 2),
+], ids=["passes-after-a-follow-up", "first-leaf-exits-non-zero", "follow-up-leaf-exits-non-zero"])
+def test_6537_a_returned_grading_leaves_none_of_its_prompt_files_in_the_temporary_directory(
+        tmp_path, monkeypatch, capsys, grade_prose, fake_processes, leaves, code):
+    _grader_tree(tmp_path, monkeypatch, grade_prose, fake_processes, "")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n| A2 | The widget is round. | because |\n")
+    temporary = tmp_path / "temporary"
+    temporary.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temporary))
+    replies = iter(leaves)
+    prompts = []
+
+    def launch(line, **kwargs):
+        prompts.append(pathlib.Path(line.split()[3]))
+        status, reply = next(replies)
+        (tmp_path / ".tdd" / "grade-prose.log").write_text(json.dumps({"type": "result", "result": reply}) + "\n")
+        return (status, "", "")
+
+    fake_processes.answers({"supervise.sh": launch})
+
+    grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md")
+
+    assert (grading.code, [p.parent for p in prompts], list(temporary.iterdir())) == (
+        code, [temporary] * len(leaves), []), capsys.readouterr().err
