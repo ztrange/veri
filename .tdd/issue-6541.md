@@ -10,3 +10,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: the "# Plan for #" prefix is stripped only when the heading starts with it ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a listed run whose activity read raises `FileNotFoundError` or `ValueError` is not counted as journaled, so it adds nothing to the scope totals' `attempted`, `done`, `bailed`, wall time or dollars ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a listed run whose activity read raises `FileNotFoundError` or `ValueError` is not counted as `bare`, so it does not raise the scope totals' `attempted` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the scope totals' `bare` count accumulates over the runs (`bare += unjournaled` in `render`), so two or more listed runs with no journal each raise `attempted` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
