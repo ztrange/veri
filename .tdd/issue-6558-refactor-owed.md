@@ -149,3 +149,4 @@ taken | Magic Literal: Replace Magic Literal — name the row keys `"file"` and 
 applied | f0a7ae736019dbfb8f3b81d4057c2bd5fe476701 | Magic Literal: Replace Magic Literal — name the row keys `"file"` and `"old"`, each written out 3 or more times across `applies`, `changed_bytes` and `run_broken` in `skills/tdd/scripts/veri/break_check.py`	chore: record the structural pass's taken candidate (#6558)
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used only by `main`
 taken | Magic Literal: Replace Magic Literal — the row keys `"file"` and `"old"` are each written out in 3 or more places in `break_check.py`
+applied | 91d4459d03a76322e0f64a906f7cf702c7f84dd5 | Magic Literal: Replace Magic Literal — the row keys `"file"` and `"old"` are each written out in 3 or more places in `break_check.py`	chore: record the structural pass's taken candidate (#6558)
