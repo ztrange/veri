@@ -14,6 +14,7 @@ from mutation_probe import load_failure, run_with
 
 USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
 NO_ANSWER = "no-answer"
+CAUGHT = "caught"
 UNLOADED_FILE = re.compile(r"^ERROR [^\s:]+(?: - |$)", re.M)
 
 
@@ -64,7 +65,7 @@ def answer_by_case(row):
     ran = run_broken([row], command)
     if not ran.returncode or run_broken([], command).returncode:
         return None
-    return NO_ANSWER if unloaded(ran) else "caught"
+    return NO_ANSWER if unloaded(ran) else CAUGHT
 
 
 def unloaded(ran):
@@ -79,9 +80,9 @@ def check(rows, command, known_red=False):
     if ran and not ran.returncode:
         return ["unpinned"] * len(rows)
     if len(rows) == 1:
-        return [NO_ANSWER if ran and unloaded(ran) else "caught"]
+        return [NO_ANSWER if ran and unloaded(ran) else CAUGHT]
     first = check(rows[:half], command)
-    proven = "caught" not in first and not (ran and unloaded(ran))
+    proven = CAUGHT not in first and not (ran and unloaded(ran))
     return first + check(rows[half:], command, known_red=proven)
 
 
