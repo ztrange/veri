@@ -1315,3 +1315,16 @@ def test_a_script_name_in_a_declared_list_given_to_a_name_anywhere_in_a_conditio
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")
+
+
+@pytest.mark.parametrize("call", [
+    "run(x\n  ? y\n  : N)\n",
+    "run(x ?\n  y :\n  N)\n",
+], ids=["operators leading their lines", "operators trailing their lines"])
+def test_a_script_name_in_a_list_passed_through_a_conditional_over_several_lines_is_still_counted_6510(
+        call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"veri/a.js": 'import "./b.js";\n', "veri/b.js": 'const N = ["a.js"]\n' + call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")

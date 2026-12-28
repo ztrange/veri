@@ -91,7 +91,8 @@ def passed(held_names, targets, unbracketed, unstrung):
         unaliased[slice(*m.span())] = b" " * len(m.group(0))
     for at in grouped:
         unaliased[at:at + 1] = b" "
-    return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|\?(?:[^;\n]*:)?|\|\||&&|\b(?:else|or|and))" + use, unaliased)
+    ternary = rb"\?\s*(?:(?:[^;\n]|\n(?=\s*:))*:)?"
+    return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|" + ternary + rb"|\|\||&&|\b(?:else|or|and))" + use, unaliased)
 
 
 def handed_parts(node):
@@ -266,8 +267,8 @@ def invoking(stem_, ext, text):
     (exported or not) on its own line, indented or annotated or not, to a name or a chain of names (`A = B = ...`), none
     ever passed whole (unsubscripted or
     `[:]`, no method or attribute) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
-    `...`, `?`, a `:` after a `?` on its line, `||`, `&&`, `else`, `or` or `and` (these three as whole words), and not
-    before `=`, and not
+    `...`, `?`, a `:` after a `?` (on its line, or with a line break just after the `?`
+    or before the `:`), `||`, `&&`, `else`, `or` or `and` (these three as whole words), and not before `=`, and not
     in an `if (...)` or `while (...)` condition outside any call in it (a Python file that parses is read
     on its tree instead, any assignment statement to names counting wherever it stands, unpacking and `+=` included:
     the name, an alias or a class attribute form (`self.N`, `cls.N`, `C.N`) of it must reach a
