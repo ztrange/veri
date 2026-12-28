@@ -1,6 +1,7 @@
 """resume-start.sh's carried rebase conflict: develop-rebase and verify-rebase, then the tip published or reset."""
 import os
 import sys
+from functools import partial
 
 import fused
 import fused_step
@@ -208,9 +209,7 @@ def _settle_test_change(resume, state):
         raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
     if verdict == 1:
         named = preflight.named_cases(preflight.test_change_reason(wt), state["cases"])
-        path = preflight.insert_puts_back(n, wt, named)
-        for command in fused_step.plan_commit_commands(path, preflight.PUTS_BACK_SUBJECT):
-            pr_finish.answered(SUBSTEP_4, *command, cwd=wt)
+        preflight.add_puts_back(n, wt, named, partial(pr_finish.answered, SUBSTEP_4))
         _judge_and_settle(resume, state, [case for case in state["cases"] if case not in named])
         return
     if verdict:

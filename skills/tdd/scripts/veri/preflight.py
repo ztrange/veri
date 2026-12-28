@@ -4,6 +4,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass, replace
+from functools import partial
 
 import conductor_launch
 import event
@@ -43,7 +44,6 @@ SET_UP_STEP = 3
 TEST_CHANGE_LEAF = "verdict-test-change"
 WORKTREE_SETUP = "worktree-setup.sh"
 REBASED_FROM = "-rebased-from"
-PUTS_BACK_SUBJECT = "plan: put-back step for a rejected test change"
 
 
 @dataclass(frozen=True)
@@ -110,7 +110,7 @@ def settle_test_change(refused):
         reason = test_change_reason(refused.wt)
         named = named_cases(reason, refused.cases)
         bail_if_put_back_before(replace(refused, cases=named))
-        add_puts_back(replace(refused, cases=named))
+        add_puts_back(refused.n, refused.wt, named, partial(checked, SET_UP_STEP))
         unnamed = [case for case in refused.cases if case not in named]
         if unnamed:
             refused = replace(refused, cases=unnamed)
@@ -137,11 +137,11 @@ def test_change_reason(wt):
         return f.read()
 
 
-def add_puts_back(refused):
-    """Adds the put-back step for what the REJECT names, and commits it."""
-    path = insert_puts_back(refused.n, refused.wt, refused.cases)
-    for command in plan_commit_commands(path, PUTS_BACK_SUBJECT):
-        checked(SET_UP_STEP, *command, cwd=refused.wt)
+def add_puts_back(n, wt, cases, run):
+    """Adds the put-back step for what the REJECT names, and commits it, each git call made through <run>."""
+    path = insert_puts_back(n, wt, cases)
+    for command in plan_commit_commands(path, "plan: put-back step for a rejected test change"):
+        run(*command, cwd=wt)
 
 
 def insert_puts_back(n, wt, cases):
