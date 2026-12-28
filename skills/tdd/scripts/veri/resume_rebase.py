@@ -182,6 +182,7 @@ def _rerecord(n, wt, pre):
         if verdict:
             raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
         step_close.approve(wt, n, cases, SUBSTEP_4)
+        os.remove(run_dir.issue_file(wt, n, preflight.REBASED_FROM))
         return
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
 
