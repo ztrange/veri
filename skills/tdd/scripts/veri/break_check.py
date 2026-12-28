@@ -64,18 +64,22 @@ def answer_by_case(row):
     ran = run_broken([row], command)
     if not ran.returncode or run_broken([], command).returncode:
         return None
-    unloaded = load_failure(ran) or UNLOADED_FILE.search(ran.stdout)
-    return NO_ANSWER if unloaded else "caught"
+    return NO_ANSWER if unloaded(ran) else "caught"
+
+
+def unloaded(ran):
+    return load_failure(ran) or UNLOADED_FILE.search(ran.stdout)
 
 
 def check(rows, command, known_red=False):
     half = len(rows) // 2
     if overlapping(rows):
         return check(rows[:half], command) + check(rows[half:], command)
-    if not known_red and not run_broken(rows, command).returncode:
+    ran = None if known_red else run_broken(rows, command)
+    if ran and not ran.returncode:
         return ["unpinned"] * len(rows)
     if len(rows) == 1:
-        return ["caught"]
+        return [NO_ANSWER if ran and unloaded(ran) else "caught"]
     first = check(rows[:half], command)
     return first + check(rows[half:], command, known_red="caught" not in first)
 
