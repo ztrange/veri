@@ -449,23 +449,71 @@ def start_attempt(holder, launch, preexec):
     return start_leaf(holder, launch, preexec), t0, a0
 
 
+class Clocks:
+    """One attempt's kill windows: hard timeout, log silence, idle tool, and the lock wait that shifts all three."""
+
+    def __init__(self, log, waitfile, watch, t0, a0):
+        self.log, self.waitfile, self.watch = log, waitfile, watch
+        self.a0, self.prev_t, self.prev_a = a0, int(t0), a0
+        self.seen_at = int(t0)
+        self.tool_idle = int(watch.tool_idle, 10)
+        self.idle_since, self.last_cpu, self.log_offset = a0, None, 0
+        if watch.watched:
+            self.last_m = mtime_of(log)
+
+    def lock_wait(self, t, a):
+        """Takes a suspension off the silence window and a wait for the full-run lock off all three."""
+        self.seen_at += (t - self.prev_t) - (a - self.prev_a)
+        if lock_waiting(self.waitfile):
+            self.a0 += a - self.prev_a
+            self.idle_since += a - self.prev_a
+            self.seen_at += a - self.prev_a
+        self.prev_t, self.prev_a = t, a
+
+    def hard_timeout(self, a):
+        timeout = self.watch.timeout
+        return f"hard timeout {timeout}s exceeded" if a - self.a0 >= int(timeout, 10) else ""
+
+    def log_silence(self, t):
+        heartbeat = self.watch.heartbeat
+        m = mtime_of(self.log)
+        if m != self.last_m:
+            self.last_m, self.seen_at = m, t
+        silence = t - self.seen_at
+        return f"no heartbeat for {silence}s (window {heartbeat}s)" if silence > int(heartbeat, 10) else ""
+
+    def idle_tool(self, a, pid):
+        cpu = tree_cpu_seconds(pid)
+        lines, self.log_offset = log_growth(self.log, self.log_offset)
+        streamed = any(line.strip() and not heartbeat_line(line) for line in lines)
+        if cpu is None or cpu != self.last_cpu or streamed:
+            self.idle_since, self.last_cpu = a, cpu
+        elif a - self.idle_since >= self.tool_idle:
+            return f"no descendant CPU for {a - self.idle_since}s (VERI_TOOL_IDLE window {self.tool_idle}s)"
+        return ""
+
+    def stuck_reason(self, t, a, pid):
+        """Why this turn kills the leaf, or "": the hard timeout first; an idle tool outranks a silent log."""
+        if reason := self.hard_timeout(a):
+            return reason
+        if not self.watch.watched:
+            return ""
+        silent = self.log_silence(t)
+        return self.idle_tool(a, pid) or silent
+
+
 def attempt_once(holder, launch, preexec):
     name, log, rcfile = launch.name, launch.log, launch.rcfile
     leaf_env, watch = launch.leaf_env, launch.watch
-    watched, timeout, heartbeat, poll, kill_poll, _ = watch
+    poll, kill_poll = watch.poll, watch.kill_poll
     leaf, t0, a0 = start_attempt(holder, launch, preexec)
-    prev_t, prev_a = int(t0), a0
     waitfile = leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]
     status = reason = ""
     rc = "0"
-    seen_at = int(t0)
-    tool_idle = int(watch.tool_idle, 10)
-    idle_since, last_cpu, log_offset = a0, None, 0
     scanned_at = None
     alive_every = tunables.run_alive_interval()
     alive_at = a0
-    if watched:
-        last_m = mtime_of(log)
+    clocks = Clocks(log, waitfile, watch, t0, a0)
     while True:
         if os.path.isfile(rcfile):
             with open(rcfile) as f:
@@ -475,30 +523,9 @@ def attempt_once(holder, launch, preexec):
         if leaf.poll() is not None and not os.path.isfile(rcfile):
             status = reason = "killed-external"
             break
-        t = int(now())
-        a = awake_seconds()
-        seen_at += (t - prev_t) - (a - prev_a)
-        if lock_waiting(waitfile):
-            a0 += a - prev_a
-            idle_since += a - prev_a
-            seen_at += a - prev_a
-        prev_t, prev_a = t, a
-        if a - a0 >= int(timeout, 10):
-            reason = f"hard timeout {timeout}s exceeded"
-        elif watched:
-            m = mtime_of(log)
-            if m != last_m:
-                last_m, seen_at = m, t
-            silence = t - seen_at
-            if silence > int(heartbeat, 10):
-                reason = f"no heartbeat for {silence}s (window {heartbeat}s)"
-            cpu = tree_cpu_seconds(leaf.pid)
-            lines, log_offset = log_growth(log, log_offset)
-            streamed = any(line.strip() and not heartbeat_line(line) for line in lines)
-            if cpu is None or cpu != last_cpu or streamed:
-                idle_since, last_cpu = a, cpu
-            elif a - idle_since >= tool_idle:
-                reason = f"no descendant CPU for {a - idle_since}s (VERI_TOOL_IDLE window {tool_idle}s)"
+        t, a = int(now()), awake_seconds()
+        clocks.lock_wait(t, a)
+        reason = clocks.stuck_reason(t, a, leaf.pid)
         if reason:
             status = "killed-stuck"
             kill_tree(leaf, kill_poll)
@@ -520,7 +547,7 @@ def attempt_once(holder, launch, preexec):
         outcome = recover_finished_leaf(name, log, reason)
         if outcome is not None:
             status, reason = outcome, ""
-    return status, reason, rc, a0
+    return status, reason, rc, clocks.a0
 
 
 def trap(holder, launch, ignored, on_exit=lambda: None):
