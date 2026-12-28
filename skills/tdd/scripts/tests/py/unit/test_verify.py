@@ -216,6 +216,28 @@ def test_main_launches_the_verifier_leaf_through_supervise_with_the_default_flag
             or os.path.basename(words[0]).startswith("python")] == []
 
 
+def test_main_launches_the_leaf_with_a_relative_prompt_path_when_the_cwd_is_the_toplevel_6540(
+        tmp_path, monkeypatch, fake_processes):
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    prompt_paths = []
+
+    def fake(args, *_, **__):
+        words = [str(a) for a in args]
+        if os.path.basename(words[0]) == "supervise.sh":
+            prompt_paths.append(words[3])
+            return subprocess.CompletedProcess(args, 0, GREEN.encode(), None)
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    through_fixture(fake_processes, fake)
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "green", "spec.md", "tests/x.test.sh"])
+
+    assert (code, prompt_paths) == (0, [".tdd/verify-green.prompt"])
+
+
 @pytest.mark.parametrize("phase", ["green", "pin"])
 @pytest.mark.parametrize("leaf_out, expected", [
     (b"VERDICT: PASS\nthe whole\nreason\n\n", (0, b"the whole\nreason\n")),
