@@ -2049,3 +2049,57 @@ def test_main_test_change_over_six_ids_launches_one_leaf_naming_all_six_6483(
 
     assert (code, [(leaf, [i for i in ids if i in prompt]) for leaf, prompt in launches]) == (
         0, [("verify-test-change", ids)])
+
+
+GATE_REFUSES = (b"verify: git status failed (exit 128), so whether the tree holds uncommitted changes to tracked files"
+                b" is unknown\n")
+
+
+@pytest.mark.parametrize("argv, env, gitconfig_is_a_directory, expected_err", [
+    pytest.param(["--step", ""], {}, False, b"verify: --step needs a value\n<usage>\n", id="no-value-before-too-few"),
+    pytest.param(["green", "spec.md"], {}, False, b"<usage>\n", id="too-few-before-no-branch-base"),
+    pytest.param(["green", "spec.md", "tests/x.test.sh"], {"VERI_EFFORT_VERIFIER": "HIGH"}, False,
+                 b"verify: green needs --branch-base <sha> as 7-40 lowercase hex characters, got ''\n<usage>\n",
+                 id="no-branch-base-before-bad-effort"),
+    pytest.param([*BRANCH, "green", "", "tests/x.test.sh"], {"VERI_EFFORT_VERIFIER": "HIGH"}, False,
+                 b"verify: VERI_EFFORT_VERIFIER is 'HIGH', not one of low, medium, high, xhigh or max"
+                 b" \xe2\x80\x94 the CLI would ignore it and run at its default effort\n",
+                 id="bad-effort-before-empty-positional"),
+    pytest.param([*BRANCH, "green", "", "tests/x.test.sh", "id", "extra"], {}, False, b"<builder usage>\n",
+                 id="empty-positional-before-too-many"),
+    pytest.param([*BRANCH, "green", "missing.md", "tests/x.test.sh", "id", "extra"], {}, False,
+                 b"build-verify-prompt: too many arguments\n<builder usage>\n", id="too-many-before-unreadable-spec"),
+    pytest.param([*BRANCH, "rebase", "missing.md", "0123abc", "4567def"], {}, False,
+                 b"build-verify-prompt: cannot read 'missing.md'\n", id="unreadable-spec-before-gate"),
+    pytest.param([*BRANCH, "rebase", "spec.md", "0123abc", "4567def"], {}, True, GATE_REFUSES, id="gate-before-gitconfig"),
+    pytest.param([*BRANCH, "--fast-cmd", "make unit", "green", "spec.md", "tests/x.test.sh"],
+                 {"VERI_NO_VERDICT_RETRIES": "x"}, True,
+                 b"verify: cannot read the global git config <home>/.gitconfig: Is a directory\n",
+                 id="gitconfig-before-bad-retries"),
+])
+def test_main_refuses_an_input_tripping_two_refusals_with_the_earlier_ones_lines_6540(
+        argv, env, gitconfig_is_a_directory, expected_err, tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    if gitconfig_is_a_directory:
+        (tmp_path / ".gitconfig").mkdir()
+    launched = []
+
+    def fake(args, *_, **__):
+        words = [str(a) for a in args]
+        launched.append(os.path.basename(words[0]))
+        return subprocess.CompletedProcess(args, 128 if "status" in words else 0, b"", b"")
+
+    through_fixture(fake_processes, fake)
+    verify = importlib.import_module("veri.verify")
+    expected = (expected_err.replace(b"<usage>", USAGE)
+                .replace(b"<builder usage>", os.fsencode(verify.build_verify_prompt.USAGE))
+                .replace(b"<home>", os.fsencode(tmp_path)))
+
+    code = verify.main(list(argv))
+
+    captured = capfdbinary.readouterr()
+    assert (code, captured.out, captured.err, "supervise.sh" in launched) == (2, b"", expected, False)
