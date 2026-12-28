@@ -12,6 +12,7 @@ import entry
 from mutation_probe import load_failure, run_with
 
 USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
+NO_ANSWER = "no-answer"
 
 
 def main(argv):
@@ -26,14 +27,14 @@ def main(argv):
     answers = [answer or next(together) for answer in answers]
     for row, answer in zip(rows, answers, strict=True):
         print(f"{row['name']}: {answer}")
-    if "no-answer" in answers:
+    if NO_ANSWER in answers:
         return 2
     return 1 if "unpinned" in answers else 0
 
 
 def answer_alone(row):
     if not applies(row):
-        return "no-answer"
+        return NO_ANSWER
     return answer_by_case(row)
 
 
@@ -61,7 +62,7 @@ def answer_by_case(row):
     ran = run_broken([row], command)
     if not ran.returncode or run_broken([], command).returncode:
         return None
-    return "no-answer" if load_failure(ran) else "caught"
+    return NO_ANSWER if load_failure(ran) else "caught"
 
 
 def check(rows, command, known_red=False):
