@@ -1679,7 +1679,7 @@ def test_6483_a_step_close_exit_1_leaving_no_rejected_record_calls_no_revise_and
     code, out, err, stages = step(stages=RefusedOnce())
 
     assert stages.names() == list(STAGES), (out, err)
-    assert (code, out.splitlines()[-1]) == (1, "seam=step-close code=1 next=" + REFACTOR)
+    assert (code, out.splitlines()[-1]) == (1, "seam=step-close code=1 next=REFACTOR-LOOP.md")
 
 
 def test_6483_run_step_called_again_while_step_closes_refactor_revise_waits_goes_back_to_revise_never_to_step_close(
