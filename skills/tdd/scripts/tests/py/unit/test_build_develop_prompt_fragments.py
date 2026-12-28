@@ -152,3 +152,16 @@ def test_6483_a_refactor_revise_whose_reason_has_test_change_lines_may_edit_thos
     assert (code, *capsysbinary.readouterr()) == (
         0, b"[PLANTED-NONE You may edit the cases the `TEST_CHANGE:` lines of the rejection reason name, "
            b"and the helpers they call, only to put the lost check back.]\n", b"")
+
+
+def test_6483_a_refactor_revise_whose_reason_has_no_test_change_line_gets_no_edit_permission(
+        tmp_path, capsysbinary):
+    module, prompts, spec = scripts_tree(tmp_path)
+    (prompts / "develop-revise.md").write_bytes(b"[{{TEST_REWRITE}}]\n")
+    (prompts / "_develop-test-rewrite-none.md").write_bytes(b"PLANTED-NONE\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"a helper is duplicated\n")
+
+    code = module.main(["revise", "refactor", spec, "step", "make test", str(reason)])
+
+    assert (code, *capsysbinary.readouterr()) == (0, b"[PLANTED-NONE]\n", b"")
