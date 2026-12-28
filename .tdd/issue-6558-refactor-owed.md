@@ -175,3 +175,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — move `US
 - Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/break_check.py`, read only by `main`, into `main`; left because it is not duplication removal
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split its cases into smaller files
 - test-only | Duplicated Code: Extract Function — the cases in `skills/tdd/scripts/tests/py/unit/test_break_check.py` repeat the lines that write `breaks.jsonl`, import `veri.break_check` and call `run_cli`; move them into one helper
+taken | Flag Argument: Remove Flag Argument — in `skills/tdd/scripts/veri/break_check.py`, the boolean `red` of `split` picks whether the second half goes to `check_red` or `check`; left because it is not duplication removal
