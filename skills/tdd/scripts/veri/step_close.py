@@ -24,6 +24,7 @@ NAME = "step-close"
 USAGE = "usage: step-close.sh <n>"
 LEDGER = run_dir.ledger("", "%s")
 SUBSTEP = "6"
+HALF_STAGE = "refactor-half"
 REFACTOR_HALF = run_dir.issue_file("", "%s", "-refactor-half")
 SPEC = run_dir.issue_file("", "%s", "-spec.md")
 TESTS_FROZEN = "tests-frozen.sh"
@@ -57,7 +58,7 @@ def run(n):
     for uncovered in read_half(wt, n).get("uncovered_spec", []):
         raise fused.Stop(SUBSTEP, "uncovered_spec=" + uncovered, 1)
     green_sha = green_commit(here)
-    fused_step.refresh(here, "refactor-half", {"green_sha": green_sha})
+    fused_step.refresh(here, HALF_STAGE, {"green_sha": green_sha})
     checks(here, green_sha)
     # Past the checks the push may have landed: an unforeseen error names 6, so the conductor goes on from 6
     # rather than redoing the branch from its start, which would end the stage and post step-done twice.
@@ -89,7 +90,7 @@ def record_verdict(here):
     if settled_after != verdict_log:
         # The log is the flags' committed source: a record settled after another verdict (or none) gains them, so a
         # revised PASS's uncovered behaviour is never skipped (#4029); a log the record was settled after adds nothing.
-        fused_step.gain(here, "refactor-half", "uncovered_spec", uncovered)
+        fused_step.gain(here, HALF_STAGE, "uncovered_spec", uncovered)
     return True
 
 
@@ -206,11 +207,11 @@ def leave_rejected(here, green_sha, cases):
     with open(run_dir.run_file(wt, "verify-refactor.reason"), "w") as f:
         f.write(reason)
     half = fused.read_settled(os.path.join(wt, REFACTOR_HALF % n))
-    green = fused_step.record(fused_step.StageRun("refactor-half", wt, n), step)
+    green = fused_step.record(fused_step.StageRun(HALF_STAGE, wt, n), step)
     values = {"green_sha": green_sha, "step_green": green_sha, "test_path": green["test_path"],
               "count": int(half["count"]), "budget": int(half["budget"]), "stopped": half["stopped"],
               "touched": half["touched"], "ran": False, "candidates": [], "flags": []}
-    fused.save_wait(wt, n, "refactor-half-rejected", "verdict-refactor", values, step)
+    fused.save_wait(wt, n, HALF_STAGE + "-rejected", "verdict-refactor", values, step)
 
 
 def skipped_cases(wt, refused, said):
