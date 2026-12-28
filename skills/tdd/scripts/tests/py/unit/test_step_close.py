@@ -1017,8 +1017,11 @@ def test_a_verdict_test_change_reject_leaves_the_refactor_half_rejected_record_a
     assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
 
 
+@pytest.mark.parametrize("counted, touched, code_wanted, left", [
+    ((0, "2\n"), (0, "src/b.py\n"), 1, "src/b.py"), ((0, "2\n"), (3, ""), 1, ""),
+    ((0, "2\n"), (2, ""), 2, None), ((128, ""), (0, "src/b.py\n"), 128, None)])
 def test_a_verdict_test_change_reject_after_a_refactor_done_by_hand_still_leaves_the_rejected_record_and_exits_1_6483(
-        close, tmp_path):
+        close, tmp_path, counted, touched, code_wanted, left):
     earlier = "zero works ⟦criterion 9⟧"
     ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
     key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
@@ -1039,15 +1042,17 @@ def test_a_verdict_test_change_reject_after_a_refactor_done_by_hand_still_leaves
 
     by_hand = "step=%s\ngreen_sha=%s\nverdict_log=none\n" % (STEP, GREEN_SHA)
     code, out, err, fake = close(half=by_hand, ledger=ledger, fake=Refused({
-        ("wait-leaf.sh", None): (1, ""), ("git", "rev-list"): (0, "2\n"),
-        ("refactor-budget.sh", "0"): (0, "refactor 0/7\n"), ("refactor-touched.sh", GREEN_SHA): (0, "src/b.py\n")}))
+        ("wait-leaf.sh", None): (1, ""), ("git", "rev-list"): counted,
+        ("refactor-budget.sh", "0"): (0, "refactor 0/7\n"), ("refactor-touched.sh", GREEN_SHA): touched}))
 
-    assert code == 1, out
+    assert code == code_wanted, out
     rejected = importlib.import_module("veri.fused_step").rejected(str(close.wt), "12", "refactor-half", STEP)
-    assert rejected is not None
-    expected = {"green_sha": GREEN_SHA, "step_green": GREEN_SHA, "test_path": "tests/test_a.py", "count": 2,
-                "budget": 7, "stopped": "nothing-left", "touched": "src/b.py"}
-    assert {name: rejected[1].get(name) for name in expected} == expected
+    kept = {} if rejected is None else {name: rejected[1].get(name) for name in (
+        "green_sha", "step_green", "test_path", "count", "budget", "stopped", "touched")}
+    assert kept == ({} if left is None else {
+        "green_sha": GREEN_SHA, "step_green": GREEN_SHA, "test_path": "tests/test_a.py", "count": 2, "budget": 7,
+        "stopped": "nothing-left", "touched": left})
+    assert fake.call("git", "rev-list")[1] == ("rev-list", "--count", GREEN_SHA + "..HEAD")
 
 
 def test_a_verdict_test_change_reject_writes_the_reason_and_a_test_change_line_per_judged_case_for_the_revise_6483(
