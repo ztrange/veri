@@ -213,6 +213,22 @@ def test_a_pull_request_onto_the_stack_from_another_repository_keeps_nothing_liv
         [("stack-red.sh",), ("stack-green.sh",), ("merge-lock.sh", "take", "--pid")], False), err
 
 
+def test_a_pull_request_whose_answer_names_another_base_ref_than_the_stack_keeps_nothing_live(
+        monkeypatch, run_cli, stack_land):
+    cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/77"
+    repo = {"full_name": "owner/repo"}
+    elsewhere = {"number": 77, "html_url": url, "head": {"ref": "issue-77", "repo": repo},
+                 "base": {"ref": "trunk", "repo": repo}}
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n"),
+                                         "merge-lock.sh": (2, "")}, ahead=7, onto=[elsewhere])
+    monkeypatch.setattr(importlib.import_module("veri.journal_files"), "journals", lambda who="status.sh": iter([]))
+
+    code, out, err = run_cli(stack_land, [])
+
+    assert ([ran[:3] for ran in world.scripts], url in err) == (
+        [("stack-red.sh",), ("stack-green.sh",), ("merge-lock.sh", "take", "--pid")], False), err
+
+
 def test_a_cut_fewer_than_veri_slice_commits_ahead_with_no_pull_request_onto_the_stack_and_a_journal_naming_a_living_conductor_exits_3_saying_the_count_and_that_conductor_taking_no_lock(
         monkeypatch, run_cli, stack_land):
     cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"

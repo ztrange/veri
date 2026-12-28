@@ -9,5 +9,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: `_pull_request` opens the pull request with the title "Land <stack> at <cut10>" ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_landing` passes `wait_first=bool(code)` to the settle window, so it waits before the first read after a non-zero merge call ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `main` answers an unanswered read after the lock is taken with the "...got no answer...; the merge lock freed, nothing merged" refusal, not an escaping exception ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `stack_live._pulls_onto` ignores a pull request whose answer does not name the stack as its base ref ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `stack_live._pulls_onto` ignores a pull request whose answer does not name the stack as its base ref ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] After a merge call that exited 0, `_landing` in `skills/tdd/scripts/veri/stack_land.py` makes its first read of the pull request with no wait before it ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
