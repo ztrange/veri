@@ -110,3 +110,5 @@ not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `n, 
 - test-only | Duplicated Code: Extract Function — in `test_preflight_resume.py`, share the `AddsForReal` fake that four of the #6484 cases each define
 - test-only | Duplicated Code: Extract Function — in `test_preflight_resume.py`, share the identical `RejectsOneThenPasses` fake that two #6484 cases define
 - test-only | Duplicated Code: Extract Function — in `test_preflight_resume.py`, move the repeated setup into a helper: frozen records for the `owned` steps, the ledger and the branch-base record
+### `resume-start.sh`, when the `rerecord-rebased` after a carried rebase's verify-rebase PASS exits 1, launches `verdict-test-change` over the named cases ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_resume_start.py` is longer than 400 lines; the carried-rebase cases and their `Rebase` fake could move to their own test module
