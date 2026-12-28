@@ -89,3 +89,17 @@ def test_6558_stdout_holds_only_the_row_answers_when_the_command_prints(tmp_path
                          cwd=tmp_path, capture_output=True, text=True)
 
     assert (ran.returncode, ran.stdout) == (0, "one: caught\n"), ran.stderr
+
+
+@pytest.mark.process("break-check.sh handing a row's case through sh to the quiet test files command in tmp_path")
+def test_6558_the_quiet_test_files_command_receives_a_rows_case_as_its_only_argument(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: sh quiet.sh\n")
+    (tmp_path / "quiet.sh").write_text('[ "$#" = 1 ] && [ "$1" = "test one" ] || exit 0\ngrep -q alpha one.txt\n')
+    (tmp_path / "one.txt").write_text("alpha\n")
+    row = {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta", "case": "test one"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+
+    ran = subprocess.run([str(SCRIPTS / "break-check.sh"), "breaks.jsonl", "--", "true"],
+                         cwd=tmp_path, capture_output=True, text=True)
+
+    assert (ran.returncode, ran.stdout) == (0, "one: caught\n"), ran.stderr
