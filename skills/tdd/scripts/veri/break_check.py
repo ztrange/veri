@@ -114,8 +114,6 @@ def check(rows, command):
 
 
 def check_red(rows, command):
-    if overlapping(rows):
-        return check(rows, command)
     if len(rows) == 1:
         return [CAUGHT]
     return split_red(rows, command)
