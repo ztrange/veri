@@ -14,7 +14,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: `settled_verdict` checks for surviving replaced cases only in the green phase (dropping `phase == "green"` from that condition stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `verify_gates.added_markers` passes `--no-color` and `--no-ext-diff` to `git log` (dropping both stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `verify_gates.added_markers` reads a diff holding non-UTF-8 bytes with replacement characters (strict decoding stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `verify_gates.passes_in` reads non-UTF-8 gate output with replacement characters (strict decoding stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `verify_gates.passes_in` reads non-UTF-8 gate output with replacement characters (strict decoding stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `verify_gates.fails_at_head` force-removes a scratch worktree the gate left files in (dropping `--force` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `verify_gates.fails_at_head` ignores errors when removing its scratch directory (`ignore_errors=False` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `verify_gates.fails_at_head` cleans up its scratch worktree and directory when the gate run raises (removing both `try`/`finally` blocks stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧

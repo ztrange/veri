@@ -2241,6 +2241,13 @@ def test_added_markers_reads_non_utf_8_bytes_in_the_diff_as_replacement_characte
     assert verify_gates.added_markers("0123abc") == [("4567def", "docs/caf\ufffd.md")]
 
 
+def test_passes_in_reads_non_utf_8_gate_output_as_replacement_characters_6540(fake_processes):
+    through_fixture(fake_processes, lambda args, **_: subprocess.CompletedProcess(args, 1, b"caf\xe9 broke\n", b""))
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.passes_in("make lint", ".") == (False, "caf\ufffd broke\n")
+
+
 def test_added_markers_asks_git_log_for_uncoloured_built_in_diffs_so_the_markers_are_read_6540(fake_processes):
     log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
 
