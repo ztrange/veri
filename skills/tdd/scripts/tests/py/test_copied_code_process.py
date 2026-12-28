@@ -515,8 +515,9 @@ ARROW = JAVASCRIPT.replace("function read(path) {", "const read = (path) => {").
     ("js", "Reader.read", "class Reader {\n" + METHOD_OF_A_CLASS + "}\n"),
     ("js", "read", ARROW),
     ("sh", "read", SHELL.replace("read() {", "function read {")),
+    ("js", "read", JAVASCRIPT.replace("function read(", "function* read(")),
 ], ids=["javascript-called-higher-up", "go-below-a-longer-name", "go-method", "javascript-class-method",
-        "javascript-arrow-constant", "shell-function-without-parentheses"])
+        "javascript-arrow-constant", "shell-function-without-parentheses", "javascript-generator"])
 def test_6325_the_definition_of_a_braced_symbol_is_found_and_read_to_its_own_closing_brace(
         tmp_path, suffix, symbol, source):
     repo = new_repo(tmp_path / "repo")
