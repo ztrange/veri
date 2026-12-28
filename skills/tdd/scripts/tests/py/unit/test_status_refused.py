@@ -488,3 +488,26 @@ def test_6541_a_listed_run_whose_activity_read_fails_adds_nothing_to_the_scope_t
     document = json.loads(out)
     totals = [document["scope"][key] for key in ("attempted", "done", "bailed", "wall_seconds", "dollars")]
     assert (len(document["runs"]), totals) == (1, [0, 0, 0, 0, 0])
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError, ValueError])
+def test_6541_a_journalless_live_run_whose_activity_read_fails_is_listed_but_not_counted_as_attempted(tmp_path, monkeypatch, fake_processes, error):
+    from conftest import live_conductor
+    status = importlib.import_module("veri.status")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".tdd" / "issue-7.md").write_text("# Plan for #7 — t\n")
+    live_conductor(monkeypatch, run / ".tdd", 7)
+
+    def unreadable(*args, **kwargs):
+        raise error("activity")
+
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    fake_processes.answers({"git -C": (0, "b\n", "")})
+    monkeypatch.setattr(status, "activity", unreadable)
+    monkeypatch.setattr(status, "solvable_count", lambda name: "0")
+
+    _, out = status.json_document(scope="s", read_states=False)
+
+    document = json.loads(out)
+    assert (len(document["runs"]), document["scope"]["attempted"]) == (1, 0)
