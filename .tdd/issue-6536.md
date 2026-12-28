@@ -11,7 +11,7 @@
 - [x] The table of the twenty gates stands whole in one docstring of `skills/tdd/scripts/veri/supervise.py`, its rows unchanged from the branch base, and reading `launch_plan` with the functions split out of it meets the gates in the table's order ⟦diff-checked⟧ ⟦criterion 2⟧
 - [x] No existing test's assertion changes across the branch's diff: test files only gain cases, no existing case is removed or renamed, and the branch adds no module, so `skills/tdd/scripts/veri/README.md` owes no new index entry ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_supervise_launch_plan.py::test_an_input_tripping_two_gates_is_refused_with_the_earlier_gates_lines[2-3]: its expected second stderr line is `supervise.USAGE`, computed by the code under test, so a wrong usage text would still pass this case; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
-- [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
+- [x] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: `start_leaf` sets `holder.launching` while the process starts, so a trapped signal arriving then is held (removing `holder.launching = True` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ ⟂ retired already holds
 - [x] fix what verify-branch rejected: UNPINNED: `start_leaf` raises a held signal again once `holder.leaf` is set (dropping `signal.raise_signal(held)` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ ⟂ retired already holds
 - [x] fix what verify-branch rejected: UNPINNED: `start_leaf` resets `holder.launching` and `holder.held` when starting the process raises ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
