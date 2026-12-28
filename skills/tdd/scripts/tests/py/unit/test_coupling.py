@@ -1438,3 +1438,31 @@ def test_a_script_name_in_a_tuple_never_passed_in_a_file_on_either_reading_path_
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("use", [
+    'if (f((N))) {}\n',
+    'if (run(N)) {}\n',
+    'if (x && run(N)) {}\n',
+    'notif(N)\n',
+    'run(x ? \n  f(y) : N)\n',
+    'if (a=b=N) { run(a) }\n',
+    'if (a\t=\tb\t=\tN) { run(a) }\n',
+    'if (a  =  b  =  N) { run(a) }\n',
+    'if (a = o.mm = N) { run(o.mm) }\n',
+    'const M = N \t;\nrun(M)\n',
+    'export\tconst\tM = N\nrun(M)\n',
+    'A\t=\tB  =  N\nrun(A)\n',
+    'o.mm = o.kk = N\nrun(o.kk)\n',
+    'if (aa = bb = N) { run(aa) }\n',
+    'if (o.mm = a = N) { run(o.mm) }\n',
+    'if (a = o.mm = b = N) { run(a) }\n',
+    'if (a  =  b  =  c  =  N) { run(a) }\n',
+    'run(x\n  ? y\n  : N)\n',
+    'run(x ?\n  y\n  : N)\n',
+    '`{ ${run(N)}`\n',
+    '`${ {aaaaaaaaaaaa}; run(N) }`\n',
+])
+def test_a_script_name_in_a_declared_list_passed_to_a_call_in_any_of_these_javascript_forms_is_still_counted_6510(
+        use, coupling):
+    assert coupling.invoking("a", ".js", b'const N = ["a.js"];\n' + use.encode())
