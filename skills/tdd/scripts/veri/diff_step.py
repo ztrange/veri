@@ -20,7 +20,6 @@ from ledger import (
     DIFF_CHECKED_MARK,
     OWED_REFACTOR_MARK,
     RETIRE_PINS_MARK,
-    added_file,
     handed_out,
     has_kind,
 )
@@ -255,10 +254,8 @@ def owed_regrade(step_run):
     request = add_ledger_step.Request(path, "after", step, tuple(texts))
     if add_ledger_step.add(request, add_ledger_step.Options(regrade=True)) != 0:
         raise fused.Stop("verify", "add-ledger-step.sh refused the regrade steps", 2)
-    paths = [path, added_file(path)]
-    fused.checked("verify", "git", "add", "--", *paths, cwd=wt)
-    fused.checked("verify", "git", "commit", "-q", "-m", "plan: regrade the prose the repair left owing", "--",
-                  *paths, cwd=wt)
+    for command in fused_step.plan_commit_commands(path, "plan: regrade the prose the repair left owing"):
+        fused.checked("verify", *command, cwd=wt)
     return True
 
 
