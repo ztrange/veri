@@ -1,2 +1,6 @@
 ### `break-check.sh` prints `<name>: caught` and exits 0 for a single row whose run of `<command…>` with the break is red ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, both cases register the fake process answer, import `veri.break_check` and call `run_cli` with the same `breaks.jsonl -- run-the-tests` arguments; a shared helper could do this
+### `break-check.sh` exits 2 with one stderr line and no row answered, no break ever applied, when `<command…>` is red with no break applied ⟦criterion 3⟧
+- Leaky Scope: Move Statements into Function — move `USAGE` in `skills/tdd/scripts/veri/break_check.py`, read only by `main`, into `main`; left because it is not duplication removal
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the single-row and red-baseline cases repeat the same setup (write `one.py`, build the row, write `breaks.jsonl`); one helper could do it
+- test-only | Duplicated Code: Extract Function — in the same file, all three cases repeat the fake-process registration, the `importlib.import_module("veri.break_check")` call and the `run_cli` call; one helper could run the CLI
