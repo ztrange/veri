@@ -377,6 +377,26 @@ def with_missing_rows(launches, reply, wanted):
     return None, reply
 
 
+def confirmed_failures(launches, failed, retries):
+    """Re-grade the `failed` lines' rows twice, keeping a line only when its row fails every time:
+    `(None, lines)`, or `(the ending Grading, None)` when a re-grade gives no verdict on the rows asked about."""
+    import grader_leaf
+    asked = {line.split(":")[0] for line in failed}
+    counted = set(asked)
+    for _ in range(2):
+        for _try in range(retries + 1):
+            more = launches.launch_rows(asked)
+            if (ended := follow_up_fault(more)) is not None:
+                return ended, None
+            again = extract(more)
+            if "BEGIN GRADES" in again and grader_leaf.keeps_protocol(again, asked):
+                break
+        if not asked <= set(grader_leaf.graded_ids(again)):
+            return grader_leaf.no_verdict("the re-grade has no GRADES block for the rows it was asked about"), None
+        counted &= set(re.findall(r"^(?!VERDICT)(\S+): FAIL\b", again, re.M))
+    return None, [line for line in failed if line.split(":")[0] in counted]
+
+
 def grade_unit(path, unit, read=None):
     """Grade `unit` against the requirements list `path` names: what `grade-prose.sh <path> <unit>` does.
 
@@ -419,20 +439,9 @@ def grade_unit(path, unit, read=None):
     if fault:
         return grader_leaf.no_verdict(fault)
     if failed:
-        asked = {line.split(":")[0] for line in failed}
-        counted = set(asked)
-        for _ in range(2):
-            for _try in range(retries + 1):
-                more = launches.launch_rows(asked)
-                if (ended := follow_up_fault(more)) is not None:
-                    return ended
-                again = extract(more)
-                if "BEGIN GRADES" in again and grader_leaf.keeps_protocol(again, asked):
-                    break
-            if not asked <= set(grader_leaf.graded_ids(again)):
-                return grader_leaf.no_verdict("the re-grade has no GRADES block for the rows it was asked about")
-            counted &= set(re.findall(r"^(?!VERDICT)(\S+): FAIL\b", again, re.M))
-        failed = [line for line in failed if line.split(":")[0] in counted]
+        ended, failed = confirmed_failures(launches, failed, retries)
+        if ended is not None:
+            return ended
         if not failed:
             said = ["PASS"]
     grading_id = uuid.uuid4().hex
