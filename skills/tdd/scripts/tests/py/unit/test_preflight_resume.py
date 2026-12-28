@@ -1188,3 +1188,18 @@ def test_6484_a_test_change_verdict_other_than_0_rerecords_nothing_and_leaves_ev
     waited = [args for script, args, _, _ in fake.calls if script == "wait-leaf.sh"]
     approved = [args for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)]
     assert (waited[:1], approved, record.read_bytes()) == ([("verdict-test-change",)], [], before)
+
+
+def test_6484_a_rerecord_approved_that_exits_2_stops_at_3_with_no_test_change_comment_and_no_baseline(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+    fake.answers[("tests-frozen.sh", "rerecord-approved")] = (2, "")
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    commented = [args for script, args, _, _ in fake.calls if script == "comment.sh" and args[1:2] == ("test-change",)]
+    started = [args for script, args, _, _ in fake.calls if script == "detach-command.sh" and args[:1] == ("start",)]
+    assert (code, "stopped at 3 tests-frozen.sh rerecord-approved " in out, commented, started) == (2, True, [], [])
