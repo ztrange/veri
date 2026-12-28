@@ -178,15 +178,14 @@ def _ledger_lines():
     return []
 
 
-def _with_helpers(rev, name, body):
-    return "\n".join([body, case_identity.called_helpers(rev, name, body)])
-
-
 class UnheldCase(Exception):
     pass
 
 
 def test_change(test_ids):
+    def with_helpers(rev, name, body):
+        return "\n".join([body, case_identity.called_helpers(rev, name, body)])
+
     records = (frozen_record.body_record(line) for _, _, held in earlier_records(_ledger_lines(), "") for line in held)
     digests = {(r[0], r[1]): r[2] for r in records if r}
     parts = []
@@ -200,7 +199,7 @@ def test_change(test_ids):
             raise UnheldCase(test_id)
         rev, locked, _ = frozen
         parts.append("#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n```\n%s\n```"
-                     % (test_id, _with_helpers(rev, name, locked), _with_helpers("HEAD", name, now)))
+                     % (test_id, with_helpers(rev, name, locked), with_helpers("HEAD", name, now)))
     return "\n\n".join(parts).encode()
 
 
