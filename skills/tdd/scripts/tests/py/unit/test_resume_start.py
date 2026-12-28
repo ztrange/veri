@@ -999,6 +999,22 @@ def test_6484_a_left_rebased_from_with_no_case_left_to_judge_is_removed_and_the_
     assert (code, fake.launched(), record.exists(), "next-unchecked.sh" in fake.names()) == (0, [], False, True)
 
 
+@pytest.mark.parametrize("exit_code, refused", [(2, ""), (5, ""), (1, "test_b (a step with no record)\n")],
+                         ids=["no answer", "other code", "no recorded case"])
+def test_6484_a_left_rebased_from_whose_rerecord_gives_no_case_to_judge_stops_at_4_and_is_kept(resume, exit_code,
+                                                                                              refused):
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    record = resume.wt / ".tdd" / "issue-12-rebased-from"
+    record.write_text("d" * 40 + "\n" + PRE + "\n")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (exit_code, refused)}))
+
+    assert (code, out.splitlines()[-1].startswith("stopped at 4 "), fake.launched(), record.read_text()) == (
+        exit_code, True, [], "d" * 40 + "\n" + PRE + "\n")
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
