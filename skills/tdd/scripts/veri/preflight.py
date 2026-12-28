@@ -86,6 +86,12 @@ def handed_back(n, wt, ledger):
     head = checked(SET_UP_STEP, "git", "rev-parse", "HEAD", cwd=wt).strip()
     checked(SET_UP_STEP, script("event.sh"), "resume-rebase", "from=" + pre, "rebased=" + head, cwd=wt,
             env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
+    rerecord_or_judge(n, wt, ledger, pre)
+    checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
+
+
+def rerecord_or_judge(n, wt, ledger, pre):
+    """Re-records the frozen tests the rebase from <pre> moved; the cases refused go to the test-change verdict."""
     rerecord = (script("tests-frozen.sh"), "rerecord-rebased", ledger, pre)
     code, out, _ = call(*rerecord, cwd=wt)
     if code not in (0, 3):
@@ -99,7 +105,6 @@ def handed_back(n, wt, ledger):
             refused = RefusedRerecord(n, wt, label(*rerecord), code, unjudged)
             launch_test_change(refused)
             settle_test_change(refused)
-    checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
 
 
 def settle_test_change(refused):
