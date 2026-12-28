@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from itertools import combinations
 from pathlib import Path
 
@@ -128,7 +129,9 @@ def run_broken(rows, command, timeout=None):
         content = broken.get(path) or path.read_bytes()
         broken[path] = content.replace(row["old"].encode(), row["new"].encode())
     pipe = subprocess.PIPE
-    return run_with(broken, command, stdout=pipe, stderr=pipe, text=True, timeout=timeout)
+    with tempfile.TemporaryDirectory() as cache:
+        env = {**os.environ, "PYTHONPYCACHEPREFIX": cache}
+        return run_with(broken, command, stdout=pipe, stderr=pipe, text=True, timeout=timeout, env=env)
 
 
 if __name__ == "__main__":
