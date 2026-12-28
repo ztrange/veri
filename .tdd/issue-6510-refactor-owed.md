@@ -196,3 +196,4 @@ not-done | no-progress | Deep Nesting: Extract Function — in `skills/tdd/scrip
 not-done | no-progress | Deep Nesting: Extract Function — in `without_listed` (`skills/tdd/scripts/veri/coupling.py`), move the blanking of one literal's span out of the `for` > `for` > `if` > `for` nest into a helper
 taken | Magic Literal: Replace Magic Literal — name the blanking byte `b" "`, written in `passed`, `without_listed` and `without_held_names` in `skills/tdd/scripts/veri/coupling.py`
 applied | e1125503348f04c361750482cc573fb25969a6ae | Magic Literal: Replace Magic Literal — name the blanking byte `b" "`, written in `passed`, `without_listed` and `without_held_names` in `skills/tdd/scripts/veri/coupling.py`	chore: record the structural pass's taken candidate (#6510)
+taken | Mysterious Name: Rename Variable — `unaliased` in `passed()` (`coupling.py`) now blanks `if` and `while` condition text as well as aliasing lines, so give it a name that covers both
