@@ -397,6 +397,24 @@ def confirmed_failures(launches, failed, retries):
     return None, [line for line in failed if line.split(":")[0] in counted]
 
 
+def agreed_signature(path, unit, read, text, ours):
+    """The stamp the tree's own formula gives `unit`, `ours` when the tree's formula is the running one:
+    `(None, stamp)`, or `(the ending Grading, None)` when the tree's formula gives none."""
+    import grader_leaf
+    try:
+        own = signer()
+        if own is sys.modules[__name__]:
+            sig = ours
+        else:
+            sig = own.signature(path, unit) if read is None else own.signature(path, unit, text)
+    except Exception as e:
+        print("grade-prose.sh: signature-formula-disagreement: %s: the running grader signs %s, the tree's formula "
+              "gave none (%s)"
+              % (unit, ours, e), file=sys.stderr)
+        return grader_leaf.Grading(2), None
+    return None, sig
+
+
 def grade_unit(path, unit, read=None):
     """Grade `unit` against the requirements list `path` names: what `grade-prose.sh <path> <unit>` does.
 
@@ -450,17 +468,9 @@ def grade_unit(path, unit, read=None):
                                        "cost_usd=%s" % leaf_log.plain(cost), "id=" + grading_id,
                                        "effort=" + (effort or "default")])
     ours = stamp(with_effort([shown, claims, model], effort))
-    try:
-        own = signer()
-        if own is sys.modules[__name__]:
-            sig = ours
-        else:
-            sig = own.signature(path, unit) if read is None else own.signature(path, unit, text)
-    except Exception as e:
-        print("grade-prose.sh: signature-formula-disagreement: %s: the running grader signs %s, the tree's formula "
-              "gave none (%s)"
-              % (unit, ours, e), file=sys.stderr)
-        return grader_leaf.Grading(2)
+    ended, sig = agreed_signature(path, unit, read, text, ours)
+    if ended is not None:
+        return ended
     answered = dict(verdict=said[-1], failing=tuple(line.split(":")[0] for line in failed), cost=cost,
                     grading_id=grading_id)
     rejected = os.path.join(".tdd", "grade-prose-rejected")
