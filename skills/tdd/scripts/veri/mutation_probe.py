@@ -90,16 +90,22 @@ def latest_green_changed_seconds():
     return seconds
 
 
-def run_both_bounded(control_fails, mutated_run):
-    """The mutated run's result, or None, an exit 2, when the control run failed or either run outlived the bound."""
+def time_bound():
+    """Seconds one run may take; a VERI_MUTATION_PROBE_TIMEOUT that is not one exits 2."""
     knob = "VERI_MUTATION_PROBE_TIMEOUT"
     raw = tunables.get(knob)
     if not tunables.parses(knob, raw):
         sys.stderr.write(f"{MESSAGE_PREFIX}{knob} must be a whole number >= 1, not {raw}\n")
-        return None
+        sys.exit(NO_ANSWER)
     bound = int(raw)
     if tunables.read(knob, None) is None:
         bound = max(bound, 2 * latest_green_changed_seconds())
+    return bound
+
+
+def run_both_bounded(control_fails, mutated_run):
+    """The mutated run's result, or None, an exit 2, when the control run failed or either run outlived the bound."""
+    bound = time_bound()
     run = "control"
     try:
         if control_fails(bound):
@@ -107,7 +113,7 @@ def run_both_bounded(control_fails, mutated_run):
         run = "mutated"
         return mutated_run(bound)
     except subprocess.TimeoutExpired:
-        sys.stderr.write(f"{MESSAGE_PREFIX}the {run} run outlived {knob}, {bound} seconds\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}the {run} run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
         return None
 
 

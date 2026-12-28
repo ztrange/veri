@@ -1,8 +1,11 @@
 """In-process cases for veri/break_check.py, the module break-check.sh is a shim over."""
 import importlib
 import json
+import os
 
 import pytest
+
+from process_fakes import HANGS, FakePopen
 
 
 def test_6558_rows_no_case_answers_are_applied_together_run_once_and_each_reported_unpinned_when_green(
@@ -564,3 +567,47 @@ def test_6558_a_row_that_stops_the_tests_from_loading_in_a_combined_run_and_is_s
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (2, "good: unpinned\nunloadable: no-answer\n")
+
+
+def test_6558_a_row_whose_own_case_run_outlives_the_probe_timeout_is_no_answer_the_other_rows_are_still_answered_and_it_exits_2(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "two.py").write_bytes(b"second = 2\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_one.py::test_first"
+    rows = [
+        {"name": "endless", "file": "one.py", "old": "first = 1", "new": "first = 10", "case": case},
+        {"name": "good", "file": "two.py", "old": "second = 2", "new": "second = 20"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def case_never_returns_when_broken(line, **kwargs):
+        if "run-quiet --short" in line and case in line and (tmp_path / "one.py").read_bytes() == b"first = 10\n":
+            return HANGS
+        return (0, "", "")
+
+    fake = fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=case_never_returns_when_broken
+    )
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def recording_the_bound(child, input=None, timeout=None):
+        bounds.append(timeout)
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (2, "endless: no-answer\ngood: unpinned\n")
+    assert 7 in bounds
+    assert (tmp_path / "one.py").read_bytes() == b"first = 1\n"

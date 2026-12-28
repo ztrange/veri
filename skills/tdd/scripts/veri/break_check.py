@@ -10,7 +10,7 @@ from pathlib import Path
 
 import detect_test_command
 import entry
-from mutation_probe import load_failure, run_with
+from mutation_probe import load_failure, run_with, time_bound
 
 USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
 NO_ANSWER = "no-answer"
@@ -62,7 +62,10 @@ def answer_by_case(row):
     if not runner:
         return None
     command = ["sh", "-c", runner, "sh", row["case"]]
-    ran = run_broken([row], command)
+    try:
+        ran = run_broken([row], command, timeout=time_bound())
+    except subprocess.TimeoutExpired:
+        return NO_ANSWER
     if not ran.returncode or run_broken([], command).returncode:
         return None
     return NO_ANSWER if unloaded(ran) else CAUGHT
@@ -97,14 +100,14 @@ def changed_bytes(row):
     return {(path, at) for at in range(start, start + len(old))}
 
 
-def run_broken(rows, command):
+def run_broken(rows, command, timeout=None):
     broken = {}
     for row in rows:
         path = Path(row["file"]).resolve()
         content = broken.get(path) or path.read_bytes()
         broken[path] = content.replace(row["old"].encode(), row["new"].encode())
     pipe = subprocess.PIPE
-    return run_with(broken, command, stdout=pipe, stderr=pipe, text=True, timeout=None)
+    return run_with(broken, command, stdout=pipe, stderr=pipe, text=True, timeout=timeout)
 
 
 if __name__ == "__main__":
