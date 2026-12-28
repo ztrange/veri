@@ -6,6 +6,7 @@ import fused
 import fused_step
 import pr_finish
 import run_dir
+import step_close
 import tunables
 
 SPEC = ".tdd/issue-%s-spec.md"
@@ -170,9 +171,7 @@ def _rerecord(n, wt, pre):
         fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n),
                      **files)
         fused.checked(SUBSTEP_4, fused.script("wait-leaf.sh"), preflight.TEST_CHANGE_LEAF, cwd=wt)
-        fused.checked(SUBSTEP_4, fused.script("tests-frozen.sh"), "rerecord-approved", ledger, "--approval",
-                      preflight.test_change_reason(wt), *cases, cwd=wt)
-        fused.checked(SUBSTEP_4, fused.script("comment.sh"), n, "test-change", *cases, cwd=wt)
+        step_close.approve(wt, n, cases, SUBSTEP_4)
         return
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
 

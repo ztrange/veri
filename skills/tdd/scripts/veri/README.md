@@ -1500,6 +1500,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
 
+## step_close
+- `approve(wt, n, cases, where=SUBSTEP)`: the `cases` re-recorded with the verify-test-change reason as the approval, then the `test-change` comment; a failing call is a stop at `where`. `resume_rebase` shares it.
+- `mirror(wt, n, step)`, `next_stop(wt, n)`, `stop_check(wt, at=SUBSTEP)`: the step-done mirror, where the run goes next (`draft-pr` or `cycle`) and the stop ask; `step_tick` shares them.
+- `unforeseen_stops(at)`: a context manager turning an error that is neither a Stop nor a Waiting into a Stop at `at` with exit 2; `step_tick` shares it.
+
 ## revise_verdict
 - `NAME`: the owner of `revise.sh`'s wait record. `SPEC`: the run's spec path, `%s` for the issue. `SKIPPED`: the answer of a re-verify the run switched off. `STAGES`: the stage script of each phase.
 - `read(wt, path)`: a file under the worktree, as text.

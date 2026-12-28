@@ -247,11 +247,11 @@ def judge(here, cases):
     return fused.wait(wt, n, NAME, leaf)
 
 
-def approve(wt, n, cases):
+def approve(wt, n, cases, where=SUBSTEP):
     """<cases> re-recorded with the verify-test-change reason as the approval."""
-    fused.checked(SUBSTEP, fused.script(TESTS_FROZEN), "rerecord-approved", LEDGER % n, "--approval",
+    fused.checked(where, fused.script(TESTS_FROZEN), "rerecord-approved", LEDGER % n, "--approval",
                   test_change_reason(wt), *cases, cwd=wt)
-    fused.checked(SUBSTEP, fused.script(COMMENT), n, "test-change", *cases, cwd=wt)
+    fused.checked(where, fused.script(COMMENT), n, "test-change", *cases, cwd=wt)
 
 
 def test_change_reason(wt):
