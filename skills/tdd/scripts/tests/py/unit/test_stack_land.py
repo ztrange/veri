@@ -162,6 +162,15 @@ def test_on_stack_red_sh_exit_3_stack_green_sh_exiting_2_exits_2_running_nothing
     assert (code, out, world.scripts) == (2, "", [("stack-red.sh",), ("stack-green.sh",)]), err
 
 
+def test_stack_green_sh_exiting_2_is_refused_naming_no_answer_on_the_tested_cut(monkeypatch, run_cli, stack_land):
+    World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (2, "")})
+
+    code, out, err = run_cli(stack_land, [])
+
+    refusal = "stack-land: stack-green.sh exits 2: no answer on the stack's tested cut; nothing cut or merged"
+    assert (code, out, refusal in err) == (2, "", True), err
+
+
 @pytest.mark.parametrize("value", ["0", "-3", "ten", "2.5"])
 def test_a_veri_slice_commits_that_is_not_a_whole_number_of_1_or_more_exits_2_naming_it_before_any_lock_or_write(
         monkeypatch, run_cli, stack_land, value):
