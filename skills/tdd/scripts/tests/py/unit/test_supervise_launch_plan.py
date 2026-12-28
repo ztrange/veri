@@ -454,7 +454,7 @@ def test_an_input_tripping_two_gates_is_refused_with_the_earlier_gates_lines(
     env, argv, tree = {}, ["develop-red", "true"], "tree\n"
     if gates == "2-3":
         env, argv = {"VERI_TIMEOUT": "soon"}, ["develop-red"]
-        lines = ("supervise: missing <cmd>", supervise.USAGE)
+        lines = ("supervise: missing <cmd>", "usage: supervise.sh <name> <cmd> [args...]")
     elif gates == "3-6":
         env = {"VERI_TIMEOUT": "soon", "VERI_KILL_POLL": "x"}
         lines = ("supervise: VERI_TIMEOUT is not a number: 'soon'",)
