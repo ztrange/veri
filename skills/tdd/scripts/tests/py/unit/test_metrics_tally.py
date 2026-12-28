@@ -127,3 +127,11 @@ def test_a_revise_naming_no_phase_adds_no_revise_cycle(metrics_tally):
     tally.take({"event": "revise", "step": "one"})
 
     assert tally.revise_cycles == {}
+
+
+def test_a_refactor_verdict_with_no_verdict_word_records_an_empty_verdict_for_the_pass(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take({"event": "verdict", "phase": "refactor", "step": "one"})
+
+    assert tally.open_passes["one"]["verdict"] == ""
