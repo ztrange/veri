@@ -4,7 +4,7 @@
 - [x] a row whose `case` stays green with its break is not answered by that case: it is applied with the other rows that are not caught and answered by `<command…>` ⟦criterion 1⟧
 - [x] in a repository that has neither a `quiet test files` nor a `one test file` command, a row that names a `case` is applied with the other rows and answered by `<command…>` ⟦criterion 1⟧
 - [x] a red run whose pytest summary names a file that failed to load, an `ERROR <file>` line with no `::` in it, makes its row `no-answer`, exit 2: veri's own `quiet test files` command runs with `--tb=no` and prints a module that failed to load only so, with exit 1 and no collection-error text ⟦criterion 3⟧
-- [ ] a row whose red run names only test ids in its `ERROR` summary lines (`ERROR <file>::<case>`, a setup or fixture error) is `caught` ⟦criterion 3⟧
+- [x] a row whose red run names only test ids in its `ERROR` summary lines (`ERROR <file>::<case>`, a setup or fixture error) is `caught` ⟦criterion 3⟧
 - [x] two rows that name one file by different spellings (`one.py` and its absolute path) and change different text of it are both applied in the run of rows together, so a row that turns `<command…>` red is `caught` and never lost to the other row's write of the same file ⟦added⟧ ⟦criterion 1⟧
 - [x] when every row is `caught` by its own `case`, `break-check.sh` makes no run of rows together: `<command…>` is called once in all, for the run with no break applied, a call count this criterion names, since each such run is the slow one the script is there to save ⟦added⟧ ⟦criterion 1⟧
 - [x] a row whose `old` starts at two places of `file` that overlap (`aa` in `aaa`) is there twice, so it is `no-answer` and its break is never applied ⟦added⟧ ⟦criterion 3⟧

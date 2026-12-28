@@ -514,3 +514,28 @@ def test_6558_a_single_row_with_no_case_whose_red_run_names_a_file_that_failed_t
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (2, "first: no-answer\n")
+
+
+def test_6558_a_row_whose_red_run_names_only_test_ids_in_its_pytest_error_summary_lines_is_caught_and_exits_0(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_one.py::test_first"
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10", "case": case}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    summary = f"=== short test summary info ===\nERROR {case} - RuntimeError: fixture broke\n1 error in 0.12s\n"
+
+    def setup_error_when_broken(line, **kwargs):
+        if "run-quiet --short" in line and case in line and (tmp_path / "one.py").read_bytes() == b"first = 10\n":
+            return (1, summary, "")
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=setup_error_when_broken
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\n")
