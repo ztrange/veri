@@ -16,16 +16,24 @@ def main(argv):
     rows = [json.loads(line) for line in Path(argv[0]).read_text().splitlines()]
     if run_with({}, argv[2:], timeout=None).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
+    answers = check(rows, argv[2:])
+    for row, answer in zip(rows, answers, strict=True):
+        print(f"{row['name']}: {answer}")
+    return 1 if "unpinned" in answers else 0
+
+
+def check(rows, command):
     broken = {}
     for row in rows:
         path = Path(row["file"])
         content = broken.get(path) or path.read_bytes()
         broken[path] = content.replace(row["old"].encode(), row["new"].encode())
-    red = run_with(broken, argv[2:], timeout=None).returncode != 0
-    for row in rows:
-        print(f"{row['name']}: {'caught' if red else 'unpinned'}")
-    return 0 if red else 1
-
+    if not run_with(broken, command, timeout=None).returncode:
+        return ["unpinned"] * len(rows)
+    if len(rows) == 1:
+        return ["caught"]
+    half = len(rows) // 2
+    return check(rows[:half], command) + check(rows[half:], command)
 
 if __name__ == "__main__":
     entry.run(main, sys.argv[1:])

@@ -70,3 +70,28 @@ def test_6558_a_command_red_with_no_break_applied_exits_2_with_one_stderr_line_n
     assert (code, out) == (2, "")
     assert len(err.splitlines()) == 1
     assert set(seen) == {b"first = 1\n"}
+
+
+def test_6558_a_red_combined_run_is_split_in_halves_down_to_single_rows_and_only_the_rows_red_alone_are_caught(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second", "third", "fourth"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    applied = []
+
+    def red_on_first_or_third(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        applied.append(broken)
+        return (int(bool(broken & {"first", "third"})), "", "")
+
+    fake_processes.answers({}, default=red_on_first_or_third)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "first: caught\nsecond: unpinned\nthird: caught\nfourth: unpinned\n")
+    assert {"first", "second"} in applied
+    assert {"third", "fourth"} in applied
