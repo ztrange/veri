@@ -2446,3 +2446,19 @@ def test_only_missing_module_errors_ignores_a_ts_code_not_written_as_an_error_65
     output = "a.ts(1,1): error TS2307: Cannot find module './TS2322' or its corresponding type declarations.\n"
 
     assert verify_gates.only_missing_module_errors(output) is True
+
+
+def test_main_leaves_no_prompt_file_when_the_phases_gate_refuses_6540(tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+
+    def git(args, **_):
+        out = b" M docs/a.md\n" if "status" in [str(a) for a in args] else b""
+        return subprocess.CompletedProcess(args, 0, out, b"")
+
+    through_fixture(fake_processes, git)
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "rebase", "spec.md", "0123abc", "4567def"])
+
+    assert (code, list((tmp_path / ".tdd").glob("*.prompt"))) == (2, [])
