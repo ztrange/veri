@@ -19,6 +19,7 @@ import tunables
 from frozen_record import body_record
 from ledger import PENDING_MARK
 from next_pending_refactor import refactor_pending
+from refactor_half import first_budget
 
 NAME = "step-close"
 USAGE = "usage: step-close.sh <n>"
@@ -33,9 +34,9 @@ COMMENT = "comment.sh"
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_step_close.py fails
 # when one is a script SKILL.md's Refactor loop section does not name (FC19).
 CALLS = ("graded-changed.sh", TESTS_FROZEN, "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
-         "run-verdict.sh", "wait-leaf.sh", "clear-refactor-pending.sh", "push-branch.sh", "event.sh", COMMENT,
-         "criterion-finished.sh", "ledger-steps.sh", "tick-issue-criterion.sh", "next-unchecked.sh",
-         "run-affordable.sh")
+         "run-verdict.sh", "wait-leaf.sh", "refactor-budget.sh", "refactor-touched.sh", "clear-refactor-pending.sh",
+         "push-branch.sh", "event.sh", COMMENT, "criterion-finished.sh", "ledger-steps.sh", "tick-issue-criterion.sh",
+         "next-unchecked.sh", "run-affordable.sh")
 Criterion = collections.namedtuple("Criterion", "wt n k")
 
 
@@ -207,11 +208,21 @@ def leave_rejected(here, green_sha, cases):
     with open(run_dir.run_file(wt, "verify-refactor.reason"), "w") as f:
         f.write(reason)
     half = fused.read_settled(os.path.join(wt, REFACTOR_HALF % n))
+    if "count" not in half:
+        half = done_by_hand(wt, green_sha)
     green = fused_step.record(fused_step.StageRun(HALF_STAGE, wt, n), step)
     values = {"green_sha": green_sha, "step_green": green_sha, "test_path": green["test_path"],
               "count": int(half["count"]), "budget": int(half["budget"]), "stopped": half["stopped"],
               "touched": half["touched"], "ran": False, "candidates": [], "flags": []}
     fused.save_wait(wt, n, HALF_STAGE + "-rejected", "verdict-refactor", values, step)
+
+
+def done_by_hand(wt, green_sha):
+    """The count, budget, stop reason and files a refactor done by hand leaves out of its record, from git and the
+    budget script: seam-settle.sh writes only the keys of a clean close."""
+    count = int(fused.checked(SUBSTEP, "git", "rev-list", "--count", green_sha + "..HEAD", cwd=wt).strip())
+    touched = fused.checked(SUBSTEP, fused.script("refactor-touched.sh"), green_sha, cwd=wt, ok=(0, 3)).strip()
+    return {"count": count, "budget": first_budget(wt)[1], "touched": touched, "stopped": "nothing-left"}
 
 
 def skipped_cases(wt, refused, said):
