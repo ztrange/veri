@@ -2193,6 +2193,24 @@ def test_main_reads_the_branch_prompts_spec_rows_named_mid_line_by_a_blob_url_an
                                             b"past-the-range")]) == (0, [False, True, True, False])
 
 
+def test_main_separates_the_branch_prompts_spec_row_blocks_from_several_spec_lines_with_a_blank_line_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(b"Spec: specs/prd-zz.md , rows ZZ1\nSpec: specs/prd-yy.md , rows YY1\n")
+
+    def show(line, **_):
+        if line.endswith("0123abcdef:specs/prd-zz.md"):
+            return (0, "| ZZ1 | first-file-wording |\n", "")
+        return (0, "| YY1 | second-file-wording |\n", "") if line.endswith("0123abcdef:specs/prd-yy.md") else (1, "", "")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, b"| ZZ1 | first-file-wording |\n\n| YY1 | second-file-wording |" in out) == (0, True)
+
+
 def test_main_renders_the_branch_prompt_without_rows_and_names_the_spec_file_absent_at_the_branch_base(
         tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
     monkeypatch.chdir(tmp_path)
