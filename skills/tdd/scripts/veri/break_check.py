@@ -22,7 +22,12 @@ UNLOADED_FILE = re.compile(r"^ERROR [^\s:]+(?: - |$)", re.M)
 def main(argv):
     if len(argv) < 3 or argv[1] != "--":
         return entry.refuse(usage=USAGE)
-    rows = [json.loads(line) for line in Path(argv[0]).read_text().splitlines()]
+    rows = []
+    for number, line in enumerate(Path(argv[0]).read_text().splitlines(), 1):
+        row = parsed(line)
+        if row is None:
+            return entry.refuse(f"break-check.sh: line {number} is not a row")
+        rows.append(row)
     if run_with({}, argv[2:], timeout=time_bound()).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
     answers = [answer_alone(row) for row in rows]
@@ -34,6 +39,16 @@ def main(argv):
     if NO_ANSWER in answers:
         return 2
     return 1 if UNPINNED in answers else 0
+
+
+def parsed(line):
+    try:
+        row = json.loads(line)
+    except ValueError:
+        return None
+    if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("name", "file", "old", "new")):
+        return row
+    return None
 
 
 def answer_alone(row):

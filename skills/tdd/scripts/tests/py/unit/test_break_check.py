@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import re
 
 import pytest
 
@@ -731,3 +732,34 @@ def test_6558_a_command_that_with_no_break_applied_outlives_the_probe_timeout_ex
     assert (code, out) == (2, "")
     assert len(err.splitlines()) == 1
     assert seen == [b"first = 1\n"]
+
+
+@pytest.mark.parametrize(
+    "bad_line",
+    ["not json", '["name", "file", "old", "new"]', '{"name": "third", "file": "one.py", "old": "first = 1"}'],
+    ids=["not-json", "no-object", "lacks-a-key"],
+)
+def test_6558_a_line_that_is_no_row_exits_2_with_one_stderr_line_naming_its_number_before_any_run(
+    run_cli, fake_processes, tmp_path, bad_line
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\nsecond = 2\n")
+    rows = [
+        {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"},
+        {"name": "second", "file": "one.py", "old": "second = 2", "new": "second = 20"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows) + bad_line + "\n")
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append(line)
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "")
+    assert len(err.splitlines()) == 1
+    assert seen == []
+    assert re.search(r"\b3\b", err)
