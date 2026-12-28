@@ -2230,3 +2230,16 @@ def test_main_refuses_a_branch_call_with_a_test_path_and_id_naming_the_test_path
 
     assert (code, capfdbinary.readouterr().err.split(b"\n")[0], launches) == (
         2, b"build-verify-prompt: branch takes only <spec-file>, not 'tests/x.test.sh'", [])
+
+
+def test_main_refuses_a_green_call_with_an_empty_test_path_with_the_builders_usage_6540(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    launches = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\nfine")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "--fast-cmd", "make unit", "green", "spec.md", ""])
+
+    assert (code, capfdbinary.readouterr().err.startswith(b"usage: build-verify-prompt.sh "), launches) == (2, True, [])
