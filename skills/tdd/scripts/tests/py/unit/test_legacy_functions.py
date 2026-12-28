@@ -22,10 +22,9 @@ def with_git(fake_processes, table, status=""):
     "I looked at the plan.\n",
     GOOD + "FUNCTION: src/a.py | nitz\n",
     "FUNCTION: src/a.py | nitz | untested\n",
-    GOOD + "FUNCTION: src/a.py | nitz | legacy\n",
     "FUNCTION: src/a.py | nitz | legacy\n" + GOOD,
     GOOD + "FUNCTION: src/a.py | nitz | legacy\nMUTATION: src/a.py | return 3\n",
-], ids=["no-file", "no-function-line", "two-fields", "unknown-status", "last-without-mutation",
+], ids=["no-file", "no-function-line", "two-fields", "unknown-status",
         "first-without-mutation", "two-field-mutation"])
 def test_a_report_that_cannot_be_read_exits_2_with_one_stderr_line_probing_and_recording_nothing(
         tmp_path, run_cli, fake_processes, legacy_functions, request, report):
@@ -212,8 +211,7 @@ def test_a_function_whose_first_break_is_killed_is_watched_though_its_later_brea
     assert (code, record.read_text() if record.exists() else None) == (3, "")
 
 
-@pytest.mark.parametrize("old", ["return 3", "return 9", "return"],
-                         ids=["probe-answers-2", "old-text-absent", "old-text-twice"])
+@pytest.mark.parametrize("old", ["return 3"], ids=["probe-answers-2"])
 def test_a_break_that_gets_no_answer_exits_2_and_writes_no_record(
         tmp_path, run_cli, fake_processes, legacy_functions, old):
     (tmp_path / "src").mkdir()

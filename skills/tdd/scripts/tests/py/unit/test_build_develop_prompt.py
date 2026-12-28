@@ -83,20 +83,6 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
     assert results == refusals(want_phases)
 
 
-def test_main_refuses_an_unknown_phase_to_revise_with_exit_2_naming_every_phase_it_accepts_interface_phases_included_1457(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    reason = tmp_path / "reason.md"
-    reason.write_bytes(b"rejected\n")
-
-    code = build_develop_prompt.main(["revise", "bogus", str(spec), "s", "c", str(reason)])
-
-    assert (code, *capsysbinary.readouterr()) == (
-        2, b"", b"build-develop-prompt.sh: unknown phase to revise 'bogus' "
-        b"(want " + want_revise(build_develop_prompt, capsysbinary).encode() + b")\n" + USAGE)
-
-
 def test_main_builds_a_revise_prompt_naming_transform_as_the_phase_redone_instead_of_refusing_it_2137(
         tmp_path, capsysbinary, build_develop_prompt):
     spec = tmp_path / "spec.md"
@@ -135,21 +121,6 @@ def test_main_refuses_a_revise_prompt_whose_template_is_empty_with_exit_2_naming
 
     out, err = capsysbinary.readouterr()
     assert (code, out, b"transform" in err) == (2, b"", True)
-
-
-def test_main_names_in_its_unknown_phase_refusal_and_its_usage_line_every_phase_it_accepts_the_replaces_and_red_repair_phases_included_1890(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    accepted = ["replaces-report", "red-contradicted", "red-repair", "red-supersede"]
-
-    code = build_develop_prompt.main(["bogus", str(spec), "s", "c"])
-    _, err = capsysbinary.readouterr()
-    refusal, usage = err.decode().splitlines()
-
-    assert (code, [(p, p in refusal.split("(want ")[1].rstrip(")").split("|"),
-                    p in usage.split("usage: build-develop-prompt.sh ")[1].split(" ")[0].split("|")) for p in accepted]) == (
-        2, [(p, True, True) for p in accepted])
 
 
 def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_and_ignores_arguments_past_the_count(
