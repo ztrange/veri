@@ -265,6 +265,8 @@ def rerecord_refactored(ledger, green, check_earlier):
         lines, green, exempt, recorded_helpers, rerecorded, kept, issue))
     snapshot = _snapshot(lines)
     if not rewrite_records(earlier_records(lines, ""), rewrite):
+        for path, text in snapshot.items():
+            write_record(path, [text])
         return 2
     code = check_earlier(ledger, "", sanctioned=exempt)
     if code != 0:
