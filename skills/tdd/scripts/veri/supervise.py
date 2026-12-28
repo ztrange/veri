@@ -713,6 +713,23 @@ def snapshot_refusal(issue, name, role, leaf_env):
     return launch_refused(role, leaf_env, name, changed) if changed else None
 
 
+def leaf_setup(name):
+    """Leaf <name>'s (watched, role, model, environment), read between gates 9 and 10."""
+    role = model = ""
+    watched = not name.startswith(VERDICT_PREFIX)
+    if watched:
+        found = leaf_role(name)
+        if found is not None:
+            role = " ".join(f"{k}={v}" for k, v in found.items())
+        model = leaf_model(name)
+    skill_commit = answered("git", "-C", HERE, "rev-parse", "HEAD") or tunables.read("VERI_SKILL_COMMIT") or "unknown"
+    leaf_env = {**os.environ}
+    leaf_env.update(VERI_LEAF_MODEL=model, VERI_SKILL_COMMIT=skill_commit,
+                    PYTEST_LEG_LOCK_WAIT_MARKER=os.environ.get("PYTEST_LEG_LOCK_WAIT_MARKER")
+                    or full_run_lock.wait_marker(os.getpid()))
+    return watched, role, model, leaf_env
+
+
 def launch_plan(argv):
     """May this leaf launch, and with what settings: a `Launch`, or the first gate's `Refusal`.
 
@@ -778,18 +795,7 @@ def launch_plan(argv):
         os.chdir(top)
     tolerated(name, "create", ".tdd", lambda: os.makedirs(".tdd", exist_ok=True))
     log, rcfile, exitfile = (run_dir.run_file("", f"{name}.{ext}") for ext in ("log", "rc", "exit"))
-    role = model = ""
-    watched = not name.startswith(VERDICT_PREFIX)
-    if watched:
-        found = leaf_role(name)
-        if found is not None:
-            role = " ".join(f"{k}={v}" for k, v in found.items())
-        model = leaf_model(name)
-    skill_commit = answered("git", "-C", HERE, "rev-parse", "HEAD") or tunables.read("VERI_SKILL_COMMIT") or "unknown"
-    leaf_env = {**os.environ}
-    leaf_env.update(VERI_LEAF_MODEL=model, VERI_SKILL_COMMIT=skill_commit,
-                    PYTEST_LEG_LOCK_WAIT_MARKER=os.environ.get("PYTEST_LEG_LOCK_WAIT_MARKER")
-                    or full_run_lock.wait_marker(os.getpid()))
+    watched, role, model, leaf_env = leaf_setup(name)
     step = tunables.read("VERI_STEP")
     ownerfile = run_dir.run_file("", "leaf.owner")
     refused = (input_refusal(argv, step, role, leaf_env)
