@@ -2293,3 +2293,16 @@ def test_6537_a_returned_grading_leaves_none_of_its_prompt_files_in_the_temporar
 
     assert (grading.code, [p.parent for p in prompts], list(temporary.iterdir())) == (
         code, [temporary] * len(leaves), []), capsys.readouterr().err
+
+
+def test_6537_a_unit_whose_heading_matches_no_line_is_refused_by_grade_unit_with_the_reason_on_stderr_and_no_launch(
+        monkeypatch, capsys, grade_prose):
+    launched = []
+    monkeypatch.setattr(grade_prose.leaf, "launch", lambda *a, **k: launched.append(a))
+    monkeypatch.setattr(grade_prose, "grader_model", lambda: "sonnet-4")
+    monkeypatch.setattr(grade_prose, "grader_conf", lambda: {"model": "sonnet-4"})
+
+    grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md#Gone", read=lambda file: "## Other\nelse\n")
+
+    assert (grading.code, capsys.readouterr().err, launched) == (
+        2, "grade-prose.sh: unit.md#Gone: its heading matches 0 unfenced heading lines of unit.md, not one\n", [])
