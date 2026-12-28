@@ -32,13 +32,15 @@ def case_runner():
     quiet = detect_test_command.resolved("quiet test files", None, ".")
     if quiet:
         return os.fsdecode(quiet) + ' "$@"'
-    return os.fsdecode(detect_test_command.resolved("one test file", None, "."))
+    one = detect_test_command.resolved("one test file", None, ".")
+    return one and os.fsdecode(one)
 
 
 def caught_by_case(row):
-    if "case" not in row:
+    runner = "case" in row and case_runner()
+    if not runner:
         return False
-    command = ["sh", "-c", case_runner(), "sh", row["case"]]
+    command = ["sh", "-c", runner, "sh", row["case"]]
     return run_broken([row], command) and not run_broken([], command)
 
 
