@@ -12,3 +12,12 @@
 - [x] No existing test's assertion changes across the branch's diff: test files only gain cases, no existing case is removed or renamed, and the branch adds no module, so `skills/tdd/scripts/veri/README.md` owes no new index entry ⟦diff-checked⟧ ⟦criterion 3⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_supervise_launch_plan.py::test_an_input_tripping_two_gates_is_refused_with_the_earlier_gates_lines[2-3]: its expected second stderr line is `supervise.USAGE`, computed by the code under test, so a wrong usage text would still pass this case; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 3⟧
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `start_leaf` sets `holder.launching` while the process starts, so a trapped signal arriving then is held (removing `holder.launching = True` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `start_leaf` raises a held signal again once `holder.leaf` is set (dropping `signal.raise_signal(held)` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `start_leaf` resets `holder.launching` and `holder.held` when starting the process raises ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `start_leaf` empties `holder.seen` for each new attempt ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `Clocks.stuck_reason` reports the idle tool over the silent log when both windows expire in the same turn ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `attempt_once` returns the lock-wait-shifted `clocks.a0`, not the start reading, so `secs=` leaves out lock waiting (returning the unshifted `a0` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `watch_leaf` advances `alive_at` by one `run-alive` interval, not to the current time ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `settle_outcome` reaps the leaf with `leaf.wait()` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `settle_outcome` removes the lock-wait marker after the attempt (only ruff's unused-variable check noticed its removal; no behaviour case did) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
