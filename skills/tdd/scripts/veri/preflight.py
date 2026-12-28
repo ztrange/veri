@@ -80,7 +80,7 @@ def rerecord_or_judge(n, wt, ledger, pre):
     code, out, _ = call(*rerecord, cwd=wt)
     if code not in (0, 3):
         cases = refused_cases(wt, ledger, out)
-        if not cases:
+        if code != 1 or not cases:
             raise Stop(SET_UP_STEP, label(*rerecord), code)
         with open(run_dir.issue_file(wt, n, REBASED_FROM), "a") as f:
             f.write(pre + "\n")

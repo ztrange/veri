@@ -1258,6 +1258,22 @@ def test_6484_a_test_change_verdict_exit_outside_0_to_3_stops_at_3_rerecording_n
         1, True, [])
 
 
+def test_6484_a_rerecord_rebased_exit_2_that_names_a_case_stops_at_3_and_launches_no_test_change_verdict(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    fake = _routed(monkeypatch, Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (2, "test_same (%s)\n" % step),
+                                          ("stop-requested.sh", None): (3, ""),
+                                          ("wait-leaf.sh", "verdict-test-change"): (3, "")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    launched = [args for script, args, _, _ in fake.calls
+                if script == "detach-leaf.sh" and args[1:2] == ("verdict-test-change",)]
+    assert (code, out.splitlines()[-1].startswith("stopped at 3 tests-frozen.sh rerecord-rebased "), launched) == (
+        2, True, [])
+
+
 def test_6484_a_rerecord_approved_that_exits_2_stops_at_3_with_no_test_change_comment_and_no_baseline(
         drive, monkeypatch):
     wt = drive.wt
