@@ -22,7 +22,7 @@ def main(argv):
     quiet = detect_test_command.resolved("quiet test files", None, ".")
     answers = ["caught" if caught_by_case(row, quiet) else None for row in rows]
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
-    together = iter(check(rest, argv[2:]))
+    together = iter(check(rest, argv[2:]) if rest else [])
     answers = [answer or next(together) for answer in answers]
     for row, answer in zip(rows, answers, strict=True):
         print(f"{row['name']}: {answer}")

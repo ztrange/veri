@@ -257,3 +257,37 @@ def test_6558_a_row_whose_case_stays_green_with_its_break_is_applied_with_the_ot
 
     assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
     assert {"first", "second"} in together
+
+
+def test_6558_when_every_row_is_caught_by_its_own_case_the_command_is_called_once_with_no_break_applied(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [
+        {"name": name, "file": f"{name}.py", "old": "kept", "new": "broken", "case": f"tests/test_{name}.py::test_it"}
+        for name in names
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    together = []
+
+    def each_case_red_on_its_own_break(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        for name in names:
+            if "run-quiet --short" in line and f"tests/test_{name}.py::test_it" in line:
+                return (int(name in broken), "", "")
+        assert line == "run-the-tests"
+        together.append(broken)
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=each_case_red_on_its_own_break
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\nsecond: caught\n")
+    assert together == [set()]
