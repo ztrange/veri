@@ -25,6 +25,7 @@ USAGE = "usage: step-close.sh <n>"
 LEDGER = run_dir.ledger("", "%s")
 SUBSTEP = "6"
 REFACTOR_HALF = ".tdd/issue-%s-refactor-half"
+SPEC = ".tdd/issue-%s-spec.md"
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_step_close.py fails
 # when one is a script SKILL.md's Refactor loop section does not name (FC19).
@@ -227,7 +228,7 @@ def judge(here, cases):
     leaf = "verdict-test-change"
     if fused.load_wait(wt, n, NAME) is None:
         fused.launch(SUBSTEP, wt, leaf, "run-verdict.sh", "--branch-base", fused_step.branch_base(SUBSTEP, wt, n),
-                     "test-change", ".tdd/issue-%s-spec.md" % n, *cases, env=fused.step_env(n, step),
+                     "test-change", SPEC % n, *cases, env=fused.step_env(n, step),
                      out=".tdd/verify-test-change.reason", err=".tdd/verify-test-change.err")
         fused.save_wait(wt, n, NAME, leaf, {})
     return fused.wait(wt, n, NAME, leaf)
