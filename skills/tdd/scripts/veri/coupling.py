@@ -58,12 +58,8 @@ def placeholders(match):
     return b""
 
 
-def passed(held_names, targets, unbracketed, unstrung):
-    """A match where one of <held_names>, or an alias of one, is passed whole to a call, else None."""
-    def aliasing(named):
-        return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
-    names = list(held_names)
-    whole = rb")(?![\w.]|\[(?!:\])|\s*=)"
+def condition_scan(unstrung):
+    """The text of each `if` or `while` condition of <unstrung>, and the offsets that only group it."""
     conditions, grouped = [], []
     for m in re.finditer(rb"\b(?:if|while)[ \t]*\(", unstrung):
         grouping = [True]
@@ -79,6 +75,16 @@ def passed(held_names, targets, unbracketed, unstrung):
             if grouping[-1]:
                 grouped.append(at)
         conditions.append(unstrung[m.end():at])
+    return conditions, grouped
+
+
+def passed(held_names, targets, unbracketed, unstrung):
+    """A match where one of <held_names>, or an alias of one, is passed whole to a call, else None."""
+    def aliasing(named):
+        return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
+    names = list(held_names)
+    whole = rb")(?![\w.]|\[(?!:\])|\s*=)"
+    conditions, grouped = condition_scan(unstrung)
     for name in names:
         conditioned = rb"([\w.]+(?:[ \t]*=[ \t]*[\w.]+)*)[ \t]*=[ \t]*(?:" + name + whole
         chains = aliasing([name]).findall(unbracketed)
