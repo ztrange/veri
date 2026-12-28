@@ -1,12 +1,15 @@
 """Cases that run break-check.sh on real python runs."""
 import json
 import os
+import signal
 import subprocess
 import sys
+import time
 
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import commit_all, git, new_repo
 
 
 @pytest.mark.process("break-check.sh on real python runs of a two-function module in tmp_path, with bytecode writing on")
@@ -27,3 +30,49 @@ def test_6558_of_two_equal_sized_breaks_run_in_one_second_only_the_caught_one_is
                          cwd=tmp_path, env=env, capture_output=True, text=True)
 
     assert (ran.returncode, ran.stdout) == (1, "one: caught\ntwo: unpinned\n"), ran.stderr
+
+
+@pytest.mark.process("git, break-check.sh and the sh command it runs, sent SIGTERM midway")
+def test_6558_a_term_while_breaks_are_applied_ends_that_run_and_leaves_git_status_empty_and_every_file_as_it_was(
+    tmp_path
+):
+    repo = new_repo(tmp_path / "repo")
+    commit_all(repo, "fixture", **{"one.txt": "keep alpha keep\n", "two.txt": "keep gamma keep\n"})
+    rows = [
+        {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta"},
+        {"name": "two", "file": "two.txt", "old": "gamma", "new": "delta"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    started = tmp_path / "started"
+    command = ["sh", "-c", 'grep -q alpha one.txt && exit 0; echo $$ > "$1"; exec sleep 20', "sh", str(started)]
+    checker = subprocess.Popen([str(SCRIPTS / "break-check.sh"), str(tmp_path / "breaks.jsonl"), "--", *command],
+                               cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sleeper = None
+    try:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not (started.exists() and started.read_text().endswith("\n")):
+            time.sleep(0.02)
+        assert started.exists(), "the run with breaks applied never started"
+        sleeper = int(started.read_text())
+        checker.send_signal(signal.SIGTERM)
+        checker.wait(timeout=10)
+        deadline = time.monotonic() + 2
+        running = True
+        while running and time.monotonic() < deadline:
+            try:
+                os.kill(sleeper, 0)
+                time.sleep(0.02)
+            except ProcessLookupError:
+                running = False
+        left = (running, (repo / "one.txt").read_text(), (repo / "two.txt").read_text(),
+                git(repo, "status", "--porcelain"))
+    finally:
+        if sleeper is not None:
+            try:
+                os.kill(sleeper, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        if checker.poll() is None:
+            checker.kill()
+            checker.wait()
+    assert left == (False, "keep alpha keep\n", "keep gamma keep\n", "")

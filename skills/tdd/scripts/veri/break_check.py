@@ -3,6 +3,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,7 @@ UNLOADED_FILE = re.compile(r"^ERROR [^\s:]+(?: - |$)", re.M)
 
 
 def main(argv):
+    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     if len(argv) < 3 or argv[1] != "--":
         return entry.refuse(usage=USAGE)
     rows = []
