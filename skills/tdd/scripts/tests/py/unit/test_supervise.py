@@ -380,6 +380,18 @@ def marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, ma
 HARD_TIMEOUT = (2, "supervise[develop-red]: killed-stuck — hard timeout 600s exceeded")
 
 
+def test_the_exit_events_secs_leaves_out_the_time_the_leaf_waited_for_the_full_run_lock_6536(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
+    marked = []
+    monkeypatch.setattr(supervise, "mark", lambda role, env, *fields: marked.append(fields))
+
+    marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, "4343\nMon Nov 16 10:00:00 2026\n",
+                   started="Mon Nov 16 10:00:00 2026")
+
+    assert [field for fields in marked if fields[0] == "exit" for field in fields if field.startswith("secs=")] == [
+        "secs=30"]
+
+
 def test_a_lock_wait_marker_its_waiter_removes_after_the_read_reads_as_not_waiting_never_raising_4415(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     marker = tmp_path / "wait"
