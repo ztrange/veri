@@ -115,6 +115,16 @@ def test_start_leaf_raising_leaves_the_holder_neither_launching_nor_holding_the_
     assert (holder.launching, holder.held) == (False, None)
 
 
+def test_start_leaf_given_a_holder_with_the_last_attempts_descendants_leaves_none_of_them(tmp_path, fake_processes):
+    fake_processes.answers({"": (0, "", "")})
+    holder = supervise.LeafHolder()
+    holder.seen = {31: "started"}
+
+    supervise.start_leaf(holder, a_launch(supervise, tmp_path), None)
+
+    assert holder.seen == {}
+
+
 def test_a_signal_during_a_retrys_launch_is_held_then_kills_only_the_new_leaf(tmp_path, monkeypatch, fake_processes):
     import signal
 
