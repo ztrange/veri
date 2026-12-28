@@ -140,3 +140,4 @@ applied | de0c210fee649da59712f38d592f62bf49ca4c14 | Magic Literal: Replace Magi
 taken | Flag Argument: Remove Flag Argument — in `skills/tdd/scripts/veri/break_check.py`, `check`'s boolean `known_red` picks whether the combined run is made; split the halving of an already-red set into its own function
 applied | 16917ac16ee49d0fa0f6871804ea2b8e0b393254 | Flag Argument: Remove Flag Argument — in `skills/tdd/scripts/veri/break_check.py`, `check`'s boolean `known_red` picks whether the combined run is made; split the halving of an already-red set into its own function	chore: record the structural pass's taken candidate (#6558)
 not-done | no-progress | Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/break_check.py`, `USAGE` is used only by `main`
+taken | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is used only by `unloaded`; move the pattern into that function
