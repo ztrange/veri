@@ -2386,3 +2386,28 @@ def test_6537_a_follow_up_grading_an_already_graded_row_again_keeps_only_the_lin
     grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md")
 
     assert (grading.code, grading.verdict, grading.failing) == (0, "PASS", ()), capsys.readouterr().err
+
+
+def test_6537_a_follow_up_reply_holding_two_grades_blocks_is_read_by_its_last_one(
+        tmp_path, monkeypatch, capsys, grade_prose, fake_processes):
+    _grader_tree(tmp_path, monkeypatch, grade_prose, fake_processes, "")
+    (tmp_path / "REQUIREMENTS.md").write_text(
+        "## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+        "| A1 | The widget is blue. | because |\n| A2 | The widget is round. | because |\n")
+    two_blocks = ("BEGIN GRADES\nA2: FAIL - draft\nVERDICT: REJECT\nEND GRADES\n"
+                  "BEGIN GRADES\nA2: PASS - round\nVERDICT: PASS\nEND GRADES\n")
+    replies = iter([_ROW_A1_ONLY])
+    launched = []
+
+    def launch(line, **kwargs):
+        launched.append(line)
+        (tmp_path / ".tdd" / "grade-prose.log").write_text(
+            json.dumps({"type": "result", "result": next(replies, two_blocks)}) + "\n")
+        return (0, "", "")
+
+    fake_processes.answers({"supervise.sh": launch})
+
+    grading = grade_prose.grade_unit("REQUIREMENTS.md", "unit.md")
+
+    assert (grading.code, grading.verdict, grading.failing, len(launched)) == (0, "PASS", (), 2), (
+        capsys.readouterr().err)
