@@ -1260,6 +1260,26 @@ def test_verify_sh_under_the_repos_own_gitignore_accepts_nested_run_state_and_re
         [False, True], expected_code, [], expected_code == 2)
 
 
+@pytest.mark.process("a real git scratch repository that ignores nothing, around a stub supervise.sh that changes nothing")
+def test_verify_sh_accepts_a_pass_with_no_relaunch_where_tdd_is_not_ignored_taking_its_own_prompt_file_for_no_change_6540(
+        run_cli, tmp_path, monkeypatch):
+    repo, _ = tamper_scratch(tmp_path, monkeypatch, b"", {})
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+    launches = tmp_path / "launches"
+    supervise = tmp_path / "supervise-pass"
+    supervise.write_text("#!/bin/sh\necho launch >> %s\nprintf 'VERDICT: PASS\\nREASON: fine.\\n'\n" % launches)
+    supervise.chmod(0o755)
+    verify = importlib.import_module("veri.verify")
+    sibling = verify.sibling
+    monkeypatch.setattr(verify, "sibling", lambda name: str(supervise) if name == "supervise.sh" else sibling(name))
+
+    code, out, err = run_cli(verify, [*based(repo), "--fast-cmd", "make unit", "green", str(tmp_path / "spec.md"),
+                                      "tests/test_slugify.py", "test_lowercases"], env={"HOME": str(tmp_path)}, cwd=repo)
+
+    assert (code, launches.read_text().splitlines(), (repo / ".tdd" / "verify-green.prompt").is_file()) == (
+        0, ["launch"], True), (out, err)
+
+
 @pytest.mark.process("a real git scratch repository whose first verifier launch leaves an untracked file and whose second does not")
 def test_verify_sh_relaunches_a_verifier_that_left_an_untracked_file_and_returns_the_relaunched_verdict_2561(
         run_cli, tmp_path, monkeypatch):
