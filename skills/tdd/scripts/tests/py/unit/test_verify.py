@@ -2216,3 +2216,17 @@ def test_added_markers_detects_an_added_opening_marker_on_its_own_6540(fake_proc
     verify_gates = importlib.import_module("veri.verify_gates")
 
     assert verify_gates.added_markers("0123abc") == [("4567def", "docs/backend.md")]
+
+
+def test_main_refuses_a_branch_call_with_a_test_path_and_id_naming_the_test_path_6540(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    launches = answering_leaf(monkeypatch, fake_processes, b"VERDICT: PASS\nthe branch holds")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, "--fast-cmd", "make unit", "branch", "spec.md", "tests/x.test.sh", "id"])
+
+    assert (code, capfdbinary.readouterr().err.split(b"\n")[0], launches) == (
+        2, b"build-verify-prompt: branch takes only <spec-file>, not 'tests/x.test.sh'", [])
