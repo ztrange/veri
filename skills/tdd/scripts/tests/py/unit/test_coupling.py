@@ -1627,3 +1627,17 @@ def test_a_script_name_in_a_tuple_or_list_passed_whole_by_keyword_or_by_name_is_
 def test_a_script_name_in_a_tuple_or_list_reaching_a_call_through_a_later_name_parameter_or_element_is_still_counted_6510(
         ext, text, coupling):
     assert coupling.invoking("a", ext, text.encode())
+
+
+@pytest.mark.parametrize("ext, text", [
+    (".py", 'x = 1  # run("a.py")'),
+    (".py", '# run("a.py")'),
+    (".py", 'N = ("a.py",)\nM = x\nrun(M)'),
+    (".py", 'N = ("a.py", "a.py")'),
+    (".py", 'M = ("bbbbbbbbbbbbbbbb",)\nN = ("a.py",)'),
+    (".js", 'const M = ["bbbbbbbbbbbbbbbb"];\nconst N = ["a.js"];'),
+], ids=["trailing comment", "comment line", "beside an alias of another name", "held twice",
+        "python beside another list", "javascript beside another list"])
+def test_a_script_name_only_in_a_comment_or_a_never_passed_tuple_or_list_beside_others_is_not_counted_6510(
+        ext, text, coupling):
+    assert not coupling.invoking("a", ext, text.encode())
