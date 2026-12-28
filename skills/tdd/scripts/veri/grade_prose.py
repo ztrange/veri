@@ -415,6 +415,65 @@ def agreed_signature(path, unit, read, text, ours):
     return None, sig
 
 
+def confirmed_verdict(launches, raw, reply, wanted, retries):
+    """What the first `reply` of the stream `raw` comes to, missing rows asked for and failed rows re-graded:
+    `(None, failed rows, verdict lines)`, or `(the ending Grading, None, None)` when there is no verdict."""
+    import grader_leaf
+    if "BEGIN GRADES" not in reply:
+        if safeguard_stopped(raw):
+            return safeguard_stop(), None, None
+        return grader_leaf.no_verdict("the reply has no BEGIN GRADES block"), None, None
+    reply = "\n".join(grader_leaf.drop_off_list(reply[reply.rindex("BEGIN GRADES"):].split("\n"), wanted))
+    ended, reply = with_missing_rows(launches, reply, wanted)
+    if ended is not None:
+        return ended, None, None
+    fault, failed, said = grader_leaf.read_block(reply, wanted)
+    if fault:
+        return grader_leaf.no_verdict(fault), None, None
+    if failed:
+        ended, failed = confirmed_failures(launches, failed, retries)
+        if ended is not None:
+            return ended, None, None
+        if not failed:
+            said = ["PASS"]
+    return None, failed, said
+
+
+def settled(path, unit, read, inputs, verdict, failed, cost):
+    """Journal the `grading` event of `verdict`, compare the signature with the tree's formula, then record the PASS
+    or the REJECT: the grading's `Grading`."""
+    import graded_file
+    import grader_leaf
+    model, effort, text, shown, claims = inputs
+    grading_id = uuid.uuid4().hex
+    event.append_at(event.RunPlace(".", {}), "grading", ["unit=" + unit, "verdict=" + verdict,
+                                       "failing=" + ",".join(line.split(":")[0] for line in failed),
+                                       "cost_usd=%s" % leaf_log.plain(cost), "id=" + grading_id,
+                                       "effort=" + (effort or "default")])
+    ours = stamp(with_effort([shown, claims, model], effort))
+    ended, sig = agreed_signature(path, unit, read, text, ours)
+    if ended is not None:
+        return ended
+    answered = dict(verdict=verdict, failing=tuple(line.split(":")[0] for line in failed), cost=cost,
+                    grading_id=grading_id)
+    rejected = os.path.join(".tdd", "grade-prose-rejected")
+    if not failed:
+        if os.path.exists(rejected):
+            with open(rejected, encoding="utf-8") as f:
+                earlier = [line for line in f.read().splitlines()
+                           if line.split(" ")[:2] == [unit, sig]]
+            if earlier:
+                return grader_leaf.Grading(
+                    1, lines=("grade-prose.sh: %s was REJECTed on this same text (%s); change the text "
+                              "before it can be signed" % (unit, earlier[-1]),), **answered)
+        graded_file.record_graded(unit, sig, grading_id)
+    else:
+        os.makedirs(".tdd", exist_ok=True)
+        with open(rejected, "a", encoding="utf-8") as f:
+            f.write("%s %s %s %s\n" % (unit, sig, time.strftime("%Y-%m-%d"), grading_id))
+    return grader_leaf.Grading(1 if failed else 0, lines=tuple(failed), **answered)
+
+
 def grade_unit(path, unit, read=None):
     """Grade `unit` against the requirements list `path` names: what `grade-prose.sh <path> <unit>` does.
 
@@ -424,7 +483,6 @@ def grade_unit(path, unit, read=None):
     no version, a grader.conf key repeated or effort level unknown, no requirements list, a reply that breaks the
     protocol, a signature disagreement), whose reason is
     on stderr."""
-    import graded_file
     import grader_leaf
     refused, inputs = grading_inputs(path, unit, read)
     if refused is not None:
@@ -445,50 +503,10 @@ def grade_unit(path, unit, read=None):
     if ended is not None:
         return ended
     cost = leaf_log.cost(raw.splitlines())
-    if "BEGIN GRADES" not in reply:
-        if safeguard_stopped(raw):
-            return safeguard_stop()
-        return grader_leaf.no_verdict("the reply has no BEGIN GRADES block")
-    reply = "\n".join(grader_leaf.drop_off_list(reply[reply.rindex("BEGIN GRADES"):].split("\n"), wanted))
-    ended, reply = with_missing_rows(launches, reply, wanted)
+    ended, failed, said = confirmed_verdict(launches, raw, reply, wanted, retries)
     if ended is not None:
         return ended
-    fault, failed, said = grader_leaf.read_block(reply, wanted)
-    if fault:
-        return grader_leaf.no_verdict(fault)
-    if failed:
-        ended, failed = confirmed_failures(launches, failed, retries)
-        if ended is not None:
-            return ended
-        if not failed:
-            said = ["PASS"]
-    grading_id = uuid.uuid4().hex
-    event.append_at(event.RunPlace(".", {}), "grading", ["unit=" + unit, "verdict=" + said[-1],
-                                       "failing=" + ",".join(line.split(":")[0] for line in failed),
-                                       "cost_usd=%s" % leaf_log.plain(cost), "id=" + grading_id,
-                                       "effort=" + (effort or "default")])
-    ours = stamp(with_effort([shown, claims, model], effort))
-    ended, sig = agreed_signature(path, unit, read, text, ours)
-    if ended is not None:
-        return ended
-    answered = dict(verdict=said[-1], failing=tuple(line.split(":")[0] for line in failed), cost=cost,
-                    grading_id=grading_id)
-    rejected = os.path.join(".tdd", "grade-prose-rejected")
-    if not failed:
-        if os.path.exists(rejected):
-            with open(rejected, encoding="utf-8") as f:
-                earlier = [line for line in f.read().splitlines()
-                           if line.split(" ")[:2] == [unit, sig]]
-            if earlier:
-                return grader_leaf.Grading(
-                    1, lines=("grade-prose.sh: %s was REJECTed on this same text (%s); change the text "
-                              "before it can be signed" % (unit, earlier[-1]),), **answered)
-        graded_file.record_graded(unit, sig, grading_id)
-    else:
-        os.makedirs(".tdd", exist_ok=True)
-        with open(rejected, "a", encoding="utf-8") as f:
-            f.write("%s %s %s %s\n" % (unit, sig, time.strftime("%Y-%m-%d"), grading_id))
-    return grader_leaf.Grading(1 if failed else 0, lines=tuple(failed), **answered)
+    return settled(path, unit, read, inputs, said[-1], failed, cost)
 
 
 if __name__ == "__main__":
