@@ -148,15 +148,16 @@ def parse_args(argv):
 
 
 def read_plan(run):
-    """The text of <run>'s plan, or None when it has none."""
+    """(issue, title, step) from <run>'s plan, or None when it has none."""
     ledger = run_dir.ledger(run, os.path.basename(run))
     if not os.path.isfile(ledger):
         return None
     try:
         with open(ledger) as f:
-            return f.read()
+            text = f.read()
     except FileNotFoundError:
         return None
+    return (*plan_heading(text), step_of_total(text))
 
 
 def plan_heading(text):
@@ -175,7 +176,7 @@ def read_run(run, as_json, states):
         return None
     branch = branch_of(run)
     plan = read_plan(run)
-    issue, title = plan_heading(plan or "")
+    issue, title, step = plan or ("", "", "")
     activity, journaled, bare = "", False, False
     has_events = os.path.isfile(event_log.path(run))
     if has_events or live_conductor(run):
@@ -197,7 +198,6 @@ def read_run(run, as_json, states):
         if not activity:
             return None
         issue = os.path.basename(run)
-    step = step_of_total(plan) if plan is not None else ""
     return (issue, title, branch, step, activity), journaled, bare
 
 
