@@ -37,6 +37,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: `fails_at_head` calls a gate pre-existing red only if it also fails at `HEAD~1`; dropping `not passed and` stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `only_missing_module_errors` counts only codes written as `error TS…`; matching any `TS\d+` stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `rebase_gate` separates several dirty tracked files with `, ` in its refusal; joining with a space stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `rebase_gate` separates several committed conflict markers with `, `; joining with a space stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `rebase_gate` separates several committed conflict markers with `, `; joining with a space stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `fails_at_head` names its scratch directory with the `veri-head-` prefix; changing the prefix stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the prompt file is written only after the phase's gate passes, so a refusing gate leaves none; also writing it before the gate is asked stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
