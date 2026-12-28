@@ -2289,6 +2289,16 @@ def test_fails_at_head_leaves_no_scratch_worktree_or_directory_when_the_gate_run
     assert (worktrees, list(tmp_path.iterdir())) == (set(), [])
 
 
+def test_fails_at_head_is_false_for_a_gate_that_passes_there_with_the_same_output_6540(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    through_fixture(fake_processes, lambda args, **_: subprocess.CompletedProcess(
+        args, 0, b"warning\n" if str(args[0]) == "sh" else b"", b""))
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.fails_at_head("make lint", "warning\n") is False
+
+
 def test_added_markers_asks_git_log_for_uncoloured_built_in_diffs_so_the_markers_are_read_6540(fake_processes):
     log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
 
