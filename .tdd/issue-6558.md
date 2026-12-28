@@ -57,4 +57,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: the red fast-check fragment has its trailing newlines stripped (`fragment`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: the last-phase check is numbered 4 outside `expand`, `cover-new` and `migrate` (`content_slots`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: the last-phase check is numbered 5 in `migrate` (`content_slots`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] in `skills/tdd/scripts/veri/verify_prompt_slots.py`, `fragment` loses the `.rstrip(b"\n")` on the red fast-check text, which changes nothing: `prompt_template.read` has already stripped the trailing newlines of every text it returns; behaviour stays unchanged and no test changes ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
+- [x] in `skills/tdd/scripts/veri/verify_prompt_slots.py`, `fragment` loses the `.rstrip(b"\n")` on the red fast-check text, which changes nothing: `prompt_template.read` has already stripped the trailing newlines of every text it returns; behaviour stays unchanged and no test changes ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
