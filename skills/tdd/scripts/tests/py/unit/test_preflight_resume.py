@@ -249,13 +249,19 @@ def test_6484_a_refused_rerecord_launches_one_test_change_verdict_over_every_nam
                          "tests/test_one.py::test_same", "tests/test_two.py::test_same"]]
 
 
-def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_launched(drive, monkeypatch):
-    wt, step = drive.wt, "add one ⟦criterion 1⟧"
+def _finished_step(wt):
+    step = "add one ⟦criterion 1⟧"
     (wt / frozen_record.record_path(step)).write_text(
         frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
     (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
     with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
         record.write("c" * 40 + "\n")
+    return step
+
+
+def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_launched(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
     at_launch = []
 
     class ReadsAtLaunch(Fake):
@@ -275,12 +281,8 @@ def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_la
 
 
 def test_6484_a_second_rebase_adds_its_pre_rebase_sha_after_the_earlier_one_on_record(drive, monkeypatch):
-    wt, step = drive.wt, "add one ⟦criterion 1⟧"
-    (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
-    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
-        record.write("c" * 40 + "\n")
+    wt = drive.wt
+    step = _finished_step(wt)
     earlier = "b" * 40
     (wt / ".tdd" / "issue-12-rebased-from").write_text(earlier + "\n")
     fake = Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
@@ -294,12 +296,8 @@ def test_6484_a_second_rebase_adds_its_pre_rebase_sha_after_the_earlier_one_on_r
 
 
 def test_6484_a_test_change_verdict_still_running_when_its_wait_slice_ends_exits_3_waiting_on_it(drive, monkeypatch):
-    wt, step = drive.wt, "add one ⟦criterion 1⟧"
-    (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
-    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
-        record.write("c" * 40 + "\n")
+    wt = drive.wt
+    step = _finished_step(wt)
     fake = Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
                      ("stop-requested.sh", None): (3, ""),
                      ("wait-leaf.sh", "verdict-test-change"): (3, "")})
@@ -312,12 +310,8 @@ def test_6484_a_test_change_verdict_still_running_when_its_wait_slice_ends_exits
 
 
 def test_6484_a_test_change_verdict_that_ends_within_its_wait_slice_is_read_in_the_same_call(drive, monkeypatch):
-    wt, step = drive.wt, "add one ⟦criterion 1⟧"
-    (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
-    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
-        record.write("c" * 40 + "\n")
+    wt = drive.wt
+    step = _finished_step(wt)
     fake = Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
                      ("stop-requested.sh", None): (3, ""),
                      ("wait-leaf.sh", "verdict-test-change"): (0, "")})
@@ -332,12 +326,8 @@ def test_6484_a_test_change_verdict_that_ends_within_its_wait_slice_is_read_in_t
 
 
 def test_6484_a_worktree_with_no_spec_holds_the_captured_one_when_the_test_change_verdict_is_launched(drive, monkeypatch):
-    wt, step = drive.wt, "add one ⟦criterion 1⟧"
-    (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
-    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
-        record.write("c" * 40 + "\n")
+    wt = drive.wt
+    step = _finished_step(wt)
     spec = wt / ".tdd" / "issue-12-spec.md"
     at_launch = []
 
@@ -364,12 +354,8 @@ def test_6484_a_worktree_with_no_spec_holds_the_captured_one_when_the_test_chang
 
 
 def test_6484_a_worktree_holding_a_spec_keeps_it_when_the_test_change_verdict_is_launched(drive, monkeypatch):
-    wt, step = drive.wt, "add one ⟦criterion 1⟧"
-    (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
-    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
-        record.write("c" * 40 + "\n")
+    wt = drive.wt
+    step = _finished_step(wt)
     spec = wt / ".tdd" / "issue-12-spec.md"
     spec.write_text("HELD\n")
     at_launch = []
@@ -1099,12 +1085,8 @@ def test_5912_a_relaunch_that_skips_the_baseline_records_the_skip_with_the_sha_i
 
 def test_6484_a_cloud_root_run_has_handed_the_worktree_to_uid_1000_when_the_test_change_verdict_is_launched(
         drive, monkeypatch):
-    wt, step = drive.wt, "add one ⟦criterion 1⟧"
-    (wt / frozen_record.record_path(step)).write_text(
-        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
-    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
-        record.write("c" * 40 + "\n")
+    wt = drive.wt
+    step = _finished_step(wt)
     (wt / "src").mkdir()
     (wt / "src" / "app.py").write_text("x = 1\n")
     handed = set()
