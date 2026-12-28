@@ -331,6 +331,38 @@ def test_6484_a_test_change_verdict_that_ends_within_its_wait_slice_is_read_in_t
         [("verdict-test-change",)], False, False)
 
 
+def test_6484_a_worktree_with_no_spec_holds_the_captured_one_when_the_test_change_verdict_is_launched(drive, monkeypatch):
+    wt, step = drive.wt, "add one ⟦criterion 1⟧"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    spec = wt / ".tdd" / "issue-12-spec.md"
+    at_launch = []
+
+    class Captures(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, out=None, **kw):
+            if os.path.basename(name) == "detach-leaf.sh":
+                at_launch.append(spec.read_text() if spec.exists() else None)
+            code, printed, err = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "capture-spec.sh" and args == ("12",):
+                printed = "SPEC\n"
+            if out is not None:
+                with open(os.path.join(cwd or ".", out), "w") as f:
+                    f.write(printed)
+                printed = ""
+            return code, printed, err
+
+    fake = Captures(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
+                         ("stop-requested.sh", None): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
+
+    drive(handed_back=True, fake=fake)
+
+    assert at_launch == ["SPEC\n"]
+
+
 def test_a_setup_command_that_fails_after_the_resume_rebase_stops_at_3_and_starts_no_baseline_suite_6279(drive):
     class SetupFailsOnceRebased(Fake):
         def __call__(self, name, *args, cwd=None, env=None):
