@@ -132,22 +132,29 @@ def test_change_reason(wt):
 
 
 def add_puts_back(refused):
-    """Adds, before the next unchecked step, else after the last one, the step putting back what the REJECT names."""
-    wt, path = refused.wt, ledger_path(refused.n)
+    """Adds the put-back step for what the REJECT names, and commits it."""
+    path = insert_puts_back(refused.n, refused.wt, refused.cases)
+    for command in plan_commit_commands(path, "plan: put-back step for a rejected test change"):
+        checked(SET_UP_STEP, *command, cwd=refused.wt)
+
+
+def insert_puts_back(n, wt, cases):
+    """Adds, before the next unchecked step, else after the last one, the step putting back what the REJECT names;
+    the ledger's path."""
+    path = ledger_path(n)
     reason = flat(test_change_reason(wt))
     steps = ledger_steps(read_ledger(os.path.join(wt, path)))
     where, anchor = next((("before", step.text) for step in steps if handed_out(step)), ("after", steps[-1].text))
     texts = ["put back in %s the check the verifier's reason names: %s ⟦puts-back: %s⟧ ⟦diff-checked⟧"
-             % (case, reason, case) for case in refused.cases]
+             % (case, reason, case) for case in cases]
     locking = {name + "::" + case: step for name, case, step in locked_cases(wt, path)}
     first = next((step.criterion for step in steps if step.criterion), "1")
     batches = [([], texts)] if any(step.text == anchor and step.criterion for step in steps) else [
         (["--criterion", ledger_steps("- [x] " + locking[case])[0].criterion or first], [text])
-        for case, text in zip(refused.cases, texts, strict=True)]
+        for case, text in zip(cases, texts, strict=True)]
     for tag, batch in batches:
         checked(SET_UP_STEP, script("add-ledger-step.sh"), *tag, path, where, anchor, *batch, cwd=wt)
-    for command in plan_commit_commands(path, "plan: put-back step for a rejected test change"):
-        checked(SET_UP_STEP, *command, cwd=wt)
+    return path
 
 
 def await_test_change(refused):

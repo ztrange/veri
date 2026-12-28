@@ -72,10 +72,9 @@ def run(n):
     if waited is not None:
         return verdict(n, wt, waited[1])
     ledger = os.path.relpath(run_dir.ledger(".", n))
-    with open(os.path.join(wt, ledger)) as f:
-        text = f.read()
     resume = Resume(n, wt, settled)
-    carried_rebase(resume, preflight, text)
+    carried_rebase(resume, preflight, ledger_text(wt, ledger))
+    text = ledger_text(wt, ledger)
     no_pending_refactor(wt, text)
     ledger_file = LedgerFile(n, wt, ledger)
     if not os.path.exists(os.path.join(wt, added(n))) and grown(ledger_file):
@@ -91,6 +90,11 @@ def run(n):
     if values["verify_plan"] == "owed":
         return verify_plan(resume, ledger, lines)
     return fused.settle(wt, n, "resume-start", lines + ["verify_plan=skip"])
+
+
+def ledger_text(wt, ledger):
+    with open(os.path.join(wt, ledger)) as f:
+        return f.read()
 
 
 def no_pending_refactor(wt, text):

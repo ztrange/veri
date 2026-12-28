@@ -987,3 +987,35 @@ def test_6354_a_run_start_record_as_new_as_the_preflight_file_or_newer_is_used_a
 
     assert [(c[0], c[1][:1]) for c in fake.calls] == [("wait-leaf.sh", ("verdict-plan",)), ("comment.sh", ("12",))]
     assert (code, out.splitlines()[-1]) == (0, "verify_plan=PASS")
+
+
+def test_6484_after_a_reject_of_a_carried_rebase_the_added_step_is_the_one_picked_and_settled(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("REJECT: tests/t.py::test_a lost its check")
+
+    class Rejected(Rebase):
+        """add-ledger-step.sh inserts before its anchor, and next-unchecked.sh picks from the ledger it is fed."""
+
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "add-ledger-step.sh":
+                path, _, anchor, text = args
+                ledger = resume.wt / path
+                added = "- [ ] %s ⟦criterion 2⟧\n" % text
+                ledger.write_text("".join(added + line if anchor in line else line
+                                          for line in ledger.read_text().splitlines(True)))
+                (resume.wt / ".tdd" / "issue-12-added.md").write_text(added)
+            if os.path.basename(name) == "next-unchecked.sh":
+                unchecked = [line[len("- [ ] "):] for line in kw["stdin"].splitlines() if line.startswith("- [ ] ")]
+                return 0, unchecked[0] + "\n", ""
+            return answer
+
+    code, out, err, fake = resume(fake=Rejected({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)},
+                                                waits={"verdict-test-change": [1]}))
+
+    picked = [line for line in out.splitlines() if line.startswith("step=")]
+    assert (code, ["⟦puts-back: tests/t.py::test_a⟧" in line for line in picked]) == (0, [True])
+    assert picked[0] + "\n" in (resume.wt / ".tdd" / "issue-12-resume-start").read_text()

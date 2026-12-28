@@ -182,7 +182,8 @@ def _rerecord(resume, state, pre):
 
 
 def _settle_test_change(resume, state):
-    """Waits on the launched verdict-test-change; a PASS re-records its cases, anything else stops."""
+    """Waits on the launched verdict-test-change; a PASS re-records its cases, a REJECT adds their put-back step,
+    anything else stops."""
     import preflight
     n, wt = resume.n, resume.wt
     verdict = fused.wait(wt, n, REBASE_OWNER, state["leaf"])
@@ -192,6 +193,9 @@ def _settle_test_change(resume, state):
         fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
                       run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
         raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
+    if verdict == 1:
+        preflight.insert_puts_back(n, wt, state["cases"])
+        return
     if verdict:
         wait = (fused.script("wait-leaf.sh"), state["leaf"])
         raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
