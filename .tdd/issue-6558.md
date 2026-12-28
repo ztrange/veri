@@ -50,7 +50,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a TERM makes break-check.sh exit non-zero (128 + signal number), never a status that reads as "every row caught" ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: the bytecode cache directory made for each run is removed after it ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: spec-row blocks from several `Spec:` lines are separated by a blank line (`_spec_rows_at`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] fix what verify-branch rejected: UNPINNED: only lines that start with `|` are taken as spec rows, not any line containing `|` (`_spec_rows_at`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] fix what verify-branch rejected: UNPINNED: only lines that start with `|` are taken as spec rows, not any line containing `|` (`_spec_rows_at`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a spec with non-UTF-8 bytes is decoded with replacement instead of failing (`_spec_rows_at`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the warning that a spec path is not at the branch base and its rows are left out (`_spec_rows_at`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the Legacy plan paragraph is added from a `Legacy` heading only in the `plan` phase (`optional_fragments`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
