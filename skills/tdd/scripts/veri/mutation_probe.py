@@ -161,15 +161,22 @@ def judge_mutated(ran):
     if ran.returncode == 0:
         sys.stderr.write(f"{MESSAGE_PREFIX}suite stayed green under the mutation\n")
         return 1
-    if ran.returncode == 4:
-        sys.stderr.write(f"{MESSAGE_PREFIX}the mutated run exited 4, pytest's usage error\n")
+    failure = load_failure(ran)
+    if failure:
+        sys.stderr.write(f"{MESSAGE_PREFIX}{failure}\n")
         return NO_ANSWER
+    return 0
+
+
+def load_failure(ran):
+    """Why a red run is no answer because its tests never loaded, or None."""
+    if ran.returncode == 4:
+        return "the mutated run exited 4, pytest's usage error"
     output = ran.stdout + ran.stderr
     if re.search(r"ERROR collecting|errors? during collection", output):
         named = re.search(r"SyntaxError|ImportError|ModuleNotFoundError|errors? during collection", output)
-        sys.stderr.write(f"{MESSAGE_PREFIX}the mutated file failed to load: {named[0]}\n")
-        return NO_ANSWER
-    return 0
+        return f"the mutated file failed to load: {named[0]}"
+    return None
 
 
 def main(argv):

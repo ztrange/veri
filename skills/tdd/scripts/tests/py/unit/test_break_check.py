@@ -431,3 +431,36 @@ def test_6558_a_row_whose_old_starts_at_two_overlapping_places_of_its_file_is_no
 
     assert (code, out) == (2, "overlapped: no-answer\n")
     assert set(seen) == {b"aaa\n"}
+
+
+@pytest.mark.parametrize(
+    "status, output",
+    [(4, "ERROR: found no tests\n"), (2, "ERROR collecting tests/test_one.py\n1 error during collection\n")],
+    ids=["exit-4", "collection-error"],
+)
+def test_6558_a_row_whose_break_stops_its_own_case_from_loading_is_no_answer_the_other_rows_are_still_answered_and_it_exits_2(
+    run_cli, fake_processes, tmp_path, status, output
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "two.py").write_bytes(b"second = 2\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_one.py::test_first"
+    rows = [
+        {"name": "unloadable", "file": "one.py", "old": "first = 1", "new": "first = (", "case": case},
+        {"name": "good", "file": "two.py", "old": "second = 2", "new": "second = 20"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def case_fails_to_load_when_broken(line, **kwargs):
+        if "run-quiet --short" in line and case in line and (tmp_path / "one.py").read_bytes() == b"first = (\n":
+            return (status, output, "")
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=case_fails_to_load_when_broken
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "unloadable: no-answer\ngood: unpinned\n")

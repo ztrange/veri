@@ -2,13 +2,14 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
 import os
+import subprocess
 import sys
 from itertools import combinations
 from pathlib import Path
 
 import detect_test_command
 import entry
-from mutation_probe import run_with
+from mutation_probe import load_failure, run_with
 
 USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
 
@@ -33,7 +34,7 @@ def main(argv):
 def answer_alone(row):
     if not applies(row):
         return "no-answer"
-    return "caught" if caught_by_case(row) else None
+    return answer_by_case(row)
 
 
 def applies(row):
@@ -52,19 +53,22 @@ def case_runner():
     return one and os.fsdecode(one)
 
 
-def caught_by_case(row):
+def answer_by_case(row):
     runner = "case" in row and case_runner()
     if not runner:
-        return False
+        return None
     command = ["sh", "-c", runner, "sh", row["case"]]
-    return run_broken([row], command) and not run_broken([], command)
+    ran = run_broken([row], command)
+    if not ran.returncode or run_broken([], command).returncode:
+        return None
+    return "no-answer" if load_failure(ran) else "caught"
 
 
 def check(rows, command, known_red=False):
     half = len(rows) // 2
     if overlapping(rows):
         return check(rows[:half], command) + check(rows[half:], command)
-    if not known_red and not run_broken(rows, command):
+    if not known_red and not run_broken(rows, command).returncode:
         return ["unpinned"] * len(rows)
     if len(rows) == 1:
         return ["caught"]
@@ -89,7 +93,8 @@ def run_broken(rows, command):
         path = Path(row["file"]).resolve()
         content = broken.get(path) or path.read_bytes()
         broken[path] = content.replace(row["old"].encode(), row["new"].encode())
-    return run_with(broken, command, timeout=None).returncode
+    pipe = subprocess.PIPE
+    return run_with(broken, command, stdout=pipe, stderr=pipe, text=True, timeout=None)
 
 
 if __name__ == "__main__":
