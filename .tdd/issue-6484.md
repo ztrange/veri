@@ -16,7 +16,7 @@
 - [x] A `rerecord-approved` that exits 2 stops `preflight.sh` at 3 with exit 2, posting no `test-change` comment and starting no baseline ⟦criterion 1⟧
 - [x] A `verdict-test-change` that exits 2 runs `bail.sh <n> no-verdict test-change` and stops `preflight.sh` with exit 2, its last line `stopped at 3 bailed no-verdict`, re-recording nothing and adding no step ⟦criterion 1⟧
 - [x] A `preflight.sh` call that resumes a waiting `verdict-test-change` acts on the verdict it reads as the launching call does, instead of raising the saved refusal whatever the verdict is: on a PASS it re-records the judged cases through `rerecord-approved`, posts the `test-change` comment and goes on to the second `worktree-setup.sh` call and the baseline ⟦added⟧ ⟦criterion 1⟧
-- [x] A `verdict-test-change` that exits 2 while `stop-requested.sh` exits 0 printing `now` stops `preflight.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧ ⟂ refactor pending
+- [x] A `verdict-test-change` that exits 2 while `stop-requested.sh` exits 0 printing `now` stops `preflight.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧
 - [ ] Once every named case is settled, `preflight.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧
 - [ ] `preflight.sh` keeps `.tdd/issue-<n>-rebased-from` when a named case is left unsettled, on a `verdict-test-change` that exits 2 and on a `rerecord-approved` that exits 2, so a resume can still judge the case ⟦criterion 1⟧
 - [ ] `tests-frozen.sh check-earlier` does not refuse a changed case that an unticked ledger step names in a trailing `⟦puts-back: <file>::<case>⟧` mark, so a pending refactor's close and the repair step's own checks go on until that step has run ⟦criterion 2⟧

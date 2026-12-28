@@ -61,3 +61,6 @@
 - Data Clumps: Introduce Parameter Object — `refused, code, cases` travel together through `settle_test_change`, `await_test_change` and `save_pending`
 - test-only | Duplicated Code: Extract Function — in `test_preflight_resume.py`, the setup that leaves a first call waiting on `verdict-test-change` is repeated in the call-made-while-the-verdict-runs case and the resuming-call case; share one helper built on `_verdict_ends`
 - test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; move the test-change verdict cases and their helpers to their own test file
+### A `verdict-test-change` that exits 2 while `stop-requested.sh` exits 0 printing `now` stops `preflight.sh` with exit 2 and runs no `bail.sh` ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `test_preflight_resume.py`, several older cases repeat the `Fake` construction and `run_script` monkeypatch without passing `cwd`/`env`; they could share a helper
+- test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; its test-change verdict cases could move to their own test file
