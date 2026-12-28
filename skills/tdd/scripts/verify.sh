@@ -8,7 +8,7 @@
 #          --branch-base is the run's recorded branch base (hex, 7-40 chars); every phase, diff included, exits 2 without it
 #          --step-green is the step's green tick: refactor exits 2 without it, every other phase exits 2 with it (#4544)
 #          --frozen-edit is the tests-frozen snapshot commit: diff only, its tip the tree the diff gate reads (#4730)
-#          phase = red | green | refactor | pin | plan | diff | branch (branch names no test)
+#          phase = red | green | refactor | pin | plan | diff | branch | test-change (branch names no test)
 #          diff takes the run's branch base from --branch-base, and <step-base-sha> as its one sha positional:
 #          verify.sh --step '<STEP>' --branch-base <sha> diff <issue-spec-file> <step-base-sha>
 #

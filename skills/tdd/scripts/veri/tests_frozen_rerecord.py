@@ -318,7 +318,7 @@ def _approved_line(texts, seen, key, name):
 @_exits_2_without_answer
 def rerecord_approved(ledger, approval, cases):
     """`rerecord-approved`: re-record the named `cases` of every earlier record at their HEAD bodies, each with its
-    `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. A case whose
+    `helpers:` line, on a non-empty `approval`; every other record line is left as it was. A case whose
     recorded file is gone is read at the one other file holding it; one no test file holds is dropped. Each case logs
     one `tests-frozen-rerecord-approved` event carrying the approval as given."""
     lines = _ledger_lines_from_toplevel(ledger)

@@ -27,7 +27,8 @@
 # names (any other unrecorded test file is still flagged); the case pinning the behaviour stays frozen.
 #
 # rerecord-approved re-records exactly the named cases of the earlier records at their HEAD bodies, each with its
-# helpers: line, on a human's non-empty --approval text, and logs one tests-frozen-rerecord-approved event per case
+# helpers: line, on a non-empty --approval text (the judge's, the owner's or a
+# verify-test-change PASS's reason), and logs one tests-frozen-rerecord-approved event per case
 # (case, file, approval). A case is named <file>::<case>, or by a bare case name that must match exactly one recorded
 # case. Exit 0 re-recorded; 2 no answer: no case or approval given, a named case no record holds, or one other test
 # files hold that it cannot place, a
