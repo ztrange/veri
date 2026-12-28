@@ -1572,3 +1572,30 @@ def test_6484_a_reject_on_a_ledger_with_no_unchecked_step_adds_the_step_after_it
     marked = [text.endswith(" ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧") for text in texts]
     assert (path, where, anchored, marked) == (
         ".tdd/issue-12.md", "after", ["- [x] add two ⟦criterion 1⟧"], [True])
+
+
+def test_6484_a_reject_before_an_untagged_next_step_adds_a_step_with_the_locking_steps_criterion(drive, monkeypatch):
+    wt = drive.wt
+    step = "add two ⟦criterion 2⟧"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("- [x] add one ⟦criterion 1⟧\n- [x] %s\n- [ ] add three\n" % step)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+
+    class AddsForReal(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "add-ledger-step.sh":
+                return answer
+            return add_ledger_step.main(list(args)), "", ""
+
+    fake = _routed(monkeypatch, AddsForReal(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    added = [line for line in ledger.read_text().splitlines() if "⟦puts-back: " in line]
+    assert (code, [line.endswith(" ⟦added⟧ ⟦criterion 2⟧") for line in added]) == (0, [True])

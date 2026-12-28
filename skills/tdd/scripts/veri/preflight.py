@@ -135,7 +135,10 @@ def add_puts_back(refused):
     where, anchor = next((("before", step.text) for step in steps if handed_out(step)), ("after", steps[-1].text))
     texts = ["put back in %s the check the verifier's reason names: %s ⟦puts-back: %s⟧ ⟦diff-checked⟧"
              % (case, reason, case) for case in refused.cases]
-    checked(SET_UP_STEP, script("add-ledger-step.sh"), path, where, anchor, *texts, cwd=wt)
+    locking = {name + "::" + case: step for name, case, step in locked_cases(wt, path)}
+    tag = [] if any(step.text == anchor and step.criterion for step in steps) else [
+        "--criterion", ledger_steps("- [x] " + locking[refused.cases[0]])[0].criterion]
+    checked(SET_UP_STEP, script("add-ledger-step.sh"), *tag, path, where, anchor, *texts, cwd=wt)
     for command in plan_commit_commands(path, "plan: put-back step for a rejected test change"):
         checked(SET_UP_STEP, *command, cwd=wt)
 
@@ -158,13 +161,18 @@ def await_test_change(refused):
 
 def refused_cases(wt, ledger, refused):
     """`<file>::<case>` of each `<case> (<owning step>)` line of <refused>, from that step's frozen record."""
+    owned = {"%s (%s)" % (case, step): name + "::" + case for name, case, step in locked_cases(wt, ledger)}
+    return list(filter(None, map(owned.get, refused.splitlines())))
+
+
+def locked_cases(wt, ledger):
+    """(file, case, locking step) of each case frozen by a done step of <wt>'s ledger."""
     os.chdir(wt)
     with open(ledger, encoding="utf-8") as f:
         steps = f.read().splitlines()
-    owned = {"%s (%s)" % (case, step): name + "::" + case
-             for step, _, records in earlier_records(steps, "")
-             for name, case, _ in filter(None, map(body_record, records))}
-    return list(filter(None, map(owned.get, refused.splitlines())))
+    return [(name, case, step)
+            for step, _, records in earlier_records(steps, "")
+            for name, case, _ in filter(None, map(body_record, records))]
 
 
 def launch_test_change(refused):
