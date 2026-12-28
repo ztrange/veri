@@ -732,3 +732,16 @@ def test_6325_a_run_with_no_branch_base_record_exits_2_naming_the_record(tmp_pat
     found = copied_code(repo, "12")
 
     assert (found.returncode, found.stdout, "issue-12-branch-base" in found.stderr) == (2, "", True), found.stderr
+
+
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_five_region_lines_in_a_git_ignored_run_file_exit_3_and_print_nothing(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, ".gitignore": ".tdd/*\n!.tdd/issue-12.md\n",
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / ".tdd" / "issue-12-reason.md").write_text("src/store.py:5-9\n" + COPIED)
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (3, ""), found.stderr
