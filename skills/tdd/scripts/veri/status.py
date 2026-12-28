@@ -147,6 +147,60 @@ def parse_args(argv):
     return as_json, scope, watch
 
 
+def read_plan(run):
+    """The text of <run>'s plan, or None when it has none."""
+    ledger = run_dir.ledger(run, os.path.basename(run))
+    if not os.path.isfile(ledger):
+        return None
+    try:
+        with open(ledger) as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def plan_heading(text):
+    """(issue, title) from the first line of a plan's <text>."""
+    heading = text.split("\n", 1)[0]
+    if heading.startswith("# Plan for #"):
+        heading = heading[len("# Plan for #"):]
+    parts = heading.split(" — ", 1)
+    return parts[0], parts[-1]
+
+
+def read_run(run, as_json, states):
+    """((issue, title, branch, step, activity), journaled, bare) for the run at <run>, or None when it is not
+    listed."""
+    if not os.path.basename(run).isdigit():
+        return None
+    branch = branch_of(run)
+    plan = read_plan(run)
+    issue, title = plan_heading(plan or "")
+    activity, journaled, bare = "", False, False
+    has_events = os.path.isfile(event_log.path(run))
+    if has_events or live_conductor(run):
+        try:
+            activity = run_activity(run, as_json, states.get(issue) == "closed")
+            journaled, bare = has_events, not has_events
+            if not as_json:
+                activity = "  " + activity
+        except TypeError:
+            print("unreadable run %s: %s" % (run, event_log.path(run)), file=sys.stderr)
+            return None
+        except (FileNotFoundError, ValueError):
+            activity = ""
+            if has_events:
+                print("unreadable run %s: %s" % (run, event_log.path(run)), file=sys.stderr)
+    else:
+        bare = plan is not None
+    if plan is None:
+        if not activity:
+            return None
+        issue = os.path.basename(run)
+    step = step_of_total(plan) if plan is not None else ""
+    return (issue, title, branch, step, activity), journaled, bare
+
+
 def render(as_json, scope, read_states=True, stack=False):
     """Print every run (and, with <stack> and <as_json>, the stack's figures under a `stack` key where a stack is
     named); the exit code."""
@@ -160,52 +214,17 @@ def render(as_json, scope, read_states=True, stack=False):
     states = issue_states() if read_states else {}
     for run in runs:
         run = run.rstrip("/")
-        if not os.path.basename(run).isdigit():
+        found = read_run(run, as_json, states)
+        if found is None:
             continue
-        branch = branch_of(run)
-        activity = ""
-        ledger = run_dir.ledger(run, os.path.basename(run))
-        has_ledger = os.path.isfile(ledger)
-        text = ""
-        if has_ledger:
-            try:
-                with open(ledger) as f:
-                    text = f.read()
-            except FileNotFoundError:
-                has_ledger = False
-        heading = text.split("\n", 1)[0]
-        if heading.startswith("# Plan for #"):
-            heading = heading[len("# Plan for #"):]
-        parts = heading.split(" — ", 1)
-        issue, title = parts[0], parts[-1]
-        has_events = os.path.isfile(event_log.path(run))
-        if has_events or live_conductor(run):
-            try:
-                activity = run_activity(run, as_json, states.get(issue) == "closed")
-                if has_events:
-                    events.append(run)
-                else:
-                    bare += 1
-                if not as_json:
-                    activity = "  " + activity
-            except TypeError:
-                print("unreadable run %s: %s" % (run, event_log.path(run)), file=sys.stderr)
-                continue
-            except (FileNotFoundError, ValueError):
-                activity = ""
-                if has_events:
-                    print("unreadable run %s: %s" % (run, event_log.path(run)), file=sys.stderr)
-        elif has_ledger:
-            bare += 1
-        if not has_ledger:
-            if not activity:
-                continue
-            issue = os.path.basename(run)
-        step = step_of_total(text) if has_ledger else ""
+        shown, journaled, unjournaled = found
+        if journaled:
+            events.append(run)
+        bare += unjournaled
         if as_json:
-            run_objects.append(run_object(issue, title, branch, step, activity, states))
-            continue
-        print("#%s  %s  %s  step %s%s" % (issue, title, branch, step, activity))
+            run_objects.append(run_object(*shown, states))
+        else:
+            print("#%s  %s  %s  step %s%s" % shown)
     scope_line = None
     if scope:
         scope_line = scope_totals(scope, solvable_count(scope), events, as_json, bare)
