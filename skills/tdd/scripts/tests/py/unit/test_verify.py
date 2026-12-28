@@ -2299,6 +2299,23 @@ def test_fails_at_head_is_false_for_a_gate_that_passes_there_with_the_same_outpu
     assert verify_gates.fails_at_head("make lint", "warning\n") is False
 
 
+def test_fails_at_head_runs_the_gate_under_a_veri_head_scratch_directory_6540(tmp_path, monkeypatch, fake_processes):
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    ran_in = []
+
+    def gate(args, cwd=None, **_):
+        if str(args[0]) == "sh":
+            ran_in.append(pathlib.Path(cwd))
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    through_fixture(fake_processes, gate)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    verify_gates.fails_at_head("make lint", "red\n")
+
+    assert [path.parent.name.startswith("veri-head-") for path in ran_in] == [True]
+
+
 def test_added_markers_asks_git_log_for_uncoloured_built_in_diffs_so_the_markers_are_read_6540(fake_processes):
     log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
 
