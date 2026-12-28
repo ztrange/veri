@@ -19,7 +19,14 @@ diff touched, as `{{AFFECTED_SUITES}}` prints them, each through the wrapper:
 Go through the whole diff first and list every behaviour it adds, changes or moves (each
 attribute, each branch, each key or column of a table). Check for each whether a case pins
 it, and only then write the verdict, so that one REJECT names every unpinned behaviour you
-found, not the first few.
+found, not the first few. A value the diff only gives a name, the value itself unchanged, is
+not a behaviour to list, and needs neither a case nor a break.
+
+A break is code you change on purpose to see whether a case goes red. A behaviour whose case
+you can name by reading the tests needs no break. Run each break against the test files
+`{{AFFECTED_SUITES}}` prints only. Then apply the breaks none of them caught together and run
+the fast command, `{{FAST_CMD}}`, once: green, every one of them is unpinned; red, split the
+set in halves and run each half the same way. Never run the full test command once per break.
 
 PASS if the branch satisfies every acceptance criterion. REJECT, naming each criterion or
 behaviour the diff leaves unmet or unpinned by a case, otherwise, and write one
