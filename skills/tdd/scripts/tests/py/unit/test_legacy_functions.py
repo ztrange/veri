@@ -526,3 +526,17 @@ def test_6535_a_report_whose_only_function_is_uncalled_with_a_proof_line_exits_3
 
     record = tmp_path / ".tdd" / "issue-7-legacy"
     assert (code, record.read_text() if record.exists() else None) == (3, "")
+
+
+def test_6535_an_uncalled_function_beside_an_unnoticed_legacy_one_leaves_the_legacy_one_alone_in_the_record(
+        tmp_path, run_cli, fake_processes, legacy_functions):
+    (tmp_path / ".tdd").mkdir()
+    report = ("FUNCTION: src/a.py | unused | uncalled\n"
+              "PROOF: git grep -n unused prints its definition only\n" + GOOD)
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": (1, "", "")})
+
+    code, _, _ = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    record = tmp_path / ".tdd" / "issue-7-legacy"
+    assert (code, record.read_text() if record.exists() else None) == (0, "src/a.py | frob\n")
