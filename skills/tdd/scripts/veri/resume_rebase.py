@@ -19,6 +19,7 @@ BASE_KEPT = ".tdd/issue-%s-resume-rebase-base"
 REBASE_NOTE = ".tdd/resume-rebase-note.md"
 REBASE_REASON = ".tdd/verify-rebase.reason"
 UNRESOLVED = "rebase-unresolved"
+CONFLICT_LINE = "conflict="
 
 
 def carried_rebase(resume, preflight, text):
@@ -53,7 +54,7 @@ def _start_rebase(resume, preflight, text):
                          ok=(0, 3)).strip()
     onto = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
     state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": "develop-rebase"}
-    conflicting = "\n".join(line[len("conflict="):] for line in preflight if line.startswith("conflict="))
+    conflicting = "\n".join(line[len(CONFLICT_LINE):] for line in preflight if line.startswith(CONFLICT_LINE))
     prompt = ".tdd/develop-rebase.prompt"
     fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
                   onto, pre, conflicting, cwd=wt, out=prompt)
@@ -243,7 +244,7 @@ def _unresolved(resume, preflight, state, cause):
                       % (BASE_RECORD % n, base, fused.shown(*restore), code))
     if base is not None:
         os.remove(os.path.join(wt, BASE_KEPT % n))
-    files = [line[len("conflict="):] for line in preflight if line.startswith("conflict=")]
+    files = [line[len(CONFLICT_LINE):] for line in preflight if line.startswith(CONFLICT_LINE)]
     with open(os.path.join(wt, REBASE_NOTE), "w") as f:
         f.write("The resume's rebase onto %s conflicted and was not settled (%s); the branch is back at %s.\n\n"
                 "Conflicting files:\n\n%s%s" % (state["onto"], cause, pre, "".join("- `%s`\n" % p for p in files),
