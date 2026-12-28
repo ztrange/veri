@@ -191,3 +191,4 @@ not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `n, 
 - test-only | Duplicated Code: Extract Function — the three-line frozen-record setup (`step = …`, `record_path = …`, `write_text("body: tests/t.py\ttest_a\t0\n")`) repeated across the `test_6484_*` cases in `test_resume_start.py` into one helper
 - test-only | Long Parameter List: Introduce Parameter Object — the functions in `test_resume_start.py` that take more than 4 parameters, including the nested `go` helper
 - test-only | Large Module: Extract Class — split `test_resume_start.py` (over 400 lines), moving the carried-rebase and test-change cases into their own test file
+taken | Long Function: Extract Function — `handed_back` in `skills/tdd/scripts/veri/preflight.py` is over 30 lines; move the re-record and `test-change` verdict tail into its own function
