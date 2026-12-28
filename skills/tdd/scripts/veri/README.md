@@ -1147,6 +1147,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `lint-repair.sh`: compose the redacted repair step a red lint gets.
 - `merge-lock.sh`: take, release and gate on the merge lock.
 - `merge_common`: the merge call, the settle-window read (`VERI_MERGE_SETTLE_READS`, `VERI_MERGE_SETTLE_SLEEP`) and the CI wait a landing makes, each taking the call it makes so the caller keeps its own process seam; the merge call's optional `driver` is used instead of `VERI_GH_DRIVER`, so a caller can demand `gh pr merge <pr> --rebase --match-head-commit <head>`.
+- `stack_live`: what keeps the stack live, for `stack_land`: the open pull requests onto it, else the living conductors.
 - `pr-body.sh`: write a pull request's body.
 - `pr-ready.sh`: mark a pull request ready.
 - `push-branch.sh`: push the run's branch.
@@ -1236,6 +1237,9 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 - `merge(gate, pr, repo, number, head, driver=None, method="rebase")`: the exit code of merging `pr` at `head` by `method`, each command run as `gate(*argv)`: `gh pr merge <pr> --<method> --match-head-commit <head>` under the `graphql` driver, the REST PUT under `rest`, the REST PUT after a failed `gh pr merge` under `auto`; `driver` overrides `VERI_GH_DRIVER`.
 - `settle_window()`: `((reads, sleep), None)` from `VERI_MERGE_SETTLE_READS` and `VERI_MERGE_SETTLE_SLEEP`, or `(None, refusal)` when either is unusable. `settle(read, window, wait_first=False)`: the answers of `read()` over the window, ending at the first that `merged(pull)` (its `merged` is `True`).
 - `ci_wait(wait)`: `wait()`'s exit code once it answers other than 3, calling it again on a 3.
+
+## stack_live
+- `live(stack)`: what keeps `stack` live, said in a few words: the open pull requests onto it from this repository, else the runs whose journal's last conductor-start names a living conductor; `None` when it is idle.
 
 ## pr_body
 - `draft_body(n, k)`, `draft_args(base, branch, title, body)`: step 2.3's draft PR body for issue `<n>` with `<k>` steps planned, and the `gh` arguments opening `<branch>`'s draft PR onto `<base>` with it, printing its url.
