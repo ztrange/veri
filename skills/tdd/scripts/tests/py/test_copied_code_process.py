@@ -74,6 +74,19 @@ def test_6325_five_region_lines_in_a_new_untracked_file_exit_1_and_are_printed_w
     assert (found.returncode, found.stdout) == (1, "src/loader.py:2-6\n" + COPIED), found.stderr
 
 
+@pytest.mark.process("copied-code.sh and git on a real throwaway repository")
+def test_6325_lines_copied_into_a_file_with_no_trailing_newline_are_printed_whole_with_their_place(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"src__reader.py": REGION, "src__store.py": "import os\nTAIL = 1",
+                                       ".tdd__issue-12.md": LEDGER})
+    (repo / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (repo / "src" / "store.py").write_text("import os\nTAIL = 1\n" + COPIED.removesuffix("\n"))
+
+    found = copied_code(repo, "12")
+
+    assert (found.returncode, found.stdout) == (1, "src/store.py:3-7\n" + COPIED), found.stderr
+
+
 MORE = """    head = rows[0]
     tail = rows[1:]
     keys = head.split(",")
