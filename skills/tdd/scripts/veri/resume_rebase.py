@@ -17,6 +17,7 @@ BASE_RECORD = ".tdd/issue-%s-branch-base"
 BASE_KEPT = ".tdd/issue-%s-resume-rebase-base"
 REBASE_NOTE = ".tdd/resume-rebase-note.md"
 REBASE_REASON = ".tdd/verify-rebase.reason"
+UNRESOLVED = "rebase-unresolved"
 
 
 def carried_rebase(resume, preflight, text):
@@ -71,7 +72,7 @@ def _rebase_leaves(resume, state):
                 return cause
         elif leaf == "revise-rebase":
             if code != 0:
-                return "rebase-unresolved"
+                return UNRESOLVED
             _commit_repair(n, wt)
         elif code == 0:
             return None
@@ -79,7 +80,7 @@ def _rebase_leaves(resume, state):
             _revise(resume, state)
             continue
         else:
-            return "rebase-unresolved" if code == 1 else "no-verdict"
+            return UNRESOLVED if code == 1 else "no-verdict"
         _verify(resume, state)
 
 
@@ -88,7 +89,7 @@ def _settle_develop(wt, state, code):
     verdict = fused.report(SUBSTEP_4, wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
     resolved = code == 0 and verdict.partition(" — ")[0] == "RESOLVED"
     if not resolved:
-        return "rebase-unresolved"
+        return UNRESOLVED
     replaced = fused.call(fused.script("rebase-onto-default.sh"), "--resolved", state["onto"], cwd=wt)
     if replaced[0] != 0:
         return "no-verdict"
@@ -233,7 +234,7 @@ def _unresolved(resume, preflight, state, cause):
                 "Conflicting files:\n\n%s%s" % (state["onto"], cause, pre, "".join("- `%s`\n" % p for p in files),
                                                   failed))
     fused.call(fused.script("bail.sh"), n, cause, "rebase", "--note-file", REBASE_NOTE, cwd=wt)
-    raise fused.Stop(SUBSTEP_4, "bailed " + cause, 1 if cause == "rebase-unresolved" else 2)
+    raise fused.Stop(SUBSTEP_4, "bailed " + cause, 1 if cause == UNRESOLVED else 2)
 
 
 def _read(wt, path):
