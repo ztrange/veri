@@ -1537,3 +1537,18 @@ def test_a_script_name_in_a_declared_list_passed_to_no_call_in_any_of_these_java
 def test_a_bare_script_name_in_a_list_a_javascript_file_assigns_to_a_name_never_passed_is_not_counted_6510(
         text, coupling):
     assert not coupling.invoking("a", ".js", text.encode())
+
+
+@pytest.mark.parametrize("text", [
+    'const N = [run("a.js"), 1];',
+    'const N = [run(x)("a.js"), 1];',
+    'const N = [t[0]("a.js"), 1];',
+    'const N = [run!("a.js"), 1];',
+    'const N = [t["a.js"], 1];',
+    'const NAMES = ["a.js"];\nrun(NAMES);',
+    'AA = BB = ["a.js"];\nrun(AA);',
+    'N == ["a.js"];',
+])
+def test_a_bare_script_name_in_a_javascript_list_a_call_reaches_or_no_assignment_holds_is_still_counted_6510(
+        text, coupling):
+    assert coupling.invoking("a", ".js", text.encode())
