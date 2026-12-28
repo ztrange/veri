@@ -633,6 +633,30 @@ def test_a_verify_green_reject_goes_to_reroute_on_its_reason_first_and_on_its_0_
     assert not (step.wt / ".tdd" / "verdict-green.exit").exists() and not rejected.exists()
 
 
+@pytest.mark.parametrize("skipped", [None, "green\n"], ids=["green verified", "green switched off"])
+def test_a_copied_code_reject_of_green_goes_straight_to_revise_green_never_reroute_then_green_half_6325(step, skipped):
+    """PRD 063.1: green-half's rejected record with `at` holding `copied-code.sh` is no verifier's reason to route."""
+    (step.wt / ".tdd" / "verdict-green.exit").write_text("1\n")
+    if skipped:
+        (step.wt / ".tdd" / "issue-12-skip-verify").write_text(skipped)
+    rejected = step.wt / ".tdd" / "issue-12-green-half-rejected-wait"
+
+    class Copied(Sequenced):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "green-half.sh" and not self.names().count("green-half.sh"):
+                rejected.write_text(REJECTED.replace("verdict-green", "copied-code.sh"))
+            return super().__call__(name, *args, **kw)
+
+    stages = Copied({"revise.sh": (0, "")}, sequence={
+        "green-half.sh": [(1, "stopped at 2 copied-code.sh 12 exit 1\n"), (0, "green-half settled\n")]})
+    code, out, err, stages = step(stages=stages)
+
+    assert stages.names() == ["red-half.sh", "green-half.sh", "revise.sh", "green-half.sh", "refactor-half.sh",
+                              "step-close.sh"]
+    assert stages.calls[2][1] == ("12", "green")
+    assert (code, out.splitlines()[-1]) == (0, "next=cycle"), err
+
+
 def test_a_reroutes_route_revise_green_calls_revise_green_then_green_half_again_4434(step):
     """PRD 038.10 RRT5: `route=revise phase=green` is exit 1, never 3, and the runner calls revise.sh <n> green."""
     (step.wt / ".tdd" / "verdict-green.exit").write_text("1\n")
@@ -1123,10 +1147,10 @@ def test_4682_a_skill_edit_step_whose_reword_row_states_text_held_under_another_
     body = ("## Problem\n\nText.\n\n## Requirements\n\n### unit.md\n\n"
             "| ID | Requirement | Why |\n|---|---|---|\n| X2<reword> | The widget is blue. | because |\n")
     fake_processes.answers({}, default=lambda line, **_: (0, "abc1234\n", ""))
-    monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", lambda *a, **k: 0)
+    monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch",
+                        lambda *a, **k: types.SimpleNamespace(returncode=0))
     monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit",
                         lambda *a: types.SimpleNamespace(code=0, out=""))
-    monkeypatch.setattr(importlib.import_module("veri.skill_edit_attempts"), "_author", lambda *a: 0)
     detached, ticks = [], []
 
     def boundary(name, *args, cwd=None, env=None, **kw):
