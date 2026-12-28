@@ -22,6 +22,7 @@ REBASE_NOTE = ".tdd/resume-rebase-note.md"
 REBASE_REASON = ".tdd/verify-rebase.reason"
 UNRESOLVED = "rebase-unresolved"
 CONFLICT_LINE = "conflict="
+DEVELOP_REBASE = "develop-rebase"
 
 
 def carried_rebase(resume, preflight, text):
@@ -75,12 +76,12 @@ def _start_rebase(resume, preflight, text):
     done = fused.checked(SUBSTEP_4, fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=text,
                          ok=(0, 3)).strip()
     onto = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
-    state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": "develop-rebase"}
+    state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": DEVELOP_REBASE}
     conflicting = "\n".join(line[len(CONFLICT_LINE):] for line in preflight if line.startswith(CONFLICT_LINE))
-    prompt = ".tdd/develop-rebase.prompt"
+    prompt = ".tdd/%s.prompt" % DEVELOP_REBASE
     fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
                   onto, pre, conflicting, cwd=wt, out=prompt)
-    _develop(resume, state, "develop-rebase", prompt)
+    _develop(resume, state, DEVELOP_REBASE, prompt)
     return state
 
 
@@ -90,7 +91,7 @@ def _rebase_leaves(resume, state):
     while True:
         leaf = state["leaf"]
         code = fused.wait(wt, n, REBASE_OWNER, leaf)
-        if leaf == "develop-rebase":
+        if leaf == DEVELOP_REBASE:
             cause = _settle_develop(wt, state, code)
             if cause is not None:
                 return cause
@@ -110,7 +111,7 @@ def _rebase_leaves(resume, state):
 
 def _settle_develop(wt, state, code):
     """A finished develop-rebase: `--resolved <onto>` run on a RESOLVED report; the bail cause, else None."""
-    verdict = fused.report(SUBSTEP_4, wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
+    verdict = fused.report(SUBSTEP_4, wt, ".tdd/%s.out" % DEVELOP_REBASE, "REBASE")["REBASE"] or ""
     resolved = code == 0 and verdict.partition(" — ")[0] == "RESOLVED"
     if not resolved:
         return UNRESOLVED
