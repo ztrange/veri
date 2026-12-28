@@ -1753,6 +1753,21 @@ def test_launched_reply_strips_only_trailing_newlines_from_the_prompt_it_writes_
     assert (tmp_path / ".tdd" / "verify-green.prompt").read_bytes() == b"the prompt \t\r"
 
 
+def test_launched_reply_says_the_tree_before_the_leaf_could_not_be_read_and_launches_nothing_6540(
+        tmp_path, monkeypatch, fake_processes, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    launched = answering_leaf(monkeypatch, fake_processes, GREEN)
+    verify = importlib.import_module("veri.verify")
+    monkeypatch.setattr(verify.leaf_tree_guard, "snapshot",
+                        lambda: verify.leaf_tree_guard.Unreadable("Permission denied"))
+
+    code = verify.launched_reply("verify-green", b"the prompt", [])
+
+    assert (code, capsys.readouterr().err, launched) == (
+        2, "verify: could not read the tree before the verify-green leaf; its verdict is not accepted\n", [])
+
+
 def build_prompt(words, monkeypatch):
     built, captured = io.BytesIO(), sys.stdout
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(built, write_through=True))
