@@ -1,15 +1,16 @@
 ### 📊 Metrics — issue 6510
 
-Wall time for the issue: 30766 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 40380 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 47 of 48 planned.
-GitHub calls: 1024; largest kinds: GET repos/{owner}/{repo}/issues/{n} 188, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 109, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 95
+Steps done: 61 of 62 planned.
+GitHub calls: 1208; largest kinds: GET repos/{owner}/{repo}/issues/{n} 220, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 136, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 120
 Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Bail: 1798403263 branch-rejected
 Bail: 1798411656 branch-rejected
+Bail: 1798421426 branch-rejected
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $50.98 over 655 turns, in 17 sessions, on opus (estimate).
+Conductor own spending: $47.20 over 723 turns, in 18 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22130 tokens, largest 177700 tokens
 Conductor context: first turn 22130 tokens, largest 137859 tokens
@@ -27,7 +28,8 @@ Conductor context: first turn 22130 tokens, largest 150708 tokens
 Conductor context: first turn 22130 tokens, largest 130814 tokens
 Conductor context: first turn 22130 tokens, largest 152495 tokens
 Conductor context: first turn 22130 tokens, largest 146380 tokens
-Conductor context: first turn 22125 tokens, largest 308524 tokens
+Conductor context: first turn 22125 tokens, largest 324565 tokens
+Conductor context: first turn 22132 tokens, largest 200425 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -404,57 +406,96 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 368 | $0.71 | 133566 |
 | 369 | $0.21 | 143070 |
 | 370 | $0.04 | 146380 |
-| 371 | $0.53 | 22125 |
-| 372 | $0.16 | 26369 |
-| 373 | $0.34 | 36545 |
-| 374 | $0.30 | 44614 |
-| 375 | $0.22 | 49783 |
-| 376 | $0.12 | 51312 |
-| 377 | $0.46 | 64105 |
-| 378 | $0.51 | 77984 |
-| 379 | $0.42 | 87963 |
-| 380 | $0.25 | 91849 |
-| 381 | $0.17 | 92950 |
-| 382 | $0.19 | 94527 |
-| 383 | $0.37 | 102091 |
-| 384 | $0.37 | 109345 |
-| 385 | $0.19 | 110285 |
-| 386 | $0.22 | 111989 |
-| 387 | $0.23 | 113924 |
-| 388 | $0.28 | 117661 |
-| 389 | $0.23 | 119326 |
-| 390 | $0.57 | 132305 |
-| 391 | $0.33 | 136724 |
-| 392 | $0.29 | 139473 |
-| 393 | $0.30 | 142371 |
-| 394 | $0.23 | 142884 |
-| 395 | $0.27 | 144698 |
-| 396 | $0.58 | 156754 |
-| 397 | $0.46 | 164368 |
-| 398 | $0.34 | 167366 |
-| 399 | $0.40 | 172310 |
-| 400 | $0.31 | 173937 |
-| 401 | $0.28 | 174686 |
-| 402 | $0.30 | 175824 |
-| 403 | $0.32 | 177742 |
-| 404 | $0.36 | 180891 |
-| 405 | $0.33 | 182764 |
-| 406 | $0.37 | 185893 |
-| 407 | $0.74 | 201377 |
-| 408 | $0.71 | 215090 |
-| 409 | $0.54 | 222178 |
-| 410 | $0.45 | 225920 |
-| 411 | $0.49 | 230961 |
-| 412 | $0.52 | 236848 |
-| 413 | $0.46 | 240202 |
-| 414 | $0.46 | 243479 |
-| 415 | $0.45 | 246340 |
-| 416 | $0.62 | 254753 |
-| 417 | $0.80 | 268775 |
-| 418 | $0.67 | 277718 |
-| 419 | $0.95 | 295565 |
-| 420 | $0.47 | 296602 |
-| 421 | $0.80 | 308524 |
+| 371 | $0.21 | 22125 |
+| 372 | $-0.16 | 26369 |
+| 373 | $0.02 | 36545 |
+| 374 | $-0.03 | 44614 |
+| 375 | $-0.09 | 49783 |
+| 376 | $-0.20 | 51312 |
+| 377 | $0.13 | 64105 |
+| 378 | $0.20 | 77984 |
+| 379 | $0.09 | 87963 |
+| 380 | $-0.07 | 91849 |
+| 381 | $-0.15 | 92950 |
+| 382 | $-0.14 | 94527 |
+| 383 | $0.05 | 102091 |
+| 384 | $0.05 | 109345 |
+| 385 | $-0.13 | 110285 |
+| 386 | $-0.10 | 111989 |
+| 387 | $-0.10 | 113924 |
+| 388 | $-0.03 | 117661 |
+| 389 | $-0.10 | 119326 |
+| 390 | $0.25 | 132305 |
+| 391 | $0.01 | 136724 |
+| 392 | $-0.04 | 139473 |
+| 393 | $-0.02 | 142371 |
+| 394 | $-0.09 | 142884 |
+| 395 | $-0.06 | 144698 |
+| 396 | $0.26 | 156754 |
+| 397 | $0.14 | 164368 |
+| 398 | $0.02 | 167366 |
+| 399 | $0.08 | 172310 |
+| 400 | $-0.02 | 173937 |
+| 401 | $-0.03 | 174686 |
+| 402 | $-0.03 | 175824 |
+| 403 | $0.00 | 177742 |
+| 404 | $0.04 | 180891 |
+| 405 | $0.01 | 182764 |
+| 406 | $0.05 | 185893 |
+| 407 | $0.42 | 201377 |
+| 408 | $0.39 | 215090 |
+| 409 | $0.21 | 222178 |
+| 410 | $0.13 | 225920 |
+| 411 | $0.17 | 230961 |
+| 412 | $0.20 | 236848 |
+| 413 | $0.13 | 240202 |
+| 414 | $0.14 | 243479 |
+| 415 | $0.13 | 246340 |
+| 416 | $0.30 | 254753 |
+| 417 | $0.48 | 268775 |
+| 418 | $0.36 | 277718 |
+| 419 | $0.63 | 295565 |
+| 420 | $0.15 | 296602 |
+| 421 | $0.48 | 308524 |
+| 422 | $0.23 | 311267 |
+| 423 | $0.42 | 320573 |
+| 424 | $0.27 | 324229 |
+| 425 | $0.17 | 324565 |
+| 426 | $0.53 | 22132 |
+| 427 | $0.16 | 26337 |
+| 428 | $0.15 | 29922 |
+| 429 | $0.32 | 39113 |
+| 430 | $0.55 | 55359 |
+| 431 | $0.18 | 58511 |
+| 432 | $0.16 | 60985 |
+| 433 | $0.11 | 61492 |
+| 434 | $0.27 | 67573 |
+| 435 | $0.15 | 69027 |
+| 436 | $0.20 | 72195 |
+| 437 | $0.42 | 82475 |
+| 438 | $0.27 | 87256 |
+| 439 | $0.22 | 90244 |
+| 440 | $0.19 | 91983 |
+| 441 | $0.20 | 93945 |
+| 442 | $0.25 | 97516 |
+| 443 | $0.40 | 106051 |
+| 444 | $0.98 | 133295 |
+| 445 | $0.42 | 140503 |
+| 446 | $0.26 | 142262 |
+| 447 | $0.26 | 143897 |
+| 448 | $0.28 | 146035 |
+| 449 | $0.30 | 148645 |
+| 450 | $0.28 | 150509 |
+| 451 | $0.27 | 152027 |
+| 452 | $0.27 | 153384 |
+| 453 | $0.59 | 165258 |
+| 454 | $0.32 | 167514 |
+| 455 | $0.30 | 168977 |
+| 456 | $0.53 | 178228 |
+| 457 | $0.36 | 181318 |
+| 458 | $0.37 | 184680 |
+| 459 | $0.56 | 194149 |
+| 460 | $0.48 | 200425 |
 
 #### Conductor comments, by family
 
@@ -479,17 +520,17 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 310 | 28.17 |
-| refactor-loop | 93 | 20.59 |
-| untimed | 234 | 0.00 |
+| between | 330 | 23.66 |
+| refactor-loop | 106 | 20.66 |
+| untimed | 263 | 0.00 |
 | revise-green | 1 | -0.08 |
-| structural | 10 | 1.10 |
+| structural | 12 | 2.15 |
 | develop-predicate | 1 | 0.11 |
 | verify-pin | 1 | 0.00 |
-| develop-red | 2 | 0.28 |
-| develop-refactor | 1 | 0.23 |
-| verify-red | 1 | 0.28 |
-| develop-green | 1 | 0.30 |
+| develop-red | 3 | 0.23 |
+| develop-refactor | 2 | 0.18 |
+| verify-red | 3 | 0.30 |
+| develop-green | 1 | -0.02 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -497,19 +538,19 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 11 | 5 | 6 | 0 | 526 | 462 | 60 | 92 | 67467 | 1383210 | 494880 | 2.05 |
-| red | 97 | 38 | 0 | 0 | 4577 | 1707 | 712 | 1166 | 236680 | 13375797 | 2403270 | 10.24 |
-| pin | 18 | 18 | 0 | 0 | 302 | 188 | 76 | 134 | 26800 | 1103319 | 337778 | 1.22 |
-| green | 80 | 38 | 2 | 0 | 6503 | 1847 | 515 | 906 | 258591 | 9542633 | 1736134 | 8.14 |
-| refactor | 40 | 2 | 0 | 0 | 975 | 771 | 202 | 344 | 105230 | 3609224 | 1120835 | 4.22 |
+| plan | 12 | 6 | 6 | 0 | 589 | 519 | 63 | 98 | 75822 | 1459833 | 544132 | 2.26 |
+| red | 127 | 51 | 0 | 0 | 5901 | 2234 | 919 | 1510 | 309974 | 17465408 | 3218847 | 13.43 |
+| pin | 22 | 22 | 0 | 0 | 372 | 242 | 93 | 162 | 34405 | 1329793 | 420663 | 1.53 |
+| green | 106 | 51 | 2 | 0 | 8235 | 2522 | 688 | 1218 | 351726 | 12718382 | 2313342 | 10.83 |
+| refactor | 53 | 2 | 0 | 0 | 1261 | 1034 | 265 | 448 | 140288 | 4667647 | 1500293 | 5.62 |
 | tests-frozen-refused | 1 | 0 | 0 | 0 | 29 | 23 | 6 | 8 | 2674 | 65991 | 31423 | 0.22 |
 | diff | 2 | 1 | 0 | 0 | 233 | 35 | 12 | 24 | 4838 | 231981 | 41119 | 0.17 |
-| predicate | 21 | 0 | 0 | 0 | 260 | 216 | 74 | 148 | 27022 | 1045395 | 282883 | 1.08 |
-| cover | 8 | 0 | 0 | 0 | 364 | 123 | 51 | 100 | 16335 | 874465 | 133695 | 0.59 |
-| structural | 7 | 0 | 0 | 0 | 208 | 123 | 49 | 90 | 18039 | 880165 | 133934 | 0.60 |
-| transform | 7 | 6 | 0 | 0 | 390 | 87 | 41 | 74 | 11898 | 605768 | 99098 | 0.43 |
+| predicate | 28 | 0 | 0 | 0 | 331 | 273 | 98 | 196 | 34606 | 1384673 | 395518 | 1.47 |
+| cover | 13 | 0 | 0 | 0 | 532 | 202 | 82 | 160 | 27809 | 1436615 | 231396 | 1.00 |
+| structural | 12 | 0 | 0 | 0 | 345 | 180 | 81 | 152 | 26083 | 1466516 | 230399 | 0.98 |
+| transform | 11 | 9 | 1 | 0 | 613 | 129 | 63 | 114 | 17878 | 880187 | 141805 | 0.62 |
 | test-quality | 1 | 0 | 0 | 0 | 29 | 28 | 6 | 8 | 3871 | 71859 | 30233 | 0.12 |
-| branch | 4 | 0 | 4 | 0 | 583 | 282 | 48 | 68 | 45356 | 1042135 | 174573 | 0.99 |
+| branch | 5 | 0 | 5 | 0 | 840 | 355 | 63 | 88 | 57463 | 1280682 | 206775 | 1.22 |
 | legacy | 2 | 0 | 0 | 0 | 60 | 46 | 13 | 22 | 6507 | 257266 | 31420 | 0.17 |
 
 #### REJECT outcomes
@@ -518,14 +559,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 6 | 6 | 0 | 0 | 0 | 0 | 0 |
 | green | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| branch | 4 | 0 | 0 | 0 | 4 | 0 | 0 |
+| transform | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| branch | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 120 | 108 | 12 | 0 | 6223 | 2179 | 585 | 1006 | 317647 | 9427573 | 2497081 | 10.36 |
-| developer | claude-sonnet-5-6 | 169 | 0 | 0 | 0 | 7916 | 3384 | 1168 | 2020 | 464059 | 22615528 | 4220537 | 17.63 |
+| verifier | claude-sonnet-5-6 | 156 | 142 | 14 | 0 | 8096 | 2826 | 769 | 1328 | 410393 | 12252152 | 3209075 | 13.35 |
+| developer | claude-sonnet-5-6 | 229 | 0 | 0 | 0 | 10374 | 4621 | 1571 | 2722 | 633949 | 30418574 | 5794633 | 24.05 |
 | adjudicator | claude-opus-5-6 | 1 | 0 | 0 | 0 | 29 | 23 | 6 | 8 | 2674 | 65991 | 31423 | 0.22 |
 | developer | claude-opus-5-6 | 9 | 0 | 0 | 0 | 871 | 352 | 106 | 150 | 46928 | 1980116 | 302234 | 2.03 |
 
@@ -540,16 +582,16 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 0 | 0.00 |
-| pin | 0 | 0.00 | 0 | 0.00 |
-| green | 902 | 1.41 | 0 | 0.00 |
-| refactor | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 1324 | 3.18 |
+| pin | 0 | 0.00 | 70 | 0.31 |
+| green | 902 | 1.41 | 1732 | 2.69 |
+| refactor | 0 | 0.00 | 286 | 1.41 |
 | tests-frozen-refused | 0 | 0.00 | 0 | 0.00 |
 | diff | 0 | 0.00 | 0 | 0.00 |
 | predicate | 0 | 0.00 | 0 | 0.00 |
 | cover | 0 | 0.00 | 0 | 0.00 |
 | structural | 0 | 0.00 | 0 | 0.00 |
-| transform | 0 | 0.00 | 0 | 0.00 |
+| transform | 223 | 0.19 | 0 | 0.00 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
 | legacy | 0 | 0.00 | 0 | 0.00 |
@@ -604,7 +646,21 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | A bare script name in a tuple or list assigned across a backslash-continued line of a Python file (`N = \` then `("a.py",)` on the next line), to a name never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 12 | 4 | 0 | 0 | 0 | 0 | 215 | 68 | 124 | 28403 | 1291395 | 286451 | 1.13 | 1204 | unknown | 0/5 | nothing-left |  |  | full |
 | A bare script name in a tuple or list assigned to a name of which only one element or a method answer is given to another name that is then passed to a call (`M = N[0]` or `M = N.index(x)`, then `run(M)`) is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, no production change ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 35 | 11 | 18 | 4522 | 190560 | 47703 | 0.18 | 136 | unknown | unknown | unknown |  |  | pin |
 | A string right after a word that merely ends in `f` or `rf` is not read as an f-string: a held name in its braces is not passed by it; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, no production change ⟦added⟧ ⟦criterion 1⟧ | 12 | 3 | 0 | 0 | 0 | 0 | 201 | 79 | 140 | 28357 | 1375501 | 223130 | 0.98 | 165 | unknown | unknown | unknown |  |  | pin |
-| Leaky Scope: Move Statements into Function — the module-level `USAGE` in `skills/tdd/scripts/veri/coupling.py` is used only by `main`; behaviour stays unchanged, no test assertion changes, and a test file changes only to follow a name this refactoring moved or changed ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 0 | 0 | 0 | 0 | 19 | 7 | 14 | 2576 | 153614 | 26136 | 0.11 | 135 | n/a | n/a | n/a |  |  | full |
+| Leaky Scope: Move Statements into Function — the module-level `USAGE` in `skills/tdd/scripts/veri/coupling.py` is used only by `main`; behaviour stays unchanged, no test assertion changes, and a test file changes only to follow a name this refactoring moved or changed ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧ | 22 | 3 | 1 | 0 | 0 | 0 | 254 | 116 | 224 | 35658 | 1915812 | 375644 | 1.49 | 9024 | unknown | unknown | unknown |  |  | pin |
+| In a Python file that parses, a bare script name in a tuple or list bound by unpacking (`N, K = ("a.py",), 1`), after a `;` (`x = 1; N = ("a.py",)`), on the line of an `if` (`if x: N = ("a.py",)`) or by `+=` (`N += ("a.py",)`), to a name never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; which tuples and lists are held is read from the parsed tree (`ast`), in place of the text pattern, for such a file; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 161 | 33 | 56 | 23057 | 597350 | 136074 | 0.63 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a Python file that parses, a bare script name in a tuple or list assigned to a name (`N = ("a.py",)`) that is the default value of a parameter (`def f(x=N): run(x)`, `def f(*, x=N): run(x)` or `lambda x=N: run(x)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 93 | 30 | 50 | 12604 | 505082 | 118482 | 0.47 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a Python file that parses, a bare script name in a tuple or list held as a class attribute assigned under a `for`, `while`, `with`, `try` or `except` in the class body and passed whole to a call (`run(self.N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 75 | 28 | 50 | 10636 | 502366 | 118507 | 0.45 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a Python file that parses, a bare script name in a tuple or list held as a class attribute assigned under a `match`/`case` or a `try`/`except*` in the class body and passed whole to a call (`run(self.N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 80 | 31 | 58 | 11137 | 622270 | 127372 | 0.49 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is passed whole to a call through a conditional or boolean operator (`run(x ? y : N)`, `run(x ? N : y)`, `run(x || N)`, `run(x && N)` or `run(x ?? N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 91 | 33 | 54 | 12273 | 573181 | 120565 | 0.48 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is only tested in the condition of an `if` (`if (x && N) {}` or `if (x || N) {}`) and never passed whole to a call is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 10 | 4 | 0 | 0 | 0 | 0 | 218 | 59 | 104 | 29479 | 1072113 | 241076 | 1.00 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is only tested in the condition of a `while` (`while (x && N) {}`), or inside a nested or negated parenthesis of the condition of an `if` (`if ((x && N) || y) {}` or `if (!(x || N)) {}`), and never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 10 | 4 | 0 | 0 | 0 | 0 | 198 | 60 | 106 | 26492 | 1143942 | 251235 | 1.01 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is given to another name in the condition of an `if` and passed whole to a call through that other name (`if (m = N) { run(m) }`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 104 | 32 | 54 | 13944 | 604776 | 128025 | 0.52 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is given to another name anywhere in the condition of an `if` or a `while` and passed whole to a call through that other name (`while (m = N) { run(m) }`, `if ((m = N)) { run(m) }`, `if (x && (m = N)) { run(m) }`, an `if (` whose `m = N` stands on the next line, `if (o.m = N) { run(o.m) }` or `if (a = m = N) { run(a) }`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, one row per form ⟦added⟧ ⟦criterion 3⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 117 | 37 | 60 | 15584 | 641783 | 123945 | 0.53 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is passed whole to a call through a conditional whose `?` and `:` stand on different lines (`run(x\n  ? y\n  : N)` or `run(x ?\n  y :\n  N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 10 | 4 | 0 | 0 | 0 | 0 | 207 | 62 | 106 | 28980 | 1138205 | 242383 | 1.01 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| In a file read without a syntax tree (a `.js` file, or a `.py` file that does not parse), a bare script name in a tuple or list assigned to a name that stands whole after `[`, `,`, `*`, `+`, `...`, `else`, `or` or `and`, as a whole slice (`run(N[:])`), or through an alias of an alias, a chained alias (`A = B = N` then `run(A)` or `run(B)`) or an attribute alias (`obj.M = N` then `run(obj.M)`), is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, one row per form, no production change ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 39 | 11 | 20 | 5860 | 249571 | 61671 | 0.24 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| A bare script name in a tuple assigned to a name (`N = ("a.py",)`) whose other name in a chained assignment (`A = B = N` then `run(A)` or `run(B)`) is passed whole to a call in a Python file that parses, or that stands in the braces of a string prefixed `rf`, `fr`, `RF` or `F` in a `.py` file that does not parse, is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, no production change ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 41 | 14 | 24 | 5811 | 292914 | 59789 | 0.24 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| In a file read without a syntax tree (a `.js` file, or a `.py` file that does not parse), a bare script name in a tuple or list assigned to a name that is only compared (`x != N`, `x <= N`, `x >= N`, `x == N`), read by attribute or subscript (`run(N.x)`, `run(N[0])`), given as a keyword (`run(N=1)`), named after a longer word ending in `else`, `or` or `and` (`for N`), only aliased (`A = B = N`, `obj.M = N`), or named inside a triple-quoted string of either quote or in the `{{ }}` of an f-string, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, one row per form, no production change ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 46 | 18 | 26 | 6422 | 390996 | 72033 | 0.28 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| A bare script name in a tuple assigned to a name never passed whole to a call is not counted as running that script: `coupling.main` prints nothing, exit 3 when its annotation holds a comma (`N: tuple[str, int] = ("a.py",)`), when the same Python file holds an annotation with no value (`x: int`), and when a `.js` file's text would also parse as Python, that file being read by the text patterns and not on a tree; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, no production change ⟦added⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 49 | 12 | 20 | 6813 | 215708 | 53971 | 0.22 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 
 Adjudications: retry 0, bail 0, route 0, unparsed 0
 
@@ -642,6 +698,16 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | A bare script name in a tuple or list assigned to a name (`N = ("a.py",)`) in a Python file that parses, that name bound by `:=` inside the arguments of a call (`run(M := N)`), is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case, for a tuple and a list, in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 19 | 0.09 |
 | A bare script name in a tuple or list assigned with a string annotation (`N: "tuple" = ("a.py",)`) in a Python file, to a name never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 37 | 0.19 |
 | A bare script name in a tuple or list assigned across a backslash-continued line of a Python file (`N = \` then `("a.py",)` on the next line), to a name never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 46 | 0.21 |
+| In a Python file that parses, a bare script name in a tuple or list bound by unpacking (`N, K = ("a.py",), 1`), after a `;` (`x = 1; N = ("a.py",)`), on the line of an `if` (`if x: N = ("a.py",)`) or by `+=` (`N += ("a.py",)`), to a name never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; which tuples and lists are held is read from the parsed tree (`ast`), in place of the text pattern, for such a file; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 28 | 0.12 |
+| In a Python file that parses, a bare script name in a tuple or list assigned to a name (`N = ("a.py",)`) that is the default value of a parameter (`def f(x=N): run(x)`, `def f(*, x=N): run(x)` or `lambda x=N: run(x)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 19 | 0.10 |
+| In a Python file that parses, a bare script name in a tuple or list held as a class attribute assigned under a `for`, `while`, `with`, `try` or `except` in the class body and passed whole to a call (`run(self.N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.12 |
+| In a Python file that parses, a bare script name in a tuple or list held as a class attribute assigned under a `match`/`case` or a `try`/`except*` in the class body and passed whole to a call (`run(self.N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 16 | 0.10 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is passed whole to a call through a conditional or boolean operator (`run(x ? y : N)`, `run(x ? N : y)`, `run(x || N)`, `run(x && N)` or `run(x ?? N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.10 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is only tested in the condition of an `if` (`if (x && N) {}` or `if (x || N) {}`) and never passed whole to a call is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 47 | 0.20 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is only tested in the condition of a `while` (`while (x && N) {}`), or inside a nested or negated parenthesis of the condition of an `if` (`if ((x && N) || y) {}` or `if (!(x || N)) {}`), and never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 40 | 0.20 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is given to another name in the condition of an `if` and passed whole to a call through that other name (`if (m = N) { run(m) }`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 24 | 0.12 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is given to another name anywhere in the condition of an `if` or a `while` and passed whole to a call through that other name (`while (m = N) { run(m) }`, `if ((m = N)) { run(m) }`, `if (x && (m = N)) { run(m) }`, an `if (` whose `m = N` stands on the next line, `if (o.m = N) { run(o.m) }` or `if (a = m = N) { run(a) }`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, one row per form ⟦added⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 23 | 0.12 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is passed whole to a call through a conditional whose `?` and `:` stand on different lines (`run(x\n  ? y\n  : N)` or `run(x ?\n  y :\n  N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 47 | 0.23 |
 
 #### Structural pass
 
@@ -679,35 +745,45 @@ Stopped: nothing-structural
 | A bare script name in a tuple or list assigned to a name (`N = ("a.py",)`) in a Python file that parses, that name bound by `:=` inside the arguments of a call (`run(M := N)`), is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case, for a tuple and a list, in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A bare script name in a tuple or list assigned with a string annotation (`N: "tuple" = ("a.py",)`) in a Python file, to a name never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A bare script name in a tuple or list assigned across a backslash-continued line of a Python file (`N = \` then `("a.py",)` on the next line), to a name never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 29 | ? | ? | nothing-left 26, nothing-structural 2, structural-owed 1 |
+| In a Python file that parses, a bare script name in a tuple or list bound by unpacking (`N, K = ("a.py",), 1`), after a `;` (`x = 1; N = ("a.py",)`), on the line of an `if` (`if x: N = ("a.py",)`) or by `+=` (`N += ("a.py",)`), to a name never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; which tuples and lists are held is read from the parsed tree (`ast`), in place of the text pattern, for such a file; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a Python file that parses, a bare script name in a tuple or list assigned to a name (`N = ("a.py",)`) that is the default value of a parameter (`def f(x=N): run(x)`, `def f(*, x=N): run(x)` or `lambda x=N: run(x)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a Python file that parses, a bare script name in a tuple or list held as a class attribute assigned under a `for`, `while`, `with`, `try` or `except` in the class body and passed whole to a call (`run(self.N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a Python file that parses, a bare script name in a tuple or list held as a class attribute assigned under a `match`/`case` or a `try`/`except*` in the class body and passed whole to a call (`run(self.N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is passed whole to a call through a conditional or boolean operator (`run(x ? y : N)`, `run(x ? N : y)`, `run(x || N)`, `run(x && N)` or `run(x ?? N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is only tested in the condition of an `if` (`if (x && N) {}` or `if (x || N) {}`) and never passed whole to a call is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is only tested in the condition of a `while` (`while (x && N) {}`), or inside a nested or negated parenthesis of the condition of an `if` (`if ((x && N) || y) {}` or `if (!(x || N)) {}`), and never passed whole to a call, is not counted as running that script: `coupling.main` prints nothing, exit 3; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is given to another name in the condition of an `if` and passed whole to a call through that other name (`if (m = N) { run(m) }`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is given to another name anywhere in the condition of an `if` or a `while` and passed whole to a call through that other name (`while (m = N) { run(m) }`, `if ((m = N)) { run(m) }`, `if (x && (m = N)) { run(m) }`, an `if (` whose `m = N` stands on the next line, `if (o.m = N) { run(o.m) }` or `if (a = m = N) { run(a) }`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py`, one row per form ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| In a JavaScript file, a bare script name in a list assigned to a name (`const N = ["a.js"]`) that is passed whole to a call through a conditional whose `?` and `:` stand on different lines (`run(x\n  ? y\n  : N)` or `run(x ?\n  y :\n  N)`) is still counted as running that script: `coupling.main` prints the two files as a mutual pair, exit 0; one parametrized case in `skills/tdd/scripts/tests/py/unit/test_coupling.py` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 39 | ? | ? | nothing-left 36, nothing-structural 2, structural-owed 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s | run 186 s | run 187 s | run 188 s | run 189 s | run 190 s | run 191 s | run 192 s | run 193 s | run 194 s | run 195 s | run 196 s | run 197 s | run 198 s | run 199 s | run 200 s | run 201 s | run 202 s | run 203 s | run 204 s | run 205 s | run 206 s | run 207 s | run 208 s | run 209 s | run 210 s | run 211 s | run 212 s | run 213 s | run 214 s | run 215 s | run 216 s | run 217 s | run 218 s | run 219 s | run 220 s | run 221 s | run 222 s | run 223 s | run 224 s | run 225 s | run 226 s | run 227 s | run 228 s | run 229 s | run 230 s | run 231 s | run 232 s | run 233 s | run 234 s | run 235 s | run 236 s | run 237 s | run 238 s | run 239 s | run 240 s | run 241 s | run 242 s | run 243 s | run 244 s | run 245 s | run 246 s | run 247 s | run 248 s | run 249 s | run 250 s | run 251 s | run 252 s | run 253 s | run 254 s | run 255 s | run 256 s | run 257 s | run 258 s | run 259 s | run 260 s | run 261 s | run 262 s | run 263 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 8 | 11 | 11 | 9 | 9 | 12 | 8 | 0 | 10 | 8 | 12 | 12 | 14 | 12 | 12 | 0 | 11 | 10 | 11 | 13 | 18 | 11 | 36 | 10 | 56 | 61 | 57 | 22 | 8 | 8 | 9 | 8 | 0 | 3 | 8 | 9 | 9 | 10 | 11 | 12 | 11 | 12 | 10 | 10 | 9 | 11 | 10 | 12 | 0 | 9 | 9 | 12 | 10 | 11 | 10 | 11 | 11 | 13 | 12 | 9 | 9 | 11 | 9 | 10 | 10 | 9 | 11 | 10 | 0 | 8 | 9 | 10 | 10 | 0 | 7 | 8 | 9 | 8 | 9 | 9 | 9 | 9 | 8 | 8 | 8 | 8 | 7 | 10 | 0 | 8 | 10 | 10 | 8 | 7 | 8 | 8 | 11 | 0 | 8 | 10 | 9 | 6 | 7 | 8 | 8 | 9 | 5 | 6 | 10 | 7 | 6 | 8 | 9 | 10 | 9 | 10 | 10 | 9 | 12 | 8 | 9 | 9 | 8 | 9 | 0 | 8 | 8 | 8 | 11 | 8 | 8 | 8 | 8 | 9 | 0 | 8 | 8 | 8 | 8 | 10 | 9 | 9 | 10 | 11 | 0 | 10 | 7 | 10 | 9 | 0 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 11 | 0 | 11 | 9 | 8 | 10 | 9 | 9 | 9 | 8 | 9 | 9 | 9 | 0 | 7 | 7 | 9 | 6 | 8 | 9 | 10 | 8 | 8 | 9 | 11 | 0 | 3 | 8 | 8 | 9 | 10 | 0 | 9 | 9 | 9 | 8 | 8 | 7 | 10 | 0 | 5 | 8 | 8 | 8 | 9 | 7 | 8 | 9 | 0 | 8 | 8 | 10 | 11 | 9 | 0 | 9 | 7 | 10 | 10 | 0 | 8 | 8 | 8 | 9 | 0 | 9 | 8 | 8 | 8 | 9 | 0 | 8 | 7 | 8 | 9 | 0 | 3 | 9 | 8 | 8 | 9 | 8 | 7 | 8 | 8 | 0 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 6 | 6 | 8 | 8 | 6 | 8 | 5 | 6 | 5 | 5 | 3 |
-| target | 3 | 2 | 3 | 0 | 3 | 13 | 2 | 2 | 3 | 2 | 0 | 2 | 2 | 3 | 2 | 2 | 0 | 3 | 2 | 0 | 2 | 0 | 2 | 2 | 0 | 3 | 3 | 2 | 2 | 2 | 0 | 1 | 2 | 2 | 2 | 0 | 3 | 3 | 0 | 2 | 2 | 0 | 2 | 0 | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 2 | 2 | 2 | 2 | 3 | 2 | 3 | 0 | 2 | 0 | 2 | 0 | 2 | 3 | 2 | 0 | 2 | 0 | 2 | 2 | 2 | 0 | 2 | 2 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| fast | 49 | 47 | 54 | 103 | 0 | 87 | 52 | 0 | 53 | 56 | 0 | 56 | 53 | 51 | 61 | 55 | 54 | 55 | 48 | 40 | 53 | 0 | 48 | 46 | 47 | 65 | 0 | 49 | 52 | 76 | 0 | 47 | 52 | 55 | 94 | 0 | 44 | 42 | 43 | 81 | 0 | 40 | 60 | 0 | 36 | 35 | 40 | 40 | 36 | 40 | 37 | 35 | 71 | 0 | 38 | 65 | 0 | 34 | 41 | 75 | 0 | 37 | 37 | 42 | 43 | 44 | 74 | 0 | 37 | 73 | 0 | 37 | 38 | 40 | 72 | 0 | 40 | 41 | 43 | 67 | 0 | 41 | 62 | 0 | 36 | 35 | 35 | 38 | 66 | 0 | 41 | 40 | 39 | 41 | 37 | 59 | 0 | 41 | 41 | 76 | 0 | 39 | 66 | 0 | 36 | 62 | 0 | 38 | 38 | 35 | 35 | 58 | 0 | 37 | 44 | 66 | 0 | 44 | 73 | 0 | 37 | 62 | 0 | 36 | 59 | 0 | 35 | 64 | 0 | 37 | 35 | 36 | 58 | 0 | 35 | 36 | 35 | 39 | 37 | 37 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s | run 186 s | run 187 s | run 188 s | run 189 s | run 190 s | run 191 s | run 192 s | run 193 s | run 194 s | run 195 s | run 196 s | run 197 s | run 198 s | run 199 s | run 200 s | run 201 s | run 202 s | run 203 s | run 204 s | run 205 s | run 206 s | run 207 s | run 208 s | run 209 s | run 210 s | run 211 s | run 212 s | run 213 s | run 214 s | run 215 s | run 216 s | run 217 s | run 218 s | run 219 s | run 220 s | run 221 s | run 222 s | run 223 s | run 224 s | run 225 s | run 226 s | run 227 s | run 228 s | run 229 s | run 230 s | run 231 s | run 232 s | run 233 s | run 234 s | run 235 s | run 236 s | run 237 s | run 238 s | run 239 s | run 240 s | run 241 s | run 242 s | run 243 s | run 244 s | run 245 s | run 246 s | run 247 s | run 248 s | run 249 s | run 250 s | run 251 s | run 252 s | run 253 s | run 254 s | run 255 s | run 256 s | run 257 s | run 258 s | run 259 s | run 260 s | run 261 s | run 262 s | run 263 s | run 264 s | run 265 s | run 266 s | run 267 s | run 268 s | run 269 s | run 270 s | run 271 s | run 272 s | run 273 s | run 274 s | run 275 s | run 276 s | run 277 s | run 278 s | run 279 s | run 280 s | run 281 s | run 282 s | run 283 s | run 284 s | run 285 s | run 286 s | run 287 s | run 288 s | run 289 s | run 290 s | run 291 s | run 292 s | run 293 s | run 294 s | run 295 s | run 296 s | run 297 s | run 298 s | run 299 s | run 300 s | run 301 s | run 302 s | run 303 s | run 304 s | run 305 s | run 306 s | run 307 s | run 308 s | run 309 s | run 310 s | run 311 s | run 312 s | run 313 s | run 314 s | run 315 s | run 316 s | run 317 s | run 318 s | run 319 s | run 320 s | run 321 s | run 322 s | run 323 s | run 324 s | run 325 s | run 326 s | run 327 s | run 328 s | run 329 s | run 330 s | run 331 s | run 332 s | run 333 s | run 334 s | run 335 s | run 336 s | run 337 s | run 338 s | run 339 s | run 340 s | run 341 s | run 342 s | run 343 s | run 344 s | run 345 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 8 | 11 | 11 | 9 | 9 | 12 | 8 | 0 | 10 | 8 | 12 | 12 | 14 | 12 | 12 | 0 | 11 | 10 | 11 | 13 | 18 | 11 | 36 | 10 | 56 | 61 | 57 | 22 | 8 | 8 | 9 | 8 | 0 | 3 | 8 | 9 | 9 | 10 | 11 | 12 | 11 | 12 | 10 | 10 | 9 | 11 | 10 | 12 | 0 | 9 | 9 | 12 | 10 | 11 | 10 | 11 | 11 | 13 | 12 | 9 | 9 | 11 | 9 | 10 | 10 | 9 | 11 | 10 | 0 | 8 | 9 | 10 | 10 | 0 | 7 | 8 | 9 | 8 | 9 | 9 | 9 | 9 | 8 | 8 | 8 | 8 | 7 | 10 | 0 | 8 | 10 | 10 | 8 | 7 | 8 | 8 | 11 | 0 | 8 | 10 | 9 | 6 | 7 | 8 | 8 | 9 | 5 | 6 | 10 | 7 | 6 | 8 | 9 | 10 | 9 | 10 | 10 | 9 | 12 | 8 | 9 | 9 | 8 | 9 | 0 | 8 | 8 | 8 | 11 | 8 | 8 | 8 | 8 | 9 | 0 | 8 | 8 | 8 | 8 | 10 | 9 | 9 | 10 | 11 | 0 | 10 | 7 | 10 | 9 | 0 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 11 | 0 | 11 | 9 | 8 | 10 | 9 | 9 | 9 | 8 | 9 | 9 | 9 | 0 | 7 | 7 | 9 | 6 | 8 | 9 | 10 | 8 | 8 | 9 | 11 | 0 | 3 | 8 | 8 | 9 | 10 | 0 | 9 | 9 | 9 | 8 | 8 | 7 | 10 | 0 | 5 | 8 | 8 | 8 | 9 | 7 | 8 | 9 | 0 | 8 | 8 | 10 | 11 | 9 | 0 | 9 | 7 | 10 | 10 | 0 | 8 | 8 | 8 | 9 | 0 | 9 | 8 | 8 | 8 | 9 | 0 | 8 | 7 | 8 | 9 | 0 | 3 | 9 | 8 | 8 | 9 | 8 | 7 | 8 | 8 | 0 | 7 | 8 | 8 | 8 | 7 | 8 | 8 | 6 | 6 | 8 | 8 | 6 | 8 | 5 | 6 | 5 | 5 | 3 | 7 | 8 | 8 | 9 | 0 | 8 | 6 | 8 | 9 | 0 | 8 | 8 | 8 | 9 | 0 | 7 | 7 | 7 | 9 | 0 | 9 | 8 | 9 | 10 | 0 | 8 | 8 | 8 | 9 | 0 | 9 | 8 | 8 | 8 | 9 | 8 | 9 | 9 | 0 | 8 | 8 | 9 | 8 | 8 | 8 | 8 | 8 | 0 | 8 | 7 | 8 | 9 | 0 | 9 | 7 | 8 | 8 | 8 | 10 | 8 | 7 | 7 | 8 | 8 | 8 | 7 | 7 | 8 | 6 | 9 | 6 | 9 | 41 | 6 | 7 | 7 | 6 | 8 | 5 | 6 | 8 | 5 |
+| target | 3 | 2 | 3 | 0 | 3 | 13 | 2 | 2 | 3 | 2 | 0 | 2 | 2 | 3 | 2 | 2 | 0 | 3 | 2 | 0 | 2 | 0 | 2 | 2 | 0 | 3 | 3 | 2 | 2 | 2 | 0 | 1 | 2 | 2 | 2 | 0 | 3 | 3 | 0 | 2 | 2 | 0 | 2 | 0 | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 2 | 2 | 2 | 2 | 3 | 2 | 3 | 0 | 2 | 0 | 2 | 0 | 2 | 3 | 2 | 0 | 2 | 0 | 2 | 2 | 2 | 0 | 2 | 2 | 2 | 0 | 2 | 0 | 2 | 0 | 2 | 0 | 2 | 2 | 2 | 0 | 2 | 2 | 0 | 3 | 0 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| fast | 49 | 47 | 54 | 103 | 0 | 87 | 52 | 0 | 53 | 56 | 0 | 56 | 53 | 51 | 61 | 55 | 54 | 55 | 48 | 40 | 53 | 0 | 48 | 46 | 47 | 65 | 0 | 49 | 52 | 76 | 0 | 47 | 52 | 55 | 94 | 0 | 44 | 42 | 43 | 81 | 0 | 40 | 60 | 0 | 36 | 35 | 40 | 40 | 36 | 40 | 37 | 35 | 71 | 0 | 38 | 65 | 0 | 34 | 41 | 75 | 0 | 37 | 37 | 42 | 43 | 44 | 74 | 0 | 37 | 73 | 0 | 37 | 38 | 40 | 72 | 0 | 40 | 41 | 43 | 67 | 0 | 41 | 62 | 0 | 36 | 35 | 35 | 38 | 66 | 0 | 41 | 40 | 39 | 41 | 37 | 59 | 0 | 41 | 41 | 76 | 0 | 39 | 66 | 0 | 36 | 62 | 0 | 38 | 38 | 35 | 35 | 58 | 0 | 37 | 44 | 66 | 0 | 44 | 73 | 0 | 37 | 62 | 0 | 36 | 59 | 0 | 35 | 64 | 0 | 37 | 35 | 36 | 58 | 0 | 35 | 36 | 35 | 39 | 37 | 37 | 35 | 67 | 0 | 34 | 57 | 0 | 36 | 60 | 0 | 34 | 59 | 0 | 39 | 64 | 0 | 37 | 60 | 0 | 37 | 38 | 38 | 62 | 0 | 39 | 40 | 35 | 59 | 0 | 37 | 59 | 0 | 36 | 36 | 37 | 62 | 0 | 35 | 39 | 36 | 38 | 36 | 37 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 16 | 16 | 0 | 0 | 0 | 0 | 1544 |
-| baseline | 17 | 17 | 0 | 0 | 0 | 0 | 1184 |
+| preflight | 17 | 17 | 0 | 0 | 0 | 0 | 1642 |
+| baseline | 18 | 18 | 0 | 0 | 0 | 0 | 1248 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
-| push | 94 | 94 | 0 | 0 | 0 | 0 | 176 |
+| push | 119 | 119 | 0 | 0 | 0 | 0 | 222 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 28 | 25 | 0 | 0 | 0 | 3 | 6691 |
-| rebase | 29 | 6 | 0 | 5 | 18 | 0 | 64 |
-| structural | 3 | 3 | 0 | 0 | 0 | 0 | 1284 |
-| branch-checks | 5 | 5 | 0 | 0 | 0 | 0 | 463 |
+| refactor-loop | 38 | 35 | 0 | 0 | 0 | 3 | 9043 |
+| rebase | 33 | 7 | 0 | 6 | 20 | 0 | 92 |
+| structural | 4 | 4 | 0 | 0 | 0 | 0 | 2032 |
+| branch-checks | 6 | 6 | 0 | 0 | 0 | 0 | 550 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 2469 | 3928 | 1141076 | 67777889 | 9208563 | 81.24 (estimate) |
+| total | 3140 | 5064 | 1457520 | 87406348 | 11814410 | 86.86 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -725,7 +801,7 @@ Green rejects by check: 3 2, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| verifier | claude-sonnet-5-6 | 120 | 1174509 | 803931 | 240 |
-| developer | claude-sonnet-5-6 | 173 | 1618847 | 1157050 | 346 |
+| verifier | claude-sonnet-5-6 | 156 | 1510036 | 1035386 | 312 |
+| developer | claude-sonnet-5-6 | 233 | 2177454 | 1553830 | 466 |
 | adjudicator | claude-opus-5-6 | 1 | 10973 | 0 | 2 |
 | developer | claude-opus-5-6 | 5 | 79070 | 0 | 10 |
