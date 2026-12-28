@@ -609,6 +609,51 @@ def snapshot_change(issue):
     return changed and f"the skill snapshot {changed} changed since extraction"
 
 
+def argument_refusal(argv):
+    """Gates 1 and 2 of `launch_plan`: the refusal, or None."""
+    if not argv or not argv[0]:
+        return Refusal(USAGE)
+    if len(argv) < 2:
+        return Refusal("supervise: missing <cmd>", USAGE)
+    return None
+
+
+def settled_timeout(issue):
+    """Gates 3 to 5 of `launch_plan`: the leaf's timeout (VERI_TIMEOUT, run <issue>'s pin or the default), or a
+    `Refusal`."""
+    timeout = tunables.read("VERI_TIMEOUT")
+    if timeout and (refused := whole_number_refusal("VERI_TIMEOUT", timeout)):
+        return refused
+    if not timeout and issue:
+        top = answered("git", "rev-parse", "--show-toplevel")
+        try:
+            timeout = leaf_timeout.settled("" if top is None else top, issue) or timeout
+        except leaf_timeout.Malformed as bad:
+            if bad.not_a_number:
+                return Refusal(f"supervise: {bad.path} is not a number: '{bad.text}'")
+            return Refusal(f"supervise: {bad.path} must hold a whole number of seconds >= 1: '{bad.text}'")
+    return timeout or tunables.default("VERI_TIMEOUT")
+
+
+def kill_poll_setting():
+    """Gate 6 of `launch_plan`: VERI_KILL_POLL, or a `Refusal`."""
+    kill_poll, bad = tunables.resolve("VERI_KILL_POLL")
+    if bad:
+        return Refusal(f"supervise: VERI_KILL_POLL must be {bad[1]}: {bad[0]}")
+    return kill_poll
+
+
+def whole_number_settings():
+    """Gates 7 to 9 of `launch_plan`: [VERI_HEARTBEAT, VERI_TOOL_IDLE, VERI_STUCK_RETRIES], or a `Refusal`."""
+    numbers = []
+    for var in ("VERI_HEARTBEAT", "VERI_TOOL_IDLE", "VERI_STUCK_RETRIES"):
+        value = tunables.get(var, unless_empty=True)
+        if refused := whole_number_refusal(var, value):
+            return refused
+        numbers.append(value)
+    return numbers
+
+
 def launch_plan(argv):
     """May this leaf launch, and with what settings: a `Launch`, or the first gate's `Refusal`.
 
@@ -655,32 +700,18 @@ def launch_plan(argv):
 
     Gates 1-9 change nothing on disk; from gate 10 on the working directory is the work tree.
     """
-    if not argv or not argv[0]:
-        return Refusal(USAGE)
-    if len(argv) < 2:
-        return Refusal("supervise: missing <cmd>", USAGE)
-    timeout = tunables.read("VERI_TIMEOUT")
-    if timeout and (refused := whole_number_refusal("VERI_TIMEOUT", timeout)):
+    if refused := argument_refusal(argv):
         return refused
     issue = tunables.read("VERI_ISSUE")
-    if not timeout and issue:
-        top = answered("git", "rev-parse", "--show-toplevel")
-        try:
-            timeout = leaf_timeout.settled("" if top is None else top, issue) or timeout
-        except leaf_timeout.Malformed as bad:
-            if bad.not_a_number:
-                return Refusal(f"supervise: {bad.path} is not a number: '{bad.text}'")
-            return Refusal(f"supervise: {bad.path} must hold a whole number of seconds >= 1: '{bad.text}'")
-    timeout = timeout or tunables.default("VERI_TIMEOUT")
-    kill_poll, bad = tunables.resolve("VERI_KILL_POLL")
-    if bad:
-        return Refusal(f"supervise: VERI_KILL_POLL must be {bad[1]}: {bad[0]}")
-    numbers = []
-    for var in ("VERI_HEARTBEAT", "VERI_TOOL_IDLE", "VERI_STUCK_RETRIES"):
-        value = tunables.get(var, unless_empty=True)
-        if refused := whole_number_refusal(var, value):
-            return refused
-        numbers.append(value)
+    timeout = settled_timeout(issue)
+    if isinstance(timeout, Refusal):
+        return timeout
+    kill_poll = kill_poll_setting()
+    if isinstance(kill_poll, Refusal):
+        return kill_poll
+    numbers = whole_number_settings()
+    if isinstance(numbers, Refusal):
+        return numbers
     heartbeat, tool_idle, retries = numbers
     poll = tunables.read("VERI_POLL", unless_empty="1")
     name = argv[0]
