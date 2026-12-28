@@ -322,3 +322,34 @@ def test_6558_a_row_whose_case_is_red_without_its_break_too_is_applied_with_the_
 
     assert (code, out) == (1, "first: unpinned\nsecond: caught\n")
     assert {"first", "second"} in together
+
+
+def test_6558_with_no_quiet_test_files_command_a_rows_case_is_run_by_the_one_test_file_command_as_its_first_argument(
+    run_cli, fake_processes, tmp_path
+):
+    original, broken = b"first = 1\n", b"first = 10\n"
+    (tmp_path / "one.py").write_bytes(original)
+    (tmp_path / "CLAUDE.md").write_text('veri: one test file: run-one --only="$1"\n')
+    case = "tests/test_one.py::test_first"
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10", "case": case}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    alone = []
+
+    def answer(line, **kwargs):
+        argv = fake_processes_seen.argvs[-1]
+        content = (tmp_path / "one.py").read_bytes()
+        if argv[:2] == ["sh", "-c"]:
+            alone.append((argv[2], argv[4:], content))
+            return (int(content == broken), "", "")
+        assert line == "run-the-tests"
+        return (0, "", "")
+
+    fake_processes_seen = fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=answer
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\n")
+    assert sorted(alone) == [('run-one --only="$1"', [case], original), ('run-one --only="$1"', [case], broken)]

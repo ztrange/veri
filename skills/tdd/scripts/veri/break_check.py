@@ -19,8 +19,7 @@ def main(argv):
     rows = [json.loads(line) for line in Path(argv[0]).read_text().splitlines()]
     if run_with({}, argv[2:], timeout=None).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    quiet = detect_test_command.resolved("quiet test files", None, ".")
-    answers = ["caught" if caught_by_case(row, quiet) else None for row in rows]
+    answers = ["caught" if caught_by_case(row) else None for row in rows]
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     together = iter(check(rest, argv[2:]) if rest else [])
     answers = [answer or next(together) for answer in answers]
@@ -29,10 +28,17 @@ def main(argv):
     return 1 if "unpinned" in answers else 0
 
 
-def caught_by_case(row, quiet):
+def case_runner():
+    quiet = detect_test_command.resolved("quiet test files", None, ".")
+    if quiet:
+        return os.fsdecode(quiet) + ' "$@"'
+    return os.fsdecode(detect_test_command.resolved("one test file", None, "."))
+
+
+def caught_by_case(row):
     if "case" not in row:
         return False
-    command = ["sh", "-c", os.fsdecode(quiet) + ' "$@"', "sh", row["case"]]
+    command = ["sh", "-c", case_runner(), "sh", row["case"]]
     return run_broken([row], command) and not run_broken([], command)
 
 
