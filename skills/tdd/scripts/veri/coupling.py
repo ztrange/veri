@@ -83,7 +83,7 @@ def passed(held_names, targets, unbracketed, unstrung):
     def aliasing(named):
         return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
     names = list(held_names)
-    whole = rb")(?![\w.]|\[(?!:\])|\s*=)"
+    whole = rb")(?!\w|\.(?!(?:concat|copy)\(|slice\(\))|\[(?!:\])|\s*=)"
     conditions, grouped = condition_scan(unstrung)
     for name in names:
         conditioned = rb"([\w.]+(?:[ \t]*=[ \t]*[\w.]+)*)[ \t]*=[ \t]*(?:" + name + whole
@@ -92,7 +92,7 @@ def passed(held_names, targets, unbracketed, unstrung):
             chains += re.findall(conditioned, condition)
         for chain in chains:
             names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
-    use = rb"\s*(?:" + b"|".join(names) + whole
+    use = rb"\s*(?:\w+\.)*(?:" + b"|".join(names) + whole
     searchable = bytearray(unstrung)
     for m in aliasing(names).finditer(unbracketed):
         searchable[slice(*m.span())] = BLANK * len(m.group(0))
@@ -112,6 +112,8 @@ def handed_parts(node):
         return
     if isinstance(node, ast.Subscript) and ast.unparse(node.slice) != ":":
         return
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "copy":
+        yield node.func.value
     tested = {ast.IfExp: "test", ast.comprehension: "ifs"}
     for field, value in ast.iter_fields(node):
         if field != tested.get(type(node)):
@@ -119,13 +121,16 @@ def handed_parts(node):
 
 
 def handed(node):
-    """The names and attributes the expression <node> hands on whole."""
-    if isinstance(node, (ast.Name, ast.Attribute)):
-        if isinstance(node.ctx, ast.Load):
-            yield ast.unparse(node)
-        return
-    for part in handed_parts(node):
-        yield from handed(part)
+    """The names and attributes the expression <node> hands on whole, an attribute also as `.` and its own name."""
+    waiting = [node]
+    while waiting:
+        part = waiting.pop()
+        if not isinstance(part, (ast.Name, ast.Attribute)):
+            waiting.extend(handed_parts(part))
+        elif isinstance(part.ctx, ast.Load):
+            yield ast.unparse(part)
+            if isinstance(part, ast.Attribute):
+                yield "." + part.attr
 
 
 def bound(node):
@@ -155,23 +160,42 @@ def in_class_scope(statements):
             yield from in_class_scope(ast.iter_child_nodes(statement))
 
 
-def passed_in_tree(held_names, tree):
-    """Whether one of <held_names>, or an alias or class attribute form of one, is passed whole to a call in <tree>."""
+def looped(node):
+    """The (target, iterable, whether it is written out as a tuple or list) of the loop or comprehension <node>."""
+    if isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)):
+        written = isinstance(node.iter, (ast.Tuple, ast.List))
+        for target in ast.walk(node.target) if written else [node.target]:
+            yield target, node.iter, written
+
+
+def tree_facts(tree):
+    """The bindings of <tree>, each (target, names handed to it, whether a class attribute, whether only the elements of
+    a held list are bound), and the names its calls receive whole."""
     nodes = list(ast.walk(tree))
-    owners = {id(statement): ("self", "cls", node.name)
-              for node in nodes if isinstance(node, ast.ClassDef) for statement in in_class_scope(node.body)}
-    assignments = [(ast.unparse(target), set(handed(value)), owners.get(id(node), ()))
-                   for node in nodes for target, value in bound(node)]
-    names, grown = set(), {os.fsdecode(name) for name in held_names}
+    classed = {id(statement) for node in nodes if isinstance(node, ast.ClassDef)
+               for statement in in_class_scope(node.body)}
+    bindings = [(ast.unparse(target), set(handed(value)), id(node) in classed, False)
+                for node in nodes for target, value in bound(node)]
+    bindings += [(ast.unparse(target), set(handed(value)), False, not written)
+                 for node in nodes for target, value, written in looped(node)]
+    received = {name for node in nodes if isinstance(node, ast.Call)
+                for argument in node.args + [k.value for k in node.keywords] for name in handed(argument)}
+    return bindings, received
+
+
+def passed_in_tree(held_names, nested, facts):
+    """Whether one of <held_names>, or an alias or class attribute form of one, is passed whole to a call by <facts>, a
+    loop over a list that is <nested> handing on a list too."""
+    bindings, received = facts
+    names, grown = set(), set(held_names)
     while grown - names:
         names |= grown
-        for target, values, classed in assignments:
-            if values & names:
+        for target, values, classed, elements in bindings:
+            if values & names and (nested or not elements):
                 grown.add(target)
-            if target in names:
-                grown |= {owner + "." + target for owner in classed}
-    return any(name in names for node in nodes if isinstance(node, ast.Call)
-               for argument in node.args + [k.value for k in node.keywords] for name in handed(argument))
+            if classed and target in names:
+                grown.add("." + target)
+    return bool(names & received)
 
 
 def parsed(text):
@@ -182,15 +206,17 @@ def parsed(text):
         return None
 
 
-def listed(node, inside=False):
-    """The literals under <node> in a tuple or list, outside any call or subscript."""
-    if isinstance(node, (ast.Call, ast.Subscript)):
-        return
-    inside = inside or isinstance(node, (ast.Tuple, ast.List))
-    if inside and isinstance(node, ast.Constant):
-        yield node
-    for child in ast.iter_child_nodes(node):
-        yield from listed(child, inside)
+def listed(node):
+    """The literals under <node> in a tuple or list, outside any call, subscript or dict, each with whether that tuple
+    or list is itself in one."""
+    waiting = [(node, 0)]
+    while waiting:
+        part, depth = waiting.pop()
+        if isinstance(part, ast.Constant) and depth:
+            yield part, depth > 1
+        if not isinstance(part, (ast.Call, ast.Subscript, ast.Dict)):
+            depth += isinstance(part, (ast.Tuple, ast.List))
+            waiting.extend((child, depth) for child in ast.iter_child_nodes(part))
 
 
 def without_listed(text, tree):
@@ -199,6 +225,7 @@ def without_listed(text, tree):
     for line in text.splitlines(keepends=True):
         starts.append(starts[-1] + len(line))
     blanked = bytearray(text)
+    facts = tree_facts(tree)
     for node in ast.walk(tree):
         if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
             continue
@@ -206,10 +233,9 @@ def without_listed(text, tree):
         for target, value in bound(node):
             targets.setdefault(value, []).append(target)
         for value, names in targets.items():
-            literals = list(listed(value))
-            if literals and all(isinstance(n, ast.Name) for n in names) and not passed_in_tree(
-                    [os.fsencode(n.id) for n in names], tree):
-                for held in literals:
+            for held, nested in listed(value):
+                if all(isinstance(n, ast.Name) for n in names) and not passed_in_tree(
+                        [n.id for n in names], nested, facts):
                     start = starts[held.lineno - 1] + held.col_offset
                     end = starts[held.end_lineno - 1] + held.end_col_offset
                     blanked[start:end] = BLANK * (end - start)
@@ -274,32 +300,32 @@ def path_matched(stem_, ext, uncommented, argued):
 
 
 def invoking(stem_, ext, text):
-    """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>: a whole string literal
-    that is a path holding a `/`, or the bare name as an argument (after `(`, `[` or `,`), except in a tuple or list,
-    nested or not, outside any call or subscript in it, of an assignment or `const`, `let` or `var` declaration
-    (exported or not) on its own line, indented or annotated or not, to a name or a chain of names (`A = B = ...`), none
-    ever passed whole (unsubscripted or
-    `[:]`, no method or attribute) after `(`, `[`, `,`, `*`, `=` (not ending `==`, `!=`, `<=` or `>=`), `+`,
-    `...`, `?`, a `:` after a `?` (on its line, or with a line break just after the `?`,
-    or before a `)` with no `(` or `;` between), `||`, `&&`, `else`,
-    `or`, `and` or `await` (these four as whole words), a key and `:` in braces, or alone in the braces of an object
-    (`{ N }`), and not before `=`, and not
-    in an `if (...)` or `while (...)` condition outside any call in it (a Python file that parses is read
-    on its tree instead, any assignment statement to names counting wherever it stands, unpacking and `+=` included:
-    the name, an alias or a class attribute form (`self.N`, `cls.N`, `C.N`) of it must reach a
-    call's argument whole, inside any expression but one that tests, compares, negates, formats or indexes it; a line
-    that only aliases a name, `M = N`, chained or to an attribute, indented, annotated or declared as above and inside
-    no `(` or `[`, passes nothing: each alias is held to the same rule, as is `M` in `if (M = N)`),
-    each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
-    an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
-    extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;
-    only `#` when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language)
-    or a longer string (a message, `"x.sh: ..."`), or a bare name after `=` or an
-    operator (a `who="x.sh"` label, a `"x.py" in command` test) runs nothing."""
+    """Whether <text> runs the script <stem_> by path, its name ending in `.sh`, `.py` or <ext>.
+
+    A path runs it: a whole string literal holding a `/`, an unquoted path ending a word outside any quote on its line,
+    or an extensionless one closing a quoted module path. So does the bare name as an argument, after `(`, `[` or `,`.
+
+    A bare name in a tuple or list that is only held runs nothing. Held is: the value of an assignment to a name or a
+    chain of names (in Python any such statement; elsewhere a line, or a `const`, `let` or `var` declaration, exported
+    or not), and that name never passed whole to a call. Inside that tuple or list, a name in a call, a subscript or a
+    Python dict is not held. A shell file, <ext> `.sh`, `.bash` or empty, holds nothing.
+
+    A name is passed whole when it, an alias of it (`M = N`) or, for a class attribute, `x.N` reaches a call's argument,
+    by itself, by `[:]` or by `copy()`, or through a loop over a tuple or list written out or one nested in it. One
+    element (`N[0]`), another attribute or method, a comparison, a negation, a condition and a formatted string pass
+    nothing. Python that parses is read on its tree. Any other text is read by patterns: the name stands after an
+    operator, a bracket, a key or a word that hands it on, outside a string (but in a `{}` of an f-string or a `${}` of
+    a backquoted one) and outside the condition of an `if` or `while`; `concat(` and `slice()` pass it too.
+
+    A name inside a comment (only `#` when <ext> is `.py`, since pairs() reads <text> from a file of <ext>'s language)
+    or a longer string (`"x.sh: ..."`), or a bare name after `=` or an operator (a `who="x.sh"` label, a
+    `"x.py" in command` test), runs nothing."""
     string = rb"(\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`)"
     uncommented = without_comments(string, ext, text)
     tree = parsed(text) if ext == ".py" else None
-    if tree is None:
+    if ext in (".sh", ".bash", ""):
+        argued = uncommented
+    elif tree is None:
         argued = without_held_names(uncommented, string)
     else:
         argued = without_comments(string, ext, without_listed(text, tree))

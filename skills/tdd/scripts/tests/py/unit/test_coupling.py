@@ -1712,3 +1712,55 @@ def test_a_script_name_in_a_tuple_or_list_reaching_a_call_inside_any_other_expre
 def test_a_script_name_in_a_tuple_or_list_only_tested_compared_indexed_or_formatted_is_not_counted_6510(
         ext, text, coupling):
     assert not coupling.invoking("a", ext, text.encode())
+
+
+@pytest.mark.parametrize("ext, text", [
+    (".js", 'class C {\n  args = ["a.js", "--x"];\n  go() { return spawn("node", this.args); }\n}'),
+    (".ts", 'class C {\n  N: string[] = ["a.ts"];\n  go() { run(this.N); }\n}'),
+    (".js", 'class C {\n  N = ["a.js"];\n}\nrun(C.N)'),
+    (".py", 'print "x"\nclass C:\n    N = ("a.py",)\n    def f(self): run(self.N)'),
+    (".sh", 'args=("a.sh" --x)\nbash "${args[@]}"'),
+    (".sh", 'args=("a.sh" --x)\nbash ${args[@]}'),
+    (".py", 'S = {"x": ["python3", "a.py"]}\nrun(S[k])'),
+    (".py", 'S = {"x": ["python3", "a.py"]}\nfor k, c in S.items(): run(c)'),
+    (".py", 'N = ("a.py",)\nfor c in (N, B): run(c)'),
+    (".py", 'N = ("a.py",)\n[run(c) for c in [N]]'),
+    (".py", 'N = [["python3", "a.py"], ["b.py"]]\nfor c in N: run(c)'),
+    (".py", 'N = [["python3", "a.py"]]\n[run(c) for c in N]'),
+    (".js", 'const N = ["a.js"];\nspawn("node", N.concat(extra))'),
+    (".js", 'const N = ["a.js"];\nrun(N.slice())'),
+    (".py", 'N = ("a.py",)\nrun(N.copy())'),
+    (".py", 'class C:\n    N = ("a.py",)\nc = C()\nrun(c.N)'),
+    (".py", 'class C:\n    N = ("a.py",)\n    def f(self): run(type(self).N)'),
+    (".js", 'const N = ["a.js"];\nrun({ N, x })'),
+    (".py", 'N = ("x/a.py",)'),
+    pytest.param(".py", 'N = ("a.py",)\nx = ' + "+".join(["y"] * 3000) + "\nrun(N)", id="beside a long sum"),
+    (".py", 'print "x"\nN = ("a.py",)\nrun(N.copy())'),
+    (".py", 'N = ("a.py",)\nasync def f():\n    async for c in (N, B): run(c)'),
+    (".py", 'N = ("a.py",)\nfor k, c in ((1, N), (2, B)): run(c)'),
+    ("", 'args=("a.sh" --x)\nbash "${args[@]}"'),
+    (".bash", 'args=("a.sh" --x)\nbash "${args[@]}"'),
+])
+def test_a_script_name_reaching_a_call_through_an_attribute_a_loop_a_copy_a_dict_or_a_shell_array_is_still_counted_6510(
+        ext, text, coupling):
+    assert coupling.invoking("a", ext, text.encode())
+
+
+@pytest.mark.parametrize("ext, text", [
+    (".py", 'N = ("a.py",)\nfor c in N: pass'),
+    (".py", 'N = ("a.py",)\nfor c in N: print(c)'),
+    (".py", 'N = ("a.py",)\nfor c in (N, B): pass'),
+    (".py", 'N = [["a.py"], 1]\nfor c in N: pass'),
+    (".py", 'N = ("a.py",)\nfor c in (N[0], B): run(c)'),
+    (".js", 'const N = ["a.js"];\nrun(N.slice(1))'),
+    (".js", 'const N = ["a.js"];\nrun(N.length)'),
+    (".js", 'const N = ["a.js"];\nrun(this.Nx)'),
+    (".py", 'N = ("a.py",)\nrun(c.N)'),
+    (".py", 'é = "éé"; N = ("a.py",)'),
+    (".py", 'x = 1\r\ny = 2\r\nN = ("a.py",)\r\n'),
+    (".py", 'print "x"\nN = ("a.py",)\nrun(N.copyright)'),
+    (".py", 'N = [["a.py", 1]]\nfor s, k in N: run(s)'),
+])
+def test_a_script_name_in_a_tuple_or_list_only_looped_over_sliced_or_named_like_an_attribute_is_not_counted_6510(
+        ext, text, coupling):
+    assert not coupling.invoking("a", ext, text.encode())
