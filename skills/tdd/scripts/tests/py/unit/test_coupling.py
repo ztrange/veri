@@ -1341,3 +1341,32 @@ def test_a_script_name_in_a_list_passed_through_a_conditional_whose_other_branch
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (0, "mutual: veri/a.js veri/b.js\n", "")
+
+
+@pytest.mark.parametrize("ext, call", [
+    ("py", 'run([N])\n'),
+    ("py", 'run(x, N)\n'),
+    ("py", 'run(*N)\n'),
+    ("py", 'run(x + N)\n'),
+    ("js", 'run(...N)\n'),
+    ("py", 'run(x if y else N)\n'),
+    ("py", 'run(x or N)\n'),
+    ("py", 'run(x and N)\n'),
+    ("py", 'run(N[:])\n'),
+    ("py", 'M = N\nK = M\nrun(K)\n'),
+    ("py", 'A = B = N\nrun(A)\n'),
+    ("py", 'A = B = N\nrun(B)\n'),
+    ("py", 'obj.M = N\nrun(obj.M)\n'),
+], ids=["after a bracket", "after a comma", "after a star", "after a plus", "after a spread", "after else", "after or",
+        "after and", "whole slice", "alias of an alias", "chained alias first name", "chained alias second name",
+        "attribute alias"])
+def test_a_script_name_in_a_tuple_or_list_reaching_a_call_by_any_form_in_a_file_read_as_text_is_still_counted_6510(
+        ext, call, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    imports, held = {"py": ("import b\n", 'print "x"\nN = ("a.py",)\n'),
+                     "js": ('import "./b.js";\n', 'const N = ["a.js"]\n')}[ext]
+    tree = {"veri/a." + ext: imports, "veri/b." + ext: held + call}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: veri/a.%s veri/b.%s\n" % (ext, ext), "")
