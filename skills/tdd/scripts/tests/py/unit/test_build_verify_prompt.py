@@ -3485,6 +3485,7 @@ def test_test_change_prompt_exits_2_naming_the_id_whose_case_head_does_not_hold_
     repo.add("tests", ".tdd")
     repo.commit("locked")
     (tmp_path / suite).write_text("# base\n")
+    (tmp_path / "tests" / "test_other.py").write_text(locked)
     repo.add("tests")
     repo.commit("head")
     (tmp_path / suite).write_text(locked)
