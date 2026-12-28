@@ -40,3 +40,8 @@
 - test-only | Duplicated Code: Extract Function — the two `Captures` classes in the spec-capture cases of the same test file differ only in what they read at launch; share one
 - test-only | Magic Literal: Replace Magic Literal — `"verdict-test-change"` is written out 3 or more times in the same test file; name it once
 - test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; move the `test_6484_*` cases and their helpers into their own test file
+### On verdict 0 `preflight.sh` runs `tests-frozen.sh rerecord-approved` with the text of `.tdd/verify-test-change.reason` as `--approval` and the judged ids, then goes on to the second `worktree-setup.sh` call and the baseline ⟦criterion 1⟧
+- Long Function: Extract Function — move the `rerecord-rebased` call and its refusal handling (the `-rebased-from` write, launch, wait, `Stop`, reason read and `rerecord-approved`) out of `handed_back` in `skills/tdd/scripts/veri/preflight.py`, whose body is longer than 30 lines
+- Magic Literal: Replace Magic Literal — name the leaf `"verdict-test-change"` once; it is `TEST_CHANGE_LEAF` in `preflight.py` and written out again in `step_close.py`'s `judge` and in its caller's `Stop` message
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, share the `_finished_step`, `Fake`, `veri.fused` `run_script` patch and `drive(handed_back=True, ...)` lines that the passed-verdict `test_6484_*` case repeats from the other test-change cases
+- test-only | Large Module: Extract Class — move the `test_6484_*` cases and their helpers out of `test_preflight_resume.py`, which is over 400 lines, into their own test file
