@@ -3207,3 +3207,19 @@ def test_passes_in_includes_the_gates_stderr_in_its_output_6540(tmp_path):
     verify_gates = importlib.import_module("veri.verify_gates")
 
     assert verify_gates.passes_in("echo offending-line >&2; exit 1", str(tmp_path)) == (False, "offending-line\n")
+
+
+@pytest.mark.process("verify_gates.passes_in runs a real sh gate that reads its stdin")
+def test_passes_in_gives_the_gate_an_empty_stdin_and_not_the_callers_6540(tmp_path):
+    verify_gates = importlib.import_module("veri.verify_gates")
+    (tmp_path / "callers-stdin").write_text("callers-line\n")
+    saved = os.dup(0)
+    try:
+        with open(tmp_path / "callers-stdin") as callers:
+            os.dup2(callers.fileno(), 0)
+        result = verify_gates.passes_in("cat", str(tmp_path))
+    finally:
+        os.dup2(saved, 0)
+        os.close(saved)
+
+    assert result == (True, "")
