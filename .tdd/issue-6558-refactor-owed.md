@@ -150,3 +150,4 @@ applied | f0a7ae736019dbfb8f3b81d4057c2bd5fe476701 | Magic Literal: Replace Magi
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used only by `main`
 taken | Magic Literal: Replace Magic Literal — the row keys `"file"` and `"old"` are each written out in 3 or more places in `break_check.py`
 applied | 91d4459d03a76322e0f64a906f7cf702c7f84dd5 | Magic Literal: Replace Magic Literal — the row keys `"file"` and `"old"` are each written out in 3 or more places in `break_check.py`	chore: record the structural pass's taken candidate (#6558)
+taken | Flag Argument: Remove Flag Argument — `check`'s `known_red` boolean in `break_check.py` picks between running the rows together and skipping that run; the split step could be its own function, called directly for a half already proven red
