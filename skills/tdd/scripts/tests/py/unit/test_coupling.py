@@ -1423,3 +1423,18 @@ def test_a_script_name_in_a_tuple_or_list_not_passed_whole_in_a_file_read_as_tex
     range_git(fake_processes, list(tree), list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("ext, held", [
+    ("py", 'N: tuple[str, int] = ("a.py",)\n'),
+    ("py", 'x: int\nN = ("a.py",)\n'),
+    ("js", 'N = ["a.js"]\nx = 1 // run(N)\n'),
+], ids=["annotation holding a comma", "beside an annotation with no value", "javascript that also parses as python"])
+def test_a_script_name_in_a_tuple_never_passed_in_a_file_on_either_reading_path_makes_no_pair_exit_3_6510(
+        ext, held, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    imports = {"py": "import b\n", "js": 'import "./b.js";\n'}[ext]
+    tree = {"veri/a." + ext: imports, "veri/b." + ext: held}
+    write(tmp_path, tree)
+    range_git(fake_processes, list(tree), list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
