@@ -2228,6 +2228,22 @@ def test_main_takes_only_lines_that_start_with_a_pipe_as_the_branch_prompts_spec
     assert (code, b"table-row-wording" in out, b"mid-line-pipe-wording" in out) == (0, True, False)
 
 
+def test_main_reads_the_branch_prompts_spec_rows_from_a_spec_holding_non_utf8_bytes_6558(
+        tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
+    monkeypatch.chdir(tmp_path)
+    spec = tmp_path / "issue.md"
+    spec.write_bytes(b"Frob \xff\xfe must nitz.\n\nSpec: specs/prd-zz.md , rows ZZ1\n")
+
+    def show(line, **_):
+        return (0, "| ZZ1 | named-row-wording |\n", "") if line.endswith("0123abcdef:specs/prd-zz.md") else (1, "", "")
+
+    fake_processes.answers({"git ls-files": every_file_tracked, "git show": show}, default=(0, "", ""))
+    code = build_verify_prompt.main(["--fast-cmd", "make unit", "--branch-base", "0123abcdef", "branch", str(spec)])
+    out, _ = capsysbinary.readouterr()
+
+    assert (code, b"Frob \xff\xfe must nitz." in out, b"| ZZ1 | named-row-wording |" in out) == (0, True, True)
+
+
 def test_main_renders_the_branch_prompt_without_rows_and_names_the_spec_file_absent_at_the_branch_base(
         tmp_path, monkeypatch, capsysbinary, fake_processes, build_verify_prompt):
     monkeypatch.chdir(tmp_path)
