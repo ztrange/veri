@@ -590,6 +590,24 @@ def test_after_the_lock_is_taken_a_github_read_that_gets_no_answer_or_a_failed_g
         2, "", True, False, [("merge-lock.sh", "take"), ("merge-lock.sh", "release")]), err
 
 
+def test_an_unanswered_read_after_the_lock_is_taken_is_refused_saying_it_got_no_answer_the_lock_freed_nothing_merged(
+        monkeypatch, run_cli, stack_land):
+    cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"
+    World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7)
+    github = importlib.import_module("veri.github")
+
+    def no_answer(*args, **kwargs):
+        raise github.NoAnswer("", "HTTP 502 Bad Gateway")
+
+    monkeypatch.setattr(github, "pr_open", no_answer)
+
+    code, out, err = run_cli(stack_land, ["--now"])
+
+    assert (code, out, err) == (
+        2, "", "stack-land: opening the pull request from stack-slice-3f2a9c1d0b to trunk got no answer: HTTP 502 Bad"
+               " Gateway; the merge lock freed, nothing merged\n")
+
+
 def merge_calls(url, head):
     return [[("gh", "pr", "merge", url, "--rebase", "--match-head-commit", head)],
             [("gh", "api", "-X", "PUT", "repos/owner/repo/pulls/90/merge", "-f", "merge_method=rebase",
