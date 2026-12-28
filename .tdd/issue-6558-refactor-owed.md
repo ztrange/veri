@@ -32,3 +32,6 @@
 ### in a repository that declares no `quiet test files` command and has none by default, a row's `case` runs through its `one test file` command, the case as its `"$1"` ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `test_break_check.py`, move the repeated writing of the rows to `breaks.jsonl`, the import of `veri.break_check` and the `run_cli` call into one helper
 - test-only | Mysterious Name: Rename Variable — `fake_processes_seen` in the `one test file` case holds the installed process fake, so rename it to `processes`
+### in a repository that has neither a `quiet test files` nor a `one test file` command, a row that names a `case` is applied with the other rows and answered by `<command…>` ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `"caught"` answer in `skills/tdd/scripts/veri/break_check.py`, where it is written out in `main`, in `check`'s single-row return and in `check`'s `known_red` test
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, move the repeated setup into one helper (write each `<name>.py` as `kept`, build the rows, write `breaks.jsonl`, and read back which files are broken); the case added by this step repeats it from earlier cases
