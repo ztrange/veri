@@ -1552,3 +1552,28 @@ def test_a_bare_script_name_in_a_list_a_javascript_file_assigns_to_a_name_never_
 def test_a_bare_script_name_in_a_javascript_list_a_call_reaches_or_no_assignment_holds_is_still_counted_6510(
         text, coupling):
     assert coupling.invoking("a", ".js", text.encode())
+
+
+UNPARSED_HELD = 'print "x"\nN = ("a.py",)\n'
+
+
+@pytest.mark.parametrize("text", [
+    'N = ("a.py",)\ndef f(M=N, /): run(M)',
+    'N = ("a.py",)\ndef f(*, a, b=N): run(b)',
+    'N = ("a.py")',
+    'N = (X["a.py"],)',
+    UNPARSED_HELD + 'f"{run(N)}"',
+    UNPARSED_HELD + 'F"{run(N)}"',
+    UNPARSED_HELD + 'fr"{run(N)}"',
+    UNPARSED_HELD + 'fR"{run(N)}"',
+    UNPARSED_HELD + 'Fr"{run(N)}"',
+    UNPARSED_HELD + 'FR"{run(N)}"',
+    UNPARSED_HELD + 'rf"{run(N)}"',
+    UNPARSED_HELD + 'rF"{run(N)}"',
+    UNPARSED_HELD + 'Rf"{run(N)}"',
+    UNPARSED_HELD + 'RF"{run(N)}"',
+    UNPARSED_HELD + '"""a"""\nrun(N)\n"""b"""',
+    UNPARSED_HELD + "'''a'''\nrun(N)\n'''b'''",
+])
+def test_a_script_name_reaching_a_call_or_held_in_no_tuple_of_its_own_is_still_counted_6510(text, coupling):
+    assert coupling.invoking("a", ".py", text.encode())
