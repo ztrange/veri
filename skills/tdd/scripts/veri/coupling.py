@@ -11,6 +11,7 @@ import git
 import stem_walk
 
 USAGE = "usage: coupling.sh <branch-base>"
+BLANK = b" "
 
 
 def code(path):
@@ -88,9 +89,9 @@ def passed(held_names, targets, unbracketed, unstrung):
     use = rb"\s*(?:" + b"|".join(names) + whole
     unaliased = bytearray(unstrung)
     for m in aliasing(names).finditer(unbracketed):
-        unaliased[slice(*m.span())] = b" " * len(m.group(0))
+        unaliased[slice(*m.span())] = BLANK * len(m.group(0))
     for at in grouped:
-        unaliased[at:at + 1] = b" "
+        unaliased[at:at + 1] = BLANK
     ternary = rb"\?\s*(?:(?:[^;\n]|\n(?=[^;()]*\)))*:)?"
     return re.search(rb"(?:[(\[,*+]|(?<![=!<>])=|\.{3}|" + ternary + rb"|\|\||&&|\b(?:else|or|and))" + use, unaliased)
 
@@ -199,7 +200,7 @@ def without_listed(text, tree):
                 for held in listed(value):
                     start = starts[held.lineno - 1] + held.col_offset
                     end = starts[held.end_lineno - 1] + held.end_col_offset
-                    blanked[start:end] = b" " * (end - start)
+                    blanked[start:end] = BLANK * (end - start)
     return bytes(blanked)
 
 
@@ -225,7 +226,7 @@ def without_held_names(uncommented, string):
     for m in held.finditer(flat.replace(b"\\\n", b"  ")):
         names = re.findall(rb"\w+", m.group(1))
         if not passed(names, targets, unbracketed, unstrung):
-            argued[slice(*m.span(2))] = b" " * len(m.group(2))
+            argued[slice(*m.span(2))] = BLANK * len(m.group(2))
     for span in kept_spans:
         argued[span] = uncommented[span]
     return argued
