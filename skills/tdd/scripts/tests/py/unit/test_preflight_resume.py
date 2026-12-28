@@ -1599,3 +1599,39 @@ def test_6484_a_reject_before_an_untagged_next_step_adds_a_step_with_the_locking
 
     added = [line for line in ledger.read_text().splitlines() if "⟦puts-back: " in line]
     assert (code, [line.endswith(" ⟦added⟧ ⟦criterion 2⟧") for line in added]) == (0, [True])
+
+
+def test_6484_a_reject_of_cases_from_two_criteria_before_an_untagged_step_tags_each_added_step_with_its_own(
+        drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 2⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 3⟧": "tests/test_two.py::test_other"}
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("".join("- [x] %s\n" % step for step in owned) + "- [ ] add three\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text(
+        "%s and %s each lost an assert\nVERDICT: REJECT\n" % tuple(owned.values()))
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+
+    class AddsForReal(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "add-ledger-step.sh":
+                return answer
+            return add_ledger_step.main(list(args)), "", ""
+
+    fake = _routed(monkeypatch, AddsForReal(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal),
+                                                 ("stop-requested.sh", None): (3, ""),
+                                                 ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    added = [line for line in ledger.read_text().splitlines() if "⟦puts-back: " in line]
+    tagged = [(case, line.rsplit(" ⟦added⟧ ", 1)[-1]) for line in added
+              for case in owned.values() if "⟦puts-back: %s⟧" % case in line]
+    assert (code, tagged) == (0, [("tests/test_one.py::test_same", "⟦criterion 2⟧"),
+                                  ("tests/test_two.py::test_other", "⟦criterion 3⟧")])
