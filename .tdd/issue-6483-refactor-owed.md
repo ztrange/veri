@@ -85,3 +85,4 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_refactored.py`, the two `_6483` two-record write-failure cases repeat the same two-step repository setup, which the `_4554` closing-check case shares in part; move it into one helper
 - test-only | Duplicated Code: Extract Function — in the same file, the `open` stand-in that raises `OSError(28, ...)` for one record is written out in several cases; make it one helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_refactored.py` is over 400 lines; split its cases into separate test files
+taken | Long Parameter List: Introduce Parameter Object — `_option_refusal`, `_phase_input_refusal` and `_sha_slots` in `skills/tdd/scripts/veri/build_verify_prompt.py` take 5 parameters each
