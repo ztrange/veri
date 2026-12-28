@@ -7,14 +7,16 @@
 #
 # usage: build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>] [--branch-base <sha>] [--step-green <sha>] <phase> <issue-spec-file> <test-path> [<target-test-id>]
 #        build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> pin <issue-spec-file> <test-id>...
+#        build-verify-prompt.sh --branch-base <sha> test-change <issue-spec-file> <file>::<case>...
 #        build-verify-prompt.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>
 # Usage:
 #   build-verify-prompt.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>] [--branch-base <sha>] [--step-green <sha>] <phase> <issue-spec-file> <test-path> [<target-test-id>]
 #   build-verify-prompt.sh [--step '<STEP>'] --branch-base <sha> pin <issue-spec-file> <test-id>...   (1-5 ids)
 #   build-verify-prompt.sh rebase <issue-spec-file> <onto-sha> <pre-rebase-sha>
+#   build-verify-prompt.sh --branch-base <sha> test-change <issue-spec-file> <file>::<case>...
 #   build-verify-prompt.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>
 #   build-verify-prompt.sh --step '<STEP>' --fast-cmd '<CMD>' --branch-base <sha> diff <issue-spec-file> <step-base-sha>
-#     phase = red | green | refactor | pin | plan | rebase | transform | diff | branch
+#     phase = red | green | refactor | pin | plan | rebase | transform | diff | branch | test-change
 #              for plan the third positional names the proposed ledger, not a test;
 #              for transform it names the step's predicate record, and the fourth is the
 #              step's base sha

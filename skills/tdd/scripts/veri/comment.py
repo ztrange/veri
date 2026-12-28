@@ -25,7 +25,7 @@ from ledger import handed_out, is_retired, ledger_steps
 from run_end import MARKS, handback_may_stand, standing_mark
 
 USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
-         "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
+         "(kinds include bailed, stopped, revise <phase> <k>, test-change <file>::<case>...; --pr only with bailed)")
 
 Comment = collections.namedtuple("Comment", "issue kind body")
 Delivery = collections.namedtuple("Delivery", "journaled_url target limit queued")
@@ -210,6 +210,12 @@ def post_verify_skipped():
     return hold(VERIFY_REFACTOR, f"### 🔎 {VERIFY_REFACTOR} — SKIPPED (nothing landed)")
 
 
+def post_test_change(issue, ids):
+    cases = "".join(f"- {case}\n" for case in ids)
+    body = f"### 🔎 verify-test-change — PASS\n\n{cases}\n{verdict_reason('test-change')}"
+    return post_and_record(Comment(issue, "test-change", body))
+
+
 def post_plan(issue):
     steps = read_steps(issue)
     with tempfile.TemporaryDirectory() as scratch:
@@ -324,21 +330,23 @@ def post_step_done(issue, note_file=None):
     return post_and_record(Comment(issue, "step-done", with_note(body, note_file)))
 
 
+def issue_only_poster(rest):
+    posters = {"verify-plan": post_verify_plan, "pin": post_pin, "retire": post_retire, "plan": post_plan}
+    return posters.get(rest[0]) if len(rest) == 1 else None
+
+
 def main(argv):
     if len(argv) == 5 and argv[1:4] == [BAILED, "--pr", "--note-file"]:
         return post_bailed(argv[0], argv[4], pr=True)
     if len(argv) == 4 and argv[1] == BAILED and argv[2] == "--note-file":
         return post_bailed(argv[0], argv[3])
-    if argv[1:] == ["verify-plan"]:
-        return post_verify_plan(argv[0])
-    if argv[1:] == ["pin"]:
-        return post_pin(argv[0])
-    if argv[1:] == ["retire"]:
-        return post_retire(argv[0])
-    if argv[1:] == ["plan"]:
-        return post_plan(argv[0])
+    poster = issue_only_poster(argv[1:])
+    if poster:
+        return poster(argv[0])
     if argv[1:] == [VERIFY_REFACTOR, "--skipped"]:
         return post_verify_skipped()
+    if argv[1:2] == ["test-change"]:
+        return post_test_change(argv[0], argv[2:])
     if len(argv) == 4 and argv[1] == "revise":
         return post_revise(argv[0], argv[2], argv[3])
     if len(argv) == 3 and argv[1] == "verify-revised":

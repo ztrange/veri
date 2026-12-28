@@ -56,13 +56,13 @@ RED_HALF = "red-half"
 # section whose prose takes over at a stop there (S4); the marks of the step kinds it does not handle (S3, RN6): it
 # stops before such a stage without calling it). green-half's reason is specs/prd-027.md GH1.
 STAGES = {RED_HALF: (RED, ()), GREEN_HALF: (GREEN, ("⟦ci-repair⟧", "⟦replaces-case⟧")),
-          REFACTOR_HALF: (REFACTOR, ()), "step-close": (REFACTOR, ()), "revise": (REVISE, ()),
+          REFACTOR_HALF: (REFACTOR, ()), "step-close": (REFACTOR, ()), revise_stage.NAME: (REVISE, ()),
           "diff-step": (DIFF, ()), "reroute": (GREEN, ()), "go-red-step": (GO_RED, ()),
           "skill-edit-half": ("SKILL-EDIT.md#The skill-edit step", ())}
 # The stages run in series; revise runs only on a half's REJECT and reroute only on a Green route, each a stage only
 # so `--hand` can name it; diff-step and go-red-step each run a kind's step in place of the series.
 SERIES = tuple(stage for stage in STAGES
-               if stage not in ("revise", "diff-step", "reroute", "go-red-step", "skill-edit-half"))
+               if stage not in (revise_stage.NAME, "diff-step", "reroute", "go-red-step", "skill-edit-half"))
 GREEN_REPORT = ".tdd/develop-green.out"
 # The line fused_step.record prints for a stage whose record is missing or names another step (PRD 038.1 SC4).
 RECORD_SEAM = "seam=%s code=1 reason=record next="
@@ -266,7 +266,7 @@ def run_stages(at, plan, hand, slice_seconds):
         (kind, *given), action = action, None
         if kind == "reroute":
             action = reroute(at, hand, *given)
-        elif kind == "revise":
+        elif kind == revise_stage.NAME:
             action = revise(at, stage, hand)
         else:
             i, action, out = call_stage(at, order, i, deadline)
@@ -280,6 +280,8 @@ def run_stages(at, plan, hand, slice_seconds):
 def call_stage(at, order, i, deadline):
     """Call <order>[<i>]: (the index to go on from, the action it asks next or the exit of a stop, its stdout)."""
     code, out = run_stage(order[i] + ".sh", at[1])
+    if code == 1 and order[i] == "step-close" and fused_step.rejected(at[0], at[1], REFACTOR_HALF, at[2]) is not None:
+        return order.index(REFACTOR_HALF), (revise_stage.NAME,), out
     action = stage_answer(at, order[i], code, out)
     if action is None:
         i += 1
@@ -307,7 +309,7 @@ def under_way(at, stage):
         return ("reroute", report[1]["report"])
     if stage in PHASES and fused_step.rejected(wt, n, stage, step) is not None:
         # A revise under way (its 3 called run-step.sh again): back to it, never to the half.
-        return ("revise",)
+        return (revise_stage.NAME,)
     return ("stage",)
 
 
@@ -321,7 +323,7 @@ def stage_answer(at, stage, code, out):
     if code == 1 and stage in PHASES and (verdict(wt, PHASES[stage]) == "1" or stage in (RED_HALF,) + KIND_STAGES
                                           and fused_step.rejected(wt, n, stage, step) is not None):
         # diff-step's flip REJECT leaves its rejected record with the verifier's PASS in place.
-        return ("reroute", VERIFY_GREEN_REASON) if stage == GREEN_HALF else ("revise",)
+        return ("reroute", VERIFY_GREEN_REASON) if stage == GREEN_HALF else (revise_stage.NAME,)
     if code == 0:
         return None
     said = [line for line in out.splitlines() if line.startswith(RECORD_SEAM % stage)]

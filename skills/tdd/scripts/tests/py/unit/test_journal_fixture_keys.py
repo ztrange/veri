@@ -64,7 +64,7 @@ def test_an_undeclared_event_or_key_of_a_journal_line_is_a_problem():
     assert undeclared(lines, "x.jsonl") == [
         "x.jsonl:2 key 'colour' of event 'comment' is not declared; make its line  \"comment\": \"kind:(step-done|red"
         "|verify-red|green|verify-green|refactor|verify-refactor|revise|verify-revised|plan|verify-plan|pin|retire"
-        "|resuming|done|bailed|stopped) url:url colour?:text\",",
+        "|resuming|done|bailed|stopped|test-change) url:url colour?:text\",",
         "x.jsonl:3 event 'no-such-event' is not declared; add  \"no-such-event\": \"\","]
 
 

@@ -1,6 +1,10 @@
 """In-process cases for veri/run_step.py, the module run-step.sh is a shim over (PRD 038.2, #4343): each stage is
 spied on in-process through fused.run_script, so no stage script runs."""
+import contextlib
+import hashlib
 import importlib
+import io
+import json
 import os
 import types
 
@@ -1641,3 +1645,183 @@ def test_6458_a_green_half_resume_whose_changed_red_target_file_git_lists_c_quot
     code, out, err, stages = step({"git": (0, ' M "tests/test_\\303\\251.py"\n')})
 
     assert (code, [name for name in stages.names() if name in STAGES]) == (0, list(STAGES[1:])), (out, err)
+
+
+def test_6483_a_step_close_reject_leaving_a_refactor_half_rejected_record_calls_revise_refactor_then_both_again(step):
+    rejected = step.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+
+    class RejectedAtClose(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            base = os.path.basename(name)
+            if base == "revise.sh":
+                rejected.unlink()
+            if base == "step-close.sh" and self.names().count(base) == 1:
+                rejected.write_text(REJECTED.replace("verdict-green", "verdict-refactor"))
+                return 1, "stopped at 6 verdict-test-change exit 1\n", ""
+            return code, out, err
+
+    code, out, err, stages = step(stages=RejectedAtClose())
+
+    assert stages.names() == list(STAGES) + ["revise.sh", "refactor-half.sh", "step-close.sh"], (out, err)
+    assert stages.calls[4][1] == ("12", "refactor")
+    assert (code, out.splitlines()[-1]) == (0, "next=cycle")
+
+
+def test_6483_a_step_close_exit_1_leaving_no_rejected_record_calls_no_revise_and_ends_on_its_seam(step):
+    class RefusedOnce(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "step-close.sh" and self.names().count("step-close.sh") == 1:
+                return 1, "stopped at 6 rerecord-refactored exit 1\n", ""
+            return code, out, err
+
+    code, out, err, stages = step(stages=RefusedOnce())
+
+    assert stages.names() == list(STAGES), (out, err)
+    assert (code, out.splitlines()[-1]) == (1, "seam=step-close code=1 next=REFACTOR-LOOP.md")
+
+
+def test_6483_run_step_called_again_while_step_closes_refactor_revise_waits_goes_back_to_revise_never_to_step_close(
+        step):
+    rejected = step.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+
+    class RejectedAtClose(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "step-close.sh":
+                rejected.write_text(REJECTED.replace("verdict-green", "verdict-refactor"))
+                return 1, "stopped at 6 verdict-test-change exit 1\n", ""
+            return code, out, err
+
+    waiting = {"revise.sh": (3, "waiting on revise-refactor-1\n")}
+    first = step(stages=RejectedAtClose(waiting), ledger=PENDING)
+
+    code, out, err, stages = step(stages=RejectedAtClose(waiting), ledger=PENDING)
+
+    assert first[3].names() == ["refactor-half.sh", "step-close.sh", "revise.sh"], first[1:3]
+    assert (code, stages.names(), out.splitlines()[-1]) == (3, ["revise.sh"], "seam=revise code=3 next=run-step.sh 12")
+    assert stages.calls[0][1] == ("12", "refactor")
+
+
+def test_6483_a_test_change_reject_with_the_refactor_revise_budget_spent_stops_on_revises_budget_launching_no_revise(
+        step, monkeypatch, tmp_path):
+    monkeypatch.delenv("REVISE_BUDGET", raising=False)
+    earlier = "zero works ⟦criterion 9⟧"
+    tdd = step.wt / ".tdd"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (tdd / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (tdd / "verify-refactor.log").write_text("FLAGS: none\nVERDICT: PASS\n")
+    (tdd / "issue-12-refactor-half").write_text(
+        "step=%s\ngreen_sha=%s\ncount=1\nbudget=5\nstopped=nothing-left\ntouched=tests/test_a.py\n" % (STEP, "d" * 40))
+    (tdd / "issue-12-red-half").write_text("step=%s\ntest_path=tests/test_a.py\ntarget_test=test_a\n" % STEP)
+    (tdd / "issue-12-green-half").write_text("step=%s\ntest_path=tests/test_a.py\n" % STEP)
+    (tdd / "issue-12-spec.md").write_text("# spec\n")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+    (tdd / "verify-test-change.reason").write_text("test_a lost a check\nVERDICT: REJECT\n")
+    (tdd / "events.jsonl").write_text("".join(
+        json.dumps({"event": "revise", "actor": "conductor", "step": STEP, "phase": "refactor", "attempt": k,
+                    "budget": "2"}) + "\n" for k in ("1", "2")))
+    modules = {"step-close.sh": "veri.step_close", "revise.sh": "veri.revise"}
+    answers = {"wait-leaf.sh": (1, ""), "same-reject.sh": (1, ""), "stop-requested.sh": (3, "")}
+
+    class RealCloseAndRevise(Stages):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            base = os.path.basename(name)
+            code, out, err = super().__call__(name, *args, cwd=cwd, env=env, **kw)
+            if base in modules:
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said):
+                    code = importlib.import_module(modules[base]).main(list(args))
+                return code, said.getvalue(), ""
+            if base == "tests-frozen.sh":
+                return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            if base == "git":
+                return 0, "d" * 40 + "\n" if args[:2] == ("log", "-1") else "", ""
+            return code, out, err
+
+    code, out, err, stages = step(argv=("12", "--from", "step-close"), ledger=ledger,
+                                  stages=RealCloseAndRevise(answers))
+
+    assert (code, out.splitlines()[-1]) == (1, "seam=revise code=1 next=" + REVISE), (out, err)
+    assert "stopped at budget REVISE_BUDGET=2 attempts spent" in out.splitlines()
+    assert [c[1][1] for c in stages.calls if c[0] == "detach-leaf.sh"] == ["verdict-test-change"]
+
+
+def test_6483_after_a_test_change_reject_and_a_passing_revise_refactor_half_finishes_from_step_closes_record(
+        step, monkeypatch, tmp_path):
+    monkeypatch.delenv("REVISE_BUDGET", raising=False)
+    earlier = "zero works ⟦criterion 9⟧"
+    tdd = step.wt / ".tdd"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (tdd / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (tdd / "verify-refactor.log").write_text("FLAGS: none\nVERDICT: PASS\n")
+    (tdd / "issue-12-refactor-half").write_text(
+        "step=%s\ngreen_sha=%s\ncount=1\nbudget=5\nstopped=nothing-left\ntouched=tests/test_a.py\n" % (STEP, "d" * 40))
+    (tdd / "issue-12-red-half").write_text("step=%s\ntest_path=tests/test_a.py\ntarget_test=test_a\n" % STEP)
+    (tdd / "issue-12-green-half").write_text("step=%s\ntest_path=tests/test_a.py\n" % STEP)
+    (tdd / "issue-12-spec.md").write_text("# spec\n")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+    (tdd / "verify-test-change.reason").write_text("test_a lost a check\nVERDICT: REJECT\n")
+    modules = {"step-close.sh": "veri.step_close", "revise.sh": "veri.revise", "refactor-half.sh": "veri.refactor_half"}
+
+    class RealStages(Stages):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            base = os.path.basename(name)
+            code, out, err = super().__call__(name, *args, cwd=cwd, env=env, **kw)
+            if base in modules and not (base == "step-close.sh" and self.names().count(base) > 1):
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said):
+                    code = importlib.import_module(modules[base]).main(list(args))
+                return code, said.getvalue(), ""
+            if base == "detach-leaf.sh" and args[1] == "revise-refactor-1":
+                (tdd / "revise-refactor-1.out").write_text("RESULT: put the check back\n")
+            if base == "wait-leaf.sh":
+                return int(args[0] == "verdict-test-change"), "", ""
+            if base == "extract-result.sh":
+                return 0, "FLAGS: none\nVERDICT: PASS\n", ""
+            if base == "tests-frozen.sh":
+                return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            if base == "git":
+                return 0, "d" * 40 + "\n" if args[:2] == ("log", "-1") else "", ""
+            if base == "stop-requested.sh":
+                return 3, "", ""
+            return code, out, err
+
+    code, out, err, stages = step(argv=("12", "--from", "step-close"), ledger=ledger, stages=RealStages())
+
+    assert (code, out.splitlines()[-1]) == (0, "next=cycle"), (out, err)
+    ran = [name for name in stages.names() if name in modules]
+    assert ran == ["step-close.sh", "revise.sh", "refactor-half.sh", "step-close.sh"], (out, err)
+    settled = (tdd / "issue-12-refactor-half").read_text().splitlines()
+    assert {"step=" + STEP, "count=1", "budget=5", "stopped=nothing-left"} <= set(settled), settled
+    assert not (tdd / "issue-12-refactor-half-rejected-wait").exists()
+    assert not [line for line in settled if line.startswith("uncovered_spec=")], settled
+    assert not [c[1] for c in stages.calls if c[0] == "comment.sh" and c[1][:2] == ("12", "refactor")], stages.calls
+    assert (tdd / "refactor-half-note.md").read_text() == (
+        "refactor 1/5\nStopped: nothing-left\nStructural (0):\nCosmetic (0):\n")
+
+
+@pytest.mark.parametrize("closed, last", [(2, "seam=step-close code=2 next=" + REFACTOR),
+                                          (3, "seam=step-close code=3 next=run-step.sh 12")])
+def test_6483_a_step_close_exit_other_than_1_beside_a_refactor_half_rejected_record_calls_no_revise(step, closed, last):
+    rejected = step.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
+
+    class RejectedAtClose(Stages):
+        def __call__(self, name, *args, **kw):
+            code, out, err = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "step-close.sh":
+                rejected.write_text(REJECTED.replace("verdict-green", "verdict-refactor"))
+                return closed, "stopped at 6 verdict-test-change exit %d\n" % closed, ""
+            return code, out, err
+
+    code, out, err, stages = step(stages=RejectedAtClose())
+
+    assert stages.names() == list(STAGES), (out, err)
+    assert (code, out.splitlines()[-1]) == (closed, last)

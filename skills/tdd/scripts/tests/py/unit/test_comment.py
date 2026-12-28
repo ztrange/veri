@@ -49,6 +49,7 @@ def test_no_argument_prints_the_usage_line_on_stderr_and_exits_2(run_cli):
     usage_lines = [line for line in shim.splitlines() if line.startswith("# usage: comment.sh <issue> <kind>")]
     assert len(usage_lines) == 1
     assert "--note-file" in usage_lines[0]
+    assert "test-change <file>::<case>..." in err and "test-change <file>::<case>..." in usage_lines[0]
 
 
 def test_step_done_posts_the_heading_naming_the_last_done_step_and_appends_a_comment_event_with_the_url(
@@ -3076,3 +3077,37 @@ def test_6283_bailed_pr_refused_by_a_rate_limit_is_queued_under_the_pull_request
     assert code == 0, err
     [entry] = _queued(tmp_path)
     assert entry["issue"] == "12"
+
+
+def test_test_change_posts_one_comment_naming_each_case_with_the_verifiers_reason_and_journals_its_kind(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    event_table = importlib.import_module("veri.event_table")
+    url = "https://github.com/o/r/issues/7#issuecomment-6483"
+    posted = []
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_comment",
+                        lambda number, body: posted.append((str(number), body)) or url)
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "verify-test-change.reason").write_text("the lost check is still made by test_charlie\n")
+    ids = ["tests/test_a.py::test_alpha", "tests/test_b.py::test_bravo"]
+
+    code, out, err = run_cli(comment, ["7", "test-change", *ids], cwd=tmp_path)
+
+    assert (code, err) == (0, "")
+    assert len(posted) == 1
+    number, body = posted[0]
+    assert number == "7"
+    assert [case for case in ids if case not in body] == []
+    assert "the lost check is still made by test_charlie" in body
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "test-change", url)]
+    assert [event_table.valid(name, "kind", "test-change") for name in ("comment", "comment-queued")] == [True, True]
+
+
+@pytest.mark.parametrize("kind", ["verify-plan", "pin", "retire", "plan"])
+def test_a_kind_that_takes_the_issue_alone_refuses_any_further_argument_with_the_usage_line_and_exit_2_6483(
+        run_cli, tmp_path, kind):
+    code, out, err = run_cli(importlib.import_module("veri.comment"), ["12", kind, "extra"], cwd=str(tmp_path))
+
+    assert (code, out) == (2, "") and is_usage(err)

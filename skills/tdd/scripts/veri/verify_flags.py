@@ -12,4 +12,5 @@ def usage(script, flags):
     return (f"usage: {script} {flags} <phase> <issue-spec-file> <test-path> [<target-test-id>]"
             f"\n       {script} [--step '<STEP>'] --branch-base <sha>"
             f" pin <issue-spec-file> <test-id>..."
+            f"\n       {script} --branch-base <sha> test-change <issue-spec-file> <file>::<case>..."
             f"\n       {script} --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>")

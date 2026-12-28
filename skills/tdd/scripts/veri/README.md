@@ -711,6 +711,7 @@ The one reader of SMELLS.md's smell table.
 
 ## verify_prompt_pins
 - `HEX_SHA`: the compiled pattern of a commit name, 7-40 lowercase hex characters (use `fullmatch`).
+- `TEST_CHANGE`: the name of the `test-change` phase.
 - `pin_ids(words)`: `(positionals, test ids)`: for `pin`, the first four words and every word after the spec file; any other phase, `words` and `()`.
 - `pin_ids_refusal(test_ids)`: why the `pin` phase's test ids cannot be judged, or `""` when they can.
 
@@ -901,7 +902,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 The tests-frozen rule: recording and checking that a step's tests are not changed afterwards, ticking a ledger step (which re-records the earlier steps' cases), gating an already-holding step, routing a wrong test, and the git history of cases. Builds on Ledger and plan, Run state and journal and Foundations.
 
 - `case_identity`: when a case in the tree is the same case as a recorded one (moves, renames, refactors) and the digest of the helpers it calls; tests_frozen decides, this module only identifies.
-- `moved_case`: the one other test file holding a recorded case whose own file has moved, and the record line naming it; `tests_frozen_rerecord` calls it.
+- `moved_case`: the one other test file holding a recorded case whose own file has moved, and the record line naming it; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
 - `tests_frozen_shared`: what `tests-frozen.sh`'s command modules share.
 - `tests_frozen_record`: its `record` command.
 - `tests_frozen_rewritten`: the judgement of a frozen record line after a refactor or a rebase rewrote the history under it; `tests_frozen_rerecord` calls it and writes the records.
@@ -936,6 +937,12 @@ When a case in the tree is the same case as a recorded one; `tests_frozen`, `tes
 - `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `assertion_statements(body)`: each assertion line with its continuation lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`. `tree_text(path)`: a tree file's text, `""` when it cannot be read.
 - `helpers_in(text, body)`: the helper text a body calls. `helper_digest(text, body)`: the digest of its assertion lines. `called_helpers(rev, name, body)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body)`: the digest over the helpers beside `name`.
 - `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(recorded, text, consumed)`: the case a rename left, where `recorded` is a `Recorded` namedtuple of `(name, case, digest)`. `changed_by_refactor(name, case)`: whether a refactor changed the case.
+
+## moved_case
+The one other test file holding a recorded case whose own file has moved; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
+- `sole_holder(name, case)`: `(path, bodies)` of the one other test file holding `case` at HEAD, when HEAD no longer holds `name`; else `None`. `holders(name, case)`: `(path, bodies)` of every test file holding `case` at HEAD.
+- `moved_to(name, case, recorded)`: `sole_holder`'s answer as `(path, body)` when that body keeps `recorded`'s assertion lines, else `None`. `moved_line(found, case)`: the record line naming it, with its `helpers:` line when the body calls a helper.
+- `HEAD`: the revision string `"HEAD"`.
 
 ## frozen_record
 The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its pass marker.
@@ -974,7 +981,7 @@ The `check-earlier` subcommand and the judgement of a frozen case that `check` s
 ## tests_frozen_rerecord
 The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands, and the readers both modules share; it never imports `tests_frozen`.
 - `is_diff_checked(line)`: bool for a `⟦diff-checked⟧` step. `rerecord_earlier(ledger, step)`, `rerecord_committed(step, root)`: re-record earlier steps' frozen cases; `rerecord_earlier` returns 3 for a step that is not diff-checked, 2 on an unreadable ledger or outside a repo.
-- `rerecord_refactored(ledger, green, check_earlier)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a decision to re-record (the judge's `Decided:` line or the owner's answer) after a `rerecord-refactored` skip or a `rerecord-rebased` refusal, and after a rebase; `rerecord_refactored` closes with `check_earlier(ledger, "", sanctioned=…)`, which `tests_frozen`'s `rerecord-refactored` passes in.
+- `rerecord_refactored(ledger, green, check_earlier)`, `rerecord_approved(ledger, approval, cases)`, `rerecord_rebased(ledger, pre)`: re-record after a refactor, on a decision to re-record (the judge's `Decided:` line, the owner's answer or a verify-test-change PASS's reason) after a `rerecord-refactored` skip or a `rerecord-rebased` refusal, and after a rebase; `rerecord_refactored` closes with `check_earlier(ledger, "", sanctioned=…)`, which `tests_frozen`'s `rerecord-refactored` passes in.
 - `earlier_records(lines, step, strict=False)`: yields each ticked step's (step, record path, record lines) but `step`'s; `strict` raises an unreadable record's OSError. `issue()`: `VERI_ISSUE`, else the `tdd/<n>-` branch's number, else `""`. `USAGE`: `tests-frozen.sh`'s usage line. `assertions_kept(frozen, new)`: True when every assertion statement of `frozen` is in `new`.
 
 # GitHub and issues
@@ -1464,6 +1471,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## seam_contract
 - `CONTRACTS`: per record-writing stage (`red-half`, `green-half`, `refactor-half`), the keys of its record the next stage reads that no committed fact holds (PRD 038.1 SC5). `READS`: per reading stage (`green-half`, `revise`, `reroute`, `refactor-half`, `step-close`), the stages whose records it reads, in order (`refactor-half`: `green-half`, then `red-half` for a Green `green-half.sh` did not finish).
 - `table()`: the contracts as `script-help.sh seam-settle.sh` prints them.
+
+## refactor_half
+- `first_budget(wt)`: `refactor-budget.sh 0`'s exit, 0 or 3, and the budget it printed; any other exit is a `fused.Stop`.
+- `launch_verdict(where, ctx, settled)`: launches verdict-refactor with the arguments `refactor-half.sh` and `revise.sh`'s re-verify share, stopping at `where`.
 
 ## reroute
 - `NAME`: the owner of `reroute.sh`'s wait record, which `run_step` reads to tell a call that resumes it.

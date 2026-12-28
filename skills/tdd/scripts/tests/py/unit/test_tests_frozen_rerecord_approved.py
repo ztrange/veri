@@ -132,8 +132,11 @@ def test_rerecord_approved_naming_no_case_exits_2_with_the_usage_and_writes_noth
 def test_rerecord_approved_naming_a_recorded_case_absent_at_head_exits_2_naming_it_and_writes_nothing_4642(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     repo, record = _two_stale(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits)
+    moved = "test_moved.py"
     (tmp_path / SUITE).write_text(CASE % ("two", 20))
-    repo.commit("delete test_one", all=True)
+    (tmp_path / moved).write_text(CASE % ("one", 10))
+    repo.add(moved)
+    repo.commit("move test_one to another test file", all=True)
     before = record.read_bytes()
 
     code, _, err = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_two",
@@ -324,23 +327,6 @@ def test_rerecord_approved_re_records_a_case_whose_recorded_file_is_gone_at_the_
         0, ["body: %s" % moved], [("test_one", moved, "the human said so")], (0, ""))
 
 
-def test_rerecord_approved_of_a_case_whose_recorded_file_is_gone_and_no_other_file_holds_exits_2_writing_nothing_6509(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    other = "test_other.py"
-    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, CASE % ("one", 1))[0]
-    (tmp_path / SUITE).unlink()
-    (tmp_path / other).write_text(CASE % ("two", 2))
-    repo.add(other)
-    repo.commit("delete the recorded file", all=True)
-    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    before = record.read_bytes()
-
-    code, _, err = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"],
-                           cwd=tmp_path)
-
-    assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
-
-
 def test_rerecord_approved_of_a_case_whose_recorded_file_is_gone_and_several_other_files_hold_exits_2_writing_nothing_6509(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     others = ["test_first.py", "test_second.py"]
@@ -431,24 +417,6 @@ def test_rerecord_approved_counts_only_test_files_as_holders_of_a_case_whose_rec
     assert (code, held, _approved_events(tmp_path)) == (0, ["body: %s" % moved], [("test_one", moved, "yes")])
 
 
-def test_rerecord_approved_of_a_case_whose_recorded_file_is_gone_and_only_a_non_test_file_holds_exits_2_writing_nothing_6509(
-        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
-    notes = "docs/notes.md"
-    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE, CASE % ("one", 1))[0]
-    (tmp_path / SUITE).unlink()
-    (tmp_path / "docs").mkdir()
-    (tmp_path / notes).write_text(CASE % ("one", 1))
-    repo.add(notes)
-    repo.commit("copy the case into the notes and delete the recorded file", all=True)
-    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
-    before = record.read_bytes()
-
-    code, _, err = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "yes", "test_one"],
-                           cwd=tmp_path)
-
-    assert (code, "test_one" in err, record.read_bytes() == before, _approved_events(tmp_path)) == (2, True, True, [])
-
-
 def test_rerecord_approved_re_records_at_the_one_defining_file_when_another_test_file_only_names_the_case_6509(
         tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
     moved, mention = "test_moved.py", "test_mention.py"
@@ -464,3 +432,32 @@ def test_rerecord_approved_re_records_at_the_one_defining_file_when_another_test
     held = [line.split("\t")[0] for line in record.read_text().splitlines() if line.startswith("body: ")]
 
     assert (code, held, _approved_events(tmp_path)) == (0, ["body: %s" % moved], [("test_one", moved, "yes")])
+
+
+def test_rerecord_approved_of_a_case_no_test_file_at_head_holds_drops_it_from_its_record_so_check_earlier_passes_6483(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE,
+                   CASE % ("one", 1) + "\n\n" + CASE % ("two", 2))[0]
+    (tmp_path / SUITE).write_text(CASE % ("two", 2))
+    repo.commit("delete test_one", all=True)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "the verifier: redundant",
+                                  SUITE + "::test_one"], cwd=tmp_path)[0]
+    text = record.read_text()
+    checked = run_cli(tests_frozen, ["check-earlier", PLAN_LEDGER, "--step", STEPS[1]], cwd=tmp_path)[:2]
+
+    assert (code, "\ttest_one\t" in text, "\ttest_two\t" in text, checked) == (0, False, True, (0, ""))
+
+
+def test_rerecord_approved_logs_an_event_for_a_case_it_drops_because_no_test_file_at_head_holds_it_6483(
+        tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits):
+    repo = _step_a(tmp_path, run_cli, tests_frozen, monkeypatch, fed_commits, SUITE,
+                   CASE % ("one", 1) + "\n\n" + CASE % ("two", 2))[0]
+    (tmp_path / SUITE).write_text(CASE % ("two", 2))
+    repo.commit("delete test_one", all=True)
+
+    code = run_cli(tests_frozen, ["rerecord-approved", PLAN_LEDGER, "--approval", "the verifier: redundant",
+                                  SUITE + "::test_one"], cwd=tmp_path)[0]
+
+    assert (code, _approved_events(tmp_path)) == (0, [("test_one", SUITE, "the verifier: redundant")])

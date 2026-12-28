@@ -9,6 +9,7 @@ import case_history
 import case_identity
 import case_reader
 import frozen_record
+import moved_case
 import run_dir
 import tunables
 from tests_frozen_rerecord import earlier_records
@@ -168,6 +169,44 @@ def _record_diff(record):
     return (title, digest, diff) if diff else None
 
 
+def _ledger_lines():
+    for ledger in (run_dir.ledger("", tunables.read("VERI_ISSUE")), ".tdd/ledger.md"):
+        try:
+            with open(ledger, encoding="utf-8") as handle:
+                return handle.read().splitlines()
+        except OSError:
+            continue
+    return []
+
+
+class UnheldCase(Exception):
+    pass
+
+
+def test_change(test_ids):
+    def with_helpers(rev, name, body):
+        return "\n".join([body, case_identity.called_helpers(rev, name, body)])
+
+    records = (frozen_record.body_record(line) for _, _, held in earlier_records(_ledger_lines(), "") for line in held)
+    digests = {(r[0], r[1]): r[2] for r in records if r}
+    parts = []
+    for test_id in test_ids:
+        name, _, case = test_id.partition("::")
+        if (name, case) not in digests:
+            raise UnheldCase(test_id)
+        frozen = _frozen(_Record(name, case, digests[name, case]))
+        holder = moved_case.sole_holder(name, case)
+        at = holder[0] if holder else name
+        now = dict(case_reader.cut_cases(case_history.text_at("HEAD", at))).get(case)
+        if frozen is None or (now is None and moved_case.holders(name, case)):
+            raise UnheldCase(test_id)
+        rev, locked, _ = frozen
+        head = "HEAD holds no such case." if now is None else "```\n%s\n```" % with_helpers("HEAD", at, now)
+        parts.append("#### %s\n\nLocked body:\n\n```\n%s\n```\n\nBody at HEAD:\n\n%s"
+                     % (test_id, with_helpers(rev, name, locked), head))
+    return "\n\n".join(parts).encode()
+
+
 def section(step, phase):
     case_history.kept_answers = {}
     try:
@@ -177,17 +216,9 @@ def section(step, phase):
 
 
 def _section(step, phase):
-    lines = []
     shown = []
-    for ledger in (run_dir.ledger("", tunables.read("VERI_ISSUE")), ".tdd/ledger.md"):
-        try:
-            with open(ledger, encoding="utf-8") as handle:
-                lines = handle.read().splitlines()
-            break
-        except OSError:
-            continue
     parts = []
-    for _, _, held in earlier_records(lines, step):
+    for _, _, held in earlier_records(_ledger_lines(), step):
         records = [r for r in map(frozen_record.body_record, held) if r]
         for name, case, digest in records:
             changed = _record_diff(_Record(name, case, digest))

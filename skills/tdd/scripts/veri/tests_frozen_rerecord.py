@@ -131,10 +131,10 @@ def _earlier_line(run, record, frozen):
     """`record`, or the lines that replace it now that HEAD holds the `frozen` (name, case, digest) otherwise."""
     name, case, digest = frozen
     if name not in run.after:
-        run.after[name] = case_history.cases_at("HEAD", name)
+        run.after[name] = case_history.cases_at(moved_case.HEAD, name)
     before = case_history.cases_at(_recorded_base(run.base, frozen, run.base), name)
     now = run.after[name].get(case)
-    head_text = case_history.text_at("HEAD", name, quiet=True)
+    head_text = case_history.text_at(moved_case.HEAD, name, quiet=True)
     if now is None:
         case = _renamed_case(run.base, frozen, head_text, before)
         now = run.after[name].get(case)
@@ -174,7 +174,7 @@ def rerecord_earlier(ledger, step):
     except OSError as error:
         raise _NoAnswer(error) from error
     for case, at in run.moved:
-        tests_frozen_rewritten.mark_rerecorded(case, at, case_history.commit_of("HEAD"))
+        tests_frozen_rewritten.mark_rerecorded(case, at, case_history.commit_of(moved_case.HEAD))
     return 0
 
 
@@ -189,13 +189,13 @@ def rerecord_committed(step, root):
 
 def _head_and_fresh(name, records):
     """The cases the step's commit left in `name`, and those among them that are new and no record names."""
-    at_head = case_history.cases_at("HEAD", name)
+    at_head = case_history.cases_at(moved_case.HEAD, name)
     before = case_history.cases_at("HEAD~1", name) if case_history.has_rev("HEAD~1") else {}
     if os.path.exists(name):
         with open(name, encoding="utf-8", errors="replace") as handle:
             tree = dict(cut_cases(handle.read()))
         if tree != at_head:
-            at_head, before = tree, case_history.cases_at("HEAD", name)
+            at_head, before = tree, case_history.cases_at(moved_case.HEAD, name)
     recorded = {r[1] for r in map(body_record, records) if r and r[0] == name}
     return at_head, [c for c in at_head if c not in recorded and c not in before]
 
@@ -239,6 +239,10 @@ def _snapshot(lines):
     return {path: _read_text(path) for _, path, __ in earlier_records(lines, "")}
 
 
+def _write_back(snapshot):
+    return all([write_record(path, [text]) for path, text in snapshot.items()])
+
+
 def assertions_kept(frozen, new):
     return not collections.Counter(case_identity.assertion_statements(frozen)) - collections.Counter(
         case_identity.assertion_statements(new))
@@ -265,14 +269,14 @@ def rerecord_refactored(ledger, green, check_earlier):
         lines, green, exempt, recorded_helpers, rerecorded, kept, issue))
     snapshot = _snapshot(lines)
     if not rewrite_records(earlier_records(lines, ""), rewrite):
+        _write_back(snapshot)
         return 2
     code = check_earlier(ledger, "", sanctioned=exempt)
     if code != 0:
         # A failed check, exit 1 or 2, keeps no rewrite: .tdd/ is gitignored, so a record left at the refactored
         # digests would make the revert route skip every case (#4554).
-        for path, text in snapshot.items():
-            if not write_record(path, [text]):
-                return 2
+        if not _write_back(snapshot):
+            return 2
     else:
         tests_frozen_rewritten.log_rerecords(green, rerecorded, kept[1])
     return code
@@ -314,23 +318,26 @@ def _approved_line(texts, seen, key, name):
 @_exits_2_without_answer
 def rerecord_approved(ledger, approval, cases):
     """`rerecord-approved`: re-record the named `cases` of every earlier record at their HEAD bodies, each with its
-    `helpers:` line, on a human's non-empty `approval`; every other record line is left as it was. A case whose
-    recorded file is gone is read at the one other file holding it. Each re-recorded case logs one
-    `tests-frozen-rerecord-approved` event carrying the approval as given."""
+    `helpers:` line, on a non-empty `approval`; every other record line is left as it was. A case whose
+    recorded file is gone is read at the one other file holding it; one no test file holds is dropped. Each case logs
+    one `tests-frozen-rerecord-approved` event carrying the approval as given."""
     lines = _ledger_lines_from_toplevel(ledger)
     recorded = {(body[0], body[1]) for _, __, records in earlier_records(lines, "")
                 for body in filter(None, map(body_record, records))}
     chosen = _chosen_cases(recorded, cases)
     at = {key: _approved_file(*key) for key in chosen}
-    texts = {name: case_history.text_at("HEAD", name, quiet=True) for name in at.values()}
+    texts = {name: case_history.text_at(moved_case.HEAD, name, quiet=True) for name in at.values()}
     heads = {key: "\n".join(case_identity.bodies_of(texts[at[key]], key[1])) for key in chosen}
-    gone = ["%s (%s)" % (case, name) for name, case in sorted(heads) if not heads[(name, case)]]
+    absent = {key for key in chosen if not heads[key]}
+    gone = ["%s (%s)" % (case, name) for name, case in sorted(absent) if moved_case.holders(name, case)]
     if gone:
         raise _NoAnswer("HEAD does not hold %s" % ", ".join(gone))
     seen = {}
 
     def rewrite(line):
         key = line.frozen[:2]
+        if key in absent:
+            return None
         return _approved_line(texts, seen, key, at[key]) if key in chosen else line.text
     snapshot = _snapshot(lines)
     if rewrite_records(earlier_records(lines, ""), tests_frozen_rewritten.by_line(rewrite)):
@@ -339,8 +346,7 @@ def rerecord_approved(ledger, approval, cases):
                           ["case=" + case, "file=" + at[(name, case)], "approval=" + approval])
         return 0
     # A record that could not be written keeps no rewrite of the others: the approval took whole or not at all.
-    for path, text in snapshot.items():
-        write_record(path, [text])
+    _write_back(snapshot)
     return 2
 
 

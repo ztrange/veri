@@ -137,3 +137,44 @@ def test_green_fills_the_guard_probe_timeout_slot_with_the_mutation_probe_timeou
     set_to_45 = render_green(module, spec, "step", capsysbinary)
 
     assert (unset, set_to_45) == ((0, b"[600]\n", b""), (0, b"[45]\n", b""))
+
+
+def test_6483_a_refactor_revise_whose_reason_has_test_change_lines_may_edit_those_cases_and_helpers_only_to_restore_the_check(
+        tmp_path, capsysbinary):
+    module, prompts, spec = scripts_tree(tmp_path)
+    (prompts / "develop-revise.md").write_bytes(b"[{{TEST_REWRITE}}]\n")
+    (prompts / "_develop-test-rewrite-none.md").write_bytes(b"PLANTED-NONE\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"a check was lost\nTEST_CHANGE: tests/test_a.py::test_a\n")
+
+    code = module.main(["revise", "refactor", spec, "step", "make test", str(reason)])
+
+    assert (code, *capsysbinary.readouterr()) == (
+        0, b"[PLANTED-NONE You may edit the cases the `TEST_CHANGE:` lines of the rejection reason name, "
+           b"and the helpers they call, only to put the lost check back.]\n", b"")
+
+
+def test_6483_a_refactor_revise_whose_reason_has_no_test_change_line_gets_no_edit_permission(
+        tmp_path, capsysbinary):
+    module, prompts, spec = scripts_tree(tmp_path)
+    (prompts / "develop-revise.md").write_bytes(b"[{{TEST_REWRITE}}]\n")
+    (prompts / "_develop-test-rewrite-none.md").write_bytes(b"PLANTED-NONE\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"a helper is duplicated\n")
+
+    code = module.main(["revise", "refactor", spec, "step", "make test", str(reason)])
+
+    assert (code, *capsysbinary.readouterr()) == (0, b"[PLANTED-NONE]\n", b"")
+
+
+def test_6483_a_non_refactor_revise_whose_reason_has_test_change_lines_gets_no_edit_permission(
+        tmp_path, capsysbinary):
+    module, prompts, spec = scripts_tree(tmp_path)
+    (prompts / "develop-revise.md").write_bytes(b"[{{TEST_REWRITE}}]\n")
+    (prompts / "_develop-test-rewrite-none.md").write_bytes(b"PLANTED-NONE\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"a check was lost\nTEST_CHANGE: tests/test_a.py::test_a\n")
+
+    code = module.main(["revise", "green", spec, "step", "make test", str(reason)])
+
+    assert (code, *capsysbinary.readouterr()) == (0, b"[PLANTED-NONE]\n", b"")
