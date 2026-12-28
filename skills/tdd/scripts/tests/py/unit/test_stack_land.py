@@ -725,6 +725,32 @@ def test_a_merge_call_that_errors_without_naming_the_rules_then_a_read_of_the_pu
         0, 1, [pull, pull], [("merge-lock.sh", "take"), ("merge-lock.sh", "release")]), err
 
 
+def test_after_a_merge_call_that_exits_non_zero_the_settle_window_waits_before_its_first_read_of_the_pull_request(
+        monkeypatch, run_cli, stack_land):
+    cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
+    world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7,
+                  opens=url)
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "run_gh", lambda *args, stderr=None: (
+        world.gh.append(("gh",) + args) or subprocess.CompletedProcess(["gh", *args], 1, "", "HTTP 502: Bad Gateway\n")))
+    pull, waited_and_read = "repos/owner/repo/pulls/90", []
+    listing = github.gh_api
+
+    def gh_api(path, stderr=None):
+        if path == pull:
+            waited_and_read.append("read")
+        return listing(path, stderr=stderr)
+
+    monkeypatch.setattr(github, "gh_api", gh_api)
+    monkeypatch.setattr(importlib.import_module("veri.merge_common").time, "sleep",
+                        lambda seconds: waited_and_read.append(("wait", seconds)))
+
+    code, out, err = run_cli(stack_land, ["--now"], env={
+        "VERI_GH_DRIVER": "rest", "VERI_MERGE_SETTLE_READS": "3", "VERI_MERGE_SETTLE_SLEEP": "7"})
+
+    assert (code, waited_and_read) == (0, [("wait", 7), "read"]), err
+
+
 def test_a_pull_request_not_reading_merged_by_the_end_of_the_settle_window_exits_2_naming_the_last_state_read_the_merge_called_once_the_lock_freed(
         monkeypatch, run_cli, stack_land):
     cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
