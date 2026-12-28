@@ -540,6 +540,14 @@ def test_the_real_pycache_guard_fails_a_planted_case_that_adds_changes_or_remove
 
     result = pytester.runpytest_inprocess("-p", "no:cacheprovider", "-k", "adds or changes or removes", plugins=[conftest])
     result.assert_outcomes(failed=3)
+    result.stdout.fnmatch_lines([
+        "*_ test_adds _*",
+        "E * AssertionError: the case left * changed: __pycache__/added.pyc",
+        "*_ test_changes _*",
+        "E * AssertionError: the case left * changed: __pycache__/kept.pyc",
+        "*_ test_removes _*",
+        "E * AssertionError: the case left * changed: __pycache__/doomed.pyc",
+    ])
 
     for name in ("added.pyc",):
         (cache / name).unlink(missing_ok=True)
