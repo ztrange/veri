@@ -1218,3 +1218,20 @@ def test_6484_after_a_carried_rebase_a_reject_of_a_case_a_ticked_puts_back_step_
     assert (code, out.splitlines()[-1], fake.bails(), len(added),
             [(case in note, reason in note) for note in notes]) == (
         1, "stopped at 4 bailed revise-exhausted", [("12", "revise-exhausted", "test-change")], 0, [(True, True)])
+
+
+def test_6484_a_resume_reject_that_names_every_judged_case_keeps_the_rebased_from_file(resume, monkeypatch):
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    record = resume.wt / ".tdd" / "issue-12-rebased-from"
+    record.write_text(PRE + "\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("tests/t.py::test_a lost its check\nVERDICT: REJECT\n")
+    fake = Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)},
+                  waits={"verdict-test-change": [1]})
+    monkeypatch.setattr(importlib.import_module("preflight_support"), "run_script", fake)
+
+    code, _, _, _ = resume(fake=fake)
+
+    added = [c for c in fake.calls if c[0] == "add-ledger-step.sh"]
+    assert (code, len(added), record.exists() and set(record.read_text().split())) == (0, 1, {PRE})
