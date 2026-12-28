@@ -993,3 +993,16 @@ def test_clocks_stuck_reason_reports_the_idle_tool_over_the_silent_log_when_both
     reasons = [clocks.stuck_reason(t, t, 4242) for t in (1000, 1101)]
 
     assert reasons == ["", "no descendant CPU for 101s (VERI_TOOL_IDLE window 100s)"]
+
+
+def test_attempt_once_reaps_a_leaf_that_has_written_its_exit_code_file_but_not_yet_exited_before_returning_6536(
+        monkeypatch, tmp_path, supervise, fake_processes):
+    launch = a_launch(supervise, tmp_path)
+    reaped = []
+    leaf_launched(monkeypatch, fake_processes, {}, on_launch=lambda: pathlib.Path(launch.rcfile).write_text("0\n"))
+    monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: reaped.append(self.pid) or 0)
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+
+    supervise.attempt_once(supervise.LeafHolder(), launch, None)
+
+    assert process_fakes.FakePopen.pid in reaped
