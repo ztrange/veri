@@ -37,6 +37,7 @@ from tests_frozen_rerecord import earlier_records
 USAGE = "usage: preflight.sh <n> <slug>"
 SET_UP_STEP = 3
 TEST_CHANGE_LEAF = "verdict-test-change"
+WORKTREE_SETUP = "worktree-setup.sh"
 
 def handed_back(n, wt, ledger):
     """PREFLIGHT.md step 3's block for a worktree issue-worktree.sh handed back: discard a killed leaf's leftovers,
@@ -73,7 +74,7 @@ def handed_back(n, wt, ledger):
             f.write(pre + "\n")
         launch_test_change(n, wt, cases)
         settle_test_change(n, wt, ledger, label(*rerecord), code, cases)
-    checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+    checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
 
 
 def settle_test_change(n, wt, ledger, refused, code, cases):
@@ -197,7 +198,7 @@ def set_up(n, slug, detect):
     CARRIED["run"] = "resume" if resume else "fresh"
     if not resume:
         checked(SET_UP_STEP, script("unlabel-issue.sh"), n, cwd=wt)
-    checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+    checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
     refuse_unreachable(wt)
     if os.path.exists(run_dir.run_file(wt, "handed-back")):
         handed_back(n, wt, ledger)
@@ -271,7 +272,7 @@ def run(argv, wt):
     if saved and saved[0] == TEST_CHANGE_LEAF:
         ledger = os.path.relpath(run_dir.ledger(".", n))
         settle_test_change(n, wt, ledger, *saved[1:])
-        checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+        checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
         wt, fast, body_file = prepared(n, wt, ledger, True, detect)
         saved = None
     elif saved is None:
