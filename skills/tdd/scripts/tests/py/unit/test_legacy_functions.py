@@ -21,7 +21,7 @@ def with_git(fake_processes, table, status=""):
     None,
     "I looked at the plan.\n",
     GOOD + "FUNCTION: src/a.py | nitz\n",
-    GOOD + "FUNCTION: src/a.py | nitz | untested\n",
+    "FUNCTION: src/a.py | nitz | untested\n",
     GOOD + "FUNCTION: src/a.py | nitz | legacy\n",
     "FUNCTION: src/a.py | nitz | legacy\n" + GOOD,
     GOOD + "FUNCTION: src/a.py | nitz | legacy\nMUTATION: src/a.py | return 3\n",
@@ -39,7 +39,7 @@ def test_a_report_that_cannot_be_read_exits_2_with_one_stderr_line_probing_and_r
     code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert (code, len(err.splitlines()), [c for c in fake.calls if "mutation-probe" in c],
-            (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False)
+            (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, 1, [], False), report
 
 
 def test_an_unreadable_mutation_line_beside_a_readable_one_exits_2_probing_and_recording_nothing(
