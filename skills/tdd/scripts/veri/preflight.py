@@ -70,8 +70,8 @@ def handed_back(n, wt, ledger):
             with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
                 f.write(pre + "\n")
             launch_test_change(n, wt, cases)
-            call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)
-            raise fused.Waiting(TEST_CHANGE_LEAF)
+            if call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)[0] == 3:
+                raise fused.Waiting(TEST_CHANGE_LEAF)
         raise Stop(SET_UP_STEP, label(*rerecord), code)
     checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
 
