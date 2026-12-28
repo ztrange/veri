@@ -41,7 +41,6 @@ from tests_frozen_rerecord import earlier_records
 
 USAGE = "usage: preflight.sh <n> <slug>"
 SET_UP_STEP = 3
-TEST_CHANGE_LEAF = "verdict-test-change"
 WORKTREE_SETUP = "worktree-setup.sh"
 REBASED_FROM = "-rebased-from"
 
@@ -171,10 +170,10 @@ def insert_puts_back(n, wt, cases):
 def await_test_change(refused):
     """The launched verdict's exit code; a wait that runs out is recorded for a second call."""
     n, wt = refused.n, refused.wt
-    verdict = call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)[0]
+    verdict = call(script("wait-leaf.sh"), fused.TEST_CHANGE_LEAF, cwd=wt)[0]
     if verdict == 3:
-        save_pending(wt, n, TEST_CHANGE_LEAF, refused.what, refused.code, refused.cases)
-        raise fused.Waiting(TEST_CHANGE_LEAF)
+        save_pending(wt, n, fused.TEST_CHANGE_LEAF, refused.what, refused.code, refused.cases)
+        raise fused.Waiting(fused.TEST_CHANGE_LEAF)
     if verdict == 2:
         if call(script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
             raise Stop(SET_UP_STEP, "stop-requested.sh exit 0 now", 2)
@@ -229,7 +228,7 @@ def launch_test_change(refused):
     if not os.path.exists(run_dir.issue_file(wt, n, "-spec.md")):
         fused.checked(SET_UP_STEP, script("capture-spec.sh"), n, cwd=wt, out=run_dir.issue_file("", n, "-spec.md"))
     pinned_scripts.hand_to_leaf_user(wt)
-    fused.launch(SET_UP_STEP, wt, TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
+    fused.launch(SET_UP_STEP, wt, fused.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
 
 
 def recorded_base(n, wt, main):
@@ -390,7 +389,7 @@ def run(argv, wt):
     detect = script("detect-test-command.sh")
     saved = load_pending(wt, n)
     fast = body_file = None
-    if saved and saved[0] == TEST_CHANGE_LEAF:
+    if saved and saved[0] == fused.TEST_CHANGE_LEAF:
         settle_test_change(RefusedRerecord(n, wt, *saved[1:]))
         checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
         wt, fast, body_file = prepared(wt, detect, *resumed_inputs(n, wt))

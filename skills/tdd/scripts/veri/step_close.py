@@ -193,7 +193,7 @@ def checks(here, green_sha):
     if verdict == 1:
         leave_rejected(here, green_sha, skipped)
     if verdict:
-        raise fused.Stop(SUBSTEP, "verdict-test-change exit %d" % verdict, verdict)
+        raise fused.Stop(SUBSTEP, "%s exit %d" % (fused.TEST_CHANGE_LEAF, verdict), verdict)
     approve(wt, n, skipped)
     fused.checked(SUBSTEP, *rerecord, cwd=wt)
 
@@ -239,7 +239,7 @@ def skipped_cases(wt, refused, said):
 def judge(here, cases):
     """verdict-test-change over <cases>, launched unless this conductor already has, and waited on: its code."""
     wt, n, step = here.wt, here.n, here.step
-    leaf = "verdict-test-change"
+    leaf = fused.TEST_CHANGE_LEAF
     if fused.load_wait(wt, n, NAME) is None:
         args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP, wt, n), cases)
         fused.launch(SUBSTEP, wt, leaf, *args, env=fused.step_env(n, step), **files)

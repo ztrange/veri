@@ -221,6 +221,7 @@ def launch(where, wt, name, command, *args, env, out, err, clear=()):
             out=out, err=err)
 
 
+TEST_CHANGE_LEAF = "verdict-test-change"
 TEST_CHANGE_REASON = "verify-test-change.reason"
 
 

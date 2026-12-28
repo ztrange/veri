@@ -202,11 +202,10 @@ def _judge_and_settle(resume, state, cases):
 
 def _judge(resume, state, cases):
     """Launches verdict-test-change over <cases> and records the wait."""
-    import preflight
     n, wt = resume.n, resume.wt
     args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n), cases)
-    fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
-    state.update(leaf=preflight.TEST_CHANGE_LEAF, cases=cases)
+    fused.launch(SUBSTEP_4, wt, fused.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
+    state.update(leaf=fused.TEST_CHANGE_LEAF, cases=cases)
     fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
 
 
