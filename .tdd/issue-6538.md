@@ -18,3 +18,4 @@
 - [x] After a merge call that exited 0, `_landing` in `skills/tdd/scripts/veri/stack_land.py` makes its first read of the pull request with no wait before it ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `main` answers an unanswered read after the lock is taken with the "...got no answer...; the merge lock freed, nothing merged" refusal, not an escaping exception ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `stack_live._pulls_onto` ignores a pull request whose answer does not name the stack as its base ref ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `_pull_request` skips an open pull request whose record reads `cross_repository` when choosing one to reuse, and opens a new one instead (`own = [pr for pr in reused if not pr.cross_repository]`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
