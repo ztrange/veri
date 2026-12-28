@@ -827,6 +827,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `foreign_suites`: the suites `affected-suites.sh` selects outside veri's own tree, by file names and imports.
 - `full-tier-time.sh`: how long the full tier takes, from recorded runs.
 - `green_record`: `timed-test-run.sh`'s record of green runs, one JSON file per worktree under the main working tree's `.tdd/test-records/`, keyed on the worktree's tree, the tier, the command and the venv lock's hash (#4860).
+- `break-check.sh`: apply a file of breaks together, run a command once, restore.
 - `mutation-parity.sh`: check the pairs of recorded mutations.
 - `mutation-probe.sh`: apply a mutation, run a command, restore.
 - `pin-fast-tier.sh`: run the fast tier over the tree a pin would commit.
