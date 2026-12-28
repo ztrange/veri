@@ -103,3 +103,16 @@ def test_6558_the_quiet_test_files_command_receives_a_rows_case_as_its_only_argu
                          cwd=tmp_path, capture_output=True, text=True)
 
     assert (ran.returncode, ran.stdout) == (0, "one: caught\n"), ran.stderr
+
+
+@pytest.mark.process("break-check.sh sent SIGTERM by the sh command it runs with a break applied, in tmp_path")
+def test_6558_a_term_makes_break_check_exit_128_plus_the_signal_number_with_no_row_answered(tmp_path):
+    (tmp_path / "one.txt").write_text("alpha\n")
+    row = {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+
+    ran = subprocess.run([str(SCRIPTS / "break-check.sh"), "breaks.jsonl", "--", "sh", "-c",
+                          "grep -q alpha one.txt || { kill -TERM $PPID; exec sleep 20; }"],
+                         cwd=tmp_path, capture_output=True, text=True, timeout=10)
+
+    assert (ran.returncode, ran.stdout) == (128 + signal.SIGTERM, ""), ran.stderr
