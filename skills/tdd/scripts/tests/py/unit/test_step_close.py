@@ -1012,3 +1012,29 @@ def test_verdict_test_change_is_launched_with_the_steps_veri_issue_and_veri_step
 
     env = fake.call("detach-leaf.sh")[3]
     assert (env["VERI_ISSUE"], env["VERI_STEP"]) == ("12", STEP)
+
+
+def test_a_rerecord_refactored_exit_2_printing_skipped_lines_launches_no_verdict_test_change_and_stops_with_2_6483(
+        close, tmp_path):
+    earlier = "zero works ⟦criterion 9⟧"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+
+    class Unanswered(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",):
+                return 2, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            return answer
+
+    code, out, err, fake = close(fake=Unanswered(), ledger=ledger)
+
+    assert [c[1] for c in fake.calls if c[0] == "detach-leaf.sh"] == []
+    assert code == 2, out
+    assert out.splitlines()[-1].startswith("stopped at 6 tests-frozen.sh rerecord-refactored")
+    assert out.splitlines()[-1].endswith(" exit 2")
+    assert "clear-refactor-pending.sh" not in fake.names() and ("git", ("commit",)) not in _named(fake)
