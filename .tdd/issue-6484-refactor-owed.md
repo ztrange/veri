@@ -192,3 +192,4 @@ not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `n, 
 - test-only | Long Parameter List: Introduce Parameter Object — the functions in `test_resume_start.py` that take more than 4 parameters, including the nested `go` helper
 - test-only | Large Module: Extract Class — split `test_resume_start.py` (over 400 lines), moving the carried-rebase and test-change cases into their own test file
 taken | Long Function: Extract Function — `handed_back` in `skills/tdd/scripts/veri/preflight.py` is over 30 lines; move the re-record and `test-change` verdict tail into its own function
+applied | c2a76770bf1c9b3fd73bd8e660068d72e3ac3e70 | Long Function: Extract Function — `handed_back` in `skills/tdd/scripts/veri/preflight.py` is over 30 lines; move the re-record and `test-change` verdict tail into its own function	refactor: extract rerecord_or_judge from handed_back (#6484)
