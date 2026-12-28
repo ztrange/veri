@@ -165,3 +165,16 @@ def test_6483_a_refactor_revise_whose_reason_has_no_test_change_line_gets_no_edi
     code = module.main(["revise", "refactor", spec, "step", "make test", str(reason)])
 
     assert (code, *capsysbinary.readouterr()) == (0, b"[PLANTED-NONE]\n", b"")
+
+
+def test_6483_a_non_refactor_revise_whose_reason_has_test_change_lines_gets_no_edit_permission(
+        tmp_path, capsysbinary):
+    module, prompts, spec = scripts_tree(tmp_path)
+    (prompts / "develop-revise.md").write_bytes(b"[{{TEST_REWRITE}}]\n")
+    (prompts / "_develop-test-rewrite-none.md").write_bytes(b"PLANTED-NONE\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"a check was lost\nTEST_CHANGE: tests/test_a.py::test_a\n")
+
+    code = module.main(["revise", "green", spec, "step", "make test", str(reason)])
+
+    assert (code, *capsysbinary.readouterr()) == (0, b"[PLANTED-NONE]\n", b"")
