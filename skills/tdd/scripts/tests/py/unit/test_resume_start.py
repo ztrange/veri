@@ -965,6 +965,23 @@ def test_6484_called_again_while_the_test_change_verdict_of_a_carried_rebase_run
         [("verdict-test-change",)], [], False, 3)
 
 
+def test_6484_the_call_that_settles_a_waiting_test_change_verdict_records_the_rebased_tip_and_drops_the_kept_base(
+        resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("PASS: main moved the check")
+    answers = {("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)}
+    rebased, kept = (resume.wt / ".tdd" / ("issue-12-resume-%s" % name) for name in ("rebased", "rebase-base"))
+    resume(fake=Rebase(answers, waits={"verdict-test-change": [3]}))
+    assert (rebased.exists(), kept.exists()) == (False, True)
+
+    code, out, err, fake = resume(fake=Rebase(answers))
+
+    assert (code, rebased.exists() and rebased.read_text().split(), kept.exists()) == (0, [PRE], False)
+
+
 @pytest.mark.parametrize("put_back, judged, added", [
     (("test_a",), [("tests/t.py::test_c",)], ["tests/t.py::test_c"]),
     (("test_a", "test_c"), [], []),
