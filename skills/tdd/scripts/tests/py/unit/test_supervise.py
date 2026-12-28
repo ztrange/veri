@@ -1048,3 +1048,16 @@ def test_attempt_once_scans_for_the_leafs_descendants_once_per_awake_second_howe
     supervise.attempt_once(supervise.LeafHolder(), launch, None)
 
     assert scans == [1000, 1001]
+
+
+def test_attempt_once_ends_what_an_ended_leaf_started_with_its_watchs_kill_poll_grace_6536(
+        monkeypatch, tmp_path, supervise, fake_processes):
+    launch = a_launch(supervise, tmp_path, watch=supervise.Watch(False, "100", "180", "1", 2.5))
+    graces = []
+    leaf_launched(monkeypatch, fake_processes, {}, on_launch=lambda: pathlib.Path(launch.rcfile).write_text("0\n"))
+    monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(supervise, "end_seen", lambda _seen, grace: graces.append(grace))
+
+    supervise.attempt_once(supervise.LeafHolder(), launch, None)
+
+    assert graces == [2.5]
