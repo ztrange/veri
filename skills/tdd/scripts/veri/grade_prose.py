@@ -331,6 +331,25 @@ class GraderLaunches:
             os.unlink(g.name)
 
 
+def first_reply(launches, prompt, wanted, retries):
+    """Launch the grader on the full-list prompt file `prompt`, relaunching a reply that breaks the protocol, and
+    remove the file: `(None, stream, reply)`, or `(the ending Grading, None, None)` when the leaf exited non-zero."""
+    import grader_leaf
+    try:
+        for _ in range(retries + 1):
+            raw = launches.launch(prompt)
+            if raw is None:
+                return grader_leaf.no_verdict("the grader leaf exited non-zero"), None, None
+            reply = extract(raw)
+            if "BEGIN GRADES" in reply and grader_leaf.keeps_protocol(reply, wanted):
+                break
+            if "BEGIN GRADES" not in reply and safeguard_stopped(raw):
+                break
+    finally:
+        os.unlink(prompt)
+    return None, raw, reply
+
+
 def grade_unit(path, unit, read=None):
     """Grade `unit` against the requirements list `path` names: what `grade-prose.sh <path> <unit>` does.
 
@@ -357,18 +376,9 @@ def grade_unit(path, unit, read=None):
               % raw_retries, file=sys.stderr)
         return grader_leaf.Grading(2)
     wanted = [row.split("\t", 1)[0] for row in claims.splitlines()]
-    try:
-        for _ in range(retries + 1):
-            raw = launches.launch(f.name)
-            if raw is None:
-                return grader_leaf.no_verdict("the grader leaf exited non-zero")
-            reply = extract(raw)
-            if "BEGIN GRADES" in reply and grader_leaf.keeps_protocol(reply, wanted):
-                break
-            if "BEGIN GRADES" not in reply and safeguard_stopped(raw):
-                break
-    finally:
-        os.unlink(f.name)
+    ended, raw, reply = first_reply(launches, f.name, wanted, retries)
+    if ended is not None:
+        return ended
     cost = leaf_log.cost(raw.splitlines())
     if "BEGIN GRADES" not in reply:
         if safeguard_stopped(raw):
