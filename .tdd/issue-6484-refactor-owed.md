@@ -228,3 +228,4 @@ applied | abd4f41ee3e0fb55680a1fce9e69b1f806eb5bea | Long Function: Extract Func
 taken | Long Parameter List: Introduce Parameter Object — `settle_test_change` (6 parameters), `await_test_change` (5) and `prepared` (5) in `preflight.py` take more than 4
 applied | d10a2ba625dd03f19ab3adaf95f68871d7ac208f | Long Parameter List: Introduce Parameter Object — `settle_test_change` (6 parameters), `await_test_change` (5) and `prepared` (5) in `preflight.py` take more than 4	chore: record the structural pass's taken candidate (#6484)
 taken | Data Clumps: Introduce Parameter Object — `refused, code, cases` travel together through `settle_test_change`, `await_test_change` and `save_pending`
+applied | 08c438f47b5b4970ecdd0777c0472ba6ad478a21 | Data Clumps: Introduce Parameter Object — `refused, code, cases` travel together through `settle_test_change`, `await_test_change` and `save_pending`	chore: record the structural pass's taken candidate (#6484)
