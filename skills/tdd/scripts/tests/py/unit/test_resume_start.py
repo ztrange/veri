@@ -687,6 +687,19 @@ def test_6484_a_carried_rebase_whose_re_record_exits_1_launches_verdict_test_cha
     assert launches == [("test-change", ".tdd/issue-12-spec.md", "tests/t.py::test_a", "tests/t.py::test_c")]
 
 
+def test_6484_a_carried_rebase_whose_re_record_exits_1_naming_no_recorded_case_stops_launching_no_test_change(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    refused = "test_ghost (%s)\n" % step
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, refused)}))
+
+    assert (code, out.splitlines()[-1].split()[:3], fake.launched()) == (
+        1, ["stopped", "at", "4"], ["develop-rebase", "verdict-rebase"])
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
