@@ -31,7 +31,7 @@ def main(argv):
         if row is None:
             return entry.refuse(f"break-check.sh: line {number} is not a row")
         rows.append(row)
-    if run_with({}, argv[2:], timeout=time_bound()).returncode:
+    if run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=time_bound()).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
     answers = [answer_alone(row) for row in rows]
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]

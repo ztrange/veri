@@ -76,3 +76,16 @@ def test_6558_a_term_while_breaks_are_applied_ends_that_run_and_leaves_git_statu
             checker.kill()
             checker.wait()
     assert left == (False, "keep alpha keep\n", "keep gamma keep\n", "")
+
+
+@pytest.mark.process("break-check.sh on an sh command in tmp_path that prints on every run")
+def test_6558_stdout_holds_only_the_row_answers_when_the_command_prints(tmp_path):
+    (tmp_path / "one.txt").write_text("alpha\n")
+    row = {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+
+    ran = subprocess.run([str(SCRIPTS / "break-check.sh"), "breaks.jsonl", "--", "sh", "-c",
+                          "echo printed by the command; grep -q alpha one.txt"],
+                         cwd=tmp_path, capture_output=True, text=True)
+
+    assert (ran.returncode, ran.stdout) == (0, "one: caught\n"), ran.stderr
