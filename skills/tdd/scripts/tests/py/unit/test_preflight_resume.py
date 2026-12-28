@@ -1207,6 +1207,27 @@ def test_6484_a_test_change_verdict_that_exits_2_bails_no_verdict_and_stops_at_3
         2, "stopped at 3 bailed no-verdict", [("12", "no-verdict", "test-change", "--note-file")], [], before)
 
 
+def test_6484_a_test_change_verdict_that_exits_2_under_a_now_stop_request_stops_with_2_and_runs_no_bail(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+
+    class StoppedWhileJudging(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "wait-leaf.sh":
+                self.answers[("stop-requested.sh", None)] = (0, "now\n")
+            return answer
+
+    fake = StoppedWhileJudging(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (2, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    assert (code, [args[:3] for script, args, _, _ in fake.calls if script == "bail.sh"]) == (2, [])
+
+
 def test_6484_a_rerecord_approved_that_exits_2_stops_at_3_with_no_test_change_comment_and_no_baseline(
         drive, monkeypatch):
     wt = drive.wt
