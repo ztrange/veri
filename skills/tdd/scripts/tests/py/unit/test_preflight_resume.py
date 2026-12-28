@@ -1095,3 +1095,38 @@ def test_5912_a_relaunch_that_skips_the_baseline_records_the_skip_with_the_sha_i
 
     recorded = [c[1] for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("baseline-skipped",)]
     assert (code, recorded) == (0, [("baseline-skipped", "sha=" + POST)])
+
+
+def test_6484_a_cloud_root_run_has_handed_the_worktree_to_uid_1000_when_the_test_change_verdict_is_launched(
+        drive, monkeypatch):
+    wt, step = drive.wt, "add one ⟦criterion 1⟧"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / "src").mkdir()
+    (wt / "src" / "app.py").write_text("x = 1\n")
+    handed = set()
+    missing_at_launch = []
+
+    class OwnersAtLaunch(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            if os.path.basename(name) == "detach-leaf.sh":
+                entries = [wt, wt / "src", wt / "src" / "app.py"]
+                missing_at_launch.append([str(path) for path in entries if str(path) not in handed])
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    fake = OwnersAtLaunch(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
+                               ("stop-requested.sh", None): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args))
+    monkeypatch.setattr(importlib.import_module("veri.preflight").pinned_scripts, "leaf_user_blocked_at",
+                        lambda path, bits: None)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda path, uid, gid, **_: handed.add(str(path)) if uid == 1000 else None)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    drive(handed_back=True, fake=fake)
+
+    assert missing_at_launch == [[]]
