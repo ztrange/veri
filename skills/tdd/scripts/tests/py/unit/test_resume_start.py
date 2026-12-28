@@ -1140,6 +1140,9 @@ def test_6484_after_a_carried_rebase_a_reject_naming_some_cases_puts_back_those_
               if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-test-change"]
     assert (put_back, judged) == (
         ["tests/t.py::test_a"], [("tests/t.py::test_a", "tests/t.py::test_c"), ("tests/t.py::test_c",)])
+    approved_after_reject = [c[1][4:] for c in fake.calls
+                             if c[0] == "tests-frozen.sh" and c[1][:1] == ("rerecord-approved",)]
+    assert approved_after_reject == [("tests/t.py::test_c",)]
 
 
 def test_6484_after_a_carried_rebase_a_reject_of_a_case_a_ticked_puts_back_step_names_bails_revise_exhausted(
