@@ -3,6 +3,8 @@ import importlib
 import json
 import os
 
+import pytest
+
 
 def test_2481_a_run_ending_in_a_preflight_refused_event_with_no_launch_is_refused_with_its_check_in_text_and_json(tmp_path):
     status = importlib.import_module("veri.status")
@@ -459,3 +461,30 @@ def test_6541_the_plan_prefix_is_not_stripped_when_the_heading_does_not_start_wi
 
     listed = [(r.get("issue"), r.get("title")) for r in json.loads(out)["runs"]]
     assert listed == [("Old # Plan for #99", "lamps")]
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError, ValueError])
+def test_6541_a_listed_run_whose_activity_read_fails_adds_nothing_to_the_scope_totals(tmp_path, monkeypatch, fake_processes, error):
+    status = importlib.import_module("veri.status")
+    run = tmp_path / ".tdd" / "wt" / "7"
+    (run / ".tdd").mkdir(parents=True)
+    (run / ".tdd" / "issue-7.md").write_text("# Plan for #7 — t\n")
+    (run / ".tdd" / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in (
+        {"ts": 100, "issue": "7", "event": "launch"},
+        {"ts": 150, "issue": "7", "event": "usage", "total_cost_usd": 2.5},
+        {"ts": 200, "issue": "7", "event": "done"},
+        {"ts": 300, "issue": "7", "event": "bail"})))
+
+    def unreadable(*args, **kwargs):
+        raise error("activity")
+
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    fake_processes.answers({"git -C": (0, "b\n", "")})
+    monkeypatch.setattr(status, "activity", unreadable)
+    monkeypatch.setattr(status, "solvable_count", lambda name: "0")
+
+    _, out = status.json_document(scope="s", read_states=False)
+
+    document = json.loads(out)
+    totals = [document["scope"][key] for key in ("attempted", "done", "bailed", "wall_seconds", "dollars")]
+    assert (len(document["runs"]), totals) == (1, [0, 0, 0, 0, 0])
