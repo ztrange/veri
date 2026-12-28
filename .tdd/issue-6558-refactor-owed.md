@@ -78,3 +78,10 @@
 - test-only | Duplicated Code: Extract Function — one helper in `test_break_check.py` for reading which of the named files hold `broken`
 - test-only | Magic Literal: Replace Magic Literal — name the repeated `quiet test files` declaration, pytest error summary and `git rev-parse --show-toplevel` answer in `test_break_check.py`
 - test-only | Long Function: Extract Function — shorten the case bodies in `test_break_check.py` that are over 30 lines
+### when the run of rows together outlives that time bound, they are split as a red run is, the one row that does it is `no-answer` and never `caught`, the other rows are still answered, and the exit is 2 ⟦criterion 3⟧
+- Flag Argument: Remove Flag Argument — `check`'s `known_red` boolean in `break_check.py` picks between running the rows together and skipping that run; the split step could be its own function, called directly for a half already proven red
+- Magic Literal: Replace Magic Literal — the row keys `"file"` and `"old"` are each written out 3 or more times across `applies`, `changed_bytes` and `run_broken` in `break_check.py`
+- Leaky Scope: Move Statements into Function — the module-level `USAGE` and `UNLOADED_FILE` in `break_check.py` are each used by one function only (`main`, `unloaded`)
+- test-only | Duplicated Code: Extract Function — in `test_break_check.py`, move the repeated steps (write the breaks file, import `veri.break_check`, call `run_cli` with `run-the-tests`) into one helper, including this cycle's new case
+- test-only | Duplicated Code: Extract Function — in `test_break_check.py`, the timeout cases repeat the `HANGS` setup and the `os.killpg` monkeypatch; share it in one helper
+- test-only | Large Module: Extract Class — `test_break_check.py` is 703 lines; split it by behaviour (case runs, combined-run splitting, `no-answer` rows)
