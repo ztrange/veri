@@ -5,3 +5,4 @@
 - [ ] in a repository that has neither a `quiet test files` nor a `one test file` command, a row that names a `case` is applied with the other rows and answered by `<command…>` ⟦criterion 1⟧
 - [ ] a red run whose pytest summary names a file that failed to load, an `ERROR <file>` line with no `::` in it, makes its row `no-answer`, exit 2: veri's own `quiet test files` command runs with `--tb=no` and prints a module that failed to load only so, with exit 1 and no collection-error text ⟦criterion 3⟧
 - [ ] a row whose red run names only test ids in its `ERROR` summary lines (`ERROR <file>::<case>`, a setup or fixture error) is `caught` ⟦criterion 3⟧
+- [ ] two rows that name one file by different spellings (`one.py` and its absolute path) and change different text of it are both applied in the run of rows together, so a row that turns `<command…>` red is `caught` and never lost to the other row's write of the same file ⟦added⟧ ⟦criterion 1⟧
