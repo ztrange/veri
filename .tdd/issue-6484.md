@@ -31,7 +31,7 @@
 - [x] A REJECT whose reason names none of the judged cases by id adds a step for each of them ⟦criterion 2⟧
 - [x] When the ledger has no unchecked step, the step a REJECT adds goes after its last step ⟦criterion 2⟧
 - [x] When the next unchecked step carries no `⟦criterion k⟧` tag, the step a REJECT adds carries the criterion of the step that locked the case, so `add-ledger-step.sh` does not refuse it ⟦criterion 2⟧
-- [x] When neither the next unchecked step nor the step that locked the case carries a `⟦criterion k⟧` tag, the step a REJECT adds carries the first criterion any ledger step names, and criterion 1 when none names one, so `add-ledger-step.sh` does not refuse it ⟦criterion 2⟧ ⟂ refactor pending
+- [x] When neither the next unchecked step nor the step that locked the case carries a `⟦criterion k⟧` tag, the step a REJECT adds carries the first criterion any ledger step names, and criterion 1 when none names one, so `add-ledger-step.sh` does not refuse it ⟦criterion 2⟧
 - [ ] A case an unticked `⟦puts-back: <file>::<case>⟧` step already names is left out of the judgement, so a resume before that step ran adds no second step for it ⟦criterion 2⟧
 - [ ] A REJECT of a case that a ticked `⟦puts-back: <file>::<case>⟧` step names runs `bail.sh <n> revise-exhausted test-change`, its note naming the case and the reason, and stops `preflight.sh` with exit 1, its last line `stopped at 3 bailed revise-exhausted`, adding no step ⟦criterion 3⟧
 - [ ] `resume-start.sh`, when the `rerecord-rebased` after a carried rebase's verify-rebase PASS exits 1, launches `verdict-test-change` over the named cases ⟦criterion 1⟧
