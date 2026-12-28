@@ -1197,6 +1197,17 @@ def test_while_the_outage_file_exists_it_exits_3_in_one_stderr_line_before_any_r
     assert "outage" in err and err.startswith("stack-land: "), err
 
 
+def test_when_the_outage_check_raises_oserror_it_exits_2_saying_the_main_working_tree_cannot_be_read(
+        tmp_path, monkeypatch, run_cli, stack_land):
+    (tmp_path / ".git").write_text("gitdir: gone\n")
+    world = World(monkeypatch, AssertionError("stack-branch.sh was read"))
+
+    code, out, err = run_cli(stack_land, [], cwd=tmp_path)
+
+    assert (code, out, err.count("\n"), world.log, world.scripts) == (2, "", 1, [], []), err
+    assert "the main working tree cannot be read" in err and err.startswith("stack-land: "), err
+
+
 @pytest.mark.parametrize("case", ["skipped", "red", "neither"])
 def test_the_slice_body_gains_a_line_per_veri_suite_skipped_commit_in_its_range_and_one_naming_stack_local_red_when_it_exists(
         tmp_path, monkeypatch, run_cli, stack_land, case):
