@@ -74,7 +74,8 @@ def passed(held_names, targets, unbracketed, unstrung):
         for at in range(m.end(), len(unstrung)):
             char = unstrung[at:at + 1]
             if char == b"(":
-                grouping.append(grouping[-1] and bool(re.search(rb"\(!*\Z", unstrung[m.start():at])))
+                opening = rb"(?:\(|(?:&&|\|\|)[ \t]*)!*\Z"
+                grouping.append(grouping[-1] and bool(re.search(opening, unstrung[m.start():at])))
             elif char == b")":
                 grouping.pop()
             if not grouping:
