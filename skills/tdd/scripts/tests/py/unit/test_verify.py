@@ -2347,3 +2347,18 @@ def test_main_refuses_a_green_call_with_an_empty_test_path_with_the_builders_usa
     code = verify.main([*BRANCH, "--fast-cmd", "make unit", "green", "spec.md", ""])
 
     assert (code, capfdbinary.readouterr().err.startswith(b"usage: build-verify-prompt.sh "), launches) == (2, True, [])
+
+
+def test_rebase_gate_names_a_dirty_file_whose_name_is_not_utf_8_in_its_own_bytes_6540(capfdbinary, fake_processes):
+    def git(args, **_):
+        out = b" M docs/caf\xe9.md\n" if "status" in [str(a) for a in args] else b""
+        return subprocess.CompletedProcess(args, 0, out, b"")
+
+    through_fixture(fake_processes, git)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    code = verify_gates.rebase_gate(["rebase", "spec.md", "0123abc"], {})
+
+    assert (code, capfdbinary.readouterr().err) == (
+        2, b"verify: the tree has uncommitted changes to tracked files, so HEAD is not what the verifier would judge: "
+           b"docs/caf\xe9.md\n")
