@@ -113,3 +113,4 @@ not-done | out-of-bounds | Large Module: Extract Class — the file is 410 lines
 - test-only | Magic Literal: Replace Magic Literal — `"breaks.jsonl"` is written out in all three cases of `skills/tdd/scripts/tests/py/test_break_check_process.py`
 - test-only | Long Function: Extract Function — the TERM case in `skills/tdd/scripts/tests/py/test_break_check_process.py` is longer than 30 lines; its waiting and process cleanup could move into helpers
 taken | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `skills/tdd/scripts/veri/break_check.py` is used only by `unloaded`
+applied | dc43e49910b4714f07fe78dac634767ce255313a | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `skills/tdd/scripts/veri/break_check.py` is used only by `unloaded`	refactor: Move Statements into Function, the unloaded-file pattern now lives in unloaded (#6558)
