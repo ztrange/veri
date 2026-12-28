@@ -20,8 +20,9 @@ _Definition = collections.namedtuple("_Definition", "names source implicit setup
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
-def _frozen(record):
-    for rev in reversed(case_history.revisions(record.name)):
+def _frozen(record, tip=None):
+    revs = case_history.revisions_of(tip, record.name) if tip else case_history.revisions(record.name)
+    for rev in reversed(revs):
         text = case_history.text_at(rev, record.name, quiet=True)
         body = dict(case_reader.cut_cases(text)).get(record.case)
         if body is not None and frozen_record.body_digest(body) == record.digest:
@@ -183,6 +184,14 @@ class UnheldCase(Exception):
     pass
 
 
+def _rebased_from():
+    try:
+        with open(run_dir.issue_file("", tunables.read("VERI_ISSUE"), "-rebased-from"), encoding="utf-8") as handle:
+            return handle.read().split()
+    except OSError:
+        return []
+
+
 def test_change(test_ids):
     def with_helpers(rev, name, body):
         return "\n".join([body, case_identity.called_helpers(rev, name, body)])
@@ -194,7 +203,8 @@ def test_change(test_ids):
         name, _, case = test_id.partition("::")
         if (name, case) not in digests:
             raise UnheldCase(test_id)
-        frozen = _frozen(_Record(name, case, digests[name, case]))
+        record = _Record(name, case, digests[name, case])
+        frozen = next(filter(None, (_frozen(record, tip) for tip in [None, *_rebased_from()])), None)
         holder = moved_case.sole_holder(name, case)
         at = holder[0] if holder else name
         now = dict(case_reader.cut_cases(case_history.text_at("HEAD", at))).get(case)

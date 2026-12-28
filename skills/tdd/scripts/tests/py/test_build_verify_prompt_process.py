@@ -1,8 +1,12 @@
-"""Cases for veri/build_verify_prompt.py that start a real process: a symlinked entry point."""
+"""Cases for veri/build_verify_prompt.py that start a real process: a symlinked entry point, a rewritten git history."""
+import importlib
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from repo_builder import git
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 SPEC_TEXT = 'slugify("Hello & World/Foo") must return "hello-world-foo" — see {ref}\\n done.\n'
@@ -47,3 +51,53 @@ def test_red_green_and_diff_calls_through_a_symlink_to_the_scripts_directory_ans
     same_through_link("diff", ["--step", "s", "--fast-cmd", "make unit", "--branch-base", "0123abc", "diff", str(spec), "4567def"])
 
     assert problems == []
+
+
+@pytest.mark.process("git history a rebase left behind, reachable only by the sha recorded in the run directory")
+def test_test_change_prompt_finds_the_locked_body_and_its_helper_in_the_history_of_a_commit_rebased_from_names_6484(
+        tmp_path, monkeypatch, run_cli):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    build_verify_prompt = importlib.import_module("veri.build_verify_prompt")
+    prompts = tmp_path / "prompts-6484"
+    prompts.mkdir()
+    (prompts / "verify-test-change.md").write_text("SLOT-BEGIN\n{{TEST_CHANGES}}\nSLOT-END\n")
+    (prompts / "_shared.md").write_text("shared\n")
+    (prompts / "_verify-output-contract.md").write_text("contract\n")
+    monkeypatch.setattr(build_verify_prompt, "PROMPTS", str(prompts))
+    repo = tmp_path / "repo"
+    suite = "tests/test_suite.py"
+    earlier = "step one adds a case"
+    locked, later, at_head = (
+        f"def check_6484(total):\n    assert total == {n}\n\n\n"
+        f"def test_pinned_6484():\n    check_6484({n})\n" for n in ("6111", "6222", "6333"))
+    (repo / "tests").mkdir(parents=True)
+    (repo / ".tdd").mkdir()
+    (repo / suite).write_text("# base\n")
+    git(repo, "init", "-q", "-b", "tdd/6484-rebased")
+    git(repo, "add", "tests")
+    git(repo, "commit", "-q", "-m", "base")
+    base = git(repo, "rev-parse", "HEAD")
+    (repo / suite).write_text(locked)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], cwd=repo)
+    (repo / ".tdd" / "issue-6484.md").write_text("- [x] %s\n" % earlier)
+    git(repo, "add", "-f", "tests", ".tdd")
+    git(repo, "commit", "-q", "-m", "locked")
+    (repo / suite).write_text(later)
+    git(repo, "commit", "-q", "-a", "-m", "later")
+    pre_rebase = git(repo, "rev-parse", "HEAD")
+    git(repo, "reset", "-q", "--soft", base)
+    (repo / suite).write_text(at_head)
+    git(repo, "add", "tests")
+    git(repo, "commit", "-q", "-m", "rebased")
+    (repo / ".tdd" / "issue-6484-rebased-from").write_text(f"{base}\n{pre_rebase}\n")
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--branch-base", base, "test-change", str(spec),
+                                                 suite + "::test_pinned_6484"],
+                           env={"VERI_ISSUE": "6484"}, cwd=repo)
+
+    section = out.partition("SLOT-BEGIN\n")[2].partition("\nSLOT-END")[0]
+    before, _, after = section.partition("Body at HEAD:")
+    assert (code, [re.findall(r"def check_6484\(total\):\n    assert total == (\d+)", half)
+                   for half in (before, after)]) == (0, [["6111"], ["6333"]])

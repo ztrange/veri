@@ -927,7 +927,7 @@ Every query runs in the current directory through `git.git`; a git failure becom
 - `toplevel()`: the working tree's root, `None` outside a repository. `has_rev(rev)`: bool. `current_branch()`: the abbreviated HEAD. `default_branch()`: origin's default branch as `refs/remotes/origin/HEAD` names it, asking no remote; raises `git.GitFailed` when it names none.
 - `text_at(rev, path, quiet=False)`: the file's text at `rev`, `""` when git cannot show it. `cases_at(rev, path)`: `{case name: body}`; raises OSError when git cannot read `rev`.
 - `kept_answers`: `None`, or a dict in which `text_at`, `cases_at`, `paths_at`, `revisions`, `commit_of` and `step_commits` keep answers; `tests_frozen.main` and `verify_prompt_frozen_changes.section` set and clear it.
-- `revisions(path, since=None)`: shas of the commits that touched `path`, newest first. `subject(rev)`: its subject plus a newline.
+- `revisions(path, since=None)`: shas of the commits that touched `path`, newest first. `revisions_of(tip, path)`: the same over `tip`'s history. `subject(rev)`: its subject plus a newline.
 - `paths_at(rev, directory)`: the files directly in `directory` at `rev`, `""` meaning the root; [] when git cannot list.
 - `paths_holding(rev, needle)`: the files at `rev` containing the literal `needle`; [] when none does or git cannot search.
 - `paths_holding_escaped(rev, needle)`: the same, plus the files spelling `needle` with a backslash before any character.
