@@ -8,7 +8,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a refactor revise whose rejection reason has `TEST_CHANGE:` lines is told it may edit those cases and their helpers, only to put the lost check back ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `verdict-test-change` is launched with the step's `VERI_ISSUE` and `VERI_STEP` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a `rerecord-refactored` exit 2 that printed `skipped:` lines launches no verify-test-change and stops with 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `test-change` accepts more than five `<file>::<case>` ids ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `test-change` accepts more than five `<file>::<case>` ids ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a non-zero `rerecord-refactored` after `rerecord-approved` stops `step-close` with nothing cleared or committed ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a non-zero `comment.sh test-change` stops `step-close` with nothing cleared or committed ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] a refactor revise whose rejection reason holds no `TEST_CHANGE:` line gets no sentence saying it may edit the named cases and their helpers ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
