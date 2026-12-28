@@ -86,7 +86,7 @@ def check(rows, command, known_red=False):
     if len(rows) == 1:
         return [NO_ANSWER if ran and unloaded(ran) else CAUGHT]
     first = check(rows[:half], command)
-    proven = CAUGHT not in first and not (ran and unloaded(ran))
+    proven = set(first) == {"unpinned"} and not (ran and unloaded(ran))
     return first + check(rows[half:], command, known_red=proven)
 
 

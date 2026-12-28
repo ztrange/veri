@@ -646,3 +646,27 @@ def test_6558_a_row_whose_case_red_with_its_break_outlives_the_probe_timeout_wit
     )
 
     assert (code, out) == (2, "endless: no-answer\ngood: unpinned\n")
+
+
+def test_6558_of_two_rows_together_red_with_the_first_no_answer_alone_the_second_is_run_alone_and_is_unpinned_when_green(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    summary = "=== short test summary info ===\nERROR tests/test_first.py\n1 error in 0.12s\n"
+
+    def red_together_first_unloadable_alone_second_green_alone(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if broken == {"first"}:
+            return (1, summary, "")
+        return (int(broken == {"first", "second"}), "", "")
+
+    fake_processes.answers({}, default=red_together_first_unloadable_alone_second_green_alone)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "first: no-answer\nsecond: unpinned\n")
