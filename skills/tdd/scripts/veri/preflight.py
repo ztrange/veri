@@ -136,8 +136,9 @@ def add_puts_back(refused):
     texts = ["put back in %s the check the verifier's reason names: %s ⟦puts-back: %s⟧ ⟦diff-checked⟧"
              % (case, reason, case) for case in refused.cases]
     locking = {name + "::" + case: step for name, case, step in locked_cases(wt, path)}
+    first = next((step.criterion for step in steps if step.criterion), "1")
     batches = [([], texts)] if any(step.text == anchor and step.criterion for step in steps) else [
-        (["--criterion", ledger_steps("- [x] " + locking[case])[0].criterion], [text])
+        (["--criterion", ledger_steps("- [x] " + locking[case])[0].criterion or first], [text])
         for case, text in zip(refused.cases, texts, strict=True)]
     for tag, batch in batches:
         checked(SET_UP_STEP, script("add-ledger-step.sh"), *tag, path, where, anchor, *batch, cwd=wt)

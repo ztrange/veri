@@ -1635,3 +1635,33 @@ def test_6484_a_reject_of_cases_from_two_criteria_before_an_untagged_step_tags_e
               for case in owned.values() if "⟦puts-back: %s⟧" % case in line]
     assert (code, tagged) == (0, [("tests/test_one.py::test_same", "⟦criterion 2⟧"),
                                   ("tests/test_two.py::test_other", "⟦criterion 3⟧")])
+
+
+@pytest.mark.parametrize("others, criterion", [
+    ("- [x] add one ⟦criterion 3⟧\n- [x] add zero ⟦criterion 2⟧\n", 3), ("", 1)], ids=["first named", "none named"])
+def test_6484_a_reject_with_neither_next_nor_locking_step_tagged_adds_a_step_with_the_ledgers_first_criterion_else_1(
+        drive, monkeypatch, others, criterion):
+    wt = drive.wt
+    step = "add two"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line("tests/test_one.py", "test_same", step) + "\n")
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("- [x] %s\n%s- [ ] add three\n" % (step, others))
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+
+    class AddsForReal(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "add-ledger-step.sh":
+                return answer
+            return add_ledger_step.main(list(args)), "", ""
+
+    fake = _routed(monkeypatch, AddsForReal(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    added = [line for line in ledger.read_text().splitlines() if "⟦puts-back: " in line]
+    assert (code, [line.endswith(" ⟦added⟧ ⟦criterion %d⟧" % criterion) for line in added]) == (0, [True])
