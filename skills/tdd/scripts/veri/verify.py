@@ -225,11 +225,8 @@ def read_arguments(argv):
     return options, words, test_ids, leaf, flags
 
 
-def main(argv):
-    read = read_arguments(argv)
-    if isinstance(read, int):
-        return read
-    options, words, test_ids, leaf, flags = read
+def gated_prompt(options, words, test_ids):
+    """An exit code when the prompt or the phase's gate refuses, else the built prompt."""
     # The commit a verifier reads its run lines, and whether it is veri's own tree, at (#4263): the `--branch-base` the
     # conductor recorded (#4375, #4376), never a merge base with a remote-tracking ref a leaf could rewrite.
     base = options["--branch-base"]
@@ -241,8 +238,17 @@ def main(argv):
         return entry.to_contract(code)
     gate = PHASE_GATES.get(words[0])
     refused = gate(words, options) if gate else None
-    if refused is not None:
-        return refused
+    return built if refused is None else refused
+
+
+def main(argv):
+    read = read_arguments(argv)
+    if isinstance(read, int):
+        return read
+    options, words, test_ids, leaf, flags = read
+    built = gated_prompt(options, words, test_ids)
+    if isinstance(built, int):
+        return built
     top = event.toplevel()
     run = top if top and top != os.getcwd() else ""
     run_state = os.path.join(run, ".tdd")
