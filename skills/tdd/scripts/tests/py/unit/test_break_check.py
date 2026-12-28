@@ -1049,3 +1049,32 @@ def test_6558_with_the_probe_timeout_unset_every_run_is_bounded_by_twice_the_lat
         ("run-quiet --short", b"first = 1\n", bound),
         ("run-the-tests", b"first = 10\n", bound),
     }
+
+
+def test_6558_the_bytecode_cache_directory_made_for_each_run_with_breaks_applied_is_removed_with_its_contents_after_it(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    made = []
+
+    def red_when_broken_leaving_bytecode(line, **kwargs):
+        broken = any((tmp_path / f"{name}.py").read_bytes() == b"broken\n" for name in names)
+        if broken:
+            cache = kwargs["env"]["PYTHONPYCACHEPREFIX"]
+            with open(os.path.join(cache, "module.pyc"), "wb") as compiled:
+                compiled.write(b"compiled")
+            made.append(cache)
+        return (int(broken), "", "")
+
+    fake_processes.answers({}, default=red_when_broken_leaving_bytecode)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\nsecond: caught\n")
+    assert made
+    assert [cache for cache in made if os.path.exists(cache)] == []
