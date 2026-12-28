@@ -141,3 +141,4 @@ taken | Flag Argument: Remove Flag Argument — in `skills/tdd/scripts/veri/brea
 applied | 16917ac16ee49d0fa0f6871804ea2b8e0b393254 | Flag Argument: Remove Flag Argument — in `skills/tdd/scripts/veri/break_check.py`, `check`'s boolean `known_red` picks whether the combined run is made; split the halving of an already-red set into its own function	chore: record the structural pass's taken candidate (#6558)
 not-done | no-progress | Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/break_check.py`, `USAGE` is used only by `main`
 taken | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is used only by `unloaded`; move the pattern into that function
+applied | 31fffff8313a5f59ab94cd2c9ee475b2cee3b9c8 | Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is used only by `unloaded`; move the pattern into that function	chore: record the structural pass's taken candidate (#6558)
