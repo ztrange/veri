@@ -1,4 +1,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a plan file that disappears between the check and the read counts as no plan (`read_plan` returning `None`): a run with no activity is not listed, and one with activity takes its issue from the directory name ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a plan title containing " — " is kept whole, because the heading is split only at the first one ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a plan heading with no " — " uses the whole remaining heading as both issue and title ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the "# Plan for #" prefix is stripped only when the heading starts with it ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: the "# Plan for #" prefix is stripped only when the heading starts with it ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
