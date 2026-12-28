@@ -99,10 +99,12 @@ def handed_back(n, wt, ledger):
 
 
 def settle_test_change(refused):
-    """Acts on the launched verdict: a PASS re-records the cases and posts the comment, any other stops as <refused>."""
+    """Acts on the launched verdict: a PASS re-records the cases and posts the comment, a REJECT adds the put-back step,
+    any other stops as <refused>."""
     verdict = await_test_change(refused)
     if verdict == 1:
         add_puts_back(refused)
+        return
     if verdict != 0:
         raise Stop(SET_UP_STEP, refused.what, refused.code)
     n, wt, cases = refused.n, refused.wt, refused.cases

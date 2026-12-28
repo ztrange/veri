@@ -1343,3 +1343,21 @@ def test_6484_the_step_a_rejected_test_change_adds_is_committed_with_its_added_r
                  for script, args, _, _ in after if script == "git" and args[:1] == ("commit",)]
     both = [".tdd/issue-12-added.md", ".tdd/issue-12.md"]
     assert (staged, committed) == ([both], [(True, both)])
+
+
+def test_6484_once_the_step_a_rejected_test_change_adds_is_committed_preflight_sets_up_again_and_baselines(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    committed = next(i for i, c in enumerate(fake.calls) if c[0] == "git" and c[1][:1] == ("commit",))
+    then = [(script, args[:3]) for script, args, _, _ in fake.calls[committed + 1:]
+            if script == "worktree-setup.sh" or (script == "detach-command.sh" and args[:1] == ("start",))]
+    assert (code, then[:2]) == (0, [
+        ("worktree-setup.sh", ("12",)),
+        ("detach-command.sh", ("start", "preflight-fast-12", "sh"))])
