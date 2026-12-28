@@ -2389,3 +2389,10 @@ def test_rebase_gate_scans_for_conflict_markers_from_the_onto_sha_not_the_pre_re
 
     assert (code, capfdbinary.readouterr().out) == (
         1, b"rebase committed conflict markers: 4567def docs/backend.md\n")
+
+
+def test_only_missing_module_errors_ignores_a_ts_code_not_written_as_an_error_6540():
+    verify_gates = importlib.import_module("veri.verify_gates")
+    output = "a.ts(1,1): error TS2307: Cannot find module './TS2322' or its corresponding type declarations.\n"
+
+    assert verify_gates.only_missing_module_errors(output) is True
