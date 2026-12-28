@@ -7,3 +7,7 @@
 - Long Function: Extract Function — move the `rerecord-rebased` call and its refusal handling out of `handed_back` in `skills/tdd/scripts/veri/preflight.py` (31 non-blank lines) into its own function
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, share the branch-base write, the `veri.fused` `run_script` patch and the `drive(handed_back=True, ...)` call between the two `test_6484_*` cases
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, which is over 400 lines
+### When `.tdd/issue-<n>-rebased-from` already holds an earlier rebase's sha, `preflight.sh` adds the new one after it and keeps the earlier, so a second rebase loses no history holding a locked body ⟦criterion 1⟧
+- Long Function: Extract Function — move the refused-rerecord block of `handed_back` in `skills/tdd/scripts/veri/preflight.py` (record `pre` in `-rebased-from`, launch the test-change verdict, raise `Stop`) into its own function
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, share the frozen-record, ledger and branch-base setup that the `test_6484_*` cases repeat
+- test-only | Large Module: Move Function — move the `test_6484_*` refused-rerecord cases out of `test_preflight_resume.py`, which is over 400 lines, into their own test file
