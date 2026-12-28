@@ -40,11 +40,12 @@ tells the user to commit or stash.
 - `resume-clean.sh` exit 2 (an uncommitted `.tdd/` append it could not re-apply, kept in
   `kept-tdd-appends.diff`, or a failed git command) bails as a system failure with cause `no-verdict`.
 - The resume rebase: exit 2 bails as a system failure (`no-verdict`).
-- `tests-frozen.sh rerecord-rebased`: exit 1 bails `needs-user`, a process failure. The bail comment
-  quotes each `<case> (<owning step>)` line and says the branch changed a frozen earlier case for one of
-  two reasons, naming both: the default branch also changed it, or the branch's own work (a refactor,
-  say) changed it with the default branch untouched; it also tells the two apart. Exit 2 bails
-  `no-verdict`, a system failure (see `<base directory>/BAIL.md`).
+- `tests-frozen.sh rerecord-rebased`: exit 1 launches verify-test-change over the cases its
+  `<case> (<owning step>)` lines name. A PASS re-records them with `rerecord-approved`, the verdict's
+  reason as the approval, and the preflight goes on. A REJECT adds one `⟦diff-checked⟧` step before
+  the next unchecked step, putting back the check the reason names, once per case; a second REJECT of
+  the same case bails `revise-exhausted`, a process failure. An exit 2 (no answer) bails `no-verdict`,
+  a system failure (see `<base directory>/BAIL.md`).
 - `requirements-preflight.sh` exit 2 is a preflight refusal, before any developer or verifier leaf is
   launched; its only leaf is the contradiction grader below. Its cause is one or more of eight defects,
   all named at once: a `## Requirements` row that clashes with a held ID (it needs `<ID><reword>`), a
