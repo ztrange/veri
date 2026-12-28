@@ -28,6 +28,7 @@ from preflight_support import (
     issue_body,
     label,
     load_pending,
+    save_pending,
     script,
     stopped,
 )
@@ -70,10 +71,17 @@ def handed_back(n, wt, ledger):
             with open(run_dir.issue_file(wt, n, "-rebased-from"), "a") as f:
                 f.write(pre + "\n")
             launch_test_change(n, wt, cases)
-            if call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)[0] == 3:
-                raise fused.Waiting(TEST_CHANGE_LEAF)
+            await_test_change(n, wt, label(*rerecord), code)
         raise Stop(SET_UP_STEP, label(*rerecord), code)
     checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+
+
+def await_test_change(n, wt, refused, code):
+    """Waits on the launched verdict, recording the wait for a second call; then stops as the refused re-record did."""
+    if call(script("wait-leaf.sh"), TEST_CHANGE_LEAF, cwd=wt)[0] == 3:
+        save_pending(wt, n, TEST_CHANGE_LEAF, refused, code)
+        raise fused.Waiting(TEST_CHANGE_LEAF)
+    raise Stop(SET_UP_STEP, refused, code)
 
 
 def refused_cases(wt, ledger, refused):
@@ -240,6 +248,8 @@ def run(argv, wt):
     detect = script("detect-test-command.sh")
     saved = load_pending(wt, n)
     fast = body_file = None
+    if saved and saved[0] == TEST_CHANGE_LEAF:
+        await_test_change(n, wt, *saved[1:])
     if saved is None:
         ready = fresh_setup(n, slug, detect)
         if isinstance(ready, int):

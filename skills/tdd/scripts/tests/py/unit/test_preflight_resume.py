@@ -1108,3 +1108,19 @@ def test_6484_a_cloud_root_run_has_handed_the_worktree_to_uid_1000_when_the_test
     drive(handed_back=True, fake=fake)
 
     assert missing_at_launch == [[]]
+
+
+def test_6484_a_call_made_while_the_test_change_verdict_runs_only_waits_for_it(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args))
+    drive(handed_back=True, fake=fake)
+    first = len(fake.calls)
+
+    code, out, _ = drive(fake=fake)
+
+    assert (code, out.splitlines()[-1], [c[:2] for c in fake.calls[first:]]) == (
+        3, "waiting on verdict-test-change", [("wait-leaf.sh", ("verdict-test-change",))])
