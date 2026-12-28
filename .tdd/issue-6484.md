@@ -6,7 +6,7 @@
 - [x] When `.tdd/issue-<n>-rebased-from` already holds an earlier rebase's sha, `preflight.sh` adds the new one after it and keeps the earlier, so a second rebase loses no history holding a locked body ⟦criterion 1⟧
 - [x] `preflight.sh` exits 3, its last line `waiting on verdict-test-change`, when that leaf's wait slice runs out ⟦criterion 1⟧
 - [x] When that leaf ends within the wait slice, `preflight.sh` does not exit 3 waiting on it: it reads the verdict in the same call ⟦criterion 1⟧
-- [x] Before that launch, a worktree holding no `.tdd/issue-<n>-spec.md` (one cut again on another machine) gets it from `capture-spec.sh <n>`, since `run-start.sh` writes it only after preflight ⟦criterion 1⟧ ⟂ refactor pending
+- [x] Before that launch, a worktree holding no `.tdd/issue-<n>-spec.md` (one cut again on another machine) gets it from `capture-spec.sh <n>`, since `run-start.sh` writes it only after preflight ⟦criterion 1⟧
 - [ ] A `.tdd/issue-<n>-spec.md` the worktree already holds is not captured again before that launch ⟦criterion 1⟧
 - [ ] In a cloud-root run, the worktree is handed to uid 1000 before `verdict-test-change` is launched, as the baseline's end hands it before the first leaf ⟦criterion 1⟧
 - [ ] `preflight.sh` called again by the same conductor while `verdict-test-change` runs only waits for that leaf: it launches no second one and repeats no call already made, the rebase and `rerecord-rebased` included ⟦criterion 1⟧
