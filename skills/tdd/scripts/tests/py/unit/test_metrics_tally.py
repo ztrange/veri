@@ -27,3 +27,16 @@ def test_an_event_naming_no_step_adds_no_step_mark_recovered_step_or_refactor_pa
     tally.take(mark)
 
     assert (tally.spent, tally.recovered, tally.passes, tally.open_passes) == ({}, set(), {}, {})
+
+
+@pytest.mark.parametrize("verdict", [
+    {"phase": "green", "step": "one", "verdict": "UNTESTABLE"},
+    {"phase": "green", "verdict": "PASS"},
+    {"step": "one", "verdict": "PASS"},
+], ids=["another word", "no step", "no phase"])
+def test_a_verdict_of_another_word_or_naming_no_step_or_phase_is_no_first_verdict(verdict, metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take({"event": "verdict", **verdict})
+
+    assert tally.first_verdicts == {}
