@@ -31,7 +31,9 @@ def carried_rebase(resume, preflight, text):
     Draft PR step. An exit-3 wait resumes the same leaf on the next call."""
     n, wt, settled = resume
     pre = settled.get("pre_rebase_sha")
-    if not pre or _read(wt, REBASED % n) == pre:
+    if not pre:
+        return _left_rebased_from(resume)
+    if _read(wt, REBASED % n) == pre:
         return
     kept = os.path.join(wt, BASE_KEPT % n)
     if not os.path.exists(kept):
@@ -49,6 +51,14 @@ def carried_rebase(resume, preflight, text):
     with open(os.path.join(wt, REBASED % n), "w") as f:
         f.write(pre + "\n")
     os.remove(os.path.join(wt, BASE_KEPT % n))
+
+
+def _left_rebased_from(resume):
+    """A rebased-from file an earlier launch left: the frozen tests re-recorded against its last sha."""
+    import preflight
+    shas = (_read(resume.wt, run_dir.issue_file(".", resume.n, preflight.REBASED_FROM)) or "").split()
+    if shas:
+        _rerecord(resume, {}, shas[-1])
 
 
 def _start_rebase(resume, preflight, text):

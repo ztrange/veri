@@ -951,6 +951,27 @@ def test_6484_after_a_carried_rebase_a_case_an_unticked_puts_back_step_names_is_
     assert (code, out.endswith(settled)) == (0, True)
 
 
+def test_6484_with_no_carried_conflict_a_left_rebased_from_is_re_recorded_and_judged_before_the_step_is_picked(resume):
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "issue-12-rebased-from").write_text("d" * 40 + "\n" + PRE + "\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("PASS: main moved the check")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)}))
+
+    acted = []
+    for name, args in [c[:2] for c in fake.calls]:
+        if (name, args[:1]) == ("tests-frozen.sh", ("rerecord-rebased",)):
+            acted.append((name, args[-1]))
+        elif name == "detach-leaf.sh" and args[1] == "verdict-test-change":
+            acted.append((args[1], args[args.index("test-change") + 2:]))
+        elif name == "next-unchecked.sh":
+            acted.append((name,))
+    assert acted == [("tests-frozen.sh", PRE), ("verdict-test-change", ("tests/t.py::test_a",)),
+                     ("next-unchecked.sh",)]
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
