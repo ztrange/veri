@@ -85,3 +85,11 @@
 - test-only | Duplicated Code: Extract Function — in `test_break_check.py`, move the repeated steps (write the breaks file, import `veri.break_check`, call `run_cli` with `run-the-tests`) into one helper, including this cycle's new case
 - test-only | Duplicated Code: Extract Function — in `test_break_check.py`, the timeout cases repeat the `HANGS` setup and the `os.killpg` monkeypatch; share it in one helper
 - test-only | Large Module: Extract Class — `test_break_check.py` is 703 lines; split it by behaviour (case runs, combined-run splitting, `no-answer` rows)
+### `break-check.sh` exits 2 with one stderr line and no row answered when the run of `<command…>` with no break applied outlives that time bound ⟦criterion 3⟧
+- Flag Argument: Remove Flag Argument — `check`'s boolean `known_red` in `break_check.py` picks between running the rows together and skipping that run; separate the split-into-halves path from the run so the proven-red half calls it directly
+- Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `break_check.py` is read only by `unloaded`; move it into that function
+- Leaky Scope: Move Statements into Function — `USAGE` in `break_check.py` is read only by `main`; move it into that function
+- test-only | Duplicated Code: Extract Function — in `test_break_check.py`, the new timeout case repeats the red-command case's setup (write `one.py`, build the single row, write `breaks.jsonl`, start `seen`); extract a one-row fixture helper
+- test-only | Duplicated Code: Extract Function — in `test_break_check.py`, the timeout cases repeat the `killpg` stub and the `run_cli` call with `VERI_MUTATION_PROBE_TIMEOUT`; extract a helper that runs a hanging command
+- test-only | Magic Literal: Replace Magic Literal — `"breaks.jsonl"` and `"run-the-tests"` are written out in many cases of `test_break_check.py`; name each once
+- test-only | Large Module: Move Function — `test_break_check.py` is longer than 400 lines; move the case-runner and load-failure cases into their own test files
