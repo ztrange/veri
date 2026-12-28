@@ -18,7 +18,6 @@ USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
 NO_ANSWER = "no-answer"
 CAUGHT = "caught"
 UNPINNED = "unpinned"
-UNLOADED_FILE = re.compile(r"^ERROR [^\s:]+(?: - |$)", re.M)
 
 
 def main(argv):
@@ -92,7 +91,7 @@ def answer_by_case(row):
 
 
 def unloaded(ran):
-    return load_failure(ran) or UNLOADED_FILE.search(ran.stdout)
+    return load_failure(ran) or re.search(r"^ERROR [^\s:]+(?: - |$)", ran.stdout, re.M)
 
 
 def check(rows, command, known_red=False):
