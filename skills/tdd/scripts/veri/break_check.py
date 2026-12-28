@@ -19,13 +19,26 @@ def main(argv):
     rows = [json.loads(line) for line in Path(argv[0]).read_text().splitlines()]
     if run_with({}, argv[2:], timeout=None).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    answers = ["caught" if caught_by_case(row) else None for row in rows]
+    answers = [answer_alone(row) for row in rows]
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     together = iter(check(rest, argv[2:]) if rest else [])
     answers = [answer or next(together) for answer in answers]
     for row, answer in zip(rows, answers, strict=True):
         print(f"{row['name']}: {answer}")
+    if "no-answer" in answers:
+        return 2
     return 1 if "unpinned" in answers else 0
+
+
+def answer_alone(row):
+    if not applies(row):
+        return "no-answer"
+    return "caught" if caught_by_case(row) else None
+
+
+def applies(row):
+    path = Path(row["file"])
+    return row["old"] != row["new"] and path.is_file() and path.read_bytes().count(row["old"].encode()) == 1
 
 
 def case_runner():

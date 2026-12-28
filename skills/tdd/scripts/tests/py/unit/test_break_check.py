@@ -2,6 +2,8 @@
 import importlib
 import json
 
+import pytest
+
 
 def test_6558_rows_no_case_answers_are_applied_together_run_once_and_each_reported_unpinned_when_green(
     run_cli, fake_processes, tmp_path
@@ -380,3 +382,31 @@ def test_6558_with_neither_a_quiet_test_files_nor_a_one_test_file_command_a_row_
 
     assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
     assert {"first", "second"} in together
+
+
+@pytest.mark.parametrize(
+    "file, old, new",
+    [
+        ("one.py", "absent = 0", "absent = 1"),
+        ("one.py", "twice = 1", "twice = 10"),
+        ("none.py", "once = 2", "once = 20"),
+        ("one.py", "once = 2", "once = 2"),
+    ],
+    ids=["old-not-in-file", "old-there-twice", "file-missing", "new-equals-old"],
+)
+def test_6558_a_row_whose_break_cannot_be_applied_is_no_answer_the_other_rows_are_still_answered_and_it_exits_2(
+    run_cli, fake_processes, tmp_path, file, old, new
+):
+    (tmp_path / "one.py").write_bytes(b"twice = 1\ntwice = 1\nonce = 2\n")
+    (tmp_path / "two.py").write_bytes(b"third = 3\n")
+    rows = [
+        {"name": "bad", "file": file, "old": old, "new": new},
+        {"name": "good", "file": "two.py", "old": "third = 3", "new": "third = 30"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    fake_processes.answers({}, default=lambda line, **kwargs: (0, "", ""))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "bad: no-answer\ngood: unpinned\n")
