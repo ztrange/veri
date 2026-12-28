@@ -164,6 +164,8 @@ def _rerecord(n, wt, pre):
     import preflight
     cases = preflight.refused_cases(wt, ledger, out)
     if code == 1 and cases:
+        with open(run_dir.issue_file(wt, n, preflight.REBASED_FROM), "a") as f:
+            f.write(pre + "\n")
         args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n), cases)
         fused.launch(SUBSTEP_4, wt, preflight.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n),
                      **files)

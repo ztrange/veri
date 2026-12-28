@@ -8,7 +8,7 @@
 - [ ] A later `preflight.sh` whose `rebase-onto-default.sh` exits 3 while `.tdd/issue-<n>-rebased-from` is there runs `rerecord-rebased` against its last sha and judges the cases an earlier launch left with no verdict (a no-answer bail or a killed conductor); the committed `test_4023_a_rebase_that_did_not_move_the_branch_goes_on_with_no_event_and_no_rerecord` pins that without the file none runs ⟦criterion 1⟧
 - [x] Once every named case is settled, `preflight.sh` has removed `.tdd/issue-<n>-rebased-from` ⟦criterion 1⟧
 - [x] `resume-start.sh`, when the `rerecord-rebased` after a carried rebase's verify-rebase PASS exits 1, launches `verdict-test-change` over the named cases ⟦criterion 1⟧
-- [ ] `resume-start.sh` has added the pre-rebase sha to `.tdd/issue-<n>-rebased-from` before that launch, keeping any sha it already holds ⟦criterion 1⟧
+- [x] `resume-start.sh` has added the pre-rebase sha to `.tdd/issue-<n>-rebased-from` before that launch, keeping any sha it already holds ⟦criterion 1⟧
 - [ ] On verdict 0 there, `resume-start.sh` re-records the judged cases through `rerecord-approved` with the reason as the approval, and the resume goes on to its settled lines ⟦criterion 1⟧
 - [ ] On verdict 0 there, `resume-start.sh` posts `comment.sh <n> test-change` with the judged ids ⟦criterion 1⟧
 - [x] On verdict 1 `preflight.sh` adds, through `add-ledger-step.sh`, one step before the next unchecked step, saying to put back in the named case the check the verifier's reason names, carrying that reason and marked `⟦puts-back: <file>::<case>⟧ ⟦diff-checked⟧` ⟦criterion 2⟧

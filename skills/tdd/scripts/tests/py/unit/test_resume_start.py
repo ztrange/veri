@@ -715,6 +715,28 @@ def test_6484_a_carried_rebase_whose_re_record_exits_other_than_0_1_or_3_stops_l
         ["develop-rebase", "verdict-rebase"], rerecorded, ["stopped", "at", "4"])
 
 
+def test_6484_a_carried_rebase_whose_re_record_exits_1_adds_the_pre_rebase_sha_to_rebased_from_before_the_launch(
+        resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    earlier = "d" * 40
+    record = resume.wt / ".tdd" / "issue-12-rebased-from"
+    record.write_text(earlier + "\n")
+    held_at_launch = []
+
+    class Spy(Rebase):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-leaf.sh" and args[1] == "verdict-test-change":
+                held_at_launch.append(record.read_text().split())
+            return super().__call__(name, *args, **kw)
+
+    resume(fake=Spy({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)}))
+
+    assert held_at_launch == [[earlier, PRE]]
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
