@@ -3,3 +3,7 @@
 ### `preflight.sh`, when `tests-frozen.sh rerecord-rebased` exits 1, launches `verdict-test-change` once over every case its `<case> (<owning step>)` lines name, each as `<file>::<case>` resolved from the owning step's frozen record, with the run's recorded branch base; the committed `test_4023_rerecord_rebased_exit_3_goes_on_and_any_other_failure_stops` pins that an exit 1 naming no recorded case stops at 3 ⟦criterion 1⟧
 - Magic Literal: Replace Magic Literal — name the leaf `"verdict-test-change"` once; it is written in `preflight.launch_test_change` and twice around `step_close`'s `judge` and its caller
 - test-only | Large Module: Extract Class — split `tests/py/unit/test_preflight_resume.py`, which is over 400 lines
+### `preflight.sh` has written the pre-rebase sha to `.tdd/issue-<n>-rebased-from` before it launches `verdict-test-change`, so the prompt can find the locked body ⟦criterion 1⟧
+- Long Function: Extract Function — move the `rerecord-rebased` call and its refusal handling out of `handed_back` in `skills/tdd/scripts/veri/preflight.py` (31 non-blank lines) into its own function
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, share the branch-base write, the `veri.fused` `run_script` patch and the `drive(handed_back=True, ...)` call between the two `test_6484_*` cases
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py`, which is over 400 lines
