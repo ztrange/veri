@@ -60,3 +60,11 @@
 - test-only | Duplicated Code: Extract Function — the repeated write of `breaks.jsonl`, the `importlib` import and the `run_cli` call in `test_break_check.py` could move into one helper
 - test-only | Large Module: Extract Class — `test_break_check.py` is over 400 lines; its load-failure cases could move to their own test file
 - test-only | Magic Literal: Replace Magic Literal — the `veri: quiet test files: run-quiet --short` line and the `run-the-tests` command are written out many times in `test_break_check.py`
+### a row whose own `case` run outlives the time bound `mutation-probe.sh` keeps (`VERI_MUTATION_PROBE_TIMEOUT` and its default, read through one function of `veri/mutation_probe.py` both scripts call) is `no-answer`, the other rows are still answered, and the exit is 2 ⟦criterion 3⟧
+- Flag Argument: Remove Flag Argument — `check(rows, command, known_red)` in `skills/tdd/scripts/veri/break_check.py` takes a boolean that picks whether the combined run is made; split the halving of a set already known to be red into its own function
+- Magic Literal: Replace Magic Literal — name the row keys `"file"` and `"old"`, each written out 3 or more times across `applies`, `changed_bytes` and `run_broken` in `skills/tdd/scripts/veri/break_check.py`
+- Leaky Scope: Move Statements into Function — `UNLOADED_FILE` in `skills/tdd/scripts/veri/break_check.py` is used only by `unloaded`
+- Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used only by `main`
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, move the repeated writing of `breaks.jsonl`, the import of `veri.break_check` and the `run_cli` call into one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 614 lines, over the 400-line limit; move the `case` runner and load-failure cases into their own test files
+- test-only | Long Function: Extract Function — the probe-timeout case in `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 30 lines; move the `killpg` stand-in and the bound recording into a helper
