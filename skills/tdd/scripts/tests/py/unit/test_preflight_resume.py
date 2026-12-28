@@ -1692,3 +1692,35 @@ def test_6484_a_case_an_unticked_puts_back_step_already_names_is_left_out_of_the
     marked = [case for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"
               for text in args[3:] for case in owned.values() if "⟦puts-back: %s⟧" % case in text]
     assert (code, judged, marked) == (0, [[other]], [other])
+
+
+def test_6484_a_reject_of_a_case_a_ticked_puts_back_step_names_bails_revise_exhausted_and_adds_no_step(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    case = "tests/test_one.py::test_same"
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] %s\n- [x] put it back ⟦puts-back: %s⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧\n"
+        "- [ ] add three ⟦criterion 1⟧\n" % (step, case))
+    reason = "the merge dropped the assert on the total"
+    (wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\nVERDICT: REJECT\n")
+    notes = []
+
+    class ReadsTheBailNote(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            if os.path.basename(name) == "bail.sh" and "--note-file" in args:
+                with open(os.path.join(cwd, args[args.index("--note-file") + 1])) as note:
+                    notes.append(note.read())
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    fake = _routed(monkeypatch, ReadsTheBailNote(
+        wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    bails = [args[:4] for script, args, _, _ in fake.calls if script == "bail.sh"]
+    added = [args for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    assert (code, out.splitlines()[-1], bails, added,
+            [(case in note, reason in note) for note in notes]) == (
+        1, "stopped at 3 bailed revise-exhausted",
+        [("12", "revise-exhausted", "test-change", "--note-file")], [], [(True, True)])

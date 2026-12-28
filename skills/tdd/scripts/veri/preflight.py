@@ -108,6 +108,7 @@ def settle_test_change(refused):
     if verdict == 1:
         reason = test_change_reason(refused.wt)
         named = [case for case in refused.cases if re.search(re.escape(case) + r"(?!\w)", reason)] or refused.cases
+        bail_if_put_back_before(replace(refused, cases=named))
         add_puts_back(replace(refused, cases=named))
         unnamed = [case for case in refused.cases if case not in named]
         if unnamed:
@@ -159,10 +160,26 @@ def await_test_change(refused):
     if verdict == 2:
         if call(script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
             raise Stop(SET_UP_STEP, "stop-requested.sh exit 0 now", 2)
-        call(script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
-             run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
-        raise Stop(SET_UP_STEP, "bailed no-verdict", 2)
+        bail_test_change(refused, "no-verdict", 2)
     return verdict
+
+
+def bail_test_change(refused, cause, code):
+    call(script("bail.sh"), refused.n, cause, "test-change", "--note-file",
+         run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=refused.wt)
+    raise Stop(SET_UP_STEP, "bailed " + cause, code)
+
+
+def bail_if_put_back_before(refused):
+    """Bails revise-exhausted when a ledger step's ⟦puts-back: …⟧ mark names a case of <refused>, which holds none an
+    unticked step names."""
+    steps = ledger_steps(read_ledger(os.path.join(refused.wt, ledger_path(refused.n))))
+    put_back = set(map("::".join, put_back_keys("- [ ] " + step.text for step in steps)))
+    again = [case for case in refused.cases if case in put_back]
+    if again:
+        with open(run_dir.run_file(refused.wt, fused.TEST_CHANGE_REASON), "a") as note:
+            note.write("rejected again after its put-back step: %s\n" % ", ".join(again))
+        bail_test_change(refused, "revise-exhausted", 1)
 
 
 def refused_cases(wt, ledger, refused):
