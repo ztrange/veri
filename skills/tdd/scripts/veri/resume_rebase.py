@@ -172,12 +172,16 @@ def _rerecord(resume, state, pre):
     if code == 1 and cases:
         with open(run_dir.issue_file(wt, n, preflight.REBASED_FROM), "a") as f:
             f.write(pre + "\n")
-        unjudged = preflight.without_put_back(wt, ledger, cases)
-        if unjudged:
-            _judge(resume, state, unjudged)
-            _settle_test_change(resume, state)
+        _judge_and_settle(resume, state, preflight.without_put_back(wt, ledger, cases))
         return
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
+
+
+def _judge_and_settle(resume, state, cases):
+    """Judges <cases> and settles the verdict, when there is any case."""
+    if cases:
+        _judge(resume, state, cases)
+        _settle_test_change(resume, state)
 
 
 def _judge(resume, state, cases):
@@ -205,10 +209,7 @@ def _settle_test_change(resume, state):
     if verdict == 1:
         named = preflight.named_cases(preflight.test_change_reason(wt), state["cases"])
         preflight.insert_puts_back(n, wt, named)
-        unnamed = [case for case in state["cases"] if case not in named]
-        if unnamed:
-            _judge(resume, state, unnamed)
-            _settle_test_change(resume, state)
+        _judge_and_settle(resume, state, [case for case in state["cases"] if case not in named])
         return
     if verdict:
         wait = (fused.script("wait-leaf.sh"), state["leaf"])
