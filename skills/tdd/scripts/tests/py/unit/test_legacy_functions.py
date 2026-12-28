@@ -540,3 +540,21 @@ def test_6535_an_uncalled_function_beside_an_unnoticed_legacy_one_leaves_the_leg
 
     record = tmp_path / ".tdd" / "issue-7-legacy"
     assert (code, record.read_text() if record.exists() else None) == (0, "src/a.py | frob\n")
+
+
+@pytest.mark.parametrize("after", [
+    "",
+    "FUNCTION: src/a.py | frob | watched\nPROOF: git grep -n unused prints its definition only\n",
+    "PROOF:\n",
+], ids=["no-proof", "proof-after-next-function", "empty-proof"])
+def test_6535_an_uncalled_line_without_its_proof_exits_2_naming_the_report_and_recording_nothing(
+        tmp_path, run_cli, fake_processes, legacy_functions, after):
+    (tmp_path / ".tdd").mkdir()
+    report = "FUNCTION: src/a.py | unused | uncalled\n" + after
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    with_git(fake_processes, {})
+
+    code, _, err = run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert (code, [".tdd/develop-legacy.out" in line for line in err.splitlines()],
+            (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, [True], False)

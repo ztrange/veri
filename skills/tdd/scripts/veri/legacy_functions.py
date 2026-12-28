@@ -10,7 +10,7 @@ import fused
 SCRIPT = "legacy-functions.sh"
 USAGE = "usage: legacy-functions.sh <n>"
 REPORT = ".tdd/develop-legacy.out"
-LINE = re.compile(r"^(FUNCTION|MUTATION):[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)
+LINE = re.compile(r"^(FUNCTION|MUTATION|PROOF):[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)
 
 
 def fields(value):
@@ -20,17 +20,22 @@ def fields(value):
 
 
 def read_report(text):
-    """(value, MUTATION: values) of each FUNCTION: line; None unless there is one, each is `none` or names a watched,
-    uncalled or legacy function, and each legacy one is followed by a readable MUTATION: line."""
+    """(value, MUTATION: values, PROOF: texts) of each FUNCTION: line; None unless there is one, each is `none` or names
+    a watched, uncalled or legacy function, each uncalled one is followed by a PROOF: line with text, and each legacy
+    one by a readable MUTATION: line."""
     functions = []
     for key, value in LINE.findall(text):
         if key == "FUNCTION":
-            functions.append((value, []))
-        elif functions:
+            functions.append((value, [], []))
+        elif functions and key == "MUTATION":
             functions[-1][1].append(fields(value))
+        elif functions:
+            functions[-1][2].append(value)
     good = all(value == "none" or (row := fields(value))
-               and (row[2] in ("watched", "uncalled") or row[2] == "legacy" and mutations and all(mutations))
-               for value, mutations in functions)
+               and (row[2] == "watched"
+                    or row[2] == "uncalled" and any(proofs)
+                    or row[2] == "legacy" and mutations and all(mutations))
+               for value, mutations, proofs in functions)
     return functions if functions and good else None
 
 
@@ -51,7 +56,7 @@ def main(argv):
     changed = fused.changed_paths(SCRIPT, ".")
     if changed:
         return entry.refuse(f"{SCRIPT}: the leaf left the working tree changed: {', '.join(changed)}")
-    claimed = [(value.removesuffix(" | legacy"), mutations) for value, mutations in functions
+    claimed = [(value.removesuffix(" | legacy"), mutations) for value, mutations, _ in functions
                if value.endswith(" | legacy")]
     command = fused.run_script(fused.script("detect-test-command.sh"), "--tier", "all")[1] if claimed else ""
     if claimed and not command:
