@@ -2248,6 +2248,21 @@ def test_passes_in_reads_non_utf_8_gate_output_as_replacement_characters_6540(fa
     assert verify_gates.passes_in("make lint", ".") == (False, "caf\ufffd broke\n")
 
 
+def test_fails_at_head_answers_when_removing_its_scratch_directory_fails_6540(tmp_path, monkeypatch, fake_processes):
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+
+    def gate_removes_scratch(args, cwd=None, **_):
+        if str(args[0]) == "sh":
+            os.rmdir(os.path.dirname(cwd))
+            return subprocess.CompletedProcess(args, 1, b"red\n", b"")
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    through_fixture(fake_processes, gate_removes_scratch)
+    verify_gates = importlib.import_module("veri.verify_gates")
+
+    assert verify_gates.fails_at_head("make lint", "red\n") is True
+
+
 def test_added_markers_asks_git_log_for_uncoloured_built_in_diffs_so_the_markers_are_read_6540(fake_processes):
     log = b"commit 4567def\n\n--- a/docs/backend.md\n+++ b/docs/backend.md\n@@ -0,0 +1 @@\n+<<<<<<< HEAD\n"
 
