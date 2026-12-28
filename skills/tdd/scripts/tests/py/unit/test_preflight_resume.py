@@ -1345,6 +1345,20 @@ def test_6484_a_preflight_that_stops_with_a_named_case_unsettled_keeps_the_rebas
     assert (code, record.exists() and record.read_text()) == (2, PRE + "\n")
 
 
+def test_6484_a_reject_that_names_every_judged_case_keeps_the_rebased_from_file(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text(
+        "tests/test_one.py::test_same lost an assert\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    added = [args for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    record = wt / ".tdd" / "issue-12-rebased-from"
+    assert (code, len(added), record.exists() and record.read_text()) == (0, 1, PRE + "\n")
+
+
 def test_6484_a_rejected_test_change_adds_one_puts_back_step_carrying_the_reason_before_the_next_unchecked_step(
         drive, monkeypatch):
     wt = drive.wt
