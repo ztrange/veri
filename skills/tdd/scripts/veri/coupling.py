@@ -62,10 +62,12 @@ def passed(held_names, targets, unbracketed, unstrung):
     def aliasing(named):
         return re.compile(targets + rb"(?:" + b"|".join(named) + rb")[ \t]*;?$", re.MULTILINE)
     names = list(held_names)
+    whole = rb")(?![\w.]|\[(?!:\])|\s*=)"
     for name in names:
-        for chain in aliasing([name]).findall(unbracketed):
+        conditioned = rb"if[ \t]*\([ \t]*(\w+)[ \t]*=[ \t]*(?:" + name + whole
+        for chain in aliasing([name]).findall(unbracketed) + re.findall(conditioned, unstrung):
             names += [alias for alias in re.findall(rb"[\w.]+", chain) if alias not in names]
-    use = rb"\s*(?:" + b"|".join(names) + rb")(?![\w.]|\[(?!:\])|\s*=)"
+    use = rb"\s*(?:" + b"|".join(names) + whole
     unaliased = bytearray(unstrung)
     for m in aliasing(names).finditer(unbracketed):
         unaliased[slice(*m.span())] = b" " * len(m.group(0))
@@ -264,7 +266,7 @@ def invoking(stem_, ext, text):
     the name, an alias or a class attribute form (`self.N`, `cls.N`, `C.N`) of it must reach a
     call's argument whole; a line that only aliases a name,
     `M = N`, chained or to an attribute, indented, annotated or declared as above and inside no `(` or `[`, passes
-    nothing: each alias is held to the same rule),
+    nothing: each alias is held to the same rule, as is `M` in `if (M = N)`),
     each outside a string or in a `{}` of an f-string (not `{{`) or a `${}` of a backquoted one;
     an unquoted path after a `/` ending a word outside any quote on its line, as a shell command line has it; or,
     extensionless, after a `/` closing a quoted module path. A name inside a comment (`//`, `#` or `/* */`;
