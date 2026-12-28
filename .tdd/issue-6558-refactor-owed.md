@@ -1,0 +1,2 @@
+### `break-check.sh` prints `<name>: caught` and exits 0 for a single row whose run of `<command…>` with the break is red ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, both cases register the fake process answer, import `veri.break_check` and call `run_cli` with the same `breaks.jsonl -- run-the-tests` arguments; a shared helper could do this
