@@ -3,6 +3,7 @@
 #
 # usage: verify.sh [--step '<STEP>'] [--fast-cmd '<CMD>'] [--supersede-base <sha>|--frozen-edit <sha>] [--step-green <sha>] --branch-base <sha> <phase> <issue-spec-file> <test-path> [<target-test-id>]
 #        verify.sh [--step '<STEP>'] --branch-base <sha> pin <issue-spec-file> <test-id>...   (1-5 ids)
+#        verify.sh --branch-base <sha> test-change <issue-spec-file> <file>::<case>...
 #        verify.sh --fast-cmd '<CMD>' --branch-base <sha> branch <issue-spec-file>
 #          --branch-base is the run's recorded branch base (hex, 7-40 chars); every phase, diff included, exits 2 without it
 #          --step-green is the step's green tick: refactor exits 2 without it, every other phase exits 2 with it (#4544)

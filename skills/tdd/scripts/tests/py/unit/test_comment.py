@@ -49,6 +49,7 @@ def test_no_argument_prints_the_usage_line_on_stderr_and_exits_2(run_cli):
     usage_lines = [line for line in shim.splitlines() if line.startswith("# usage: comment.sh <issue> <kind>")]
     assert len(usage_lines) == 1
     assert "--note-file" in usage_lines[0]
+    assert "test-change <file>::<case>..." in err and "test-change <file>::<case>..." in usage_lines[0]
 
 
 def test_step_done_posts_the_heading_naming_the_last_done_step_and_appends_a_comment_event_with_the_url(

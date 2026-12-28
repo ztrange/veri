@@ -25,7 +25,7 @@ from ledger import handed_out, is_retired, ledger_steps
 from run_end import MARKS, handback_may_stand, standing_mark
 
 USAGE = ("usage: comment.sh <issue> <kind> [--note-file <path>] [--pr]  "
-         "(kinds include bailed, stopped, revise <phase> <k>; --pr only with bailed)")
+         "(kinds include bailed, stopped, revise <phase> <k>, test-change <file>::<case>...; --pr only with bailed)")
 
 Comment = collections.namedtuple("Comment", "issue kind body")
 Delivery = collections.namedtuple("Delivery", "journaled_url target limit queued")
