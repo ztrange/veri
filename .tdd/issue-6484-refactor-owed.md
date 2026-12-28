@@ -16,3 +16,7 @@
 - Magic Literal: Replace Magic Literal — `"verdict-test-change"` is written out three times in `preflight.py` (launch, `wait-leaf.sh`, `Waiting`); give it one name
 - test-only | Duplicated Code: Extract Function — the `test_6484_*` cases in `test_preflight_resume.py` repeat the same step, frozen record, ledger and branch-base setup; move it into one helper
 - test-only | Large Module: Extract Class — `test_preflight_resume.py` is over 400 lines; move the `test_6484_*` refused-rerecord cases into their own test file
+### When that leaf ends within the wait slice, `preflight.sh` does not exit 3 waiting on it: it reads the verdict in the same call ⟦criterion 1⟧
+- Long Function: Extract Function — move the `rerecord-rebased` call and its refused-case judging (record the sha, launch `verdict-test-change`, wait, stop) out of `handed_back` in `skills/tdd/scripts/veri/preflight.py`, whose body is longer than 30 lines
+- test-only | Duplicated Code: Extract Function — the four `test_6484_*` cases in `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py` that cover the `test-change` launch and wait repeat the same frozen record, ledger and branch-base setup; move it into one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_preflight_resume.py` is longer than 400 lines; move the `test_6484_*` cases into their own test file
