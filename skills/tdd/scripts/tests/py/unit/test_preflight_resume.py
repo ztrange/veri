@@ -259,6 +259,11 @@ def _finished_step(wt):
     return step
 
 
+def _refusing(step):
+    return {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
+            ("stop-requested.sh", None): (3, "")}
+
+
 def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_launched(drive, monkeypatch):
     wt = drive.wt
     step = _finished_step(wt)
@@ -271,8 +276,7 @@ def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_la
                 at_launch.append(record.read_text().split() if record.exists() else None)
             return super().__call__(name, *args, cwd=cwd, env=env)
 
-    fake = ReadsAtLaunch(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
-                              ("stop-requested.sh", None): (3, "")})
+    fake = ReadsAtLaunch(wt, _refusing(step))
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
 
     drive(handed_back=True, fake=fake)
@@ -285,8 +289,7 @@ def test_6484_a_second_rebase_adds_its_pre_rebase_sha_after_the_earlier_one_on_r
     step = _finished_step(wt)
     earlier = "b" * 40
     (wt / ".tdd" / "issue-12-rebased-from").write_text(earlier + "\n")
-    fake = Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
-                     ("stop-requested.sh", None): (3, "")})
+    fake = Fake(wt, _refusing(step))
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
                         lambda name, *args, **kw: fake(name, *args))
 
@@ -298,9 +301,7 @@ def test_6484_a_second_rebase_adds_its_pre_rebase_sha_after_the_earlier_one_on_r
 def test_6484_a_test_change_verdict_still_running_when_its_wait_slice_ends_exits_3_waiting_on_it(drive, monkeypatch):
     wt = drive.wt
     step = _finished_step(wt)
-    fake = Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
-                     ("stop-requested.sh", None): (3, ""),
-                     ("wait-leaf.sh", "verdict-test-change"): (3, "")})
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (3, "")})
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
                         lambda name, *args, **kw: fake(name, *args))
 
@@ -312,9 +313,7 @@ def test_6484_a_test_change_verdict_still_running_when_its_wait_slice_ends_exits
 def test_6484_a_test_change_verdict_that_ends_within_its_wait_slice_is_read_in_the_same_call(drive, monkeypatch):
     wt = drive.wt
     step = _finished_step(wt)
-    fake = Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
-                     ("stop-requested.sh", None): (3, ""),
-                     ("wait-leaf.sh", "verdict-test-change"): (0, "")})
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (0, "")})
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
                         lambda name, *args, **kw: fake(name, *args))
 
@@ -344,8 +343,7 @@ def test_6484_a_worktree_with_no_spec_holds_the_captured_one_when_the_test_chang
                 printed = ""
             return code, printed, err
 
-    fake = Captures(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
-                         ("stop-requested.sh", None): (3, "")})
+    fake = Captures(wt, _refusing(step))
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
 
     drive(handed_back=True, fake=fake)
@@ -373,8 +371,7 @@ def test_6484_a_worktree_holding_a_spec_keeps_it_when_the_test_change_verdict_is
                 printed = ""
             return code, printed, err
 
-    fake = Captures(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
-                         ("stop-requested.sh", None): (3, "")})
+    fake = Captures(wt, _refusing(step))
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
 
     drive(handed_back=True, fake=fake)
@@ -1099,8 +1096,7 @@ def test_6484_a_cloud_root_run_has_handed_the_worktree_to_uid_1000_when_the_test
                 missing_at_launch.append([str(path) for path in entries if str(path) not in handed])
             return super().__call__(name, *args, cwd=cwd, env=env)
 
-    fake = OwnersAtLaunch(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
-                               ("stop-requested.sh", None): (3, "")})
+    fake = OwnersAtLaunch(wt, _refusing(step))
     monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
                         lambda name, *args, **kw: fake(name, *args))
     monkeypatch.setattr(importlib.import_module("veri.preflight").pinned_scripts, "leaf_user_blocked_at",
