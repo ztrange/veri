@@ -3103,3 +3103,11 @@ def test_test_change_posts_one_comment_naming_each_case_with_the_verifiers_reaso
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "test-change", url)]
     assert [event_table.valid(name, "kind", "test-change") for name in ("comment", "comment-queued")] == [True, True]
+
+
+@pytest.mark.parametrize("kind", ["verify-plan", "pin", "retire", "plan"])
+def test_a_kind_that_takes_the_issue_alone_refuses_any_further_argument_with_the_usage_line_and_exit_2_6483(
+        run_cli, tmp_path, kind):
+    code, out, err = run_cli(importlib.import_module("veri.comment"), ["12", kind, "extra"], cwd=str(tmp_path))
+
+    assert (code, out) == (2, "") and is_usage(err)
