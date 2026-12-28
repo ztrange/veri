@@ -21,6 +21,7 @@ BASE_KEPT = ".tdd/issue-%s-resume-rebase-base"
 REBASE_NOTE = ".tdd/resume-rebase-note.md"
 REBASE_REASON = ".tdd/verify-rebase.reason"
 UNRESOLVED = "rebase-unresolved"
+NO_VERDICT = "no-verdict"
 CONFLICT_LINE = "conflict="
 DEVELOP_REBASE = "develop-rebase"
 
@@ -105,7 +106,7 @@ def _rebase_leaves(resume, state):
             _revise(resume, state)
             continue
         else:
-            return UNRESOLVED if code == 1 else "no-verdict"
+            return UNRESOLVED if code == 1 else NO_VERDICT
         _verify(resume, state)
 
 
@@ -117,7 +118,7 @@ def _settle_develop(wt, state, code):
         return UNRESOLVED
     replaced = fused.call(fused.script("rebase-onto-default.sh"), "--resolved", state["onto"], cwd=wt)
     if replaced[0] != 0:
-        return "no-verdict"
+        return NO_VERDICT
     state["replaced"] = replaced[1].strip()
     return None
 
@@ -219,9 +220,9 @@ def _settle_test_change(resume, state):
     verdict = fused.wait(wt, n, REBASE_OWNER, state["leaf"])
     if verdict == 2:
         fused.stop_if_now(SUBSTEP_4, wt, fused.call, fused.Stop)
-        fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
+        fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, NO_VERDICT, "test-change", "--note-file",
                       run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
-        raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
+        raise fused.Stop(SUBSTEP_4, "bailed " + NO_VERDICT, 2)
     if verdict == 1:
         named = preflight_test_change.named_cases(step_close.test_change_reason(wt), state["cases"])
         try:
@@ -292,7 +293,7 @@ def _unresolved(resume, preflight, state, cause):
         restore = (fused.script("rebase-onto-default.sh"), "--resolved", base)
         code = fused.call(*restore, cwd=wt)[0]
         if code != 0:
-            cause = "no-verdict"
+            cause = NO_VERDICT
             failed = ("\n`%s` could not be restored to %s: `%s` exit %d.\n"
                       % (BASE_RECORD % n, base, fused.shown(*restore), code))
     if base is not None:
