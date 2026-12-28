@@ -1951,6 +1951,17 @@ def test_4106_plan_fills_the_legacy_slot_with_the_legacy_fragment_for_a_legacy_s
         "legacy": (0, True, False), "plain": (0, False, False), "refactor": (0, False, False)}
 
 
+def test_6558_a_legacy_heading_adds_the_legacy_plan_paragraph_in_the_plan_phase_alone(tmp_path):
+    optional_fragments = importlib.import_module("veri.verify_prompt_slots").optional_fragments
+    spec = tmp_path / "spec.md"
+    spec.write_text("the spec\n\n## Legacy\n\nRun kind: legacy.\n")
+
+    added = {phase: "LEGACY_PLAN" in optional_fragments("wrap the parser", phase, "make unit", str(spec), "prompts")
+             for phase in ("plan", "red", "green", "refactor", "diff", "branch")}
+
+    assert added == {"plan": True, "red": False, "green": False, "refactor": False, "diff": False, "branch": False}
+
+
 def test_6323_plan_fills_the_legacy_slot_for_a_ledger_holding_a_seam_surround_step_though_the_spec_has_no_legacy_section(
         tmp_path, spec, run_cli, build_verify_prompt):
     ledger = tmp_path / "ledger.md"
