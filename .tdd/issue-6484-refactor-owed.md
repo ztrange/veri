@@ -260,3 +260,4 @@ not-done | transform-rejected | Duplicated Code: Extract Function — `resume_re
 taken | Duplicated Code: Extract Function — `test_change_reason` is written out identically in `preflight.py` and `step_close.py`; keep one copy in `fused.py` beside `TEST_CHANGE_REASON`
 not-done | transform-rejected | Duplicated Code: Extract Function — `test_change_reason` is written out identically in `preflight.py` and `step_close.py`; keep one copy in `fused.py` beside `TEST_CHANGE_REASON`
 taken | Magic Literal: Replace Magic Literal — name the `"develop-rebase"` leaf, written out three or more times in `resume_rebase.py`
+applied | fd8a7af49304c18e413e622e38aaae43d4c77506 | Magic Literal: Replace Magic Literal — name the `"develop-rebase"` leaf, written out three or more times in `resume_rebase.py`	refactor: Replace Magic Literal for the develop-rebase leaf name in resume_rebase.py (#6484)
