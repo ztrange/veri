@@ -511,3 +511,19 @@ def test_6541_a_journalless_live_run_whose_activity_read_fails_is_listed_but_not
 
     document = json.loads(out)
     assert (len(document["runs"]), document["scope"]["attempted"]) == (1, 0)
+
+
+def test_6541_the_scope_totals_count_every_listed_run_with_no_journal_as_attempted(tmp_path, monkeypatch, fake_processes):
+    status = importlib.import_module("veri.status")
+    for issue in ("7", "8"):
+        run = tmp_path / ".tdd" / "wt" / issue
+        (run / ".tdd").mkdir(parents=True)
+        (run / ".tdd" / ("issue-%s.md" % issue)).write_text("# Plan for #%s — t\n" % issue)
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    fake_processes.answers({"git -C": (0, "b\n", "")})
+    monkeypatch.setattr(status, "solvable_count", lambda name: "0")
+
+    _, out = status.json_document(scope="s", read_states=False)
+
+    document = json.loads(out)
+    assert (len(document["runs"]), document["scope"]["attempted"]) == (2, 2)
