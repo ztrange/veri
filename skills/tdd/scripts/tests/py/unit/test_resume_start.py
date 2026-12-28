@@ -857,6 +857,26 @@ def test_6484_after_a_carried_rebase_a_verdict_test_change_that_exits_2_bails_no
     assert (resume.wt / ".tdd" / "issue-12.md").read_text() == LEDGER
 
 
+def test_6484_after_a_carried_rebase_a_verdict_test_change_that_exits_2_under_a_stop_now_stops_without_bailing(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("no verdict line")
+
+    class StoppedDuringVerdict(Rebase):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "wait-leaf.sh" and args[0] == "verdict-test-change":
+                self.answers[("stop-requested.sh", None)] = (0, "now\n")
+            return answer
+
+    code, out, err, fake = resume(fake=StoppedDuringVerdict(
+        {("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)}, waits={"verdict-test-change": [2]}))
+
+    assert (code, fake.bails()) == (2, [])
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):

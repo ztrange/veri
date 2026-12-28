@@ -173,6 +173,8 @@ def _rerecord(n, wt, pre):
         wait = (fused.script("wait-leaf.sh"), preflight.TEST_CHANGE_LEAF)
         verdict = fused.call(*wait, cwd=wt)[0]
         if verdict == 2:
+            if fused.call(fused.script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
+                raise fused.Stop(SUBSTEP_4, "stop-requested.sh exit 0 now", 2)
             fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, "no-verdict", "test-change", "--note-file",
                           run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
             raise fused.Stop(SUBSTEP_4, "bailed no-verdict", 2)
