@@ -159,8 +159,8 @@ def _rebased(resume, state, pre):
 
 
 def _rerecord(resume, state, pre):
-    """The frozen tests re-recorded on the rebased tip; a refusal launches verdict-test-change over the cases it names,
-    if any, and re-records them on its PASS; else stops."""
+    """The frozen tests re-recorded on the rebased tip; a refusal launches verdict-test-change over the cases it names
+    that no unticked put-back step names, and re-records them on its PASS; one that names no case stops."""
     n, wt = resume.n, resume.wt
     ledger = os.path.relpath(run_dir.ledger(".", n))
     rerecord = (fused.script("tests-frozen.sh"), "rerecord-rebased", ledger, pre)
@@ -172,8 +172,11 @@ def _rerecord(resume, state, pre):
     if code == 1 and cases:
         with open(run_dir.issue_file(wt, n, preflight.REBASED_FROM), "a") as f:
             f.write(pre + "\n")
-        _judge(resume, state, cases)
-        return _settle_test_change(resume, state)
+        unjudged = preflight.without_put_back(wt, ledger, cases)
+        if unjudged:
+            _judge(resume, state, unjudged)
+            _settle_test_change(resume, state)
+        return
     raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
 
 

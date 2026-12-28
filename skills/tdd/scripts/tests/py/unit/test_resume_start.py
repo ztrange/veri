@@ -922,6 +922,35 @@ def test_6484_called_again_while_the_test_change_verdict_of_a_carried_rebase_run
         [("verdict-test-change",)], [], False, 3)
 
 
+@pytest.mark.parametrize("put_back, judged, added", [
+    (("test_a",), [("tests/t.py::test_c",)], ["tests/t.py::test_c"]),
+    (("test_a", "test_c"), [], []),
+], ids=["one-left", "none-left"])
+def test_6484_after_a_carried_rebase_a_case_an_unticked_puts_back_step_names_is_left_out_of_the_judgement(
+        resume, monkeypatch, put_back, judged, added):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("".join("body: tests/t.py\t%s\t0\n" % c for c in ("test_a", "test_c")))
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("REJECT: a check was lost")
+    (resume.wt / ".tdd" / "issue-12.md").write_text(LEDGER + "".join(
+        "- [ ] put it back ⟦puts-back: tests/t.py::%s⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧\n" % c for c in put_back))
+    fake = Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\ntest_c (%s)\n" % (step, step))},
+                  waits={"verdict-test-change": [1]})
+    monkeypatch.setattr(importlib.import_module("preflight_support"), "run_script", fake)
+
+    code, out, _, _ = resume(fake=fake)
+
+    launches = [c[1][c[1].index("test-change") + 2:] for c in fake.calls
+                if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-test-change"]
+    steps = [arg.split("⟦puts-back: ")[1].split("⟧")[0]
+             for c in fake.calls if c[0] == "add-ledger-step.sh" for arg in c[1] if "⟦puts-back: " in arg]
+    assert (launches, steps) == (judged, added)
+    assert ("tests-frozen.sh", ("rerecord-rebased", ".tdd/issue-12.md", PRE)) in [(c[0], c[1]) for c in fake.calls]
+    settled = "step=two ⟦criterion 2⟧\npr_url=%s\nverify_plan=skip\n" % PR_URL
+    assert (code, out.endswith(settled)) == (0, True)
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
