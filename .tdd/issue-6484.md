@@ -87,3 +87,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a failing `add-ledger-step.sh` stops the run instead of going on to commit ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a failing `git add` or `git commit` of the put-back step stops the run ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the put-back step is placed before the next handed-out step, passing over open `[full-suite]` and `[human-owed]` steps ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] `skills/tdd/BAIL.md`: the `revise-exhausted` entry of the cause list covers both ways the cause arises, as rows BL7 and PF56 state them; change: in that entry, keep the existing sentence and its process-failure class, and add that the cause also covers a second REJECT by verify-test-change of the same locked case, after a merge of the default branch changed it ⟦skill-edit⟧ ⟦added⟧ ⟦criterion 4⟧
