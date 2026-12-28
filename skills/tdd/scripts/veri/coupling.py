@@ -121,18 +121,17 @@ def held_elements(tree):
     indexed = {id(node.value) for node in nodes
                if isinstance(node, ast.Subscript) and not isinstance(node.slice, ast.Slice)}
     compared = {id(side) for node in nodes if isinstance(node, ast.Compare) for side in [node.left, *node.comparators]}
-    held = set(fields(tree))
+    attributes = set(fields(tree))
     loads = [(node.id, id(node)) for node in nodes if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)]
-    loads += [(node.attr, id(node)) for node in nodes if isinstance(node, ast.Attribute) and node.attr in held]
+    loads += [(node.attr, id(node)) for node in nodes if isinstance(node, ast.Attribute) and node.attr in attributes]
     used = {name for name, node in loads if node not in indexed | compared}
     read = {name for name, node in loads if node in indexed}
     for node in nodes:
         if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            groups = [pair for target in targets for pair in bound(target, node.value)]
-            free = [(name, group) for name, group in groups if name not in used]
-            if len(targets) == 1 or len(free) == len(targets):
-                yield from (element for name, group in free for element in strings(group, name in read))
+            held = [{id(element): element for name, group in bound(target, node.value) if name not in used
+                     for element in strings(group, name in read)} for target in targets]
+            yield from (element for key, element in held[0].items() if all(key in other for other in held))
 
 
 @functools.cache
@@ -141,7 +140,7 @@ def without_held(text):
     try:
         with warnings.catch_warnings(action="ignore"):
             tree = ast.parse(text)
-    except (SyntaxError, ValueError, RecursionError):
+    except (SyntaxError, RecursionError):
         return text
     starts = [0]
     for line in text.splitlines(keepends=True):
