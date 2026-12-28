@@ -111,3 +111,11 @@ def test_take_opens_an_attempt_for_every_event_naming_a_phase_and_step_but_the_s
 
     opens_none = event in ("step-start", "step-done", "test-run")
     assert list(tally.attempts_spent) == ([] if opens_none else [("one", "green", "1")])
+
+
+def test_a_grading_whose_verdict_is_another_word_is_counted_as_neither_pass_nor_reject(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take({"event": "grading", "verdict": "UNTESTABLE"})
+
+    assert (tally.gradings["count"], tally.gradings["PASS"], tally.gradings["REJECT"]) == (1, 0, 0)
