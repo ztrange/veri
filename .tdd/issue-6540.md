@@ -14,7 +14,7 @@
 - [ ] `make test` passes ⟦full-suite⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `launched_reply` uses an empty run directory when the cwd is the toplevel, so the launched prompt path stays relative (`run = top or ""` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `settled_verdict` adds the `check=` word to the verdict event only in the green phase (calling `named_check(out)` for every phase stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `settled_verdict` preserves a failed verdict's tree under the leaf's `VERI_ATTEMPT` (hard-coding `"1"` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `settled_verdict` preserves a failed verdict's tree under the leaf's `VERI_ATTEMPT` (hard-coding `"1"` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `settled_verdict` prints the reason last, after the tree is preserved (printing it before `preserve` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `verify_gates.added_markers` strips the `b/` prefix from the path it reports (not stripping it stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `verify_gates.added_markers` detects an added `<<<<<<< ` marker on its own (matching only `>>>>>>> ` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
