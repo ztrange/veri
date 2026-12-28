@@ -264,8 +264,18 @@ def test_the_system_location_guard_refuses_the_same_path_shapes_whatever_their_s
 
     result.assert_outcomes(failed=len(refused), passed=len(allowed))
     output = result.stdout.str()
-    for name in refused:
-        assert "FAILED test_planted.py::test_%s " % name in output
+    for name, path in {
+        "str_under_etc": "/etc/veri-absent",
+        "one_component_below_root": "/veri-absent",
+        "bytes_under_etc": "/etc/veri-absent",
+        "dot_dot_into_etc": "/tmp/../etc/veri-absent",
+        "trailing_slash": "/etc/",
+        "double_leading_slash_etc": "//etc/veri-absent",
+        "double_leading_slash_tmp_itself": "//tmp",
+        "pathlike_under_root": "/etc/veri-absent",
+        "dot_dot_out_of_tmp": "/tmp/../root/veri-absent",
+    }.items():
+        assert "test_planted.py::test_%s opens the system location %s at " % (name, path) in output
     for name in allowed:
         assert "PASSED test_planted.py::test_%s" % name in output
 
