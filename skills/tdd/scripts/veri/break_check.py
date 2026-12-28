@@ -2,6 +2,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
 import os
+import re
 import subprocess
 import sys
 from itertools import combinations
@@ -13,6 +14,7 @@ from mutation_probe import load_failure, run_with
 
 USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
 NO_ANSWER = "no-answer"
+UNLOADED_FILE = re.compile(r"^ERROR [^\s:]+(?: - |$)", re.M)
 
 
 def main(argv):
@@ -62,7 +64,8 @@ def answer_by_case(row):
     ran = run_broken([row], command)
     if not ran.returncode or run_broken([], command).returncode:
         return None
-    return NO_ANSWER if load_failure(ran) else "caught"
+    unloaded = load_failure(ran) or UNLOADED_FILE.search(ran.stdout)
+    return NO_ANSWER if unloaded else "caught"
 
 
 def check(rows, command, known_red=False):

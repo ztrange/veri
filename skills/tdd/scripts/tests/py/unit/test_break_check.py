@@ -464,3 +464,32 @@ def test_6558_a_row_whose_break_stops_its_own_case_from_loading_is_no_answer_the
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (2, "unloadable: no-answer\ngood: unpinned\n")
+
+
+def test_6558_a_row_whose_red_run_names_a_file_that_failed_to_load_only_in_its_pytest_summary_is_no_answer_and_it_exits_2(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "two.py").write_bytes(b"second = 2\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_one.py::test_first"
+    rows = [
+        {"name": "unloadable", "file": "one.py", "old": "first = 1", "new": "first = (", "case": case},
+        {"name": "good", "file": "two.py", "old": "second = 2", "new": "second = 20"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    summary = "=== short test summary info ===\nERROR tests/test_one.py\n1 error in 0.12s\n"
+
+    def summary_names_the_file_when_broken(line, **kwargs):
+        if "run-quiet --short" in line and case in line and (tmp_path / "one.py").read_bytes() == b"first = (\n":
+            return (1, summary, "")
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=summary_names_the_file_when_broken
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "unloadable: no-answer\ngood: unpinned\n")
