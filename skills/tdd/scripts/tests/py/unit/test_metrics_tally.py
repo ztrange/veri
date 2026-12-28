@@ -40,3 +40,12 @@ def test_a_verdict_of_another_word_or_naming_no_step_or_phase_is_no_first_verdic
     tally.take({"event": "verdict", **verdict})
 
     assert tally.first_verdicts == {}
+
+
+def test_a_pin_verdict_pass_after_a_pin_event_keeps_the_steps_kind_pin(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    tally.take({"event": "pin", "step": "one"})
+    tally.take({"event": "verdict", "phase": "pin", "step": "one", "verdict": "PASS"})
+
+    assert tally.spent["one"][metrics_tally.KIND] == "pin"
