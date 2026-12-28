@@ -233,7 +233,7 @@ def _settle_test_change(resume, state):
     if verdict:
         wait = (fused.script("wait-leaf.sh"), state["leaf"])
         raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
-    step_close.approve(wt, n, state["cases"], SUBSTEP_4)
+    step_close.approve(wt, n, state["cases"], partial(fused.checked, SUBSTEP_4))
     os.remove(run_dir.issue_file(wt, n, preflight.REBASED_FROM))
 
 

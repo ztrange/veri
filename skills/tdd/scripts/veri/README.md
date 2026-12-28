@@ -1503,7 +1503,8 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
 
 ## step_close
-- `approve(wt, n, cases, where=SUBSTEP)`: the `cases` re-recorded with the verify-test-change reason as the approval, then the `test-change` comment; a failing call is a stop at `where`. `resume_rebase` shares it.
+- `approve(wt, n, cases, run)`: the `cases` re-recorded with the verify-test-change reason as the approval, then the `test-change` comment, each script call made through the caller's runner, whose stop a failing call raises. `preflight` and `resume_rebase` share it.
+- `test_change_reason(wt)`: the text of the run's verify-test-change reason file. `preflight` shares it.
 - `mirror(wt, n, step)`, `next_stop(wt, n)`, `stop_check(wt, at=SUBSTEP)`: the step-done mirror, where the run goes next (`draft-pr` or `cycle`) and the stop ask; `step_tick` shares them.
 - `unforeseen_stops(at)`: a context manager turning an error that is neither a Stop nor a Waiting into a Stop at `at` with exit 2; `step_tick` shares it.
 

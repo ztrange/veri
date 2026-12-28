@@ -8,6 +8,7 @@ import pathlib
 import re
 import sys
 import time
+from functools import partial
 
 import fused
 import fused_step
@@ -194,7 +195,7 @@ def checks(here, green_sha):
         leave_rejected(here, green_sha, skipped)
     if verdict:
         raise fused.Stop(SUBSTEP, "%s exit %d" % (fused.TEST_CHANGE_LEAF, verdict), verdict)
-    approve(wt, n, skipped)
+    approve(wt, n, skipped, partial(fused.checked, SUBSTEP))
     fused.checked(SUBSTEP, *rerecord, cwd=wt)
 
 
@@ -247,11 +248,12 @@ def judge(here, cases):
     return fused.wait(wt, n, NAME, leaf)
 
 
-def approve(wt, n, cases, where=SUBSTEP):
-    """<cases> re-recorded with the verify-test-change reason as the approval."""
-    fused.checked(where, fused.script(TESTS_FROZEN), "rerecord-approved", LEDGER % n, "--approval",
-                  test_change_reason(wt), *cases, cwd=wt)
-    fused.checked(where, fused.script(COMMENT), n, "test-change", *cases, cwd=wt)
+def approve(wt, n, cases, run):
+    """<cases> re-recorded with the verify-test-change reason as the approval, then commented on the issue, each
+    script call made through <run>."""
+    run(fused.script(TESTS_FROZEN), "rerecord-approved", LEDGER % n, "--approval", test_change_reason(wt), *cases,
+        cwd=wt)
+    run(fused.script(COMMENT), n, "test-change", *cases, cwd=wt)
 
 
 def test_change_reason(wt):

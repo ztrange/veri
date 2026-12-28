@@ -36,6 +36,7 @@ from preflight_support import (
     script,
     stopped,
 )
+from step_close import approve, test_change_reason
 from tests_frozen_check_earlier import put_back_keys
 from tests_frozen_rerecord import earlier_records
 
@@ -124,21 +125,13 @@ def settle_test_change(refused):
     if verdict != 0:
         raise Stop(SET_UP_STEP, refused.what, refused.code)
     n, wt, cases = refused.n, refused.wt, refused.cases
-    reason = test_change_reason(wt)
-    checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-approved", ledger_path(n), "--approval", reason, *cases,
-            cwd=wt)
-    checked(SET_UP_STEP, script("comment.sh"), n, "test-change", *cases, cwd=wt)
+    approve(wt, n, cases, partial(checked, SET_UP_STEP))
     os.remove(run_dir.issue_file(wt, n, REBASED_FROM))
 
 
 def named_cases(reason, cases):
     """<cases> the REJECT's <reason> names, every one when it names none."""
     return [case for case in cases if re.search(re.escape(case) + r"(?!\w)", reason)] or cases
-
-
-def test_change_reason(wt):
-    with open(run_dir.run_file(wt, fused.TEST_CHANGE_REASON)) as f:
-        return f.read()
 
 
 def add_puts_back(n, wt, cases, run):
