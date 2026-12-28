@@ -23,6 +23,7 @@ UNRESOLVED = "rebase-unresolved"
 NO_VERDICT = "no-verdict"
 CONFLICT_LINE = "conflict="
 DEVELOP_REBASE = "develop-rebase"
+REBASE_PHASE = "rebase"
 
 
 def carried_rebase(resume, preflight, text):
@@ -79,7 +80,7 @@ def _start_rebase(resume, preflight, text):
     state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": DEVELOP_REBASE}
     conflicting = "\n".join(line[len(CONFLICT_LINE):] for line in preflight if line.startswith(CONFLICT_LINE))
     prompt = ".tdd/%s.prompt" % DEVELOP_REBASE
-    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
+    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), REBASE_PHASE, SPEC % n, step, settled["fast_cmd"],
                   onto, pre, conflicting, cwd=wt, out=prompt)
     _develop(resume, state, DEVELOP_REBASE, prompt)
     return state
@@ -127,7 +128,7 @@ def _revise(resume, state):
     n, wt, settled = resume
     state["rejected"] += 1
     prompt = ".tdd/revise-rebase.prompt"
-    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "revise", "rebase", SPEC % n, state["step"],
+    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "revise", REBASE_PHASE, SPEC % n, state["step"],
                   settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt, env=tunables.with_values(VERI_ISSUE=n))
     _develop(resume, state, "revise-rebase", prompt)
 
@@ -159,7 +160,7 @@ def _verify(resume, state):
     state["leaf"] = "verdict-rebase"
     pre = settled["pre_rebase_sha"]
     fused.launch(SUBSTEP_4, wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"],
-                 *(["--step", state["done"]] if state.get("done") else []), "rebase", SPEC % n, state["onto"], pre,
+                 *(["--step", state["done"]] if state.get("done") else []), REBASE_PHASE, SPEC % n, state["onto"], pre,
                  env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=REBASE_REASON,
                  err=".tdd/verify-rebase.err")
     fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
@@ -302,7 +303,7 @@ def _unresolved(resume, preflight, state, cause):
         f.write("The resume's rebase onto %s conflicted and was not settled (%s); the branch is back at %s.\n\n"
                 "Conflicting files:\n\n%s%s" % (state["onto"], cause, pre, "".join("- `%s`\n" % p for p in files),
                                                   failed))
-    fused.call(fused.script("bail.sh"), n, cause, "rebase", "--note-file", REBASE_NOTE, cwd=wt)
+    fused.call(fused.script("bail.sh"), n, cause, REBASE_PHASE, "--note-file", REBASE_NOTE, cwd=wt)
     raise fused.Stop(SUBSTEP_4, "bailed " + cause, 1 if cause == UNRESOLVED else 2)
 
 
