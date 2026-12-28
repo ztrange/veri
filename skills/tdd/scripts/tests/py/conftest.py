@@ -367,6 +367,8 @@ def hermetic_environment(request, monkeypatch, tmp_path, tmp_path_factory):
         if not os.path.basename(frame.f_code.co_filename).startswith(("test_", "conftest")):
             return
         target = os.path.realpath(os.fsdecode(path))
+        if ROOT_NAME.startswith(inherited + os.sep) and target.startswith(ROOT_NAME + os.sep):
+            return
         if target.startswith(inherited + os.sep) and not target.startswith(basetemp + os.sep):
             raise AssertionError("%s creates %s in the inherited TMPDIR %s at %s:%d"
                                  % (request.node.nodeid, os.fsdecode(path), inherited, frame.f_code.co_filename, frame.f_lineno))

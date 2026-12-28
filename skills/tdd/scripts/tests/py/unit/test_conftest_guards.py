@@ -445,6 +445,33 @@ def test_the_inherited_tmpdir_guard_still_fails_creation_in_it_when_it_sits_insi
         assert str(inherited / leak) in output
 
 
+def test_the_inherited_tmpdir_guard_lets_a_test_file_open_a_file_of_a_checkout_that_sits_under_it_through_open_or_os_open_issue_6551(pytester, monkeypatch, tmp_path):
+    inherited = tmp_path / "inherited"
+    checkout = inherited / "checkout"
+    checkout.mkdir(parents=True)
+    (checkout / "tracked").write_text("x")
+    monkeypatch.setenv("TMPDIR", str(inherited))
+    monkeypatch.setattr(conftest.tempfile, "tempdir", str(inherited))
+    monkeypatch.setattr(conftest, "ROOT", checkout)
+    monkeypatch.setattr(conftest, "ROOT_NAME", str(checkout))
+    pytester.makepyfile(test_planted="""
+        import os
+
+        TRACKED = %r
+
+        def test_reads_through_open():
+            with open(TRACKED) as handle:
+                assert handle.read() == "x"
+
+        def test_reads_through_os_open():
+            os.close(os.open(TRACKED, os.O_RDONLY))
+    """ % str(checkout / "tracked"))
+
+    result = pytester.runpytest_inprocess("-p", "no:cacheprovider", plugins=[conftest])
+
+    result.assert_outcomes(passed=2)
+
+
 def test_the_inherited_tmpdir_guard_lets_a_module_that_is_not_a_test_file_create_in_it_through_mkdir_open_or_os_open(pytester, monkeypatch, tmp_path):
     inherited = tmp_path / "inherited"
     inherited.mkdir()
