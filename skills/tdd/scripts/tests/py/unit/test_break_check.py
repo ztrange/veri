@@ -611,3 +611,38 @@ def test_6558_a_row_whose_own_case_run_outlives_the_probe_timeout_is_no_answer_t
     assert (code, out) == (2, "endless: no-answer\ngood: unpinned\n")
     assert 7 in bounds
     assert (tmp_path / "one.py").read_bytes() == b"first = 1\n"
+
+
+def test_6558_a_row_whose_case_red_with_its_break_outlives_the_probe_timeout_with_no_break_applied_is_no_answer_the_other_rows_are_still_answered_and_it_exits_2(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "two.py").write_bytes(b"second = 2\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_one.py::test_first"
+    rows = [
+        {"name": "endless", "file": "one.py", "old": "first = 1", "new": "first = 10", "case": case},
+        {"name": "good", "file": "two.py", "old": "second = 2", "new": "second = 20"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def case_red_when_broken_and_never_returns_unbroken(line, **kwargs):
+        if "run-quiet --short" in line and case in line:
+            return (1, "", "") if (tmp_path / "one.py").read_bytes() == b"first = 10\n" else HANGS
+        return (0, "", "")
+
+    fake = fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=case_red_when_broken_and_never_returns_unbroken,
+    )
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (2, "endless: no-answer\ngood: unpinned\n")

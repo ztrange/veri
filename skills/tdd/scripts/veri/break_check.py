@@ -62,12 +62,13 @@ def answer_by_case(row):
     if not runner:
         return None
     command = ["sh", "-c", runner, "sh", row["case"]]
+    bound = time_bound()
     try:
-        ran = run_broken([row], command, timeout=time_bound())
+        ran = run_broken([row], command, timeout=bound)
+        if not ran.returncode or run_broken([], command, timeout=bound).returncode:
+            return None
     except subprocess.TimeoutExpired:
         return NO_ANSWER
-    if not ran.returncode or run_broken([], command).returncode:
-        return None
     return NO_ANSWER if unloaded(ran) else CAUGHT
 
 
