@@ -62,4 +62,4 @@
 - [x] when the spec names two files and the first is not at the branch base, the rows of the second are still in the branch prompt ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] the check that every case the step asks for exists is numbered 5 in the `expand` prompt and in the `cover-new` prompt, one parametrized case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] `{{MUTATION_PROBE}}` in a verifier template is filled with the absolute path of `mutation-probe.sh`; the case renders a template of its own ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 4⟧
-- [ ] in `skills/tdd/scripts/veri/verify_prompt_slots.py`, `content_slots` loses the `phase == "red" and` before `is_replaces_case_step(step_arg)`: only `verify-red.md` holds `{{RED_WRITTEN}}`, so no other phase's prompt changes; behaviour stays unchanged and no test changes ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
+- [x] in `skills/tdd/scripts/veri/verify_prompt_slots.py`, `content_slots` loses the `phase == "red" and` before `is_replaces_case_step(step_arg)`: only `verify-red.md` holds `{{RED_WRITTEN}}`, so no other phase's prompt changes; behaviour stays unchanged and no test changes ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
