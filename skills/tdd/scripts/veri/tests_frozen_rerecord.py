@@ -131,10 +131,10 @@ def _earlier_line(run, record, frozen):
     """`record`, or the lines that replace it now that HEAD holds the `frozen` (name, case, digest) otherwise."""
     name, case, digest = frozen
     if name not in run.after:
-        run.after[name] = case_history.cases_at("HEAD", name)
+        run.after[name] = case_history.cases_at(moved_case.HEAD, name)
     before = case_history.cases_at(_recorded_base(run.base, frozen, run.base), name)
     now = run.after[name].get(case)
-    head_text = case_history.text_at("HEAD", name, quiet=True)
+    head_text = case_history.text_at(moved_case.HEAD, name, quiet=True)
     if now is None:
         case = _renamed_case(run.base, frozen, head_text, before)
         now = run.after[name].get(case)
@@ -174,7 +174,7 @@ def rerecord_earlier(ledger, step):
     except OSError as error:
         raise _NoAnswer(error) from error
     for case, at in run.moved:
-        tests_frozen_rewritten.mark_rerecorded(case, at, case_history.commit_of("HEAD"))
+        tests_frozen_rewritten.mark_rerecorded(case, at, case_history.commit_of(moved_case.HEAD))
     return 0
 
 
@@ -189,13 +189,13 @@ def rerecord_committed(step, root):
 
 def _head_and_fresh(name, records):
     """The cases the step's commit left in `name`, and those among them that are new and no record names."""
-    at_head = case_history.cases_at("HEAD", name)
+    at_head = case_history.cases_at(moved_case.HEAD, name)
     before = case_history.cases_at("HEAD~1", name) if case_history.has_rev("HEAD~1") else {}
     if os.path.exists(name):
         with open(name, encoding="utf-8", errors="replace") as handle:
             tree = dict(cut_cases(handle.read()))
         if tree != at_head:
-            at_head, before = tree, case_history.cases_at("HEAD", name)
+            at_head, before = tree, case_history.cases_at(moved_case.HEAD, name)
     recorded = {r[1] for r in map(body_record, records) if r and r[0] == name}
     return at_head, [c for c in at_head if c not in recorded and c not in before]
 
@@ -326,7 +326,7 @@ def rerecord_approved(ledger, approval, cases):
                 for body in filter(None, map(body_record, records))}
     chosen = _chosen_cases(recorded, cases)
     at = {key: _approved_file(*key) for key in chosen}
-    texts = {name: case_history.text_at("HEAD", name, quiet=True) for name in at.values()}
+    texts = {name: case_history.text_at(moved_case.HEAD, name, quiet=True) for name in at.values()}
     heads = {key: "\n".join(case_identity.bodies_of(texts[at[key]], key[1])) for key in chosen}
     absent = {key for key in chosen if not heads[key]}
     gone = ["%s (%s)" % (case, name) for name, case in sorted(absent) if moved_case.holders(name, case)]
