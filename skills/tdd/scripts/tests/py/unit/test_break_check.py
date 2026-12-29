@@ -1191,7 +1191,7 @@ def test_6563_two_rows_that_share_one_name_and_get_different_answers_are_each_pr
     assert (code, out) == (1, "same: caught\nsame: unpinned\n")
 
 
-def test_6563_a_row_that_names_no_case_and_is_red_alone_in_another_rows_case_file_is_caught_without_the_command(
+def test_6563_a_row_that_names_no_case_and_is_red_alone_in_another_rows_case_file_is_caught_there(
     run_cli, fake_processes, tmp_path
 ):
     names = ["first", "second"]
