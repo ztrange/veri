@@ -193,6 +193,9 @@ def post_pin(issue):
     """PIN.md's PASS mirror: the step just pinned, the last done one, and why it already holds."""
     done = [r for r in read_steps(issue) if r.state == "done"]
     reason = f"verify-pin — {SWITCHED_OFF}\n" if verdict_file("pin") == "skipped" else verdict_reason("pin")
+    record = read_or_empty(run_dir.run_file(".", "fails-at-base.record")).splitlines()
+    if record[::2] == [done[-1].text, "1"]:
+        reason = f"The test passed before the run too.\n\n{reason}"
     return post_and_record(Comment(issue, "pin", f"### 📌 Already satisfied — {done[-1].text}\n\n{reason}"))
 
 
