@@ -4,3 +4,5 @@
 ### When that `verdict-pin` answers PASS, `red-half.sh` stops with exit 1 on the last line `stopped at 2 verify-pin PASS: <target-test-id>`, launching no `verdict-red`, recording no frozen test and posting no Red comment, so the pin's own landing in `PIN.md` goes next ⟦criterion 1⟧
 - test-only | Magic Literal: Replace Magic Literal — name the target id `tests/test_a.py::test_one` as one module constant in `test_red_half.py`; it is written out in `REPORT`, in the report-lines case and in both `test_6441_…` cases
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_red_half.py` is 806 lines; move a group of cases, such as the `HOLDS` ones, to their own test file
+### When that `verdict-pin` answers REJECT, `red-half.sh` leaves the pin's reason in `.tdd/verify-red.reason` beside its rejected record, so `revise.sh <n> red` revises on the pin's reason ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_red_half.py (819 lines) by the Red path each group of cases covers, moving the shared fake and fixture into a helper under a tests/ directory
