@@ -301,7 +301,7 @@ def test_6558_a_row_whose_case_stays_green_with_its_break_is_applied_with_the_ot
     together = []
 
     def case_green_command_red_on_first(line, **kwargs):
-        if "run-quiet --short" in line and case in line:
+        if "run-quiet --short" in line and "tests/test_first.py" in line:
             return (0, "", "")
         assert line == "run-the-tests"
         together.append({name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"})
@@ -366,7 +366,7 @@ def test_6558_a_row_whose_case_is_red_without_its_break_too_is_applied_with_the_
     together = []
 
     def case_always_red_command_red_on_second(line, **kwargs):
-        if "run-quiet --short" in line and case in line:
+        if "run-quiet --short" in line and "tests/test_first.py" in line:
             return (1, "", "")
         assert line == "run-the-tests"
         together.append({name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"})
