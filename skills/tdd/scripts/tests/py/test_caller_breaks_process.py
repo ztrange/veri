@@ -606,3 +606,50 @@ def test_6574_revise_diff_goes_on_to_the_verdict_diff_when_the_revise_leaf_keeps
     answered = [line.rsplit(": ", 1)[1] for line in printed if line.startswith("CALLER_BREAK:")]
     assert (code, out.splitlines()[-1], launched, answered) == (
         3, "waiting on verdict-diff", ["revise-diff-1", "verdict-diff"], ["caught"]), (reason, out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh, every leaf, verifier and break check faked")
+def test_6574_diff_step_gives_the_breaks_the_test_files_covering_every_migrate_commit(tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    made, plain_commit = [], commit_all
+
+    def a_minute_apart(*args, **kwargs):
+        made.append(None)
+        dated.setenv("GIT_COMMITTER_DATE", "@%d +0000" % (1_700_000_000 + 60 * len(made)))
+        return plain_commit(*args, **kwargs)
+
+    with monkeypatch.context() as dated:
+        dated.setitem(globals(), "commit_all", a_minute_apart)
+        replacement_group(wt, based={"tests__test_region.py": "# region\n"})
+    run_script = fused.run_script
+    tried_first = []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "CALLER_BREAK: app.py | %s | %s\nSUITE: make unit 3 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        if base == "detach-command.sh":
+            if args[0] == "start":
+                tried_first.append(list(args[4:args.index("--")]))
+                return 0, "", ""
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    _, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    assert tried_first == [["tests/test_old.py", "tests/test_region.py"]], (out, err)
