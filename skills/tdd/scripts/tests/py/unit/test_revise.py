@@ -444,6 +444,20 @@ def test_6441_a_plain_steps_revised_red_reporting_passes_runs_fails_at_base_on_t
     assert code == 0, err
 
 
+@pytest.mark.parametrize("step", [
+    "port it: replaces 'case one' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 2⟧",
+    "repair the red check ⟦ci-repair⟧ ⟦criterion 2⟧"])
+def test_6441_a_replaces_case_or_ci_repair_steps_revised_red_reporting_passes_launches_verify_pin_without_fails_at_base(
+        revise, step):
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+
+    assert ("fails-at-base.sh" in fake.names(), fake.launched(), code) == (
+        False, ["revise-red-1", "verdict-pin"], 0), (out, err)
+
+
 def test_6323_a_replacement_steps_revised_red_reporting_passes_spends_the_attempt_and_launches_the_next_never_verify_pin(
         revise):
     step = "one thing works ⟦replacement⟧ ⟦criterion 1⟧"

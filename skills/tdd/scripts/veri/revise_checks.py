@@ -82,7 +82,8 @@ def revised_red(ctx, settled):
     if passes_unmodified(got["AGAINST_UNMODIFIED"]):
         if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
             return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
-        fused.call(fused.script("fails-at-base.sh"), n, values["target_test"], cwd=wt)
+        if red_half.plain(step):
+            fused.call(fused.script("fails-at-base.sh"), n, values["target_test"], cwd=wt)
         return revise_verdict.verify(ctx, settled, "pin")
     if got["AGAINST_UNMODIFIED"] == "HOLDS":
         ids = red_half.covering(CHECKS, wt, got["COVERING_TESTS"])

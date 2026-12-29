@@ -286,6 +286,11 @@ def holds(rev, path, classes, name):
     return name in case_history.cases_at(rev, path)
 
 
+def plain(step):
+    return not (replaces_case.is_replaces_case_step(step) or ledger.has_kind(step, ledger.REPLACEMENT_MARK)
+                or ledger.has_kind(step, "⟦ci-repair⟧"))
+
+
 def red_report(ctx):
     """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, UNTESTABLE or a
     non-plain PASSES with 1, and HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding
@@ -307,9 +312,7 @@ def red_report(ctx):
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
     if against == PASSES and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
         reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
-    plain = not (replaces_case.is_replaces_case_step(step) or ledger.has_kind(step, ledger.REPLACEMENT_MARK)
-                 or ledger.has_kind(step, "⟦ci-repair⟧"))
-    if against == "UNTESTABLE" or against == PASSES and not plain:
+    if against == "UNTESTABLE" or against == PASSES and not plain(step):
         raise fused.Stop("2", against_key + ": " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", against_key):
         if not got[key] or key == against_key and against not in ("FAILS", PASSES):
