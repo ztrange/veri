@@ -6,6 +6,7 @@ import sys
 
 import fused
 import fused_step
+import github
 import ledger
 import parse_verdict
 import run_dir
@@ -83,6 +84,9 @@ def record_moved_gaps(n, wt):
     if gaps:
         with open(os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n), "w") as f:
             f.write("".join(line + "\n" for line in gaps))
+        lane = tunables.lane_of(tunables.get("VERI_LABEL")) or "main"
+        github.gh_issue_create("Replace the untested code #%s moved" % n, "", "legacy", "candidate",
+                               "filed-by:" + lane)
 
 
 def repair(n, wt):
