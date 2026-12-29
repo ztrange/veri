@@ -1987,7 +1987,7 @@ def test_pin_with_verify_pin_switched_off_carries_the_skipped_line_where_the_rea
 def test_pin_says_the_test_passed_before_the_run_too_when_the_record_holds_answer_1_for_the_pinned_step(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
-    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] pinned step lima\n")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] first step alpha\n- [x] pinned step lima\n")
     (tmp_path / ".tdd" / "verdict-pin.exit").write_text("0\n")
     (tmp_path / ".tdd" / "fails-at-base.record").write_text("pinned step lima\ntests/test_oscar.py::test_papa\n1\n")
 
