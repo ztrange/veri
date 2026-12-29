@@ -34,6 +34,7 @@ from replaces_case import is_replaces_case_step
 from replaces_case import parse as parse_replaces_case
 
 HERE = paths.scripts_of(__file__)
+PROMPTS = f"{HERE}/prompts"
 ARGUMENT_PLACEHOLDERS = {"<test-path>": "TEST_PATH", "<target-test>": "TARGET_TEST", "<fast-cmd>": "FAST_CMD",
                          "<touched-files>": "TOUCHED_FILES", "<issue-touched-files>": "TOUCHED_FILES",
                          "<branch>": "BRANCH", "<remote-sha>": "REMOTE_SHA", "<spent>": "SPENT", "<budget>": "BUDGET",
@@ -222,19 +223,18 @@ class _Prompt:
     def readable_files(self):
         """(the paths every prompt reads, placeholder -> optional file), or a `Refusal` for the first unreadable one."""
         phase, args = self.parsed.phase, self.parsed.args
-        prompts = f"{HERE}/prompts"
-        paths = [f"{prompts}/{self.chosen.template}", f"{prompts}/_develop-shared.md", args[0]]
+        paths = [f"{PROMPTS}/{self.chosen.template}", f"{PROMPTS}/_develop-shared.md", args[0]]
         optional = {}
         if phase in ("revise", "exhausted"):
             optional["REJECTION_REASON"] = args[3]
         if self.chosen.bug:
-            optional["BUG_REPRODUCTION"] = f"{prompts}/{self.chosen.bug}"
+            optional["BUG_REPRODUCTION"] = f"{PROMPTS}/{self.chosen.bug}"
         if phase in ("red-repair", "refactor") and args[4:]:
             paths.append(args[4])
         if phase == "replaces-report":
             optional["MISSING_CASES"] = args[4]
             paths.append(args[3])
-        optional.update((slot, f"{prompts}/{name}") for slot, name in self.chosen.marked.items())
+        optional.update((slot, f"{PROMPTS}/{name}") for slot, name in self.chosen.marked.items())
         paths += optional.values()
         unreadable = _first_unreadable(paths)
         if unreadable is not None:
@@ -246,7 +246,7 @@ class _Prompt:
         parsed, chosen, values = self.parsed, self.chosen, self.values
         phase, revised_phase = parsed.phase, parsed.revised_phase
         paths, optional = files
-        prompts_b = os.fsencode(f"{HERE}/prompts")
+        prompts_b = os.fsencode(PROMPTS)
         text = expand_includes(_read(paths[0]), prompts_b)
         values["SHARED"] = expand_includes(_read(paths[1]), prompts_b)
         if b"{{ISSUE_NUMBER}}" in text:
@@ -288,8 +288,8 @@ class _Prompt:
         parsed, chosen, values = self.parsed, self.chosen, self.values
         phase, revised_phase, args = parsed.phase, parsed.revised_phase, parsed.args
         spec, step = args[0], args[1]
-        prompts_b = os.fsencode(f"{HERE}/prompts")
-        freeze = [f"{HERE}/prompts/{name}" for name in chosen.freeze]
+        prompts_b = os.fsencode(PROMPTS)
+        freeze = [f"{PROMPTS}/{name}" for name in chosen.freeze]
         values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
         if (phase, revised_phase) == ("revise", "refactor") and re.search(
                 rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
