@@ -1,5 +1,6 @@
 """verify-branch.sh's computation: the blind whole-branch verifier stage of the Draft PR step (PRD 040.1)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import json
 import os
 import re
 import sys
@@ -90,7 +91,18 @@ def record_moved_gaps(n, wt):
         labels = ("legacy", "candidate", "filed-by:" + lane)
         for label in labels:
             github.gh_label_ensure(label)
-        github.gh_issue_create("Replace the untested code #%s moved" % n, moved_gaps_body(n, wt, gaps), *labels)
+        github.gh_issue_create("Replace the untested code #%s moved" % n, moved_gaps_body(n, wt, unheld(gaps)), *labels)
+
+
+def unheld(gaps):
+    others = json.loads(github.gh_issue_list("--state", "open", "--search", "label:legacy",
+                                             "--limit", "1000", "--json", "body"))
+
+    def held(gap):
+        named = [field.strip() for field in gap.split(":", 1)[1].split("|")[:2]]
+        return any(all(name in other["body"] for name in named) for other in others)
+
+    return [gap for gap in gaps if not held(gap)]
 
 
 def moved_gaps_body(n, wt, gaps):
