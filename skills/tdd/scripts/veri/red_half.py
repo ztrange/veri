@@ -95,18 +95,10 @@ def verify(ctx, settled):
     fused.checked("2", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
                   *[arg for case in excepted for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "red"):
-        skip(ctx, "red")
+        fused_step.skip_verdict("2", ctx, "red")
         return None
     launch_verdict("2", ctx, settled)
     return awaiting(ctx, VERDICT_RED)
-
-
-def skip(ctx, phase):
-    """verdict-<phase> switched off: its skip marked and `skipped` written to its exit file."""
-    n, wt, step, _ = ctx
-    fused.mark("2", wt, n, step, "verify-%s-skipped" % phase, "reason=switched-off")
-    with open(os.path.join(wt, ".tdd", "verdict-%s.exit" % phase), "w") as f:
-        f.write("skipped\n")
 
 
 def awaiting(ctx, leaf):
@@ -149,7 +141,7 @@ def pin(ctx, settled):
     n, wt, _, values = ctx
     fused.call(fused.script("fails-at-base.sh"), n, values["target_test"], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "pin"):
-        skip(ctx, "pin")
+        fused_step.skip_verdict("2", ctx, "pin")
         raise pin_passed(values)
     launch_pin("2", ctx, settled)
     return awaiting(ctx, VERDICT_PIN)

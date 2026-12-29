@@ -14,7 +14,7 @@ import ledger
 import run_dir
 import run_pins
 import run_start
-from fused import Stop, call, checked, label, quiet, read_settled, save_wait, script, shown
+from fused import Stop, call, checked, label, mark, quiet, read_settled, save_wait, script, shown
 from ledger import STEP_RE, added_file, ledger_steps, read_ledger
 from next_pending_refactor import refactor_pending
 
@@ -103,6 +103,15 @@ def cost_check(wt, step):
 def verify_switched_off(wt, n, phase):
     """True when the run's pinned VERI_SKIP_VERIFY (.tdd/issue-<n>-skip-verify) names <phase> (ADR-0033)."""
     return phase in (run_pins.skip_verify(n, wt) or "").replace(",", " ").split()
+
+
+def skip_verdict(where, ctx, phase):
+    """verdict-<phase> switched off: its skip marked and `skipped` written to its exit file; a failed mark stops at
+    <where>."""
+    n, wt, step, _ = ctx
+    mark(where, wt, n, step, "verify-%s-skipped" % phase, "reason=switched-off")
+    with open(os.path.join(wt, ".tdd", "verdict-%s.exit" % phase), "w") as f:
+        f.write("skipped\n")
 
 
 def summary(step):

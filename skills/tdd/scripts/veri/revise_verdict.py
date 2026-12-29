@@ -33,9 +33,7 @@ def verify(ctx, settled, as_phase=None, ids=None):
     n, wt, step, values = ctx
     phase = as_phase or values["phase"]
     if fused_step.verify_switched_off(wt, n, phase):
-        fused.mark("5", wt, n, step, "verify-%s-skipped" % phase, "reason=switched-off")
-        with open(os.path.join(wt, ".tdd", "verdict-%s.exit" % phase), "w") as f:
-            f.write("skipped\n")
+        fused_step.skip_verdict("5", ctx, phase)
         return SKIPPED
     if as_phase:
         red_half.launch_pin("5", ctx, settled, ids)

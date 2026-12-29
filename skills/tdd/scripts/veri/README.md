@@ -1451,7 +1451,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## fused_step
 - `StepRun(n, wt, step, values)`: one stage call's run context, which `red-half.sh`'s, `green-half.sh`'s and `revise.sh`'s stage functions take whole.
 - `inputs(name, n, *files)`: the settled preflight values and worktree once every input exists, else `None`, each missing one on stderr (FC15). `first_step(wt, n, chosen)`: the first ledger step a predicate takes. `open_step(wt, n)`: the step a run works on now, the one rule `run-step.sh` and `revise.sh` share: the refactor-pending step, else the first unchecked one (#4734).
-- `cost_check(wt, step)`: *The step's cost check*, stopping at `cost-check`. `verify_switched_off(wt, n, phase)`: the run's pinned `VERI_SKIP_VERIFY` names the phase.
+- `cost_check(wt, step)`: *The step's cost check*, stopping at `cost-check`. `verify_switched_off(wt, n, phase)`: the run's pinned `VERI_SKIP_VERIFY` names the phase. `skip_verdict(where, ctx, phase)`: a switched-off verdict-`phase`'s skip marked and `skipped` written to its exit file, a failed mark stopping at `where`.
 - `summary(step)`: the step's ledger text without its trailing markers, as a commit subject reads it (the #431/#437 rule).
 - `branch_base(where, wt, n)`: the run's branch base as the conductor recorded it in the main working tree above `wt` (`run_pins`), each verdict launch's `--branch-base`; a record missing or unreadable is a `Stop` with exit 2 naming it (#4375).
 - `green_tick(where, wt, n, rev)`: the newest ledger commit reachable from `rev` that changes a ledger line, or `None`: the step's green tick, which `refactor-half.sh`'s touched files (#4510) and verify-refactor's `--step-green`, the bounds of its check 8 (#4544), read.

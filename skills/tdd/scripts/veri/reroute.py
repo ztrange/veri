@@ -165,9 +165,7 @@ def verify(step_at, settled, values):
     fused.checked("verify", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
                   *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "red"):
-        fused.mark("verify", wt, n, step, "verify-red-skipped", "reason=switched-off")
-        with open(os.path.join(wt, ".tdd", "verdict-red.exit"), "w") as f:
-            f.write("skipped\n")
+        fused_step.skip_verdict("verify", fused_step.StepRun(n, wt, step, values), "red")
         return None
     path, target = values["verify"][0]
     red_half.launch_verdict("verify", fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),

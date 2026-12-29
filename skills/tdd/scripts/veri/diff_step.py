@@ -176,9 +176,7 @@ def text_to_judge(step_run):
                              % " ".join(committed.split()), 2)
         return None
     if fused_step.verify_switched_off(wt, n, "diff"):
-        fused.mark("verify", wt, n, step, "verify-diff-skipped", "reason=switched-off")
-        with open(os.path.join(wt, ".tdd", VERDICT_DIFF + ".exit"), "w") as f:
-            f.write("skipped\n")
+        fused_step.skip_verdict("verify", step_run, "diff")
         return None
     return judged
 
