@@ -16,4 +16,4 @@
 - [x] When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `red-half.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧
 - [x] When a plain step's revised red reports `PASSES` with a bare `TARGET_TEST:`, `revise.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧
 - [x] When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `red-half.sh` launches `verdict-pin` over that name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧
-- [ ] `fails-at-base.sh`, which `red-half.sh` now calls, is one of the inner calls `red_half.CALLS` lists, in the order it is made ⟦added⟧ ⟦criterion 2⟧
+- [x] `fails-at-base.sh`, which `red-half.sh` now calls, is one of the inner calls `red_half.CALLS` lists, in the order it is made ⟦added⟧ ⟦criterion 2⟧

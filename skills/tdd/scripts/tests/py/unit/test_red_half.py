@@ -731,6 +731,17 @@ def test_4026_a_clean_run_makes_the_calls_of_the_ordered_list_in_its_order(red):
     assert firsts == sorted(firsts)
 
 
+def test_6441_a_plain_steps_passes_makes_fails_at_base_as_a_listed_call_in_the_lists_order(red):
+    red_half = importlib.import_module("veri.red_half")
+
+    code, out, err, fake = red(fake=Fake(report=REPORT.replace("UNMODIFIED: FAILS", "UNMODIFIED: PASSES")))
+
+    launch_only = ("git", "supervise.sh", "run-leaf.sh", "run-verdict.sh")
+    made = [name for name in dict.fromkeys(fake.names()) if name not in launch_only]
+    assert "fails-at-base.sh" in made, (code, out, err)
+    assert made == [name for name in red_half.CALLS if name in made]
+
+
 @pytest.mark.parametrize("at", ["verdict-red", "skipped"])
 def test_re_entered_after_a_revised_pass_it_finishes_once_without_a_second_verify_comment_or_record_4433(red, at):
     """PRD 038.9 RVS5: revise.sh re-saved the wait (`revised`) after posting verify-revised and recording the frozen
