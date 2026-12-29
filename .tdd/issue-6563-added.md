@@ -1,7 +1,7 @@
 - [x] two rows that share one `name` and get different answers are each printed exactly once, each with its own answer ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [ ] a `case` that is a whole test file and was already run with no break applied for its own row is not run with no break again when that file is tried for the other rows: the first result is reused, one parametrized case over a green result (a row red there is `caught`) and a red one (the file is not tried, `<command…>` answers), a run count this criterion names ⟦criterion 1⟧
 - [x] a row green against the first test file other rows name is tried against the next one too, and is `caught` when red there ⟦criterion 1⟧
-- [ ] a row `caught` against one test file is not applied in the runs against the next one ⟦criterion 1⟧
+- [x] a row `caught` against one test file is not applied in the runs against the next one ⟦criterion 1⟧
 - [x] a test file that is red with no break applied catches no row: a row red there with its break is left to `<command…>`, and no run of that file is made with a break applied ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] a `case` that is a whole test file and was already run with no break applied for its own row is not run with no break again when that file is tried for the other rows: the first result, green, is reused, and a row red there is `caught`, a run count this criterion names ⟦criterion 1⟧
 - [x] a `case` that is a whole test file and was red with no break applied for its own row is not run with no break again when that file comes up for the other rows: the file is not tried and `<command…>` answers them, a run count this criterion names ⟦passes-at-base⟧ ⟦criterion 1⟧
