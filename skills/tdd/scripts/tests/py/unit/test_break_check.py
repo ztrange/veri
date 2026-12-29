@@ -1346,3 +1346,38 @@ def test_6563_a_test_file_whose_run_with_no_break_outlives_the_bound_gets_no_bre
     assert (code, out) == (2, "whole: no-answer\nfirst: unpinned\nsecond: unpinned\n")
     assert file_runs == {whole_file: [{"whole"}, set()], named_file: [set()]}
     assert command_runs == [set(), {"first", "second"}]
+
+
+def test_6563_of_two_test_files_other_rows_name_one_red_with_no_break_the_green_one_is_still_tried_and_a_row_red_there_is_caught(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second", "third"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    red_file, green_file = "tests/test_red.py", "tests/test_green.py"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    rows[0]["case"] = f"{red_file}::test_it"
+    rows[1]["case"] = f"{green_file}::test_it"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def red_file_always_red_and_green_file_red_only_on_third(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and line.endswith(f" {green_file}::test_it"):
+            return (0, "", "")
+        if "run-quiet --short" in line and red_file in line:
+            return (1, "", "")
+        if "run-quiet --short" in line and line.endswith(f" {green_file}"):
+            return (int("third" in broken), "", "")
+        assert line == "run-the-tests"
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=red_file_always_red_and_green_file_red_only_on_third,
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, sorted(out.splitlines())) == (1, ["first: unpinned", "second: unpinned", "third: caught"])
