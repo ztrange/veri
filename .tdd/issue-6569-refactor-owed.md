@@ -49,3 +49,7 @@
 ### a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names a lane, files one issue titled `Replace the untested code #<n> moved`, labelled exactly `legacy`, `candidate` and `filed-by:<lane>`, the lane as `tunables.lane_of` reads it from `VERI_LABEL`, so neither the opt-in label nor `refactor` ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py`, move the worktree setup and the `github`, `github_queue` and `fused` fakes that the `test_6569_*` PASS cases repeat, including the new lane case, into shared helpers, leaving assertion lines unchanged
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` is over 400 lines; move the `test_6569_*` moved-gap cases into their own test file
+### a label of that issue the repository lacks (`legacy`) is created before the issue is filed ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the `test_6569_*` cases in `test_verify_branch.py` repeat the same worktree, preflight, spec, reason, branch-base and ledger setup, then the same `fused` and `github` stand-ins; one builder and one stub helper would hold them
+- test-only | Long Function: Extract Function — `test_6569_a_pass_with_moved_gap_lines_creates_the_legacy_label_the_repository_lacks_before_filing_the_issue` is longer than 30 lines; move its setup and its fake `gh` into helpers
+- test-only | Large Module: Extract Class — `test_verify_branch.py` is over 400 lines; the moved-gaps cases could go in their own test module
