@@ -1677,3 +1677,54 @@ def test_6563_rows_that_change_the_same_text_are_run_one_at_a_time_in_another_ro
 
     assert (code, sorted(out.splitlines())) == (0, ["first: caught", "second: caught", "third: caught"])
     assert shared_in_file_runs == [b"dropped\n", b"x\n"]
+
+
+@pytest.mark.parametrize(
+    "alone",
+    [HANGS, (2, "ERROR collecting tests/test_one.py\n1 error during collection\n", "")],
+    ids=["outlives-the-bound", "tests-did-not-load"],
+)
+def test_6563_a_row_whose_run_alone_in_another_rows_case_file_gives_no_answer_goes_on_to_the_command(
+    run_cli, fake_processes, monkeypatch, tmp_path, alone
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case_file = "tests/test_one.py"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    rows[0]["case"] = f"{case_file}::test_first"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    file_runs_with_a_break = []
+    command_runs = []
+
+    def the_file_gives_no_answer_on_the_second_break(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and line.endswith(f" {case_file}::test_first"):
+            return (int("first" in broken), "", "")
+        if "run-quiet --short" in line and line.endswith(f" {case_file}"):
+            if broken:
+                file_runs_with_a_break.append(broken)
+                return alone
+            return (0, "", "")
+        assert line == "run-the-tests"
+        command_runs.append(broken)
+        return (0, "", "")
+
+    fake = fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=the_file_gives_no_answer_on_the_second_break,
+    )
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
+    assert file_runs_with_a_break == [{"second"}]
+    assert command_runs == [set(), {"second"}]

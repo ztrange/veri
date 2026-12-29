@@ -100,9 +100,8 @@ class CaseRuns:
             if len(left) > 1 and not overlapping(left) and self.status(left, file, case_runner()) == 0:
                 continue
             for row in left:
-                answer = self.answer_by_case({**row, CASE: file})
-                if answer:
-                    answers += settled([row], answer)
+                if self.answer_by_case({**row, CASE: file}) == CAUGHT:
+                    answers += settled([row], CAUGHT)
                     rows.remove(row)
         return answers
 
