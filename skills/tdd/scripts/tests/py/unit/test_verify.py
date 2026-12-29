@@ -2769,3 +2769,22 @@ def test_main_relaunches_a_branch_phase_pass_that_holds_a_leniently_written_unpi
     marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
     assert (code, len(supervised), marks, capfdbinary.readouterr().out) == (
         1, 2, [("relaunch", "no-verdict", None), ("verdict", None, "REJECT")], b"one behaviour has no case\n")
+
+
+def test_main_does_not_relaunch_a_branch_phase_pass_whose_moved_gap_line_quotes_unpinned_6569(
+        tmp_path, monkeypatch, capfdbinary, events, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    line = "MOVED_GAP: lib/gears.py | mesh | an `UNPINNED:` line in the reply is reported"
+    supervised = answering_leaf(monkeypatch, fake_processes,
+                                f"VERDICT: PASS\nevery criterion is pinned\n{line}\n".encode(),
+                                b"VERDICT: REJECT\nthe leaf was relaunched\n")
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
+    assert (code, len(supervised), marks, capfdbinary.readouterr().out) == (
+        0, 1, [("verdict", None, "PASS")], f"every criterion is pinned\n{line}\n".encode())
