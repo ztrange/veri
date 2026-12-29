@@ -3,6 +3,7 @@ made in one call (PRD 027.4)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import contextlib
 import os
+import shutil
 import sys
 from typing import NamedTuple
 
@@ -190,9 +191,16 @@ def waited(ctx, where, name):
     the conductor's prose then makes."""
     n, wt, step, _ = ctx
     code = fused.wait(wt, n, NAME, name, rejected_step=step)
+    if code == 1 and name == VERDICT_PIN:
+        carry_pin_reason(wt)
     if code != 0:
         raise fused.Stop(where, "wait-leaf.sh %s exit %d" % (name, code), code)
     fused_step.cost_check(wt, step)
+
+
+def carry_pin_reason(wt):
+    """A red verify-pin REJECT: the pin's reason becomes verify-red's, the one a red revise compares and revises."""
+    shutil.copyfile(os.path.join(wt, ".tdd", "verify-pin.reason"), os.path.join(wt, RED_REASON))
 
 
 def develop(n, wt, settled, step):

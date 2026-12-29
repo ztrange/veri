@@ -93,7 +93,7 @@ def reverified(ctx, at):
     if code == 0 and revise_verdict.recorded(ctx):
         return True
     if code == 1 and at == "verdict-pin":
-        carry_pin_reason(wt)
+        red_half.carry_pin_reason(wt)
     if code == 1 and values["phase"] == "green":
         try:
             reason = revise_verdict.read(wt, VERIFY_GREEN_REASON)
@@ -105,12 +105,6 @@ def reverified(ctx, at):
 
 
 VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
-
-
-def carry_pin_reason(wt):
-    """REVISE.md sub-step 5, a red revise's verify-pin REJECT: the pin's reason becomes the one attempt k+1 compares
-    and revises (PRD 044.2)."""
-    shutil.copyfile(os.path.join(wt, ".tdd", "verify-pin.reason"), os.path.join(wt, red_half.RED_REASON))
 
 
 def start(ctx, phase, k):

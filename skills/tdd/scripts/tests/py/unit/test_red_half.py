@@ -251,6 +251,19 @@ def test_6441_a_verdict_pin_pass_stops_it_naming_the_test_with_no_verdict_red_re
     assert not [c for c in fake.calls if c[0] in ("tests-frozen.sh", "comment.sh")]
 
 
+def test_6441_a_verdict_pin_reject_leaves_the_pins_reason_as_verify_reds_beside_a_rejected_record(red):
+    fused_step = importlib.import_module("veri.fused_step")
+    pin_reason = "VERDICT: REJECT\nan existing case already makes the check\n"
+    (red.wt / ".tdd" / "verify-pin.reason").write_text(pin_reason)
+    answers = {("wait-leaf.sh", "verdict-pin"): (1, "")}
+    code, out, err, fake = red(fake=Fake(answers, report=REPORT.replace("FAILS", "PASSES")))
+
+    path = red.wt / ".tdd" / "verify-red.reason"
+    reason = path.read_text() if path.exists() else ""
+    record = fused_step.rejected(str(red.wt), "12", "red-half", STEP)
+    assert (code, reason, record is not None) == (1, pin_reason, True), out
+
+
 def test_6323_a_replacement_steps_passes_is_a_rejected_red_with_a_reason_and_a_rejected_record(red):
     fused_step = importlib.import_module("veri.fused_step")
     step = "the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧"
