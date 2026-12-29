@@ -16,3 +16,6 @@
 - Magic Literal: Replace Magic Literal — name the `"name"` row key in `break_check.py`, written in `parsed`, `main` and `settled`; this step did not write it
 - test-only | Duplicated Code: Extract Function — in `test_break_check.py`, move the repeated writing of `breaks.jsonl`, the import of `veri.break_check` and the `run_cli` call into one helper
 - test-only | Large Module: Extract Class — `test_break_check.py` is 1267 lines; split its cases by pass (case runs, halving, printing)
+### a test file that is red with no break applied catches no row: a row red there with its break is left to `<command…>`, and no run of that file is made with a break applied ⟦passes-at-base⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, `test_6563_a_row_that_names_no_case_and_is_red_alone_in_another_rows_case_file_is_caught_without_the_command` and `test_6563_no_run_of_a_test_file_that_is_red_with_no_break_applied_is_made_with_a_break_applied_and_its_rows_are_left_to_the_command` repeat the same setup lines (two source files, `CLAUDE.md`, `case_file`, rows, breaks file); move that setup into one helper
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; move the `test_6563_*` cases and any helper they need into their own test file
