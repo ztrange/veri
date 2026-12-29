@@ -255,8 +255,9 @@ def _move_repair_before_green(n, wt, pre):
         git("commit", "-C", tick)
     _removed_conflicts(wt, "cherry-pick", "-n", repair, side="theirs")
     git("commit", "--amend", "--no-edit")
-    if last != tick:
-        git("cherry-pick", "--keep-redundant-commits", "-X", "ours", tick + ".." + last)
+    for sha in git("rev-list", "--reverse", tick + ".." + last).split():
+        if _removed_conflicts(wt, "cherry-pick", "--keep-redundant-commits", sha):
+            git("commit", "--allow-empty", "-C", sha)
     git("read-tree", "-m", "-u", "HEAD", head)
     git("commit", "--amend", "--no-edit", "--allow-empty")
 
