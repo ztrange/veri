@@ -33,6 +33,10 @@
 #
 # usage: supervise.sh <name> <cmd> [args...]
 #
+# Each attempt's leaf is given VERI_LEAF_DEADLINE, the second on the awake clock at which that attempt's
+# hard timeout ends it as reckoned at its start (a wait for the full-run lock moves the kill later, never
+# the time given), or the earlier time this script was itself started with.
+#
 # A refused launch exits 2, writes one `launch-refused` event (name=, reason=) naming the leaf and
 # starts no leaf. Causes: a run-leaf.sh launch whose prompt file is missing or empty, a run-leaf.sh
 # launch with no prompt argument, VERI_STEP set but empty, an empty --step value, and a pending
