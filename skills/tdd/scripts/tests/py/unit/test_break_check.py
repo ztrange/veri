@@ -3030,3 +3030,35 @@ def test_6576_with_a_usable_limit_and_the_budget_unset_nothing_is_said_on_stderr
 
     assert (code, out) == (1, "first: unpinned\n"), err
     assert err == ""
+
+
+@pytest.mark.parametrize("timeout_set, derived", [("1339", 669), (None, 1800)], ids=["veri-timeout", "no-limit"])
+@pytest.mark.parametrize("leaf_deadline", ["soon", "1.5", ""], ids=["soon", "1.5", "empty"])
+def test_6584_a_leaf_deadline_that_is_no_whole_number_leaves_the_budget_the_one_derived_from_the_limit(
+    run_cli, fake_processes, monkeypatch, tmp_path, leaf_deadline, timeout_set, derived
+):
+    monkeypatch.delenv("VERI_BREAK_CHECK_BUDGET", raising=False)
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    fake_processes.answers({}, default=(0, "", ""))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def recording_the_bound(child, input=None, timeout=None):
+        if "run-the-tests" in child.args:
+            bounds.append(timeout)
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
+
+    env = {"VERI_LEAF_DEADLINE": leaf_deadline, "VERI_MUTATION_PROBE_TIMEOUT": "4000"}
+    if timeout_set:
+        env["VERI_TIMEOUT"] = timeout_set
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], env=env, cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert bounds == [derived, derived]
