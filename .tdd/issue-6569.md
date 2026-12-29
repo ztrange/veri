@@ -8,7 +8,7 @@
 - [x] in the `green` phase an `UNPINNED:` line before the verdict line, written as a list bullet or behind an opening backtick, is left out of the reason that follows the verdict; one parametrized case ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] in the `branch` phase `MOVED_GAP:` lines that follow the verdict line are kept in the reason, for a PASS and for a REJECT that also holds an `UNPINNED:` line; one parametrized case over the two ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] in the `branch` phase a `REASON:` block before a REJECT verdict line is kept in the reason when only `MOVED_GAP:` lines follow that verdict line ⟦criterion 1⟧
-- [x] in the `branch` phase a reason written on the verdict line itself (`VERDICT: REJECT — <reason>`) is kept in the reason when only `MOVED_GAP:` lines follow it ⟦criterion 1⟧ ⟂ refactor pending
+- [x] in the `branch` phase a reason written on the verdict line itself (`VERDICT: REJECT — <reason>`) is kept in the reason when only `MOVED_GAP:` lines follow it ⟦criterion 1⟧
 - [ ] in the `branch` phase a PASS whose reply holds an `UNPINNED:` line is relaunched under `VERI_NO_VERDICT_RETRIES`, the relaunch journalled with `cause=no-verdict`, and the next reply's verdict stands ⟦criterion 1⟧
 - [ ] in the `green` phase a PASS whose reply holds an `UNPINNED:` line stays a PASS and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a PASS whose `UNPINNED:` line is written in another case, with leading space, as a list bullet or behind an opening backtick is relaunched as one with the plain label is; one parametrized case ⟦criterion 1⟧

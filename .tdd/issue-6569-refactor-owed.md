@@ -23,3 +23,7 @@
 - Mysterious Name: Rename Variable — `moved_gaps` is a boolean meaning "branch phase" and also turns on the lenient `UNPINNED:` reading, so a name such as `branch_phase` says what it does
 - test-only | Duplicated Code: Extract Function — the cases this cycle added to `skills/tdd/scripts/tests/py/unit/test_verify.py` repeat the same `chdir`, `write_inputs`, `HOME`, `answering_leaf` and import lines, which one helper taking the reply bytes could hold
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify.py` is longer than 400 lines, and its verdict-reason cases could move to their own test file
+### in the `branch` phase a reason written on the verdict line itself (`VERDICT: REJECT — <reason>`) is kept in the reason when only `MOVED_GAP:` lines follow it ⟦criterion 1⟧
+- Flag Argument: Remove Flag Argument — the boolean `moved_gaps` picks between the branch-phase and other-phase paths through `verdict`, `is_finding` and `only_moved_gaps` in `skills/tdd/scripts/veri/parse_verdict.py`. It isn't duplication removal, so I didn't apply it here.
+- Mysterious Name: Rename Variable — `moved_gaps` in `parse_verdict.py` reads like a collection of gaps, but it is a boolean that switches on the branch-phase line labels. It isn't duplication removal, so I didn't apply it here.
+- test-only | Duplicated Code: Extract Function — the cases added to `skills/tdd/scripts/tests/py/unit/test_verify.py` repeat the same arrange lines (chdir, `write_inputs`, set `HOME`, `answering_leaf`, import `veri.verify`) and could share one helper.
