@@ -1559,3 +1559,24 @@ def test_an_extensionless_path_that_may_name_the_other_typescript_file_keeps_the
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: src/page.ts src/widget.ts\n", "")
+
+
+@pytest.mark.parametrize("widget, text", [
+    ("my-src/my-widget.ts", "call('/my-src/my-widget')\n"),
+    ("widget.ts", "call('/widget')\n"),
+    ("src/widget.ts", "call('/api/widget')\nimport w from './widget'\n"),
+    ("src/widget.ts", "call('/api/widget')\nimport w from '@/widget'\n"),
+    ("src/widget.ts", "fetch('https://h.example/api/widget')\nimport w from './widget'\n"),
+    ("src/widget.ts", "fetch('https://h.example/api/widget')\nimport w from '@/widget'\n"),
+    ("src/widget.ts", "call('/api/widget.ts')\n"),
+    ("src/widget.ts", "fetch('https://h.example/api/widget.ts')\n"),
+])
+def test_a_typescript_pair_with_a_path_that_still_counts_is_reported_6562(
+        widget, text, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    page = os.path.join(os.path.dirname(widget), "page.ts")
+    tree = {widget: "import { page } from './page'\n", page: text}
+    write(tmp_path, tree)
+    range_git(fake_processes, [page], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: %s %s\n" % tuple(sorted((page, widget))), "")
