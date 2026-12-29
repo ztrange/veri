@@ -3603,3 +3603,37 @@ def test_6585_rows_that_change_the_same_text_are_applied_to_a_test_file_in_group
     code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
 
     assert sorted(file_runs) == [["first", "third"], ["fourth", "second"]], (out, err)
+
+
+def test_6585_against_a_test_file_only_the_rows_of_a_group_that_is_not_green_there_are_run_alone(
+    run_cli, fake_processes, tmp_path
+):
+    texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
+    files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
+    (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
+    (tmp_path / "two.py").write_bytes(b"area = width * height * depth\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": files[name], "old": text, "new": f"<{name}>"} for name, text in texts.items()]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    file_runs = []
+
+    def the_file_red_on_the_third_and_the_command_on_the_second_or_third(line, **kwargs):
+        broken = {name for name in texts if f"<{name}>" in (tmp_path / files[name]).read_text()}
+        if "run-quiet --short" in line:
+            if broken:
+                file_runs.append(sorted(broken))
+            return (int("third" in broken), "", "")
+        return (int(bool(broken & {"second", "third"})), "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=the_file_red_on_the_third_and_the_command_on_the_second_or_third,
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert sorted(file_runs) == [["first"], ["first", "third"], ["fourth", "second"], ["third"]], (out, err)
+    answers = ["first: unpinned", "fourth: unpinned", "second: caught", "third: caught"]
+    assert sorted(out.splitlines()) == answers, err
+    assert code == 1
