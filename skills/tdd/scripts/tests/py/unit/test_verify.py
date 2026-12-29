@@ -2709,3 +2709,21 @@ def test_main_keeps_a_reason_written_on_a_branch_phase_reject_line_that_only_mov
 
     assert (code, capfdbinary.readouterr().out) == (
         1, b"criterion 2 is not met\nMOVED_GAP: lib/gears.py | mesh | an empty train raises\n")
+
+
+def test_main_relaunches_a_branch_phase_pass_that_holds_an_unpinned_line_as_no_verdict_and_the_next_verdict_stands_6569(
+        tmp_path, monkeypatch, capfdbinary, events, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    supervised = answering_leaf(monkeypatch, fake_processes,
+                                b"VERDICT: PASS\nevery criterion is pinned\nUNPINNED: an empty train raises\n",
+                                b"VERDICT: REJECT\none behaviour has no case\n")
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
+    assert (code, len(supervised), marks, capfdbinary.readouterr().out) == (
+        1, 2, [("relaunch", "no-verdict", None), ("verdict", None, "REJECT")], b"one behaviour has no case\n")
