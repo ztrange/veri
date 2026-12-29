@@ -996,6 +996,22 @@ def test_6484_the_call_that_settles_a_waiting_test_change_verdict_records_the_re
     assert (code, rebased.exists() and rebased.read_text().split(), kept.exists()) == (0, [PRE], False)
 
 
+def test_6484_the_call_that_settles_a_waiting_test_change_verdict_re_records_without_pushing_or_launching_again(
+        resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("PASS: main moved the check")
+    answers = {("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)}
+    resume(fake=Rebase(answers, waits={"verdict-test-change": [3]}))
+
+    code, out, err, fake = resume(fake=Rebase(answers))
+
+    approved = [c for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][0] == "rerecord-approved"]
+    assert (fake.launched(), "push-branch.sh" in fake.names(), len(approved), code) == ([], False, 1, 0)
+
+
 @pytest.mark.parametrize("put_back, judged, added", [
     (("test_a",), [("tests/t.py::test_c",)], ["tests/t.py::test_c"]),
     (("test_a", "test_c"), [], []),
