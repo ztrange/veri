@@ -30,6 +30,7 @@ LEAF_OUT = ".tdd/develop-red.out"
 VERDICT_RED = "verdict-red"
 VERDICT_PIN = "verdict-pin"
 PASSES = "PASSES"
+PIN_SKIPPED = "skipped-pin"  # revise.sh's switched-off pin re-verify
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = (ledger.DIFF_CHECKED_MARK, ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
@@ -71,6 +72,8 @@ def run(n):
         at = pin(ctx, settled) if values.get("against") == PASSES else verify(ctx, settled)
     if at == VERDICT_PIN:
         waited(ctx, "2", VERDICT_PIN)
+        raise pin_passed(values)
+    if at == PIN_SKIPPED:
         raise pin_passed(values)
     if at == VERDICT_RED:
         waited(ctx, "2", VERDICT_RED)

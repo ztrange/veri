@@ -34,6 +34,7 @@ def verify(ctx, settled, as_phase=None, ids=None):
     phase = as_phase or values["phase"]
     if fused_step.verify_switched_off(wt, n, phase):
         fused_step.skip_verdict("5", ctx, phase)
+        values["pin_skipped"] = bool(as_phase)
         return SKIPPED
     if as_phase:
         red_half.launch_pin("5", ctx, settled, ids)
@@ -117,6 +118,8 @@ def finish(ctx, at):
     kept["revised"] = True
     if at == SKIPPED:
         kept["posted"] = True
+        if values["pin_skipped"]:
+            at = red_half.PIN_SKIPPED
     fused.save_wait(wt, n, stage, at, kept, step)
     with contextlib.suppress(FileNotFoundError):
         os.remove(fused.wait_record(wt, n, stage + "-rejected"))

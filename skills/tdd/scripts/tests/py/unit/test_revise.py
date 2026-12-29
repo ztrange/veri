@@ -792,6 +792,39 @@ def test_6441_red_half_called_after_a_revised_holds_passes_pin_stops_naming_the_
     assert not (revise.wt / ".tdd" / "issue-12-red-half").exists()
 
 
+def test_6441_red_half_called_after_a_revised_passes_with_pin_switched_off_stops_on_the_pin_path_and_settles_no_red(
+        revise, run_cli, tmp_path):
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=added), argv=("12", "red"), missing=("red-half",))
+    assert (code, fake.launched()) == (0, ["revise-red-1"]), (out, err)
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: tests/test_b.py::test_two"), err
+    assert not (revise.wt / ".tdd" / "issue-12-red-half").exists()
+
+
+def test_6441_red_half_called_after_a_revised_holds_with_pin_switched_off_stops_naming_the_covering_ids_and_settles_no_red(
+        revise, run_cli, tmp_path):
+    _red(revise)
+    _covered(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    ids = "tests/test_c.py::test_three | tests/b.test.ts::GET /b > answers two"
+    held = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\nOUTCOME: REWRITTEN\n" % ids
+    fake = Fake({("git", "ls-files"): (0, "tests/test_c.py\ntests/b.test.ts\n")}, report=added, revised=held)
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+    assert (code, fake.launched()) == (0, ["revise-red-1"]), (out, err)
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert code == 1, err
+    assert out.splitlines()[-1] == "stopped at 2 verify-pin PASS: " + ids
+    assert not (revise.wt / ".tdd" / "issue-12-red-half").exists()
+
+
 def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_with_exit_2(revise):
     """PRD 044.2: a revised red's `COVERING_TESTS:` id whose path `git ls-files` does not list is refused by
     covering_tests, and revise stops with exit 2 naming it, launching no verdict-pin."""
