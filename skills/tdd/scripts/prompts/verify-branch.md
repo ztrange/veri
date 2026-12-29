@@ -35,10 +35,20 @@ the script again. An `unchecked` row is one the script's time budget did not rea
 it as caught. Its behaviour is unpinned unless you can name its case by reading the tests.
 Never run the full test command once per break.
 
+A behaviour no case pins, in code the diff moves unchanged, is listed on a line of its own,
+`MOVED_GAP: <file> | <symbol> | <behaviour>`, the file and symbol being where the code is at
+`HEAD`. List every such gap, not the first few, under a PASS and a REJECT alike. Code is moved
+unchanged only when its lines are the same at both places but for indentation and for the names
+and imports the move itself forces. Code you cannot tell is unchanged counts as changed, so its
+gap is an `UNPINNED:` line. An acceptance criterion or a behaviour of a replacement component
+never gets a `MOVED_GAP:` line.
+
 PASS if the branch satisfies every acceptance criterion. REJECT, naming each criterion or
 behaviour the diff leaves unmet or unpinned by a case, otherwise, and write one
 `UNPINNED: <behaviour>` line for each criterion or behaviour no case pins, except a defect
 in an existing test's assertion or wait (a flaky existing test), which you name in a plain
-reason with no `UNPINNED:` line. A behaviour of a replacement component whose only case was a
-deleted characterization test is unpinned. REJECT, too, if the fast command or those test
-files are red. End with `VERDICT: PASS` or `VERDICT: REJECT`.
+reason with no `UNPINNED:` line, and except an unpinned behaviour of code the diff moves
+unchanged, which gets a `MOVED_GAP:` line and is no reason to REJECT. A behaviour of a
+replacement component whose only case was a deleted characterization test is unpinned. REJECT,
+too, if the fast command or those test files are red. End with `VERDICT: PASS` or
+`VERDICT: REJECT`.
