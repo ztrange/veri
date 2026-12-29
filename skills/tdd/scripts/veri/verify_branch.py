@@ -44,6 +44,7 @@ def main(argv):
         return repair(n, wt)
     if code != 0:
         return code
+    record_moved_gaps(n, wt)
     tip = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
     with open(marker, "w") as f:
         f.write(tip + "\n")
@@ -69,17 +70,28 @@ def repairs_spent(wt, base):
     return log.split("\n").count(SUBJECT)
 
 
+def read_reason(wt):
+    try:
+        with open(os.path.join(wt, REASON), encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def record_moved_gaps(n, wt):
+    gaps = [line for line in read_reason(wt).split("\n") if parse_verdict.BRANCH_RES[0].match(line)]
+    if gaps:
+        with open(os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n), "w") as f:
+            f.write("".join(line + "\n" for line in gaps))
+
+
 def repair(n, wt):
     base = fused_step.branch_base("1", wt, n)
     if repairs_spent(wt, base) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
         fused.call(fused.script("bail.sh"), n, "branch-rejected", "verify-branch", "--note-file",
                    REASON, cwd=wt)
         return 1
-    try:
-        with open(os.path.join(wt, REASON), encoding="utf-8", errors="replace") as f:
-            reason = f.read()
-    except OSError:
-        reason = ""
+    reason = read_reason(wt)
     unpinned = [line for line in reason.split("\n") if UNPINNED_RE.match(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
     repair_mark = "⟦branch-repair⟧"
