@@ -745,10 +745,10 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
 - `exhausted-outcome.sh`: transform a develop-exhausted leaf's outcome.
 - `parse-adjudication.sh`: read the adjudicator's answer.
-- `parse-verdict.sh`: read the verifier's `VERDICT:` line.
+- `parse-verdict.sh`: read the verifier's `VERDICT:` line; in the `branch` phase, its `MOVED_GAP:` and `UNPINNED:` lines too.
 - `run-verdict.sh`: run a verifier and print its verdict.
 - `same-reject.sh`: compare two rejects.
-- `verify.sh`: run a verify leg and decide its verdict.
+- `verify.sh`: run a verify leg and decide its verdict; a `branch` PASS with an `UNPINNED:` line, or REJECT with only `MOVED_GAP:` lines, is no verdict, relaunched under `VERI_NO_VERDICT_RETRIES`.
 - `verify_gates`: the rebase and red phases' gates, which `verify.sh` asks before the verifier runs.
 - `verifier_write_ban`: the PreToolUse hook command a verifier leaf's settings carry; blocks a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call (exit 2), lets any other through.
 - `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), or a `grep` or `egrep` whose pattern has a repeat count over 500 unless it runs under `LC_ALL=C` or with `-P` or `-F` (exit 2, one line telling the leaf to put `LC_ALL=C` before `grep`, not to bail), lets any other call through.
@@ -1037,7 +1037,7 @@ gh access, issue selection (solvable, parked, blocked), claiming and releasing i
 - `parked-issues.sh`: list the parked issues, each with its blockers' state and whether its park's question is still unanswered.
 - `pointer-comment.sh`: the issue's one `### 📍 Run state` comment, posted when it has none and edited in place otherwise.
 - `record-answer.sh`: post the owner's answer to a question tied to an issue on that issue, once, local paths, host and account names redacted.
-- `refactor-candidates.sh`: file the run's one candidates issue.
+- `refactor-candidates.sh`: file the run's one candidates issue; its `queued_on_rate_limit` also queues `verify-branch.sh`'s `Replace the untested code #<n> moved` issue.
 - `refresh-spec.sh`: re-capture an issue's spec.
 - `release-issue.sh`: release a parked, bailed or refused issue.
 - `release-covered.sh`: release the bailed refactor issue a coverage issue's title names (`Replace the untested code #<m> changes`, amending nothing, or the old `Cover the behaviour #<m> refactors`); for the old title only, first appending ` && { test ! -f <file> || sh -c '<one-file command>' _ <file>; }` (a run that passes once <file> is deleted) to the parent's last `Test command:` line for each test file the coverage PR added, or added cases to, that it does not name and printing `amended #<m> test command: <files>`, and appending to the parent's `## Acceptance criteria` one unchecked criterion to delete the added files, and one per other test file the PR added cases to, to delete those cases, unless already there; exits 2 naming the files when no `veri: one test file:` command is declared.
@@ -1131,7 +1131,7 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 - `blocked(top)`: whether the queue's first entry is unreadable, so no replay can get past it; `comment.sh` then posts and queues nothing (exit 2).
 - `QueuedComment`: a comment to queue, holding its issue, kind, body, key (default None: a random one) and head (default None), a branch name: the replay posts to the open pull request with that head instead of the issue, and drops the entry, naming its key and the branch on stderr, when there is none.
 - `queue_comment(top, comment)`, `queue_tick(top, issue, criterion)`: append one entry under `.tdd/github-queue.lock` and answer its key; a comment's body gains the hidden `<!-- veri-queued <key> -->` marker, and its entry holds the comment's `head`.
-- `queue_issue(top, title, body, labels)`: add one `issue` entry, an issue to file, holding its title, body, labels and a key, as the last line, dropping any queued one of the same title, under `.tdd/github-queue.lock`; `refactor-candidates.sh` calls it on a secondary rate limit.
+- `queue_issue(top, title, body, labels)`: add one `issue` entry, an issue to file, holding its title, body, labels and a key, as the last line, dropping any queued one of the same title, under `.tdd/github-queue.lock`; `refactor-candidates.sh` and `verify-branch.sh` call it on a secondary rate limit.
 - `open_titled(title)`: the open issues titled exactly `title`, each with `number`, `title`, `url` and `body`; `NoAnswer` when GitHub gives none.
 - `replace_body(number, body)`: replace issue <number>'s body with `body`; `NoAnswer` when GitHub gives none.
 - `hold_queue(top)`: write `.tdd/github-queue-hold` under <top>, the end of a rate limit's hold, a random 2 to 10 minutes from now, in whole epoch seconds; `comment.sh` calls it when a rate limit refuses its comment.
@@ -1179,7 +1179,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `merge-lock.sh`: take, release and gate on the merge lock.
 - `merge_common`: the merge call, the settle-window read (`VERI_MERGE_SETTLE_READS`, `VERI_MERGE_SETTLE_SLEEP`) and the CI wait a landing makes, each taking the call it makes so the caller keeps its own process seam; the merge call's optional `driver` is used instead of `VERI_GH_DRIVER`, so a caller can demand `gh pr merge <pr> --rebase --match-head-commit <head>`.
 - `stack_live`: what keeps the stack live, for `stack_land`: the open pull requests onto it, else the living conductors.
-- `pr-body.sh`: write a pull request's body.
+- `pr-body.sh`: write a pull request's body, ending the run's part with `## Untested code this run only moved` when `.tdd/issue-<n>-moved-gaps.md` lies beside the body file.
 - `pr-ready.sh`: mark a pull request ready.
 - `push-branch.sh`: push the run's branch.
 - `queued_merge_cleanup`: `queued_merge`'s tag cut and cleanup after the online merge.
@@ -1414,7 +1414,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `resume-start.sh`: RESUME.md sub-steps 1-4's fixed calls and the owed verify-plan launch, in one call.
 - `resume_rebase`: `carried_rebase(resume, preflight, text)`, which settles the rebase conflict preflight carried (develop-rebase, then a blind verify-rebase; the tip published, or reset and a bail), with `SPEC`, `SUBSTEP_4` and `NEXT_PENDING`; `resume_start` imports it.
 - `fused_step`: the step helpers the fused halves share above `fused`.
-- `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage.
+- `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage; on a PASS with `MOVED_GAP:` lines it writes `.tdd/issue-<n>-moved-gaps.md` and files or updates the `legacy` candidate issue `Replace the untested code #<n> moved` (exit 2 with no answer from GitHub, the issue queued on a secondary rate limit).
 - `seam_contract`: per record-writing stage, the keys the next stage reads that no committed fact holds.
 - `red-half.sh`: a step's Red half on the FAILS path, in one call.
 - `green-half.sh`: a step's Green half on the PASS path, in one call.
