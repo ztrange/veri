@@ -18,10 +18,8 @@ import surround_mutants
 
 MARK = "CALLER_BREAK:"
 LINE = re.compile(r"^%s.*$" % MARK, re.MULTILINE)
-ROW = re.compile(r"(%s (.+?) \| (.+?) \| (.+))" % MARK)
 NO_USE = re.compile(r"%s ([^|]+) \| none" % MARK)
 BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
-UNPINNED = ": " + break_check.UNPINNED
 CAUGHT = ": " + break_check.CAUGHT
 LOOK = "caller-breaks"
 LABEL = "verify"
@@ -72,7 +70,7 @@ def start(step_run, reject):
 
 def row_of(wt, line):
     """The line's row as break-check.sh reads it; None without three fields or when it does not apply."""
-    found = ROW.fullmatch(line)
+    found = re.fullmatch(r"(%s (.+?) \| (.+?) \| (.+))" % MARK, line)
     if not found:
         return None
     name, file, old, new = found.groups()
@@ -94,7 +92,8 @@ def reject_unnoticed(step_run, reject, record):
     for line in answers:
         if line.endswith(break_check.UNCHECKED):
             print(line)
-    unnoticed = [line.removesuffix(UNPINNED) for line in answers if line.endswith(UNPINNED)]
+    unpinned = ": " + break_check.UNPINNED
+    unnoticed = [line.removesuffix(unpinned) for line in answers if line.endswith(unpinned)]
     if unnoticed:
         reject(step_run, LABEL, "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"
                + "".join(row + "\n" for row in unnoticed))
