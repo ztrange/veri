@@ -2156,3 +2156,44 @@ def test_6563_a_row_with_no_case_in_a_file_naming_none_is_caught_in_a_given_test
     assert b"broken\n" not in command_runs
     refused = run_cli(break_check, ["breaks.jsonl"], cwd=tmp_path)
     assert refused[2] == "usage: break-check.sh <breaks-file> [<test file>…] -- <command…>\n"
+
+
+def test_6563_the_given_test_files_are_run_only_after_every_run_of_the_file_another_row_names(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    named_file, given_file = "tests/test_z_named.py", "tests/test_a_given.py"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    rows[0]["case"] = f"{named_file}::test_first"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    file_runs = []
+
+    def the_second_break_red_in_the_given_file_only(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and line.endswith(f" {named_file}::test_first"):
+            return (int("first" in broken), "", "")
+        for file in [named_file, given_file]:
+            if "run-quiet --short" in line and line.endswith(f" {file}"):
+                file_runs.append((file, broken))
+                return (int(file == given_file and "second" in broken), "", "")
+        assert line == "run-the-tests"
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=the_second_break_red_in_the_given_file_only,
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\nsecond: caught\n"), err
+    assert file_runs == [
+        (named_file, set()),
+        (named_file, {"second"}),
+        (given_file, set()),
+        (given_file, {"second"}),
+    ]
