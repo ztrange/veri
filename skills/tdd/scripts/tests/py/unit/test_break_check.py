@@ -2102,6 +2102,43 @@ def test_6563_with_the_budget_unset_no_run_is_given_more_than_what_is_left_of_18
     assert bounds == [1800, 1700, 1600, 1500, 1400]
 
 
+def test_6571_with_the_budget_unset_no_run_is_given_more_than_what_is_left_of_half_the_runs_timeout_pin(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_BREAK_CHECK_BUDGET", raising=False)
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-6571-timeout").write_text("1339\n")
+    for name in ["one", "two"]:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in ["one", "two"]]
+    rows[0]["case"] = "tests/test_one.py::test_it"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=(0, "", ""))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def each_run_taking_100_seconds(child, input=None, timeout=None):
+        if "run-" in " ".join(child.args):
+            bounds.append(timeout)
+            now[0] += 100
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", each_run_taking_100_seconds)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "4000", "VERI_ISSUE": "6571"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (1, "one: unpinned\ntwo: unpinned\n"), err
+    assert bounds == [669, 569, 469, 369, 269]
+
+
 def test_6563_a_row_with_no_case_in_a_file_naming_none_is_caught_in_a_given_test_file_and_the_usage_line_names_the_test_files(
     run_cli, fake_processes, tmp_path
 ):
