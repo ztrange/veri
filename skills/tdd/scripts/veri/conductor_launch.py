@@ -19,7 +19,6 @@ import github
 import harvest_usage
 import journal_files
 import leaf_launch_env
-import leaf_timeout
 import leg_tmpdir
 import pid_file as pids
 import pinned_scripts
@@ -40,16 +39,16 @@ BASELINE_TMPDIR = "VERI_BASELINE_TMPDIR"
 
 
 def restore_carried_timeout(issue):
-    """Write the run's timeout pin (in its worktree, where leaf_timeout.settled reads it) from the one origin's
+    """Write the run's timeout pin (in its worktree, where run_pins.settled_timeout reads it) from the one origin's
     refs/veri/runs/<issue> carries, when the run has none of its own; a carried value settled() would refuse is named in
     one stderr line and ignored, so the run settles its timeout as a fresh one does."""
-    pin = leaf_timeout.pin_path(run_worktree(issue), issue)
+    pin = run_pins.timeout_pin_path(run_worktree(issue), issue)
     if os.path.lexists(pin):
         return
     carried = carried_record(issue, "issue-%s-timeout" % issue)
     if carried is None:
         return
-    if not leaf_timeout.valid_pin(carried):
+    if not run_pins.valid_timeout_pin(carried):
         sys.stderr.write("run-conductor: the carried issue-%s-timeout holds '%s', not a whole number of seconds >= 1"
                          " — ignored\n" % (issue, " ".join(carried.split())))
         return
