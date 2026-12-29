@@ -2555,3 +2555,26 @@ def test_6563_a_test_file_that_two_rows_cases_name_is_tried_only_once_against_th
 
     assert (code, out) == (1, "first: unpinned\nsecond: unpinned\n"), err
     assert file_runs_with_a_break == [{"first", "second"}]
+
+
+def test_6563_a_row_whose_break_does_not_apply_and_is_reached_after_the_budget_is_spent_is_unchecked(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "bad", "file": "one.py", "old": "absent", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+
+    def green_run_that_ends_past_the_budget(line, **kwargs):
+        now[0] += 101
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green_run_that_ends_past_the_budget)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"], env={"VERI_BREAK_CHECK_BUDGET": "100"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (2, "bad: unchecked\n"), err

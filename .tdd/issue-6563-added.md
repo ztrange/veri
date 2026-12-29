@@ -32,4 +32,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a budget that ends during a `<command…>` run of a single row prints that row as `unchecked`, not `no-answer` (criterion 3) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a test file given twice before `--` is tried only once (criterion 5) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a test file named by several rows' `case` values is tried only once against the rows left (criterion 1) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] a row whose break does not apply (its `old` is not exactly once in `file`) and that is reached only after the budget is spent is printed as `unchecked`, not `no-answer`; the same row reached before the budget ends is still `no-answer`, as an existing case pins ⟦added⟧ ⟦criterion 3⟧
+- [x] a row whose break does not apply (its `old` is not exactly once in `file`) and that is reached only after the budget is spent is printed as `unchecked`, not `no-answer`; the same row reached before the budget ends is still `no-answer`, as an existing case pins ⟦added⟧ ⟦criterion 3⟧

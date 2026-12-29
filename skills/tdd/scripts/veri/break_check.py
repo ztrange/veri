@@ -114,10 +114,10 @@ class CaseRuns:
         self.took = {}
 
     def answer_alone(self, row):
-        if not applies(row):
-            return NO_ANSWER
         if time.monotonic() >= self.deadline:
             return UNCHECKED
+        if not applies(row):
+            return NO_ANSWER
         return self.answer_by_case(row)
 
     def settle_by_other_files(self, rows):
