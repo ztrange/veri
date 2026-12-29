@@ -85,7 +85,8 @@ def read_reason(wt):
 
 def record_moved_gaps(n, wt):
     gaps = [line for line in read_reason(wt).split("\n") if parse_verdict.BRANCH_RES[0].match(line)]
-    if gaps:
+    path = os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n)
+    if gaps or os.path.exists(path):
         lane = tunables.lane_of(tunables.get("VERI_LABEL")) or "main"
         labels = ("legacy", "candidate", "filed-by:" + lane)
         for label in labels:
@@ -93,16 +94,15 @@ def record_moved_gaps(n, wt):
         title = "Replace the untested code #%s moved" % n
         named = holders(gaps, title)
         left = [gap for gap, number in zip(gaps, named, strict=True) if number is None]
+        body = moved_gaps_body(n, wt, left) if left else "No untested code that #%s moved is left to list.\n" % n
+        existing = github_queue.open_titled(title)
         filed = None
-        if left:
-            body = moved_gaps_body(n, wt, left)
-            existing = github_queue.open_titled(title)
-            if existing:
-                filed = str(existing[0]["number"])
-                github_queue.replace_body(filed, body)
-            else:
-                filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
-        with open(os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n), "w") as f:
+        if existing:
+            filed = str(existing[0]["number"])
+            github_queue.replace_body(filed, body)
+        elif left:
+            filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
+        with open(path, "w") as f:
             f.write("".join("%s | #%s\n" % (gap, number or filed) for gap, number in zip(gaps, named, strict=True)))
 
 

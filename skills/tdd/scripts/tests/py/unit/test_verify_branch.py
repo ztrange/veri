@@ -1591,3 +1591,52 @@ def test_6569_a_second_pass_on_a_new_tip_replaces_the_body_of_the_runs_open_move
                         if a[:2] == ("git", "rev-parse") else (0, "", ""))
     code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
     assert (code, created, replaced) == (0, [], [("40", [True, True, False])])
+
+
+@pytest.mark.parametrize("reason", [
+    "VERDICT: PASS\n",
+    "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nVERDICT: PASS\n",
+], ids=["none-found", "all-held-by-another-issue"])
+def test_6569_a_second_pass_with_no_gap_left_to_list_replaces_the_body_of_the_runs_open_issue_by_one_line(
+        monkeypatch, run_cli, tmp_path, reason):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "issue-12-branch-verified").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(reason)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    listed = json.dumps([
+        {"number": 40, "title": "Replace the untested code #12 moved", "url": "/issues/40",
+         "labels": [{"name": "legacy"}],
+         "body": "## Untested code\n\nMOVED_GAP: lib/gears.py | mesh | an empty train raises\n"},
+        {"number": 41, "title": "Replace the untested gear code", "url": "/issues/41",
+         "labels": [{"name": "legacy"}],
+         "body": "Replace `mesh` in `lib/gears.py` by a component built with TDD.\n"}])
+    created, replaced = [], []
+
+    def edit(number, body_file):
+        with open(body_file) as handle:
+            body = handle.read()
+        replaced.append((str(number), len([line for line in body.split("\n") if line.strip()]),
+                         "an empty train raises" in body))
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: listed)
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, *a: created.append(title) or "/issues/99")
+    monkeypatch.setattr(github, "gh_issue_edit", edit)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "f" * 40 + "\n", "")
+                        if a[:2] == ("git", "rev-parse") else (0, "", ""))
+    code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    assert (code, created, replaced) == (0, [], [("40", 1, False)])
