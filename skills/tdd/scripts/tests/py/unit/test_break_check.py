@@ -1145,3 +1145,41 @@ def test_6563_of_two_rows_naming_different_cases_only_the_one_whose_case_is_gree
 
     assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
     assert {"second"} in together
+
+
+def test_6563_a_shared_case_whose_run_with_no_break_outlives_the_bound_is_not_run_with_no_break_again_and_both_rows_are_no_answer(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_one.py::test_it"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken", "case": case} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    case_runs = []
+
+    def case_red_on_either_break_and_never_returns_unbroken(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and case in line:
+            case_runs.append(broken)
+            return (1, "", "") if broken else HANGS
+        assert line == "run-the-tests"
+        return (0, "", "")
+
+    fake = fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=case_red_on_either_break_and_never_returns_unbroken,
+    )
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (2, "first: no-answer\nsecond: no-answer\n")
+    assert case_runs.count(set()) == 1

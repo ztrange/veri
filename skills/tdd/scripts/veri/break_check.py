@@ -90,7 +90,10 @@ def answer_by_case(row, unbroken):
         if not ran.returncode:
             return None
         if row["case"] not in unbroken:
+            unbroken[row["case"]] = None
             unbroken[row["case"]] = run_broken([], command, timeout=bound).returncode
+        if unbroken[row["case"]] is None:
+            return NO_ANSWER
         if unbroken[row["case"]]:
             return None
     except subprocess.TimeoutExpired:
