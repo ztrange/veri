@@ -1300,3 +1300,49 @@ def test_6563_no_run_of_a_test_file_that_is_red_with_no_break_applied_is_made_wi
 
     assert (code, out) == (1, "first: unpinned\nsecond: unpinned\n")
     assert [broken for broken in file_runs if broken] == []
+
+
+def test_6563_a_test_file_whose_run_with_no_break_outlives_the_bound_gets_no_break_and_one_already_outlived_as_a_case_is_not_run_again(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    names = ["whole", "first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    whole_file, named_file = "tests/test_whole.py", "tests/test_named.py"
+    case = f"{named_file}::test_first"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    rows[0]["case"] = whole_file
+    rows[1]["case"] = case
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    file_runs = {whole_file: [], named_file: []}
+    command_runs = []
+
+    def both_files_never_return_unbroken(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and line.endswith(f" {case}"):
+            return (0, "", "")
+        for file, runs in file_runs.items():
+            if "run-quiet --short" in line and line.endswith(f" {file}"):
+                runs.append(broken)
+                return (1, "", "") if broken else HANGS
+        assert line == "run-the-tests"
+        command_runs.append(broken)
+        return (0, "", "")
+
+    fake = fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=both_files_never_return_unbroken
+    )
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (2, "whole: no-answer\nfirst: unpinned\nsecond: unpinned\n")
+    assert file_runs == {whole_file: [{"whole"}, set()], named_file: [set()]}
+    assert command_runs == [set(), {"first", "second"}]
