@@ -139,22 +139,28 @@ class CaseRuns:
 
     def status(self, rows, case, runner):
         with suppress(subprocess.TimeoutExpired):
-            return run_broken(rows, case_command(runner, case), timeout=time_bound()).returncode
+            return run_broken(rows, case_command(runner, case), timeout=self.case_bound()).returncode
         return None
+
+    def case_bound(self):
+        return min(time_bound(), self.deadline - time.monotonic())
+
+    def timed_out(self):
+        return UNCHECKED if time.monotonic() >= self.deadline else NO_ANSWER
 
     def answer_by_case(self, row):
         runner = CASE in row and case_runner()
         if not runner:
             return None
         try:
-            ran = run_broken([row], case_command(runner, row[CASE]), timeout=time_bound())
+            ran = run_broken([row], case_command(runner, row[CASE]), timeout=self.case_bound())
         except subprocess.TimeoutExpired:
-            return NO_ANSWER
+            return self.timed_out()
         if not ran.returncode:
             return None
         status = self.unbroken_status(row[CASE], runner)
         if status is None:
-            return NO_ANSWER
+            return self.timed_out()
         if status:
             return None
         return NO_ANSWER if unloaded(ran) else CAUGHT

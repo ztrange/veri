@@ -1978,3 +1978,53 @@ def test_6563_a_budget_that_ends_during_the_run_with_no_break_applied_stops_it_p
 
     assert (code, out, now[0] - 1000.0) == (2, "first: unchecked\nsecond: unchecked\n", 100.0), err
     assert seen == [[b"kept\n", b"kept\n"]]
+
+
+@pytest.mark.parametrize("hanging", [{"first"}, set()], ids=["with the break", "without the break"])
+def test_6563_a_budget_that_ends_during_a_rows_own_case_run_makes_that_row_and_every_row_after_it_unchecked(
+    run_cli, fake_processes, monkeypatch, tmp_path, hanging
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [
+        {"name": name, "file": f"{name}.py", "old": "kept", "new": "broken", "case": f"tests/test_{name}.py::test_it"}
+        for name in names
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    runs = []
+
+    def first_case_run_never_returns(line, **kwargs):
+        if line.startswith("git "):
+            return (0, f"{tmp_path}\n", "")
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        ran = next((name for name in names if f"tests/test_{name}.py" in line), "command")
+        runs.append((ran, broken))
+        if ran == "first" and broken == hanging:
+            return HANGS
+        return (int(ran in broken), "", "")
+
+    fake = fake_processes.answers({}, default=first_case_run_never_returns)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    communicate = FakePopen.communicate
+
+    def passing_the_time_it_waits(child, input=None, timeout=None):
+        if child.poll() is None:
+            now[0] += timeout
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", passing_the_time_it_waits)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": "100", "VERI_MUTATION_PROBE_TIMEOUT": "600"}, cwd=tmp_path
+    )
+
+    assert (code, out, now[0] - 1000.0) == (2, "first: unchecked\nsecond: unchecked\n", 100.0), err
+    with_the_break = [("command", set()), ("first", {"first"})]
+    assert runs == (with_the_break if hanging else with_the_break + [("first", set())])
+    assert [(tmp_path / f"{name}.py").read_bytes() for name in names] == [b"kept\n", b"kept\n"]
