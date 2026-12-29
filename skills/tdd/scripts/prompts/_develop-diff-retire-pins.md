@@ -1,8 +1,8 @@
 **This is a retire-pins step.** It deletes the pins, the cases the run's Surround commits added.
-A script then breaks each use a moved caller makes of the new component, runs each break against
-the tests left, and rejects the step when nobody notices one. Keep one pin that notices such a
-use, unchanged and in its place, and delete every other pin. Keep no pin for a behaviour of the
-component, or for a use another case notices.
+You report breaks of the uses moved callers make of the new component, in the lines below. A script
+then runs each break against the tests left, and rejects the step when nobody notices one. Keep
+one pin that notices such a use, unchanged and in its place, and delete every other pin. Keep no
+pin for a behaviour of the component, or for a use another case notices.
 
 For each non-test file the migrate step changed and the run did not add, add at least one report
 line:
