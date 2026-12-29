@@ -32,7 +32,7 @@
 - [x] a label of that issue the repository already has does not stop the issue from being filed ⟦criterion 2⟧ ⟂ retired already holds
 - [x] the filed issue's body lists each gap, has one acceptance criterion (the listed code is replaced by a component built with TDD and deleted, and its pins are gone), a `## Blocked by` section with `- #<n>`, and the `Test command:` line of the repository's all-tests command ⟦criterion 2⟧
 - [x] when no all-tests command resolves, the filed issue's body has no `Test command:` line and the issue is still filed ⟦criterion 2⟧
-- [ ] the filed issue's body carries no local path of the run or the home directory, a `MOVED_GAP:` line naming one being redacted as `refactor_candidates.py` redacts its rows ⟦criterion 2⟧
+- [x] the filed issue's body carries no local path of the run or the home directory, a `MOVED_GAP:` line naming one being redacted as `refactor_candidates.py` redacts its rows ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] a gap whose file and symbol the body of another open `legacy` issue names is left out of the filed issue's body, the other gaps staying in it ⟦criterion 2⟧
 - [ ] a gap of which another open `legacy` issue names the file but not the symbol stays in the filed issue's body ⟦criterion 2⟧
 - [ ] a gap whose symbol or file is only part of a longer name in another open `legacy` issue's body (`run` in `run_pr`) stays in the filed issue's body ⟦criterion 2⟧

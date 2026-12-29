@@ -11,6 +11,7 @@ import github
 import ledger
 import parse_verdict
 import run_dir
+import run_records
 import tunables
 
 LEAF = "verdict-branch"
@@ -96,7 +97,7 @@ def moved_gaps_body(n, wt, gaps):
     text = ("## Untested code\n\n%s\n\n## Acceptance criteria\n\n"
             "- [ ] The listed code is replaced by a component built with TDD and deleted, and its pins are gone.\n"
             "\n## Blocked by\n\n- #%s\n" % ("\n".join(gaps), n))
-    return text + detect_test_command.issue_line(wt)
+    return run_records.redact_local(text + detect_test_command.issue_line(wt), wt)
 
 
 def repair(n, wt):
