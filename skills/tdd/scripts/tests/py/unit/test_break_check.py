@@ -1078,3 +1078,34 @@ def test_6558_the_bytecode_cache_directory_made_for_each_run_with_breaks_applied
     assert (code, out) == (0, "first: caught\nsecond: caught\n")
     assert made
     assert [cache for cache in made if os.path.exists(cache)] == []
+
+
+def test_6563_a_case_that_two_rows_name_is_run_with_no_break_applied_once_and_both_rows_are_caught(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_one.py::test_it"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken", "case": case} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    case_runs = []
+
+    def case_red_on_either_break(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and case in line:
+            case_runs.append(broken)
+            return (int(bool(broken)), "", "")
+        assert line == "run-the-tests"
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=case_red_on_either_break
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\nsecond: caught\n")
+    assert case_runs.count(set()) == 1

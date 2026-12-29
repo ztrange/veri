@@ -35,7 +35,8 @@ def main(argv):
         rows.append(row)
     if run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=time_bound()).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    answers = [answer_alone(row) for row in rows]
+    unbroken = {}
+    answers = [answer_alone(row, unbroken) for row in rows]
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     together = iter(check(rest, argv[2:]) if rest else [])
     answers = [answer or next(together) for answer in answers]
@@ -56,10 +57,10 @@ def parsed(line):
     return None
 
 
-def answer_alone(row):
+def answer_alone(row, unbroken):
     if not applies(row):
         return NO_ANSWER
-    return answer_by_case(row)
+    return answer_by_case(row, unbroken)
 
 
 def applies(row):
@@ -78,7 +79,7 @@ def case_runner():
     return one and os.fsdecode(one)
 
 
-def answer_by_case(row):
+def answer_by_case(row, unbroken):
     runner = "case" in row and case_runner()
     if not runner:
         return None
@@ -86,7 +87,11 @@ def answer_by_case(row):
     bound = time_bound()
     try:
         ran = run_broken([row], command, timeout=bound)
-        if not ran.returncode or run_broken([], command, timeout=bound).returncode:
+        if not ran.returncode:
+            return None
+        if row["case"] not in unbroken:
+            unbroken[row["case"]] = run_broken([], command, timeout=bound).returncode
+        if unbroken[row["case"]]:
             return None
     except subprocess.TimeoutExpired:
         return NO_ANSWER
