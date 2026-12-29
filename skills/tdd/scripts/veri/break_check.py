@@ -100,8 +100,10 @@ def row_answers(rows, test_files, command, deadline):
     answers += grouped + case_runs.settle_by_other_files(rest)
     answers += settled([row for row in rest if row in stuck], case_runs.timed_out())
     rest = [row for row in rest if row not in stuck]
-    answer_rest = next((split for group, split in splits if group == rest), halving.check)
-    answers += answer_rest(rest) if rest else []
+    for group, split in splits:
+        left = [row for row in group if row in rest]
+        answer_left = split if left == group else halving.check
+        answers += answer_left(left) if left else []
     return answers
 
 

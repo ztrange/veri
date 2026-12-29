@@ -3490,3 +3490,85 @@ def test_6585_two_red_groups_of_which_no_test_file_catches_a_row_are_each_split_
     assert [run for run in command_runs[2:] if run in groups or all(run & group for group in groups)] == []
     assert sorted(out.splitlines()) == ["first: unpinned", "fourth: caught", "second: unpinned", "third: caught"], err
     assert code == 1
+
+
+def test_6585_a_red_group_of_two_that_follows_a_red_group_of_four_in_the_rows_is_not_run_whole_again(
+    run_cli, fake_processes, tmp_path
+):
+    changes = {
+        "c": ("c.py", "kept"),
+        "d": ("d.py", "kept"),
+        "a1": ("a.py", "price + tax"),
+        "b1": ("b.py", "width * height"),
+        "a2": ("a.py", "tax + tip"),
+        "b2": ("b.py", "height * depth"),
+    }
+    (tmp_path / "c.py").write_bytes(b"kept\n")
+    (tmp_path / "d.py").write_bytes(b"kept\n")
+    (tmp_path / "a.py").write_bytes(b"total = price + tax + tip\n")
+    (tmp_path / "b.py").write_bytes(b"area = width * height * depth\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": file, "old": old, "new": f"<{name}>"} for name, (file, old) in changes.items()]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    command_runs = []
+
+    def red_in_the_command_on_b1_or_b2(line, **kwargs):
+        broken = {name for name, (file, _) in changes.items() if f"<{name}>" in (tmp_path / file).read_text()}
+        if line != "run-the-tests" or not broken:
+            return (0, "", "")
+        command_runs.append(broken)
+        return (int(bool(broken & {"b1", "b2"})), "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_in_the_command_on_b1_or_b2
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    groups = [{"c", "d", "a1", "b1"}, {"a2", "b2"}]
+    assert command_runs[:2] == groups, (out, err)
+    assert [run for run in command_runs[2:] if run in groups or all(run & group for group in groups)] == []
+    answers = ["a1: unpinned", "a2: unpinned", "b1: caught", "b2: caught", "c: unpinned", "d: unpinned"]
+    assert sorted(out.splitlines()) == answers, err
+    assert code == 1
+
+
+def test_6585_of_two_red_groups_the_one_a_test_file_catches_a_row_of_has_its_other_rows_run_together_by_the_command_once(
+    run_cli, fake_processes, tmp_path
+):
+    changes = {
+        "a1": ("a.py", "price + tax"),
+        "a2": ("a.py", "tax + tip"),
+        "b1": ("b.py", "width * height"),
+        "b2": ("b.py", "height * depth"),
+        "c": ("c.py", "kept"),
+    }
+    (tmp_path / "a.py").write_bytes(b"total = price + tax + tip\n")
+    (tmp_path / "b.py").write_bytes(b"area = width * height * depth\n")
+    (tmp_path / "c.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": file, "old": old, "new": f"<{name}>"} for name, (file, old) in changes.items()]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    command_runs = []
+
+    def red_on_c_and_in_the_command_on_b2_too(line, **kwargs):
+        broken = {name for name, (file, _) in changes.items() if f"<{name}>" in (tmp_path / file).read_text()}
+        if line != "run-the-tests":
+            return (int("c" in broken), "", "")
+        if broken:
+            command_runs.append(broken)
+        return (int(bool(broken & {"b2", "c"})), "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_on_c_and_in_the_command_on_b2_too
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert command_runs[:2] == [{"a1", "b1", "c"}, {"a2", "b2"}], (out, err)
+    assert [run for run in command_runs[2:] if run & {"a1", "b1"}] == [{"a1", "b1"}]
+    answers = ["a1: unpinned", "a2: unpinned", "b1: unpinned", "b2: caught", "c: caught"]
+    assert sorted(out.splitlines()) == answers, err
+    assert code == 1
