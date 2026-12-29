@@ -114,11 +114,11 @@ def verdict(text, moved_gaps=False):
     if word not in CODES:
         return 2, "", f"parse-verdict: unrecognised verdict word '{word}'\n"
     after = following_reason(lines[vidx + 1:]).rstrip(SPACE) or inline_reason(tail, token)
-    if after:
+    if after and not (moved_gaps and all(BRANCH_RES[0].match(line) for line in after.split("\n"))):
         kept = [line for line in lines[:vidx] if is_finding(line, moved_gaps)]
         reason = "\n".join([*kept, after])
     else:
-        reason = preceding_reason(lines[:vidx], moved_gaps)
+        reason = f"{preceding_reason(lines[:vidx], moved_gaps)}\n{after}"
     return CODES[word], drop_closing_fence(reason.strip(SPACE)), ""
 
 
