@@ -168,6 +168,7 @@ def _verify(resume, state):
 def _rebased(resume, state, pre):
     """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded."""
     n, wt = resume.n, resume.wt
+    _move_repair_before_green(n, wt)
     _end_step_diff(n, wt, pre)
     fused.checked(SUBSTEP_4, fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
@@ -231,6 +232,25 @@ def _settle_test_change(resume, state):
     os.remove(run_dir.issue_file(wt, n, preflight_test_change.REBASED_FROM))
 
 
+def _move_repair_before_green(n, wt):
+    """While a refactor is pending, moves the commits over the ledger's last commit to right before it."""
+    ledger = os.path.relpath(run_dir.ledger(".", n))
+    if not _refactor_is_pending(wt, ledger):
+        return
+    tick = _last_tick(wt, ledger, "HEAD")
+    head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
+    if tick == head:
+        return
+    pr_finish.answered(SUBSTEP_4, "git", "reset", "--keep", tick + "~1", cwd=wt)
+    pr_finish.answered(SUBSTEP_4, "git", "cherry-pick", tick + ".." + head, cwd=wt)
+    pr_finish.answered(SUBSTEP_4, "git", "cherry-pick", tick, cwd=wt)
+
+
+def _refactor_is_pending(wt, ledger):
+    with open(os.path.join(wt, ledger)) as f:
+        return fused.call(fused.script(NEXT_PENDING), cwd=wt, stdin=f.read())[0] != 3
+
+
 def _end_step_diff(n, wt, pre):
     """Commits the ledger over a rebase repair, so a next ⟦diff-checked⟧ step's base follows it; not while a refactor
     is pending. Step work the pre-rebase tip held after the ledger's last commit is taken out in that commit and put
@@ -240,9 +260,8 @@ def _end_step_diff(n, wt, pre):
     step = fused_step.first_step(wt, n, ledger_module.handed_out)
     if step is None or not ledger_module.has_kind(step, ledger_module.DIFF_CHECKED_MARK):
         return
-    with open(os.path.join(wt, ledger)) as f:
-        if fused.call(fused.script(NEXT_PENDING), cwd=wt, stdin=f.read())[0] != 3:
-            return
+    if _refactor_is_pending(wt, ledger):
+        return
 
     def changed(tip):
         return pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", "--no-renames", "-z",
