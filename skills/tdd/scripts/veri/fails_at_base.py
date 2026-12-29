@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from typing import NamedTuple
 
 import case_reader
 import detect_test_command as detect
@@ -135,9 +136,16 @@ def shows_load_failure(output, path):
     return False
 
 
+class Marks(NamedTuple):
+    """How a run's result lines show the case <name>."""
+    name: str
+    passed: bool
+    failed: bool
+
+
 def read_marks(ran, case):
-    """(name, passed, failed, refusal) from the case's own result lines in <ran>; the refusal is an
-    exit code when they show it both ways, else None."""
+    """(marks, refusal) from the case's own result lines in <ran>; the refusal is an exit code when
+    they show it both ways, else None."""
     name = case.rsplit(CASE_SEPARATOR, 1)[-1]
     suffix = rb"( \(retry #\d+\))? (\((\d+(\.\d+)? ?ms|\d+\.\d+[sm])\)|\d+ms)$"
     results = {re.sub(suffix, b"", line.strip()) for line in uncoloured(ran.stdout).splitlines()}
@@ -152,22 +160,22 @@ def read_marks(ran, case):
     refusal = None
     if passed and failed:
         refusal = entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
-    return name, passed, failed, refusal
+    return Marks(name, passed, failed), refusal
 
 
 def refuse_unshown(name, advice=""):
     return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer%s" % (name, advice))
 
 
-def answer(code, name, passed, failed):
-    """The exit code for a run that ended <code> and showed the case as <passed> or <failed>."""
+def answer(code, marks):
+    """The exit code for a run that ended <code> and showed the case as <marks>."""
     if code == 0:
         return 1
     if 1 <= code <= 125:
-        if passed:
+        if marks.passed:
             return 1
-        if not failed:
-            return refuse_unshown(name)
+        if not marks.failed:
+            return refuse_unshown(marks.name)
         return 0
     return entry.refuse("fails-at-base: the case's run ended with %d, no answer" % code)
 
@@ -179,29 +187,30 @@ def could_not_load(output, path):
             and any(name.encode() in output for name in names))
 
 
-def read_node_id_result(ran, case, name, passed, failed):
+def read_node_id_result(ran, case, marks):
     """The exit code that <ran>, a pytest node id's run at the base, answers with."""
     unloaded = could_not_load(ran.stdout, case.split(CASE_SEPARATOR, 1)[0])
-    return answer(ran.returncode, name, passed, name.encode() in ran.stdout or unloaded)
+    return answer(ran.returncode, marks._replace(failed=marks.name.encode() in ran.stdout or unloaded))
 
 
-def read_file_result(ran, case, name, passed, failed):
+def read_file_result(ran, case, marks):
     """The exit code that <ran>, the run of the case's whole file at the base, answers with."""
-    if ran.returncode == 0 and not passed:
+    if ran.returncode == 0 and not marks.passed:
         advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
-        return refuse_unshown(name, "" if failed else advice)
+        return refuse_unshown(marks.name, "" if marks.failed else advice)
     go_build_failed = re.search(rb"^FAIL\t\S+ \[build failed\]$", ran.stdout, re.MULTILINE)
     path = case.split(CASE_SEPARATOR, 1)[0]
-    file_failed = read_marks(ran, path)[2] or shows_load_failure(ran.stdout, path)
-    return answer(ran.returncode, name, passed, failed or go_build_failed or file_failed)
+    file_failed = read_marks(ran, path)[0].failed or shows_load_failure(ran.stdout, path)
+    failed = bool(marks.failed or go_build_failed or file_failed)
+    return answer(ran.returncode, marks._replace(failed=failed))
 
 
 def read_result(ran, case, read):
     """The refusal of <ran>'s marks for <case>, else the exit code <read> answers them with."""
-    name, passed, failed, refusal = read_marks(ran, case)
+    marks, refusal = read_marks(ran, case)
     if refusal:
         return refusal
-    return read(ran, case, name, passed, failed)
+    return read(ran, case, marks)
 
 
 def record_answer(top, n, case, code):
