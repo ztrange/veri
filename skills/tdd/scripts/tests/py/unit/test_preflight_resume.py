@@ -1882,6 +1882,20 @@ def test_6484_cases_all_named_by_unticked_puts_back_steps_launch_no_test_change_
     assert (code, "rerecord-rebased" in rerecorded, launched) == (0, True, [])
 
 
+def test_6484_cases_all_named_by_unticked_puts_back_steps_still_record_the_pre_rebase_sha(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] %s\n- [ ] put the check back ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧ ⟦added⟧ "
+        "⟦criterion 1⟧\n" % step)
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+
+    drive(handed_back=True, fake=fake)
+
+    record = wt / ".tdd" / "issue-12-rebased-from"
+    assert record.exists() and record.read_text() == PRE + "\n"
+
+
 def test_6484_a_reject_of_a_case_a_ticked_puts_back_step_names_bails_revise_exhausted_and_adds_no_step(
         drive, monkeypatch):
     wt = drive.wt
