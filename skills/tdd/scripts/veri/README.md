@@ -940,6 +940,13 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `texts(paths)`: each readable path with its text, `-` read as `_`, so a caller matching many stems reads each file once.
 - `naming_in(stems, texts_)`: the paths among `texts_` whose text holds any of `stems` as a whole word.
 
+## surround_mutants
+- `rows(text)`: the `MUTANT:` rows of a report's text.
+- `as_in_file(row)`: the row with each `\|` of `<old>` and `<new>` read as `|`, unless `<file>` holds `<old>` as written and a `\|`.
+- `verdicts(table, command)`: each row's verdict, in order, each printed as it is reached.
+- `exit_code(results, owed)`: 2 no answer, 1 a row survived or fewer than `owed` applied, else 0.
+- Constants: `SURVIVED`: the verdict of a row `command` stayed green on.
+
 # Frozen tests and case history
 
 The tests-frozen rule: recording and checking that a step's tests are not changed afterwards, ticking a ledger step (which re-records the earlier steps' cases), gating an already-holding step, routing a wrong test, and the git history of cases. Builds on Ledger and plan, Run state and journal and Foundations.
@@ -1446,7 +1453,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `run-step.sh`: a cycle step's four fused stages in one call, stopping at the first seam.
 - `step_answers`: what `run-step.sh` answers a REJECT or a Green route with, and the seam record and stage call its series loop shares with that.
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
-- `revise_checks`: `revise.sh`'s checks on what a revise leaf left, before the re-verify (REVISE.md sub-step 4).
+- `revise_checks`: `revise.sh`'s checks on what a revise leaf left, before the re-verify (REVISE.md sub-step 4); the `diff` phase's holds a ⟦retire-pins⟧ step to `retire_pins.start_checks` on the `revise-diff-<k>` report, a REJECT left in `.tdd/verify-diff.reason`, waits on the caller breaks once started, and spends the attempt on one no test notices.
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`; a ⟦retire-pins⟧ step passes `retire_pins.start_checks` before any verifier, a REJECT exiting 1, and waits on its caller breaks (`waiting on caller-breaks`, exit 3; a row with no answer, exit 2).
 - `caller_breaks`: `diff_step`'s check that a test left notices each break of a moved caller on a ⟦retire-pins⟧ step.
@@ -1541,13 +1548,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `committed_since(n, wt, base)`: the paths a commit since `base` changed, the run's own records aside; `diff_step` and `removal_proof` share it.
 - `changed_assertions(wt, base)`: whether the commits since `base` changed an assertion statement or a case in the test files they touch.
 
-## surround_mutants
-- `rows(text)`: the `MUTANT:` rows of a report's text.
-- `as_in_file(row)`: the row with each `\|` of `<old>` and `<new>` read as `|`, unless `<file>` holds `<old>` as written and a `\|`.
-- `verdicts(table, command)`: each row's verdict, in order, each printed as it is reached.
-- `exit_code(results, owed)`: 2 no answer, 1 a row survived or fewer than `owed` applied, else 0.
-- Constants: `SURVIVED`: the verdict of a row `command` stayed green on.
-
 ## caller_breaks
 - `report_of(step_run)`: the report of the step's leaf; `retire_pins` reads its `KEPT_PIN:` lines from it.
 - `read_rows(report)`: the report's `CALLER_BREAK:` lines that are breaks, and the files of its `<file> | none` lines; `start` and `retire_pins` share it.
@@ -1561,10 +1561,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
-
-## revise_checks
-- `checks(ctx, settled)`: the checks of the revised phase's leaf, then what `revise.sh` waits on or re-verifies next; `None` when one spends the attempt. The `diff` phase's holds a ⟦retire-pins⟧ step to `retire_pins.start_checks` on the `revise-diff-<k>` report, a REJECT left in `.tdd/verify-diff.reason`, and answers `caller_breaks.LOOK` with the wait saved once caller breaks are started.
-- `after_caller_breaks(ctx, settled)`: `caller_breaks.reject_unnoticed`, then the re-verify; `None` when a break spends the attempt.
 
 ## revise_verdict
 - `NAME`: the owner of `revise.sh`'s wait record. `SPEC`: the run's spec path, `%s` for the issue. `SKIPPED`: the answer of a re-verify the run switched off. `STAGES`: the stage script of each phase.
