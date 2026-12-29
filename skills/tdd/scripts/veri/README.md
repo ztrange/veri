@@ -1556,7 +1556,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## retire_pins
 - `reject_wrong_deletions(step_run, reject)`: calls `reject(step_run, "verify", reason)` when `pins_left` gives a reason, the pins the leaf's report names on `KEPT_PIN: <test file>::<case>` lines kept; `diff_step` passes its own `reject`.
-- `pins_left(wt, base, kept=frozenset())`: the REJECT reason of a ⟦retire-pins⟧ step whose commits since `base` left a Surround case or test file, or removed any other case, else `None`; the `(path, case)` pairs of `kept` may stay; `reject_wrong_deletions` and `revise.sh`'s diff phase share it.
+- `pins_left(wt, base, kept=frozenset())`: the REJECT reason of a ⟦retire-pins⟧ step whose commits since `base` left a Surround case or test file, or removed any other case, else `None`; the `(path, case)` pairs of `kept` may stay, and one with another body at `HEAD` than at `base` gives a reason; `reject_wrong_deletions` and `revise.sh`'s diff phase share it.
 
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
