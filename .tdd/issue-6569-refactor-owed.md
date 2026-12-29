@@ -89,3 +89,6 @@
 - Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/verify_branch.py` is 33 lines; move the `branch-passed` check, the leaf wait, the repair exit and the write of the passed tip into a function of their own
 - test-only | Duplicated Code: Extract Function — the `test_6569_*` cases in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` repeat the same worktree setup and the same `github`, `github_queue` and `fused` stubs; move them into shared helpers
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` is over 400 lines; split the `test_6569_*` moved-gap cases into their own test file
+### when a secondary rate limit refuses the filing, the issue is queued with its title, body and three labels through `github_queue.queue_issue`, as `refactor-candidates.sh` does, and the stage exits 0 ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the 6569 cases in test_verify_branch.py repeat the same worktree setup and GitHub/fused stubs; extract a shared helper
+- test-only | Large Module: Extract Class — test_verify_branch.py is over 400 lines; move the moved-gaps cases into their own test file

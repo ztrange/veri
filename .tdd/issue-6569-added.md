@@ -9,3 +9,4 @@
 - [x] a label of that issue the repository already has does not stop the issue from being filed ⟦criterion 2⟧
 - [x] in the `green` phase a `MOVED_GAP:` line before a verdict line that has no reason after it is left out of the reason, as it was before this run ⟦added⟧ ⟦criterion 1⟧
 - [x] an open `legacy` issue with an empty (null) body counts as naming no gap: a PASS with `MOVED_GAP:` lines still files the issue with its gaps and exits 0 ⟦added⟧ ⟦criterion 2⟧
+- [ ] when the moved-gaps issue is queued on a secondary rate limit, `.tdd/issue-<n>-moved-gaps.md` records each gap no other issue holds as named by a queued issue, never as `#None` ⟦added⟧ ⟦criterion 3⟧
