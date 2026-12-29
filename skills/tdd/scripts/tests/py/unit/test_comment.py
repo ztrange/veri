@@ -2012,6 +2012,21 @@ def test_pin_says_the_check_gave_no_result_when_the_record_holds_answer_2_for_th
     assert "the criterion already holds on the before-state kilo" in posted[0][1]
 
 
+def test_pin_adds_neither_sentence_when_the_record_holds_answer_0_or_answers_for_another_step(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] pinned step lima\n")
+    (tmp_path / ".tdd" / "verdict-pin.exit").write_text("0\n")
+
+    for step, answer in (("pinned step lima", 0), ("other step quebec", 1), ("other step quebec", 2)):
+        (tmp_path / ".tdd" / "fails-at-base.record").write_text(f"{step}\ntests/test_oscar.py::test_papa\n{answer}\n")
+        code, out, err = run_cli(comment, ["7", "pin"], cwd=tmp_path)
+        assert (code, err) == (0, "")
+
+    assert [body for _, body in posted] == [
+        "### 📌 Already satisfied — pinned step lima\n\nthe criterion already holds on the before-state kilo\n"] * 3
+
+
 def test_retire_posts_the_retirement_naming_the_last_retired_step_with_the_verify_pin_reason(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
