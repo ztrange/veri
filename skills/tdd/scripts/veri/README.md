@@ -1482,6 +1482,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `RED_REASON`: `.tdd/verify-red.reason`, a rejected Red's reason file; red-half's and `revise.sh`'s.
 - `carry_pin_reason(wt)`: a red verify-pin REJECT's reason copied to `RED_REASON`; red-half's and `revise.sh`'s re-verify share it.
 - `VERDICT_RED`: `verdict-red`, the verify-red leaf's name; red-half's and `reroute.sh`'s.
+- `PASSES`, `HOLDS`: the `AGAINST_UNMODIFIED` values of an already-passing Red; red-half's, `revise.sh`'s and `reroute.sh`'s.
 - `PIN_SKIPPED`: `skipped-pin`, the wait `revise.sh` saves for red-half past a switched-off pin re-verify, which red-half stops on as on verify-pin's PASS.
 - `unadded_by_replacements(wt, n, ids)`: the `ids` naming a case that no commit of an earlier, done `⟦replacement⟧` step added; red-half's HOLDS report and `revise.sh`'s revised HOLDS share it.
 - `STEP_START`: `.tdd/issue-%s-step-start`, the step and the HEAD develop-red launched on, written once the launch went out, so a refused one leaves it as it was (#5044). `step_start(wt, n, step)`: its sha when it names `step`, else empty: `revise.sh`'s holds-step.sh `<step-start-sha>` (PRD 044 D9).

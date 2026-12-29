@@ -78,18 +78,18 @@ def revised_red(ctx, settled):
     got = fused.report(CHECKS, wt, REVISE_RED_OUT % values["k"], against_key, "COVERING_TESTS",
                        "TEST_PATH", "TARGET_TEST")
     against = (got[against_key] or "").split(WHY)[0]
-    if revise_verdict.wrote_no_test(values) and against != "HOLDS":
+    if revise_verdict.wrote_no_test(values) and against != red_half.HOLDS:
         values.update(written(wt, values["k"]))
     elif all(got[key] and got[key] != "NONE" for key in ("TEST_PATH", "TARGET_TEST")):
         values.update(test_path=got["TEST_PATH"], target_test=got["TARGET_TEST"])  # the leaf moved the case
-    if against == "PASSES":
+    if against == red_half.PASSES:
         if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
             return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
         if red_half.plain(step):
             case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
             fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
         return revise_verdict.verify(ctx, settled, "pin")
-    if against == "HOLDS":
+    if against == red_half.HOLDS:
         ids = red_half.covering(CHECKS, wt, got["COVERING_TESTS"])
         replacement = ledger.has_kind(step, ledger.REPLACEMENT_MARK)
         unadded = red_half.unadded_by_replacements(wt, n, ids) if replacement else []

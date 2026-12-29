@@ -31,6 +31,7 @@ LEAF_OUT = ".tdd/develop-red.out"
 VERDICT_RED = "verdict-red"
 VERDICT_PIN = "verdict-pin"
 PASSES = "PASSES"
+HOLDS = "HOLDS"
 PIN_SKIPPED = "skipped-pin"  # revise.sh's switched-off pin re-verify
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = (ledger.DIFF_CHECKED_MARK, ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
@@ -308,7 +309,7 @@ def red_report(ctx):
         if got[key]:
             sys.stdout.write("%s=%s\n" % (key.lower(), got[key]))
     against = got[against_key]
-    if against == "HOLDS":
+    if against == HOLDS:
         held = covering(RED_2, wt, got["COVERING_TESTS"])
         unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, ledger.REPLACEMENT_MARK) else []
         if unadded:
