@@ -1248,6 +1248,20 @@ def test_6484_a_test_change_verdict_that_exits_2_bails_no_verdict_and_stops_at_3
         2, "stopped at 3 bailed no-verdict", [("12", "no-verdict", "test-change", "--note-file")], [], before)
 
 
+def test_6565_a_failing_no_verdict_bail_for_test_change_still_stops_at_3_bailed_no_verdict_with_exit_2(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    fake = _routed(monkeypatch, Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (2, ""),
+                                          ("bail.sh", None): (1, "")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    bailed = [args[:3] for script, args, _, _ in fake.calls if script == "bail.sh"]
+    assert (code, out.splitlines()[-1], bailed) == (
+        2, "stopped at 3 bailed no-verdict", [("12", "no-verdict", "test-change")])
+
+
 def test_6484_a_test_change_verdict_that_exits_2_under_a_now_stop_request_stops_with_2_and_runs_no_bail(
         drive, monkeypatch):
     wt = drive.wt
