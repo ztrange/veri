@@ -53,3 +53,6 @@
 - test-only | Duplicated Code: Extract Function — the `test_6569_*` cases in `test_verify_branch.py` repeat the same worktree, preflight, spec, reason, branch-base and ledger setup, then the same `fused` and `github` stand-ins; one builder and one stub helper would hold them
 - test-only | Long Function: Extract Function — `test_6569_a_pass_with_moved_gap_lines_creates_the_legacy_label_the_repository_lacks_before_filing_the_issue` is longer than 30 lines; move its setup and its fake `gh` into helpers
 - test-only | Large Module: Extract Class — `test_verify_branch.py` is over 400 lines; the moved-gaps cases could go in their own test module
+### the filed issue's body lists each gap, has one acceptance criterion (the listed code is replaced by a component built with TDD and deleted, and its pins are gone), a `## Blocked by` section with `- #<n>`, and the `Test command:` line of the repository's all-tests command ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the `test_6569_*` and earlier cases in `test_verify_branch.py` repeat the same worktree setup and `fused`/`github` stubs, which could move into shared helpers
+- test-only | Large Module: Extract Class — `test_verify_branch.py` is longer than 400 lines, so the `MOVED_GAP` cases could move to their own test file
