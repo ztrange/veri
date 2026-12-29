@@ -96,8 +96,10 @@ def row_answers(rows, test_files, command, deadline):
             print(f"{row[NAME]}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     halving = Halving(command, deadline)
-    answers += halving.settle_by_group(rest)
-    answers += case_runs.settle_by_other_files(rest)
+    grouped, stuck = halving.settle_by_group(rest)
+    answers += grouped + case_runs.settle_by_other_files(rest)
+    answers += settled([row for row in rest if row in stuck], case_runs.timed_out())
+    rest = [row for row in rest if row not in stuck]
     answers += halving.check(rest) if rest else []
     return answers
 
@@ -228,17 +230,20 @@ class Halving:
     deadline: float
 
     def settle_by_group(self, rows):
-        answers = []
+        answers, stuck = [], []
         for group in first_fit(rows):
+            ran = None
             with suppress(subprocess.TimeoutExpired):
                 bound = min(time_bound(), self.deadline - time.monotonic())
                 ran = run_broken(group, self.command, timeout=bound)
-                caught = ran.returncode and len(group) == 1 and not unloaded(ran)
-                if caught or not ran.returncode:
-                    answers += settled(group, CAUGHT if caught else UNPINNED)
-                    for row in group:
-                        rows.remove(row)
-        return answers
+            green = ran and not ran.returncode
+            if green or len(group) == 1 and ran and not unloaded(ran):
+                answers += settled(group, UNPINNED if green else CAUGHT)
+                for row in group:
+                    rows.remove(row)
+            elif len(group) == 1:
+                stuck += group
+        return answers, stuck
 
     def check(self, rows):
         if overlapping(rows):
