@@ -57,3 +57,7 @@
 - Leaky Scope: Move Statements into Function — `ROW` is used only by `row_of`, `UNPINNED` and `CAUGHT` only by `reject_unnoticed` (`caller_breaks.py`), and `KEPT` only by `reject_wrong_deletions` (`retire_pins.py`)
 - Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/revise.py` is over 30 lines; extract its wait-and-re-verify loop
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_revise.py` is over 2000 lines; split its cases by phase into separate test files
+### On a `⟦retire-pins⟧` step, a revise leaf that left one pin named on a `KEPT_PIN:` line of its own report, with a `CALLER_BREAK:` row that is `caught`, goes on to its verdict-diff in `revise.sh <n> diff`; the lines of the earlier develop-diff report are not read ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — the tests in `skills/tdd/scripts/tests/py/test_caller_breaks_process.py` each repeat the same fake `scripts` dispatcher (detach-leaf, wait-leaf and stop-requested branches) and env setup, including this cycle's revise test; one shared helper would serve them
+- test-only | Duplicated Code: Extract Function — the first two diff-step tests in that file build the replacement group inline, repeating what `replacement_group` does
+- test-only | Large Module: Extract Class — `test_caller_breaks_process.py` is over 400 lines; the group builder and fakes could move to a helper under `tests/`
