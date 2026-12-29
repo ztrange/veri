@@ -446,7 +446,8 @@ def start_attempt(holder, launch, preexec):
     clear_last_attempt(launch)
     t0 = now()
     a0 = awake_seconds()
-    return start_leaf(holder, launch, preexec), t0, a0
+    leaf_env = {**launch.leaf_env, "VERI_LEAF_DEADLINE": str(a0 + int(launch.watch.timeout, 10))}
+    return start_leaf(holder, launch._replace(leaf_env=leaf_env), preexec), t0, a0
 
 
 class Clocks:
