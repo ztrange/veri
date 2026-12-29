@@ -236,8 +236,11 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     n, case = argv
     top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
-    code = judge(top, n, case)
-    record_answer(top, n, case, code)
+    code = 2
+    try:
+        code = judge(top, n, case)
+    finally:
+        record_answer(top, n, case, code)
     return code
 
 
