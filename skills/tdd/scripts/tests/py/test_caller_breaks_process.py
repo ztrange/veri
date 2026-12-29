@@ -289,7 +289,7 @@ def test_6574_diff_step_runs_no_break_check_when_every_caller_break_row_is_none(
             return 3 if args[0] == "verdict-diff" else 0, "", ""
         if base == "stop-requested.sh":
             return 3, "", ""
-        if base == "break-check.sh":
+        if base == "break-check.sh" or (base == "detach-command.sh" and args[0] == "start"):
             checked.append(args)
         return run_script(name, *args, **kw)
 
