@@ -1,6 +1,7 @@
 """resume-start.sh's carried rebase conflict: develop-rebase and verify-rebase, then the tip published or reset."""
 import os
 import sys
+from collections import namedtuple
 from functools import partial
 
 import fused
@@ -23,6 +24,7 @@ NO_VERDICT = "no-verdict"
 CONFLICT_LINE = "conflict="
 DEVELOP_REBASE = "develop-rebase"
 REBASE_PHASE = "rebase"
+VerifiedRebase = namedtuple("VerifiedRebase", "n wt pre")
 
 
 def carried_rebase(resume, preflight, text):
@@ -168,8 +170,9 @@ def _verify(resume, state):
 def _rebased(resume, state, pre):
     """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded."""
     n, wt = resume.n, resume.wt
-    _move_repair_before_green(n, wt, pre)
-    _end_step_diff(n, wt, pre)
+    verified = VerifiedRebase(n, wt, pre)
+    _move_repair_before_green(verified)
+    _end_step_diff(verified)
     fused.checked(SUBSTEP_4, fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
     fused.mark(SUBSTEP_4, wt, n, state["step"], "resume-rebase", "from=" + pre, "rebased=" + head)
@@ -232,10 +235,11 @@ def _settle_test_change(resume, state):
     os.remove(run_dir.issue_file(wt, n, preflight_test_change.REBASED_FROM))
 
 
-def _move_repair_before_green(n, wt, pre):
+def _move_repair_before_green(verified):
     """While a refactor is pending, moves the commits over the ledger's last commit and the refactor's replayed ones to
     right before that commit. What they changed of its own lines goes into it, over a replayed refactor commit's change
     to the same lines."""
+    n, wt, pre = verified
     ledger = os.path.relpath(run_dir.ledger(".", n))
     if not _refactor_is_pending(wt, ledger):
         return
@@ -293,11 +297,12 @@ def _refactor_is_pending(wt, ledger):
         return fused.call(fused.script(NEXT_PENDING), cwd=wt, stdin=f.read())[0] != 3
 
 
-def _end_step_diff(n, wt, pre):
+def _end_step_diff(verified):
     """Commits the ledger over a rebase repair, so a next ⟦diff-checked⟧ step's base follows it; not while a refactor
     is pending. Step work the pre-rebase tip held after the ledger's last commit is taken out in that commit and put
     back in the next, so it stays in the step's diff."""
     import ledger as ledger_module
+    n, wt, pre = verified
     ledger = os.path.relpath(run_dir.ledger(".", n))
     step = fused_step.first_step(wt, n, ledger_module.handed_out)
     if step is None or not ledger_module.has_kind(step, ledger_module.DIFF_CHECKED_MARK):
