@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+from contextlib import suppress
 from itertools import combinations
 from pathlib import Path
 
@@ -75,6 +76,10 @@ def case_runner():
     return one and os.fsdecode(one)
 
 
+def case_command(runner, case):
+    return ["sh", "-c", runner, "sh", case]
+
+
 class CaseRuns:
     def __init__(self, rows):
         self.rows = rows
@@ -87,28 +92,35 @@ class CaseRuns:
 
     def answer_by_other_files(self, row):
         files = dict.fromkeys(named[CASE].split("::")[0] for named in self.rows if CASE in named)
-        answers = (self.answer_by_case({**row, CASE: file}) for file in files)
+        answers = (self.answer_by_case({**row, CASE: file}) for file in files if self.green_unbroken(file))
         return next(filter(None, answers), None)
+
+    def green_unbroken(self, case):
+        runner = case_runner()
+        return runner and self.unbroken_status(case, runner) == 0
+
+    def unbroken_status(self, case, runner):
+        if case not in self.unbroken:
+            self.unbroken[case] = None
+            with suppress(subprocess.TimeoutExpired):
+                self.unbroken[case] = run_broken([], case_command(runner, case), timeout=time_bound()).returncode
+        return self.unbroken[case]
 
     def answer_by_case(self, row):
         runner = CASE in row and case_runner()
         if not runner:
             return None
-        command = ["sh", "-c", runner, "sh", row[CASE]]
-        bound = time_bound()
         try:
-            ran = run_broken([row], command, timeout=bound)
-            if not ran.returncode:
-                return None
-            if row[CASE] not in self.unbroken:
-                self.unbroken[row[CASE]] = None
-                self.unbroken[row[CASE]] = run_broken([], command, timeout=bound).returncode
-            if self.unbroken[row[CASE]] is None:
-                return NO_ANSWER
-            if self.unbroken[row[CASE]]:
-                return None
+            ran = run_broken([row], case_command(runner, row[CASE]), timeout=time_bound())
         except subprocess.TimeoutExpired:
             return NO_ANSWER
+        if not ran.returncode:
+            return None
+        status = self.unbroken_status(row[CASE], runner)
+        if status is None:
+            return NO_ANSWER
+        if status:
+            return None
         return NO_ANSWER if unloaded(ran) else CAUGHT
 
 
