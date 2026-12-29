@@ -1,17 +1,18 @@
 ### 📊 Metrics — issue 6441
 
-Wall time for the issue: 21552 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 24735 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 2 s, excluded from it.
-Steps done: 32 of 32 planned.
-GitHub calls: 483; largest kinds: GET repos/{owner}/{repo}/issues/{n} 81, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 58, POST repos/{owner}/{repo}/issues/{n}/comments 55
-Outcome: the run bailed — verify-timeout, a process failure.
+Steps done: 34 of 34 planned.
+GitHub calls: 526; largest kinds: GET repos/{owner}/{repo}/issues/{n} 89, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 61, POST repos/{owner}/{repo}/issues/{n}/comments 60
+Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Bail: 1798521446 row-untraced
 Bail: 1798522089 row-untraced
 Bail: 1798532288 verify-timeout
+Bail: 1798535547 branch-rejected
 Suite flakes: skills/tdd/scripts/tests/py/unit/test_idle_watch.py::test_4254_an_idle_leg_asks_one_worker_at_a_time_for_its_stacks_waiting_between_so_their_dumps_never_interleave.
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $9.30 over 212 turns, in 5 sessions, on opus.
+Conductor own spending: $13.55 over 292 turns, in 6 sessions, on opus.
 Conductor context: first turn 22126 tokens, largest 204689 tokens
 Conductor context: first turn 22126 tokens, largest 129263 tokens
 Conductor context: first turn 22126 tokens, largest 146310 tokens
@@ -194,16 +195,16 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 18 | 0 | 0 | 0 | 126 | 95 | 18 | 36 | 13080 | 24352 | 59618 | 0.28 |
+| contradiction | 21 | 0 | 0 | 0 | 140 | 104 | 21 | 42 | 14269 | 28109 | 70124 | 0.32 |
 | legacy | 1 | 0 | 0 | 0 | 89 | 36 | 13 | 14 | 5475 | 243564 | 87505 | 0.30 |
-| plan | 3 | 3 | 0 | 0 | 190 | 181 | 36 | 40 | 27108 | 1428404 | 306987 | 1.18 |
+| plan | 4 | 4 | 0 | 0 | 217 | 202 | 40 | 46 | 30180 | 1532440 | 375527 | 1.39 |
 | diff | 14 | 6 | 1 | 0 | 1451 | 442 | 149 | 226 | 64010 | 4057133 | 564629 | 2.60 |
-| red | 37 | 15 | 1 | 0 | 2261 | 943 | 362 | 532 | 134248 | 8514214 | 1530164 | 6.49 |
+| red | 39 | 15 | 1 | 0 | 2329 | 986 | 380 | 562 | 140511 | 9004261 | 1618006 | 6.82 |
 | green | 30 | 15 | 0 | 0 | 2245 | 791 | 281 | 428 | 110674 | 6833894 | 1064725 | 4.45 |
 | refactor | 26 | 3 | 4 | 0 | 1604 | 679 | 186 | 304 | 95066 | 4352239 | 820974 | 4.07 |
 | cover | 2 | 0 | 0 | 0 | 124 | 39 | 14 | 28 | 5354 | 277547 | 39484 | 0.18 |
 | structural | 2 | 0 | 0 | 0 | 91 | 39 | 18 | 28 | 5605 | 313089 | 49033 | 0.21 |
-| pin | 4 | 4 | 0 | 0 | 79 | 49 | 19 | 34 | 6799 | 330361 | 97854 | 0.35 |
+| pin | 6 | 6 | 0 | 0 | 121 | 77 | 29 | 52 | 10613 | 522802 | 158363 | 0.55 |
 | prose | 34 | 0 | 0 | 0 | 467 | 405 | 34 | 68 | 69690 | 135274 | 321293 | 1.51 |
 | skill-edit | 11 | 0 | 0 | 0 | 451 | 147 | 65 | 96 | 20886 | 1203076 | 339160 | 1.18 |
 | trace-rows | 11 | 0 | 0 | 0 | 181 | 153 | 63 | 100 | 20742 | 854101 | 305260 | 1.06 |
@@ -211,7 +212,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | transform | 1 | 1 | 0 | 0 | 64 | 9 | 6 | 10 | 1162 | 75842 | 11875 | 0.05 |
 | test-quality | 1 | 0 | 0 | 0 | 103 | 101 | 22 | 14 | 15274 | 502590 | 288162 | 0.92 |
 | rebase | 2 | 1 | 0 | 0 | 683 | 23 | 9 | 16 | 3531 | 106231 | 96337 | 0.29 |
-| branch | 3 | 0 | 1 | 0 | 894 | 82 | 20 | 24 | 12441 | 592161 | 180532 | 0.64 |
+| branch | 5 | 0 | 3 | 0 | 3008 | 275 | 67 | 78 | 41803 | 2061330 | 554282 | 2.01 |
 
 #### REJECT outcomes
 
@@ -220,14 +221,14 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | diff | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | red | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | refactor | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
-| branch | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| branch | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 60 | 0 | 0 | 0 | 4047 | 1618 | 583 | 912 | 228656 | 15479641 | 2601782 | 10.34 |
-| verifier | claude-sonnet-5-6 | 68 | 48 | 7 | 0 | 5097 | 1501 | 492 | 726 | 215874 | 9839457 | 2341126 | 9.00 |
+| developer | claude-sonnet-5-6 | 62 | 0 | 0 | 0 | 4115 | 1661 | 601 | 942 | 234919 | 15969688 | 2689624 | 10.67 |
+| verifier | claude-sonnet-5-6 | 73 | 51 | 9 | 0 | 7280 | 1743 | 553 | 804 | 252122 | 11605103 | 2843925 | 10.79 |
 | developer | claude-opus-5-6 | 11 | 0 | 0 | 0 | 938 | 467 | 130 | 174 | 65548 | 3274745 | 531694 | 3.55 |
 
 #### Rework and waste, by phase
@@ -282,6 +283,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: `red-half.sh` runs `fails-at-base.sh` in the run worktree (`cwd=wt`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 29 | 14 | 20 | 4463 | 245739 | 63230 | 0.23 | 171 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: an `AGAINST_UNMODIFIED` value other than the recognised ones still stops `red-half.sh` with exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 18 | 28 | 5341 | 350780 | 66189 | 0.25 | 145 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: the pin comment puts the "passed before the run too" or "gave no result" sentence ahead of the verifier's reason ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 32 | 12 | 24 | 4442 | 256982 | 47784 | 0.19 | 149 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a plain step's first-try `PASSES` with verify-pin switched off still runs `fails-at-base.sh`, so the pin comment can say whether the test passed before the run or the check gave no result ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 35 | 13 | 24 | 5045 | 314581 | 65273 | 0.25 | 180 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a plain step's revised-red `PASSES` with verify-pin switched off still runs `fails-at-base.sh` on the revised case ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 15 | 24 | 5032 | 367907 | 83078 | 0.29 | 158 | unknown | unknown | unknown |  |  | pin |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -332,32 +335,32 @@ Stopped: nothing-structural
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 57 | 43 | 44 | 84 | 0 | 44 | 44 | 43 | 44 | 44 | 46 | 77 | 0 | 46 | 48 | 76 | 0 | 46 | 77 | 0 | 48 | 47 | 78 | 0 | 47 | 75 | 0 | 42 | 83 | 0 | 44 | 44 | 46 | 46 | 47 | 47 | 47 | 90 | 0 | 43 | 73 | 0 | 44 | 75 | 0 | 45 | 44 | 74 | 0 | 47 | 78 | 0 | 49 | 82 | 0 | 48 | 80 | 0 | 54 | 41 | 42 | 42 | 40 | 41 | 40 | 41 | 40 | 40 | 40 | 41 | 43 | 41 | 42 | 72 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 9 | 9 | 9 | 9 | 11 | 11 | 11 | 11 | 32 | 9 | 10 | 10 | 10 | 11 | 8 | 11 | 8 | 11 | 10 | 10 | 11 | 23 | 0 | 7 | 7 | 11 | 11 | 36 | 11 | 7 | 7 | 11 | 21 | 10 | 16 | 6 | 16 | 16 | 15 | 11 | 10 | 13 | 33 | 12 | 14 | 14 | 14 | 32 | 0 | 12 | 9 | 13 | 31 | 0 | 9 | 10 | 36 | 14 | 11 | 15 | 11 | 11 | 12 | 11 | 14 | 31 | 0 | 11 | 11 | 12 | 27 | 12 | 10 | 10 | 10 | 10 | 24 | 11 | 10 | 11 | 12 | 11 | 34 | 0 | 10 | 10 | 11 | 25 | 11 | 11 | 11 | 11 | 12 | 27 | 12 | 11 | 10 | 20 | 36 | 0 | 24 | 62 | 25 | 59 | 12 | 11 | 12 | 9 | 9 | 10 | 10 | 10 | 59 | 9 | 9 | 10 | 10 | 10 | 10 | 10 | 9 | 11 | 10 | 32 | 11 | 6 | 6 | 10 |
-| target | 0 | 2 | 3 | 3 | 3 | 3 | 3 | 2 | 2 | 2 | 3 | 0 | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| all | 325 | 313 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 57 | 43 | 44 | 84 | 0 | 44 | 44 | 43 | 44 | 44 | 46 | 77 | 0 | 46 | 48 | 76 | 0 | 46 | 77 | 0 | 48 | 47 | 78 | 0 | 47 | 75 | 0 | 42 | 83 | 0 | 44 | 44 | 46 | 46 | 47 | 47 | 47 | 90 | 0 | 43 | 73 | 0 | 44 | 75 | 0 | 45 | 44 | 74 | 0 | 47 | 78 | 0 | 49 | 82 | 0 | 48 | 80 | 0 | 54 | 41 | 42 | 42 | 40 | 41 | 40 | 41 | 40 | 40 | 40 | 41 | 43 | 41 | 42 | 72 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 9 | 9 | 9 | 9 | 11 | 11 | 11 | 11 | 32 | 9 | 10 | 10 | 10 | 11 | 8 | 11 | 8 | 11 | 10 | 10 | 11 | 23 | 0 | 7 | 7 | 11 | 11 | 36 | 11 | 7 | 7 | 11 | 21 | 10 | 16 | 6 | 16 | 16 | 15 | 11 | 10 | 13 | 33 | 12 | 14 | 14 | 14 | 32 | 0 | 12 | 9 | 13 | 31 | 0 | 9 | 10 | 36 | 14 | 11 | 15 | 11 | 11 | 12 | 11 | 14 | 31 | 0 | 11 | 11 | 12 | 27 | 12 | 10 | 10 | 10 | 10 | 24 | 11 | 10 | 11 | 12 | 11 | 34 | 0 | 10 | 10 | 11 | 25 | 11 | 11 | 11 | 11 | 12 | 27 | 12 | 11 | 10 | 20 | 36 | 0 | 24 | 62 | 25 | 59 | 12 | 11 | 12 | 9 | 9 | 10 | 10 | 10 | 59 | 9 | 9 | 10 | 10 | 10 | 10 | 10 | 9 | 11 | 10 | 32 | 11 | 6 | 6 | 10 | 7 | 10 |
+| target | 0 | 2 | 3 | 3 | 3 | 3 | 3 | 2 | 2 | 2 | 3 | 0 | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 2 | 3 | 2 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 325 | 313 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 819 |
-| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 524 |
+| preflight | 7 | 7 | 0 | 0 | 0 | 0 | 977 |
+| baseline | 7 | 7 | 0 | 0 | 0 | 0 | 628 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 263 |
-| push | 52 | 52 | 0 | 0 | 0 | 0 | 100 |
+| push | 54 | 54 | 0 | 0 | 0 | 0 | 106 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 21 | 2 | 2 | 10 | 7 | 0 | 47 |
+| rebase | 28 | 3 | 2 | 13 | 10 | 0 | 68 |
 | refactor-loop | 15 | 15 | 0 | 0 | 0 | 0 | 2318 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 198 |
-| branch-checks | 4 | 4 | 0 | 0 | 0 | 0 | 414 |
+| branch-checks | 7 | 7 | 0 | 0 | 0 | 0 | 742 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 1534 | 2296 | 698561 | 42447881 | 6832738 | 35.16 |
+| total | 1696 | 2522 | 780858 | 53276589 | 7654739 | 41.58 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -367,9 +370,9 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 52 | 380911 | 159626 | 104 |
-| developer | claude-sonnet-5-6 | 64 | 751536 | 416619 | 128 |
-| verifier | claude-sonnet-5-6 | 66 | 695240 | 487001 | 132 |
+| grader | claude-sonnet-5-5 | 55 | 391417 | 163383 | 110 |
+| developer | claude-sonnet-5-6 | 66 | 775075 | 429845 | 132 |
+| verifier | claude-sonnet-5-6 | 71 | 789670 | 506840 | 142 |
 | developer | claude-opus-5-6 | 7 | 102915 | 18435 | 14 |
 | author | claude-sonnet-5-6 | 11 | 209950 | 66582 | 22 |
 
