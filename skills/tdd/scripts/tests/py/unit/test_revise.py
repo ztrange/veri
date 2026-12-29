@@ -895,6 +895,28 @@ def test_6441_red_half_called_after_a_rerouted_steps_revised_red_passes_pin_sett
     assert "red_test_id=tests/test_a.py::test_one" in settled
 
 
+@pytest.mark.parametrize("skip", ["", "pin\n"], ids=["pin on", "pin switched off"])
+def test_6578_red_half_after_a_revised_holds_on_a_rerouted_step_whose_first_red_wrote_no_test_settles_its_own_test(
+        revise, run_cli, tmp_path, skip):
+    _red(revise)
+    _covered(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text(skip)
+    (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-red", "step": STEP,
+         "values": {**RED_VALUES, "rerouted": ["tests/test_a.py", "tests/test_b.py"],
+                    "cases": ["tests/test_b.py::test_two"]}}))
+    fake = Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=HOLDS_REPORT, revised=HOLDS_REPORT)
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+    assert code == 0, (out, err)
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert code == 0, (out, err)
+    settled = (revise.wt / ".tdd" / "issue-12-red-half").read_text().splitlines()
+    assert "test_path=tests/test_a.py" in settled
+    assert "red_test_id=tests/test_a.py::test_one" in settled
+
+
 def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_with_exit_2(revise):
     """PRD 044.2: a revised red's `COVERING_TESTS:` id whose path `git ls-files` does not list is refused by
     covering_tests, and revise stops with exit 2 naming it, launching no verdict-pin."""
