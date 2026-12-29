@@ -1040,9 +1040,10 @@ def test_6558_the_bytecode_cache_directory_made_for_each_run_with_breaks_applied
         (tmp_path / f"{name}.py").write_bytes(b"kept\n")
     rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
     (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
-    made = []
+    made, outlived = [], []
 
     def red_when_broken_leaving_bytecode(line, **kwargs):
+        outlived.extend(cache for cache in made if os.path.exists(cache))
         broken = any((tmp_path / f"{name}.py").read_bytes() == b"broken\n" for name in names)
         if broken:
             cache = kwargs["env"]["PYTHONPYCACHEPREFIX"]
@@ -1057,7 +1058,8 @@ def test_6558_the_bytecode_cache_directory_made_for_each_run_with_breaks_applied
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (0, "first: caught\nsecond: caught\n")
-    assert made
+    assert len(made) > 1
+    assert outlived == []
     assert [cache for cache in made if os.path.exists(cache)] == []
 
 
