@@ -785,6 +785,23 @@ def test_4779_a_holds_steps_red_revise_that_writes_a_test_but_names_no_test_path
     assert "TEST_PATH" in out.splitlines()[-1]
 
 
+def test_6441_a_red_revise_that_deletes_the_added_test_and_holds_an_existing_case_passes_pin_and_records_no_frozen_test(
+        revise):
+    """A verify-pin REJECT naming an existing case: the revise leaf deletes the step's added test and reports HOLDS with
+    that case, so the verify-pin PASS finds no added test to freeze."""
+    _red(revise)
+    _covered(revise)
+    (revise.wt / "tests" / "test_b.py").unlink()
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    held = HOLDS_REPORT.replace("tests/test_b.py::test_two", "tests/test_c.py::test_three")
+    code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, "tests/test_c.py\n")}, report=added,
+                                            revised=held),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), (out, err)
+    assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == []
+
+
 def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_with_exit_2(revise):
     """PRD 044.2: a revised red's `COVERING_TESTS:` id whose path `git ls-files` does not list is refused by
     covering_tests, and revise stops with exit 2 naming it, launching no verdict-pin."""
