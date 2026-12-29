@@ -91,7 +91,9 @@ def record_moved_gaps(n, wt):
         labels = ("legacy", "candidate", "filed-by:" + lane)
         for label in labels:
             github.gh_label_ensure(label)
-        github.gh_issue_create("Replace the untested code #%s moved" % n, moved_gaps_body(n, wt, unheld(gaps)), *labels)
+        left = unheld(gaps)
+        if left:
+            github.gh_issue_create("Replace the untested code #%s moved" % n, moved_gaps_body(n, wt, left), *labels)
 
 
 def unheld(gaps):
