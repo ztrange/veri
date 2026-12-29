@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 
+import caller_breaks
 import event_log
 import fused
 import fused_step
@@ -76,6 +77,8 @@ def run(n, phase):
             if ctx.values["phase"] not in ("refactor", "diff"):  # REVISE.md *The diff phase*: no step-cost line
                 fused_step.cost_check(wt, step)
             at = revise_checks.checks(ctx, settled)
+        if at == caller_breaks.LOOK:
+            at = revise_checks.after_caller_breaks(ctx, settled)
         if at is not None:
             if reverified(ctx, at):
                 return revise_verdict.finish(ctx, at)

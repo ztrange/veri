@@ -152,8 +152,7 @@ def verify(step_run, settled):
         undo_whole_leaf(wt, values)
         return "undone"
     if has_kind(step, RETIRE_PINS_MARK):
-        retire_pins.reject_wrong_deletions(step_run, reject)
-        if caller_breaks.start(step_run, reject):
+        if retire_pins.start_checks(step_run, reject):
             fused.save_wait(wt, n, NAME, caller_breaks.LOOK, values)
             return caller_breaks.LOOK
     return launch_judge(step_run, settled)

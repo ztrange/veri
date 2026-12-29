@@ -19,6 +19,12 @@ def reject_wrong_deletions(step_run, reject):
                % ", ".join("%s::%s" % case for case in sorted(kept)))
 
 
+def start_checks(step_run, reject):
+    """The step's checks on its leaf's report: reject_wrong_deletions, then caller_breaks.start's answer."""
+    reject_wrong_deletions(step_run, reject)
+    return caller_breaks.start(step_run, reject)
+
+
 def pins_left(wt, base, kept=frozenset()):
     """The REJECT reason of a ⟦retire-pins⟧ step whose commits since <base> left a Surround case or test file, or
     removed any other case; else None. The (path, case) pairs of <kept> may stay."""

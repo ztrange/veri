@@ -1552,12 +1552,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `report_of(step_run)`: the report of the step's leaf; `retire_pins` reads its `KEPT_PIN:` lines from it.
 - `break_lines(report)`: the report's `CALLER_BREAK:` lines that are breaks, `<file> | none` being none; `start` and `retire_pins` share it.
 - `start(step_run, reject)`: starts `break-check.sh` through `detach-command.sh start caller-breaks` over the `CALLER_BREAK: <file> | <old> | <new>` rows of a ⟦retire-pins⟧ step's develop-diff report, with the test files `affected-suites.sh` prints for the migrate step's own commits and the preflight's fast command, a `\|` of `<old>` and `<new>` read as `surround_mutants.as_in_file` reads it; False, starting nothing, with no row.
-- `reject_unnoticed(step_run, reject, record)`: waits on it through `detach-command.sh wait`, raising `fused.Waiting` with the wait `record` kept while that answers 3; then prints each row answered `unchecked` and calls `reject(step_run, "verify", reason)` when a row is `unpinned`, else raises `fused.Stop` with exit 2 unless every row was answered `caught` or `unchecked`; `diff_step` passes its own `reject`.
+- `reject_unnoticed(step_run, reject, record)`: waits on it through `detach-command.sh wait`, raising `fused.Waiting` with the wait `record` kept while that answers 3; then prints each row answered `unchecked` and calls `reject(step_run, "verify", reason)` when a row is `unpinned`, else raises `fused.Stop` with exit 2 unless every row was answered `caught` or `unchecked`; `diff_step` and `revise_checks` each pass their own `reject`.
 - Constants: `LOOK`, `caller-breaks`: the detached run's name and the wait record's `at`.
 
 ## retire_pins
-- `reject_wrong_deletions(step_run, reject)`: calls `reject(step_run, "verify", reason)` when `pins_left` gives a reason, the pins the leaf's report names on `KEPT_PIN: <test file>::<case>` lines kept; `diff_step` passes its own `reject`.
-- `pins_left(wt, base, kept=frozenset())`: the REJECT reason of a ⟦retire-pins⟧ step whose commits since `base` left a Surround case or test file, or removed any other case, else `None`; the `(path, case)` pairs of `kept` may stay, and one with another body at `HEAD` than at `base` gives a reason; `reject_wrong_deletions` and `revise.sh`'s diff phase share it.
+- `start_checks(step_run, reject)`: the checks of a ⟦retire-pins⟧ step on its leaf's report, which `diff_step` and `revise_checks` share, each passing its own `reject`: calls `reject(step_run, "verify", reason)` when the step's commits since its step base left a Surround case or test file, or removed any other case, the pins the report names on `KEPT_PIN: <test file>::<case>` lines kept (each a pin at `HEAD`, its body unchanged, and no more of them than breaks); then returns `caller_breaks.start`'s answer.
 
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.

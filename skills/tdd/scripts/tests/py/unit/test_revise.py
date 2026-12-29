@@ -1608,6 +1608,34 @@ def test_4435_diff_a_one_commit_revise_leaf_deviation_exit_3_goes_on_to_the_re_v
     assert (code, out.splitlines()[-1], fake.launched()) == (3, "waiting on verdict-diff", ["verdict-diff"]), err
 
 
+def test_6574_diff_a_revised_retire_pins_caller_break_nobody_notices_spends_the_attempt_with_no_verifier(
+        revise, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    row = "CALLER_BREAK: app.py | strip(a) | strip(z)"
+    _diff_files(revise)
+    tdd = revise.wt / ".tdd"
+    (tdd / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (tdd / "issue-12-diff-step-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-diff", "step": step,
+         "values": {"step_base": STEP_BASE, "leaf": "develop-diff"}}))
+    (revise.wt / "app.py").write_text("one = strip(a)\n")
+    (tdd / "revise-diff-1.out").write_text("OUTCOME: REWRITTEN\n%s\nSUITE: make unit 1 passed\n" % row)
+    (tdd / "caller-breaks.out").write_text("%s: unpinned\n" % row)
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "pins_left", lambda *a, **k: None)
+    revise(argv=("12", "diff"), missing=("red-half",), answers={("wait-leaf.sh", "revise-diff-1"): (3, "")})
+
+    code, out, err, fake = revise(argv=("12", "diff"), missing=("red-half",), answers={
+        ("git", "rev-list"): (0, STEP_BASE + "\n"), ("detach-command.sh", "wait"): (1, "2\n"),
+        ("wait-leaf.sh", "verdict-diff"): (3, ""), ("wait-leaf.sh", "revise-diff-2"): (3, "")})
+
+    assert (code, fake.launched()) == (3, ["revise-diff-2"]), (out, err)
+    assert row in (tdd / "verify-diff.reason").read_text()
+
+
 def test_4435_an_outcome_impossible_line_with_no_dash_routes_nothing(revise):
     code, out, err, fake = revise(fake=Fake(report="OUTCOME: REWRITTEN\nOUTCOME: IMPOSSIBLE foo\n"))
 

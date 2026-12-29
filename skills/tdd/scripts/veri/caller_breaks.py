@@ -102,12 +102,15 @@ def reject_unnoticed(step_run, reject, record):
 
 
 def migrate_commits(n, wt):
-    """The own commits of the last migrate step before the open step, newest first."""
+    """The own commits of the last migrate step before the open step, newest first; none without such a step."""
+    migrate = None
     for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n))):
         if step.state == ledger.STATE_OPEN:
             break
         if ledger.MIGRATE_PHASE in ledger.listed_phases(step.text):
             migrate = step.text
+    if migrate is None:
+        return []
     commits = case_history.step_commits(migrate, n)
     return fused.checked("verify", "git", "rev-list", "--no-walk=sorted", *commits, cwd=wt).split()
 
