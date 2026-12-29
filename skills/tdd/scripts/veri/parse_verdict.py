@@ -89,7 +89,7 @@ def drop_closing_fence(reason):
 USAGE = "usage: parse-verdict.sh < leaf-output.txt"
 
 
-def verdict(text):
+def verdict(text, moved_gaps=False):
     """Read the leaf output `text`; answer `(code, reason, err)`, printing nothing.
 
     `code` is 0 for PASS, 1 for REJECT, 2 when no answer exists (no VERDICT: line,
@@ -108,7 +108,7 @@ def verdict(text):
         return 2, "", f"parse-verdict: unrecognised verdict word '{word}'\n"
     after = following_reason(lines[vidx + 1:]).rstrip(SPACE) or inline_reason(tail, token)
     if after:
-        kept = [line for line in lines[:vidx] if is_finding(line)]
+        kept = [line for line in lines[:vidx] if is_finding(line) and (moved_gaps or not MOVED_GAP_RE.match(line))]
         reason = "\n".join([*kept, after])
     else:
         reason = preceding_reason(lines[:vidx])

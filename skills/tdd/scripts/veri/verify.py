@@ -181,7 +181,8 @@ def judged_reply(leaf, command, guard, retries):
             relaunches += 1
             mark(role, "relaunch", "cause=tree-change")
             continue
-        code, reason, err = parse(without_checks(launched.stdout) if leaf == "verify-green" else launched.stdout)
+        code, reason, err = parse(without_checks(launched.stdout) if leaf == "verify-green" else launched.stdout,
+                                  leaf == "verify-branch")
         if err:
             entry.write(sys.stderr, err.removesuffix("\n"))
         no_verdict = code == 2 and "no VERDICT: line found" in err
@@ -323,8 +324,8 @@ def without_checks(out):
     return b"\n".join(line for line in out.split(b"\n") if not CHECK_RE.match(line.replace(b"\0", b"")))
 
 
-def parse(out):
-    return parse_verdict.verdict(out.replace(b"\0", b"").decode("utf-8", "surrogateescape"))
+def parse(out, moved_gaps):
+    return parse_verdict.verdict(out.replace(b"\0", b"").decode("utf-8", "surrogateescape"), moved_gaps)
 
 
 if __name__ == "__main__":

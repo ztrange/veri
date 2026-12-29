@@ -2577,3 +2577,17 @@ def test_main_keeps_a_moved_gap_line_written_before_the_verdict_line_with_the_re
 
     assert (code, capfdbinary.readouterr().out) == (
         0, b"MOVED_GAP: lib/gears.py | mesh | an empty train raises\nevery criterion is pinned\n")
+
+
+def test_main_leaves_a_moved_gap_line_before_the_verdict_line_out_of_a_green_phase_reason_6569(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    answering_leaf(monkeypatch, fake_processes, b"MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
+                                                b"VERDICT: PASS\nthe target test is green")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "green", "spec.md", "tests/x.test.sh"])
+
+    assert (code, capfdbinary.readouterr().out) == (0, b"the target test is green\n")
