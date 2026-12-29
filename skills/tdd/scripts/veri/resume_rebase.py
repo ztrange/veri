@@ -234,22 +234,38 @@ def _settle_test_change(resume, state):
 
 def _move_repair_before_green(n, wt, pre):
     """While a refactor is pending, moves the commits over the ledger's last commit and the refactor's replayed ones to
-    right before that commit, save what they changed of its own lines, which goes into the last one."""
+    right before that commit. What they changed of its own lines goes into it, save lines a replayed refactor commit
+    changed too, which go into the last one."""
     ledger = os.path.relpath(run_dir.ledger(".", n))
     if not _refactor_is_pending(wt, ledger):
         return
+
+    def git(*args):
+        return pr_finish.answered(SUBSTEP_4, "git", *args, cwd=wt)
     tick = _last_tick(wt, ledger, "HEAD")
-    head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
+    head = git("rev-parse", "HEAD").strip()
     last = _last_replayed(wt, ledger, tick, pre)
     if last == head:
         return
-    if fused.call("git", "rebase", "-X", "ours", "--onto", tick + "~1", last, cwd=wt)[0] != 0:
-        unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", cwd=wt).splitlines()
-        pr_finish.answered(SUBSTEP_4, "git", "rm", "--", *unmerged, cwd=wt)
-        pr_finish.answered(SUBSTEP_4, "git", "-c", "core.editor=true", "rebase", "--continue", cwd=wt)
-    pr_finish.answered(SUBSTEP_4, "git", "cherry-pick", tick + "~1.." + last, cwd=wt)
-    pr_finish.answered(SUBSTEP_4, "git", "read-tree", "-m", "-u", "HEAD", head, cwd=wt)
-    pr_finish.answered(SUBSTEP_4, "git", "commit", "--amend", "--no-edit", cwd=wt)
+    if _removed_conflicts(wt, "rebase", "--onto", tick + "~1", last):
+        git("-c", "core.editor=true", "rebase", "--continue")
+    repair = git("commit-tree", head + "^{tree}", "-p", last, "-m", "repair").strip()
+    git("cherry-pick", tick)
+    _removed_conflicts(wt, "cherry-pick", "-n", repair)
+    git("commit", "--amend", "--no-edit")
+    if last != tick:
+        git("cherry-pick", tick + ".." + last)
+    git("read-tree", "-m", "-u", "HEAD", head)
+    git("commit", "--amend", "--no-edit")
+
+
+def _removed_conflicts(wt, command, *args):
+    """Runs git <command> -X ours; when it stops on conflicts, removes the unmerged files and answers True."""
+    if fused.call("git", command, "-X", "ours", *args, cwd=wt)[0] == 0:
+        return False
+    unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", cwd=wt).splitlines()
+    pr_finish.answered(SUBSTEP_4, "git", "rm", "--", *unmerged, cwd=wt)
+    return True
 
 
 def _last_replayed(wt, ledger, tick, pre):
