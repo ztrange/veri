@@ -91,3 +91,4 @@ taken | Magic Literal: Replace Magic Literal — name the `"name"` row key in `b
 applied | 1e06fe2ccd9cc09b801b0dd3728d0410766a6dd4 | Magic Literal: Replace Magic Literal — name the `"name"` row key in `break_check.py`, written in `parsed`, `main` and `settled`; this step did not write it	chore: record the structural pass's taken candidate (#6563)
 not-done | no-progress | Leaky Scope: Move Statements into Function — the module-level `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used by `main` only
 taken | Dead Code: Remove Dead Code — drop the unused `=None` default of `run_broken`'s `timeout` parameter in `skills/tdd/scripts/veri/break_check.py`; all three callers pass it
+applied | 83755d44ea839fd1386e0c8bc47ffa1b2d38d8c6 | Dead Code: Remove Dead Code — drop the unused `=None` default of `run_broken`'s `timeout` parameter in `skills/tdd/scripts/veri/break_check.py`; all three callers pass it	chore: record the structural pass's taken candidate (#6563)
