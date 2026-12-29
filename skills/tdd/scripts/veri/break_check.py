@@ -91,7 +91,7 @@ class CaseRuns:
         return self.answer_by_case(row) or self.answer_by_other_files(row)
 
     def answer_by_other_files(self, row):
-        files = dict.fromkeys(named[CASE].split("::")[0] for named in self.rows if CASE in named)
+        files = dict.fromkeys(named[CASE].split("::")[0] for named in self.rows if named is not row and CASE in named)
         answers = (self.answer_by_case({**row, CASE: file}) for file in files if self.green_unbroken(file))
         return next(filter(None, answers), None)
 
