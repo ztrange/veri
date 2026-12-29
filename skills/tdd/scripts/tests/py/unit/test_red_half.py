@@ -216,9 +216,13 @@ def test_4026_step_cost_exit_3_goes_on_and_exit_2_stops_it(red, cost, goes_on):
         assert (code, out.splitlines()[-1].startswith("stopped at cost-check step-cost.sh")) == (2, True)
 
 
-@pytest.mark.parametrize("against", ["PASSES", "UNTESTABLE"])
-def test_4026_passes_or_untestable_stops_it_with_exit_1(red, against):
-    code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", against)))
+@pytest.mark.parametrize("step, against", [
+    (STEP, "UNTESTABLE"),
+    ("repair it ⟦ci-repair⟧", "PASSES"),
+    ("port it: replaces 'case one' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 1⟧", "PASSES"),
+])
+def test_4026_passes_or_untestable_stops_it_with_exit_1(red, step, against):
+    code, out, err, fake = red(step=step, fake=Fake(report=REPORT.replace("FAILS", against)))
 
     assert (code, fake.names()[-1]) == (1, "extract-result.sh")
     assert out.splitlines()[-1] == "stopped at 2 AGAINST_UNMODIFIED: " + against
