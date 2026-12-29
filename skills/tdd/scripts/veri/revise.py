@@ -110,13 +110,17 @@ VERIFY_GREEN_REASON = ".tdd/verify-green.reason"
 def start(ctx, phase, k):
     """The values the rejected verifier judged: red's from the report it judged (`.tdd/develop-red.out`, at every
     attempt; `checks` takes a revise report's TEST_PATH: and TARGET_TEST: when it names both), since red-half writes
-    its record only after a PASS; green's from
-    red-half's record, and refactor's from refactor-half's rejected record, the only place its wait values survive
-    (exit 2 without one).
+    its record only after a PASS, a rerouted step's from red-half's rejected record where that report names none;
+    green's from red-half's record, and refactor's from refactor-half's rejected record, the only place its wait values
+    survive (exit 2 without one).
     Green and refactor return None, the seam line printed, when no red-half record names the step (PRD 038.1 SC4)."""
     n, wt, step, _ = ctx
     if phase == "red":
-        return judged(wt, ".tdd/develop-red.out")
+        own = judged(wt, ".tdd/develop-red.out")
+        rerouted = revise_verdict.rerouted_red(wt, n, step)
+        if own["test_path"] is None and rerouted is not None:
+            return {key: rerouted[key] for key in own}
+        return own
     if phase == "diff":
         return rejected_values(ctx, phase)
     here = fused_step.StageRun(NAME, wt, n)
