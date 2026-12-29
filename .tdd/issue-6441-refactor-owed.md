@@ -1,0 +1,3 @@
+### On `AGAINST_UNMODIFIED: PASSES` of a step carrying none of `⟦replaces-case⟧`, `⟦ci-repair⟧` and `⟦replacement⟧`, `red-half.sh` runs `fails-at-base.sh <n> '<target-test-id>'` and, whether that exits 0, 1 or 2, with or without `⟦passes-at-base⟧` on the step, launches `verdict-pin` over the target test (one small parametrized case; the kinds it leaves out are pinned by the step above and by the `test_6323_…` case of `unit/test_red_half.py`) ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `"PASSES"` report value that `run` and `red_report` in `skills/tdd/scripts/veri/red_half.py` write out in several places
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_red_half.py`, which is longer than 400 lines
