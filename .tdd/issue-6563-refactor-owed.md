@@ -31,3 +31,9 @@
 ### several rows left are applied together for the run of a test file other rows name, and that run green, no row of them is run there alone and all go on to `<command…>` ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the `test_6563_*` cases repeat the same setup (write the `.py` files, `CLAUDE.md` and `breaks.jsonl`, register the `git rev-parse` fake, import and `run_cli`), which could move into a shared helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is longer than 400 lines and could be split by the behaviour its cases cover
+### rows that change the same text are never applied together against such a test file: they are run there one at a time, and each red alone is `caught` ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `"name"` row key in `skills/tdd/scripts/veri/break_check.py`, written out in `parsed`, `main` and `settled`
+- Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
+- Dead Code: Remove Dead Code — drop the unused `=None` default of `run_broken`'s `timeout` parameter in `skills/tdd/scripts/veri/break_check.py`; every caller passes it
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the #6563 cases, this step's included, repeat the same setup (write the `kept` files, `CLAUDE.md` and `breaks.jsonl`, register the `git rev-parse` fake, import `veri.break_check` and call `run_cli`); move it into one helper, leaving every assertion as it is
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split its cases by behaviour into several files
