@@ -65,6 +65,8 @@ def without_non_references(path, other, text):
     `import ... from` or `import ... = require(` clause before it; in JavaScript and TypeScript, also each quoted
     extensionless path to <other>'s stem from a web address's scheme, or from `/` without `..`, that <other>'s path does
     not end with."""
+    js = ".js"
+
     def rooted(m):
         target, bare, stem_ = (stem_walk.underscored(n) for n in
                                (os.fsdecode(m.group(2)), "/" + os.path.splitext(other)[0], stem_walk.stem(other)))
@@ -75,7 +77,7 @@ def without_non_references(path, other, text):
     def kept(m):
         target = os.path.normpath(os.path.join(os.path.dirname(path), os.fsdecode(m.group(2))))
         target, named, bare = (stem_walk.underscored(n) for n in (target, other, os.path.splitext(other)[0]))
-        emitted = {".ts": (".js",), ".tsx": (".js", ".jsx"), ".mts": (".mjs",), ".cts": (".cjs",)}
+        emitted = {".ts": (js,), ".tsx": (js, ".jsx"), ".mts": (".mjs",), ".cts": (".cjs",)}
         if target in [bare + e for e in emitted.get(os.path.splitext(other)[1], ())]:
             return m.group(0)[:-len(os.path.splitext(target)[1] + "'")] + m.group(1)
         return m.group(0) if target in (named, bare) else b""
@@ -90,7 +92,7 @@ def without_non_references(path, other, text):
                            rb"(?:," + gap + rb"|(?=\})))+\}\s*from)"
                            rb"\s*(['\"])[^'\"\n]*\1", re.MULTILINE)
     text = relative.sub(kept, type_only.sub(b"", text))
-    if os.path.splitext(other)[1] not in (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"):
+    if os.path.splitext(other)[1] not in (js, ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"):
         return text
     return re.sub(rb"(['\"])((?:/|(?:https?|wss?)://)[^'\"\n]*)\1", rooted, text)
 
