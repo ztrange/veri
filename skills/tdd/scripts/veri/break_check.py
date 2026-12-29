@@ -38,15 +38,7 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     test_files, command = argv[1:split], argv[split + 1 :]
     budget = "VERI_BREAK_CHECK_BUDGET"
-    seconds = tunables.read(budget, None)
-    if seconds is None:
-        issue = tunables.read("VERI_ISSUE")
-        limit = tunables.read("VERI_TIMEOUT")
-        with suppress(leaf_timeout.Malformed):
-            limit = limit or leaf_timeout.settled("", issue)
-        longest = tunables.default(budget)
-        usable = limit and leaf_timeout.valid_pin(limit)
-        seconds = str(max(1, min(int(limit) // 2, int(longest)))) if usable else longest
+    seconds = budget_seconds(budget)
     if not tunables.parses(budget, seconds):
         return entry.refuse(f"break-check.sh: {budget} must be a whole number of seconds >= 1")
     deadline = time.monotonic() + int(seconds)
@@ -70,6 +62,19 @@ def main(argv):
     if NO_ANSWER in answers or UNCHECKED in answers:
         return 2
     return 1 if UNPINNED in answers else 0
+
+
+def budget_seconds(budget):
+    seconds = tunables.read(budget, None)
+    if seconds is not None:
+        return seconds
+    issue = tunables.read("VERI_ISSUE")
+    limit = tunables.read("VERI_TIMEOUT")
+    with suppress(leaf_timeout.Malformed):
+        limit = limit or leaf_timeout.settled("", issue)
+    longest = tunables.default(budget)
+    usable = limit and leaf_timeout.valid_pin(limit)
+    return str(max(1, min(int(limit) // 2, int(longest)))) if usable else longest
 
 
 def row_answers(rows, test_files, command, deadline):
