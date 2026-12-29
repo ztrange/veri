@@ -2745,3 +2745,27 @@ def test_main_does_not_relaunch_a_green_phase_pass_that_holds_an_unpinned_line_6
     marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
     assert (code, len(supervised), marks, capfdbinary.readouterr().out) == (
         0, 1, [("verdict", None, "PASS")], b"the target test is green\nUNPINNED: an empty train raises\n")
+
+
+@pytest.mark.parametrize("line", [
+    "Unpinned: an empty train raises",
+    "   UNPINNED: an empty train raises",
+    "- UNPINNED: an empty train raises",
+    "`UNPINNED: an empty train raises`",
+], ids=["other-case", "leading-space", "list-bullet", "opening-backtick"])
+def test_main_relaunches_a_branch_phase_pass_that_holds_a_leniently_written_unpinned_line_6569(
+        tmp_path, monkeypatch, capfdbinary, events, fake_processes, line):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    supervised = answering_leaf(monkeypatch, fake_processes,
+                                f"VERDICT: PASS\nevery criterion is pinned\n{line}\n".encode(),
+                                b"VERDICT: REJECT\none behaviour has no case\n")
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
+    assert (code, len(supervised), marks, capfdbinary.readouterr().out) == (
+        1, 2, [("relaunch", "no-verdict", None), ("verdict", None, "REJECT")], b"one behaviour has no case\n")
