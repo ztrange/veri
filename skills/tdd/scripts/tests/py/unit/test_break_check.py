@@ -3388,3 +3388,46 @@ def test_6585_a_red_group_that_the_given_test_file_does_not_catch_is_split_in_ha
 
     assert runs == [("command", {"first", "second"}), ("file", {"first", "second"}), ("command", {"first"})]
     assert (code, out) == (1, "first: unpinned\nsecond: caught\n"), err
+
+
+@pytest.mark.parametrize("with_both_breaks", [HANGS, NOT_LOADED], ids=["outlives-the-bound", "tests-not-loaded"])
+def test_6585_a_group_of_two_rows_whose_command_run_hangs_or_loads_no_tests_and_no_test_file_catches_is_split_without_a_second_command_run_of_it(
+    with_both_breaks, run_cli, fake_processes, monkeypatch, tmp_path
+):
+    names = ["first", "second"]
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: `run-quiet --short`\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_one.py").write_bytes(b"")
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    runs = []
+
+    def no_answer_from_the_command_with_both_breaks(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line:
+            if broken:
+                runs.append(("file", broken))
+        elif line == "run-the-tests" and broken:
+            runs.append(("command", broken))
+            if broken == set(names):
+                return with_both_breaks
+        return (0, "", "")
+
+    fake = fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=no_answer_from_the_command_with_both_breaks,
+    )
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert runs == [
+        ("command", {"first", "second"}),
+        ("file", {"first", "second"}),
+        ("command", {"first"}),
+        ("command", {"second"}),
+    ]
+    assert (code, out) == (1, "first: unpinned\nsecond: unpinned\n"), err
