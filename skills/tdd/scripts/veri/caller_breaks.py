@@ -1,0 +1,46 @@
+"""A ⟦retire-pins⟧ step's check: some test left notices each break of a moved caller's use of the component."""
+import json
+import os
+import re
+
+import case_history
+import extract_result
+import fused
+import ledger
+import run_dir
+import run_line
+import run_start
+
+ROW = re.compile(r"^(CALLER_BREAK: (.+?) \| (.+?) \| (.+))$", re.MULTILINE)
+BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
+UNPINNED = ": unpinned"
+
+
+def reject_unnoticed(step_run, reject):
+    """Calls reject(step_run, "verify", reason) when break-check.sh answers `unpinned` for a CALLER_BREAK: row of the
+    step's develop-diff report."""
+    n, wt, _, values = step_run
+    with open(os.path.join(wt, ".tdd", values["leaf"] + ".out")) as f:
+        found = ROW.findall(extract_result.extract(f.read()))
+    with open(os.path.join(wt, BREAKS), "w") as f:
+        f.writelines(json.dumps({"name": name, "file": file, "old": old, "new": new}) + "\n"
+                     for name, file, old, new in found)
+    fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
+    tests = fused.call(fused.script("affected-suites.sh"), migrate_range(n, wt), cwd=wt)[1].split()
+    answers = fused.call(fused.script("break-check.sh"), BREAKS, *tests, "--", *run_line.argv(fast), cwd=wt)[1]
+    unnoticed = [line.removesuffix(UNPINNED) for line in answers.splitlines() if line.endswith(UNPINNED)]
+    if unnoticed:
+        reject(step_run, "verify", "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"
+               + "".join(row + "\n" for row in unnoticed))
+
+
+def migrate_range(n, wt):
+    """<base>..<tip> of the own commits of the last migrate step before the open step."""
+    for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n))):
+        if step.state == ledger.STATE_OPEN:
+            break
+        if ledger.MIGRATE_PHASE in ledger.listed_phases(step.text):
+            migrate = step.text
+    commits = case_history.step_commits(migrate, n)
+    ordered = fused.checked("verify", "git", "rev-list", "--no-walk=sorted", *commits, cwd=wt).split()
+    return "%s~1..%s" % (ordered[-1], ordered[0])

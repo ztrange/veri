@@ -7,6 +7,7 @@ import sys
 
 import add_ledger_step
 import assertion_change
+import caller_breaks
 import fused
 import fused_step
 import quality_step
@@ -150,6 +151,7 @@ def verify(step_run, settled):
         return "undone"
     if has_kind(step, RETIRE_PINS_MARK):
         retire_pins.reject_wrong_deletions(step_run, reject)
+        caller_breaks.reject_unnoticed(step_run, reject)
     judged = text_to_judge(step_run)
     if judged is None:
         return None
