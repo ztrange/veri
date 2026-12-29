@@ -89,3 +89,4 @@ taken | Magic Literal: Replace Magic Literal — name the `"case"` row key in `s
 applied | fa62008e840ae4978ad29c2117c1e2572cfa913d | Magic Literal: Replace Magic Literal — name the `"case"` row key in `skills/tdd/scripts/veri/break_check.py` as a constant beside `FILE`, `OLD` and `NEW`, and use it in `answer_by_case`	chore: record the structural pass's taken candidate (#6563)
 taken | Magic Literal: Replace Magic Literal — name the `"name"` row key in `break_check.py`, written in `parsed`, `main` and `settled`; this step did not write it
 applied | 1e06fe2ccd9cc09b801b0dd3728d0410766a6dd4 | Magic Literal: Replace Magic Literal — name the `"name"` row key in `break_check.py`, written in `parsed`, `main` and `settled`; this step did not write it	chore: record the structural pass's taken candidate (#6563)
+not-done | no-progress | Leaky Scope: Move Statements into Function — the module-level `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used by `main` only
