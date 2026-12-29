@@ -991,3 +991,30 @@ def test_6574_an_unchecked_caller_break_row_is_printed_and_the_step_goes_on_to_t
     named = [line for line in out.splitlines() if unchecked in line and line.endswith("unchecked")]
     launched = [args[1] for name, args, *_ in fake.calls if name == "detach-leaf.sh"]
     assert (len(named), launched, code) == (1, ["verdict-diff"], 3), (out, err)
+
+
+@pytest.mark.parametrize("answered", [
+    "CALLER_BREAK: app.py | strip(a) | strip(z): no-answer\n",
+    "break-check.sh: the command is red with no break applied\n",
+], ids=["a-row-answered-no-answer", "no-row-answered-command-red-unbroken"])
+def test_6574_a_caller_break_row_with_no_answer_stops_the_step_with_exit_2_and_no_verdict_diff(
+        diff, monkeypatch, answered):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / "app.py").write_text("one = strip(a)\n")
+    (diff.wt / ".tdd" / "develop-diff.out").write_text(
+        "CALLER_BREAK: app.py | strip(a) | strip(z)\nSUITE: make unit 1 passed\n")
+    (diff.wt / ".tdd" / "caller-breaks.out").write_text(answered)
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    code, out, err, fake = diff(step=step, answers={("git", "rev-list"): (0, STEP_BASE + "\n"),
+                                                    ("detach-command.sh", "wait"): (1, "2\n")})
+
+    launched = [args[1] for name, args, *_ in fake.calls if name == "detach-leaf.sh"]
+    rejected = (diff.wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (code, launched, "step-tick.sh" in fake.names(), rejected) == (2, [], False, False), (out, err)

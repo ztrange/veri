@@ -19,7 +19,8 @@ LINE = re.compile(r"^CALLER_BREAK:.*$", re.MULTILINE)
 ROW = re.compile(r"(CALLER_BREAK: (.+?) \| (.+?) \| (.+))")
 NO_USE = re.compile(r"CALLER_BREAK: ([^|]+) \| none")
 BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
-UNPINNED = ": unpinned"
+UNPINNED = ": " + break_check.UNPINNED
+CAUGHT = ": " + break_check.CAUGHT
 LOOK = "caller-breaks"
 DETACH = fused.script("detach-command.sh")
 
@@ -72,7 +73,7 @@ def row_of(wt, line):
 def reject_unnoticed(step_run, reject, record):
     """Waits on the started break-check.sh, fused.Waiting with the wait <record> kept while it still runs; then
     prints each row it answered `unchecked` and calls reject(step_run, "verify", reason) when it answered `unpinned`
-    for a row."""
+    for a row, else raises fused.Stop with exit 2 unless every row was answered `caught` or `unchecked`."""
     wt = step_run.wt
     fused.wait_over(fused.call(DETACH, "wait", LOOK, cwd=wt)[0], LOOK, record)
     with open(os.path.join(wt, ".tdd", LOOK + ".out")) as f:
@@ -84,6 +85,10 @@ def reject_unnoticed(step_run, reject, record):
     if unnoticed:
         reject(step_run, "verify", "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"
                + "".join(row + "\n" for row in unnoticed))
+    with open(os.path.join(wt, BREAKS)) as f:
+        rows = len(f.readlines())
+    if sum(line.endswith((CAUGHT, break_check.UNCHECKED)) for line in answers) < rows:
+        raise fused.Stop("verify", "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
 
 
 def migrate_commits(n, wt):
