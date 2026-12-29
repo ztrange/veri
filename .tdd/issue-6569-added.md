@@ -8,3 +8,4 @@
 - [x] a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names no lane, files that issue with `filed-by:main` as its lane label ⟦criterion 2⟧
 - [x] a label of that issue the repository already has does not stop the issue from being filed ⟦criterion 2⟧
 - [x] in the `green` phase a `MOVED_GAP:` line before a verdict line that has no reason after it is left out of the reason, as it was before this run ⟦added⟧ ⟦criterion 1⟧
+- [ ] an open `legacy` issue with an empty (null) body counts as naming no gap: a PASS with `MOVED_GAP:` lines still files the issue with its gaps and exits 0 ⟦added⟧ ⟦criterion 2⟧
