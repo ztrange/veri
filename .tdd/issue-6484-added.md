@@ -76,7 +76,7 @@
 - [x] A REJECT reason naming a case whose id holds regex metacharacters, such as a parametrized `test_x[a.b]`, is matched literally: that case is named, and a case whose id only fits it as a pattern is not (`preflight_test_change.named_cases`) ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] A `verdict-test-change` that exits 2 under a stop request of `now` ends on the stopped line naming `stop-requested.sh exit 0 now` (`fused.stop_if_now`) ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] When `resume-start.sh`'s `rerecord-rebased` refuses with no case to judge, its stopped line names the `rerecord-rebased` call and its exit code (`resume_rebase._rerecord`) ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
-- [ ] When the `bail.sh` call of `resume-start.sh`'s `no-verdict` bail for `test-change` itself fails, `resume-start.sh` stops at that `bail.sh` call (`resume_rebase._settle_test_change`) ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
+- [x] When the `bail.sh` call of `resume-start.sh`'s `no-verdict` bail for `test-change` itself fails, `resume-start.sh` stops at that `bail.sh` call (`resume_rebase._settle_test_change`) ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] The `test-change` prompt takes a locked body `HEAD`'s history holds ahead of one a `.tdd/issue-<n>-rebased-from` sha holds (`verify_prompt_frozen_changes.test_change`) ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] `preflight.sh` adds the pre-rebase sha to `.tdd/issue-<n>-rebased-from` also when an unticked `[puts-back: …]` step already covers every named case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] `resume-start.sh` adds the pre-rebase sha to `.tdd/issue-<n>-rebased-from` also when an unticked `[puts-back: …]` step already covers every named case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
