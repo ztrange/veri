@@ -81,12 +81,17 @@ def cases_at_commit(sha):
 
 
 def surround_commits():
-    """The own commits of the ledger's Surround steps."""
+    """The own commits of the Surround steps after the ledger's last ticked ⟦retire-pins⟧ step."""
     issue = tests_frozen_rerecord.issue()
+    surrounds = []
     for item in ledger.items_at(_HEAD, run_dir.ledger(".", issue)):
-        step = item.group(2)
-        if "surround" in ledger.listed_phases(step):
-            yield from case_history.step_commits(step, issue)
+        box, step = item.groups()
+        if box != " " and ledger.has_kind(step, ledger.RETIRE_PINS_MARK):
+            surrounds.clear()
+        elif "surround" in ledger.listed_phases(step):
+            surrounds.append(step)
+    for step in surrounds:
+        yield from case_history.step_commits(step, issue)
 
 
 def surround_added():

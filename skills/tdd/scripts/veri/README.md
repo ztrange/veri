@@ -777,8 +777,8 @@ parse-verdict.sh's transform, run in-process.
 ## case_deletions
 
 - `diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added (a `⟦retire-pins⟧` step may delete the cases its run's Surround commits added), 2 when the test files of a commit cannot be read (each with its line written), else `None`.
-- `surround_added()`: the `(path, case)` pairs the own commits of the ledger's Surround steps added.
-- `surround_added_test_files()`: the test files the own commits of the ledger's Surround steps added that are still at `HEAD`.
+- `surround_added()`: the `(path, case)` pairs the own commits of the Surround steps after the last ticked `⟦retire-pins⟧` step added.
+- `surround_added_test_files()`: the test files the own commits of those same Surround steps added that are still at `HEAD`.
 - `cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read.
 - `same_body_renames(cases, new_paths, before, step_base)`: the `(path, new name)` pairs of `cases` that a file of `new_paths` holds at `HEAD` under a name that file did not have in `before`, the `(path, case)` pairs at `step_base`, body unchanged.
 - `not_moved(cases, arrivals, step_base)`: the sorted `(path, case)` pairs of `cases` left without one of `arrivals` of their own, of the same name and text at `HEAD` as theirs at `step_base`.

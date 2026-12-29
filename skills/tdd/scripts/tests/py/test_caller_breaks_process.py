@@ -171,10 +171,11 @@ def test_6574_diff_step_goes_on_to_the_verdict_diff_when_every_caller_break_is_c
     assert tree() == trees[0]
 
 
-def replacement_group(wt, based=None, migrated=None, earlier=None, pins=PINS):
+def replacement_group(wt, based=None, migrated=None, earlier=None, pins=PINS, earlier_pins=None):
     """A repository at <wt> with every step of a replacement group done but the retire-pins one; app.py moved.
     <based> adds files to the branch base, <migrated> to the migrate step's first commit, and <earlier> is what the
-    migrate step of an earlier region's finished group changed."""
+    migrate step of an earlier region's finished group changed. <earlier_pins>, with <earlier>, gives that group a
+    Surround step and a retire-pins step: the pin file Surround added and the text the retire-pins step left of it."""
     steps = (SEAM, REPLACEMENT, MIGRATE, RETIRE)
     done = [SEAM + " ⟂ seam done ⟂ surround done", REPLACEMENT, MIGRATE + " ⟂ migrate done ⟂ contract-b done"]
     moved = "move the earlier caller ⟦phases: migrate, contract-b⟧"
@@ -192,8 +193,18 @@ def replacement_group(wt, based=None, migrated=None, earlier=None, pins=PINS):
                                        "app.py": APP % ("region", "old_strip", "old_strip"),
                                        "tests__test_old.py": OLD_CASE, **(based or {})})
     if earlier:
+        if earlier_pins:
+            surrounded = "surround `cli.py:1-2` through `cli.name` ⟦phases: seam,surround⟧"
+            pending = [surrounded, moved, retired]
+            commit("test: pin the earlier region", 0, **{"tests__test_earlier_pins.py": earlier_pins[0]})
+            finished, pending = [surrounded + " ⟂ seam done ⟂ surround done"], [moved, retired]
+            commit("plan: the earlier surround done", 0)
         commit("refactor: move the earlier caller", 0, **earlier)
-        finished, pending = [moved + " ⟂ migrate done ⟂ contract-b done", retired], []
+        finished, pending = finished + [moved + " ⟂ migrate done ⟂ contract-b done"], [retired]
+        if earlier_pins:
+            commit("plan: the earlier migrate done", 0)
+            commit("test: delete the earlier pins but one", 0, **{"tests__test_earlier_pins.py": earlier_pins[1]})
+        finished, pending = finished + [retired], []
         commit("plan: the earlier group done", 0)
     commit("test: pin the region", 0, **{"tests__test_pins.py": pins})
     commit("plan: surround done", 1)
@@ -459,3 +470,42 @@ def test_6574_diff_step_rejects_a_retire_pins_step_whose_kept_pin_line_names_no_
     text = reason.read_text() if reason.exists() else ""
     rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
     assert (code, launched, kept in text, rejected) == (1, ["develop-diff"], True, True), (text, out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
+def test_6574_diff_step_goes_on_to_the_verdict_diff_with_a_pin_an_earlier_regions_retire_pins_step_kept(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    kept = "def test_earlier_name_is_pinned():\n    pass\n"
+    replacement_group(wt, based={"cli.py": "NAME = 'old'\n"}, earlier={"cli.py": "NAME = 'new'\n"},
+                      earlier_pins=(kept + "\n\ndef test_earlier_other_is_pinned():\n    pass\n", kept))
+    run_script = fused.run_script
+    launched = []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text("CALLER_BREAK: app.py | none\nSUITE: make unit 3 passed\n")
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    _, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (launched, rejected) == (["develop-diff", "verdict-diff"], False), (text, out, err)
