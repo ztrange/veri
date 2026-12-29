@@ -56,3 +56,7 @@
 ### the filed issue's body lists each gap, has one acceptance criterion (the listed code is replaced by a component built with TDD and deleted, and its pins are gone), a `## Blocked by` section with `- #<n>`, and the `Test command:` line of the repository's all-tests command ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — the `test_6569_*` and earlier cases in `test_verify_branch.py` repeat the same worktree setup and `fused`/`github` stubs, which could move into shared helpers
 - test-only | Large Module: Extract Class — `test_verify_branch.py` is longer than 400 lines, so the `MOVED_GAP` cases could move to their own test file
+### the filed issue's body carries no local path of the run or the home directory, a `MOVED_GAP:` line naming one being redacted as `refactor_candidates.py` redacts its rows ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — move the worktree setup the `test_6569_*` cases in skills/tdd/scripts/tests/py/unit/test_verify_branch.py repeat (preflight, spec, reason, branch-base and ledger files) into one helper
+- test-only | Duplicated Code: Extract Function — move the repeated GitHub, queue and `fused` fakes of the `test_6569_*` cases into one helper
+- test-only | Large Module: Extract Class — move the `test_6569_*` moved-gap cases of test_verify_branch.py, which is over 400 lines, into their own test module
