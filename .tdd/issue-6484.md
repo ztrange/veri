@@ -101,4 +101,4 @@
 - [x] When the `bail.sh` call of `resume-start.sh`'s `no-verdict` bail for `test-change` itself fails, `resume-start.sh` stops at that `bail.sh` call (`resume_rebase._settle_test_change`) ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] The `test-change` prompt takes a locked body `HEAD`'s history holds ahead of one a `.tdd/issue-<n>-rebased-from` sha holds (`verify_prompt_frozen_changes.test_change`) ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] `preflight.sh` adds the pre-rebase sha to `.tdd/issue-<n>-rebased-from` also when an unticked `[puts-back: …]` step already covers every named case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
-- [ ] `resume-start.sh` adds the pre-rebase sha to `.tdd/issue-<n>-rebased-from` also when an unticked `[puts-back: …]` step already covers every named case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧
+- [x] `resume-start.sh` adds the pre-rebase sha to `.tdd/issue-<n>-rebased-from` also when an unticked `[puts-back: …]` step already covers every named case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 1⟧

@@ -1057,6 +1057,22 @@ def test_6484_after_a_carried_rebase_a_case_an_unticked_puts_back_step_names_is_
     assert (code, out.endswith(settled)) == (0, True)
 
 
+def test_6484_after_a_carried_rebase_cases_all_named_by_unticked_puts_back_steps_still_add_the_pre_rebase_sha(resume):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "issue-12.md").write_text(
+        LEDGER + "- [ ] put it back ⟦puts-back: tests/t.py::test_a⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧\n")
+    earlier = "d" * 40
+    record = resume.wt / ".tdd" / "issue-12-rebased-from"
+    record.write_text(earlier + "\n")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step)}))
+
+    assert (code, "verdict-test-change" in fake.launched(), record.read_text().split()) == (0, False, [earlier, PRE])
+
+
 def test_6484_with_no_carried_conflict_a_left_rebased_from_is_re_recorded_and_judged_before_the_step_is_picked(resume):
     step = LEDGER.splitlines()[2][len("- [x] "):]
     record_path = importlib.import_module("frozen_record").record_path
