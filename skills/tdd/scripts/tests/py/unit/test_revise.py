@@ -444,6 +444,15 @@ def test_6441_a_plain_steps_revised_red_reporting_passes_runs_fails_at_base_on_t
     assert code == 0, err
 
 
+def test_6441_with_pin_switched_off_a_plain_steps_revised_passes_still_runs_fails_at_base_on_the_revised_case(revise):
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+
+    assert [c[1] for c in fake.calls if c[0] == "fails-at-base.sh"] == [("12", "tests/test_b.py::test_two")], (out, err)
+
+
 @pytest.mark.parametrize("step", [
     "port it: replaces 'case one' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 2⟧",
     "repair the red check ⟦ci-repair⟧ ⟦criterion 2⟧"])
