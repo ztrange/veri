@@ -257,6 +257,18 @@ def test_6441_a_verdict_pin_pass_stops_it_naming_the_test_with_no_verdict_red_re
     assert not [c for c in fake.calls if c[0] in ("tests-frozen.sh", "comment.sh")]
 
 
+def test_6441_a_cost_over_the_step_budget_after_a_passing_verdict_pin_stops_it_at_the_cost_check(red):
+    class SpentOnPin(Fake):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "wait-leaf.sh" and args[:1] == ("verdict-pin",):
+                self.cost = "12.50\n"
+            return super().__call__(name, *args, **kw)
+
+    code, out, err, fake = red(fake=SpentOnPin(report=REPORT.replace("FAILS", "PASSES")))
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at cost-check spent 12.50 over the step budget 12"), err
+
+
 def test_6441_a_verdict_pin_reject_leaves_the_pins_reason_as_verify_reds_beside_a_rejected_record(red):
     fused_step = importlib.import_module("veri.fused_step")
     pin_reason = "VERDICT: REJECT\nan existing case already makes the check\n"
