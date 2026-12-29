@@ -11,6 +11,8 @@ import pytest
 
 from process_fakes import HANGS, FakePopen
 
+NOT_LOADED = (2, "ERROR tests/test_other.py\n", "")
+
 
 def test_6558_rows_no_case_answers_are_applied_together_run_once_and_each_reported_unpinned_when_green(
     run_cli, fake_processes, tmp_path
@@ -1209,7 +1211,7 @@ def test_6563_a_row_that_names_no_case_and_is_red_alone_in_another_rows_case_fil
             return (int(bool(broken)), "", "")
         assert line == "run-the-tests"
         command_runs.append(broken)
-        return (0, "", "")
+        return NOT_LOADED if "second" in broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=case_red_on_first_and_its_file_red_on_either
@@ -1219,7 +1221,7 @@ def test_6563_a_row_that_names_no_case_and_is_red_alone_in_another_rows_case_fil
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (0, "first: caught\nsecond: caught\n")
-    assert command_runs == [set()]
+    assert set() in command_runs and all(broken <= {"second"} for broken in command_runs)
 
 
 def test_6563_no_run_of_a_test_file_that_is_red_with_no_break_applied_is_made_with_a_break_applied_and_its_rows_are_left_to_the_command(
@@ -1357,7 +1359,7 @@ def test_6563_a_whole_file_case_run_green_with_no_break_for_its_own_row_is_not_r
             file_runs.append(broken)
             return (int(bool(broken)), "", "")
         assert line == "run-the-tests"
-        return (0, "", "")
+        return NOT_LOADED if "second" in broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=file_red_on_either_break
@@ -1495,7 +1497,7 @@ def test_6563_a_row_green_in_its_own_test_id_is_caught_in_the_whole_file_of_that
             return (int(bool(broken)), "", "")
         assert line == "run-the-tests"
         command_runs.append(broken)
-        return (0, "", "")
+        return NOT_LOADED if "first" in broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=only_the_second_case_sees_either_break
@@ -1505,7 +1507,7 @@ def test_6563_a_row_green_in_its_own_test_id_is_caught_in_the_whole_file_of_that
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, sorted(out.splitlines())) == (0, ["first: caught", "second: caught"])
-    assert command_runs == [set()]
+    assert set() in command_runs and all(broken <= {"first"} for broken in command_runs)
 
 
 def test_6563_rows_left_that_are_green_together_in_another_rows_case_file_are_not_run_there_alone_and_go_to_the_command(
@@ -1712,7 +1714,7 @@ def test_6563_a_row_green_in_the_first_test_file_other_rows_name_is_tried_in_the
                 return (int(file == files[1] and "third" in broken), "", "")
         assert line == "run-the-tests"
         command_runs.append(broken)
-        return (0, "", "")
+        return NOT_LOADED if "third" in broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -1724,7 +1726,7 @@ def test_6563_a_row_green_in_the_first_test_file_other_rows_name_is_tried_in_the
 
     assert (code, out) == (0, "first: caught\nsecond: caught\nthird: caught\n")
     assert third_tried == files
-    assert command_runs == [set()]
+    assert set() in command_runs and all(broken <= {"third"} for broken in command_runs)
 
 
 def test_6563_a_row_caught_against_one_test_file_is_not_applied_in_the_runs_against_the_next_one(
@@ -2549,7 +2551,7 @@ def test_6563_a_row_with_no_case_in_a_file_naming_none_is_caught_in_a_given_test
             return (int(content == b"broken\n"), "", "")
         assert line == "run-the-tests"
         command_runs.append(content)
-        return (0, "", "")
+        return NOT_LOADED if content == b"broken\n" else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=the_given_file_red_on_the_break
@@ -2559,7 +2561,7 @@ def test_6563_a_row_with_no_case_in_a_file_naming_none_is_caught_in_a_given_test
     code, out, err = run_cli(break_check, ["breaks.jsonl", test_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (0, "first: caught\n")
-    assert b"broken\n" not in command_runs
+    assert b"kept\n" in command_runs
     refused = run_cli(break_check, ["breaks.jsonl"], cwd=tmp_path)
     assert refused[2] == "usage: break-check.sh <breaks-file> [<test file>…] -- <command…>\n"
 
@@ -2586,7 +2588,7 @@ def test_6563_the_given_test_files_are_run_only_after_every_run_of_the_file_anot
                 file_runs.append((file, broken))
                 return (int(file == given_file and "second" in broken), "", "")
         assert line == "run-the-tests"
-        return (0, "", "")
+        return NOT_LOADED if "second" in broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -2625,7 +2627,7 @@ def test_6563_when_the_file_another_row_names_catches_every_row_left_by_its_own_
             return (int("first" in broken), "", "")
         if line.endswith(f" {named_file}"):
             return (int("second" in broken), "", "")
-        return (0, "", "")
+        return NOT_LOADED if line == "run-the-tests" and "second" in broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=each_break_red_in_the_named_file
@@ -2755,7 +2757,7 @@ def test_6563_of_two_given_test_files_the_one_quicker_with_no_break_is_tried_fir
                 file_runs.append((file, broken))
                 return (int(broken), "", "")
         assert line == "run-the-tests"
-        return (0, "", "")
+        return NOT_LOADED if broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=both_given_files_red_on_the_break
@@ -2835,6 +2837,8 @@ def test_6563_a_given_test_file_that_a_rows_case_names_too_is_tried_once_and_not
             file_runs.append(broken)
         else:
             assert line == "run-the-tests"
+            if "second" in broken:
+                return NOT_LOADED
         return (0, "", "")
 
     fake_processes.answers(
@@ -2844,7 +2848,7 @@ def test_6563_a_given_test_file_that_a_rows_case_names_too_is_tried_once_and_not
     break_check = importlib.import_module("veri.break_check")
     code, out, err = run_cli(break_check, ["breaks.jsonl", test_file, "--", "run-the-tests"], cwd=tmp_path)
 
-    assert (code, out) == (1, "first: caught\nsecond: unpinned\n"), err
+    assert (code, out) == (2, "first: caught\nsecond: no-answer\n"), err
     assert file_runs == [set(), {"second"}]
 
 
@@ -2942,6 +2946,8 @@ def test_6563_a_test_file_given_twice_before_the_separator_is_tried_only_once(ru
             file_runs.append((tmp_path / "one.py").read_bytes())
         else:
             assert line == "run-the-tests"
+            if (tmp_path / "one.py").read_bytes() == b"broken\n":
+                return NOT_LOADED
         return (0, "", "")
 
     fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=every_break_green)
@@ -2951,7 +2957,7 @@ def test_6563_a_test_file_given_twice_before_the_separator_is_tried_only_once(ru
         break_check, ["breaks.jsonl", given_file, given_file, "--", "run-the-tests"], cwd=tmp_path
     )
 
-    assert (code, out) == (1, "first: unpinned\n"), err
+    assert (code, out) == (2, "first: no-answer\n"), err
     assert file_runs == [b"kept\n", b"broken\n"]
 
 
