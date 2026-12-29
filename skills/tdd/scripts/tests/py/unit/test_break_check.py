@@ -3258,3 +3258,31 @@ def test_6585_rows_are_grouped_first_fit_by_the_text_they_change_and_one_green_c
     assert file_runs == []
     assert sorted(out.splitlines()) == sorted(f"{row['name']}: unpinned" for row in rows)
     assert code == 1
+
+
+def test_6585_a_group_of_one_row_whose_command_run_is_red_is_caught_by_that_run_and_no_given_test_file_is_run(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    applied, file_runs = [], []
+
+    def red_in_the_command_only(line, **kwargs):
+        broken = row["new"] in (tmp_path / "one.py").read_text()
+        if "run-quiet --short" in line:
+            file_runs.append(broken)
+        elif broken:
+            applied.append(broken)
+            return (1, "", "")
+        return (0, "", "")
+
+    fake_processes.answers({}, default=red_in_the_command_only)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert file_runs == []
+    assert applied == [True]
+    assert (code, out) == (0, "first: caught\n")

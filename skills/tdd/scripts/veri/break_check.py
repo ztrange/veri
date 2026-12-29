@@ -232,8 +232,10 @@ class Halving:
         for group in first_fit(rows):
             with suppress(subprocess.TimeoutExpired):
                 bound = min(time_bound(), self.deadline - time.monotonic())
-                if not run_broken(group, self.command, timeout=bound).returncode:
-                    answers += settled(group, UNPINNED)
+                ran = run_broken(group, self.command, timeout=bound)
+                caught = ran.returncode and len(group) == 1 and not unloaded(ran)
+                if caught or not ran.returncode:
+                    answers += settled(group, CAUGHT if caught else UNPINNED)
                     for row in group:
                         rows.remove(row)
         return answers
