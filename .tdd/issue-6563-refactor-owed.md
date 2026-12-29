@@ -81,3 +81,4 @@
 - test-only | Large Module: Extract Class — `test_break_check.py` is over 400 lines; split it by pass (own case, other files, halving, budget)
 taken | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
+taken | Magic Literal: Replace Magic Literal — name the `"name"` row key in `skills/tdd/scripts/veri/break_check.py`, written out in `parsed`, `main` and `settled`
