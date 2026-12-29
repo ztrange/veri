@@ -2642,3 +2642,20 @@ def test_main_keeps_a_bulleted_or_backticked_unpinned_line_before_the_verdict_li
     code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
 
     assert (code, capfdbinary.readouterr().out) == (1, line.encode() + b"\none behaviour has no case\n")
+
+
+@pytest.mark.parametrize("line", [
+    "- UNPINNED: an empty train raises",
+    "`UNPINNED: an empty train raises`",
+], ids=["list-bullet", "opening-backtick"])
+def test_main_leaves_a_bulleted_or_backticked_unpinned_line_before_the_verdict_line_out_of_a_green_phase_reason_6569(
+        tmp_path, monkeypatch, capfdbinary, fake_processes, line):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    answering_leaf(monkeypatch, fake_processes, line.encode() + b"\nVERDICT: PASS\nthe target test is green")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "green", "spec.md", "tests/x.test.sh"])
+
+    assert (code, capfdbinary.readouterr().out) == (0, b"the target test is green\n")
