@@ -752,7 +752,7 @@ The one reader of SMELLS.md's smell table.
 
 ## case_deletions
 
-- `diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added (a `⟦retire-pins⟧` step may delete the cases its run's Surround commits added), 2 when the test files of a commit cannot be read (each with its line written), else `None`.
+- `diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added (a `⟦retire-pins⟧` step may delete only the cases the Surround steps after the last ticked `⟦retire-pins⟧` step added, so not a pin an earlier region kept), 2 when the test files of a commit cannot be read (each with its line written), else `None`.
 - `surround_added()`: the `(path, case)` pairs the own commits of the Surround steps after the last ticked `⟦retire-pins⟧` step added.
 - `surround_added_test_files()`: the test files the own commits of those same Surround steps added that are still at `HEAD`.
 - `cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read.
@@ -1556,7 +1556,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - Constants: `LOOK`, `caller-breaks`: the detached run's name and the wait record's `at`.
 
 ## retire_pins
-- `start_checks(step_run, reject)`: the checks of a ⟦retire-pins⟧ step on its leaf's report, which `diff_step` and `revise_checks` share, each passing its own `reject`: calls `reject(step_run, "verify", reason)` when the step's commits since its step base left a Surround case or test file, or removed any other case, the pins the report names on `KEPT_PIN: <test file>::<case>` lines kept (each a pin at `HEAD`, its body unchanged, and no more of them than breaks); then returns `caller_breaks.start`'s answer.
+- `start_checks(step_run, reject)`: the checks of a ⟦retire-pins⟧ step on its leaf's report, which `diff_step` and `revise_checks` share, each passing its own `reject`: calls `reject(step_run, "verify", reason)` when the step's commits since its step base left a case or test file the Surround steps after the last ticked `⟦retire-pins⟧` step added, or removed any other case (a pin an earlier region kept included), the pins the report names on `KEPT_PIN: <test file>::<case>` lines kept (each a pin at `HEAD`, its body unchanged, and no more of them than breaks); then returns `caller_breaks.start`'s answer.
 
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
