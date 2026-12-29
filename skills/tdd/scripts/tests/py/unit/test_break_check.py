@@ -1902,3 +1902,41 @@ def test_6563_a_run_that_ends_by_itself_after_the_budget_keeps_its_answer_and_no
 
     assert (code, out) == (2, "first: caught\nsecond: unchecked\n")
     assert runs == [set(), {"first", "second"}, {"first"}]
+
+
+def test_6563_when_a_rows_own_case_run_ends_after_the_budget_the_row_keeps_its_answer_and_the_next_case_row_is_unchecked(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [
+        {"name": name, "file": f"{name}.py", "old": "kept", "new": "broken", "case": f"tests/test_{name}.py::test_it"}
+        for name in names
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    runs = []
+
+    def first_case_run_with_no_break_ends_past_the_budget(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        ran = next((name for name in names if f"tests/test_{name}.py" in line), "command")
+        runs.append((ran, broken))
+        if ran == "first" and not broken:
+            now[0] += 101
+        return (int(ran in broken), "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=first_case_run_with_no_break_ends_past_the_budget,
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"], env={"VERI_BREAK_CHECK_BUDGET": "100"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (2, "first: caught\nsecond: unchecked\n")
+    assert runs == [("command", set()), ("first", {"first"}), ("first", set())]

@@ -45,7 +45,7 @@ def main(argv):
         rows.append(row)
     if run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=time_bound()).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    case_runs = CaseRuns(rows)
+    case_runs = CaseRuns(rows, deadline)
     answers = []
     for row in rows:
         answers.append(case_runs.answer_alone(row))
@@ -90,13 +90,16 @@ def case_command(runner, case):
 
 
 class CaseRuns:
-    def __init__(self, rows):
+    def __init__(self, rows, deadline):
         self.rows = rows
+        self.deadline = deadline
         self.unbroken = {}
 
     def answer_alone(self, row):
         if not applies(row):
             return NO_ANSWER
+        if time.monotonic() >= self.deadline:
+            return UNCHECKED
         return self.answer_by_case(row)
 
     def settle_by_other_files(self, rows):
