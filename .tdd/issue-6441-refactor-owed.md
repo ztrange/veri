@@ -6,3 +6,5 @@
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_red_half.py` is 806 lines; move a group of cases, such as the `HOLDS` ones, to their own test file
 ### When that `verdict-pin` answers REJECT, `red-half.sh` leaves the pin's reason in `.tdd/verify-red.reason` beside its rejected record, so `revise.sh <n> red` revises on the pin's reason ⟦criterion 1⟧
 - test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_red_half.py (819 lines) by the Red path each group of cases covers, moving the shared fake and fixture into a helper under a tests/ directory
+### With `pin` in `.tdd/issue-<n>-skip-verify`, `red-half.sh` on such a `PASSES` launches no `verdict-pin`: it marks `verify-pin-skipped reason=switched-off`, writes `skipped` to `.tdd/verdict-pin.exit` and stops on the same `verify-pin PASS` line ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_red_half.py`, which is over 400 lines
