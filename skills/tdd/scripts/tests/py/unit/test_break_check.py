@@ -2308,6 +2308,39 @@ def test_6571_with_the_budget_unset_a_veri_timeout_that_is_no_whole_number_of_at
     assert bounds == [1800, 1800]
 
 
+@pytest.mark.parametrize("budget", [100, 3000], ids=["below-half-the-limit", "above-the-limit"])
+def test_6571_a_set_budget_is_the_budget_whatever_the_runs_timeout_pin(
+    run_cli, fake_processes, monkeypatch, tmp_path, budget
+):
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-6571-timeout").write_text("1339\n")
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    fake_processes.answers({}, default=(0, "", ""))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def recording_the_bound(child, input=None, timeout=None):
+        if "run-the-tests" in child.args:
+            bounds.append(timeout)
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": str(budget), "VERI_MUTATION_PROBE_TIMEOUT": "4000", "VERI_ISSUE": "6571"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert bounds == [budget, budget]
+
+
 def test_6563_a_row_with_no_case_in_a_file_naming_none_is_caught_in_a_given_test_file_and_the_usage_line_names_the_test_files(
     run_cli, fake_processes, tmp_path
 ):
