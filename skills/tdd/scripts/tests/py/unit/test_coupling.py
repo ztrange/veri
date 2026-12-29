@@ -1539,3 +1539,23 @@ def test_a_dashed_script_name_passed_to_a_call_is_still_counted_6510(
 ])
 def test_a_script_name_in_a_list_of_a_file_that_is_not_python_is_still_counted_6510(name, text, coupling):
     assert coupling.invoking("a", "." + name, text.encode())
+
+
+@pytest.mark.parametrize("text", [
+    "import w from '/src/widget'\n",
+    "import(/* @vite-ignore */ '/src/widget')\n",
+    "require(__dirname + '/widget')\n",
+    "require(__dirname + '/../src/widget')\n",
+    "require(path.join(\n  __dirname,\n  '/widget'\n))\n",
+    "call('/widget')\n",
+    "import w from '@/widget'\n",
+    "import w from 'src/widget'\n",
+])
+def test_an_extensionless_path_that_may_name_the_other_typescript_file_keeps_the_pair_6562(
+        text, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/widget.ts": "import { page } from './page'\n", "src/page.ts": text}
+    write(tmp_path, tree)
+    range_git(fake_processes, ["src/page.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: src/page.ts src/widget.ts\n", "")
