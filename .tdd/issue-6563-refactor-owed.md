@@ -23,3 +23,8 @@
 - Leaky Scope: Move Statements into Function — the module-level `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used by `main` only
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the `test_6563_*` cases repeat the same setup (write the `kept` files and the `CLAUDE.md` quiet command, write `breaks.jsonl`, answer `git rev-parse`, import and run `veri.break_check`)
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is longer than 400 lines
+### a row whose own `case` is a whole test file is not tried against that file again when another row names it too ⟦passes-at-base⟧ ⟦criterion 1⟧
+- Dead Code: Remove Dead Code — drop the unused `=None` default of `run_broken`'s `timeout` parameter in `skills/tdd/scripts/veri/break_check.py`; all three callers pass it
+- Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
+- test-only | Duplicated Code: Extract Function — the arrange lines in `skills/tdd/scripts/tests/py/unit/test_break_check.py` (write each `.py` file, the `CLAUDE.md` quiet command and the rows to `breaks.jsonl`) repeat across the #6563 cases, including this step's new case and the one before it
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split the #6563 cases from the #6558 ones
