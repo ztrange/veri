@@ -96,11 +96,12 @@ def row_answers(rows, test_files, command, deadline):
             print(f"{row[NAME]}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     halving = Halving(command, deadline)
-    grouped, stuck, red = halving.settle_by_group(rest)
+    grouped, stuck, splits = halving.settle_by_group(rest)
     answers += grouped + case_runs.settle_by_other_files(rest)
     answers += settled([row for row in rest if row in stuck], case_runs.timed_out())
     rest = [row for row in rest if row not in stuck]
-    answers += (halving.split_red if rest in red else halving.check)(rest) if rest else []
+    answer_rest = next((split for group, split in splits if group == rest), halving.check)
+    answers += answer_rest(rest) if rest else []
     return answers
 
 
@@ -230,7 +231,7 @@ class Halving:
     deadline: float
 
     def settle_by_group(self, rows):
-        answers, stuck, red = [], [], []
+        answers, stuck, splits = [], [], []
         for group in first_fit(rows):
             ran = None
             with suppress(subprocess.TimeoutExpired):
@@ -243,9 +244,9 @@ class Halving:
                     rows.remove(row)
             elif len(group) == 1:
                 stuck += group
-            elif ran and not unloaded(ran):
-                red.append(group)
-        return answers, stuck, red
+            else:
+                splits.append((group, self.split_red if ran and not unloaded(ran) else self.split))
+        return answers, stuck, splits
 
     def check(self, rows):
         if overlapping(rows):
