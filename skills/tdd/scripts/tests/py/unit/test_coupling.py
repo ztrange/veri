@@ -1610,3 +1610,14 @@ def test_a_rooted_path_that_is_not_the_end_of_the_other_javascript_or_typescript
     range_git(fake_processes, [page], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("scheme", ["http", "https", "ws", "wss"])
+def test_a_web_address_ending_in_the_others_stem_in_a_typescript_file_makes_no_pair_exit_3_6562(
+        scheme, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/widget.ts": "import { page } from './page'\n",
+            "src/page.ts": "fetch('%s://h.example/api/widget')\n" % scheme}
+    write(tmp_path, tree)
+    range_git(fake_processes, ["src/page.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
