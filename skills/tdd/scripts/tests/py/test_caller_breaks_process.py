@@ -171,8 +171,9 @@ def test_6574_diff_step_goes_on_to_the_verdict_diff_when_every_caller_break_is_c
     assert tree() == trees[0]
 
 
-def replacement_group(wt):
-    """A repository at <wt> with every step of a replacement group done but the retire-pins one; app.py moved."""
+def replacement_group(wt, based=None, migrated=None):
+    """A repository at <wt> with every step of a replacement group done but the retire-pins one; app.py moved.
+    <based> adds files to the branch base, <migrated> to the migrate step's first commit."""
     steps = (SEAM, REPLACEMENT, MIGRATE, RETIRE)
     done = [SEAM + " ⟂ seam done ⟂ surround done", REPLACEMENT, MIGRATE + " ⟂ migrate done ⟂ contract-b done"]
 
@@ -184,19 +185,65 @@ def replacement_group(wt):
     branch_base = commit("plan", 0, **{".gitignore": ".tdd/*\n!.tdd/issue-*.md\n__pycache__/\n",
                                        "region.py": "def old_strip(line):\n    return line.strip()\n",
                                        "app.py": APP % ("region", "old_strip", "old_strip"),
-                                       "tests__test_old.py": OLD_CASE})
+                                       "tests__test_old.py": OLD_CASE, **(based or {})})
     commit("test: pin the region", 0, **{"tests__test_pins.py": PINS})
     commit("plan: surround done", 1)
     commit("feat: the component", 1, **{"component.py": "def strip(line):\n    return line.strip()\n",
                                         "tests__test_component.py": COMPONENT_CASE})
     commit("plan: replacement done", 2)
-    commit("refactor: move the caller", 2, **{"app.py": APP % ("component", "strip", "strip")})
+    commit("refactor: move the caller", 2, **{"app.py": APP % ("component", "strip", "strip"), **(migrated or {})})
     git(wt, "rm", "-q", "region.py")
     commit("refactor: delete the region", 2)
     commit("plan: migrate done", 3)
     (wt / ".tdd" / "issue-12-branch-base").write_text(branch_base + "\n")
     (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=%s\n" % (wt, FAST))
     (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
+def test_6574_diff_step_rejects_a_retire_pins_step_when_a_file_owing_a_caller_break_row_has_none(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    replacement_group(
+        wt, based={"cli.py": APP % ("region", "old_strip", "old_strip")},
+        migrated={"cli.py": APP % ("component", "strip", "strip"), "names.py": "NAME = 'strip'\n",
+                  "tests__test_old.py": OLD_CASE.replace("shout('a')", "shout(' a ')")})
+    run_script = fused.run_script
+    launched, started = [], []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "CALLER_BREAK: app.py | %s | %s\nSUITE: make unit 2 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        if base == "detach-command.sh" and args[0] == "start":
+            started.append(args[1])
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("VERI_POLL", "0.05")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    files = ("app.py", "cli.py", "region.py", "names.py", "test_old.py", "issue-12.md")
+    named = [file for file in files if file in text]
+    rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (code, launched, started, named, rejected) == (1, ["develop-diff"], [], ["cli.py"], True), (text, out, err)
 
 
 @pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
