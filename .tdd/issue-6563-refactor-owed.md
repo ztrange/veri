@@ -103,3 +103,4 @@ not-done | transform-rejected | Long Function: Extract Function — `main` in `s
 not-done | no-progress | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/break_check.py` is over 30 non-blank lines; move the first run of `<command…>` (with its timeout handling) or the parsing of the breaks file into its own function
 not-done | no-progress | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/break_check.py` has more than 30 body lines; extract the reading of the rows file and the run of `<command…>` with no break applied
 not-done | no-progress | Leaky Scope: Move Statements into Function — the module constant `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used by `main` only
+not-done | no-progress | Long Function: Extract Function — the body of `main` in `skills/tdd/scripts/veri/break_check.py` is over 30 lines; extract reading the rows and the run with no break into their own functions
