@@ -4,6 +4,7 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import contextlib
 import os
 import sys
+from typing import NamedTuple
 
 import case_history
 import case_reader
@@ -111,12 +112,19 @@ def launch_verdict(where, ctx, settled):
     """verdict-red's launch, stopping at <where>: the one set of run-verdict.sh arguments red-half.sh and revise.sh's
     re-verify share (PRD 038.9 RVS13)."""
     values = ctx.values
-    judge(where, ctx, settled, "red", values["test_path"], values["target_test"])
+    judge(where, ctx, settled, Verdict("red", (values["test_path"], values["target_test"])))
 
 
-def judge(where, ctx, settled, phase, *subjects):
-    """verdict-<phase>'s launch over the spec and <subjects>."""
+class Verdict(NamedTuple):
+    """What a verifier is asked: its phase, and the subjects it judges against the spec."""
+    phase: str
+    subjects: tuple
+
+
+def judge(where, ctx, settled, verdict):
+    """verdict-<phase>'s launch over the spec and <verdict>'s subjects."""
     n, wt, step, _ = ctx
+    phase, subjects = verdict
     fused.launch(where, wt, "verdict-" + phase, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
                  "--branch-base", fused_step.branch_base(where, wt, n), phase, SPEC % n, *subjects,
                  env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-%s.reason" % phase,
@@ -134,7 +142,8 @@ def pin(ctx, settled):
 def launch_pin(where, ctx, settled, ids=None):
     """verdict-pin over <ids>; else the step's own Red case as one id, a pin step's included (#3324)."""
     values = ctx.values
-    judge(where, ctx, settled, "pin", *(ids or [leaf_report.red_test_id(values["test_path"], values["target_test"])]))
+    subjects = ids or [leaf_report.red_test_id(values["test_path"], values["target_test"])]
+    judge(where, ctx, settled, Verdict("pin", tuple(subjects)))
 
 
 def tree_check(where, wt):
