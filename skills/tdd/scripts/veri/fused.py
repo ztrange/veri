@@ -250,6 +250,19 @@ def test_change_reason(wt):
         return f.read()
 
 
+def bail_test_change(wt, n, cause, run):
+    """Bail <cause> under test-change with the verdict's reason file, through <run>."""
+    run(script("bail.sh"), n, cause, "test-change", "--note-file", run_dir.run_file("", TEST_CHANGE_REASON), cwd=wt)
+
+
+def stop_on_no_test_change_verdict(where, wt, n, call, stop, bail):
+    """Raise <stop> at <where>: a requested stop seen through <call>, else after the no-verdict bail run through
+    <bail>."""
+    stop_if_now(where, wt, call, stop)
+    bail_test_change(wt, n, "no-verdict", bail)
+    raise stop(where, "bailed no-verdict", 2)
+
+
 def approve_test_change(where, wt, n, cases, run=checked):
     """<cases> re-recorded with the verify-test-change reason as the approval, then commented on the issue, each
     script call made through <run> at <where>."""

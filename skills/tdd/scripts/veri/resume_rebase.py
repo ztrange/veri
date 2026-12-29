@@ -219,10 +219,8 @@ def _settle_test_change(resume, state):
     n, wt = resume.n, resume.wt
     verdict = fused.wait(wt, n, REBASE_OWNER, state["leaf"])
     if verdict == 2:
-        fused.stop_if_now(SUBSTEP_4, wt, fused.call, fused.Stop)
-        fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, NO_VERDICT, "test-change", "--note-file",
-                      run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
-        raise fused.Stop(SUBSTEP_4, "bailed " + NO_VERDICT, 2)
+        fused.stop_on_no_test_change_verdict(SUBSTEP_4, wt, n, fused.call, fused.Stop,
+                                             partial(fused.checked, SUBSTEP_4))
     if verdict == 1:
         named = preflight_test_change.named_cases(fused.test_change_reason(wt), state["cases"])
         try:
