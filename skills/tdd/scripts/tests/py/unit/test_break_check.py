@@ -2371,6 +2371,37 @@ def test_6571_a_set_but_empty_budget_is_refused_and_not_replaced_by_half_the_run
     assert "run-the-tests" not in seen
 
 
+def test_6571_a_set_but_empty_veri_timeout_counts_as_unset_and_the_budget_is_half_the_runs_timeout_pin(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_BREAK_CHECK_BUDGET", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-6571-timeout").write_text("1339\n")
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    fake_processes.answers({}, default=(0, "", ""))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def recording_the_bound(child, input=None, timeout=None):
+        if "run-the-tests" in child.args:
+            bounds.append(timeout)
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "4000", "VERI_ISSUE": "6571", "VERI_TIMEOUT": ""}, cwd=tmp_path
+    )
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert bounds == [669, 669]
+
+
 def test_6563_a_row_with_no_case_in_a_file_naming_none_is_caught_in_a_given_test_file_and_the_usage_line_names_the_test_files(
     run_cli, fake_processes, tmp_path
 ):
