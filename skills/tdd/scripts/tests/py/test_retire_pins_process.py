@@ -792,3 +792,37 @@ def test_6574_diff_step_rejects_a_retire_pins_step_that_keeps_more_pins_than_it_
     assert (code, launched, "tests/test_pins.py::test_pins_reader" in text,
             "tests/test_pins.py::test_pins_writer" in text,
             rejected.exists()) == (1, ["develop-diff"], True, True, True), (text, out, err)
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+@pytest.mark.parametrize("path, name, source", [
+    pytest.param("tests/test_pins.py", "test_pins_reader", "async " + _case("test_pins_reader"), id="async-def"),
+    pytest.param("tests/pins.test.ts", "pins reader %s",
+                 "it.each([1, 2])('pins reader %s', (n) => {\n  expect(n).toBe(n)\n})\n", id="it-each"),
+])
+def test_6574_a_kept_pin_line_naming_a_deleted_pin_is_rejected(
+        tmp_path, monkeypatch, path, name, source):
+    retire_pins = importlib.import_module("veri.retire_pins")
+    wt = tmp_path / "repo"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    (wt / "tests" / "test_old.py").write_text(_case("test_old"))
+    commit(SURROUND, " ")
+    (wt / path).write_text(source)
+    step_base = commit(SURROUNDED, "x")
+    (wt / path).unlink()
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "delete the pins")
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    reason = retire_pins.pins_left(str(wt), step_base, {(path, name)})
+
+    assert (reason or "").startswith("REJECT:") and "%s::%s" % (path, name) in reason, reason
