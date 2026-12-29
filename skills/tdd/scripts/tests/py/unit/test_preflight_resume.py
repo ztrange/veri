@@ -415,6 +415,18 @@ def test_6484_a_worktree_holding_a_spec_keeps_it_when_the_test_change_verdict_is
     assert at_launch == ["HELD\n"]
 
 
+def test_6484_a_failing_capture_spec_stops_preflight_at_3_before_the_test_change_verdict_is_launched(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    fake = _routed(monkeypatch, Fake(wt, {**_refusing(step), ("capture-spec.sh", None): (2, "")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    launched = [args for script, args, _, _ in fake.calls
+                if script == "detach-leaf.sh" and args[1:2] == ("verdict-test-change",)]
+    assert (code, out.splitlines()[-1].startswith("stopped at 3 capture-spec.sh 12"), launched) == (2, True, [])
+
+
 def test_a_setup_command_that_fails_after_the_resume_rebase_stops_at_3_and_starts_no_baseline_suite_6279(drive):
     class SetupFailsOnceRebased(Fake):
         def __call__(self, name, *args, cwd=None, env=None):
