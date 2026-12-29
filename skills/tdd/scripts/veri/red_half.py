@@ -19,7 +19,6 @@ import run_dir
 from ledger import handed_out
 
 NAME = "red-half"
-# The stages of SKILL.md *Red*, as a `stopped at` line names them.
 RED_1, RED_2, RED_3 = "1", "2", "3"
 USAGE = "usage: red-half.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
