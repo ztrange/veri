@@ -203,3 +203,25 @@ def test_main_writes_no_local_path_host_or_account_name_in_the_lint_section_or_a
     sent = written[0].lower() if written else ""
     assert (code, err, [leak for leak in (str(tmp_path).lower(), "/var/folders/", "zorblat-mbp", "home-of-zorblat")
                         if leak in sent], "`make lint` exited 1." in sent) == (0, "", [], True)
+
+
+def test_6569_main_with_a_moved_gaps_file_beside_the_body_file_ends_the_run_part_with_every_gap_and_the_issue_naming_it(
+        run_cli, pr_body, fake_processes, tmp_path):
+    notes = "## Review notes\n\n- appended later\n"
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s\n\n%s" % (BEGIN, END, notes))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n\n## Summary\n\nthe gears moved\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n"
+        "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused | #99\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    run_part, _, rest = written[0].partition(END)
+    before, _, section = run_part.partition("\n## Untested code this run only moved\n")
+    listed = [[any(all(part in line for part in (*gap, issue)) for line in section.split("\n"))
+               for gap, issue in ((("lib/gears.py", "mesh", "an empty train raises"), "#40"),
+                                  (("lib/springs.py", "recoil", "a slack spring is refused"), "#99"))]]
+    assert ("the gears moved" in before, listed, "\n## " in section, rest) == (
+        True, [[True, True]], False, "\n\n" + notes)
