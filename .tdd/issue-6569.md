@@ -13,7 +13,7 @@
 - [x] in the `green` phase a PASS whose reply holds an `UNPINNED:` line stays a PASS and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] in the `branch` phase a PASS whose `UNPINNED:` line is written in another case, with leading space, as a list bullet or behind an opening backtick is relaunched as one with the plain label is; one parametrized case ⟦criterion 1⟧
 - [x] in the `branch` phase a PASS with a `MOVED_GAP:` line whose behaviour text itself quotes `UNPINNED:` stays a PASS and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
-- [ ] in the `branch` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines is relaunched under `VERI_NO_VERDICT_RETRIES`, the relaunch journalled with `cause=no-verdict` ⟦criterion 1⟧
+- [x] in the `branch` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines is relaunched under `VERI_NO_VERDICT_RETRIES`, the relaunch journalled with `cause=no-verdict` ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] in the `green` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines stays a REJECT and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines written in another case, with leading space, as list bullets or behind an opening backtick is relaunched as one with the plain label is; one parametrized case ⟦criterion 1⟧
 - [ ] in the `branch` phase a REJECT that holds `MOVED_GAP:` lines and a plain reason after its verdict line stays a REJECT and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
