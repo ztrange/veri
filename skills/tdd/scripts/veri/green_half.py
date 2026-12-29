@@ -126,9 +126,7 @@ def verify(ctx, settled):
         if code == 1:
             fused_step.reject_copied(ctx, "green", "2", copied)
     if fused_step.verify_switched_off(wt, n, "green"):
-        fused.mark("2", wt, n, step, "verify-green-skipped", "reason=switched-off")
-        with open(os.path.join(wt, ".tdd", "verdict-green.exit"), "w") as f:
-            f.write("skipped\n")
+        fused_step.skip_verdict("2", ctx, "green")
         return None
     launch_verdict("2", ctx, settled)
     fused.save_wait(wt, n, NAME, "verdict-green", values)

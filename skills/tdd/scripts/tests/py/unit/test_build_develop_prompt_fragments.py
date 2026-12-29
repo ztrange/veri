@@ -178,3 +178,26 @@ def test_6483_a_non_refactor_revise_whose_reason_has_test_change_lines_gets_no_e
     code = module.main(["revise", "green", spec, "step", "make test", str(reason)])
 
     assert (code, *capsysbinary.readouterr()) == (0, b"[PLANTED-NONE]\n", b"")
+
+
+def test_6441_a_green_or_refactor_revise_prompt_drops_the_covering_tests_line_and_key_that_a_red_redo_keeps(
+        tmp_path, capsysbinary):
+    module, prompts, spec = scripts_tree(tmp_path)
+    keys = (b"REPORT-FORMAT revise | keys OUTCOME: AGAINST_UNMODIFIED: PREDICTED_FAILURE: PREDICTION: FAIL_OUTPUT: "
+            b"PREDICTION_NOTE: SETUP:? TEST_PATH:? TARGET_TEST:? COVERING_TESTS:? | suite exempt: x\n")
+    template = b"OUTCOME: o\nTARGET_TEST: t\nCOVERING_TESTS: c\n" + keys
+    (prompts / "develop-revise.md").write_bytes(template)
+    (prompts / "_develop-revise-freeze-production.md").write_bytes(b"fp\n")
+    (prompts / FREEZE).write_bytes(b"fr\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"why\n")
+
+    def render(revised):
+        code = module.main(["revise", revised, spec, "step", "make test", str(reason)])
+        return (code, *capsysbinary.readouterr())
+
+    red, green, refactor = render("red"), render("green"), render("refactor")
+
+    stripped = (b"OUTCOME: o\nREPORT-FORMAT revise | keys OUTCOME: AGAINST_UNMODIFIED: PREDICTED_FAILURE: "
+                b"PREDICTION: | suite exempt: x\n")
+    assert (red, green, refactor) == ((0, template, b""), (0, stripped, b""), (0, stripped, b""))

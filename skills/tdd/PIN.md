@@ -6,9 +6,8 @@ takes one of two forms. Either the Red leaf names the existing tests that cover 
 (`AGAINST_UNMODIFIED: HOLDS`, with `COVERING_TESTS: <id> | <id>…`, the ids separated by ` | `) and writes nothing, or no existing
 test covers it and the leaf adds one test that passes against the unmodified code
 (`AGAINST_UNMODIFIED: PASSES`). `HOLDS` owes no fail-at-base. A plain step's `PASSES` test reaches
-verify-pin only after `$S/fails-at-base.sh` showed it failing at the branch base; a test that passes
-there bails `criterion-already-met`, unless the step carries `⟦passes-at-base⟧` or the run's
-`.tdd/issue-<n>-already-met-accepted` record lists the step because `vjudge` let the run continue. Neither form owes a mutation: no production code is
+verify-pin after `$S/fails-at-base.sh`, whatever it answered; when the test passed at the branch base too,
+or the check gave no answer, the step's pin comment says so. Neither form owes a mutation: no production code is
 broken to watch the test go red. You reach this section from
 Red, which ran `$S/holds-step.sh` on `HOLDS` and then `$S/verify.sh pin …` in place of verify-red, with the
 `COVERING_TESTS:` ids on `HOLDS` and the step's `TARGET_TEST` on `PASSES`. The verify-pin verdict replaces the
@@ -98,7 +97,9 @@ Every other step takes the verdict as follows:
   is the *developer* phase being redone, while the reason file is named for the *verifier*
   that rejected, here `pin`. The rejection reason is the carry-forward signal that tells the
   fresh leaf which way to go: the tests do not cover the criterion, the added test is weak
-  (trivial or over-coupled), or a genuinely failing test exists after all. Re-verify with the phase the
+  (trivial or over-coupled), or a genuinely failing test exists after all. When the reason names an
+  existing case that already makes the added test's check, the revise leaf deletes the added test and
+  reports `HOLDS` with that case, and the step retires as any `HOLDS` step does. Re-verify with the phase the
   revise leaf's own `AGAINST_UNMODIFIED` line selects — `pin` on `PASSES` or `HOLDS`, `red` on `FAILS`;
   on `HOLDS` only after `$S/holds-step.sh` over the step's start (the `HEAD` its Red leaf launched on) passes, the
   first-try gate.

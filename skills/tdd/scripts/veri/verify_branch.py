@@ -30,9 +30,7 @@ def main(argv):
         return 2
     settled, wt = got
     if fused_step.verify_switched_off(wt, n, "branch"):
-        fused.mark("1", wt, n, "", "verify-branch-skipped", "reason=switched-off")
-        with open(os.path.join(wt, ".tdd/verdict-branch.exit"), "w") as f:
-            f.write("skipped\n")
+        fused_step.skip_verdict("1", fused_step.StepRun(n, wt, "", {}), "branch")
         return 0
     tip = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
     marker = os.path.join(wt, ".tdd/issue-%s-branch-verified" % n)

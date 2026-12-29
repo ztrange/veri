@@ -1984,6 +1984,63 @@ def test_pin_with_verify_pin_switched_off_carries_the_skipped_line_where_the_rea
     assert "before-state kilo" not in posted[0][1]
 
 
+def test_pin_says_the_test_passed_before_the_run_too_when_the_record_holds_answer_1_for_the_pinned_step(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] first step alpha\n- [x] pinned step lima\n")
+    (tmp_path / ".tdd" / "verdict-pin.exit").write_text("0\n")
+    (tmp_path / ".tdd" / "fails-at-base.record").write_text("pinned step lima\ntests/test_oscar.py::test_papa\n1\n")
+
+    code, out, err = run_cli(comment, ["7", "pin"], cwd=tmp_path)
+
+    assert (code, err) == (0, "")
+    assert "passed before the run too" in posted[0][1]
+    assert "the criterion already holds on the before-state kilo" in posted[0][1]
+
+
+def test_pin_says_the_check_gave_no_result_when_the_record_holds_answer_2_for_the_pinned_step(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] first step alpha\n- [x] pinned step lima\n")
+    (tmp_path / ".tdd" / "verdict-pin.exit").write_text("0\n")
+    (tmp_path / ".tdd" / "fails-at-base.record").write_text("pinned step lima\ntests/test_oscar.py::test_papa\n2\n")
+
+    code, out, err = run_cli(comment, ["7", "pin"], cwd=tmp_path)
+
+    assert (code, err) == (0, "")
+    assert "gave no result" in posted[0][1]
+    assert "the criterion already holds on the before-state kilo" in posted[0][1]
+
+
+def test_pin_adds_neither_sentence_when_the_record_holds_answer_0_or_answers_for_another_step(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] first step alpha\n- [x] pinned step lima\n")
+    (tmp_path / ".tdd" / "verdict-pin.exit").write_text("0\n")
+
+    for step, answer in (("pinned step lima", 0), ("first step alpha", 1), ("first step alpha", 2)):
+        (tmp_path / ".tdd" / "fails-at-base.record").write_text(f"{step}\ntests/test_oscar.py::test_papa\n{answer}\n")
+        code, out, err = run_cli(comment, ["7", "pin"], cwd=tmp_path)
+        assert (code, err) == (0, "")
+
+    assert [body for _, body in posted] == [
+        "### 📌 Already satisfied — pinned step lima\n\nthe criterion already holds on the before-state kilo\n"] * 3
+
+
+def test_pin_puts_the_check_answer_sentence_ahead_of_the_verify_pin_reason(monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] pinned step lima\n")
+    (tmp_path / ".tdd" / "verdict-pin.exit").write_text("0\n")
+
+    for answer in (1, 2):
+        (tmp_path / ".tdd" / "fails-at-base.record").write_text(f"pinned step lima\ntests/test_oscar.py::test_papa\n{answer}\n")
+        code, out, err = run_cli(comment, ["7", "pin"], cwd=tmp_path)
+        assert (code, err) == (0, "")
+
+    for (_, body), sentence in zip(posted, ("passed before the run too", "gave no result"), strict=True):
+        assert body.index(sentence) < body.index("the criterion already holds on the before-state kilo")
+
+
 def test_retire_posts_the_retirement_naming_the_last_retired_step_with_the_verify_pin_reason(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")

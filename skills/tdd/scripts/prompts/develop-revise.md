@@ -59,6 +59,10 @@ instead of an {{INCLUDE:_develop-split.md}} leave the working tree exactly as yo
    code, or the reason asks for something the step cannot deliver — report `IMPOSSIBLE`
    and say why. That is a legitimate outcome and the pipeline acts on it. Do not fake a
    pass, weaken a test, or invent work to look productive.
+   Redoing red only: when the rejection names an existing case that already makes the added
+   test's check, delete the added test and report `OUTCOME: REWRITTEN`,
+   `AGAINST_UNMODIFIED: HOLDS` and `COVERING_TESTS:` with that case's id, never
+   `IMPOSSIBLE`.
    Redoing green only: when the rejection asks you to remove code no test requires, remove
    it and report `REWRITTEN`, even when the removal makes the code wrong on an input no
    test of the step exercises.
@@ -73,7 +77,8 @@ instead of an {{INCLUDE:_develop-split.md}} leave the working tree exactly as yo
 ### Report (last lines of your output)
 
 OUTCOME: REWRITTEN | IMPOSSIBLE — <what you changed, or why the step cannot be met as stated>
-AGAINST_UNMODIFIED: FAILS | PASSES | N/A — <does the test fail against the unmodified production code; N/A if you did not touch a test>
+AGAINST_UNMODIFIED: FAILS | PASSES | HOLDS | N/A — <does the test fail against the unmodified production code; HOLDS, redoing red only, when an existing case already makes the added test's check and you deleted the added test; N/A if you did not touch a test>
+COVERING_TESTS: <redoing red only, and only on HOLDS — the id of the existing case that makes the check, a tracked path or `<path>::<node>` kept whole with its spaces; omit this line entirely otherwise>
 PREDICTED_FAILURE: <redoing red only — the assertion the rewritten test was predicted to fire on and the observed and expected values it fires on, as predicted before running; you may add the shape of the message as a hint only — the run is not compared on it; N/A otherwise>
 PREDICTION: MATCHED | DIVERGED — <redoing red only, so omit this line entirely otherwise. MATCHED when the same assertion fired on the same observed and expected values, whatever the message text; DIVERGED only for a different assertion, different values, or a different kind of failure (an error instead of an assertion failure, or a pass). A message-text-only difference is MATCHED>
 FAIL_OUTPUT: <redoing red only — the failure line the run printed; omit this line entirely otherwise>
@@ -87,6 +92,6 @@ to three of:
 
 SPLIT: <a behaviour-level criterion, one per line, in the order they must be built>{{WRONG_TEST_REPORT}}
 
-REPORT-FORMAT revise | keys OUTCOME: AGAINST_UNMODIFIED: PREDICTED_FAILURE: PREDICTION: FAIL_OUTPUT: PREDICTION_NOTE: SETUP:? TEST_PATH:? TARGET_TEST:? | suite exempt: the redone phase may be red, where the suite is meant to fail
+REPORT-FORMAT revise | keys OUTCOME: AGAINST_UNMODIFIED: PREDICTED_FAILURE: PREDICTION: FAIL_OUTPUT: PREDICTION_NOTE: SETUP:? TEST_PATH:? TARGET_TEST:? COVERING_TESTS:? | suite exempt: the redone phase may be red, where the suite is meant to fail
 
 REPORT-FORMAT revise-split | keys SPLIT: | suite exempt: a too-big step changes no code and runs no suite{{WRONG_TEST_FORMAT}}

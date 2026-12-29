@@ -6,11 +6,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from typing import NamedTuple
 
 import case_reader
 import detect_test_command as detect
 import entry
 import git
+import ledger
+import run_dir
 import worktree_setup
 
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
@@ -133,9 +136,16 @@ def shows_load_failure(output, path):
     return False
 
 
+class Marks(NamedTuple):
+    """How a run's result lines show the case <name> of the test file <path>."""
+    path: str
+    name: str
+    passed: bool
+    failed: bool
+
+
 def read_marks(ran, case):
-    """(name, passed, failed, refusal) from the case's own result lines in <ran>; the refusal is an
-    exit code when they show it both ways, else None."""
+    """The Marks of <case> from its own result lines in <ran>."""
     name = case.rsplit(CASE_SEPARATOR, 1)[-1]
     suffix = rb"( \(retry #\d+\))? (\((\d+(\.\d+)? ?ms|\d+\.\d+[sm])\)|\d+ms)$"
     results = {re.sub(suffix, b"", line.strip()) for line in uncoloured(ran.stdout).splitlines()}
@@ -147,25 +157,22 @@ def read_marks(ran, case):
     tap_failed = re.compile(rb"not " + tap_passed.pattern)
     failed = (shows_mark(results, name, ("✕ ", "× ", "✖ ", "--- FAIL: "), (("× ", " > "), ("✘ ", " › ")))
               or any(map(tap_failed.fullmatch, results)))
-    refusal = None
-    if passed and failed:
-        refusal = entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
-    return name, passed, failed, refusal
+    return Marks(case.split(CASE_SEPARATOR, 1)[0], name, passed, failed)
 
 
 def refuse_unshown(name, advice=""):
     return entry.refuse("fails-at-base: the run never showed the result of the case %s, no answer%s" % (name, advice))
 
 
-def answer(code, name, passed, failed):
-    """The exit code for a run that ended <code> and showed the case as <passed> or <failed>."""
+def answer(code, marks):
+    """The exit code for a run that ended <code> and showed the case as <marks>."""
     if code == 0:
         return 1
     if 1 <= code <= 125:
-        if passed:
+        if marks.passed:
             return 1
-        if not failed:
-            return refuse_unshown(name)
+        if not marks.failed:
+            return refuse_unshown(marks.name)
         return 0
     return entry.refuse("fails-at-base: the case's run ended with %d, no answer" % code)
 
@@ -177,34 +184,46 @@ def could_not_load(output, path):
             and any(name.encode() in output for name in names))
 
 
-def read_node_id_result(ran, case):
+def read_node_id_result(ran, marks):
     """The exit code that <ran>, a pytest node id's run at the base, answers with."""
-    name, passed, _, refusal = read_marks(ran, case)
-    if refusal:
-        return refusal
-    unloaded = could_not_load(ran.stdout, case.split(CASE_SEPARATOR, 1)[0])
-    return answer(ran.returncode, name, passed, name.encode() in ran.stdout or unloaded)
+    unloaded = could_not_load(ran.stdout, marks.path)
+    return answer(ran.returncode, marks._replace(failed=marks.name.encode() in ran.stdout or unloaded))
 
 
-def read_file_result(ran, case):
+def read_file_result(ran, marks):
     """The exit code that <ran>, the run of the case's whole file at the base, answers with."""
-    name, passed, failed, refusal = read_marks(ran, case)
-    if refusal:
-        return refusal
-    if ran.returncode == 0 and not passed:
+    if ran.returncode == 0 and not marks.passed:
         advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
-        return refuse_unshown(name, "" if failed else advice)
+        return refuse_unshown(marks.name, "" if marks.failed else advice)
     go_build_failed = re.search(rb"^FAIL\t\S+ \[build failed\]$", ran.stdout, re.MULTILINE)
-    path = case.split(CASE_SEPARATOR, 1)[0]
-    file_failed = read_marks(ran, path)[2] or shows_load_failure(ran.stdout, path)
-    return answer(ran.returncode, name, passed, failed or go_build_failed or file_failed)
+    file_failed = read_marks(ran, marks.path).failed or shows_load_failure(ran.stdout, marks.path)
+    failed = bool(marks.failed or go_build_failed or file_failed)
+    return answer(ran.returncode, marks._replace(failed=failed))
 
 
-def main(argv):
-    if len(argv) != 2:
-        return entry.refuse(usage=USAGE)
-    n, case = argv
-    top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
+def read_result(ran, case, read):
+    """The exit code <read> answers <ran>'s marks for <case> with, else 2 when they show it both ways."""
+    marks = read_marks(ran, case)
+    if marks.passed and marks.failed:
+        return entry.refuse(
+            "fails-at-base: the run shows the case %s both passed and failed, no answer" % marks.name)
+    return read(ran, marks)
+
+
+def record_answer(top, n, case, code):
+    """Replace <top>'s .tdd/fails-at-base.record with the open step's text, <case> and <code>."""
+    try:
+        steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(top, n)))
+    except OSError:
+        steps = []
+    step = next((s.text for s in steps if ledger.handed_out(s)), "")
+    os.makedirs(os.path.join(top, ".tdd"), exist_ok=True)
+    with open(run_dir.run_file(top, "fails-at-base.record"), "w") as f:
+        f.write("%s\n%s\n%d\n" % (step, case, code))
+
+
+def judge(top, n, case):
+    """The exit code for <case> of issue <n> in the worktree <top>."""
     base, refusal = read_branch_base(top, n)
     if refusal:
         return refusal
@@ -217,7 +236,20 @@ def main(argv):
     if refusal:
         return refusal
     read = read_node_id_result if is_python else read_file_result
-    return read(ran, case)
+    return read_result(ran, case, read)
+
+
+def main(argv):
+    if len(argv) != 2:
+        return entry.refuse(usage=USAGE)
+    n, case = argv
+    top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
+    code = 2
+    try:
+        code = judge(top, n, case)
+    finally:
+        record_answer(top, n, case, code)
+    return code
 
 
 if __name__ == "__main__":

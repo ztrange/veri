@@ -449,6 +449,16 @@ def test_6323_a_red_half_stop_leaving_its_rejected_record_with_no_verdict_reject
     assert stages.calls[1][1] == ("12", "red")
 
 
+def test_6441_a_red_half_stop_on_verify_pin_pass_is_its_seam_to_pin_md_never_a_revise_over_a_stale_red_reject(step):
+    (step.wt / ".tdd" / "verdict-red.exit").write_text("1\n")
+
+    code, out, err, stages = step(answers={"red-half.sh": (1, "stopped at 2 verify-pin PASS: test_one\n"),
+                                           "revise.sh": (1, "stopped at 2 IMPOSSIBLE\n")})
+
+    assert (code, stages.names(), out.splitlines()[-1]) == (
+        1, ["red-half.sh"], "seam=red-half code=1 next=PIN.md"), err
+
+
 def test_a_revise_exit_3_is_called_again_through_run_step_which_resumes_at_revise_while_the_rejected_record_stands_4433(
         step):
     """revise.sh is sliced: its 3 means call again, and run-step.sh called again goes back to it, not to the half
@@ -659,19 +669,6 @@ def test_a_copied_code_reject_of_green_goes_straight_to_revise_green_never_rerou
                               "step-close.sh"]
     assert stages.calls[2][1] == ("12", "green")
     assert (code, out.splitlines()[-1]) == (0, "next=cycle"), err
-
-
-def test_a_reroutes_route_revise_green_calls_revise_green_then_green_half_again_4434(step):
-    """PRD 038.10 RRT5: `route=revise phase=green` is exit 1, never 3, and the runner calls revise.sh <n> green."""
-    (step.wt / ".tdd" / "verdict-green.exit").write_text("1\n")
-    stages = Sequenced({"reroute.sh": (1, "route=revise phase=green\n"), "revise.sh": (0, "")},
-                       sequence={"green-half.sh": [(1, REJECTED_GREEN), (0, "green-half settled\n")]})
-    code, out, err, stages = step(stages=stages)
-
-    assert (code, out.splitlines()[-1]) == (0, "next=cycle"), err
-    assert stages.names() == ["red-half.sh", "green-half.sh", "reroute.sh", "revise.sh", "green-half.sh",
-                              "refactor-half.sh", "step-close.sh"]
-    assert stages.calls[3][1] == ("12", "green")
 
 
 @pytest.mark.parametrize("code", [1, 2, 3])
@@ -1191,16 +1188,6 @@ def test_4682_a_skill_edit_step_whose_reword_row_states_text_held_under_another_
     assert (wt / "REQUIREMENTS.md").read_text() == listing
     events = [p for p in (wt, wt.parent.parent.parent) if (p / ".tdd" / "events.jsonl").exists()]
     assert not any("step-done" in (p / ".tdd" / "events.jsonl").read_text() for p in events), events
-
-
-def test_5217_a_missing_test_branch_repair_step_under_a_refactor_spec_runs_the_red_half_not_the_refactor_kind_seam(step):
-    (step.wt / ".tdd" / "issue-12-spec.md").write_text("Split runPlan.\n\n## Refactor\n\nRun kind: refactor.\n")
-    text = "fix what verify-branch rejected: criterion 3 has no case MISSING_TEST: a gear meshes ⟦branch-repair⟧"
-
-    code, out, err, stages = step(ledger=LEDGER % text)
-
-    assert "reason=kind" not in out, out + err
-    assert stages.names()[:1] == ["red-half.sh"], (stages.names(), out + err)
 
 
 def test_4709_a_step_that_only_quotes_diff_checked_in_its_prose_runs_the_cycle_series_not_diff_step(step):

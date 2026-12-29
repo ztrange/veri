@@ -131,7 +131,9 @@ blind verifier, **verify-pin**, judges that named existing tests cover the crite
 developer leaf reports `HOLDS`, writes no file, and the step is ticked ` ⟂ retired already holds`),
 or it lands one new test, already passing against the unmodified code, judged only for coverage
 of the criterion, that it passes now and its quality, never for failing first. No mutation is applied and no failure at the base is demanded; Green and
-Refactor are skipped, narrated as `📌 Already satisfied`.
+Refactor are skipped, narrated as `📌 Already satisfied`. An added test that is redundant, an
+existing case already making its check, is dropped for the case that covers it: the step names that
+case and adds no test.
 _Avoid_: skip, no-op step
 
 **Dependency marker**:

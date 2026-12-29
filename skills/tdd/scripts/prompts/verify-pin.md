@@ -35,7 +35,7 @@ test the step added, the uncommitted change on top of `HEAD` (`PASSES`).
    one (`HOLDS`), whose style is not this step's product. REJECT if the test is:
    - **missing a named case** — the step's text names a test case the step asks to be
      pinned (a "separate case", a second behaviour) and the change adds no case for it:
-     REJECT naming the missing case, or
+     REJECT naming the missing case (a case an existing case already makes is not missing), or
    - **trivial** — it asserts a constant or something no plausible change could break, or
    - **over-coupled** — it asserts on private internals / implementation details rather
      than the observable behavior the spec describes, or
@@ -53,6 +53,11 @@ test the step added, the uncommitted change on top of `HEAD` (`PASSES`).
    - **fails on an incidental error** — its only observable is that something throws or
      exits non-zero, with no assertion on which error or on the behaviour, unless that
      specific error is what the criterion names, or
+   - **redundant** — an existing case already asserts the outcome the added test asserts:
+     REJECT naming that case by its id. An existing case that only runs the code, or asserts a
+     neighbouring behaviour, does not make it redundant. This bullet does not apply to a
+     `⟦replaces-case⟧` step, whose added cases repeat by design the old cases the step then
+     deletes, or
    - **not self-contained** — it runs another test suite, whole or sliced, or re-runs the
      suite it lives in, instead of exercising the unit directly.
 

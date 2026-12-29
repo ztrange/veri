@@ -3,7 +3,9 @@ made in one call (PRD 027.4)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import contextlib
 import os
+import shutil
 import sys
+from typing import NamedTuple
 
 import case_history
 import case_reader
@@ -17,6 +19,7 @@ import run_dir
 from ledger import handed_out
 
 NAME = "red-half"
+RED_1, RED_2, RED_3 = "1", "2", "3"
 USAGE = "usage: red-half.sh <n>"
 SPEC = ".tdd/issue-%s-spec.md"
 # The step's start: the HEAD its Red leaf launched on, holds-step.sh's <step-start-sha> on a HOLDS (PRD 044 D9).
@@ -26,6 +29,10 @@ RED_REASON = ".tdd/verify-red.reason"
 LEAF = "develop-red"
 LEAF_OUT = ".tdd/develop-red.out"
 VERDICT_RED = "verdict-red"
+VERDICT_PIN = "verdict-pin"
+PASSES = "PASSES"
+HOLDS = "HOLDS"
+PIN_SKIPPED = "skipped-pin"  # revise.sh's switched-off pin re-verify
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = (ledger.DIFF_CHECKED_MARK, ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
@@ -41,6 +48,7 @@ def refused(step):
 # is a script SKILL.md's Red section does not name, save three it exempts by name (FC19).
 CALLS = ("refresh-spec.sh", "build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
          "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "red-divergence.sh",
+         "fails-at-base.sh",
          "unreplaced-cases.sh", "tests-frozen.sh", "event.sh", "run-verdict.sh", "red-setup.sh", "comment.sh")
 
 
@@ -61,11 +69,15 @@ def run(n):
     at, values = resumed if resumed is not None else (LEAF, develop(n, wt, settled, step))
     ctx = fused_step.StepRun(n, wt, step, values)
     if at == LEAF:
-        waited(ctx, "1", LEAF)
+        waited(ctx, RED_1, LEAF)
         values.update(red_report(ctx))
-        at = verify(ctx, settled)
+        at = pin(ctx, settled) if values.get("against") == PASSES else verify(ctx, settled)
+    if at == VERDICT_PIN:
+        waited(ctx, RED_2, VERDICT_PIN)
+    if at in (VERDICT_PIN, PIN_SKIPPED) and not green_follows(step, values):
+        raise pin_passed(values)
     if at == VERDICT_RED:
-        waited(ctx, "2", VERDICT_RED)
+        waited(ctx, RED_2, VERDICT_RED)
     return finish(ctx)
 
 
@@ -77,34 +89,74 @@ def verify(ctx, settled):
     gate = fused.call(fused.script("red-divergence.sh"), ".tdd/red-prediction.md", ".tdd/red-run-output.txt", cwd=wt,
                       stdin=read(wt, LEAF_OUT), out=RED_REASON)[0]
     if gate != 3:
-        raise fused.Stop("2", fused.label("red-divergence.sh", ".tdd/red-prediction.md", ".tdd/red-run-output.txt")
+        raise fused.Stop(RED_2, fused.label("red-divergence.sh", ".tdd/red-prediction.md", ".tdd/red-run-output.txt")
                          + " exit %d" % gate, gate)
     excepted = ()
     if replaces_case.is_replaces_case_step(step):
-        fused.checked("2", fused.script("unreplaced-cases.sh"), step, LEAF_OUT, cwd=wt,
+        fused.checked(RED_2, fused.script("unreplaced-cases.sh"), step, LEAF_OUT, cwd=wt,
                       err=".tdd/unreplaced-cases.err")
         excepted = (replaces_case.parse(step) or ([], ""))[0]
-    fused.checked("2", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
+    fused.checked(RED_2, fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
                   *[arg for case in excepted for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "red"):
-        fused.mark("2", wt, n, step, "verify-red-skipped", "reason=switched-off")
-        with open(os.path.join(wt, ".tdd", "verdict-red.exit"), "w") as f:
-            f.write("skipped\n")
+        fused_step.skip_verdict(RED_2, ctx, "red")
         return None
-    launch_verdict("2", ctx, settled)
-    fused.save_wait(wt, n, NAME, VERDICT_RED, values, step)
-    return VERDICT_RED
+    launch_verdict(RED_2, ctx, settled)
+    return awaiting(ctx, VERDICT_RED)
+
+
+def awaiting(ctx, leaf):
+    """Save the wait on <leaf>, the verdict just launched; returns <leaf>."""
+    n, wt, step, values = ctx
+    fused.save_wait(wt, n, NAME, leaf, values, step)
+    return leaf
 
 
 def launch_verdict(where, ctx, settled):
     """verdict-red's launch, stopping at <where>: the one set of run-verdict.sh arguments red-half.sh and revise.sh's
     re-verify share (PRD 038.9 RVS13)."""
-    n, wt, step, values = ctx
-    fused.launch(where, wt, VERDICT_RED, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
-                 "--branch-base", fused_step.branch_base(where, wt, n), "red",
-                 SPEC % n, values["test_path"], values["target_test"],
-                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=RED_REASON,
-                 err=".tdd/verify-red.err")
+    values = ctx.values
+    judge(where, ctx, settled, Verdict("red", (values["test_path"], values["target_test"])))
+
+
+class Verdict(NamedTuple):
+    """What a verifier is asked: its phase, and the subjects it judges against the spec."""
+    phase: str
+    subjects: tuple
+
+
+def judge(where, ctx, settled, verdict):
+    """verdict-<phase>'s launch over the spec and <verdict>'s subjects."""
+    n, wt, step, _ = ctx
+    phase, subjects = verdict
+    fused.launch(where, wt, "verdict-" + phase, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
+                 "--branch-base", fused_step.branch_base(where, wt, n), phase, SPEC % n, *subjects,
+                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-%s.reason" % phase,
+                 err=".tdd/verify-%s.err" % phase)
+
+
+def pin_passed(values):
+    return fused.Stop(RED_2, "verify-pin PASS: " + values["target_test"], 1)
+
+
+def pin(ctx, settled):
+    """A plain step's PASSES: the branch-base check, whatever it answers, then verdict-pin over the target test,
+    or its recorded skip when `pin` is switched off, which stops as its PASS does."""
+    n, wt, _, values = ctx
+    case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
+    fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
+    if fused_step.verify_switched_off(wt, n, "pin"):
+        fused_step.skip_verdict(RED_2, ctx, "pin")
+        raise pin_passed(values)
+    launch_pin(RED_2, ctx, settled)
+    return awaiting(ctx, VERDICT_PIN)
+
+
+def launch_pin(where, ctx, settled, ids=None):
+    """verdict-pin over <ids>; else the step's own Red case as one id, a pin step's included (#3324)."""
+    values = ctx.values
+    subjects = ids or [leaf_report.red_test_id(values["test_path"], values["target_test"])]
+    judge(where, ctx, settled, Verdict("pin", tuple(subjects)))
 
 
 def tree_check(where, wt):
@@ -120,17 +172,17 @@ def finish(ctx):
     red_test_id = leaf_report.red_test_id(values["test_path"], target)
     revised = values.get("revised")  # revise.sh recorded both on the revised report and posted verify-revised
     if not revised:
-        fused.checked("2", fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
+        fused.checked(RED_2, fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", red_test_id,
                       values["test_path"], cwd=wt, out=RED_REASON)
-        fused.checked("2", fused.script("red-setup.sh"), "record", n, cwd=wt, ok=(0, 2, 3),
+        fused.checked(RED_2, fused.script("red-setup.sh"), "record", n, cwd=wt, ok=(0, 2, 3),
                       stdin=read(wt, LEAF_OUT))
-    tree_check("3", wt)
+    tree_check(RED_3, wt)
     note = ".tdd/red-half-note.md"
     with open(os.path.join(wt, note), "w") as f:
         f.write(REFRESHED.get(values.get("refresh"), "") + "Prediction matched: verify-red judged the test.\n")
-    fused.checked("3", fused.script("comment.sh"), n, "red", "--note-file", note, cwd=wt)
+    fused.checked(RED_3, fused.script("comment.sh"), n, "red", "--note-file", note, cwd=wt)
     if not revised:
-        fused.checked("3", fused.script("comment.sh"), n, "verify-red", cwd=wt)
+        fused.checked(RED_3, fused.script("comment.sh"), n, "verify-red", cwd=wt)
     return fused.settle(wt, n, NAME, ["step=" + step, "test_path=" + values["test_path"], "target_test=" + target,
                                       "red_test_id=" + red_test_id, "against_unmodified=FAILS"])
 
@@ -150,9 +202,16 @@ def waited(ctx, where, name):
     the conductor's prose then makes."""
     n, wt, step, _ = ctx
     code = fused.wait(wt, n, NAME, name, rejected_step=step)
+    if code == 1 and name == VERDICT_PIN:
+        carry_pin_reason(wt)
     if code != 0:
         raise fused.Stop(where, "wait-leaf.sh %s exit %d" % (name, code), code)
     fused_step.cost_check(wt, step)
+
+
+def carry_pin_reason(wt):
+    """A red verify-pin REJECT: the pin's reason becomes verify-red's, the one a red revise compares and revises."""
+    shutil.copyfile(os.path.join(wt, ".tdd", "verify-pin.reason"), os.path.join(wt, RED_REASON))
 
 
 def develop(n, wt, settled, step):
@@ -162,13 +221,13 @@ def develop(n, wt, settled, step):
     for a live leaf leaves the record as it was (RH2, RH3, #5044)."""
     refreshed = fused.call(fused.script("refresh-spec.sh"), n, SPEC % n, cwd=wt)[0]
     if refreshed == 1:
-        raise fused.Stop("1", fused.label("refresh-spec.sh", n, SPEC % n) + " exit 1", 1)
-    tree_check("1", wt)
-    fused.checked("1", fused.script("build-develop-prompt.sh"), "red", SPEC % n, step, settled["fast_cmd"], cwd=wt,
+        raise fused.Stop(RED_1, fused.label("refresh-spec.sh", n, SPEC % n) + " exit 1", 1)
+    tree_check(RED_1, wt)
+    fused.checked(RED_1, fused.script("build-develop-prompt.sh"), "red", SPEC % n, step, settled["fast_cmd"], cwd=wt,
                   out=".tdd/develop-red.prompt")
     with fused.quiet():
-        head = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
-    fused.launch("1", wt, LEAF, "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
+        head = fused.checked(RED_1, "git", "rev-parse", "HEAD", cwd=wt).strip()
+    fused.launch(RED_1, wt, LEAF, "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
                  "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]),
                  out=LEAF_OUT, err=".tdd/develop-red.err",
                  clear=(".tdd/red-prediction.md", ".tdd/red-run-output.txt"))
@@ -232,33 +291,49 @@ def holds(rev, path, classes, name):
     return name in case_history.cases_at(rev, path)
 
 
+def ci_repair(step):
+    """A step whose test failed on CI and may pass here: it goes on to Green, never to the pin (RD16)."""
+    return ledger.has_kind(step, "⟦ci-repair⟧")
+
+
+def green_follows(step, rejected):
+    """Whether a revised red goes on to Green past verify-pin's PASS: a ⟦ci-repair⟧ step's, or one <rejected>, the
+    rejected record's values, says a route rewrote older cases of, the step's own Red case still asking for its code."""
+    return ci_repair(step) or "rerouted" in (rejected or {})
+
+
+def plain(step):
+    return not (replaces_case.is_replaces_case_step(step) or ledger.has_kind(step, ledger.REPLACEMENT_MARK)
+                or ci_repair(step))
+
+
 def red_report(ctx):
-    """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, PASSES or UNTESTABLE with 1, and
-    HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding spaces stays whole (PRD 044.2,
-    #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left
-    as a rejected Red for revise.sh."""
+    """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, UNTESTABLE or a
+    non-plain PASSES with 1, and HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding
+    spaces stays whole (PRD 044.2, #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier
+    ⟦replacement⟧ step added, is first left as a rejected Red for revise.sh."""
     n, wt, step, values = ctx
     against_key = "AGAINST_UNMODIFIED"
-    got = fused.report("1", wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS")
+    got = fused.report(RED_1, wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS")
     for key in ("TEST_PATH", "TARGET_TEST", against_key):
         if got[key]:
             sys.stdout.write("%s=%s\n" % (key.lower(), got[key]))
     against = got[against_key]
-    if against == "HOLDS":
-        held = covering("2", wt, got["COVERING_TESTS"])
+    if against == HOLDS:
+        held = covering(RED_2, wt, got["COVERING_TESTS"])
         unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, ledger.REPLACEMENT_MARK) else []
         if unadded:
             reject(ctx, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "
                    + " | ".join(unadded))
-        raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
-    if against == "PASSES" and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
+        raise fused.Stop(RED_2, "COVERING_TESTS: " + " | ".join(held), 1)
+    if against == PASSES and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
         reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
-    if against in ("PASSES", "UNTESTABLE"):
-        raise fused.Stop("2", against_key + ": " + against, 1)
+    if against == "UNTESTABLE" or against == PASSES and not plain(step):
+        raise fused.Stop(RED_2, against_key + ": " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", against_key):
-        if not got[key] or key == against_key and against != "FAILS":
-            raise fused.Stop("1", "no %s: line" % key, 2)
-    return {"test_path": got["TEST_PATH"], "target_test": got["TARGET_TEST"]}
+        if not got[key] or key == against_key and against not in ("FAILS", PASSES):
+            raise fused.Stop(RED_1, "no %s: line" % key, 2)
+    return {"test_path": got["TEST_PATH"], "target_test": got["TARGET_TEST"], "against": against}
 
 
 if __name__ == "__main__":

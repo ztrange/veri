@@ -71,16 +71,10 @@ and label it with `$S/classify-bail.sh <cause>`; check its answer against the le
   handed to a vish fallback. Report the coverage issue its `## Blocked by` lists, and say that the
   coverage run's `release-covered.sh <coverage issue>` (or, by hand once that issue has landed,
   `$S/release-covered.sh <coverage issue>`) re-queues it;
-- `criterion-already-met`: the run's red test passed at the branch base too. It is neither resumed
-  as it is nor handed to a vish fallback on a bail that asks a new question: it passes `vjudge` at
-  once (see A second bail: park), the question being whether the run may pin the case its reason
-  names, which passed at the branch base too, as an already-holding step. On a `Decided:` yes, append the step's ledger
-  text, as the bail's reason names it, to `.tdd/wt/<n>/.tdd/issue-<n>-already-met-accepted` and
-  resume the run once, as one of its four resumes (see A first real bail, or a later one, for the
-  command and the slot). A question the judge surfaces instead (the run needs
-  attention: the case may pin a criterion the run was to build) is parked with `$S/park-issue.sh`,
-  with `--question-file` naming the judge's question file, as a decision park is. A bail after that
-  resume that repeats an earlier one takes the route of A second bail: park;
+- `criterion-already-met`: only a run on an older veri still makes this bail. Resume it on the
+  newest skill, where `verify-pin` judges the case inside the run (see A first real bail, or a later
+  one, for the command and the slot). Ask `vjudge` nothing, write no already-met-accepted record
+  and do not park it;
 - any other cause: a real bail of that cause and its classify-bail category.
 
 ## A `system` bail: diagnose it

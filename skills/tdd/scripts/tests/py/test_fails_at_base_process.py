@@ -1,5 +1,6 @@
 """Cases for fails-at-base.sh (PRD 050.3b D12) that drive a real git repository."""
 import os
+import re
 import shutil
 import subprocess
 
@@ -649,3 +650,31 @@ def test_6513_a_case_of_veris_own_suite_with_a_spaced_parameter_id_exits_0_faili
     failing, passing = run("range holds no line"), run("symbol without parentheses")
 
     assert (failing.returncode, passing.returncode) == (0, 1), failing.stderr + passing.stderr
+
+
+@pytest.mark.process("fails-at-base.sh, git worktree and the one-test-file command, all real, in a throwaway repository")
+def test_6441_each_call_replaces_the_run_worktrees_record_with_the_open_step_the_case_id_and_the_answer(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": CLAUDE})
+    commit_all(repo, "run", **{"tests/test_old.py": "import calc\nassert calc.old() == 1\n",
+                               "tests/test_gone.py": "import os\nos._exit(127)\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+    run_wt = tmp_path / "run-wt"
+    git(repo, "worktree", "add", "--detach", str(run_wt), "HEAD")
+    step = "old still answers as it did"
+    (run_wt / ".tdd").mkdir()
+    (run_wt / ".tdd" / "issue-7.md").write_text("- [x] an earlier step\n- [ ] %s\n- [ ] a later step\n" % step)
+    record = run_wt / ".tdd" / "fails-at-base.record"
+    record.write_text("an earlier record\n")
+
+    def call(case):
+        result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", case], cwd=run_wt, stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, timeout=60)
+        text = record.read_text()
+        digits = re.findall(r"\d", text.replace(step, "").replace(case, ""))
+        return result.returncode, step in text, case in text, digits, "earlier" in text
+
+    assert call("tests/test_old.py") == (1, True, True, ["1"], False)
+    assert call("tests/test_gone.py") == (2, True, True, ["2"], False)
+    assert "tests/test_old.py" not in record.read_text()

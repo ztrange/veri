@@ -8,6 +8,7 @@ import green_half
 import ledger
 import red_half
 import replaces_case
+import report as leaf_report
 import retire_pins
 import revise_verdict
 import run_dir
@@ -73,17 +74,22 @@ def revised_red(ctx, settled):
     past its empty-diff gate), anything else takes the prediction gate. A ⟦replacement⟧ step's PASSES, or HOLDS naming
     a case no earlier ⟦replacement⟧ step added, spends the attempt instead (None)."""
     n, wt, step, values = ctx
-    got = fused.report(CHECKS, wt, REVISE_RED_OUT % values["k"], "AGAINST_UNMODIFIED", "COVERING_TESTS",
+    against_key = "AGAINST_UNMODIFIED"
+    got = fused.report(CHECKS, wt, REVISE_RED_OUT % values["k"], against_key, "COVERING_TESTS",
                        "TEST_PATH", "TARGET_TEST")
-    if revise_verdict.wrote_no_test(values) and got["AGAINST_UNMODIFIED"] != "HOLDS":
+    against = (got[against_key] or "").split(WHY)[0]
+    if revise_verdict.wrote_no_test(values) and against != red_half.HOLDS:
         values.update(written(wt, values["k"]))
     elif all(got[key] and got[key] != "NONE" for key in ("TEST_PATH", "TARGET_TEST")):
         values.update(test_path=got["TEST_PATH"], target_test=got["TARGET_TEST"])  # the leaf moved the case
-    if passes_unmodified(got["AGAINST_UNMODIFIED"]):
+    if against == red_half.PASSES:
         if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
             return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
+        if red_half.plain(step):
+            case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
+            fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
         return revise_verdict.verify(ctx, settled, "pin")
-    if got["AGAINST_UNMODIFIED"] == "HOLDS":
+    if against == red_half.HOLDS:
         ids = red_half.covering(CHECKS, wt, got["COVERING_TESTS"])
         replacement = ledger.has_kind(step, ledger.REPLACEMENT_MARK)
         unadded = red_half.unadded_by_replacements(wt, n, ids) if replacement else []
@@ -92,6 +98,8 @@ def revised_red(ctx, settled):
                          + " | ".join(unadded))
         if not holds(ctx, ids):
             return None
+        if not red_half.green_follows(step, revise_verdict.rerouted_red(wt, n, step)):  # which keeps its own test
+            values.update(test_path=None, target_test=" | ".join(ids))
         return revise_verdict.verify(ctx, settled, "pin", ids)
     return red_checks(ctx, settled)
 
@@ -112,11 +120,6 @@ def written(wt, k):
         if not got[key]:
             raise fused.Stop(CHECKS, "%s names no %s: and develop-red.out none (a HOLDS step)" % (out, key), 2)
     return {"test_path": got["TEST_PATH"], "target_test": got["TARGET_TEST"]}
-
-
-def passes_unmodified(got):
-    """A revised red whose report says `AGAINST_UNMODIFIED: PASSES`, bare or followed by its why, is a pin."""
-    return got is not None and (got == "PASSES" or got.startswith("PASSES" + WHY))
 
 
 def holds(ctx, ids):

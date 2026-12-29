@@ -189,9 +189,7 @@ def verify(ctx, settled):
     n, wt, step, values = ctx
     if values["count"] == 0 or fused_step.verify_switched_off(wt, n, "refactor"):
         reason = "nothing-landed" if values["count"] == 0 else "switched-off"
-        fused.mark("5", wt, n, step, "verify-refactor-skipped", "reason=" + reason)
-        with open(os.path.join(wt, ".tdd", "verdict-refactor.exit"), "w") as f:
-            f.write("skipped\n")
+        fused_step.skip_verdict("5", ctx, "refactor", reason)
         tree_check(wt)
         fused.checked("5", fused.script("comment.sh"), n, "verify-refactor",
                       *(("--skipped",) if reason == "nothing-landed" else ()), cwd=wt)

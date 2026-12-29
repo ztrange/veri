@@ -1451,7 +1451,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## fused_step
 - `StepRun(n, wt, step, values)`: one stage call's run context, which `red-half.sh`'s, `green-half.sh`'s and `revise.sh`'s stage functions take whole.
 - `inputs(name, n, *files)`: the settled preflight values and worktree once every input exists, else `None`, each missing one on stderr (FC15). `first_step(wt, n, chosen)`: the first ledger step a predicate takes. `open_step(wt, n)`: the step a run works on now, the one rule `run-step.sh` and `revise.sh` share: the refactor-pending step, else the first unchecked one (#4734).
-- `cost_check(wt, step)`: *The step's cost check*, stopping at `cost-check`. `verify_switched_off(wt, n, phase)`: the run's pinned `VERI_SKIP_VERIFY` names the phase.
+- `cost_check(wt, step)`: *The step's cost check*, stopping at `cost-check`. `verify_switched_off(wt, n, phase)`: the run's pinned `VERI_SKIP_VERIFY` names the phase. `skip_verdict(where, ctx, phase, reason="switched-off")`: an unlaunched verdict-`phase`'s skip marked with `reason` and `skipped` written to its exit file, a failed mark stopping at `where`.
 - `summary(step)`: the step's ledger text without its trailing markers, as a commit subject reads it (the #431/#437 rule).
 - `branch_base(where, wt, n)`: the run's branch base as the conductor recorded it in the main working tree above `wt` (`run_pins`), each verdict launch's `--branch-base`; a record missing or unreadable is a `Stop` with exit 2 naming it (#4375).
 - `green_tick(where, wt, n, rev)`: the newest ledger commit reachable from `rev` that changes a ledger line, or `None`: the step's green tick, which `refactor-half.sh`'s touched files (#4510) and verify-refactor's `--step-green`, the bounds of its check 8 (#4544), read.
@@ -1477,8 +1477,14 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## red_half
 - `refused(step)`: the step kinds of `REFUSED` a step is, whose Red is not red-half's (RH1), ⟦go-red⟧ by `ledger.is_go_red`, each stopping `run-step.sh` before any stage on `seam=none`.
 - `launch_verdict(where, ctx, settled)`: verdict-red's launch, the one set of `run-verdict.sh` arguments red-half.sh, `revise.sh`'s re-verify and `reroute.sh`'s verify-red share (PRD 038.9 RVS13, PRD 038.10 RRT10).
+- `launch_pin(where, ctx, settled, ids=None)`: verdict-pin's launch over `ids`, else the step's own Red case; red-half's plain `PASSES` and `revise.sh`'s re-verify share it.
+- `plain(step)`: whether a step carries none of `⟦replaces-case⟧`, `⟦ci-repair⟧` and `⟦replacement⟧`; red-half's and `revise.sh`'s re-verify share it, only such a step's `PASSES` running `fails-at-base.sh`.
+- `green_follows(step, rejected)`: whether a revised red goes on to Green past verify-pin's PASS with the step's own test, never to the pin: a `⟦ci-repair⟧` step's, or one whose rejected record's values say `rerouted`; red-half's and `revise.sh`'s re-verify share it.
 - `RED_REASON`: `.tdd/verify-red.reason`, a rejected Red's reason file; red-half's and `revise.sh`'s.
+- `carry_pin_reason(wt)`: a red verify-pin REJECT's reason copied to `RED_REASON`; red-half's and `revise.sh`'s re-verify share it.
 - `VERDICT_RED`: `verdict-red`, the verify-red leaf's name; red-half's and `reroute.sh`'s.
+- `PASSES`, `HOLDS`: the `AGAINST_UNMODIFIED` values of an already-passing Red; red-half's, `revise.sh`'s and `reroute.sh`'s.
+- `PIN_SKIPPED`: `skipped-pin`, the wait `revise.sh` saves for red-half past a switched-off pin re-verify, which red-half treats as verify-pin's PASS.
 - `unadded_by_replacements(wt, n, ids)`: the `ids` naming a case that no commit of an earlier, done `⟦replacement⟧` step added; red-half's HOLDS report and `revise.sh`'s revised HOLDS share it.
 - `STEP_START`: `.tdd/issue-%s-step-start`, the step and the HEAD develop-red launched on, written once the launch went out, so a refused one leaves it as it was (#5044). `step_start(wt, n, step)`: its sha when it names `step`, else empty: `revise.sh`'s holds-step.sh `<step-start-sha>` (PRD 044 D9).
 - `covering(where, wt, line)`: the ids a `COVERING_TESTS:` line names, by `covering_tests.ids` over the paths `git ls-files` lists, a refused line a stop of stage `where` with exit 2; red-half's HOLDS report and `revise.sh`'s revised HOLDS share it (PRD 044.2).

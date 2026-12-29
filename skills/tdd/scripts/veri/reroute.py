@@ -142,9 +142,9 @@ def edited(wt, values):
     """The rerouted red's report: the case it edited, to verify, and every test path the re-record covers."""
     got = fused.report("leaf", wt, ".tdd/%s.out" % values["leaf"], "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED")
     against = got["AGAINST_UNMODIFIED"]
-    if (against or "").split(" — ")[0] == "PASSES" and values["kind"] != "repair":
+    if (against or "").split(" — ")[0] == red_half.PASSES and values["kind"] != "repair":
         raise fused.Stop("route", "prep " + " ".join(values["cases"]), 1)
-    if against in ("PASSES", "UNTESTABLE", "HOLDS"):  # no failing test to verify: an answer
+    if against in (red_half.PASSES, "UNTESTABLE", red_half.HOLDS):  # no failing test to verify: an answer
         raise fused.Stop("leaf", "AGAINST_UNMODIFIED: " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"):
         if not got[key] or key == "AGAINST_UNMODIFIED" and got[key] != "FAILS":
@@ -165,9 +165,7 @@ def verify(step_at, settled, values):
     fused.checked("verify", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
                   *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "red"):
-        fused.mark("verify", wt, n, step, "verify-red-skipped", "reason=switched-off")
-        with open(os.path.join(wt, ".tdd", "verdict-red.exit"), "w") as f:
-            f.write("skipped\n")
+        fused_step.skip_verdict("verify", fused_step.StepRun(n, wt, step, values), "red")
         return None
     path, target = values["verify"][0]
     red_half.launch_verdict("verify", fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),

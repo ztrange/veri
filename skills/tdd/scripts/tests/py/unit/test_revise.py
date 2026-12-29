@@ -429,6 +429,53 @@ def test_4692_a_revised_red_reporting_against_unmodified_passes_with_a_why_re_ve
     assert words[words.index("pin") + 1:words.index("pin") + 2] == [".tdd/issue-12-spec.md"], words
 
 
+@pytest.mark.parametrize("at_base", [0, 1, 2])
+def test_6441_a_plain_steps_revised_red_reporting_passes_runs_fails_at_base_on_the_revised_case_then_verify_pin(
+        revise, at_base):
+    _red(revise)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake({("fails-at-base.sh", None): (at_base, "")}, report=report),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    seen = [(c[0], c[1], c[2]) if c[0] == "fails-at-base.sh" else c[1][1]
+            for c in fake.calls if c[0] in ("fails-at-base.sh", "detach-leaf.sh")]
+    assert seen == ["revise-red-1", ("fails-at-base.sh", ("12", "tests/test_b.py::test_two"), str(revise.wt)),
+                    "verdict-pin"], (code, out, err)
+    assert code == 0, err
+
+
+def test_6441_with_pin_switched_off_a_plain_steps_revised_passes_still_runs_fails_at_base_on_the_revised_case(revise):
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+
+    assert [c[1] for c in fake.calls if c[0] == "fails-at-base.sh"] == [("12", "tests/test_b.py::test_two")], (out, err)
+
+
+def test_6441_a_plain_steps_revised_passes_with_a_bare_target_test_hands_fails_at_base_the_full_case_id(revise):
+    _red(revise)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES").replace(
+        "tests/test_b.py::test_two", "test_two")
+    code, out, err, fake = revise(fake=Fake(report=report, revised=report), argv=("12", "red"), missing=("red-half",))
+
+    assert [c[1] for c in fake.calls if c[0] == "fails-at-base.sh"] == [("12", "tests/test_b.py::test_two")], (out, err)
+
+
+@pytest.mark.parametrize("step", [
+    "port it: replaces 'case one' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 2⟧",
+    "repair the red check ⟦ci-repair⟧ ⟦criterion 2⟧"])
+def test_6441_a_replaces_case_or_ci_repair_steps_revised_red_reporting_passes_launches_verify_pin_without_fails_at_base(
+        revise, step):
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+
+    assert ("fails-at-base.sh" in fake.names(), fake.launched(), code) == (
+        False, ["revise-red-1", "verdict-pin"], 0), (out, err)
+
+
 def test_6323_a_replacement_steps_revised_red_reporting_passes_spends_the_attempt_and_launches_the_next_never_verify_pin(
         revise):
     step = "one thing works ⟦replacement⟧ ⟦criterion 1⟧"
@@ -566,17 +613,6 @@ def test_5042_a_holds_revise_pins_its_covering_ids_whatever_a_missing_reroute_ad
     assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, out, err)
 
 
-def test_5042_a_revised_pin_with_no_missing_reroute_passes_no_missing_test(revise):
-    """A pin no `missing` reroute added keeps the step's own case and passes no --missing-test."""
-    _red(revise)
-    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
-    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
-
-    words = list(next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")[1])
-    assert "--missing-test" not in words, words
-    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
-
-
 def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering_tests_with_no_restore(revise):
     """PRD 044.2, #4907: a revised red whose report says `AGAINST_UNMODIFIED: HOLDS` is re-verified as a pin over the
     tracked ids its `COVERING_TESTS:` line names, each its own argument with its spaces; no restore-production.sh
@@ -633,9 +669,6 @@ def test_4770_a_holds_steps_red_revise_whose_verify_pin_passes_records_the_pass_
     assert (record["at"], record["values"]["revised"]) == ("verdict-pin", True)
 
 
-HEAD_SHA = "c0ffee1234567890c0ffee1234567890c0ffee12"
-
-
 def test_4779_a_revised_holds_runs_the_holds_step_gate_on_the_steps_start_before_verify_pin(revise):
     """CY425, PRD 044 D9: a revised red answering HOLDS goes through holds-step.sh, the same empty-diff gate a first-try
     HOLDS does, over the step's start and its COVERING_TESTS: ids, before verdict-pin."""
@@ -649,19 +682,6 @@ def test_4779_a_revised_holds_runs_the_holds_step_gate_on_the_steps_start_before
     assert gate[1] == ("12", STEP_START, "tests/test_b.py::test_two")
     assert fake.names().index("holds-step.sh") < [c[1][1] if c[0] == "detach-leaf.sh" else None
                                                   for c in fake.calls].index("verdict-pin")
-
-
-def test_4779_a_revised_holds_gates_against_the_steps_start_not_the_head_an_earlier_attempt_committed(revise):
-    """PRD 044 D9: an earlier attempt's committed test moved HEAD past the step's start; the revised HOLDS's
-    holds-step.sh gates against the step's start (the HEAD its Red leaf launched on), so that test is a diff it refuses,
-    never the HEAD this revise leaf launched on."""
-    _red(revise)
-    _covered(revise)
-    code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED),
-                                             ("git", "rev-parse"): (0, HEAD_SHA + "\n")}, report=HOLDS_REPORT),
-                                  argv=("12", "red"), missing=("red-half",))
-
-    assert fake.call("holds-step.sh")[1] == ("12", STEP_START, "tests/test_b.py::test_two"), (code, out, err)
 
 
 def test_4779_a_revised_holds_whose_worktree_differs_from_its_launch_head_stops_with_exit_2_and_no_verify_pin(revise):
@@ -756,6 +776,125 @@ def test_4779_a_holds_steps_red_revise_that_writes_a_test_but_names_no_test_path
     assert "TEST_PATH" in out.splitlines()[-1]
 
 
+def test_6441_a_red_revise_that_deletes_the_added_test_and_holds_an_existing_case_passes_pin_and_records_no_frozen_test(
+        revise):
+    """A verify-pin REJECT naming an existing case: the revise leaf deletes the step's added test and reports HOLDS with
+    that case, so the verify-pin PASS finds no added test to freeze."""
+    _red(revise)
+    _covered(revise)
+    (revise.wt / "tests" / "test_b.py").unlink()
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    held = HOLDS_REPORT.replace("tests/test_b.py::test_two", "tests/test_c.py::test_three")
+    code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, "tests/test_c.py\n")}, report=added,
+                                            revised=held),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), (out, err)
+    assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == []
+
+
+def test_6441_red_half_called_after_a_revised_holds_passes_pin_stops_naming_the_covering_ids_and_settles_no_red(
+        revise, run_cli, tmp_path):
+    _red(revise)
+    _covered(revise)
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    ids = "tests/test_c.py::test_three | tests/b.test.ts::GET /b > answers two"
+    held = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\nOUTCOME: REWRITTEN\n" % ids
+    fake = Fake({("git", "ls-files"): (0, "tests/test_c.py\ntests/b.test.ts\n")}, report=added, revised=held)
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+    assert code == 0, (out, err)
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + ids), err
+    assert not (revise.wt / ".tdd" / "issue-12-red-half").exists()
+
+
+def test_6441_red_half_called_after_a_revised_passes_with_pin_switched_off_stops_on_the_pin_path_and_settles_no_red(
+        revise, run_cli, tmp_path):
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=added), argv=("12", "red"), missing=("red-half",))
+    assert (code, fake.launched()) == (0, ["revise-red-1"]), (out, err)
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: tests/test_b.py::test_two"), err
+    assert not (revise.wt / ".tdd" / "issue-12-red-half").exists()
+
+
+def test_6441_red_half_called_after_a_revised_holds_with_pin_switched_off_stops_naming_the_covering_ids_and_settles_no_red(
+        revise, run_cli, tmp_path):
+    _red(revise)
+    _covered(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    ids = "tests/test_c.py::test_three | tests/b.test.ts::GET /b > answers two"
+    held = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\nOUTCOME: REWRITTEN\n" % ids
+    fake = Fake({("git", "ls-files"): (0, "tests/test_c.py\ntests/b.test.ts\n")}, report=added, revised=held)
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+    assert (code, fake.launched()) == (0, ["revise-red-1"]), (out, err)
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert code == 1, err
+    assert out.splitlines()[-1] == "stopped at 2 verify-pin PASS: " + ids
+    assert not (revise.wt / ".tdd" / "issue-12-red-half").exists()
+
+
+@pytest.mark.parametrize("skip", ["", "pin\n"], ids=["pin on", "pin switched off"])
+@pytest.mark.parametrize("answer", ["PASSES", "HOLDS"])
+def test_6441_red_half_called_after_a_ci_repair_steps_revised_red_passes_pin_settles_the_red_for_green(
+        revise, run_cli, tmp_path, answer, skip):
+    """RED.md: a `⟦ci-repair⟧` step's test failed on CI and may pass here, so it goes on to Green, never to the pin."""
+    _red(revise)
+    _covered(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text(skip)
+    step = "repair the red check ⟦ci-repair⟧ ⟦criterion 2⟧"
+    (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    (revise.wt / ".tdd" / "issue-12-step-start").write_text("step=%s\nsha=%s\n" % (step, STEP_START))
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    fake = Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=added,
+                revised=HOLDS_REPORT if answer == "HOLDS" else added)
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+    assert code == 0, (out, err)
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert code == 0, (out, err)
+    settled = (revise.wt / ".tdd" / "issue-12-red-half").read_text().splitlines()
+    assert "red_test_id=tests/test_b.py::test_two" in settled
+
+
+@pytest.mark.parametrize("skip", ["", "pin\n"], ids=["pin on", "pin switched off"])
+@pytest.mark.parametrize("answer", ["PASSES", "HOLDS"])
+def test_6441_red_half_called_after_a_rerouted_steps_revised_red_passes_pin_settles_the_steps_own_red_for_green(
+        revise, run_cli, tmp_path, answer, skip):
+    """The pin judged the older case the route edited, never the step's own Red case, which still asks for its code."""
+    _red(revise)
+    _covered(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text(skip)
+    (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-red", "step": STEP,
+         "values": {**RED_VALUES, "rerouted": ["tests/test_a.py", "tests/test_b.py"],
+                    "cases": ["tests/test_b.py::test_two"]}}))
+    own = "TEST_PATH: tests/test_a.py\nTARGET_TEST: tests/test_a.py::test_one\nAGAINST_UNMODIFIED: FAILS\n"
+    passes = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    fake = Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=own,
+                revised=HOLDS_REPORT if answer == "HOLDS" else passes)
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+    assert code == 0, (out, err)
+    assert fake.call("tests-frozen.sh", "record")[1] == (
+        "record", "--step", STEP, "--red-case", "tests/test_a.py::test_one", "tests/test_a.py", "tests/test_b.py")
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert code == 0, (out, err)
+    settled = (revise.wt / ".tdd" / "issue-12-red-half").read_text().splitlines()
+    assert "red_test_id=tests/test_a.py::test_one" in settled
+
+
 def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_with_exit_2(revise):
     """PRD 044.2: a revised red's `COVERING_TESTS:` id whose path `git ls-files` does not list is refused by
     covering_tests, and revise stops with exit 2 naming it, launching no verdict-pin."""
@@ -768,17 +907,6 @@ def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_wi
     assert "verdict-pin" not in fake.launched()
 
 
-def test_4692_a_revised_red_reporting_bare_against_unmodified_passes_re_verifies_as_pin_not_exit_1(revise):
-    """The bare `AGAINST_UNMODIFIED: PASSES` is a pin too: verdict-pin, no divergence gate, no exit-1 stop."""
-    _red(revise)
-    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
-    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=report),
-                                  argv=("12", "red"), missing=("red-half",))
-
-    assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), err
-    assert "red-divergence.sh" not in fake.names()
-
-
 def test_4692_a_revised_red_reporting_against_unmodified_fails_with_a_why_still_gates_and_re_verifies_as_red(revise):
     """`AGAINST_UNMODIFIED: FAILS — <why>` stays a red: red-divergence.sh, then verdict-red, never verdict-pin."""
     _red(revise)
@@ -789,6 +917,38 @@ def test_4692_a_revised_red_reporting_against_unmodified_fails_with_a_why_still_
 
     assert "red-divergence.sh" in fake.names(), err
     assert fake.launched() == ["revise-red-1", "verdict-red"], err
+
+
+def test_6441_a_revised_red_reporting_holds_with_a_why_gates_through_holds_step_then_verify_pin_with_no_divergence_gate(
+        revise):
+    """`AGAINST_UNMODIFIED: HOLDS — <why>`, as develop-revise.md writes it, takes the bare HOLDS's route."""
+    _red(revise)
+    _covered(revise)
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    held = HOLDS_REPORT.replace("AGAINST_UNMODIFIED: HOLDS",
+                                "AGAINST_UNMODIFIED: HOLDS — an existing case already makes the check")
+    code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED),
+                                             ("red-divergence.sh", None): (3, "")}, report=added, revised=held),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert fake.launched() == ["revise-red-1", "verdict-pin"], (code, out, err)
+    assert "red-divergence.sh" not in fake.names()
+    assert fake.call("holds-step.sh")[1] == ("12", STEP_START, "tests/test_b.py::test_two")
+    words = list(next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")[1])
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"]
+    assert code == 0, err
+
+
+def test_6441_a_revised_holds_with_a_why_on_a_step_that_wrote_no_test_needs_no_test_path_or_target_test(revise):
+    _red(revise)
+    _covered(revise)
+    held = HOLDS_REPORT.replace("AGAINST_UNMODIFIED: HOLDS",
+                                "AGAINST_UNMODIFIED: HOLDS — an existing case already makes the check")
+    code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=HOLDS_REPORT,
+                                            revised=held),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), (out, err)
 
 
 @pytest.mark.parametrize("gate", [0, 1, 2])

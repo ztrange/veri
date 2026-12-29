@@ -346,6 +346,22 @@ def test_4472_with_branch_in_the_pinned_skip_verify_it_launches_no_leaf_and_reco
     assert (launches, marks) == ([], [("verify-branch-skipped", "reason=switched-off")])
 
 
+def test_6441_a_switched_off_verify_branch_records_its_skip_event_with_an_empty_step(monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "issue-12-skip-verify").write_text("branch\n")
+    steps = []
+
+    monkeypatch.setattr(fused, "mark", lambda where, wt_, n, step, *fields, **more: steps.append(step))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    assert steps == [""]
+
+
 def test_4472_with_branch_in_the_pinned_skip_verify_it_writes_skipped_to_the_verdict_branch_exit_file_and_exits_0(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
