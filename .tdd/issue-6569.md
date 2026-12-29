@@ -25,7 +25,7 @@
 - [x] a REJECT with `MOVED_GAP:` lines writes no `.tdd/issue-<n>-moved-gaps.md` and files no issue ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [x] a PASS with no `MOVED_GAP:` line writes no `.tdd/issue-<n>-moved-gaps.md` and makes no GitHub call ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [x] a PASS whose reason holds `MOVED_GAP:` lines writes every one of them, its file, symbol and behaviour, to `.tdd/issue-<n>-moved-gaps.md` in the worktree and exits 0; a new module this step adds under `skills/tdd/scripts/veri/` gets its entry in `skills/tdd/scripts/veri/README.md` in the same step, and the case fakes the GitHub calls the later steps add (list, label, create) ⟦criterion 2⟧
-- [ ] a PASS whose `MOVED_GAP:` line is written in another case, with leading space, as a list bullet or behind an opening backtick writes that gap to `.tdd/issue-<n>-moved-gaps.md`; one parametrized case ⟦criterion 2⟧
+- [x] a PASS whose `MOVED_GAP:` line is written in another case, with leading space, as a list bullet or behind an opening backtick writes that gap to `.tdd/issue-<n>-moved-gaps.md`; one parametrized case ⟦criterion 2⟧
 - [ ] a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names a lane, files one issue titled `Replace the untested code #<n> moved`, labelled exactly `legacy`, `candidate` and `filed-by:<lane>`, the lane as `tunables.lane_of` reads it from `VERI_LABEL`, so neither the opt-in label nor `refactor` ⟦criterion 2⟧
 - [ ] a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names no lane, files that issue with `filed-by:main` as its lane label ⟦criterion 2⟧
 - [ ] a label of that issue the repository lacks (`legacy`) is created before the issue is filed ⟦criterion 2⟧
