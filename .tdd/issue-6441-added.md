@@ -1,0 +1,1 @@
+- [ ] A `fails-at-base.sh` call with a case id that exits 2 through an unexpected exception in `judge` records the answer 2 in `.tdd/fails-at-base.record`, replacing the earlier record, instead of leaving that earlier record in place ⟦added⟧ ⟦criterion 2⟧
