@@ -17,10 +17,7 @@ import run_start
 import surround_mutants
 
 MARK = "CALLER_BREAK:"
-LINE = re.compile(r"^%s.*$" % MARK, re.MULTILINE)
-NO_USE = re.compile(r"%s ([^|]+) \| none" % MARK)
 BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
-CAUGHT = ": " + break_check.CAUGHT
 LOOK = "caller-breaks"
 LABEL = "verify"
 DIFF_REASON = os.path.join(".tdd", "verify-diff.reason")
@@ -33,9 +30,11 @@ def report_of(step_run):
         return extract_result.extract(f.read())
 
 
-def break_lines(report):
-    """The report's CALLER_BREAK: lines that are breaks, `<file> | none` being none."""
-    return [line for line in LINE.findall(report) if not NO_USE.fullmatch(line)]
+def read_rows(report):
+    """The report's CALLER_BREAK: lines that are breaks, and the files of its `<file> | none` lines."""
+    no_use = re.compile(r"%s ([^|]+) \| none" % MARK)
+    found = [(line, no_use.fullmatch(line)) for line in re.findall(r"^%s.*$" % MARK, report, re.MULTILINE)]
+    return [line for line, none in found if not none], {none[1] for _, none in found if none}
 
 
 def start(step_run, reject):
@@ -43,15 +42,14 @@ def start(step_run, reject):
     nothing, with no row. Calls reject(step_run, "verify", reason) first for rows that cannot be applied, or for a file
     that owes a row and has none."""
     n, wt, _, _ = step_run
-    report = report_of(step_run)
-    reported = LINE.findall(report)
-    rows = [(line, row_of(wt, line)) for line in break_lines(report)]
+    breaks, no_use_files = read_rows(report_of(step_run))
+    rows = [(line, row_of(wt, line)) for line in breaks]
     unapplied = [line for line, row in rows if row is None]
     if unapplied:
         reject(step_run, LABEL, "REJECT: these rows cannot be applied:\n"
                + "".join(line + "\n" for line in unapplied))
     commits = migrate_commits(n, wt)
-    named = {row["file"] for _, row in rows} | {found[1] for found in map(NO_USE.fullmatch, reported) if found}
+    named = {row["file"] for _, row in rows} | no_use_files
     missing = owing(n, wt, commits) - named
     if missing:
         reject(step_run, LABEL, "REJECT: these files have no %s line:\n" % MARK
@@ -87,6 +85,7 @@ def reject_unnoticed(step_run, reject, record):
     prints each row it answered `unchecked` and calls reject(step_run, "verify", reason) when it answered `unpinned`
     for a row, else raises fused.Stop with exit 2 unless every row was answered `caught` or `unchecked`."""
     wt = step_run.wt
+    caught = ": " + break_check.CAUGHT
     fused.wait_over(fused.call(DETACH, "wait", LOOK, cwd=wt)[0], LOOK, record)
     with open(os.path.join(wt, ".tdd", LOOK + ".out")) as f:
         answers = f.read().splitlines()
@@ -100,7 +99,7 @@ def reject_unnoticed(step_run, reject, record):
                + "".join(row + "\n" for row in unnoticed))
     with open(os.path.join(wt, BREAKS)) as f:
         rows = len(f.readlines())
-    if sum(line.endswith((CAUGHT, break_check.UNCHECKED)) for line in answers) < rows:
+    if sum(line.endswith((caught, break_check.UNCHECKED)) for line in answers) < rows:
         raise fused.Stop(LABEL, "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
 
 

@@ -5,16 +5,14 @@ import re
 import caller_breaks
 import case_deletions
 
-KEPT = re.compile(r"^KEPT_PIN: (.+?)::(.+)$", re.MULTILINE)
-
 
 def reject_wrong_deletions(step_run, reject):
     report = caller_breaks.report_of(step_run)
-    kept = set(KEPT.findall(report))
+    kept = set(re.findall(r"^KEPT_PIN: (.+?)::(.+)$", report, re.MULTILINE))
     reason = pins_left(step_run.wt, step_run.values["step_base"], kept)
     if reason:
         reject(step_run, "verify", reason)
-    if len(kept) > len(caller_breaks.break_lines(report)):
+    if len(kept) > len(caller_breaks.read_rows(report)[0]):
         reject(step_run, "verify", "REJECT: more kept pins than CALLER_BREAK: breaks: %s\n"
                % ", ".join("%s::%s" % case for case in sorted(kept)))
 
