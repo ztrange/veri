@@ -12,6 +12,7 @@ import github
 import github_queue
 import ledger
 import parse_verdict
+import refactor_candidates
 import run_dir
 import run_records
 import tunables
@@ -101,16 +102,12 @@ def record_moved_gaps(n, wt):
         body = moved_gaps_body(n, wt, left) if left else "No untested code that #%s moved is left to list.\n" % n
         existing = github_queue.open_titled(title)
         filed = None
-        try:
+        with refactor_candidates.queued_on_rate_limit(title, body, labels, wt):
             if existing:
                 filed = str(existing[0]["number"])
                 github_queue.replace_body(filed, body)
             elif left:
                 filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
-        except github.NoAnswer as refused:
-            if "secondary rate limit" not in refused.detail:
-                raise
-            github_queue.queue_issue(github_queue.root(wt), title, body, labels)
         if gaps:
             with open(path, "w") as f:
                 f.write("".join("%s | #%s\n" % (gap, number or filed)

@@ -1,5 +1,6 @@
 """refactor-candidates.sh's one candidates issue per run, filed in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import json
 import os
 import re
@@ -78,11 +79,22 @@ def grouped(run_rows):
     return "\n\n".join("## %s\n%s" % (name, "\n".join(group)) for name, group in modules.items())
 
 
+@contextlib.contextmanager
+def queued_on_rate_limit(title, body, labels, start=None):
+    """A post in the block that the secondary rate limit refuses queues the issue and ends the block."""
+    try:
+        yield
+    except github.NoAnswer as refused:
+        if "secondary rate limit" not in refused.detail:
+            raise
+        github_queue.queue_issue(github_queue.root(start), title, body, labels)
+
+
 def replace_or_create(title, body, emptied):
     """The url of issue `title`, replaced (`emptied` with no body) or, if none is open, created, else None."""
     labels = ("refactor", "refactor-owed")
     existing = github_queue.open_titled(title)
-    try:
+    with queued_on_rate_limit(title, body, labels):
         if existing:
             number = str(existing[0]["number"])
             body = body if body.strip() else emptied
@@ -95,13 +107,9 @@ def replace_or_create(title, body, emptied):
             number = re.search(r"([0-9]+)\s*$", url).group(1)
             for label in labels:
                 github.gh_issue_add_label(number, label)
-    except github.NoAnswer as refused:
-        if "secondary rate limit" not in refused.detail:
-            raise
-        github_queue.queue_issue(github_queue.root(), title, body, labels)
-        sys.stderr.write("refactor-candidates: GitHub refused the post; queued the issue %s\n" % title)
-        return None
-    return url
+        return url
+    sys.stderr.write("refactor-candidates: GitHub refused the post; queued the issue %s\n" % title)
+    return None
 
 
 def follow_up(issue):
