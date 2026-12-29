@@ -108,3 +108,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` 
 - Leaky Scope: Move Statements into Function — the module constant `BUDGET` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
 - test-only | Duplicated Code: Extract Function — the new case in `skills/tdd/scripts/tests/py/unit/test_break_check.py` repeats the fake-clock setup and the budgeted `run_cli` call of the other `test_6563_` budget cases; move them into a shared helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split it by pass (own case, other files, halving, budget)
+taken | Leaky Scope: Move Statements into Function — the module constant `BUDGET` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
