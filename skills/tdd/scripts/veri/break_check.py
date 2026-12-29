@@ -41,7 +41,9 @@ def main(argv):
     seconds = tunables.read(budget, None)
     if seconds is None:
         issue = tunables.read("VERI_ISSUE")
-        limit = tunables.read("VERI_TIMEOUT") or leaf_timeout.settled("", issue)
+        limit = tunables.read("VERI_TIMEOUT")
+        with suppress(leaf_timeout.Malformed):
+            limit = limit or leaf_timeout.settled("", issue)
         longest = tunables.default(budget)
         seconds = str(max(1, min(int(limit) // 2, int(longest)))) if limit else longest
     if not tunables.parses(budget, seconds):
