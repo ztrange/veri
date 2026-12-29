@@ -2310,7 +2310,7 @@ def test_6571_with_the_budget_unset_a_veri_timeout_that_is_no_whole_number_of_at
     assert bounds == [1800, 1800]
 
 
-@pytest.mark.parametrize("budget", [100, 3000], ids=["below-half-the-limit", "above-the-limit"])
+@pytest.mark.parametrize("budget", [100, 669], ids=["below-half-the-limit", "exactly-half-the-limit"])
 def test_6571_a_set_budget_is_the_budget_whatever_the_runs_timeout_pin(
     run_cli, fake_processes, monkeypatch, tmp_path, budget
 ):
@@ -2341,6 +2341,7 @@ def test_6571_a_set_budget_is_the_budget_whatever_the_runs_timeout_pin(
 
     assert (code, out) == (1, "first: unpinned\n"), err
     assert bounds == [budget, budget]
+    assert err == ""
 
 
 def test_6571_a_set_but_empty_budget_is_refused_and_not_replaced_by_half_the_runs_timeout_pin(
