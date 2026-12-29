@@ -2496,3 +2496,29 @@ def test_6563_a_budget_that_ends_during_the_commands_run_of_a_single_row_prints_
     assert (code, out, now[0] - 1000.0) == (2, "first: unchecked\n", 100.0), err
     assert seen == [b"kept\n", b"broken\n"]
     assert (tmp_path / "one.py").read_bytes() == b"kept\n"
+
+
+def test_6563_a_test_file_given_twice_before_the_separator_is_tried_only_once(run_cli, fake_processes, tmp_path):
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    given_file = "tests/test_given.py"
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    file_runs = []
+
+    def every_break_green(line, **kwargs):
+        if "run-quiet --short" in line and line.endswith(f" {given_file}"):
+            file_runs.append((tmp_path / "one.py").read_bytes())
+        else:
+            assert line == "run-the-tests"
+        return (0, "", "")
+
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=every_break_green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", given_file, given_file, "--", "run-the-tests"], cwd=tmp_path
+    )
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert file_runs == [b"kept\n", b"broken\n"]
