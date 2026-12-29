@@ -42,10 +42,7 @@ def main(argv):
         if answers[-1]:
             print(f"{row['name']}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
-    together = check(rest, argv[2:]) if rest else []
-    for row, answer in zip(rest, together, strict=True):
-        print(f"{row['name']}: {answer}")
-    answers += together
+    answers += check(rest, argv[2:]) if rest else []
     if NO_ANSWER in answers:
         return 2
     return 1 if UNPINNED in answers else 0
@@ -118,16 +115,22 @@ def check(rows, command):
     except subprocess.TimeoutExpired:
         hung = True
     if ran and not ran.returncode:
-        return [UNPINNED] * len(rows)
+        return settled(rows, UNPINNED)
     unanswered = hung or ran and unloaded(ran)
     if len(rows) == 1:
-        return [NO_ANSWER if unanswered else CAUGHT]
+        return settled(rows, NO_ANSWER if unanswered else CAUGHT)
     return split(rows, command) if unanswered else split_red(rows, command)
+
+
+def settled(rows, answer):
+    for row in rows:
+        print(f"{row['name']}: {answer}", flush=True)
+    return [answer] * len(rows)
 
 
 def check_red(rows, command):
     if len(rows) == 1:
-        return [CAUGHT]
+        return settled(rows, CAUGHT)
     return split_red(rows, command)
 
 

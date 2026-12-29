@@ -1,8 +1,10 @@
 """In-process cases for veri/break_check.py, the module break-check.sh is a shim over."""
 import importlib
+import io
 import json
 import os
 import re
+import sys
 
 import pytest
 
@@ -1183,3 +1185,29 @@ def test_6563_a_shared_case_whose_run_with_no_break_outlives_the_bound_is_not_ru
 
     assert (code, out) == (2, "first: no-answer\nsecond: no-answer\n")
     assert case_runs.count(set()) == 1
+
+
+def test_6563_in_the_halving_a_row_of_the_first_half_is_printed_before_the_run_of_the_second_half_starts(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    flushed = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(flushed, encoding="utf-8"))
+    flushed_as_second_ran_alone = []
+
+    def red_on_first(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if broken == {"second"}:
+            flushed_as_second_ran_alone.append(flushed.getvalue())
+        return (int("first" in broken), "", "")
+
+    fake_processes.answers({}, default=red_on_first)
+
+    break_check = importlib.import_module("veri.break_check")
+    run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert flushed_as_second_ran_alone == [b"first: caught\n"]
