@@ -73,3 +73,9 @@
 - Leaky Scope: Move Statements into Function — the module constant `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used by `main` only
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 2158 lines; split it by behaviour (own case, other files, printing, budget)
 - test-only | Duplicated Code: Extract Function — the cases in `test_break_check.py` repeat the fake-process setup (the `git rev-parse --show-toplevel` answer and the `veri.break_check` import and run); move it into a shared helper
+### the given test files are tried from the quickest of their runs with no break applied to the slowest: of two, the slower given first, a row the quicker one catches is never run against the slower one with its break ⟦added⟧ ⟦criterion 5⟧
+- Long Function: Extract Function — the body of `main` in `skills/tdd/scripts/veri/break_check.py` is over 30 lines; extract reading the rows and the run with no break into their own functions
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the new quicker-file-first case and the budget cases repeat the fake-clock setup and the `FakePopen.communicate` patch; move them into one helper
+- test-only | Duplicated Code: Extract Function — the same file repeats the import of `veri.break_check` followed by the `run_cli` call, and the fake `git rev-parse` answer setup, across most cases; move them into helpers
+- test-only | Long Function: Extract Function — the new quicker-file-first case, like several older cases in that file, has a body over 30 lines
+- test-only | Large Module: Extract Class — `test_break_check.py` is over 400 lines; split it by pass (own case, other files, halving, budget)
