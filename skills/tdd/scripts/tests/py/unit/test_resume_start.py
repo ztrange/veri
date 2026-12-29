@@ -1322,6 +1322,26 @@ def test_6484_after_a_carried_rebase_a_reject_of_a_case_a_ticked_puts_back_step_
         1, "stopped at 4 bailed revise-exhausted", [("12", "revise-exhausted", "test-change")], 0, [(True, True)])
 
 
+def test_6565_a_failing_bail_sh_after_a_second_reject_still_stops_resume_start_bailed_revise_exhausted(
+        resume, monkeypatch):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "issue-12.md").write_text(LEDGER.replace(
+        "- [ ] two",
+        "- [x] put it back ⟦puts-back: tests/t.py::test_a⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧\n- [ ] two"))
+    (resume.wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step), ("bail.sh", None): (7, "")},
+                  waits={"verdict-test-change": [1]})
+    monkeypatch.setattr(importlib.import_module("preflight_support"), "run_script", fake)
+
+    code, out, _, _ = resume(fake=fake)
+
+    assert (code, out.splitlines()[-1], fake.bails()) == (
+        1, "stopped at 4 bailed revise-exhausted", [("12", "revise-exhausted", "test-change")])
+
+
 def test_6484_a_resume_reject_that_names_every_judged_case_keeps_the_rebased_from_file(resume, monkeypatch):
     step = LEDGER.splitlines()[2][len("- [x] "):]
     record_path = importlib.import_module("frozen_record").record_path
