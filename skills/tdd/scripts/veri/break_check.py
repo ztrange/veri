@@ -15,6 +15,7 @@ from pathlib import Path
 
 import detect_test_command
 import entry
+import leaf_timeout
 import tunables
 from mutation_probe import load_failure, run_with, time_bound
 
@@ -37,9 +38,14 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     test_files, command = argv[1:split], argv[split + 1 :]
     budget = "VERI_BREAK_CHECK_BUDGET"
-    if not tunables.parses(budget, tunables.get(budget)):
+    seconds = tunables.read(budget, None)
+    if seconds is None:
+        issue = tunables.read("VERI_ISSUE")
+        pin = leaf_timeout.settled("", issue)
+        seconds = str(int(pin) // 2) if pin else tunables.default(budget)
+    if not tunables.parses(budget, seconds):
         return entry.refuse(f"break-check.sh: {budget} must be a whole number of seconds >= 1")
-    deadline = time.monotonic() + int(tunables.get(budget))
+    deadline = time.monotonic() + int(seconds)
     rows = []
     for number, line in enumerate(Path(argv[0]).read_text().splitlines(), 1):
         row = parsed(line)
