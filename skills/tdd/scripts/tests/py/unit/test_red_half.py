@@ -242,6 +242,13 @@ def test_6441_a_plain_steps_passes_checks_the_base_and_whatever_it_answers_launc
     assert words[words.index("pin"):] == ("pin", ".tdd/issue-12-spec.md", target)
 
 
+def test_6441_the_verdict_pin_launch_writes_its_reason_and_errors_to_verify_pins_own_files(red):
+    code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
+
+    launch = next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")
+    assert (launch[4]["out"], launch[4]["err"]) == (".tdd/verify-pin.reason", ".tdd/verify-pin.err")
+
+
 def test_6441_a_plain_steps_passes_runs_fails_at_base_in_the_run_worktree(red):
     code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
 

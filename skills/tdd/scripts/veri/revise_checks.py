@@ -98,7 +98,8 @@ def revised_red(ctx, settled):
                          + " | ".join(unadded))
         if not holds(ctx, ids):
             return None
-        values.update(test_path=None, target_test=" | ".join(ids))
+        if not red_half.ci_repair(step):  # which goes on to Green with its own test
+            values.update(test_path=None, target_test=" | ".join(ids))
         return revise_verdict.verify(ctx, settled, "pin", ids)
     return red_checks(ctx, settled)
 

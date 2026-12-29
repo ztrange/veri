@@ -74,8 +74,7 @@ def run(n):
         at = pin(ctx, settled) if values.get("against") == PASSES else verify(ctx, settled)
     if at == VERDICT_PIN:
         waited(ctx, RED_2, VERDICT_PIN)
-        raise pin_passed(values)
-    if at == PIN_SKIPPED:
+    if at in (VERDICT_PIN, PIN_SKIPPED) and not ci_repair(step):
         raise pin_passed(values)
     if at == VERDICT_RED:
         waited(ctx, RED_2, VERDICT_RED)
@@ -292,9 +291,14 @@ def holds(rev, path, classes, name):
     return name in case_history.cases_at(rev, path)
 
 
+def ci_repair(step):
+    """A step whose test failed on CI and may pass here: it goes on to Green, never to the pin (RD16)."""
+    return ledger.has_kind(step, "⟦ci-repair⟧")
+
+
 def plain(step):
     return not (replaces_case.is_replaces_case_step(step) or ledger.has_kind(step, ledger.REPLACEMENT_MARK)
-                or ledger.has_kind(step, "⟦ci-repair⟧"))
+                or ci_repair(step))
 
 
 def red_report(ctx):
