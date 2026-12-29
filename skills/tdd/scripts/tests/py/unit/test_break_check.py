@@ -2522,3 +2522,36 @@ def test_6563_a_test_file_given_twice_before_the_separator_is_tried_only_once(ru
 
     assert (code, out) == (1, "first: unpinned\n"), err
     assert file_runs == [b"kept\n", b"broken\n"]
+
+
+def test_6563_a_test_file_that_two_rows_cases_name_is_tried_only_once_against_the_rows_left(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case_file = "tests/test_one.py"
+    rows = [
+        {"name": name, "file": f"{name}.py", "old": "kept", "new": "broken", "case": f"{case_file}::test_{name}"}
+        for name in names
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    file_runs_with_a_break = []
+
+    def every_run_green(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and line.endswith(f" {case_file}"):
+            if broken:
+                file_runs_with_a_break.append(broken)
+        else:
+            assert "run-quiet --short" in line or line == "run-the-tests"
+        return (0, "", "")
+
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=every_run_green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\nsecond: unpinned\n"), err
+    assert file_runs_with_a_break == [{"first", "second"}]
