@@ -28,3 +28,6 @@
 - Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
 - test-only | Duplicated Code: Extract Function — the arrange lines in `skills/tdd/scripts/tests/py/unit/test_break_check.py` (write each `.py` file, the `CLAUDE.md` quiet command and the rows to `breaks.jsonl`) repeat across the #6563 cases, including this step's new case and the one before it
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split the #6563 cases from the #6558 ones
+### several rows left are applied together for the run of a test file other rows name, and that run green, no row of them is run there alone and all go on to `<command…>` ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the `test_6563_*` cases repeat the same setup (write the `.py` files, `CLAUDE.md` and `breaks.jsonl`, register the `git rev-parse` fake, import and `run_cli`), which could move into a shared helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is longer than 400 lines and could be split by the behaviour its cases cover
