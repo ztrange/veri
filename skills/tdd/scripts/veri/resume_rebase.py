@@ -242,7 +242,10 @@ def _move_repair_before_green(n, wt):
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
     if tick == head:
         return
-    pr_finish.answered(SUBSTEP_4, "git", "rebase", "-X", "ours", "--onto", tick + "~1", tick, cwd=wt)
+    if fused.call("git", "rebase", "-X", "ours", "--onto", tick + "~1", tick, cwd=wt)[0] != 0:
+        unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", cwd=wt).splitlines()
+        pr_finish.answered(SUBSTEP_4, "git", "rm", "--", *unmerged, cwd=wt)
+        pr_finish.answered(SUBSTEP_4, "git", "-c", "core.editor=true", "rebase", "--continue", cwd=wt)
     pr_finish.answered(SUBSTEP_4, "git", "cherry-pick", tick, cwd=wt)
     pr_finish.answered(SUBSTEP_4, "git", "read-tree", "-m", "-u", "HEAD", head, cwd=wt)
     pr_finish.answered(SUBSTEP_4, "git", "commit", "--amend", "--no-edit", cwd=wt)
