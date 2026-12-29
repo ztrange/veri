@@ -85,29 +85,36 @@ def read_reason(wt):
 def record_moved_gaps(n, wt):
     gaps = [line for line in read_reason(wt).split("\n") if parse_verdict.BRANCH_RES[0].match(line)]
     if gaps:
-        with open(os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n), "w") as f:
-            f.write("".join(line + "\n" for line in gaps))
         lane = tunables.lane_of(tunables.get("VERI_LABEL")) or "main"
         labels = ("legacy", "candidate", "filed-by:" + lane)
         for label in labels:
             github.gh_label_ensure(label)
-        left = unheld(gaps)
+        named = holders(gaps)
+        left = [gap for gap, number in zip(gaps, named, strict=True) if number is None]
+        filed = None
         if left:
-            github.gh_issue_create("Replace the untested code #%s moved" % n, moved_gaps_body(n, wt, left), *labels)
+            url = github.gh_issue_create("Replace the untested code #%s moved" % n, moved_gaps_body(n, wt, left),
+                                         *labels)
+            filed = re.findall(r"\d+", url)[-1]
+        with open(os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n), "w") as f:
+            f.write("".join("%s | #%s\n" % (gap, number or filed) for gap, number in zip(gaps, named, strict=True)))
 
 
-def unheld(gaps):
+def holders(gaps):
+    """Per gap, the number of the open `legacy` issue that names it, or None."""
     others = json.loads(github.gh_issue_list("--state", "open", "--search", "label:legacy",
-                                             "--limit", "1000", "--json", "body"))
+                                             "--limit", "1000", "--json", "number,body"))
 
-    def held(gap):
+    def holder(gap):
         fields = [field.strip() for field in gap.split(":", 1)[1].split("|")]
-        return len(fields) > 2 and any(
-            all(re.search(r"(?<![\w/.-])" + re.escape(name) + r"(?![/.-]?\w)", other["body"] or "")
-                for name in fields[:2])
-            for other in others)
+        if len(fields) > 2:
+            for other in others:
+                if all(re.search(r"(?<![\w/.-])" + re.escape(name) + r"(?![/.-]?\w)", other["body"] or "")
+                       for name in fields[:2]):
+                    return other["number"]
+        return None
 
-    return [gap for gap in gaps if not held(gap)]
+    return [holder(gap) for gap in gaps]
 
 
 def moved_gaps_body(n, wt, gaps):

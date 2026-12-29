@@ -1514,3 +1514,38 @@ def test_6569_an_open_legacy_issue_with_a_null_body_names_no_gap_and_the_pass_fi
     code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
     listed = ["MOVED_GAP: lib/gears.py | mesh | an empty train raises" in body.split("\n") for body in bodies]
     assert (code, listed) == (0, [True])
+
+
+def test_6569_the_moved_gaps_file_records_beside_each_gap_the_filed_issues_number_or_that_of_the_legacy_issue_holding_it(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
+        "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    others = json.dumps([{"number": 40, "title": "Replace the untested gear code", "labels": [{"name": "legacy"}],
+                          "body": "Replace `mesh` in `lib/gears.py` by a component built with TDD.\n"}])
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", lambda *a: "https://github.com/o/r/issues/99\n")
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: pytest.fail("queued %s" % (a,)))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    lines = (wt / ".tdd" / "issue-12-moved-gaps.md").read_text().splitlines()
+    named = [[re.findall(r"\d+", line) for line in lines if behaviour in line]
+             for behaviour in ("an empty train raises", "a slack spring is refused")]
+    assert (code, named) == (0, [[["40"]], [["99"]]])
