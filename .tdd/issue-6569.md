@@ -40,7 +40,7 @@
 - [x] when other open `legacy` issues name every gap, no issue is filed and the stage exits 0 ⟦criterion 2⟧
 - [x] an open `legacy` issue with an empty (null) body counts as naming no gap: a PASS with `MOVED_GAP:` lines still files the issue with its gaps and exits 0 ⟦added⟧ ⟦criterion 2⟧
 - [x] `.tdd/issue-<n>-moved-gaps.md` records beside each gap the number of the issue that names it: the filed one, or the other open `legacy` issue that holds it ⟦criterion 2⟧
-- [ ] a second PASS of the same run, on a new tip, replaces the body of its open issue of that title with that PASS's gaps and files no other, that open issue never counting as another issue that holds them ⟦criterion 2⟧
+- [x] a second PASS of the same run, on a new tip, replaces the body of its open issue of that title with that PASS's gaps and files no other, that open issue never counting as another issue that holds them ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] a second PASS that leaves no gap to list, none found or every one held by another issue, replaces the body of the run's open issue by one line saying so; one parametrized case over the two ⟦criterion 2⟧
 - [ ] a second PASS with no `MOVED_GAP:` line removes the `.tdd/issue-<n>-moved-gaps.md` an earlier PASS of the run wrote ⟦criterion 2⟧
 - [ ] when GitHub gives no answer while the gaps are filed, the stage exits 2 ⟦criterion 2⟧

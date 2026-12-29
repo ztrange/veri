@@ -9,6 +9,7 @@ import detect_test_command
 import fused
 import fused_step
 import github
+import github_queue
 import ledger
 import parse_verdict
 import run_dir
@@ -89,21 +90,27 @@ def record_moved_gaps(n, wt):
         labels = ("legacy", "candidate", "filed-by:" + lane)
         for label in labels:
             github.gh_label_ensure(label)
-        named = holders(gaps)
+        title = "Replace the untested code #%s moved" % n
+        named = holders(gaps, title)
         left = [gap for gap, number in zip(gaps, named, strict=True) if number is None]
         filed = None
         if left:
-            url = github.gh_issue_create("Replace the untested code #%s moved" % n, moved_gaps_body(n, wt, left),
-                                         *labels)
-            filed = re.findall(r"\d+", url)[-1]
+            body = moved_gaps_body(n, wt, left)
+            existing = github_queue.open_titled(title)
+            if existing:
+                filed = str(existing[0]["number"])
+                github_queue.replace_body(filed, body)
+            else:
+                filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
         with open(os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n), "w") as f:
             f.write("".join("%s | #%s\n" % (gap, number or filed) for gap, number in zip(gaps, named, strict=True)))
 
 
-def holders(gaps):
-    """Per gap, the number of the open `legacy` issue that names it, or None."""
-    others = json.loads(github.gh_issue_list("--state", "open", "--search", "label:legacy",
-                                             "--limit", "1000", "--json", "number,body"))
+def holders(gaps, own_title):
+    """Per gap, the number of the other open `legacy` issue that names it, or None."""
+    listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:legacy",
+                                             "--limit", "1000", "--json", "number,title,body"))
+    others = [other for other in listed if other["title"] != own_title]
 
     def holder(gap):
         fields = [field.strip() for field in gap.split(":", 1)[1].split("|")]
