@@ -181,13 +181,13 @@ def judged_reply(leaf, command, guard, retries):
             relaunches += 1
             mark(role, "relaunch", "cause=tree-change")
             continue
-        code, reason, err = parse(without_checks(launched.stdout) if leaf == "verify-green" else launched.stdout,
-                                  leaf == "verify-branch")
+        read = parse_verdict.branch_verdict if leaf == "verify-branch" else parse_verdict.verdict
+        code, reason, err = parse(without_checks(launched.stdout) if leaf == "verify-green" else launched.stdout, read)
         if err:
             entry.write(sys.stderr, err.removesuffix("\n"))
         contradicted = leaf == "verify-branch" and (
             code == 0 and any(map(parse_verdict.BRANCH_RES[1].match, reason.split("\n")))
-            or code == 1 and parse_verdict.only_moved_gaps(reason, True))
+            or code == 1 and parse_verdict.only_moved_gaps(reason))
         if contradicted:
             code = 2
         no_verdict = contradicted or (code == 2 and "no VERDICT: line found" in err)
@@ -329,8 +329,8 @@ def without_checks(out):
     return b"\n".join(line for line in out.split(b"\n") if not CHECK_RE.match(line.replace(b"\0", b"")))
 
 
-def parse(out, moved_gaps):
-    return parse_verdict.verdict(out.replace(b"\0", b"").decode("utf-8", "surrogateescape"), moved_gaps)
+def parse(out, read):
+    return read(out.replace(b"\0", b"").decode("utf-8", "surrogateescape"))
 
 
 if __name__ == "__main__":

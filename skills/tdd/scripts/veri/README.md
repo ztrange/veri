@@ -757,8 +757,9 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 ## parse_verdict
 parse-verdict.sh's transform, run in-process.
 - `BRANCH_RES`: the compiled, lenient patterns of a `MOVED_GAP:` line and an `UNPINNED:` line, in that order.
-- `only_moved_gaps(reason, moved_gaps)`: truthy when `moved_gaps` and every line of `reason` is a `MOVED_GAP:` line.
-- `verdict(text, moved_gaps=False)`: `(code, reason, err)` of a verifier's output: 0 PASS, 1 REJECT, 2 no answer; `moved_gaps` keeps the `branch` phase's lines in the reason.
+- `only_moved_gaps(reason)`: true when every line of `reason` is a `MOVED_GAP:` line.
+- `verdict(text)`: `(code, reason, err)` of a verifier's output: 0 PASS, 1 REJECT, 2 no answer.
+- `branch_verdict(text)`: `verdict` for the `branch` phase, keeping its `MOVED_GAP:` and `UNPINNED:` lines in the reason.
 
 ## case_deletions
 

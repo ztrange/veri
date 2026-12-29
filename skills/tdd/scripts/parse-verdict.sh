@@ -15,7 +15,7 @@
 # exit:    0 PASS · 1 REJECT · 2 malformed/no recognisable verdict (stdout empty,
 #          a diagnostic on stderr).
 #
-# The `branch` phase (parse_verdict.verdict's `moved_gaps`, not set by this command line) keeps
+# The `branch` phase (parse_verdict.branch_verdict, not called by this command line) keeps
 # `MOVED_GAP:` and `UNPINNED:` lines on either side of the verdict; verify.sh reads a PASS with an
 # `UNPINNED:` line, or a REJECT with only `MOVED_GAP:` lines, as no verdict.
 . "$(dirname "$0")/lib/shim-python.sh"
