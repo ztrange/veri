@@ -2201,3 +2201,29 @@ def test_6569_on_a_second_pass_the_moved_gaps_file_names_the_runs_open_issue_bes
     named = [[re.findall(r"#(\d+)", line) for line in lines if behaviour in line]
              for behaviour in ("an empty train raises", "a slack spring is refused")]
     assert (code, named) == (0, [[["40"]], [["40"]]])
+
+
+def test_6569_on_a_pass_the_branch_passed_and_branch_verified_files_record_head_as_read_after_the_reviewer_ran(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    head = ["e" * 40]
+
+    def reviewer_runs(*a, **kw):
+        head[0] = "f" * 40
+
+    def git(name, *args, **kw):
+        return (0, head[0] + "\n", "") if name == "git" and "rev-parse" in args else (0, "", "")
+
+    monkeypatch.setattr(fused, "launch", reviewer_runs)
+    monkeypatch.setattr(fused, "call", git)
+    monkeypatch.setattr(fused, "run_script", git)
+    code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    written = [(wt / ".tdd" / name).read_text() for name in ("issue-12-branch-passed", "issue-12-branch-verified")]
+    assert (code, written) == (0, ["f" * 40 + "\n"] * 2)
