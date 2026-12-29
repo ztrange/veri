@@ -79,3 +79,4 @@
 - test-only | Duplicated Code: Extract Function — the same file repeats the import of `veri.break_check` followed by the `run_cli` call, and the fake `git rev-parse` answer setup, across most cases; move them into helpers
 - test-only | Long Function: Extract Function — the new quicker-file-first case, like several older cases in that file, has a body over 30 lines
 - test-only | Large Module: Extract Class — `test_break_check.py` is over 400 lines; split it by pass (own case, other files, halving, budget)
+taken | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
