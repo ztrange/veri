@@ -267,10 +267,10 @@ def render(parsed, chosen):
         if "RED_CASES" in spliced and chosen.replaces_red and phase == "revise":
             values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
         if phase == "revise" and revised_phase != "red":
-            text = re.sub(rb"^(?:FAIL_OUTPUT|PREDICTION_NOTE|SETUP|TEST_PATH|TARGET_TEST):.*\n", b"", text,
-                          flags=re.MULTILINE)
-            text = text.replace(b" PREDICTION: FAIL_OUTPUT: PREDICTION_NOTE: SETUP:? TEST_PATH:? TARGET_TEST:? |",
-                                b" PREDICTION: |")
+            text = re.sub(rb"^(?:FAIL_OUTPUT|PREDICTION_NOTE|SETUP|TEST_PATH|TARGET_TEST|COVERING_TESTS):.*\n", b"",
+                          text, flags=re.MULTILINE)
+            text = re.sub(rb" PREDICTION: FAIL_OUTPUT: PREDICTION_NOTE: SETUP:\? TEST_PATH:\? TARGET_TEST:\?"
+                          rb"(?: COVERING_TESTS:\?)? \|", b" PREDICTION: |", text)
         values.update(_spliced(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
         for placeholder, path in optional.items():
             values[placeholder] = _read(path)
