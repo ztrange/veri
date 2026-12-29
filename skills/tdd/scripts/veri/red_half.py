@@ -97,8 +97,14 @@ def verify(ctx, settled):
             f.write("skipped\n")
         return None
     launch_verdict("2", ctx, settled)
-    fused.save_wait(wt, n, NAME, VERDICT_RED, values, step)
-    return VERDICT_RED
+    return awaiting(ctx, VERDICT_RED)
+
+
+def awaiting(ctx, leaf):
+    """Save the wait on <leaf>, the verdict just launched; returns <leaf>."""
+    n, wt, step, values = ctx
+    fused.save_wait(wt, n, NAME, leaf, values, step)
+    return leaf
 
 
 def launch_verdict(where, ctx, settled):
@@ -119,11 +125,10 @@ def judge(where, ctx, settled, phase, *subjects):
 
 def pin(ctx, settled):
     """A plain step's PASSES: the branch-base check, whatever it answers, then verdict-pin over the target test."""
-    n, wt, step, values = ctx
+    n, wt, _, values = ctx
     fused.call(fused.script("fails-at-base.sh"), n, values["target_test"], cwd=wt)
     launch_pin("2", ctx, settled)
-    fused.save_wait(wt, n, NAME, VERDICT_PIN, values, step)
-    return VERDICT_PIN
+    return awaiting(ctx, VERDICT_PIN)
 
 
 def launch_pin(where, ctx, settled, ids=None):
