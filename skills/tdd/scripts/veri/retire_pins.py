@@ -6,6 +6,7 @@ import caller_breaks
 import case_deletions
 
 KEPT = re.compile(r"^KEPT_PIN: (.+?)::(.+)$", re.MULTILINE)
+_CASE_ID = "%s::%s"
 
 
 def reject_wrong_deletions(step_run, reject):
@@ -29,11 +30,11 @@ def pins_left(wt, base, kept=frozenset()):
         rewritten = case_deletions.not_moved(kept, kept, base)
     if left or emptied:
         return ("REJECT: cases or test files the run's Surround commits added are still at HEAD: %s\n"
-                % ", ".join(["%s::%s" % case for case in left] + emptied))
+                % ", ".join([_CASE_ID % case for case in left] + emptied))
     if rewritten:
         return ("REJECT: kept pins have another body than before this step: %s\n"
-                % ", ".join("%s::%s" % case for case in rewritten))
+                % ", ".join(_CASE_ID % case for case in rewritten))
     if gone:
         return ("REJECT: cases the run's Surround commits did not add are gone: %s\n"
-                % ", ".join("%s::%s" % case for case in gone))
+                % ", ".join(_CASE_ID % case for case in gone))
     return None
