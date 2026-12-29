@@ -23,6 +23,7 @@ NO_ANSWER = "no-answer"
 CAUGHT = "caught"
 UNPINNED = "unpinned"
 UNCHECKED = "unchecked"
+NAME = "name"
 FILE = "file"
 OLD = "old"
 NEW = "new"
@@ -60,7 +61,7 @@ def main(argv):
     for row in rows:
         answers.append(case_runs.answer_alone(row))
         if answers[-1]:
-            print(f"{row['name']}: {answers[-1]}", flush=True)
+            print(f"{row[NAME]}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     answers += case_runs.settle_by_other_files(rest)
     answers += Halving(command, deadline).check(rest) if rest else []
@@ -74,7 +75,7 @@ def parsed(line):
         row = json.loads(line)
     except ValueError:
         return None
-    if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("name", FILE, OLD, NEW)):
+    if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in (NAME, FILE, OLD, NEW)):
         return row
     return None
 
@@ -232,7 +233,7 @@ class Halving:
 
 def settled(rows, answer):
     for row in rows:
-        print(f"{row['name']}: {answer}", flush=True)
+        print(f"{row[NAME]}: {answer}", flush=True)
     return [answer] * len(rows)
 
 
