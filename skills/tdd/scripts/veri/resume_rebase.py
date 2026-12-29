@@ -246,6 +246,7 @@ def _move_repair_before_green(verified):
 
     def git(*args):
         return pr_finish.answered(SUBSTEP_4, "git", *args, cwd=wt)
+    pick = "cherry-pick"
     tick = _last_tick(wt, ledger, "HEAD")
     head = git("rev-parse", "HEAD").strip()
     last = _last_replayed(wt, ledger, tick, pre)
@@ -255,12 +256,12 @@ def _move_repair_before_green(verified):
         while fused.call("git", "-c", "core.editor=true", "rebase", "--continue", cwd=wt)[0] != 0:
             _remove_unmerged(wt)
     repair = git("commit-tree", head + "^{tree}", "-p", last, "-m", "repair").strip()
-    if _removed_conflicts(wt, "cherry-pick", tick):
+    if _removed_conflicts(wt, pick, tick):
         git("commit", "-C", tick)
-    _removed_conflicts(wt, "cherry-pick", "-n", repair, side="theirs")
+    _removed_conflicts(wt, pick, "-n", repair, side="theirs")
     git("commit", "--amend", "--no-edit")
     for sha in git("rev-list", "--reverse", tick + ".." + last).split():
-        if _removed_conflicts(wt, "cherry-pick", "--keep-redundant-commits", sha):
+        if _removed_conflicts(wt, pick, "--keep-redundant-commits", sha):
             git("commit", "--allow-empty", "-C", sha)
     git("read-tree", "-m", "-u", "HEAD", head)
     git("commit", "--amend", "--no-edit", "--allow-empty")
