@@ -1109,3 +1109,39 @@ def test_6563_a_case_that_two_rows_name_is_run_with_no_break_applied_once_and_bo
 
     assert (code, out) == (0, "first: caught\nsecond: caught\n")
     assert case_runs.count(set()) == 1
+
+
+def test_6563_of_two_rows_naming_different_cases_only_the_one_whose_case_is_green_without_its_break_is_caught(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    cases = ["tests/test_green.py::test_it", "tests/test_red.py::test_it"]
+    rows = [
+        {"name": name, "file": f"{name}.py", "old": "kept", "new": "broken", "case": case}
+        for name, case in zip(names, cases, strict=True)
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    together = []
+
+    def red_file_always_red_green_file_red_on_first(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and "tests/test_red.py" in line:
+            return (1, "", "")
+        if "run-quiet --short" in line and "tests/test_green.py" in line:
+            return (int("first" in broken), "", "")
+        assert line == "run-the-tests"
+        together.append(broken)
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_file_always_red_green_file_red_on_first
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
+    assert {"second"} in together
