@@ -136,6 +136,7 @@ TUNABLES = {
     "VERI_CI_FLAKE_RERUNS": Tunable(tokens, "1", "a whole number"),
     "VERI_TEST_QUALITY_FIXES": Tunable(tokens, "3", "a whole number"),
     "VERI_BRANCH_REPAIRS": Tunable(tokens, "2", "a whole number"),
+    "VERI_BREAK_CHECK_BUDGET": Tunable(positive_tokens, "1800"),
 
     "VERI_REFACTOR_BUDGET": Tunable(tokens, "5"),
     "VERI_ISSUE_REFACTOR_BUDGET": Tunable(tokens, "10"),

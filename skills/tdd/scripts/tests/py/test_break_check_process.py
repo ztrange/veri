@@ -1,6 +1,7 @@
 """Cases that run break-check.sh on real python runs."""
 import json
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -116,3 +117,79 @@ def test_6558_a_term_makes_break_check_exit_128_plus_the_signal_number_with_no_r
                          cwd=tmp_path, capture_output=True, text=True, timeout=10)
 
     assert (ran.returncode, ran.stdout) == (128 + signal.SIGTERM, ""), ran.stderr
+
+
+@pytest.mark.process("break-check.sh whose stdout pipe is read while the sh command it runs waits with a break applied")
+def test_6563_a_row_its_own_case_answered_is_read_from_stdout_while_the_later_run_of_the_command_is_still_going(
+    tmp_path
+):
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: sh quiet.sh\n")
+    (tmp_path / "quiet.sh").write_text("grep -q alpha one.txt\n")
+    (tmp_path / "one.txt").write_text("alpha\n")
+    (tmp_path / "two.txt").write_text("gamma\n")
+    rows = [
+        {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta", "case": "test one"},
+        {"name": "two", "file": "two.txt", "old": "gamma", "new": "delta"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    started = tmp_path / "started"
+    command = ["sh", "-c", "grep -q gamma two.txt && exit 0; echo $$ > started; exec sleep 20"]
+    env = {name: value for name, value in os.environ.items() if name != "PYTHONUNBUFFERED"}
+    checker = subprocess.Popen([str(SCRIPTS / "break-check.sh"), "breaks.jsonl", "--", *command],
+                               cwd=tmp_path, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    sleeper = None
+    try:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not (started.exists() and started.read_text().endswith("\n")):
+            time.sleep(0.02)
+        assert started.exists(), "the run with the other row's break applied never started"
+        sleeper = int(started.read_text())
+        readable = select.select([checker.stdout], [], [], 2)[0]
+        printed = os.read(checker.stdout.fileno(), 4096) if readable else b""
+        read = (printed, checker.poll())
+    finally:
+        if checker.poll() is None:
+            checker.send_signal(signal.SIGTERM)
+            try:
+                checker.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                checker.kill()
+                checker.wait()
+        checker.stdout.close()
+        if sleeper is not None:
+            try:
+                os.kill(sleeper, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    assert read == (b"one: caught\n", None)
+
+
+@pytest.mark.process("git, break-check.sh and the sh command it runs, which waits past VERI_BREAK_CHECK_BUDGET")
+def test_6563_a_budget_that_ends_during_the_halving_stops_that_run_and_prints_each_row_left_as_unchecked(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    commit_all(repo, "fixture", **{"one.txt": "alpha\n", "two.txt": "gamma\n", "three.txt": "epsilon\n"})
+    rows = [
+        {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta"},
+        {"name": "two", "file": "two.txt", "old": "gamma", "new": "delta"},
+        {"name": "three", "file": "three.txt", "old": "epsilon", "new": "zeta"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    started = tmp_path / "started"
+    script = ('if grep -q alpha one.txt; then grep -q gamma two.txt && exit 0; echo $$ > "$1"; exec sleep 10; fi; '
+              "exit 1")
+
+    ran = subprocess.run(
+        [str(SCRIPTS / "break-check.sh"), str(tmp_path / "breaks.jsonl"), "--", "sh", "-c", script, "sh", str(started)],
+        cwd=repo, env={**os.environ, "VERI_BREAK_CHECK_BUDGET": "3"}, capture_output=True, text=True, timeout=30)
+
+    assert started.exists(), "the run of the second half never started"
+    sleeper = int(started.read_text())
+    try:
+        os.kill(sleeper, signal.SIGKILL)
+        outlived = True
+    except ProcessLookupError:
+        outlived = False
+    files = tuple((repo / name).read_text() for name in ("one.txt", "two.txt", "three.txt"))
+    assert (ran.returncode, ran.stdout, outlived, files, git(repo, "status", "--porcelain")) == (
+        2, "one: caught\ntwo: unchecked\nthree: unchecked\n", False, ("alpha\n", "gamma\n", "epsilon\n"), ""
+    ), ran.stderr

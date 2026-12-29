@@ -7,43 +7,72 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
+from contextlib import suppress
+from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
 
 import detect_test_command
 import entry
+import tunables
 from mutation_probe import load_failure, run_with, time_bound
 
-USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
+USAGE = "usage: break-check.sh <breaks-file> [<test file>…] -- <command…>"
 NO_ANSWER = "no-answer"
 CAUGHT = "caught"
 UNPINNED = "unpinned"
+UNCHECKED = "unchecked"
+NAME = "name"
 FILE = "file"
 OLD = "old"
 NEW = "new"
+CASE = "case"
 
 
 def main(argv):
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
-    if len(argv) < 3 or argv[1] != "--":
+    split = argv.index("--") if "--" in argv else 0
+    if not 0 < split < len(argv) - 1:
         return entry.refuse(usage=USAGE)
+    test_files, command = argv[1:split], argv[split + 1 :]
+    budget = "VERI_BREAK_CHECK_BUDGET"
+    if not tunables.parses(budget, tunables.get(budget)):
+        return entry.refuse(f"break-check.sh: {budget} must be a whole number of seconds >= 1")
+    deadline = time.monotonic() + int(tunables.get(budget))
     rows = []
     for number, line in enumerate(Path(argv[0]).read_text().splitlines(), 1):
         row = parsed(line)
         if row is None:
             return entry.refuse(f"break-check.sh: line {number} is not a row")
         rows.append(row)
-    if run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=time_bound()).returncode:
+    bound, left = time_bound(), deadline - time.monotonic()
+    try:
+        unbroken = run_with({}, command, stdout=subprocess.DEVNULL, timeout=min(bound, left))
+    except subprocess.TimeoutExpired:
+        if left >= bound:
+            raise
+        settled(rows, UNCHECKED)
+        return 2
+    if unbroken.returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    answers = [answer_alone(row) for row in rows]
-    rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
-    together = iter(check(rest, argv[2:]) if rest else [])
-    answers = [answer or next(together) for answer in answers]
-    for row, answer in zip(rows, answers, strict=True):
-        print(f"{row['name']}: {answer}")
-    if NO_ANSWER in answers:
+    answers = row_answers(rows, test_files, command, deadline)
+    if NO_ANSWER in answers or UNCHECKED in answers:
         return 2
     return 1 if UNPINNED in answers else 0
+
+
+def row_answers(rows, test_files, command, deadline):
+    case_runs = CaseRuns(rows, test_files, deadline)
+    answers = []
+    for row in rows:
+        answers.append(case_runs.answer_alone(row))
+        if answers[-1]:
+            print(f"{row[NAME]}: {answers[-1]}", flush=True)
+    rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
+    answers += case_runs.settle_by_other_files(rest)
+    answers += Halving(command, deadline).check(rest) if rest else []
+    return answers
 
 
 def parsed(line):
@@ -51,15 +80,9 @@ def parsed(line):
         row = json.loads(line)
     except ValueError:
         return None
-    if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("name", FILE, OLD, NEW)):
+    if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in (NAME, FILE, OLD, NEW)):
         return row
     return None
-
-
-def answer_alone(row):
-    if not applies(row):
-        return NO_ANSWER
-    return answer_by_case(row)
 
 
 def applies(row):
@@ -78,57 +101,145 @@ def case_runner():
     return one and os.fsdecode(one)
 
 
-def answer_by_case(row):
-    runner = "case" in row and case_runner()
-    if not runner:
-        return None
-    command = ["sh", "-c", runner, "sh", row["case"]]
-    bound = time_bound()
-    try:
-        ran = run_broken([row], command, timeout=bound)
-        if not ran.returncode or run_broken([], command, timeout=bound).returncode:
+def case_command(runner, case):
+    return ["sh", "-c", runner, "sh", case]
+
+
+class CaseRuns:
+    def __init__(self, rows, test_files, deadline):
+        self.rows = rows
+        self.test_files = test_files
+        self.deadline = deadline
+        self.unbroken = {}
+        self.took = {}
+
+    def answer_alone(self, row):
+        if time.monotonic() >= self.deadline:
+            return UNCHECKED
+        if not applies(row):
+            return NO_ANSWER
+        return self.answer_by_case(row)
+
+    def settle_by_other_files(self, rows):
+        answers = []
+        for file in self.files_to_try(rows):
+            left = [row for row in rows if self.worth_trying(file, row)]
+            if not left or not self.green_unbroken(file):
+                continue
+            if len(left) > 1 and not overlapping(left) and self.status(left, file, case_runner()) == 0:
+                continue
+            for row in left:
+                if self.answer_alone({**row, CASE: file}) == CAUGHT:
+                    answers += settled([row], CAUGHT)
+                    rows.remove(row)
+        return answers
+
+    def files_to_try(self, rows):
+        named = dict.fromkeys(row[CASE].split("::")[0] for row in self.rows if CASE in row)
+        yield from named
+        given = [
+            file
+            for file in dict.fromkeys(self.test_files)
+            if file not in named and any(self.worth_trying(file, row) for row in rows)
+        ]
+        yield from sorted(filter(self.green_unbroken, given), key=self.took.__getitem__)
+
+    def worth_trying(self, file, row):
+        others = (named for named in self.rows if named is not row and CASE in named)
+        offered = file in self.test_files or any(named[CASE].split("::")[0] == file for named in others)
+        return file != row.get(CASE) and offered
+
+    def green_unbroken(self, case):
+        runner = case_runner()
+        return runner and self.unbroken_status(case, runner) == 0
+
+    def unbroken_status(self, case, runner):
+        if case not in self.unbroken:
+            started = time.monotonic()
+            self.unbroken[case] = self.status([], case, runner)
+            self.took[case] = time.monotonic() - started
+        return self.unbroken[case]
+
+    def status(self, rows, case, runner):
+        if time.monotonic() >= self.deadline:
             return None
-    except subprocess.TimeoutExpired:
-        return NO_ANSWER
-    return NO_ANSWER if unloaded(ran) else CAUGHT
+        with suppress(subprocess.TimeoutExpired):
+            return run_broken(rows, case_command(runner, case), timeout=self.case_bound()).returncode
+        return None
+
+    def case_bound(self):
+        return min(time_bound(), self.deadline - time.monotonic())
+
+    def timed_out(self):
+        return UNCHECKED if time.monotonic() >= self.deadline else NO_ANSWER
+
+    def answer_by_case(self, row):
+        runner = CASE in row and case_runner()
+        if not runner:
+            return None
+        try:
+            ran = run_broken([row], case_command(runner, row[CASE]), timeout=self.case_bound())
+        except subprocess.TimeoutExpired:
+            return self.timed_out()
+        if not ran.returncode:
+            return None
+        status = self.unbroken_status(row[CASE], runner)
+        if status is None:
+            return self.timed_out()
+        if status:
+            return None
+        return NO_ANSWER if unloaded(ran) else CAUGHT
 
 
 def unloaded(ran):
     return load_failure(ran) or re.search(r"^ERROR [^\s:]+(?: - |$)", ran.stdout, re.M)
 
 
-def check(rows, command):
-    if overlapping(rows):
-        return split(rows, command)
-    ran, hung = None, False
-    try:
-        ran = run_broken(rows, command, timeout=time_bound())
-    except subprocess.TimeoutExpired:
-        hung = True
-    if ran and not ran.returncode:
-        return [UNPINNED] * len(rows)
-    unanswered = hung or ran and unloaded(ran)
-    if len(rows) == 1:
-        return [NO_ANSWER if unanswered else CAUGHT]
-    return split(rows, command) if unanswered else split_red(rows, command)
+@dataclass(frozen=True)
+class Halving:
+    command: list
+    deadline: float
+
+    def check(self, rows):
+        if overlapping(rows):
+            return self.split(rows)
+        ran, hung = None, False
+        bound, left = time_bound(), self.deadline - time.monotonic()
+        if left <= 0:
+            return settled(rows, UNCHECKED)
+        try:
+            ran = run_broken(rows, self.command, timeout=min(bound, left))
+        except subprocess.TimeoutExpired:
+            if left < bound:
+                return settled(rows, UNCHECKED)
+            hung = True
+        if ran and not ran.returncode:
+            return settled(rows, UNPINNED)
+        unanswered = hung or ran and unloaded(ran)
+        if len(rows) == 1:
+            return settled(rows, NO_ANSWER if unanswered else CAUGHT)
+        return self.split(rows) if unanswered else self.split_red(rows)
+
+    def check_red(self, rows):
+        if len(rows) == 1:
+            return settled(rows, CAUGHT)
+        return self.split_red(rows)
+
+    def split(self, rows):
+        half = len(rows) // 2
+        return self.check(rows[:half]) + self.check(rows[half:])
+
+    def split_red(self, rows):
+        half = len(rows) // 2
+        first = self.check(rows[:half])
+        second = self.check_red if set(first) == {UNPINNED} else self.check
+        return first + second(rows[half:])
 
 
-def check_red(rows, command):
-    if len(rows) == 1:
-        return [CAUGHT]
-    return split_red(rows, command)
-
-
-def split(rows, command):
-    half = len(rows) // 2
-    return check(rows[:half], command) + check(rows[half:], command)
-
-
-def split_red(rows, command):
-    half = len(rows) // 2
-    first = check(rows[:half], command)
-    second = check_red if set(first) == {UNPINNED} else check
-    return first + second(rows[half:], command)
+def settled(rows, answer):
+    for row in rows:
+        print(f"{row[NAME]}: {answer}", flush=True)
+    return [answer] * len(rows)
 
 
 def overlapping(rows):
@@ -145,7 +256,7 @@ def changed_bytes(row):
     return {(path, at) for at in range(start, start + len(row[OLD].encode()))}
 
 
-def run_broken(rows, command, timeout=None):
+def run_broken(rows, command, timeout):
     broken = {}
     for row in sorted(rows, key=start_of, reverse=True):
         path = Path(row[FILE]).resolve()
