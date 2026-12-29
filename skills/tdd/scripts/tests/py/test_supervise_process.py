@@ -1351,9 +1351,10 @@ def test_main_resolves_the_model_in_process_marks_it_on_the_launch_and_hands_the
         launches = [{k: r[k] for k in ("actor", "phase", "attempt", "model", "skill_commit")}
                     for r in events.records(work) if r["event"] == "launch"]
         handed = ("VERI_LEAF_MODEL", "VERI_SKILL_COMMIT")
+        compared = [{k: v for k, v in e.items() if k != "VERI_LEAF_DEADLINE"} for e in leaf_envs]
         added = [{**{k: v for k, v in e.items() if k not in before or before[k] != v},
-                  **{k: e.get(k) for k in handed}} for e in leaf_envs]
-        dropped = [sorted(k for k in before if k not in e) for e in leaf_envs]
+                  **{k: e.get(k) for k in handed}} for e in compared]
+        dropped = [sorted(k for k in before if k not in e and k != "VERI_LEAF_DEADLINE") for e in compared]
         return code, launches, added, dropped, err.splitlines().count(whitespace)
 
     def leaf(model, commit):

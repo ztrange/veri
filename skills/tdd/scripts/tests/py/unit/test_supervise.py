@@ -910,7 +910,8 @@ def test_attempt_once_given_a_launch_starts_its_command_in_its_environment_over_
 
     (argv, kwargs), = [(argv, kwargs) for argv, kwargs in launched.seen if argv[0] == "/bin/sh"]
     assert argv[3:] == ["sh", launch.log, launch.rcfile, "leaf", "--flag", "a b"]
-    assert (kwargs["env"], kwargs["preexec_fn"]) == (launch.leaf_env, preexec)
+    env = {k: v for k, v in kwargs["env"].items() if k != "VERI_LEAF_DEADLINE"}
+    assert (env, kwargs["preexec_fn"]) == (launch.leaf_env, preexec)
     assert found == [False, "", False]
     assert (status, reason, rc) == ("failure", "", "3")
 
