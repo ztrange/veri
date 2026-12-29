@@ -1942,6 +1942,23 @@ def test_6484_a_reject_of_a_case_a_ticked_puts_back_step_names_bails_revise_exha
         [("12", "revise-exhausted", "test-change", "--note-file")], [], [(True, True)])
 
 
+def test_6565_a_failing_bail_sh_after_a_second_reject_still_stops_bailed_revise_exhausted(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] %s\n- [x] put it back ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧ ⟦added⟧ "
+        "⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _routed(monkeypatch, Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, ""),
+                                          ("bail.sh", None): (7, "")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    bails = [args[:3] for script, args, _, _ in fake.calls if script == "bail.sh"]
+    assert (code, out.splitlines()[-1], bails) == (
+        1, "stopped at 3 bailed revise-exhausted", [("12", "revise-exhausted", "test-change")])
+
+
 def test_6484_a_reject_leaving_unnamed_a_case_with_a_ticked_puts_back_step_does_not_bail_and_judges_it_again(
         drive, monkeypatch):
     wt = drive.wt
