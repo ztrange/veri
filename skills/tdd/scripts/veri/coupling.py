@@ -63,7 +63,8 @@ def without_non_references(path, other, text):
     """<text> of the file <path> less each `import type ... from`, `export type ... from` and `import { type ... } from`
     (every name typed) statement, and each quoted relative path that does not resolve to <other> with the
     `import ... from` or `import ... = require(` clause before it; in JavaScript and TypeScript, also each quoted
-    extensionless path to <other>'s stem from `/`, without `..`, that <other>'s path does not end with."""
+    extensionless path to <other>'s stem from `/` or a web address's scheme, without `..`, that <other>'s path does not
+    end with."""
     def rooted(m):
         target, bare, stem_ = (stem_walk.underscored(n) for n in
                                (os.fsdecode(m.group(2)), "/" + os.path.splitext(other)[0], stem_walk.stem(other)))
@@ -90,7 +91,7 @@ def without_non_references(path, other, text):
     text = relative.sub(kept, type_only.sub(b"", text))
     if os.path.splitext(other)[1] not in (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"):
         return text
-    return re.sub(rb"(['\"])(/[^'\"\n]*)\1", rooted, text)
+    return re.sub(rb"(['\"])((?:/|(?:https?|wss?)://)[^'\"\n]*)\1", rooted, text)
 
 
 def bound(target, value):
