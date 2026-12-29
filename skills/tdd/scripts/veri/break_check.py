@@ -95,14 +95,14 @@ def row_answers(rows, test_files, command, deadline):
         if answers[-1]:
             print(f"{row[NAME]}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
-    halving = Halving(command, deadline)
-    grouped, stuck, splits = halving.settle_by_group(rest)
+    command_runs = CommandRuns(command, deadline)
+    grouped, stuck, splits = command_runs.settle_by_group(rest)
     answers += grouped + case_runs.settle_by_other_files(rest)
     answers += settled([row for row in rest if row in stuck], case_runs.timed_out())
     rest = [row for row in rest if row not in stuck]
     for group, split in splits:
         left = [row for row in group if row in rest]
-        answer_left = split if left == group else halving.check
+        answer_left = split if left == group else command_runs.check
         answers += answer_left(left) if left else []
     return answers
 
@@ -229,7 +229,7 @@ def unloaded(ran):
 
 
 @dataclass(frozen=True)
-class Halving:
+class CommandRuns:
     command: list
     deadline: float
 
