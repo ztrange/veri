@@ -21,6 +21,7 @@ UNPINNED = "unpinned"
 FILE = "file"
 OLD = "old"
 NEW = "new"
+CASE = "case"
 
 
 def main(argv):
@@ -65,8 +66,8 @@ def answer_alone(row, rows, unbroken):
 
 
 def answer_by_other_files(row, rows, unbroken):
-    files = dict.fromkeys(named["case"].split("::")[0] for named in rows if "case" in named)
-    answers = (answer_by_case({**row, "case": file}, unbroken) for file in files)
+    files = dict.fromkeys(named[CASE].split("::")[0] for named in rows if CASE in named)
+    answers = (answer_by_case({**row, CASE: file}, unbroken) for file in files)
     return next(filter(None, answers), None)
 
 
@@ -87,21 +88,21 @@ def case_runner():
 
 
 def answer_by_case(row, unbroken):
-    runner = "case" in row and case_runner()
+    runner = CASE in row and case_runner()
     if not runner:
         return None
-    command = ["sh", "-c", runner, "sh", row["case"]]
+    command = ["sh", "-c", runner, "sh", row[CASE]]
     bound = time_bound()
     try:
         ran = run_broken([row], command, timeout=bound)
         if not ran.returncode:
             return None
-        if row["case"] not in unbroken:
-            unbroken[row["case"]] = None
-            unbroken[row["case"]] = run_broken([], command, timeout=bound).returncode
-        if unbroken[row["case"]] is None:
+        if row[CASE] not in unbroken:
+            unbroken[row[CASE]] = None
+            unbroken[row[CASE]] = run_broken([], command, timeout=bound).returncode
+        if unbroken[row[CASE]] is None:
             return NO_ANSWER
-        if unbroken[row["case"]]:
+        if unbroken[row[CASE]]:
             return None
     except subprocess.TimeoutExpired:
         return NO_ANSWER
