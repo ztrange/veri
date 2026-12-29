@@ -90,6 +90,10 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `requirements.sh`: the prose units and requirement rows of a file.
 - `stack-branch.sh`: the stack branch a repository's `CLAUDE.md` names (`veri: stack branch: <name>`), refused when it cannot be one.
 
+## awake_clock
+- `awake_seconds()`: the awake clock's reading in whole seconds (`VERI_AWAKE_CLOCK`, else `CLOCK_UPTIME_RAW`, else `CLOCK_MONOTONIC`); `supervise` reckons `VERI_LEAF_DEADLINE` on it and `break_check` counts it down.
+- `clock_command(command)`: a test seam's clock, the stdout of `command` split on spaces, run through `/bin/sh` when it is not executable.
+
 ## case_reader
 - `is_test_file(name)`, `is_test_path(path)`, `is_go_test_file(name)`, `is_js_test_file(name, root="")`: whether a name or path is a Python, Go or JavaScript test file (bool). `JS_EXT`: the regex source matching a JavaScript or TypeScript file's extension.
 - `cut_cases(text)`: `[(case name, source)]` of a test source, a JS case cut at its call's closing paren past its strings, comments and regex literals (a `/` after a name, a number, `)` or `]`, or with no closing `/` on its line, divides, unless the name is a keyword no expression ends in: `return`, `typeof`, `instanceof`, `in`, `of`, `new`, `delete`, `void`, `throw`, `case`, `do`, `else`, `yield`, `await`); raises `UnclosedCase` when a JS call never closes. A Go `func Test…` head inside a Go backquoted string or block comment, or a Python `def test…` head inside a string of a Python file that parses, is no case; a `def test…`, `it(` or `test(` head inside a Go backquoted string or block comment still is. A Go case ends at its own closing brace, read as the first `}` at the start of a line outside such a string or comment, unless one of those `def test…`, `it(` or `test(` heads stands before that brace: the case is then cut at the head; a case whose closing brace does not start a line (a one-line `{}`) runs on to the next such `}`, the next case or the end of the text, whichever comes first.
@@ -669,7 +673,6 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 ## supervise
 - `still_alive_owner(ownerfile, root="")`: `(pid, name)` of the leaf `.tdd/leaf.owner` names while it is alive, the rule by which `supervise.sh` tells a live owner: it refuses a launch under another name at once, and one under the owner's own name only when the pid outlives the `owner_ended` wait; `None` once its `.tdd/<name>.exit` exists, its pid answers no `kill 0` or its start time differs. `fused.launch` refuses on it and `run_step` waits on it (#5044).
 - `owner_ended(alive)`: whether `alive()` turns false within `OWNER_EXIT_WAIT` seconds; the one wait a same-name launch makes for its owner's process to end, in `launch_plan` and in `fused.await_finished_owner`. In `launch_plan` a launch under the live owner's own name goes on once the pid ends within the bound, and is refused with no `.exit` only when the pid outlives it; a launch under another name is refused at once, with no wait.
-- `awake_seconds()`: the awake clock's reading in whole seconds (`VERI_AWAKE_CLOCK`, else `CLOCK_UPTIME_RAW`, else `CLOCK_MONOTONIC`); `break_check` counts `VERI_LEAF_DEADLINE` down on it.
 
 # Prompts and leaf reports
 

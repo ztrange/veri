@@ -16,8 +16,8 @@ from pathlib import Path
 import detect_test_command
 import entry
 import run_pins
-import supervise
 import tunables
+from awake_clock import awake_seconds
 from mutation_probe import load_failure, run_with, time_bound
 
 USAGE = "usage: break-check.sh <breaks-file> [<test file>…] -- <command…>"
@@ -74,7 +74,7 @@ def budget_seconds(budget):
     longest = tunables.default(budget)
     ends = entry.whole_number(tunables.read("VERI_LEAF_DEADLINE"))
     if ends is not None:
-        half = (ends - supervise.awake_seconds()) // 2
+        half = (ends - awake_seconds()) // 2
     elif limit and run_pins.valid_timeout_pin(limit):
         half = int(limit) // 2
     else:
