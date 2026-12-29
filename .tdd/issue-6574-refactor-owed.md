@@ -38,3 +38,7 @@
 - test-only | Duplicated Code: Extract Function — the first two cases of `test_caller_breaks_process.py` build by hand the repository that `replacement_group` builds
 - test-only | Large Module: Extract Class — `test_caller_breaks_process.py` is over 400 lines; move the repository builder and fakes into a helper module under `tests/`
 - out-of-bounds | Magic Literal: Replace Magic Literal — `case_deletions.py` still writes out `"%s::%s"` 3 times
+### `diff-step.sh` rejects a `⟦retire-pins⟧` step, before any verdict-diff launch, the reason naming the case, when a `KEPT_PIN:` line names a case that is not a pin at `HEAD`; one parametrized case: a pin the leaf deleted, a case the run's Surround commits did not add, and a pin moved to another test file under its new path ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the cases in `test_caller_breaks_process.py`, including this step's `..._kept_pin_line_names_no_pin_at_head`, each repeat the same fake `scripts` body, monkeypatch setup and reason/rejected-record reads; move them into one helper that takes what the develop-diff leaf does
+- test-only | Duplicated Code: Extract Function — the first two cases of `test_caller_breaks_process.py` build the replacement group inline, repeating what `replacement_group` does; have them call it
+- test-only | Large Module: Extract Class — `test_caller_breaks_process.py` is 461 lines, over the 400-line limit; move the repository builder and fake-leaf harness into a helper module under `tests/`
