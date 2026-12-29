@@ -70,13 +70,17 @@ def row_of(wt, line):
 
 
 def reject_unnoticed(step_run, reject, record):
-    """Waits on the started break-check.sh, fused.Waiting with the wait <record> kept while it still runs; then calls
-    reject(step_run, "verify", reason) when it answered `unpinned` for a row."""
+    """Waits on the started break-check.sh, fused.Waiting with the wait <record> kept while it still runs; then
+    prints each row it answered `unchecked` and calls reject(step_run, "verify", reason) when it answered `unpinned`
+    for a row."""
     wt = step_run.wt
     fused.wait_over(fused.call(DETACH, "wait", LOOK, cwd=wt)[0], LOOK, record)
     with open(os.path.join(wt, ".tdd", LOOK + ".out")) as f:
-        answers = f.read()
-    unnoticed = [line.removesuffix(UNPINNED) for line in answers.splitlines() if line.endswith(UNPINNED)]
+        answers = f.read().splitlines()
+    for line in answers:
+        if line.endswith(break_check.UNCHECKED):
+            print(line)
+    unnoticed = [line.removesuffix(UNPINNED) for line in answers if line.endswith(UNPINNED)]
     if unnoticed:
         reject(step_run, "verify", "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"
                + "".join(row + "\n" for row in unnoticed))
