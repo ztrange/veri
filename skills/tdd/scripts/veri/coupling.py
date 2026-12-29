@@ -59,6 +59,14 @@ def invoking(stem_, ext, text):
                for line in uncommented.splitlines() for m in unquoted.finditer(line))
 
 
+def rooted_or_web(other, m):
+    target, bare, stem_ = (stem_walk.underscored(n) for n in
+                           (os.fsdecode(m.group(2)), "/" + os.path.splitext(other)[0], stem_walk.stem(other)))
+    climbing = target.startswith("/") and ".." in target.split("/")
+    foreign = target.endswith("/" + stem_) and not climbing and not bare.endswith(target)
+    return b"" if foreign else m.group(0)
+
+
 def without_non_references(path, other, text):
     """<text> of the file <path> less each `import type ... from`, `export type ... from` and `import { type ... } from`
     (every name typed) statement, and each quoted relative path that does not resolve to <other> with the
@@ -66,13 +74,6 @@ def without_non_references(path, other, text):
     extensionless path to <other>'s stem from a web address's scheme, or from `/` without `..`, that <other>'s path does
     not end with."""
     js = ".js"
-
-    def rooted_or_web(m):
-        target, bare, stem_ = (stem_walk.underscored(n) for n in
-                               (os.fsdecode(m.group(2)), "/" + os.path.splitext(other)[0], stem_walk.stem(other)))
-        climbing = target.startswith("/") and ".." in target.split("/")
-        foreign = target.endswith("/" + stem_) and not climbing and not bare.endswith(target)
-        return b"" if foreign else m.group(0)
 
     def kept(m):
         target = os.path.normpath(os.path.join(os.path.dirname(path), os.fsdecode(m.group(2))))
@@ -94,7 +95,7 @@ def without_non_references(path, other, text):
     text = relative.sub(kept, type_only.sub(b"", text))
     if os.path.splitext(other)[1] not in (js, ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"):
         return text
-    return re.sub(rb"(['\"])((?:/|(?:https?|wss?)://)[^'\"\n]*)\1", rooted_or_web, text)
+    return re.sub(rb"(['\"])((?:/|(?:https?|wss?)://)[^'\"\n]*)\1", functools.partial(rooted_or_web, other), text)
 
 
 def bound(target, value):
