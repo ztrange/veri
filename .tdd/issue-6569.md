@@ -1,6 +1,6 @@
 # Plan for #6569 — Moving old untested code unchanged no longer blocks a run
 
-- [x] in the `branch` phase a `MOVED_GAP:` line written before the verdict line is kept in the reason together with the reason that follows the verdict; the case is small, in `skills/tdd/scripts/tests/py/unit/test_verify.py`, driven through `verify.main` with the phase `branch`, as is every later case of criterion 1 ⟦criterion 1⟧ ⟂ refactor pending
+- [x] in the `branch` phase a `MOVED_GAP:` line written before the verdict line is kept in the reason together with the reason that follows the verdict; the case is small, in `skills/tdd/scripts/tests/py/unit/test_verify.py`, driven through `verify.main` with the phase `branch`, as is every later case of criterion 1 ⟦criterion 1⟧
 - [ ] in the `green` phase a `MOVED_GAP:` line before the verdict line is left out of the reason that follows the verdict ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a `MOVED_GAP:` line before the verdict line is kept in the reason when it is written in another case, with leading space, as a list bullet or behind an opening backtick, the leniency `verify-branch.sh` gives `UNPINNED:`; one parametrized case ⟦criterion 1⟧
 - [ ] in the `branch` phase an `UNPINNED:` line before the verdict line is kept in the reason when it is written as a list bullet or behind an opening backtick; one parametrized case ⟦criterion 1⟧
