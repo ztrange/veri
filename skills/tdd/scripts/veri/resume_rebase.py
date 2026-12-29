@@ -251,7 +251,8 @@ def _move_repair_before_green(n, wt, pre):
         while fused.call("git", "-c", "core.editor=true", "rebase", "--continue", cwd=wt)[0] != 0:
             _remove_unmerged(wt)
     repair = git("commit-tree", head + "^{tree}", "-p", last, "-m", "repair").strip()
-    git("cherry-pick", tick)
+    if _removed_conflicts(wt, "cherry-pick", tick):
+        git("commit", "-C", tick)
     _removed_conflicts(wt, "cherry-pick", "-n", repair, side="theirs")
     git("commit", "--amend", "--no-edit")
     if last != tick:
