@@ -163,6 +163,8 @@ class Halving:
             return self.split(rows)
         ran, hung = None, False
         bound, left = time_bound(), self.deadline - time.monotonic()
+        if left <= 0:
+            return settled(rows, UNCHECKED)
         try:
             ran = run_broken(rows, self.command, timeout=min(bound, left))
         except subprocess.TimeoutExpired:

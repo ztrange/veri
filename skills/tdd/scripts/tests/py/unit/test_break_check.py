@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import time
 
 import pytest
 
@@ -1871,3 +1872,33 @@ def test_6563_a_budget_that_is_no_whole_number_of_at_least_1_exits_2_with_one_st
     assert len(err.splitlines()) == 1
     assert "VERI_BREAK_CHECK_BUDGET" in err
     assert "run-the-tests" not in seen
+
+
+def test_6563_a_run_that_ends_by_itself_after_the_budget_keeps_its_answer_and_no_run_is_made_for_the_rows_left(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    runs = []
+
+    def red_on_first_whose_run_alone_ends_past_the_budget(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        runs.append(broken)
+        if broken == {"first"}:
+            now[0] += 101
+        return (int("first" in broken), "", "")
+
+    fake_processes.answers({}, default=red_on_first_whose_run_alone_ends_past_the_budget)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"], env={"VERI_BREAK_CHECK_BUDGET": "100"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (2, "first: caught\nsecond: unchecked\n")
+    assert runs == [set(), {"first", "second"}, {"first"}]
