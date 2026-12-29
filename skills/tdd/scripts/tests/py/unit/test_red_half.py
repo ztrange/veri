@@ -302,6 +302,18 @@ def test_6441_a_verdict_pin_wait_of_1_or_2_stops_it_under_stage_label_2_and_of_3
     assert (code, out.splitlines()[-1]) == (verdict, last), err
 
 
+@pytest.mark.parametrize("verdict", [1, 2], ids=["REJECT", "no answer"])
+def test_6441_resumed_on_its_saved_verdict_pin_wait_it_does_not_pass_a_reject_or_no_answer(red, verdict):
+    _pid(red, "111\nTue Nov 17 07:00:00 2026\n")
+    (red.wt / ".tdd" / "verify-pin.reason").write_text("VERDICT: REJECT\n")
+    report = REPORT.replace("FAILS", "PASSES")
+    first = red(fake=Fake({("wait-leaf.sh", "verdict-pin"): (3, "")}, report=report))[0]
+    code, out, err, fake = red(fake=Fake({("wait-leaf.sh", "verdict-pin"): (verdict, "")}, report=report))
+
+    assert (code, out.splitlines()[-1]) == (verdict, "stopped at 2 wait-leaf.sh verdict-pin exit %d" % verdict), err
+    assert (first, fake.calls[0][:2], fake.launched()) == (3, ("wait-leaf.sh", ("verdict-pin",)), []), (out, err)
+
+
 def test_6441_with_pin_switched_off_a_passes_records_the_skip_and_stops_on_the_pin_pass_line_with_no_verdict_pin(red):
     target = "tests/test_a.py::test_one"
     (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
