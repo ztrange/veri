@@ -1285,7 +1285,7 @@ def test_6563_a_test_file_whose_run_with_no_break_outlives_the_bound_gets_no_bre
                 return (1, "", "") if broken else HANGS
         assert line == "run-the-tests"
         command_runs.append(broken)
-        return (0, "", "")
+        return NOT_LOADED if {"first", "second"} <= broken else (0, "", "")
 
     fake = fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=both_files_never_return_unbroken
@@ -1302,7 +1302,8 @@ def test_6563_a_test_file_whose_run_with_no_break_outlives_the_bound_gets_no_bre
 
     assert (code, out) == (2, "whole: no-answer\nfirst: unpinned\nsecond: unpinned\n")
     assert file_runs == {whole_file: [{"whole"}, set()], named_file: [set()]}
-    assert command_runs == [set(), {"first", "second"}]
+    assert set() in command_runs and {"first", "second"} in command_runs
+    assert all(broken <= {"first", "second"} for broken in command_runs)
 
 
 def test_6563_of_two_test_files_other_rows_name_one_red_with_no_break_the_green_one_is_still_tried_and_a_row_red_there_is_caught(
@@ -1327,7 +1328,7 @@ def test_6563_of_two_test_files_other_rows_name_one_red_with_no_break_the_green_
         if "run-quiet --short" in line and line.endswith(f" {green_file}"):
             return (int("third" in broken), "", "")
         assert line == "run-the-tests"
-        return (0, "", "")
+        return NOT_LOADED if set(names) <= broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -1534,7 +1535,7 @@ def test_6563_rows_left_that_are_green_together_in_another_rows_case_file_are_no
             return (int("first" in broken), "", "")
         assert line == "run-the-tests"
         command_runs.append(broken)
-        return (0, "", "")
+        return NOT_LOADED if {"second", "third"} <= broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -1546,7 +1547,8 @@ def test_6563_rows_left_that_are_green_together_in_another_rows_case_file_are_no
 
     assert (code, out) == (1, "first: caught\nsecond: unpinned\nthird: unpinned\n")
     assert file_runs_with_a_break == [{"second", "third"}]
-    assert command_runs == [set(), {"second", "third"}]
+    assert set() in command_runs and {"second", "third"} in command_runs
+    assert all(broken <= {"second", "third"} for broken in command_runs)
 
 
 @pytest.mark.parametrize("combined", [(1, "", ""), HANGS], ids=["red", "outlives-the-bound"])
@@ -1576,7 +1578,7 @@ def test_6563_after_a_combined_run_in_another_rows_case_file_that_is_not_green_e
             return (int(broken == {"second"}), "", "")
         assert line == "run-the-tests"
         command_runs.append(broken)
-        return (0, "", "")
+        return NOT_LOADED if set(names) <= broken else (0, "", "")
 
     fake = fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -1594,7 +1596,7 @@ def test_6563_after_a_combined_run_in_another_rows_case_file_that_is_not_green_e
 
     assert (code, sorted(out.splitlines())) == (1, ["first: unpinned", "second: caught", "third: unpinned"])
     assert file_runs_with_a_break == [{"second", "third"}, {"second"}, {"third"}]
-    assert command_runs == [set(), {"first", "third"}]
+    assert set() in command_runs and {"first", "third"} in command_runs
 
 
 def test_6563_rows_that_change_the_same_text_are_run_one_at_a_time_in_another_rows_case_file_and_each_red_alone_is_caught(
@@ -1622,7 +1624,7 @@ def test_6563_rows_that_change_the_same_text_are_run_one_at_a_time_in_another_ro
                 shared_in_file_runs.append(shared)
             return (int(shared in (b"dropped\n", b"x\n")), "", "")
         assert line == "run-the-tests"
-        return (0, "", "")
+        return NOT_LOADED if shared != b"kept\n" else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -1755,7 +1757,7 @@ def test_6563_a_row_caught_against_one_test_file_is_not_applied_in_the_runs_agai
                 second_file_runs_with_a_break.append(broken)
             return (int("fourth" in broken), "", "")
         assert line == "run-the-tests"
-        return (0, "", "")
+        return NOT_LOADED if {"third", "fourth"} <= broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -1793,7 +1795,7 @@ def test_6563_a_row_caught_in_another_rows_case_file_is_printed_before_the_next_
                 flushed_as_third_ran_there.append(flushed.getvalue())
             return (int("second" in broken), "", "")
         assert line == "run-the-tests"
-        return (0, "", "")
+        return NOT_LOADED if {"second", "third"} <= broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=the_file_red_on_the_second_break
@@ -2691,6 +2693,8 @@ def test_6563_rows_left_that_are_green_together_in_a_given_test_file_are_not_run
         else:
             assert line == "run-the-tests"
             command_runs.append(broken)
+            if set(names) <= broken:
+                return NOT_LOADED
         return (0, "", "")
 
     fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=every_break_green)
@@ -2700,7 +2704,7 @@ def test_6563_rows_left_that_are_green_together_in_a_given_test_file_are_not_run
 
     assert (code, out) == (1, "first: unpinned\nsecond: unpinned\nthird: unpinned\n"), err
     assert file_runs == [set(), set(names)]
-    assert command_runs == [set(), set(names)]
+    assert set() in command_runs and set(names) in command_runs
 
 
 def test_6563_after_a_red_combined_run_in_a_given_test_file_each_row_red_there_alone_is_caught_and_the_others_go_to_the_command(
@@ -2723,7 +2727,7 @@ def test_6563_after_a_red_combined_run_in_a_given_test_file_each_row_red_there_a
             return (int(bool(broken & {"first", "third"})), "", "")
         assert line == "run-the-tests"
         command_runs.append(broken)
-        return (0, "", "")
+        return NOT_LOADED if set(names) <= broken else (0, "", "")
 
     fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -2735,7 +2739,7 @@ def test_6563_after_a_red_combined_run_in_a_given_test_file_each_row_red_there_a
 
     assert (code, out) == (1, "first: caught\nthird: caught\nsecond: unpinned\n"), err
     assert file_runs == [set(), set(names), {"first"}, {"second"}, {"third"}]
-    assert command_runs == [set(), {"second"}]
+    assert set() in command_runs and {"second"} in command_runs
 
 
 def test_6563_of_two_given_test_files_the_one_quicker_with_no_break_is_tried_first_and_a_row_it_catches_is_not_run_in_the_slower(
@@ -2983,6 +2987,8 @@ def test_6563_a_test_file_that_two_rows_cases_name_is_tried_only_once_against_th
                 file_runs_with_a_break.append(broken)
         else:
             assert "run-quiet --short" in line or line == "run-the-tests"
+            if line == "run-the-tests" and set(names) <= broken:
+                return NOT_LOADED
         return (0, "", "")
 
     fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=every_run_green)
