@@ -1956,3 +1956,11 @@ def test_6484_the_put_back_step_goes_before_the_next_handed_out_step_past_open_f
 
     opened = [line for line in ledger.read_text().splitlines() if line.startswith("- [ ] ")]
     assert (code, ["⟦puts-back: " in line for line in opened], opened[:2]) == (0, [False, False, True, False], owed)
+
+
+def test_6484_a_reject_naming_a_case_id_that_holds_regex_metacharacters_names_that_case_alone():
+    named_cases = importlib.import_module("veri.preflight_test_change").named_cases
+    literal, fits_as_pattern = "tests/test_one.py::test_x[a.b]", "tests/test_one.py::test_xa"
+    reason = "%s lost an assert\nVERDICT: REJECT\n" % literal
+
+    assert named_cases(reason, [literal, fits_as_pattern]) == [literal]
