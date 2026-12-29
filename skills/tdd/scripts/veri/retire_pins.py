@@ -6,7 +6,6 @@ import caller_breaks
 import case_deletions
 
 KEPT = re.compile(r"^KEPT_PIN: (.+?)::(.+)$", re.MULTILINE)
-_CASE_ID = "%s::%s"
 
 
 def reject_wrong_deletions(step_run, reject):
@@ -19,6 +18,7 @@ def reject_wrong_deletions(step_run, reject):
 def pins_left(wt, base, kept=frozenset()):
     """The REJECT reason of a ⟦retire-pins⟧ step whose commits since <base> left a Surround case or test file, or
     removed any other case; else None. The (path, case) pairs of <kept> may stay."""
+    case_id = "%s::%s"
     with contextlib.chdir(wt):
         added, held = case_deletions.surround_added(), case_deletions.cases_at_commit("HEAD")
         names = {name for _, name in added}
@@ -30,11 +30,11 @@ def pins_left(wt, base, kept=frozenset()):
         rewritten = case_deletions.not_moved(kept, kept, base)
     if left or emptied:
         return ("REJECT: cases or test files the run's Surround commits added are still at HEAD: %s\n"
-                % ", ".join([_CASE_ID % case for case in left] + emptied))
+                % ", ".join([case_id % case for case in left] + emptied))
     if rewritten:
         return ("REJECT: kept pins have another body than before this step: %s\n"
-                % ", ".join(_CASE_ID % case for case in rewritten))
+                % ", ".join(case_id % case for case in rewritten))
     if gone:
         return ("REJECT: cases the run's Surround commits did not add are gone: %s\n"
-                % ", ".join(_CASE_ID % case for case in gone))
+                % ", ".join(case_id % case for case in gone))
     return None
