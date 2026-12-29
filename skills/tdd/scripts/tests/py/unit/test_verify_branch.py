@@ -1295,11 +1295,24 @@ def test_6569_a_gap_whose_file_and_symbol_another_open_legacy_issue_names_is_lef
         "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused\nVERDICT: PASS\n")
     (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
-    others = json.dumps([{"number": 40, "title": "Replace the untested gear code", "labels": [{"name": "legacy"}],
-                          "body": "Replace `mesh` in `lib/gears.py` by a component built with TDD.\n"}])
+    naming_mesh = "Replace `mesh` in `lib/gears.py` by a component built with TDD.\n"
+    naming_recoil = "Replace `recoil` in `lib/springs.py` by a component built with TDD.\n"
+    issues = [{"number": 40, "title": "Replace the untested gear code", "state": "OPEN",
+               "labels": [{"name": "legacy"}], "body": naming_mesh},
+              {"number": 41, "title": "Replaced the untested spring code", "state": "CLOSED",
+               "labels": [{"name": "legacy"}], "body": naming_recoil},
+              {"number": 42, "title": "A slack spring", "state": "OPEN", "labels": [], "body": naming_recoil}]
+
+    def listing(*args, **kw):
+        asked = dict(zip(args[::2], args[1::2], strict=True))
+        by_label = asked.get("--label") == "legacy" or "label:legacy" in asked.get("--search", "")
+        return json.dumps([issue for issue in issues
+                           if (asked.get("--state") != "open" or issue["state"] == "OPEN")
+                           and (not by_label or {"name": "legacy"} in issue["labels"])])
+
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github, "gh_issue_list", listing)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
