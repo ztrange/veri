@@ -35,7 +35,7 @@
 - [x] the given test files are run only after the files other rows name: a row green with its break against the file another row's `case` names is then tried against the given test file and is `caught` when red there, every run of the named file coming before the first run of the given one, an order this criterion names ⟦added⟧ ⟦criterion 5⟧
 - [x] when every row left by its own `case` is `caught` against the file another row's `case` names, no given test file is run at all, a run count this criterion names ⟦added⟧ ⟦criterion 5⟧
 - [x] several rows still unanswered are applied together for the run of a given test file, and that run green, no row of them is run there alone and all go on to `<command…>` ⟦added⟧ ⟦criterion 5⟧
-- [ ] when the run of several rows together against a given test file is red, the rows are run there one at a time, each red alone is `caught`, and the others go on to `<command…>` ⟦added⟧ ⟦criterion 5⟧
+- [x] when the run of several rows together against a given test file is red, the rows are run there one at a time, each red alone is `caught`, and the others go on to `<command…>` ⟦added⟧ ⟦criterion 5⟧
 - [ ] the given test files are tried from the quickest of their runs with no break applied to the slowest: of two, the slower given first, a row the quicker one catches is never run against the slower one with its break ⟦added⟧ ⟦criterion 5⟧
 - [ ] a given test file that is red, or outlives the per-run time bound, with no break applied is not tried, and the row goes on to `<command…>`; one parametrized case over the two ⟦added⟧ ⟦criterion 5⟧
 - [ ] a given test file that a row's `case` names too is tried once, and is not run with no break applied a second time, a run count this criterion names ⟦added⟧ ⟦criterion 5⟧
