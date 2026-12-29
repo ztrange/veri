@@ -886,3 +886,27 @@ def test_6305_naming_only_separates_two_kept_clauses_with_a_semicolon():
     assert removal_proof.naming_only(step, ["t.py::test_a", "t.py::test_e"]) == (
         "delete the redundant cases t.py::test_a, covered by kept t.py::test_b: same sum; "
         "t.py::test_e, covered by kept t.py::test_f: same quotient" + tail)
+
+
+def test_6574_the_caller_breaks_run_in_slices_and_the_next_call_only_waits_on_them(diff, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / ".tdd" / "develop-diff.out").write_text("CALLER_BREAK: app.py | a | b\nSUITE: make unit 1 passed\n")
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    answers = {("git", "rev-list"): (0, STEP_BASE + "\n"), ("affected-suites.sh", None): (0, "tests/test_a.py\n"),
+               ("detach-command.sh", "wait"): (3, "")}
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    second = diff(step=step, answers=answers)
+    third = diff(step=step, answers=answers)
+
+    assert [(c, out.splitlines()[-1]) for c, out, _, _ in (second, third)] == [(3, "waiting on caller-breaks")] * 2
+    started = [_short(c[1]) for c in second[3].calls if c[0] == "detach-command.sh"]
+    assert [args[:3] for args in started] == [("start", "caller-breaks", "break-check.sh"),
+                                              ("wait", "caller-breaks")]
+    assert [(c[0], c[1][:2]) for c in third[3].calls] == [("detach-command.sh", ("wait", "caller-breaks"))]
+    assert (diff.wt / ".tdd" / "issue-12-diff-step-wait").exists()

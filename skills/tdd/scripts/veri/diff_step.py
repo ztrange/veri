@@ -66,6 +66,8 @@ def run(n):
         fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                       err=".tdd/suite-reported.err")
         at = verify(fused_step.StepRun(n, wt, step, values), settled)
+    if at == caller_breaks.LOOK:
+        at = after_caller_breaks(fused_step.StepRun(n, wt, step, values), settled)
     undone = at == "undone" or at == VERDICT_DIFF and await_verdict(fused_step.StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
         found = quality_step.possible_bug(wt, values["leaf"])
@@ -140,8 +142,8 @@ def develop(step_run, settled):
 
 def verify(step_run, settled):
     """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both go on), then
-    verdict-diff over text_to_judge's text: the leaf launched, or None with none to judge; "undone": an owed-refactor
-    step, nothing committed or an assertion or a case changed."""
+    launch_judge(), or a ⟦retire-pins⟧ step's caller breaks started first; "undone": an owed-refactor step, nothing
+    committed or an assertion or a case changed."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), values["leaf"], values["step_base"], LEDGER % n,
                   cwd=wt, ok=(0, 3))
@@ -151,7 +153,21 @@ def verify(step_run, settled):
         return "undone"
     if has_kind(step, RETIRE_PINS_MARK):
         retire_pins.reject_wrong_deletions(step_run, reject)
-        caller_breaks.reject_unnoticed(step_run, reject)
+        if caller_breaks.start(step_run):
+            fused.save_wait(wt, n, NAME, caller_breaks.LOOK, values)
+            return caller_breaks.LOOK
+    return launch_judge(step_run, settled)
+
+
+def after_caller_breaks(step_run, settled):
+    """The caller breaks' wait, then launch_judge()."""
+    caller_breaks.reject_unnoticed(step_run, reject, fused.wait_record(step_run.wt, step_run.n, NAME))
+    return launch_judge(step_run, settled)
+
+
+def launch_judge(step_run, settled):
+    """verdict-diff over text_to_judge's text: the leaf launched, or None with none to judge."""
+    n, wt, values = step_run.n, step_run.wt, step_run.values
     judged = text_to_judge(step_run)
     if judged is None:
         return None

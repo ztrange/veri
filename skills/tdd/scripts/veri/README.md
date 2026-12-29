@@ -1542,7 +1542,9 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `changed_assertions(wt, base)`: whether the commits since `base` changed an assertion statement or a case in the test files they touch.
 
 ## caller_breaks
-- `reject_unnoticed(step_run, reject)`: gives the `CALLER_BREAK: <file> | <old> | <new>` rows of a ⟦retire-pins⟧ step's develop-diff report to `break-check.sh`, with the test files `affected-suites.sh` prints for the migrate step's own commits and the preflight's fast command; calls `reject(step_run, "verify", reason)` when a row is `unpinned`; `diff_step` passes its own `reject`.
+- `start(step_run)`: starts `break-check.sh` through `detach-command.sh start caller-breaks` over the `CALLER_BREAK: <file> | <old> | <new>` rows of a ⟦retire-pins⟧ step's develop-diff report, with the test files `affected-suites.sh` prints for the migrate step's own commits and the preflight's fast command; False, starting nothing, with no row.
+- `reject_unnoticed(step_run, reject, record)`: waits on it through `detach-command.sh wait`, raising `fused.Waiting` with the wait `record` kept while that answers 3; then calls `reject(step_run, "verify", reason)` when a row is `unpinned`; `diff_step` passes its own `reject`.
+- Constants: `LOOK`, `caller-breaks`: the detached run's name and the wait record's `at`.
 
 ## retire_pins
 - `reject_wrong_deletions(step_run, reject)`: calls `reject(step_run, "verify", reason)` when `pins_left` gives a reason; `diff_step` passes its own `reject`.

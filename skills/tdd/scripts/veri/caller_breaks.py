@@ -14,22 +14,35 @@ import run_start
 ROW = re.compile(r"^(CALLER_BREAK: (.+?) \| (.+?) \| (.+))$", re.MULTILINE)
 BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
 UNPINNED = ": unpinned"
+LOOK = "caller-breaks"
+DETACH = fused.script("detach-command.sh")
 
 
-def reject_unnoticed(step_run, reject):
-    """Calls reject(step_run, "verify", reason) when break-check.sh answers `unpinned` for a CALLER_BREAK: row of the
-    step's develop-diff report."""
+def start(step_run):
+    """Starts break-check.sh detached over the CALLER_BREAK: rows of the step's develop-diff report; False, starting
+    nothing, with no row."""
     n, wt, _, values = step_run
     with open(os.path.join(wt, ".tdd", values["leaf"] + ".out")) as f:
         found = ROW.findall(extract_result.extract(f.read()))
     if not found:
-        return
+        return False
     with open(os.path.join(wt, BREAKS), "w") as f:
         f.writelines(json.dumps({"name": name, "file": file, "old": old, "new": new}) + "\n"
                      for name, file, old, new in found)
     fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     tests = fused.call(fused.script("affected-suites.sh"), migrate_range(n, wt), cwd=wt)[1].split()
-    answers = fused.call(fused.script("break-check.sh"), BREAKS, *tests, "--", *run_line.argv(fast), cwd=wt)[1]
+    fused.checked("verify", DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
+                  *run_line.argv(fast), cwd=wt)
+    return True
+
+
+def reject_unnoticed(step_run, reject, record):
+    """Waits on the started break-check.sh, fused.Waiting with the wait <record> kept while it still runs; then calls
+    reject(step_run, "verify", reason) when it answered `unpinned` for a row."""
+    wt = step_run.wt
+    fused.wait_over(fused.call(DETACH, "wait", LOOK, cwd=wt)[0], LOOK, record)
+    with open(os.path.join(wt, ".tdd", LOOK + ".out")) as f:
+        answers = f.read()
     unnoticed = [line.removesuffix(UNPINNED) for line in answers.splitlines() if line.endswith(UNPINNED)]
     if unnoticed:
         reject(step_run, "verify", "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"

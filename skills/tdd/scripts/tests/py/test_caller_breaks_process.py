@@ -119,7 +119,7 @@ def test_6574_diff_step_goes_on_to_the_verdict_diff_when_every_caller_break_is_c
     (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
 
     run_script = fused.run_script
-    launched, answered, trees = [], [], []
+    launched, started, checked_inline, waits, trees = [], [], [], [], []
 
     def tree():
         return (wt / "app.py").read_text(), git(wt, "status", "--porcelain")
@@ -139,23 +139,36 @@ def test_6574_diff_step_goes_on_to_the_verdict_diff_when_every_caller_break_is_c
             return 3 if args[0] == "verdict-diff" else 0, "", ""
         if base == "stop-requested.sh":
             return 3, "", ""
-        if base != "break-check.sh":
-            return run_script(name, *args, **kw)
-        trees.append(tree())
-        ran = run_script(name, *args, **kw)
-        trees.append(tree())
-        answered.extend(line.rsplit(": ", 1)[1] for line in ran[1].splitlines() if line.startswith("CALLER_BREAK:"))
-        return ran
+        if base == "break-check.sh":
+            checked_inline.append(args)
+        if base == "detach-command.sh" and args[0] == "start":
+            started.append((args[1], os.path.basename(args[2])))
+            trees.append(tree())
+        if base == "detach-command.sh" and args[0] == "wait":
+            waits.append(args[1])
+            if len(waits) == 1:
+                return 3, "", ""
+        return run_script(name, *args, **kw)
 
     monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("VERI_POLL", "0.05")
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(fused, "run_script", scripts)
 
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    kept = (wt / ".tdd" / "issue-12-diff-step-wait").exists()
+    assert (code, out.splitlines()[-1:], kept, started, checked_inline, launched) == (
+        3, ["waiting on caller-breaks"], True, [("caller-breaks", "break-check.sh")], [], ["develop-diff"]), (out, err)
+
     _, out, err = run_cli(diff_step, ["12"], cwd=wt)
 
-    assert (answered, launched, trees[0][0]) == (
-        ["caught", "caught"], ["develop-diff", "verdict-diff"], APP % ("component", "strip", "strip")), (out, err)
-    assert [trees[1], tree()] == [trees[0], trees[0]]
+    printed = (wt / ".tdd" / "caller-breaks.out").read_text().splitlines()
+    answered = [line.rsplit(": ", 1)[1] for line in printed if line.startswith("CALLER_BREAK:")]
+    assert (answered, started, waits, launched, trees[0][0]) == (
+        ["caught", "caught"], [("caller-breaks", "break-check.sh")], ["caller-breaks", "caller-breaks"],
+        ["develop-diff", "verdict-diff"], APP % ("component", "strip", "strip")), (out, err)
+    assert tree() == trees[0]
 
 
 def replacement_group(wt):
