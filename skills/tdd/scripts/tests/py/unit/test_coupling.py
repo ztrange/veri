@@ -1595,3 +1595,18 @@ def test_a_path_that_is_not_the_end_of_the_other_file_of_another_language_still_
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: %s %s\n" % (page, widget), "")
+
+
+@pytest.mark.parametrize("ext, text", [
+    *((ext, "call('/api/widget')\n") for ext in ("js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts")),
+    ("ts", "{ path: \"/api/widget\" }\n"),
+    ("ts", "fetch(API + '/api/widget')\n"),
+])
+def test_a_rooted_path_that_is_not_the_end_of_the_other_javascript_or_typescript_file_makes_no_pair_exit_3_6562(
+        ext, text, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    widget, page = "src/widget." + ext, "src/page." + ext
+    tree = {widget: "import { page } from './page'\n", page: text}
+    write(tmp_path, tree)
+    range_git(fake_processes, [page], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
