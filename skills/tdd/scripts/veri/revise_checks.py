@@ -8,6 +8,7 @@ import green_half
 import ledger
 import red_half
 import replaces_case
+import report as leaf_report
 import retire_pins
 import revise_verdict
 import run_dir
@@ -83,7 +84,8 @@ def revised_red(ctx, settled):
         if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
             return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
         if red_half.plain(step):
-            fused.call(fused.script("fails-at-base.sh"), n, values["target_test"], cwd=wt)
+            case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
+            fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
         return revise_verdict.verify(ctx, settled, "pin")
     if got["AGAINST_UNMODIFIED"] == "HOLDS":
         ids = red_half.covering(CHECKS, wt, got["COVERING_TESTS"])

@@ -453,6 +453,15 @@ def test_6441_with_pin_switched_off_a_plain_steps_revised_passes_still_runs_fail
     assert [c[1] for c in fake.calls if c[0] == "fails-at-base.sh"] == [("12", "tests/test_b.py::test_two")], (out, err)
 
 
+def test_6441_a_plain_steps_revised_passes_with_a_bare_target_test_hands_fails_at_base_the_full_case_id(revise):
+    _red(revise)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES").replace(
+        "tests/test_b.py::test_two", "test_two")
+    code, out, err, fake = revise(fake=Fake(report=report, revised=report), argv=("12", "red"), missing=("red-half",))
+
+    assert [c[1] for c in fake.calls if c[0] == "fails-at-base.sh"] == [("12", "tests/test_b.py::test_two")], (out, err)
+
+
 @pytest.mark.parametrize("step", [
     "port it: replaces 'case one' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 2⟧",
     "repair the red check ⟦ci-repair⟧ ⟦criterion 2⟧"])
