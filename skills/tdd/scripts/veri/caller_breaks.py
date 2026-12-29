@@ -1,4 +1,5 @@
 """A ⟦retire-pins⟧ step's check: some test left notices each break of a moved caller's use of the component."""
+import contextlib
 import json
 import os
 import re
@@ -111,7 +112,8 @@ def migrate_commits(n, wt):
             migrate = step.text
     if migrate is None:
         return []
-    commits = case_history.step_commits(migrate, n)
+    with contextlib.chdir(wt):
+        commits = case_history.step_commits(migrate, n)
     return fused.checked("verify", "git", "rev-list", "--no-walk=sorted", *commits, cwd=wt).split()
 
 

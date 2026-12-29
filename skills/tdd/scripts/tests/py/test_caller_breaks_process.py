@@ -1,6 +1,7 @@
 """A ⟦retire-pins⟧ step's caller breaks, run by the real break-check.sh on a real repository holding a whole
 replacement group, the leaves and the verifier faked."""
 import importlib
+import json
 import os
 
 import pytest
@@ -549,3 +550,59 @@ def test_6574_diff_step_rejects_a_later_retire_pins_step_that_deleted_a_pin_an_e
     named = "tests/test_earlier_pins.py::test_earlier_name_is_pinned" in text
     rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
     assert (code, launched, named, rejected) == (1, ["develop-diff"], True, True), (text, out, err)
+
+
+@pytest.mark.process("a real git repository walked through revise.sh and break-check.sh, every leaf and verifier faked")
+def test_6574_revise_diff_goes_on_to_the_verdict_diff_when_the_revise_leaf_keeps_one_pin_and_the_break_is_caught(
+        tmp_path, run_cli, monkeypatch):
+    revise = importlib.import_module("veri.revise")
+    fused = importlib.import_module("veri.fused")
+    commit_all(new_repo(tmp_path), "main", **{"readme": "main\n"})
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    pins = PINS + "\n\ndef test_shout_of_a_bare_line_is_pinned():\n    assert shout('b') == 'B'\n"
+    replacement_group(wt, pins=pins)
+    step_base = git(wt, "rev-parse", "HEAD").strip()
+    git(wt, "rm", "-q", "tests/test_pins.py")
+    git(wt, "commit", "-q", "-m", "test: delete the pins")
+    (wt / ".tdd" / "develop-diff.out").write_text(
+        "CALLER_BREAK: app.py | no such text | x\nKEPT_PIN: tests/test_old.py::test_old\nSUITE: make unit 2 passed\n")
+    (wt / ".tdd" / "verify-diff.reason").write_text("VERDICT: REJECT\nno test left notices the break\n")
+    (wt / ".tdd" / "issue-12-diff-step-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-diff", "step": RETIRE,
+         "values": {"step_base": step_base, "leaf": "develop-diff"}}))
+    run_script = fused.run_script
+    launched = []
+    faked = {"build-develop-prompt.sh": 0, "comment.sh": 0, "event.sh": 0, "suite-reported.sh": 0,
+             "diff-leaf-deviation.sh": 3, "stop-requested.sh": 3}
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "revise-diff-1":
+                (wt / "tests" / "test_pins.py").write_text(PINS)
+                git(wt, "add", "-A")
+                git(wt, "commit", "-q", "-m", "test: keep one pin")
+                (wt / ".tdd" / "revise-diff-1.out").write_text(
+                    "OUTCOME: REWRITTEN\nCALLER_BREAK: app.py | %s | %s\n"
+                    "KEPT_PIN: tests/test_pins.py::test_shout_is_pinned\nSUITE: make unit 3 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base in faked:
+            return faked[base], "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.delenv("REVISE_BUDGET", raising=False)
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(revise, ["12", "diff"], cwd=tmp_path)
+
+    reason = (wt / ".tdd" / "verify-diff.reason").read_text()
+    answers = wt / ".tdd" / "caller-breaks.out"
+    printed = answers.read_text().splitlines() if answers.exists() else []
+    answered = [line.rsplit(": ", 1)[1] for line in printed if line.startswith("CALLER_BREAK:")]
+    assert (code, out.splitlines()[-1], launched, answered) == (
+        3, "waiting on verdict-diff", ["revise-diff-1", "verdict-diff"], ["caught"]), (reason, out, err)
