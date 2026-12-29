@@ -7,5 +7,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: `red-half.sh` runs `fails-at-base.sh` in the run worktree (`cwd=wt`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: an `AGAINST_UNMODIFIED` value other than the recognised ones still stops `red-half.sh` with exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the pin comment puts the "passed before the run too" or "gave no result" sentence ahead of the verifier's reason ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a plain step's first-try `PASSES` with verify-pin switched off still runs `fails-at-base.sh`, so the pin comment can say whether the test passed before the run or the check gave no result ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: a plain step's first-try `PASSES` with verify-pin switched off still runs `fails-at-base.sh`, so the pin comment can say whether the test passed before the run or the check gave no result ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a plain step's revised-red `PASSES` with verify-pin switched off still runs `fails-at-base.sh` on the revised case ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
