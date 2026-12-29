@@ -9,10 +9,14 @@ KEPT = re.compile(r"^KEPT_PIN: (.+?)::(.+)$", re.MULTILINE)
 
 
 def reject_wrong_deletions(step_run, reject):
-    kept = set(KEPT.findall(caller_breaks.report_of(step_run)))
+    report = caller_breaks.report_of(step_run)
+    kept = set(KEPT.findall(report))
     reason = pins_left(step_run.wt, step_run.values["step_base"], kept)
     if reason:
         reject(step_run, "verify", reason)
+    if len(kept) > len(caller_breaks.break_lines(report)):
+        reject(step_run, "verify", "REJECT: more kept pins than CALLER_BREAK: breaks: %s\n"
+               % ", ".join("%s::%s" % case for case in sorted(kept)))
 
 
 def pins_left(wt, base, kept=frozenset()):

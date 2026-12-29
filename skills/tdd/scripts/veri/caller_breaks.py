@@ -31,14 +31,19 @@ def report_of(step_run):
         return extract_result.extract(f.read())
 
 
+def break_lines(report):
+    """The report's CALLER_BREAK: lines that are breaks, `<file> | none` being none."""
+    return [line for line in LINE.findall(report) if not NO_USE.fullmatch(line)]
+
+
 def start(step_run, reject):
     """Starts break-check.sh detached over the CALLER_BREAK: rows of the step's develop-diff report; False, starting
     nothing, with no row. Calls reject(step_run, "verify", reason) first for rows that cannot be applied, or for a file
     that owes a row and has none."""
     n, wt, _, _ = step_run
-    reported = LINE.findall(report_of(step_run))
-    lines = [line for line in reported if not NO_USE.fullmatch(line)]
-    rows = [(line, row_of(wt, line)) for line in lines]
+    report = report_of(step_run)
+    reported = LINE.findall(report)
+    rows = [(line, row_of(wt, line)) for line in break_lines(report)]
     unapplied = [line for line, row in rows if row is None]
     if unapplied:
         reject(step_run, "verify", "REJECT: these rows cannot be applied:\n"
