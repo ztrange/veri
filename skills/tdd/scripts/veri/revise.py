@@ -70,20 +70,28 @@ def run(n, phase):
         at, values = resumed
         ctx = fused_step.StepRun(n, wt, step, values)
     while True:
-        if at.startswith("revise-"):
-            code = fused.wait(wt, n, NAME, at)
-            if code != 0:
-                raise fused.Stop("3", "wait-leaf.sh %s exit %d" % (at, code), code)
-            if ctx.values["phase"] not in ("refactor", "diff"):  # REVISE.md *The diff phase*: no step-cost line
-                fused_step.cost_check(wt, step)
-            at = revise_checks.checks(ctx, settled)
-        if at == caller_breaks.LOOK:
-            at = revise_checks.after_caller_breaks(ctx, settled)
+        at = launched_verify(ctx, at, settled)
         if at is not None:
             if reverified(ctx, at):
                 return revise_verdict.finish(ctx, at)
         ctx = ctx._replace(values=dict(ctx.values, k=ctx.values["k"] + 1))
         at = attempt(ctx, settled)
+
+
+def launched_verify(ctx, at, settled):
+    """The re-verify that the wait <at> leads to, launched once the revise leaf's checks and its caller breaks pass;
+    None when one of them spends the attempt."""
+    n, wt, step, values = ctx
+    if at.startswith("revise-"):
+        code = fused.wait(wt, n, NAME, at)
+        if code != 0:
+            raise fused.Stop("3", "wait-leaf.sh %s exit %d" % (at, code), code)
+        if values["phase"] not in ("refactor", "diff"):  # REVISE.md *The diff phase*: no step-cost line
+            fused_step.cost_check(wt, step)
+        at = revise_checks.checks(ctx, settled)
+    if at == caller_breaks.LOOK:
+        at = revise_checks.after_caller_breaks(ctx, settled)
+    return at
 
 
 def reverified(ctx, at):
