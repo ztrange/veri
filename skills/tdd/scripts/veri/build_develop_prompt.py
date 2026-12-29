@@ -41,14 +41,6 @@ ARGUMENT_PLACEHOLDERS = {"<test-path>": "TEST_PATH", "<target-test>": "TARGET_TE
                          "<onto-sha>": "ONTO_SHA", "<pre-rebase-sha>": "PRE_REBASE_SHA",
                          "<conflicting-files>": "CONFLICTING_FILES", "<report-file>": "REPORT_FILE",
                          "<case>": "CASE", "<component-files>": "COMPONENT_FILES"}
-PLACEHOLDERS = ("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE", "SUITE_REPAIR",
-                "FIXTURE_REPAIR", "CI_REPAIR", "TEST_QUALITY", "STEP", "TEST_CMD", "TEST_PATH", "TARGET_TEST",
-                "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN", "TOUCHED_FILES", "NODE_ID_RULE", "REFACTOR_BUDGET",
-                "REVISE_PHASE", "FREEZE_RULE", "WRONG_TEST_REPORT", "WRONG_TEST_FORMAT", "TEST_REWRITE",
-                "REJECTION_REASON", "BRANCH", "REMOTE_SHA", "SPENT", "BUDGET", "ONTO_SHA", "PRE_REBASE_SHA",
-                "CONFLICTING_FILES", "REPORT_FILE", "MISSING_CASES", "CASE", "CASES", "WRONG_TEST_REASON",
-                "SUPERSEDED_CASES", "ISSUE_NUMBER", "STEP_ARGUMENT", "AFFECTED_RUN_LINE", "RUN_LINE", "TEST_FILES",
-                "SMELL_NAMES", "NEAR_DUPLICATES", "PRE_EXISTING_RED")
 USAGE = f"usage: build-develop-prompt.sh {WANT_PHASES} <issue-spec-file> <step-text> <test-cmd> ..."
 
 
@@ -215,10 +207,18 @@ def _spliced(slots, inline, text, prompts_b):
 class _Prompt:
     """The prompt being built: the checked `Arguments`, their `Fragments` and the values its placeholders take."""
     __slots__ = ("parsed", "chosen", "values")
+    PLACEHOLDERS = ("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE",
+                    "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", "TEST_QUALITY", "STEP", "TEST_CMD", "TEST_PATH",
+                    "TARGET_TEST", "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN", "TOUCHED_FILES", "NODE_ID_RULE",
+                    "REFACTOR_BUDGET", "REVISE_PHASE", "FREEZE_RULE", "WRONG_TEST_REPORT", "WRONG_TEST_FORMAT",
+                    "TEST_REWRITE", "REJECTION_REASON", "BRANCH", "REMOTE_SHA", "SPENT", "BUDGET", "ONTO_SHA",
+                    "PRE_REBASE_SHA", "CONFLICTING_FILES", "REPORT_FILE", "MISSING_CASES", "CASE", "CASES",
+                    "WRONG_TEST_REASON", "SUPERSEDED_CASES", "ISSUE_NUMBER", "STEP_ARGUMENT", "AFFECTED_RUN_LINE",
+                    "RUN_LINE", "TEST_FILES", "SMELL_NAMES", "NEAR_DUPLICATES", "PRE_EXISTING_RED")
 
     def __init__(self, parsed, chosen):
         self.parsed, self.chosen = parsed, chosen
-        self.values = dict.fromkeys(PLACEHOLDERS, b"")
+        self.values = dict.fromkeys(self.PLACEHOLDERS, b"")
 
     def readable_files(self):
         """(the paths every prompt reads, placeholder -> optional file), or a `Refusal` for the first unreadable one."""
