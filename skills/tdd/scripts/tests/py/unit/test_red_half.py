@@ -291,6 +291,17 @@ def test_6441_a_verdict_pin_with_no_answer_leaves_verify_reds_reason_as_it_was(r
     assert (code, (red.wt / ".tdd" / "verify-red.reason").read_text()) == (2, "an earlier reason\n"), out
 
 
+@pytest.mark.parametrize("verdict, last", [(1, "stopped at 2 wait-leaf.sh verdict-pin exit 1"),
+                                           (2, "stopped at 2 wait-leaf.sh verdict-pin exit 2"),
+                                           (3, "waiting on verdict-pin")])
+def test_6441_a_verdict_pin_wait_of_1_or_2_stops_it_under_stage_label_2_and_of_3_is_waited_on_again(red, verdict, last):
+    (red.wt / ".tdd" / "verify-pin.reason").write_text("VERDICT: REJECT\n")
+    answers = {("wait-leaf.sh", "verdict-pin"): (verdict, "")}
+    code, out, err, fake = red(fake=Fake(answers, report=REPORT.replace("FAILS", "PASSES")))
+
+    assert (code, out.splitlines()[-1]) == (verdict, last), err
+
+
 def test_6441_with_pin_switched_off_a_passes_records_the_skip_and_stops_on_the_pin_pass_line_with_no_verdict_pin(red):
     target = "tests/test_a.py::test_one"
     (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")

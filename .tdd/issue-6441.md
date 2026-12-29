@@ -40,4 +40,4 @@
 - [x] `red-half.sh` puts the pin's reason in `.tdd/verify-red.reason` only on a `verdict-pin` REJECT (exit 1): on its exit 2, no answer, that file stays as it was ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧
 - [x] `fails-at-base.sh`, which `red-half.sh` now calls, is one of the inner calls `red_half.CALLS` lists, in the order it is made ⟦added⟧ ⟦criterion 2⟧
 - [x] fix what verify-branch rejected: UNPINNED: after `red-half.sh` waits on a passing `verdict-pin`, it runs the step's cost check (`step-cost.sh`) before stopping on `verify-pin PASS` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a `verdict-pin` wait that does not exit 0 (REJECT, no answer or call again) stops under stage label `2` (`stopped at 2 wait-leaf.sh verdict-pin exit N`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
+- [x] fix what verify-branch rejected: UNPINNED: a `verdict-pin` wait that does not exit 0 (REJECT, no answer or call again) stops under stage label `2` (`stopped at 2 wait-leaf.sh verdict-pin exit N`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
