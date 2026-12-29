@@ -85,7 +85,7 @@ def queued_on_rate_limit(title, body, labels, start=None):
     try:
         yield
     except github.NoAnswer as refused:
-        if "secondary rate limit" not in refused.detail:
+        if "secondary rate limit" not in (refused.detail or str(refused.answer)):
             raise
         github_queue.queue_issue(github_queue.root(start), title, body, labels)
 

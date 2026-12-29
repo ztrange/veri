@@ -1923,6 +1923,45 @@ def test_6569_when_a_secondary_rate_limit_refuses_the_moved_gaps_issue_it_is_que
         ("Replace the untested code #12 moved", ["candidate", "filed-by:main", "legacy"])]
 
 
+def test_6569_when_a_secondary_rate_limit_refuses_the_label_post_the_moved_gaps_issue_is_queued_and_the_stage_exits_0(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.setenv("VERI_LABEL", "ready-for-agent")
+    queued = []
+
+    def gh(*args, **kwargs):
+        if "repos/{owner}/{repo}/labels" not in args:
+            pytest.fail("gh %s" % (args,))
+        return subprocess.CompletedProcess(args, 1, "", "gh: You have exceeded a secondary rate limit (HTTP 403)\n")
+
+    monkeypatch.setattr(github, "run_gh", gh)
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue",
+                        lambda top, title, body, labels: queued.append((title, body, sorted(labels))))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    assert (code, [(title, "lib/gears.py | mesh | an empty train raises" in body, labels)
+                   for title, body, labels in queued]) == (
+        0, [("Replace the untested code #12 moved", True, ["candidate", "filed-by:main", "legacy"])])
+
+
 def test_6569_when_the_moved_gaps_issue_is_queued_the_file_names_a_queued_issue_for_each_gap_no_other_issue_holds(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")

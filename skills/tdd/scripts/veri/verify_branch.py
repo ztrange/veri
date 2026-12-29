@@ -103,8 +103,6 @@ def record_moved_gaps(n, wt):
     if gaps or os.path.exists(path):
         lane = tunables.lane_of(tunables.get("VERI_LABEL")) or "main"
         labels = ("legacy", "candidate", "filed-by:" + lane)
-        for label in labels:
-            github.gh_label_ensure(label)
         title = "Replace the untested code #%s moved" % n
         named = holders(gaps, title)
         left = [gap for gap, number in zip(gaps, named, strict=True) if number is None]
@@ -116,6 +114,8 @@ def record_moved_gaps(n, wt):
                 filed = str(existing[0]["number"])
                 github_queue.replace_body(filed, body)
             elif left:
+                for label in labels:
+                    github.gh_label_ensure(label)
                 filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
         if gaps:
             with open(path, "w") as f:
