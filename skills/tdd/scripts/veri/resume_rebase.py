@@ -248,7 +248,8 @@ def _move_repair_before_green(n, wt, pre):
     if last == head:
         return
     if _removed_conflicts(wt, "rebase", "--onto", tick + "~1", last):
-        git("-c", "core.editor=true", "rebase", "--continue")
+        while fused.call("git", "-c", "core.editor=true", "rebase", "--continue", cwd=wt)[0] != 0:
+            _remove_unmerged(wt)
     repair = git("commit-tree", head + "^{tree}", "-p", last, "-m", "repair").strip()
     git("cherry-pick", tick)
     _removed_conflicts(wt, "cherry-pick", "-n", repair, side="theirs")
@@ -263,9 +264,13 @@ def _removed_conflicts(wt, command, *args, side="ours"):
     """Runs git <command> -X <side>; when it stops on conflicts, removes the unmerged files and answers True."""
     if fused.call("git", command, "-X", side, *args, cwd=wt)[0] == 0:
         return False
+    _remove_unmerged(wt)
+    return True
+
+
+def _remove_unmerged(wt):
     unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", cwd=wt).splitlines()
     pr_finish.answered(SUBSTEP_4, "git", "rm", "--", *unmerged, cwd=wt)
-    return True
 
 
 def _last_replayed(wt, ledger, tick, pre):
