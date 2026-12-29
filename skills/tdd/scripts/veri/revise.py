@@ -69,6 +69,11 @@ def run(n, phase):
     else:
         at, values = resumed
         ctx = fused_step.StepRun(n, wt, step, values)
+    return revise_until_passed(ctx, at, settled)
+
+
+def revise_until_passed(ctx, at, settled):
+    """From the wait <at> on: each attempt's re-verify, then the next attempt, until a PASS is finished."""
     while True:
         at = launched_verify(ctx, at, settled)
         if at is not None:
