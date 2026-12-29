@@ -67,3 +67,4 @@
 - test-only | Long Function: Extract Function — move the repository and ledger setup out of `test_diff_prompt_of_a_retire_pins_step_alone_carries_the_fragment_listing_its_own_regions_pins_at_head_from_git_6574` into a fixture-building helper
 ### `build-verify-prompt.sh diff` fills the `KEPT_PINS` slot of a `⟦retire-pins⟧` step's prompt with `none` when no pin of its region is at `HEAD` ⟦criterion 3⟧
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` (3976 lines) into smaller test modules
+taken | Magic Literal: Replace Magic Literal — `CALLER_BREAK:` is written out in `LINE`, `ROW`, `NO_USE` and the missing-line reason in `skills/tdd/scripts/veri/caller_breaks.py`; name it once
