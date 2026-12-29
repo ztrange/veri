@@ -99,9 +99,10 @@ def unheld(gaps):
                                              "--limit", "1000", "--json", "body"))
 
     def held(gap):
-        named = [field.strip() for field in gap.split(":", 1)[1].split("|")[:2]]
-        return any(all(re.search(r"(?<![\w/.-])" + re.escape(name) + r"(?![/.-]?\w)", other["body"]) for name in named)
-                   for other in others)
+        fields = [field.strip() for field in gap.split(":", 1)[1].split("|")]
+        return len(fields) > 2 and any(
+            all(re.search(r"(?<![\w/.-])" + re.escape(name) + r"(?![/.-]?\w)", other["body"]) for name in fields[:2])
+            for other in others)
 
     return [gap for gap in gaps if not held(gap)]
 
