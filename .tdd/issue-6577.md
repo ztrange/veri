@@ -24,4 +24,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `_end_step_diff` commits nothing over the ledger while a refactor is pending ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a line that both the repair and a non-last replayed `refactor:` commit changed goes with the repair in that commit ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: the conflicted `git rebase --continue` needs no editor when `GIT_EDITOR` is unset (`-c core.editor=true`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the green commit's cherry-pick resolves a content conflict in favour of the moved repair (`-X ours`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: the green commit's cherry-pick resolves a content conflict in favour of the moved repair (`-X ours`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
