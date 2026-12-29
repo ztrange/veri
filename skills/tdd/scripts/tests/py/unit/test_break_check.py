@@ -3222,3 +3222,39 @@ def test_6584_a_set_budget_above_the_one_derived_from_the_leaf_deadline_is_said_
     assert (code, out) == (1, "first: unpinned\n"), err
     assert len(err.splitlines()) == 1, err
     assert set(re.findall(r"\d+", err)) >= {budget, derived}, err
+
+
+def test_6585_rows_are_grouped_first_fit_by_the_text_they_change_and_one_green_command_run_per_group_answers_them_before_any_test_file(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
+    (tmp_path / "two.py").write_bytes(b"area = width * height * depth\n")
+    (tmp_path / "three.py").write_bytes(b"kept = 1\n")
+    rows = [
+        {"name": "first", "file": "one.py", "old": "price + tax", "new": "price - tax"},
+        {"name": "second", "file": "one.py", "old": "tax + tip", "new": "tax - tip"},
+        {"name": "third", "file": "two.py", "old": "width * height", "new": "width / height"},
+        {"name": "fourth", "file": "two.py", "old": "height * depth", "new": "height / depth"},
+        {"name": "fifth", "file": "three.py", "old": "kept = 1", "new": "kept = 2"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    applied, file_runs = [], []
+
+    def green(line, **kwargs):
+        broken = {row["name"] for row in rows if row["new"] in (tmp_path / row["file"]).read_text()}
+        if "run-quiet --short" in line:
+            file_runs.append(broken)
+        elif broken:
+            applied.append(broken)
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert applied == [{"first", "third", "fifth"}, {"second", "fourth"}]
+    assert file_runs == []
+    assert sorted(out.splitlines()) == sorted(f"{row['name']}: unpinned" for row in rows)
+    assert code == 1
