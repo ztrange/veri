@@ -6,4 +6,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a `KEPT_PIN:` line naming a case that is not a pin at `HEAD` rejects the step (a deleted `async def` or `it.each` pin is accepted) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a kept pin's body must be unchanged (a rewritten `async def` or `it.each` pin is accepted) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the breaks try first the test files covering the files of all the migrate step's commits ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the owed files and test files come from the current region's migrate step, not a later group's ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the owed files and test files come from the current region's migrate step, not a later group's ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
