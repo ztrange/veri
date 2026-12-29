@@ -3144,3 +3144,32 @@ def test_6584_with_a_leaf_deadline_the_derived_budget_is_half_the_seconds_left_i
 
     assert (code, out) == (1, "first: unpinned\n"), err
     assert bounds == [derived, derived]
+
+
+@pytest.mark.parametrize(
+    "seconds_left, budget, derived",
+    [(1790, "896", "895"), (460, "900", "230"), (-5, "900", "1")],
+    ids=["early", "late", "passed"],
+)
+def test_6584_a_set_budget_above_the_one_derived_from_the_leaf_deadline_is_said_in_one_line_on_stderr(
+    run_cli, fake_processes, monkeypatch, tmp_path, seconds_left, budget, derived
+):
+    monkeypatch.delenv("VERI_AWAKE_CLOCK", raising=False)
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    monkeypatch.setattr(time, "clock_gettime", lambda clock: 5000.0)
+    fake_processes.answers({}, default=(0, "", ""))
+
+    env = {
+        "VERI_LEAF_DEADLINE": str(5000 + seconds_left),
+        "VERI_TIMEOUT": "1800",
+        "VERI_BREAK_CHECK_BUDGET": budget,
+    }
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], env=env, cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert len(err.splitlines()) == 1, err
+    assert set(re.findall(r"\d+", err)) >= {budget, derived}, err
