@@ -281,3 +281,21 @@ def test_6569_main_a_second_write_over_a_body_holding_the_moved_gaps_section_lea
     assert code == 0, err
     assert (second[0].count("## Untested code this run only moved"), second[0].count("an empty train raises"),
             notes in second[0]) == (1, 1, True)
+
+
+def test_6569_main_writes_each_gap_of_the_moved_gaps_section_as_its_own_dash_bullet(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s" % (BEGIN, END))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n"
+        "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused | #99\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    section = written[0].partition(END)[0].partition("\n## Untested code this run only moved\n")[2]
+    bullets = [(line[:2], "an empty train raises" in line, "a slack spring is refused" in line)
+               for line in section.split("\n") if line]
+    assert bullets == [("- ", True, False), ("- ", False, True)]
