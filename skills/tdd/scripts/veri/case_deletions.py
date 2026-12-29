@@ -16,6 +16,7 @@ from case_reader import is_js_test_file, is_test_file
 from js_tests import CALL
 
 _HEAD = "HEAD"
+CASE_ID = "%s::%s"
 
 
 def case_pattern(name):
@@ -206,9 +207,9 @@ def diff_gate(words, options, usage):
         pairs = [(case, other) for case, other in changed if other]
         if pairs:
             entry.write(sys.stdout, "step renamed and changed test cases, so the step must be split: "
-                   + ", ".join("%s::%s -> %s" % (case + (other,)) for case, other in pairs))
+                   + ", ".join("%s -> %s" % (CASE_ID % case, other) for case, other in pairs))
             return 1
         entry.write(sys.stdout, "step deleted test cases an earlier step added: "
-               + ", ".join("%s::%s" % case for case in deleted))
+               + ", ".join(CASE_ID % case for case in deleted))
         return 1
     return None

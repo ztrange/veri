@@ -14,7 +14,7 @@ def reject_wrong_deletions(step_run, reject):
         reject(step_run, "verify", reason)
     if len(kept) > len(caller_breaks.read_rows(report)[0]):
         reject(step_run, "verify", "REJECT: more kept pins than CALLER_BREAK: breaks: %s\n"
-               % ", ".join("%s::%s" % case for case in sorted(kept)))
+               % ", ".join(case_deletions.CASE_ID % case for case in sorted(kept)))
 
 
 def start_checks(step_run, reject):
@@ -26,7 +26,6 @@ def start_checks(step_run, reject):
 def pins_left(wt, base, kept=frozenset()):
     """The REJECT reason of a ⟦retire-pins⟧ step whose commits since <base> left a Surround case or test file, or
     removed any other case; else None. The (path, case) pairs of <kept> may stay."""
-    case_id = "%s::%s"
     with contextlib.chdir(wt):
         added, held = case_deletions.surround_added(), case_deletions.cases_at_commit("HEAD")
         names = {name for _, name in added}
@@ -38,14 +37,15 @@ def pins_left(wt, base, kept=frozenset()):
         rewritten = case_deletions.not_moved(kept, kept, base)
     unknown = sorted(kept - (added & held))
     if unknown:
-        return "REJECT: KEPT_PIN: lines name no pin at HEAD: %s\n" % ", ".join(case_id % case for case in unknown)
+        return ("REJECT: KEPT_PIN: lines name no pin at HEAD: %s\n"
+                % ", ".join(case_deletions.CASE_ID % case for case in unknown))
     if left or emptied:
         return ("REJECT: cases or test files the run's Surround commits added are still at HEAD: %s\n"
-                % ", ".join([case_id % case for case in left] + emptied))
+                % ", ".join([case_deletions.CASE_ID % case for case in left] + emptied))
     if rewritten:
         return ("REJECT: kept pins have another body than before this step: %s\n"
-                % ", ".join(case_id % case for case in rewritten))
+                % ", ".join(case_deletions.CASE_ID % case for case in rewritten))
     if gone:
         return ("REJECT: cases the run's Surround commits did not add are gone: %s\n"
-                % ", ".join(case_id % case for case in gone))
+                % ", ".join(case_deletions.CASE_ID % case for case in gone))
     return None
