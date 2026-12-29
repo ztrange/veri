@@ -19,9 +19,11 @@ def clock_command(command):
     return done.stdout.rstrip("\n")
 
 
+def seam_or(command, reading):
+    """The stdout of a test seam's <command> when one is set, else <reading>()."""
+    return clock_command(command) if command else reading()
+
+
 def awake_seconds():
-    command = tunables.read("VERI_AWAKE_CLOCK")
-    if command:
-        return int(clock_command(command))
     clock = getattr(time, "CLOCK_UPTIME_RAW", time.CLOCK_MONOTONIC)
-    return int(time.clock_gettime(clock))
+    return int(seam_or(tunables.read("VERI_AWAKE_CLOCK"), lambda: time.clock_gettime(clock)))

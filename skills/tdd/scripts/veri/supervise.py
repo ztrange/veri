@@ -24,7 +24,7 @@ import run_dir
 import run_pins
 import tree_digest
 import tunables
-from awake_clock import awake_seconds, clock_command
+from awake_clock import awake_seconds, seam_or
 from extract_result import extract
 from frozen_record import pass_marker_current, work_tree_hash
 from leaf_log import result_records
@@ -102,10 +102,7 @@ def leaf_dispositions(ignored):
 
 
 def now():
-    command = tunables.read("VERI_WALL_CLOCK")
-    if command:
-        return clock_command(command)
-    return str(int(time.time()))
+    return seam_or(tunables.read("VERI_WALL_CLOCK"), lambda: str(int(time.time())))
 
 
 def mtime_of(path):

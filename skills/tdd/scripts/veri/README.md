@@ -92,7 +92,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 
 ## awake_clock
 - `awake_seconds()`: the awake clock's reading in whole seconds (`VERI_AWAKE_CLOCK`, else `CLOCK_UPTIME_RAW`, else `CLOCK_MONOTONIC`); `supervise` reckons `VERI_LEAF_DEADLINE` on it and `break_check` counts it down.
-- `clock_command(command)`: a test seam's clock, the stdout of `command` split on spaces, run through `/bin/sh` when it is not executable.
+- `seam_or(command, reading)`: the stdout of a test seam's `command` when one is set (split on spaces, run through `/bin/sh` when it is not executable), else `reading()`.
 
 ## case_reader
 - `is_test_file(name)`, `is_test_path(path)`, `is_go_test_file(name)`, `is_js_test_file(name, root="")`: whether a name or path is a Python, Go or JavaScript test file (bool). `JS_EXT`: the regex source matching a JavaScript or TypeScript file's extension.
