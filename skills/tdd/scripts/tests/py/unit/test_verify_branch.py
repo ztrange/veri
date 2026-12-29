@@ -840,3 +840,28 @@ def test_6324_in_a_run_with_a_replacement_step_each_unpinned_line_appends_a_remo
         (["a spring recoils"], ["⟦diff-checked⟧", "⟦branch-repair⟧"]),
         (["a spring recoils"], ["⟦replacement⟧", "⟦branch-repair⟧"]),
     ], ["plan: verify-branch repair step"])
+
+
+def test_6569_a_reject_whose_reason_holds_an_unpinned_line_and_a_moved_gap_line_appends_a_step_for_the_unpinned_line_alone(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nUNPINNED: a spring recoils\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda name, *a, **kw: (
+        (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")))
+    monkeypatch.setattr(fused, "run_script",
+                        lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
+    assert (code, [("a spring recoils" in line, "an empty train raises" in line) for line in repairs]) == (
+        1, [(True, False)])
