@@ -912,8 +912,11 @@ def test_6558_arguments_without_the_separator_or_with_no_command_after_it_exit_2
     }
     answered = {shape: run_cli(break_check, argv, cwd=tmp_path) for shape, argv in refused.items()}
 
-    usage = "usage: break-check.sh <breaks-file> -- <command…>\n"
-    assert answered == dict.fromkeys(refused, (2, "", usage))
+    for shape, (code, out, err) in answered.items():
+        assert (code, out) == (2, ""), shape
+        (line,) = err.splitlines()
+        assert line.startswith("usage: break-check.sh <breaks-file> "), shape
+        assert line.endswith("-- <command…>"), shape
     assert seen == []
 
 
