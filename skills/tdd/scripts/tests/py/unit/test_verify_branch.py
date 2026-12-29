@@ -893,3 +893,34 @@ def test_6569_a_reject_whose_reason_holds_a_plain_reason_and_moved_gap_lines_app
                 [gap for gap in ("MOVED_GAP", "an empty train raises", "a slack spring is refused") if gap in line])
                for line in repairs]
     assert (code, carried) == (1, [(True, True, [])])
+
+
+@pytest.mark.parametrize("gap_line", [
+    "Moved_Gap: lib/gears.py | mesh | an empty train raises",
+    "   MOVED_GAP: lib/gears.py | mesh | an empty train raises",
+    "- MOVED_GAP: lib/gears.py | mesh | an empty train raises",
+    "`MOVED_GAP: lib/gears.py | mesh | an empty train raises`",
+])
+def test_6569_a_reject_with_a_plain_reason_and_a_leniently_written_moved_gap_line_appends_a_step_without_it(
+        monkeypatch, run_cli, tmp_path, gap_line):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "the usage string omits the flag\n%s\nVERDICT: REJECT\n" % gap_line)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda name, *a, **kw: (
+        (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")))
+    monkeypatch.setattr(fused, "run_script",
+                        lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
+    carried = [("the usage string omits the flag" in line, "an empty train raises" in line) for line in repairs]
+    assert (code, carried) == (1, [(True, False)])
