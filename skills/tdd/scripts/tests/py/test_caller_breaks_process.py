@@ -509,3 +509,43 @@ def test_6574_diff_step_goes_on_to_the_verdict_diff_with_a_pin_an_earlier_region
     text = reason.read_text() if reason.exists() else ""
     rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
     assert (launched, rejected) == (["develop-diff", "verdict-diff"], False), (text, out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
+def test_6574_diff_step_rejects_a_later_retire_pins_step_that_deleted_a_pin_an_earlier_one_kept(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    kept = "def test_earlier_name_is_pinned():\n    pass\n"
+    replacement_group(wt, based={"cli.py": "NAME = 'old'\n"}, earlier={"cli.py": "NAME = 'new'\n"},
+                      earlier_pins=(kept + "\n\ndef test_earlier_other_is_pinned():\n    pass\n", kept))
+    run_script = fused.run_script
+    launched = []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py", "tests/test_earlier_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete every pin")
+                (wt / ".tdd" / "develop-diff.out").write_text("CALLER_BREAK: app.py | none\nSUITE: make unit 2 passed\n")
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    named = "tests/test_earlier_pins.py::test_earlier_name_is_pinned" in text
+    rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (code, launched, named, rejected) == (1, ["develop-diff"], True, True), (text, out, err)
