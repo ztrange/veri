@@ -1231,3 +1231,37 @@ def test_6563_two_rows_that_share_one_name_and_get_different_answers_are_each_pr
     code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert (code, out) == (1, "same: caught\nsame: unpinned\n")
+
+
+def test_6563_a_row_that_names_no_case_and_is_red_alone_in_another_rows_case_file_is_caught_without_the_command(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case_file = "tests/test_one.py"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    rows[0]["case"] = f"{case_file}::test_first"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    command_runs = []
+
+    def case_red_on_first_and_its_file_red_on_either(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and line.endswith(f" {case_file}::test_first"):
+            return (int("first" in broken), "", "")
+        if "run-quiet --short" in line and line.endswith(f" {case_file}"):
+            return (int(bool(broken)), "", "")
+        assert line == "run-the-tests"
+        command_runs.append(broken)
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=case_red_on_first_and_its_file_red_on_either
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\nsecond: caught\n")
+    assert command_runs == [set()]

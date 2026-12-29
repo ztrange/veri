@@ -38,7 +38,7 @@ def main(argv):
     unbroken = {}
     answers = []
     for row in rows:
-        answers.append(answer_alone(row, unbroken))
+        answers.append(answer_alone(row, rows, unbroken))
         if answers[-1]:
             print(f"{row['name']}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
@@ -58,10 +58,16 @@ def parsed(line):
     return None
 
 
-def answer_alone(row, unbroken):
+def answer_alone(row, rows, unbroken):
     if not applies(row):
         return NO_ANSWER
-    return answer_by_case(row, unbroken)
+    return answer_by_case(row, unbroken) or answer_by_other_files(row, rows, unbroken)
+
+
+def answer_by_other_files(row, rows, unbroken):
+    files = dict.fromkeys(named["case"].split("::")[0] for named in rows if "case" in named)
+    answers = (answer_by_case({**row, "case": file}, unbroken) for file in files)
+    return next(filter(None, answers), None)
 
 
 def applies(row):
