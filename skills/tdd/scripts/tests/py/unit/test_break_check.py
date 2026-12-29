@@ -1211,3 +1211,23 @@ def test_6563_in_the_halving_a_row_of_the_first_half_is_printed_before_the_run_o
     run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert flushed_as_second_ran_alone == [b"first: caught\n"]
+
+
+def test_6563_two_rows_that_share_one_name_and_get_different_answers_are_each_printed_once_with_its_own_answer(
+    run_cli, fake_processes, tmp_path
+):
+    files = ["one.py", "two.py"]
+    for file in files:
+        (tmp_path / file).write_bytes(b"kept\n")
+    rows = [{"name": "same", "file": file, "old": "kept", "new": "broken"} for file in files]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def red_on_first(line, **kwargs):
+        return (int((tmp_path / "one.py").read_bytes() == b"broken\n"), "", "")
+
+    fake_processes.answers({}, default=red_on_first)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "same: caught\nsame: unpinned\n")
