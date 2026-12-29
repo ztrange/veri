@@ -2232,6 +2232,37 @@ def test_6563_when_the_file_another_row_names_catches_every_row_left_by_its_own_
     assert [line for line in lines if given_file in line] == []
 
 
+def test_6563_when_every_row_is_answered_by_its_own_case_no_given_test_file_is_run(run_cli, fake_processes, tmp_path):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    given_file = "tests/test_given.py"
+    rows = [
+        {"name": name, "file": f"{name}.py", "old": "kept", "new": "broken", "case": f"tests/test_{name}.py::test_it"}
+        for name in names
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    lines = []
+
+    def each_case_red_on_its_own_break(line, **kwargs):
+        lines.append(line)
+        for name in names:
+            if line.endswith(f" tests/test_{name}.py::test_it"):
+                return (int((tmp_path / f"{name}.py").read_bytes() == b"broken\n"), "", "")
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=each_case_red_on_its_own_break
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\nsecond: caught\n"), err
+    assert [line for line in lines if given_file in line] == []
+
+
 def test_6563_rows_left_that_are_green_together_in_a_given_test_file_are_not_run_there_alone_and_go_to_the_command(
     run_cli, fake_processes, tmp_path
 ):
