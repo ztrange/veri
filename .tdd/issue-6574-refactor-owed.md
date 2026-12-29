@@ -69,3 +69,4 @@
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` (3976 lines) into smaller test modules
 taken | Magic Literal: Replace Magic Literal — `CALLER_BREAK:` is written out in `LINE`, `ROW`, `NO_USE` and the missing-line reason in `skills/tdd/scripts/veri/caller_breaks.py`; name it once
 applied | 103d963ac12f1105b5605ae6c396babf0426350c | Magic Literal: Replace Magic Literal — `CALLER_BREAK:` is written out in `LINE`, `ROW`, `NO_USE` and the missing-line reason in `skills/tdd/scripts/veri/caller_breaks.py`; name it once	refactor: Replace Magic Literal: name CALLER_BREAK: once in caller_breaks (#6574)
+taken | Magic Literal: Replace Magic Literal — name the `"verify"` label that `skills/tdd/scripts/veri/caller_breaks.py` writes out in `start`, `reject_unnoticed`, `migrate_commits` and `owing` as one module constant
