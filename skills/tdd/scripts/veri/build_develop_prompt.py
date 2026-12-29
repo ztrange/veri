@@ -35,6 +35,7 @@ from replaces_case import parse as parse_replaces_case
 
 HERE = paths.scripts_of(__file__)
 PROMPTS = f"{HERE}/prompts"
+TEST_QUALITY_SLOT = "TEST_QUALITY"
 ARGUMENT_PLACEHOLDERS = {"<test-path>": "TEST_PATH", "<target-test>": "TARGET_TEST", "<fast-cmd>": "FAST_CMD",
                          "<touched-files>": "TOUCHED_FILES", "<issue-touched-files>": "TOUCHED_FILES",
                          "<branch>": "BRANCH", "<remote-sha>": "REMOTE_SHA", "<spent>": "SPENT", "<budget>": "BUDGET",
@@ -87,11 +88,11 @@ def _marker_fragments(phase, revised_phase, step, replaces_case):
     freeze = []
     repair = False
     if "diff" in (phase, revised_phase) and carries_mark(markers, "test-quality"):
-        marked["TEST_QUALITY"] = "_develop-diff-test-quality.md"
+        marked[TEST_QUALITY_SLOT] = "_develop-diff-test-quality.md"
     if carries_mark(markers, "redundant-case"):
-        marked["TEST_QUALITY"] = "_develop-diff-redundant.md"
+        marked[TEST_QUALITY_SLOT] = "_develop-diff-redundant.md"
     if carries_mark(markers, "retire-pins"):
-        marked["TEST_QUALITY"] = "_develop-diff-retire-pins.md"
+        marked[TEST_QUALITY_SLOT] = "_develop-diff-retire-pins.md"
     if phase == "red" and carries_mark(markers, "ci-repair"):
         marked["CI_REPAIR"] = "_develop-red-ci-repair.md"
     if phase == "red" and carries_mark(markers, "fixture-repair"):
@@ -208,8 +209,9 @@ class _Prompt:
     """The prompt being built: the checked `Arguments`, their `Fragments` and the values its placeholders take."""
     __slots__ = ("parsed", "chosen", "values")
     PLACEHOLDERS = ("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE",
-                    "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", "TEST_QUALITY", "STEP", "TEST_CMD", "TEST_PATH",
-                    "TARGET_TEST", "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN", "TOUCHED_FILES", "NODE_ID_RULE",
+                    "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", TEST_QUALITY_SLOT, "STEP", "TEST_CMD",
+                    "TEST_PATH", "TARGET_TEST", "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN", "TOUCHED_FILES",
+                    "NODE_ID_RULE",
                     "REFACTOR_BUDGET", "REVISE_PHASE", "FREEZE_RULE", "WRONG_TEST_REPORT", "WRONG_TEST_FORMAT",
                     "TEST_REWRITE", "REJECTION_REASON", "BRANCH", "REMOTE_SHA", "SPENT", "BUDGET", "ONTO_SHA",
                     "PRE_REBASE_SHA", "CONFLICTING_FILES", "REPORT_FILE", "MISSING_CASES", "CASE", "CASES",
