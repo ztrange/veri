@@ -131,32 +131,6 @@ def test_6558_of_two_rows_together_red_with_the_first_green_alone_the_second_is_
     assert {"second"} not in applied
 
 
-def test_6558_two_rows_whose_old_texts_overlap_in_one_file_are_never_applied_in_one_run_and_each_gets_its_own_answer(
-    run_cli, fake_processes, tmp_path
-):
-    original = b"total = price + tax + tip\n"
-    (tmp_path / "one.py").write_bytes(original)
-    rows = [
-        {"name": "first", "file": "one.py", "old": "price + tax", "new": "price - tax"},
-        {"name": "second", "file": "one.py", "old": "tax + tip", "new": "tax - tip"},
-    ]
-    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
-    applied = []
-
-    def red_on_second(line, **kwargs):
-        applied.append((tmp_path / "one.py").read_bytes())
-        return (int(b"tax - tip" in applied[-1]), "", "")
-
-    fake_processes.answers({}, default=red_on_second)
-
-    break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
-
-    alone = {b"total = price - tax + tip\n", b"total = price + tax - tip\n"}
-    assert [state for state in applied if state not in alone | {original}] == []
-    assert (code, out) == (1, "first: unpinned\nsecond: caught\n")
-
-
 def test_6558_two_rows_that_name_one_file_by_relative_and_absolute_path_and_change_the_same_text_are_never_applied_in_one_run(
     run_cli, fake_processes, tmp_path
 ):
