@@ -3974,3 +3974,20 @@ def test_diff_prompt_of_a_retire_pins_step_fills_the_kept_pins_slot_with_none_wh
                                                    str(spec), "4567def"], cwd=tmp_path)
 
     assert (code, fragment.replace("{{KEPT_PINS}}", "none").strip("\n") in out) == (0, True), err
+
+
+def test_diff_prompt_of_a_retire_pins_step_lists_the_kept_pins_in_sorted_order_6574(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt):
+    case_deletions = importlib.import_module("veri.case_deletions")
+    pins = [(f"tests/test_pins_{n}.py", f"test_pin_{case}") for n in "abcd" for case in "wxyz"]
+    monkeypatch.setattr(case_deletions, "surround_added", lambda: set(pins))
+    monkeypatch.setattr(case_deletions, "cases_at_commit", lambda sha: set(pins))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, err = run_cli(build_verify_prompt, ["--step", "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧",
+                                                   "--fast-cmd", "make unit", "--branch-base", "0123abc", "diff",
+                                                   str(spec), "4567def"], cwd=tmp_path)
+
+    assert (code, re.findall(r"tests/test_pins_\w\.py::test_pin_\w", out)) == (
+        0, [f"{path}::{name}" for path, name in pins]), err

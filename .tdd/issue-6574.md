@@ -39,4 +39,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: the breaks try first the test files covering the files of all the migrate step's commits ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the owed files and test files come from the current region's migrate step, not a later group's ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a kept pin whose body was rewritten is rejected when its JavaScript or TypeScript title is on the line after `it(` or `test(` (the code also accepts the rewrite) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the verifier prompt lists the kept pins in sorted order ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the verifier prompt lists the kept pins in sorted order ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
