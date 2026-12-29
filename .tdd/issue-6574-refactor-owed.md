@@ -86,3 +86,4 @@ applied | 83ce785ebc84a4e3c9eaf40da3786de0f8b1eae5 | Magic Literal: Replace Magi
 not-done | no-progress | Leaky Scope: Move Statements into Function — `ROW` is used only by `row_of`, `UNPINNED` and `CAUGHT` only by `reject_unnoticed` (`caller_breaks.py`), and `KEPT` only by `reject_wrong_deletions` (`retire_pins.py`)
 taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/revise.py` is over 30 lines; extract its wait-and-re-verify loop
 not-done | transform-rejected | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/revise.py` is over 30 lines; extract its wait-and-re-verify loop
+taken | Magic Literal: Replace Magic Literal — name the "TEST_QUALITY" slot once in `skills/tdd/scripts/veri/build_develop_prompt.py` and use that name in `_marker_fragments` and in the `values` keys of `render`
