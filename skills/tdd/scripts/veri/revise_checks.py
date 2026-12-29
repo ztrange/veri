@@ -148,6 +148,27 @@ def check_earlier(ctx, excepted):
                   *[arg for case in excepted for arg in ("--except", case)], cwd=wt)
 
 
+class Refused(Exception):
+    pass
+
+
+def refuse(step_run, where, reason):
+    with open(os.path.join(step_run.wt, ".tdd", "verify-diff.reason"), "w") as f:
+        f.write(reason)
+    raise Refused
+
+
+def unless_refused(check):
+    """<check>, its answer None when it ended in refuse()."""
+    def answer(ctx, settled):
+        try:
+            return check(ctx, settled)
+        except Refused:
+            return None
+    return answer
+
+
+@unless_refused
 def diff_checks(ctx, settled):
     """The diff phase's sub-step 4 (REVISE.md *The diff phase*): the revise leaf's SUITE: line (exit 2 stops for the
     conductor's adjudication) and its deviation recorded (0 or 3 go on), then the re-verify. A ⟦retire-pins⟧ step
@@ -159,31 +180,16 @@ def diff_checks(ctx, settled):
     fused.checked(CHECKS, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
     if ledger.has_kind(step, ledger.RETIRE_PINS_MARK):
-        try:
-            if retire_pins.start_checks(ctx._replace(values=dict(values, leaf=leaf)), refuse):
-                fused.save_wait(wt, n, revise_verdict.NAME, caller_breaks.LOOK, values)
-                return caller_breaks.LOOK
-        except Refused:
-            return None
+        if retire_pins.start_checks(ctx._replace(values=dict(values, leaf=leaf)), refuse):
+            fused.save_wait(wt, n, revise_verdict.NAME, caller_breaks.LOOK, values)
+            return caller_breaks.LOOK
     return revise_verdict.verify(ctx, settled)
 
 
-class Refused(Exception):
-    pass
-
-
-def refuse(step_run, where, reason):
-    with open(os.path.join(step_run.wt, ".tdd", "verify-diff.reason"), "w") as f:
-        f.write(reason)
-    raise Refused
-
-
+@unless_refused
 def after_caller_breaks(ctx, settled):
     """The caller breaks' wait, then the re-verify; an unnoticed break spends the attempt (None)."""
-    try:
-        caller_breaks.reject_unnoticed(ctx, refuse, fused.wait_record(ctx.wt, ctx.n, revise_verdict.NAME))
-    except Refused:
-        return None
+    caller_breaks.reject_unnoticed(ctx, refuse, fused.wait_record(ctx.wt, ctx.n, revise_verdict.NAME))
     return revise_verdict.verify(ctx, settled)
 
 
