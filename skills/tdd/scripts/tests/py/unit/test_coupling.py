@@ -1640,3 +1640,13 @@ def test_a_rooted_path_with_dots_inside_a_segment_name_in_a_typescript_file_make
     range_git(fake_processes, ["src/page.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+@pytest.mark.parametrize("text", ["call('/api/my-widget')\n", "fetch('https://h.example/api/my-widget')\n"])
+def test_a_path_that_is_not_the_end_of_a_dashed_typescript_file_makes_no_pair_exit_3_6562(
+        text, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/my-widget.ts": "import { page } from './page'\n", "src/page.ts": text}
+    write(tmp_path, tree)
+    range_git(fake_processes, ["src/page.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
