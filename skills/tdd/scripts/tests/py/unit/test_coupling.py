@@ -1621,3 +1621,13 @@ def test_a_web_address_ending_in_the_others_stem_in_a_typescript_file_makes_no_p
     range_git(fake_processes, ["src/page.ts"], list(tree))
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
+
+
+def test_a_web_address_with_a_dot_dot_segment_in_a_typescript_file_makes_no_pair_exit_3_6562(
+        tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    tree = {"src/widget.ts": "import { page } from './page'\n",
+            "src/page.ts": "fetch('https://h.example/a/../api/widget')\n"}
+    write(tmp_path, tree)
+    range_git(fake_processes, ["src/page.ts"], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (3, "", "")
