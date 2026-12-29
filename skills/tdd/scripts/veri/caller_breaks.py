@@ -3,6 +3,7 @@ import json
 import os
 import re
 
+import break_check
 import case_history
 import extract_result
 import fused
@@ -12,30 +13,49 @@ import run_line
 import run_start
 import surround_mutants
 
-ROW = re.compile(r"^(CALLER_BREAK: (.+?) \| (.+?) \| (.+))$", re.MULTILINE)
+LINE = re.compile(r"^CALLER_BREAK:.*$", re.MULTILINE)
+ROW = re.compile(r"(CALLER_BREAK: (.+?) \| (.+?) \| (.+))")
+NO_USE = re.compile(r"CALLER_BREAK: [^|]+ \| none")
 BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
 UNPINNED = ": unpinned"
 LOOK = "caller-breaks"
 DETACH = fused.script("detach-command.sh")
 
 
-def start(step_run):
+def start(step_run, reject):
     """Starts break-check.sh detached over the CALLER_BREAK: rows of the step's develop-diff report; False, starting
-    nothing, with no row."""
+    nothing, with no row. Calls reject(step_run, "verify", reason) first for rows that cannot be applied."""
     n, wt, _, values = step_run
     with open(os.path.join(wt, ".tdd", values["leaf"] + ".out")) as f:
-        found = ROW.findall(extract_result.extract(f.read()))
-    if not found:
+        lines = [line for line in LINE.findall(extract_result.extract(f.read())) if not NO_USE.fullmatch(line)]
+    if not lines:
         return False
+    rows = [(line, row_of(wt, line)) for line in lines]
+    unapplied = [line for line, row in rows if row is None]
+    if unapplied:
+        reject(step_run, "verify", "REJECT: these rows cannot be applied:\n"
+               + "".join(line + "\n" for line in unapplied))
     with open(os.path.join(wt, BREAKS), "w") as f:
-        for name, file, old, new in found:
-            _, old, new = surround_mutants.as_in_file((os.path.join(wt, file), old, new))
-            f.write(json.dumps({"name": name, "file": file, "old": old, "new": new}) + "\n")
+        for _, row in rows:
+            f.write(json.dumps(row) + "\n")
     fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     tests = fused.call(fused.script("affected-suites.sh"), migrate_range(n, wt), cwd=wt)[1].split()
     fused.checked("verify", DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
                   *run_line.argv(fast), cwd=wt)
     return True
+
+
+def row_of(wt, line):
+    """The line's row as break-check.sh reads it; None without three fields or when it does not apply."""
+    found = ROW.fullmatch(line)
+    if not found:
+        return None
+    name, file, old, new = found.groups()
+    path = os.path.join(wt, file)
+    _, old, new = surround_mutants.as_in_file((path, old, new))
+    if not break_check.applies({"file": path, "old": old, "new": new}):
+        return None
+    return {"name": name, "file": file, "old": old, "new": new}
 
 
 def reject_unnoticed(step_run, reject, record):

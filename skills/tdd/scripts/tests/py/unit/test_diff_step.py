@@ -62,6 +62,7 @@ def diff(monkeypatch, run_cli, tmp_path):
     (wt / ".tdd").mkdir(parents=True)
     (wt / "tests").mkdir()
     (wt / "tests" / "test_a.py").write_text("assert x == 1\n")
+    (wt / "app.py").write_text("a\n")
 
     def go(answers=None, fake=None, step=STEP, skip=None, argv=("12",), report=None):
         files = {(wt / ".tdd" / "issue-12-branch-base"): BRANCH_BASE + "\n",
@@ -936,3 +937,34 @@ def test_6574_a_caller_break_rows_escaped_pipe_reaches_break_check_as_a_pipe_unl
     rows = [json.loads(line) for line in breaks.read_text().splitlines()]
     assert [(row["file"], row["old"], row["new"]) for row in rows] == [
         ("app.py", "kind | flag", "kind | other"), ("grep.py", "a\\|b", "a\\|c")]
+
+
+@pytest.mark.parametrize("row", [
+    "CALLER_BREAK: app.py | strip(q) | strip(z)",
+    "CALLER_BREAK: app.py | strip(b) | strip(z)",
+    "CALLER_BREAK: app.py | strip(a) | strip(a)",
+    "CALLER_BREAK: gone.py | strip(a) | strip(z)",
+    "CALLER_BREAK: app.py | strip(a)",
+], ids=["old-absent", "old-twice", "old-equals-new", "no-such-file", "not-three-fields"])
+def test_6574_a_caller_break_row_that_cannot_be_applied_rejects_the_step_before_any_break_is_run(
+        diff, monkeypatch, row):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / "app.py").write_text("one = strip(a)\ntwo = strip(b)\nthree = strip(b)\n")
+    (diff.wt / ".tdd" / "develop-diff.out").write_text(
+        "CALLER_BREAK: app.py | strip(a) | strip(z)\n%s\nSUITE: make unit 1 passed\n" % row)
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    code, out, err, fake = diff(step=step, answers={("git", "rev-list"): (0, STEP_BASE + "\n"),
+                                                    ("detach-command.sh", "wait"): (3, "")})
+
+    reason = diff.wt / ".tdd" / "verify-diff.reason"
+    named = reason.exists() and row in reason.read_text()
+    rejected = (diff.wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (code, "detach-command.sh" in fake.names(), fake.launched(), named, rejected) == (
+        1, False, [], True, True), (out, err)
