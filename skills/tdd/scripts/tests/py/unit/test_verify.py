@@ -2644,6 +2644,21 @@ def test_main_keeps_a_bulleted_or_backticked_unpinned_line_before_the_verdict_li
     assert (code, capfdbinary.readouterr().out) == (1, line.encode() + b"\none behaviour has no case\n")
 
 
+def test_main_keeps_star_bulleted_moved_gap_and_unpinned_lines_before_the_verdict_line_in_a_branch_phase_reason_6569(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    findings = (b"* MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
+                b"* UNPINNED: a single gear turns\n")
+    answering_leaf(monkeypatch, fake_processes, findings + b"VERDICT: REJECT\none behaviour has no case")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    assert (code, capfdbinary.readouterr().out) == (1, findings + b"one behaviour has no case\n")
+
+
 @pytest.mark.parametrize("line", [
     "- UNPINNED: an empty train raises",
     "`UNPINNED: an empty train raises`",
