@@ -56,6 +56,13 @@ def main(argv):
         return 2
     if unbroken.returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
+    answers = row_answers(rows, test_files, command, deadline)
+    if NO_ANSWER in answers or UNCHECKED in answers:
+        return 2
+    return 1 if UNPINNED in answers else 0
+
+
+def row_answers(rows, test_files, command, deadline):
     case_runs = CaseRuns(rows, test_files, deadline)
     answers = []
     for row in rows:
@@ -65,9 +72,7 @@ def main(argv):
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     answers += case_runs.settle_by_other_files(rest)
     answers += Halving(command, deadline).check(rest) if rest else []
-    if NO_ANSWER in answers or UNCHECKED in answers:
-        return 2
-    return 1 if UNPINNED in answers else 0
+    return answers
 
 
 def parsed(line):
