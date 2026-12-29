@@ -28,6 +28,7 @@ FILE = "file"
 OLD = "old"
 NEW = "new"
 CASE = "case"
+BUDGET = "VERI_BREAK_CHECK_BUDGET"
 
 
 def main(argv):
@@ -36,10 +37,9 @@ def main(argv):
     if not 0 < split < len(argv) - 1:
         return entry.refuse(usage=USAGE)
     test_files, command = argv[1:split], argv[split + 1 :]
-    budget = "VERI_BREAK_CHECK_BUDGET"
-    if not tunables.parses(budget, tunables.get(budget)):
-        return entry.refuse(f"break-check.sh: {budget} must be a whole number of seconds >= 1")
-    deadline = time.monotonic() + int(tunables.get(budget))
+    if not tunables.parses(BUDGET, tunables.get(BUDGET)):
+        return entry.refuse(f"break-check.sh: {BUDGET} must be a whole number of seconds >= 1")
+    deadline = time.monotonic() + int(tunables.get(BUDGET))
     rows = []
     for number, line in enumerate(Path(argv[0]).read_text().splitlines(), 1):
         row = parsed(line)
