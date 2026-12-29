@@ -698,7 +698,8 @@ def test_6558_a_row_whose_own_case_run_outlives_the_probe_timeout_is_no_answer_t
     communicate = FakePopen.communicate
 
     def recording_the_bound(child, input=None, timeout=None):
-        bounds.append(timeout)
+        if case in child.args and (tmp_path / "one.py").read_bytes() == b"first = 10\n":
+            bounds.append(timeout)
         return communicate(child, input, timeout)
 
     monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
@@ -712,7 +713,7 @@ def test_6558_a_row_whose_own_case_run_outlives_the_probe_timeout_is_no_answer_t
     )
 
     assert (code, out) == (2, "endless: no-answer\ngood: unpinned\n")
-    assert 7 in bounds
+    assert bounds[:1] == [7]
     assert (tmp_path / "one.py").read_bytes() == b"first = 1\n"
 
 
