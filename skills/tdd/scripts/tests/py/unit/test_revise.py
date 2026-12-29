@@ -895,6 +895,23 @@ def test_6578_a_revised_holds_on_a_step_no_route_touched_whose_first_red_wrote_n
     assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == []
 
 
+@pytest.mark.parametrize("answer", ["PASSES", "FAILS"])
+def test_6578_a_revised_red_naming_no_test_on_a_rerouted_step_whose_first_red_wrote_none_keeps_its_own_test(
+        revise, answer):
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-red", "step": STEP,
+         "values": {**RED_VALUES, "rerouted": ["tests/test_b.py"], "cases": ["tests/test_b.py::test_two"]}}))
+    fake = Fake({("red-divergence.sh", None): (3, "")}, report=HOLDS_REPORT,
+                revised="AGAINST_UNMODIFIED: %s\nOUTCOME: REWRITTEN\n" % answer)
+
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+
+    assert code == 0, (out, err)
+    assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == [
+        ("record", "--step", STEP, "--red-case", "tests/test_a.py::test_one", "tests/test_b.py", "tests/test_a.py")]
+
+
 def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_with_exit_2(revise):
     """PRD 044.2: a revised red's `COVERING_TESTS:` id whose path `git ls-files` does not list is refused by
     covering_tests, and revise stops with exit 2 naming it, launching no verdict-pin."""
