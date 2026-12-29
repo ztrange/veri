@@ -260,3 +260,24 @@ def test_6569_main_with_a_gap_whose_issue_is_only_queued_lists_it_in_the_section
     section = written[0].partition(END)[0].partition("\n## Untested code this run only moved\n")[2]
     named = [("queued issue" in line, "#" in line) for line in section.split("\n") if "an empty train raises" in line]
     assert named == [(True, False)]
+
+
+def test_6569_main_a_second_write_over_a_body_holding_the_moved_gaps_section_leaves_it_there_once(
+        run_cli, pr_body, fake_processes, tmp_path):
+    notes = "## Review notes\n\n- appended later\n"
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n")
+    first = fake_gh_pr_body(fake_processes, "")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    second = fake_gh_pr_body(fake_processes, first[0] + "\n\n" + notes)
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    assert (second[0].count("## Untested code this run only moved"), second[0].count("an empty train raises"),
+            notes in second[0]) == (1, 1, True)
