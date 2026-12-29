@@ -106,11 +106,11 @@ def verify_switched_off(wt, n, phase):
     return phase in (run_pins.skip_verify(n, wt) or "").replace(",", " ").split()
 
 
-def skip_verdict(where, ctx, phase):
-    """verdict-<phase> switched off: its skip marked and `skipped` written to its exit file; a failed mark stops at
+def skip_verdict(where, ctx, phase, reason="switched-off"):
+    """verdict-<phase> not launched: its skip marked and `skipped` written to its exit file; a failed mark stops at
     <where>."""
     n, wt, step, _ = ctx
-    fused.mark(where, wt, n, step, "verify-%s-skipped" % phase, "reason=switched-off")
+    fused.mark(where, wt, n, step, "verify-%s-skipped" % phase, "reason=" + reason)
     with open(os.path.join(wt, ".tdd", "verdict-%s.exit" % phase), "w") as f:
         f.write("skipped\n")
 
