@@ -286,6 +286,13 @@ def test_now_with_veri_wall_clock_unset_or_empty_returns_int_time_time_as_text_4
     assert (unset, empty) == ("1700000000", "1700000000")
 
 
+def test_6584_every_trailing_newline_is_stripped_from_a_clock_seam_commands_stdout(monkeypatch, supervise, fake_processes):
+    fake_processes.answers({"wall": (0, "1500\n\n\n", "")})
+    monkeypatch.setenv("VERI_WALL_CLOCK", "wall")
+
+    assert supervise.now() == "1500"
+
+
 def test_a_red_leafs_edit_to_the_pytest_leg_is_restored_with_a_production_file_restored_event_like_a_veri_module_in_veris_own_tree_4262(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     monkeypatch.chdir(tmp_path)
