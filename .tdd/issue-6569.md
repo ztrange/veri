@@ -35,7 +35,7 @@
 - [x] the filed issue's body carries no local path of the run or the home directory, a `MOVED_GAP:` line naming one being redacted as `refactor_candidates.py` redacts its rows ⟦criterion 2⟧
 - [x] a gap whose file and symbol the body of another open `legacy` issue names is left out of the filed issue's body, the other gaps staying in it ⟦criterion 2⟧
 - [x] a gap of which another open `legacy` issue names the file but not the symbol stays in the filed issue's body ⟦criterion 2⟧
-- [x] a gap whose symbol or file is only part of a longer name in another open `legacy` issue's body (`run` in `run_pr`) stays in the filed issue's body ⟦criterion 2⟧ ⟂ refactor pending
+- [x] a gap whose symbol or file is only part of a longer name in another open `legacy` issue's body (`run` in `run_pr`) stays in the filed issue's body ⟦criterion 2⟧
 - [ ] a `MOVED_GAP:` line without its three `|` parts is listed whole in the filed issue, and is never left out as held by another issue ⟦criterion 2⟧
 - [ ] when other open `legacy` issues name every gap, no issue is filed and the stage exits 0 ⟦criterion 2⟧
 - [ ] `.tdd/issue-<n>-moved-gaps.md` records beside each gap the number of the issue that names it: the filed one, or the other open `legacy` issue that holds it ⟦criterion 2⟧
