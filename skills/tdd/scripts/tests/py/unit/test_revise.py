@@ -1709,7 +1709,7 @@ def test_4547_a_missing_reason_file_exits_2_naming_it_with_no_traceback(revise):
     assert "Traceback" not in err
 
 
-def test_4732_revise_marks_recorded_before_the_step_split_that_replaced_the_step_do_not_count_toward_spent(tmp_path):
+def test_4732_a_step_split_of_the_step_with_no_step_added_after_it_leaves_the_spent_count_alone(tmp_path):
     module = importlib.import_module("veri.revise")
     (tmp_path / ".tdd").mkdir()
     mark = {"event": "revise", "actor": "conductor", "step": STEP, "phase": "green", "attempt": "1", "budget": "2"}
