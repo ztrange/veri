@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from conftest import SCRIPTS
+from conftest import SCRIPTS, run_supervised
 from repo_builder import commit_all, git, new_repo
 
 
@@ -193,3 +193,20 @@ def test_6563_a_budget_that_ends_during_the_halving_stops_that_run_and_prints_ea
     assert (ran.returncode, ran.stdout, outlived, files, git(repo, "status", "--porcelain")) == (
         2, "one: caught\ntwo: unchecked\nthree: unchecked\n", False, ("alpha\n", "gamma\n", "epsilon\n"), ""
     ), ran.stderr
+
+
+@pytest.mark.process("supervise.sh runs a real sh leaf that waits, then calls break-check.sh on an sh command")
+@pytest.mark.timeout(60)
+def test_6584_a_break_check_called_late_in_a_supervised_leaf_prints_its_answer_before_the_hard_timeout(tmp_path):
+    (tmp_path / "one.txt").write_text("alpha\n")
+    row = {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    leaf = 'sleep 6; "$1" breaks.jsonl -- sh -c "grep -q alpha one.txt && exit 0; exec sleep 30"'
+    env = {"VERI_HOME": os.environ["VERI_HOME"], "HOME": str(tmp_path),
+           "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_TIMEOUT": "12",
+           "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "PYTHONDONTWRITEBYTECODE": "1"}
+
+    ran = run_supervised([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c", leaf, "sh",
+                          str(SCRIPTS / "break-check.sh")], 40, cwd=tmp_path, env=env, text=True)
+
+    assert ("one: unchecked\n" in ran.stdout, "killed-stuck" in ran.stderr) == (True, False), ran.stdout + ran.stderr
