@@ -100,29 +100,30 @@ def read_reason(wt):
 def record_moved_gaps(n, wt):
     gaps = [line for line in read_reason(wt).split("\n") if parse_verdict.BRANCH_RES[0].match(line)]
     path = os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n)
-    if gaps or os.path.exists(path):
-        lane = tunables.lane_of(tunables.get("VERI_LABEL")) or "main"
-        labels = ("legacy", "candidate", "filed-by:" + lane)
-        title = "Replace the untested code #%s moved" % n
-        named = holders(gaps, title)
-        left = [gap for gap, number in zip(gaps, named, strict=True) if number is None]
-        body = moved_gaps_body(n, wt, left) if left else "No untested code that #%s moved is left to list.\n" % n
-        existing = github_queue.open_titled(title)
-        filed = None
-        with refactor_candidates.queued_on_rate_limit(title, body, labels, wt):
-            if existing:
-                filed = str(existing[0]["number"])
-                github_queue.replace_body(filed, body)
-            elif left:
-                for label in labels:
-                    github.gh_label_ensure(label)
-                filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
-        if gaps:
-            with open(path, "w") as f:
-                f.write("".join("%s | %s\n" % (gap, "#%s" % (number or filed) if number or filed else "a queued issue")
-                                for gap, number in zip(gaps, named, strict=True)))
-        else:
-            os.remove(path)
+    if not gaps and not os.path.exists(path):
+        return
+    lane = tunables.lane_of(tunables.get("VERI_LABEL")) or "main"
+    labels = ("legacy", "candidate", "filed-by:" + lane)
+    title = "Replace the untested code #%s moved" % n
+    named = holders(gaps, title)
+    left = [gap for gap, number in zip(gaps, named, strict=True) if number is None]
+    body = moved_gaps_body(n, wt, left) if left else "No untested code that #%s moved is left to list.\n" % n
+    existing = github_queue.open_titled(title)
+    filed = None
+    with refactor_candidates.queued_on_rate_limit(title, body, labels, wt):
+        if existing:
+            filed = str(existing[0]["number"])
+            github_queue.replace_body(filed, body)
+        elif left:
+            for label in labels:
+                github.gh_label_ensure(label)
+            filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
+    if gaps:
+        with open(path, "w") as f:
+            f.write("".join("%s | %s\n" % (gap, "#%s" % (number or filed) if number or filed else "a queued issue")
+                            for gap, number in zip(gaps, named, strict=True)))
+    else:
+        os.remove(path)
 
 
 def holders(gaps, own_title):
