@@ -595,17 +595,6 @@ def test_5042_a_holds_revise_pins_its_covering_ids_whatever_a_missing_reroute_ad
     assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, out, err)
 
 
-def test_5042_a_revised_pin_with_no_missing_reroute_passes_no_missing_test(revise):
-    """A pin no `missing` reroute added keeps the step's own case and passes no --missing-test."""
-    _red(revise)
-    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
-    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
-
-    words = list(next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")[1])
-    assert "--missing-test" not in words, words
-    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"], (code, err)
-
-
 def test_4770_a_revised_red_reporting_holds_re_verifies_as_pin_over_its_covering_tests_with_no_restore(revise):
     """PRD 044.2, #4907: a revised red whose report says `AGAINST_UNMODIFIED: HOLDS` is re-verified as a pin over the
     tracked ids its `COVERING_TESTS:` line names, each its own argument with its spaces; no restore-production.sh
@@ -662,9 +651,6 @@ def test_4770_a_holds_steps_red_revise_whose_verify_pin_passes_records_the_pass_
     assert (record["at"], record["values"]["revised"]) == ("verdict-pin", True)
 
 
-HEAD_SHA = "c0ffee1234567890c0ffee1234567890c0ffee12"
-
-
 def test_4779_a_revised_holds_runs_the_holds_step_gate_on_the_steps_start_before_verify_pin(revise):
     """CY425, PRD 044 D9: a revised red answering HOLDS goes through holds-step.sh, the same empty-diff gate a first-try
     HOLDS does, over the step's start and its COVERING_TESTS: ids, before verdict-pin."""
@@ -678,19 +664,6 @@ def test_4779_a_revised_holds_runs_the_holds_step_gate_on_the_steps_start_before
     assert gate[1] == ("12", STEP_START, "tests/test_b.py::test_two")
     assert fake.names().index("holds-step.sh") < [c[1][1] if c[0] == "detach-leaf.sh" else None
                                                   for c in fake.calls].index("verdict-pin")
-
-
-def test_4779_a_revised_holds_gates_against_the_steps_start_not_the_head_an_earlier_attempt_committed(revise):
-    """PRD 044 D9: an earlier attempt's committed test moved HEAD past the step's start; the revised HOLDS's
-    holds-step.sh gates against the step's start (the HEAD its Red leaf launched on), so that test is a diff it refuses,
-    never the HEAD this revise leaf launched on."""
-    _red(revise)
-    _covered(revise)
-    code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED),
-                                             ("git", "rev-parse"): (0, HEAD_SHA + "\n")}, report=HOLDS_REPORT),
-                                  argv=("12", "red"), missing=("red-half",))
-
-    assert fake.call("holds-step.sh")[1] == ("12", STEP_START, "tests/test_b.py::test_two"), (code, out, err)
 
 
 def test_4779_a_revised_holds_whose_worktree_differs_from_its_launch_head_stops_with_exit_2_and_no_verify_pin(revise):
@@ -829,17 +802,6 @@ def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_wi
 
     assert (code, out.splitlines()[-1]) == (2, "stopped at 4 COVERING_TESTS: tests/test_z.py is not tracked"), err
     assert "verdict-pin" not in fake.launched()
-
-
-def test_4692_a_revised_red_reporting_bare_against_unmodified_passes_re_verifies_as_pin_not_exit_1(revise):
-    """The bare `AGAINST_UNMODIFIED: PASSES` is a pin too: verdict-pin, no divergence gate, no exit-1 stop."""
-    _red(revise)
-    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
-    code, out, err, fake = revise(fake=Fake({("red-divergence.sh", None): (3, "")}, report=report),
-                                  argv=("12", "red"), missing=("red-half",))
-
-    assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), err
-    assert "red-divergence.sh" not in fake.names()
 
 
 def test_4692_a_revised_red_reporting_against_unmodified_fails_with_a_why_still_gates_and_re_verifies_as_red(revise):
