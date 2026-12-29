@@ -3726,3 +3726,40 @@ def test_6585_in_one_call_rows_caught_by_case_file_and_command_an_unpinned_one_a
         "not-there: no-answer",
     ]
     assert (code, sorted(out.splitlines())) == (2, answers), err
+
+
+def test_6585_a_budget_that_ends_during_the_commands_run_of_the_first_of_three_groups_starts_no_run_for_the_other_two(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": "one.py", "old": "kept", "new": name} for name in ("first", "second", "third")]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+
+    def the_budget_ends_during_the_first_broken_run(line, **kwargs):
+        if (tmp_path / "one.py").read_bytes() == b"kept\n":
+            return (0, "", "")
+        now[0] = 1100.0
+        return HANGS
+
+    fake = fake_processes.answers({}, default=the_budget_ends_during_the_first_broken_run)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    break_check = importlib.import_module("veri.break_check")
+    run_broken = break_check.run_broken
+    calls = []
+
+    def recording_run_broken(rows, command, timeout):
+        calls.append(([row["name"] for row in rows], timeout))
+        return run_broken(rows, command, timeout)
+
+    monkeypatch.setattr(break_check, "run_broken", recording_run_broken)
+
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": "100", "VERI_MUTATION_PROBE_TIMEOUT": "600"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (2, "first: unchecked\nsecond: unchecked\nthird: unchecked\n"), err
+    assert calls == [(["first"], 100.0)]
+    assert (tmp_path / "one.py").read_bytes() == b"kept\n"
