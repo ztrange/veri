@@ -3457,3 +3457,36 @@ def test_6585_the_two_rows_left_of_a_red_group_of_three_after_a_test_file_catche
 
     assert command_runs == [set(names), {"first", "third"}], (out, err)
     assert (code, out) == (1, "second: caught\nfirst: unpinned\nthird: unpinned\n"), err
+
+
+def test_6585_two_red_groups_of_which_no_test_file_catches_a_row_are_each_split_on_their_own(
+    run_cli, fake_processes, tmp_path
+):
+    texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
+    files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
+    (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
+    (tmp_path / "two.py").write_bytes(b"area = width * height * depth\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": files[name], "old": text, "new": f"<{name}>"} for name, text in texts.items()]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    command_runs = []
+
+    def red_in_the_command_on_third_or_fourth(line, **kwargs):
+        broken = {name for name in texts if f"<{name}>" in (tmp_path / files[name]).read_text()}
+        if line != "run-the-tests" or not broken:
+            return (0, "", "")
+        command_runs.append(broken)
+        return (int(bool(broken & {"third", "fourth"})), "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_in_the_command_on_third_or_fourth
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    groups = [{"first", "third"}, {"second", "fourth"}]
+    assert command_runs[:2] == groups, (out, err)
+    assert [run for run in command_runs[2:] if run in groups or all(run & group for group in groups)] == []
+    assert sorted(out.splitlines()) == ["first: unpinned", "fourth: caught", "second: unpinned", "third: caught"], err
+    assert code == 1
