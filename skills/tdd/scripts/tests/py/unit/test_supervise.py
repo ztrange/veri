@@ -481,6 +481,46 @@ def test_a_verifier_killed_at_the_hard_timeout_is_retried_under_twice_the_origin
     assert (code, [limit for limit, _ in limits], lived) == (2, ["600", "1200", "1200"], [600, 1200, 1200])
 
 
+@pytest.mark.parametrize(("name", "outer", "deadlines"), [
+    ("develop-red", None, ["1600", "2200"]),
+    ("develop-red", "9999", ["1600", "2200"]),
+    ("develop-red", "", ["1600", "2200"]),
+    ("develop-red", "soon", ["1600", "2200"]),
+    ("verify-final", None, ["1600", "2800"]),
+], ids=["unset", "later", "empty", "soon", "verifier-unset"])
+def test_each_attempts_leaf_gets_in_veri_leaf_deadline_the_awake_second_its_own_hard_timeout_ends_it_6584(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes, name, outer, deadlines):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    clean_env(monkeypatch, VERI_TIMEOUT="600", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="100000",
+              VERI_STUCK_RETRIES="1")
+    monkeypatch.delenv("VERI_LEAF_DEADLINE", raising=False)
+    if outer is not None:
+        monkeypatch.setenv("VERI_LEAF_DEADLINE", outer)
+    clock, given = {"t": 1000}, []
+
+    def launch(line, env=None, **_):
+        given.append(env.get("VERI_LEAF_DEADLINE"))
+        return process_fakes.HANGS
+
+    def pause(_poll):
+        clock["t"] += 30
+
+    monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
+    fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
+
+    code, _, _ = run_cli(supervise, [name, "true"], cwd=tmp_path)
+
+    assert (code, given) == (2, deadlines)
+
+
 def test_a_killed_stuck_verdict_on_a_tree_that_cannot_be_snapshotted_is_still_retried_records_exit_2_and_restores_nothing_6272(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     monkeypatch.chdir(tmp_path)
