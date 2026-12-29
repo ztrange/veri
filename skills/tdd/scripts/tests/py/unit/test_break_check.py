@@ -3356,3 +3356,35 @@ def test_6585_a_group_of_one_row_whose_command_run_hangs_or_loads_no_tests_and_n
 
     assert runs == [("command", False), ("command", True), ("file", False), ("file", True)]
     assert (code, out) == (2, "first: no-answer\n"), err
+
+
+def test_6585_a_red_group_that_the_given_test_file_does_not_catch_is_split_in_halves_without_a_second_command_run_of_the_whole_group(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    runs = []
+
+    def red_on_second_in_the_command_only(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line:
+            if broken:
+                runs.append(("file", broken))
+        elif line == "run-the-tests" and broken:
+            runs.append(("command", broken))
+            return (int("second" in broken), "", "")
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_on_second_in_the_command_only
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert runs == [("command", {"first", "second"}), ("file", {"first", "second"}), ("command", {"first"})]
+    assert (code, out) == (1, "first: unpinned\nsecond: caught\n"), err
