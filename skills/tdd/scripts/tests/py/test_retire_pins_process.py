@@ -861,3 +861,39 @@ def test_6574_a_kept_pin_with_a_rewritten_body_is_rejected(tmp_path, monkeypatch
     reason = retire_pins.pins_left(str(wt), step_base, {(path, name)})
 
     assert (reason or "").startswith("REJECT:") and "%s::%s" % (path, name) in reason, reason
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+@pytest.mark.parametrize("path, call", [
+    pytest.param("tests/pins.test.ts", "it", id="ts-it"),
+    pytest.param("tests/pins.test.js", "test", id="js-test"),
+])
+def test_6574_a_rewritten_kept_pin_with_its_title_on_the_line_after_the_call_is_rejected(
+        tmp_path, monkeypatch, path, call):
+    retire_pins = importlib.import_module("veri.retire_pins")
+    wt = tmp_path / "repo"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    def write_pin(value):
+        (wt / path).write_text(
+            "%s(\n  'pins reader',\n  () => {\n    expect(%s).toBe(1)\n  },\n)\n" % (call, value))
+
+    commit(SURROUND, " ")
+    write_pin("read(1)")
+    step_base = commit(SURROUNDED, "x")
+    write_pin("1")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "rewrite the kept pin")
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    reason = retire_pins.pins_left(str(wt), step_base, {(path, "pins reader")})
+
+    assert (reason or "").startswith("REJECT:") and "%s::pins reader" % path in reason, reason

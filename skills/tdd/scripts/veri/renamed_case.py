@@ -10,22 +10,27 @@ JS_CASE = re.compile(r"^([ \t]*)" + CALL + r"""(["'`])(.+?)\2""")
 
 def case_texts(source):
     lines = source.splitlines()
-    texts = {}
+    joined = "\n".join(lines)
+    texts, at = {}, 0
     for start, line in enumerate(lines):
-        found = DEF.match(line) or GO_FUNC.match(line) or JS_CASE.match(line)
+        js = JS_CASE.match(joined[at:])
+        at += len(line) + 1
+        found = DEF.match(line) or GO_FUNC.match(line) or js
         if not found:
             continue
-        end = start + 1
+        named = start + found.group(0).count("\n")
+        end = named + 1
         while end < len(lines) and (not lines[end].strip()
                                     or len(lines[end]) - len(lines[end].lstrip()) > len(found.group(1))):
             end += 1
-        if JS_CASE.match(line) and end < len(lines) and lines[end].lstrip()[:1] in ("}", ")") \
+        if found is js and end < len(lines) and lines[end].lstrip()[:1] in ("}", ")") \
                 and len(lines[end]) - len(lines[end].lstrip()) == len(found.group(1)):
             end += 1
         first = start
         while first and lines[first - 1].lstrip().startswith("@"):
             first -= 1
-        texts[found.group(found.lastindex)] = (line, "\n".join(lines[first:start] + lines[start + 1:end]).rstrip())
+        texts[found.group(found.lastindex)] = ("\n".join(lines[start:named + 1]),
+                                               "\n".join(lines[first:start] + lines[named + 1:end]).rstrip())
     return texts
 
 

@@ -169,7 +169,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 ## renamed_case
 - `renamed_to(name, old_source, new_source, taken)`: the case of `new_source` with the same text as `name` but another name, else `None`.
 - `renamed_and_changed_to(name, old_source, new_source, taken)`: the case with the same def line but another name and a changed body.
-- `case_texts(source)`: `{name: (def line, decorators and body)}` of the cases of `source`.
+- `case_texts(source)`: `{name: (lines from the def or call through the name, decorators and body)}` of the cases of `source`.
 
 ## refactor_touched
 - `named_files(candidate, tracked=None)`: the files among `tracked` (by default the tracked ones) the text names, by path or by a bare name only one of them has; `refactor-candidates.sh` compares rows by them.
