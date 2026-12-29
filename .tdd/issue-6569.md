@@ -4,7 +4,7 @@
 - [x] in the `green` phase a `MOVED_GAP:` line before the verdict line is left out of the reason that follows the verdict ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] in the `green` phase a `MOVED_GAP:` line before a verdict line that has no reason after it is left out of the reason, as it was before this run ⟦added⟧ ⟦criterion 1⟧
 - [x] in the `branch` phase a `MOVED_GAP:` line before the verdict line is kept in the reason when it is written in another case, with leading space, as a list bullet or behind an opening backtick, the leniency `verify-branch.sh` gives `UNPINNED:`; one parametrized case ⟦criterion 1⟧
-- [ ] in the `branch` phase an `UNPINNED:` line before the verdict line is kept in the reason when it is written as a list bullet or behind an opening backtick; one parametrized case ⟦criterion 1⟧
+- [x] in the `branch` phase an `UNPINNED:` line before the verdict line is kept in the reason when it is written as a list bullet or behind an opening backtick; one parametrized case ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] in the `green` phase an `UNPINNED:` line before the verdict line, written as a list bullet or behind an opening backtick, is left out of the reason that follows the verdict; one parametrized case ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase `MOVED_GAP:` lines that follow the verdict line are kept in the reason, for a PASS and for a REJECT that also holds an `UNPINNED:` line; one parametrized case over the two ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a `REASON:` block before a REJECT verdict line is kept in the reason when only `MOVED_GAP:` lines follow that verdict line ⟦criterion 1⟧

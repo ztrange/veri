@@ -2625,3 +2625,20 @@ def test_main_keeps_a_leniently_written_moved_gap_line_before_the_verdict_line_i
 
     assert (code, capfdbinary.readouterr().out) == (
         0, line.lstrip().encode() + b"\nevery criterion is pinned\n")
+
+
+@pytest.mark.parametrize("line", [
+    "- UNPINNED: an empty train raises",
+    "`UNPINNED: an empty train raises`",
+], ids=["list-bullet", "opening-backtick"])
+def test_main_keeps_a_bulleted_or_backticked_unpinned_line_before_the_verdict_line_in_a_branch_phase_reason_6569(
+        tmp_path, monkeypatch, capfdbinary, fake_processes, line):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    answering_leaf(monkeypatch, fake_processes, line.encode() + b"\nVERDICT: REJECT\none behaviour has no case")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    assert (code, capfdbinary.readouterr().out) == (1, line.encode() + b"\none behaviour has no case\n")

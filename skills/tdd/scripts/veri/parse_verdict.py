@@ -18,7 +18,13 @@ REASON_RE = labelled("reason")
 MISSING_TEST_RE = labelled("missing_test")
 TEST_TEXT_RE = labelled("test_text")
 UNPINNED_RE = labelled("unpinned")
-MOVED_GAP_RE = re.compile(f"^[{SPACE}]*(?:[-*][{SPACE}]+)?`?moved_gap:", re.IGNORECASE | re.ASCII)
+
+
+def lenient(label):
+    return re.compile(f"^[{SPACE}]*(?:[-*][{SPACE}]+)?`?{label}:", re.IGNORECASE | re.ASCII)
+
+
+BRANCH_RES = (lenient("moved_gap"), lenient("unpinned"))
 FLAGS_RE = labelled("flags")
 FENCE_RE = re.compile(f"^[{SPACE}]*(```|~~~)[{SPACE}]*$")
 UPPER = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
@@ -61,7 +67,7 @@ def following_reason(rest):
 
 
 def is_finding(line, moved_gaps):
-    labels = (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE, *([MOVED_GAP_RE] if moved_gaps else []))
+    labels = (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE, *(BRANCH_RES if moved_gaps else []))
     return any(label.match(line) for label in labels)
 
 
