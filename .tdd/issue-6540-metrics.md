@@ -1,15 +1,14 @@
 ### 📊 Metrics — issue 6540
 
-Wall time for the issue: 20475 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 2 s, excluded from it.
-Steps done: 33 of 34 planned.
-GitHub calls: 383; largest kinds: GET repos/{owner}/{repo}/issues/{n} 83, POST repos/{owner}/{repo}/issues/{n}/comments 41, GET user 28
-Outcome: the run bailed — branch-rejected, a process failure.
+Wall time for the issue: 35132 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 3 s, excluded from it.
+Steps done: 48 of 48 planned.
+GitHub calls: 506; largest kinds: GET repos/{owner}/{repo}/issues/{n} 119, POST repos/{owner}/{repo}/issues/{n}/comments 60, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 34
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6557.
 Lane: ready-for-agent
 Bail: 1798467045 branch-rejected
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $19.11 over 287 turns, in 9 sessions, on opus (estimate).
-The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
+Conductor own spending: $16.11 over 335 turns, in 10 sessions, on opus.
 Conductor context: first turn 22130 tokens, largest 166341 tokens
 Conductor context: first turn 22130 tokens, largest 156734 tokens
 Conductor context: first turn 22130 tokens, largest 140144 tokens
@@ -18,7 +17,7 @@ Conductor context: first turn 22130 tokens, largest 135626 tokens
 Conductor context: first turn 22130 tokens, largest 142382 tokens
 Conductor context: first turn 22130 tokens, largest 151734 tokens
 Conductor context: first turn 22130 tokens, largest 151940 tokens
-Conductor context: first turn 22130 tokens, largest 154530 tokens
+Conductor context: first turn 22130 tokens, largest 157495 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -167,20 +166,22 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 140 | $0.40 | 145975 |
 | 141 | $0.05 | 150907 |
 | 142 | $-0.05 | 151940 |
-| 143 | $0.03 | 22130 |
-| 144 | $0.20 | 27593 |
-| 145 | $0.21 | 33059 |
-| 146 | $0.83 | 59046 |
-| 147 | $0.31 | 66361 |
-| 148 | $0.32 | 73709 |
-| 149 | $0.50 | 86775 |
-| 150 | $0.30 | 92577 |
-| 151 | $0.59 | 107604 |
-| 152 | $1.03 | 136527 |
-| 153 | $0.32 | 140438 |
-| 154 | $0.48 | 149543 |
-| 155 | $0.30 | 152071 |
-| 156 | $0.30 | 154530 |
+| 143 | $-0.26 | 22130 |
+| 144 | $-0.10 | 27593 |
+| 145 | $-0.08 | 33059 |
+| 146 | $0.53 | 59046 |
+| 147 | $0.02 | 66361 |
+| 148 | $0.02 | 73709 |
+| 149 | $0.21 | 86775 |
+| 150 | $0.01 | 92577 |
+| 151 | $0.30 | 107604 |
+| 152 | $0.74 | 136527 |
+| 153 | $0.02 | 140438 |
+| 154 | $0.20 | 149543 |
+| 155 | $0.00 | 152071 |
+| 156 | $0.01 | 154530 |
+| 157 | $-0.02 | 156025 |
+| 158 | $-0.01 | 157495 |
 
 #### Conductor comments, by family
 
@@ -205,13 +206,13 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 134 | 14.56 |
+| between | 136 | 11.88 |
 | plan | 5 | 1.40 |
-| untimed | 131 | 0.00 |
+| untimed | 149 | 0.00 |
 | develop-cover | 2 | 0.29 |
-| verify-branch | 12 | 2.26 |
+| verify-branch | 12 | 1.07 |
 | preflight | 1 | -0.02 |
-| develop-red | 2 | 0.63 |
+| develop-red | 2 | 0.33 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -220,27 +221,27 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | legacy | 1 | 0 | 0 | 0 | 348 | 24 | 6 | 12 | 3213 | 105701 | 68278 | 0.21 |
-| plan | 4 | 4 | 0 | 0 | 206 | 178 | 40 | 62 | 26488 | 1679992 | 260977 | 1.09 |
-| red | 24 | 0 | 0 | 0 | 1181 | 617 | 206 | 382 | 92273 | 4992226 | 747649 | 3.29 |
-| pin | 24 | 24 | 0 | 0 | 475 | 261 | 92 | 180 | 37673 | 1335687 | 362763 | 1.42 |
+| plan | 6 | 6 | 0 | 0 | 278 | 238 | 54 | 82 | 35952 | 2097737 | 396049 | 1.56 |
+| red | 38 | 0 | 0 | 0 | 1701 | 898 | 327 | 600 | 135276 | 7721561 | 1142406 | 4.98 |
+| pin | 38 | 38 | 0 | 0 | 722 | 388 | 145 | 284 | 55776 | 2151208 | 603937 | 2.28 |
 | transform | 11 | 5 | 0 | 0 | 1207 | 210 | 80 | 130 | 33360 | 1288549 | 204603 | 0.97 |
 | cover | 5 | 0 | 0 | 0 | 306 | 65 | 30 | 54 | 9514 | 491962 | 99641 | 0.39 |
 | diff | 8 | 4 | 0 | 0 | 1176 | 108 | 53 | 94 | 15022 | 875738 | 149505 | 0.61 |
 | test-quality | 1 | 0 | 0 | 0 | 109 | 27 | 17 | 10 | 4276 | 152957 | 167978 | 0.48 |
-| branch | 4 | 0 | 3 | 0 | 6100 | 229 | 33 | 58 | 35076 | 806604 | 425538 | 1.50 |
+| branch | 8 | 1 | 4 | 0 | 10742 | 355 | 64 | 98 | 55241 | 1632668 | 965603 | 3.13 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| branch | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| branch | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 41 | 0 | 0 | 0 | 2927 | 934 | 337 | 588 | 140356 | 7117077 | 1285189 | 5.33 |
-| verifier | claude-sonnet-5-6 | 41 | 37 | 3 | 0 | 8181 | 785 | 220 | 394 | 116539 | 4612339 | 1201743 | 4.63 |
+| developer | claude-sonnet-5-6 | 55 | 0 | 0 | 0 | 3447 | 1215 | 458 | 806 | 183359 | 9846412 | 1679946 | 7.02 |
+| verifier | claude-sonnet-5-6 | 61 | 54 | 4 | 0 | 13142 | 1098 | 318 | 558 | 164271 | 6671669 | 2118054 | 7.61 |
 
 #### Rework and waste, by phase
 
@@ -248,8 +249,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: |
 | legacy | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 0 | 0.00 |
-| pin | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 16 | 0.06 |
+| pin | 0 | 0.00 | 15 | 0.07 |
 | transform | 0 | 0.00 | 0 | 0.00 |
 | cover | 0 | 0.00 | 0 | 0.00 |
 | diff | 0 | 0.00 | 0 | 0.00 |
@@ -293,6 +294,20 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: `verify_gates.red_gate_failure` goes on to the next gate after one that fails only with missing-module errors (`return None` in place of `continue` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 41 | 17 | 30 | 5860 | 399949 | 51264 | 0.23 | 173 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: `verify_gates.rebase_gate` decodes `git status` output with `os.fsdecode`, so a non-UTF-8 file name does not raise (`.decode()` fails only the ruff audit) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 30 | 12 | 22 | 4505 | 257451 | 45516 | 0.18 | 180 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: `verify_gates.rebase_gate` scans for conflict markers from the onto sha, not the pre-rebase sha (`words[3]` stays green because the cases pass the same sha for both) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 29 | 11 | 22 | 4222 | 210394 | 41562 | 0.17 | 177 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `fails_at_head` calls a gate pre-existing red only if it also fails at `HEAD~1`; dropping `not passed and` stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 27 | 10 | 20 | 3983 | 197161 | 44587 | 0.17 | 250 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `only_missing_module_errors` counts only codes written as `error TS…`; matching any `TS\d+` stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 25 | 11 | 22 | 3613 | 199082 | 37460 | 0.15 | 177 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `rebase_gate` separates several dirty tracked files with `, ` in its refusal; joining with a space stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 27 | 11 | 22 | 3772 | 221559 | 44288 | 0.17 | 164 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `rebase_gate` separates several committed conflict markers with `, `; joining with a space stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 26 | 12 | 24 | 3671 | 222732 | 36204 | 0.15 | 166 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `fails_at_head` names its scratch directory with the `veri-head-` prefix; changing the prefix stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 27 | 12 | 22 | 3835 | 192346 | 33848 | 0.14 | 162 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: the prompt file is written only after the phase's gate passes, so a refusing gate leaves none; also writing it before the gate is asked stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 39 | 18 | 30 | 5957 | 497013 | 66140 | 0.27 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `verify_gates.red_gate_failure` asks whether the gate also fails at `HEAD~1` before it asks whether its errors are only missing modules, so a pre-existing red made only of TS2307 errors is refused as pre-existing; asking in the other order stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 16 | 30 | 5718 | 333300 | 48069 | 0.21 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `verify.gated_prompt` builds the prompt at the repository's toplevel when it runs from a subdirectory (`root=event.toplevel() or "."`); `root="."` stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 45 | 16 | 28 | 7076 | 378744 | 59528 | 0.26 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `verify_gates.fails_at_head` compares the gate's two outputs exactly; comparing them stripped of surrounding whitespace stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 9 | 18 | 3571 | 171389 | 43158 | 0.16 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `verify_gates.added_markers` takes an added line for a conflict marker only when a space follows the seven characters; matching `<<<<<<<` with no space stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 23 | 9 | 18 | 3471 | 146569 | 32144 | 0.13 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `verify_gates.red_gate_failure` ends its pre-existing refusal with `(a pre-existing red suite, not the Red's fault)`; shortening it to `(a pre-existing red suite)` stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 15 | 7 | 14 | 2285 | 112313 | 39256 | 0.13 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| fix what verify-branch rejected: UNPINNED: `verify.launched_reply` strips only trailing newlines from the prompt it writes, never other trailing whitespace; `built.rstrip()` stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 33 | 16 | 28 | 4960 | 367242 | 47973 | 0.21 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `verify.launched_reply` says it could not read the tree `before` the leaf when the first snapshot is unreadable; saying `after` stays green ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 32 | 14 | 24 | 4804 | 286866 | 52266 | 0.21 | unknown | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: `settled_verdict` checks for surviving replaced cases only when `--step` was given (dropping `and options["--step"]` stays green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 28 | 13 | 22 | 4390 | 218540 | 51010 | 0.19 | unknown | unknown | unknown | unknown |  |  | pin |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -308,29 +323,29 @@ Stopped: nothing-structural
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 10 | 10 | 25 | 42 | 39 | 39 | 39 | 43 | 38 | 39 | 49 | 37 | 39 | 50 | 39 | 42 | 42 | 39 | 44 | 59 | 48 | 49 | 48 | 45 | 43 | 4 | 11 | 46 | 11 | 11 | 14 | 11 | 12 | 11 | 11 | 24 | 24 | 24 | 25 | 12 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 26 | 11 | 11 | 12 | 11 | 11 |
-| target | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 2 | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 2 | 2 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| fast | 90 | 77 | 77 | 92 | 85 | 106 | 87 | 89 | 85 | 77 | 78 | 77 | 78 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 10 | 10 | 25 | 42 | 39 | 39 | 39 | 43 | 38 | 39 | 49 | 37 | 39 | 50 | 39 | 42 | 42 | 39 | 44 | 59 | 48 | 49 | 48 | 45 | 43 | 4 | 11 | 46 | 11 | 11 | 14 | 11 | 12 | 11 | 11 | 24 | 24 | 24 | 25 | 12 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 26 | 11 | 11 | 12 | 11 | 11 | 13 | 11 | 11 | 11 | 12 | 10 | 9 | 11 | 10 | 11 | 11 | 11 | 9 | 9 |
+| target | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 2 | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 2 | 2 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 3 | 3 | 3 | 2 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| fast | 90 | 77 | 77 | 92 | 85 | 106 | 87 | 89 | 85 | 77 | 78 | 77 | 78 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 9 | 9 | 0 | 0 | 0 | 0 | 1121 |
-| baseline | 9 | 9 | 0 | 0 | 0 | 0 | 897 |
+| preflight | 11 | 11 | 0 | 0 | 0 | 0 | 1366 |
+| baseline | 11 | 11 | 0 | 0 | 0 | 0 | 1079 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 81 |
-| push | 18 | 18 | 0 | 0 | 0 | 0 | 34 |
+| push | 26 | 26 | 0 | 0 | 0 | 0 | 49 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 19 | 0 | 0 | 7 | 12 | 0 | 16 |
-| branch-checks | 4 | 4 | 0 | 0 | 0 | 0 | 521 |
+| rebase | 29 | 1 | 0 | 13 | 15 | 0 | 33 |
+| branch-checks | 6 | 6 | 0 | 0 | 0 | 0 | 743 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 830 | 1270 | 377995 | 24318673 | 3540574 | 29.07 (estimate) |
+| total | 1111 | 1722 | 490184 | 31918794 | 5070562 | 30.74 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -340,5 +355,5 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 41 | 377148 | 251816 | 82 |
-| verifier | claude-sonnet-5-6 | 40 | 395334 | 257907 | 80 |
+| developer | claude-sonnet-5-6 | 55 | 518097 | 337785 | 110 |
+| verifier | claude-sonnet-5-6 | 58 | 606422 | 350489 | 116 |
