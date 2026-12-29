@@ -2336,3 +2336,42 @@ def test_6563_of_two_given_test_files_the_one_quicker_with_no_break_is_tried_fir
 
     assert (code, out) == (0, "first: caught\n"), err
     assert [file for file, broken in file_runs if broken] == [quicker]
+
+
+@pytest.mark.parametrize("unbroken", [(1, "", ""), HANGS], ids=["red", "outlives-the-bound"])
+def test_6563_a_given_test_file_that_is_not_green_with_no_break_is_not_tried_and_the_row_goes_on_to_the_command(
+    run_cli, fake_processes, monkeypatch, tmp_path, unbroken
+):
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    given_file = "tests/test_given.py"
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    file_runs = []
+    command_runs = []
+
+    def the_given_file_not_green_with_no_break(line, **kwargs):
+        content = (tmp_path / "one.py").read_bytes()
+        if "run-quiet --short" in line and line.endswith(f" {given_file}"):
+            file_runs.append(content)
+            return (1, "", "") if content == b"broken\n" else unbroken
+        assert line == "run-the-tests"
+        command_runs.append(content)
+        return (0, "", "")
+
+    fake = fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=the_given_file_not_green_with_no_break
+    )
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", given_file, "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert file_runs == [b"kept\n"]
+    assert command_runs == [b"kept\n", b"broken\n"]

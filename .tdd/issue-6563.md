@@ -37,7 +37,7 @@
 - [x] several rows still unanswered are applied together for the run of a given test file, and that run green, no row of them is run there alone and all go on to `<command…>` ⟦added⟧ ⟦criterion 5⟧
 - [x] when the run of several rows together against a given test file is red, the rows are run there one at a time, each red alone is `caught`, and the others go on to `<command…>` ⟦added⟧ ⟦criterion 5⟧
 - [x] the given test files are tried from the quickest of their runs with no break applied to the slowest: of two, the slower given first, a row the quicker one catches is never run against the slower one with its break ⟦added⟧ ⟦criterion 5⟧
-- [ ] a given test file that is red, or outlives the per-run time bound, with no break applied is not tried, and the row goes on to `<command…>`; one parametrized case over the two ⟦added⟧ ⟦criterion 5⟧
+- [x] a given test file that is red, or outlives the per-run time bound, with no break applied is not tried, and the row goes on to `<command…>`; one parametrized case over the two ⟦added⟧ ⟦criterion 5⟧
 - [ ] a given test file that a row's `case` names too is tried once, and is not run with no break applied a second time, a run count this criterion names ⟦added⟧ ⟦criterion 5⟧
 - [ ] when every row is answered by its own `case`, no given test file is run at all, a run count this criterion names ⟦added⟧ ⟦criterion 5⟧
 - [ ] a budget that ends during a given test file's run with no break applied prints every row still without an answer as `unchecked`, exit 2, and starts no further run ⟦added⟧ ⟦criterion 5⟧
