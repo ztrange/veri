@@ -1,0 +1,1 @@
+- [ ] a web address with a `..` segment, such as `fetch('https://h.example/a/../api/widget')`, must not count ⟦added⟧ ⟦criterion 1⟧
