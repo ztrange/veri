@@ -518,7 +518,8 @@ def test_each_attempts_leaf_gets_in_veri_leaf_deadline_the_awake_second_its_own_
 @pytest.mark.parametrize(("outer", "deadlines"), [
     ("1300", ["1300", "1300"]),
     ("1900", ["1600", "1900"]),
-], ids=["earlier-than-both", "between"])
+    ("0", ["0", "0"]),
+], ids=["earlier-than-both", "between", "zero"])
 def test_each_attempts_leaf_gets_the_supervisors_own_earlier_veri_leaf_deadline_6584(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes, outer, deadlines):
     monkeypatch.chdir(tmp_path)
