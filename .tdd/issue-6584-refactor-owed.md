@@ -8,3 +8,4 @@
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is far longer than 400 lines; the budget-derivation cases could move to their own test file
 not-done | step-failed | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — split `supervise.py` (996 lines, long before this cycle), for example by moving the per-attempt kill-window logic (`Clocks` and its watch loop) into its own module
 not-done | step-failed | skills/tdd/scripts/veri/supervise.py | Large Module: Extract Class — move `Clocks` and the kill-window helpers out of `supervise.py` (1000 lines) into their own module
+not-done | step-failed | skills/tdd/scripts/veri/supervise.py,skills/tdd/scripts/veri/README.md | Large Module: Extract Class — move `Clocks` and the kill-window helpers out of `supervise.py` (over 400 lines, and it was before this step) into their own module
