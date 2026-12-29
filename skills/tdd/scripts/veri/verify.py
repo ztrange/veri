@@ -159,15 +159,19 @@ def undo_change(leaf, guard, found):
     return (None, diff) if guard.restore(found) else (2, None)
 
 
+def contradicts_its_lines(leaf, code, reason):
+    return leaf == "verify-branch" and (
+        code == 0 and any(map(parse_verdict.BRANCH_RES[1].match, reason.split("\n")))
+        or code == 1 and parse_verdict.only_moved_gaps(reason))
+
+
 def read_reply(leaf, out):
     """One reply as (code, reason, no_verdict), its parse complaint on stderr."""
     read = parse_verdict.branch_verdict if leaf == "verify-branch" else parse_verdict.verdict
     code, reason, err = parse(without_checks(out) if leaf == "verify-green" else out, read)
     if err:
         entry.write(sys.stderr, err.removesuffix("\n"))
-    contradicted = leaf == "verify-branch" and (
-        code == 0 and any(map(parse_verdict.BRANCH_RES[1].match, reason.split("\n")))
-        or code == 1 and parse_verdict.only_moved_gaps(reason))
+    contradicted = contradicts_its_lines(leaf, code, reason)
     if contradicted:
         code = 2
     return code, reason, contradicted or (code == 2 and "no VERDICT: line found" in err)
