@@ -64,6 +64,7 @@ STAGES = {RED_HALF: (RED, ()), GREEN_HALF: (GREEN, ("⟦ci-repair⟧", "⟦repla
 SERIES = tuple(stage for stage in STAGES
                if stage not in (revise_stage.NAME, "diff-step", "reroute", "go-red-step", "skill-edit-half"))
 GREEN_REPORT = ".tdd/develop-green.out"
+PIN_PASSED = "stopped at 2 verify-pin PASS: "
 # The line fused_step.record prints for a stage whose record is missing or names another step (PRD 038.1 SC4).
 RECORD_SEAM = "seam=%s code=1 reason=record next="
 # The $S/ scripts this call makes, in order: the stages, each of which launches its own leaves through supervise.sh;
@@ -316,6 +317,8 @@ def under_way(at, stage):
 def stage_answer(at, stage, code, out):
     """What <stage>'s (<code>, <out>) asks next: None on its 0, a REJECT's next action, else the seam's exit."""
     wt, n, step = at
+    if (out.splitlines() or [""])[-1].startswith(PIN_PASSED):
+        return seam(at, stage, code, "PIN.md")
     if code == 1 and stage == GREEN_HALF and ROUTED.match((out.splitlines() or [""])[-1]):
         return ("reroute", GREEN_REPORT)
     if code == 1 and (fused_step.rejected(wt, n, stage, step) or ("",))[0] == "copied-code.sh":

@@ -449,6 +449,16 @@ def test_6323_a_red_half_stop_leaving_its_rejected_record_with_no_verdict_reject
     assert stages.calls[1][1] == ("12", "red")
 
 
+def test_6441_a_red_half_stop_on_verify_pin_pass_is_its_seam_to_pin_md_never_a_revise_over_a_stale_red_reject(step):
+    (step.wt / ".tdd" / "verdict-red.exit").write_text("1\n")
+
+    code, out, err, stages = step(answers={"red-half.sh": (1, "stopped at 2 verify-pin PASS: test_one\n"),
+                                           "revise.sh": (1, "stopped at 2 IMPOSSIBLE\n")})
+
+    assert (code, stages.names(), out.splitlines()[-1]) == (
+        1, ["red-half.sh"], "seam=red-half code=1 next=PIN.md"), err
+
+
 def test_a_revise_exit_3_is_called_again_through_run_step_which_resumes_at_revise_while_the_rejected_record_stands_4433(
         step):
     """revise.sh is sliced: its 3 means call again, and run-step.sh called again goes back to it, not to the half
