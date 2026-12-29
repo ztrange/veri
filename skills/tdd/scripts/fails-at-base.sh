@@ -5,6 +5,7 @@
 # Usage:   fails-at-base.sh <n> '<case-id>'
 #          The `veri: one test file:` command gets as $1 a pytest case id (its file ends `.py`) whole, else the file's
 #          path alone.
+# Writes:  .tdd/fails-at-base.record of the worktree: the open step's text, the case id and the exit code, a line each.
 # Exit:    0 the case fails at the base; 1 it passes there; 2 no answer.
 #          Non-pytest case id: the case's own result line decides (failed 0, passed 1), whatever the run's exit code
 #          from 0 to 125, except that a run exiting 0 that shows it only as failed is 2.

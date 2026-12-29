@@ -11,6 +11,8 @@ import case_reader
 import detect_test_command as detect
 import entry
 import git
+import ledger
+import run_dir
 import worktree_setup
 
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
@@ -200,11 +202,20 @@ def read_file_result(ran, case):
     return answer(ran.returncode, name, passed, failed or go_build_failed or file_failed)
 
 
-def main(argv):
-    if len(argv) != 2:
-        return entry.refuse(usage=USAGE)
-    n, case = argv
-    top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
+def record_answer(top, n, case, code):
+    """Replace <top>'s .tdd/fails-at-base.record with the open step's text, <case> and <code>."""
+    try:
+        steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(top, n)))
+    except OSError:
+        steps = []
+    step = next((s.text for s in steps if ledger.handed_out(s)), "")
+    os.makedirs(os.path.join(top, ".tdd"), exist_ok=True)
+    with open(run_dir.run_file(top, "fails-at-base.record"), "w") as f:
+        f.write("%s\n%s\n%d\n" % (step, case, code))
+
+
+def judge(top, n, case):
+    """The exit code for <case> of issue <n> in the worktree <top>."""
     base, refusal = read_branch_base(top, n)
     if refusal:
         return refusal
@@ -218,6 +229,16 @@ def main(argv):
         return refusal
     read = read_node_id_result if is_python else read_file_result
     return read(ran, case)
+
+
+def main(argv):
+    if len(argv) != 2:
+        return entry.refuse(usage=USAGE)
+    n, case = argv
+    top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
+    code = judge(top, n, case)
+    record_answer(top, n, case, code)
+    return code
 
 
 if __name__ == "__main__":
