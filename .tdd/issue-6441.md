@@ -31,4 +31,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: with `pin` switched off, a red revise reporting `PASSES` (or `HOLDS`) must end on the pin path when `red-half.sh` is called again; it currently settles as a `FAILS` Red (`skills/tdd/scripts/veri/red_half.py`, `run`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `red-half.sh` runs `fails-at-base.sh` in the run worktree (`cwd=wt`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: an `AGAINST_UNMODIFIED` value other than the recognised ones still stops `red-half.sh` with exit 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the pin comment puts the "passed before the run too" or "gave no result" sentence ahead of the verifier's reason ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: the pin comment puts the "passed before the run too" or "gave no result" sentence ahead of the verifier's reason ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
