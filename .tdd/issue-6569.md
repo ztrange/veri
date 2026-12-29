@@ -44,7 +44,7 @@
 - [x] a second PASS that leaves no gap to list, none found or every one held by another issue, replaces the body of the run's open issue by one line saying so; one parametrized case over the two ⟦criterion 2⟧
 - [x] a second PASS with no `MOVED_GAP:` line removes the `.tdd/issue-<n>-moved-gaps.md` an earlier PASS of the run wrote ⟦criterion 2⟧
 - [x] when GitHub gives no answer while the gaps are filed, the stage exits 2 ⟦criterion 2⟧
-- [ ] called again on the same tip after that exit 2, the stage files the issue without launching the reviewer again and exits 0 ⟦criterion 2⟧
+- [x] called again on the same tip after that exit 2, the stage files the issue without launching the reviewer again and exits 0 ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] called again on the same tip once the issue is filed, the stage launches no reviewer and writes nothing to GitHub ⟦criterion 2⟧
 - [ ] when a secondary rate limit refuses the filing, the issue is queued with its title, body and three labels through `github_queue.queue_issue`, as `refactor-candidates.sh` does, and the stage exits 0 ⟦criterion 2⟧
 - [ ] `pr-body.sh` ends the run's own section of the body, inside its markers, with `## Untested code this run only moved` when `.tdd/issue-<n>-moved-gaps.md` lies beside the body file it is given, listing every gap, those another issue names included, each with the number of the issue that names it; the case is small, in `skills/tdd/scripts/tests/py/unit/test_pr_body.py`, as is every later case of criterion 3. That the body without that file is as today is pinned by `test_main_on_a_body_with_no_run_part_writes_the_file_as_the_run_part_so_the_next_write_keeps_appended_notes_3453` ⟦criterion 3⟧

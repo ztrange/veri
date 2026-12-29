@@ -42,15 +42,19 @@ def main(argv):
     marker = os.path.join(wt, ".tdd/issue-%s-branch-verified" % n)
     if os.path.exists(marker) and open(marker).read().strip() == tip:
         return 0
-    code, halted = launch_and_wait(n, wt, settled)
-    if halted is not None:
-        return halted
-    if code == 1:
-        return repair(n, wt)
-    if code != 0:
-        return code
+    passed = os.path.join(wt, ".tdd/issue-%s-branch-passed" % n)
+    if not (os.path.exists(passed) and open(passed).read().strip() == tip):
+        code, halted = launch_and_wait(n, wt, settled)
+        if halted is not None:
+            return halted
+        if code == 1:
+            return repair(n, wt)
+        if code != 0:
+            return code
+        tip = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
+        with open(passed, "w") as f:
+            f.write(tip + "\n")
     record_moved_gaps(n, wt)
-    tip = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
     with open(marker, "w") as f:
         f.write(tip + "\n")
     return 0
