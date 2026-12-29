@@ -8,3 +8,5 @@
 - test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_red_half.py (819 lines) by the Red path each group of cases covers, moving the shared fake and fixture into a helper under a tests/ directory
 ### With `pin` in `.tdd/issue-<n>-skip-verify`, `red-half.sh` on such a `PASSES` launches no `verdict-pin`: it marks `verify-pin-skipped reason=switched-off`, writes `skipped` to `.tdd/verdict-pin.exit` and stops on the same `verify-pin PASS` line ⟦criterion 1⟧
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_red_half.py`, which is over 400 lines
+### `run-step.sh` answers a `red-half.sh` stop on its `verify-pin PASS` line with `seam=red-half code=1 next=PIN.md`, and never calls `revise.sh` for it even when an earlier attempt left `1` in `.tdd/verdict-red.exit` (any other `red-half.sh` stop keeps the answer the committed cases of `unit/test_run_step.py` pin) ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_run_step.py` (over 400 lines, mostly from earlier work) into suites by stage or route
