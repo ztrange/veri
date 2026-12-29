@@ -1728,3 +1728,45 @@ def test_6563_a_row_whose_run_alone_in_another_rows_case_file_gives_no_answer_go
     assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
     assert file_runs_with_a_break == [{"second"}]
     assert command_runs == [set(), {"second"}]
+
+
+def test_6563_a_row_green_in_the_first_test_file_other_rows_name_is_tried_in_the_next_one_and_is_caught_when_red_there(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second", "third"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    files = ["tests/test_one.py", "tests/test_two.py"]
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    for row, file in zip(rows, files, strict=False):
+        row["case"] = f"{file}::test_it"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    third_tried = []
+    command_runs = []
+
+    def each_case_red_on_its_own_break_and_only_the_second_file_red_on_third(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        for name, file in zip(names, files, strict=False):
+            if "run-quiet --short" in line and line.endswith(f" {file}::test_it"):
+                return (int(name in broken), "", "")
+        for file in files:
+            if "run-quiet --short" in line and line.endswith(f" {file}"):
+                if "third" in broken:
+                    third_tried.append(file)
+                return (int(file == files[1] and "third" in broken), "", "")
+        assert line == "run-the-tests"
+        command_runs.append(broken)
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=each_case_red_on_its_own_break_and_only_the_second_file_red_on_third,
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\nsecond: caught\nthird: caught\n")
+    assert third_tried == files
+    assert command_runs == [set()]

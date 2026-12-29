@@ -20,7 +20,7 @@
 - [x] when the run of several rows together against such a test file is not green, the rows are run there one at a time, each red alone is `caught`, and the others go on to `<command…>`; one parametrized case over a combined run that is red and one that outlives the time bound ⟦criterion 1⟧
 - [x] rows that change the same text are never applied together against such a test file: they are run there one at a time, and each red alone is `caught` ⟦criterion 1⟧
 - [x] a row is run alone against such a test file and, that run giving no answer, goes on to `<command…>`, settled neither as `caught` nor as `no-answer` by it; one parametrized case over a run that outlives the time bound and a run whose tests did not load ⟦criterion 1⟧
-- [ ] a row green against the first test file other rows name is tried against the next one too, and is `caught` when red there ⟦criterion 1⟧
+- [x] a row green against the first test file other rows name is tried against the next one too, and is `caught` when red there ⟦criterion 1⟧
 - [ ] a row `caught` against one test file is not applied in the runs against the next one ⟦criterion 1⟧
 - [ ] the answer of a row `caught` against a test file another row names is printed before the next row's run there starts ⟦criterion 2⟧
 - [ ] a `VERI_BREAK_CHECK_BUDGET` that is not a whole number of at least 1 makes `break-check.sh` exit 2 with one stderr line naming it, before any run; one parametrized case over `0`, `1.5` and `soon`; the name joins `TUNABLES` in `skills/tdd/scripts/veri/tunables.py` with the default `1800`, and its row joins the `## tunables` table of `skills/tdd/scripts/veri/README.md` ⟦criterion 3⟧
