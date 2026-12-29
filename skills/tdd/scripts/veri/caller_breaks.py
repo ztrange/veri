@@ -24,6 +24,7 @@ BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
 UNPINNED = ": " + break_check.UNPINNED
 CAUGHT = ": " + break_check.CAUGHT
 LOOK = "caller-breaks"
+LABEL = "verify"
 DETACH = fused.script("detach-command.sh")
 
 
@@ -48,13 +49,13 @@ def start(step_run, reject):
     rows = [(line, row_of(wt, line)) for line in break_lines(report)]
     unapplied = [line for line, row in rows if row is None]
     if unapplied:
-        reject(step_run, "verify", "REJECT: these rows cannot be applied:\n"
+        reject(step_run, LABEL, "REJECT: these rows cannot be applied:\n"
                + "".join(line + "\n" for line in unapplied))
     commits = migrate_commits(n, wt)
     named = {row["file"] for _, row in rows} | {found[1] for found in map(NO_USE.fullmatch, reported) if found}
     missing = owing(n, wt, commits) - named
     if missing:
-        reject(step_run, "verify", "REJECT: these files have no %s line:\n" % MARK
+        reject(step_run, LABEL, "REJECT: these files have no %s line:\n" % MARK
                + "".join(file + "\n" for file in missing))
     if not rows:
         return False
@@ -64,7 +65,7 @@ def start(step_run, reject):
     fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     tests = fused.call(fused.script("affected-suites.sh"), "%s~1..%s" % (commits[-1], commits[0]),
                        cwd=wt)[1].split()
-    fused.checked("verify", DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
+    fused.checked(LABEL, DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
                   *run_line.argv(fast), cwd=wt)
     return True
 
@@ -95,12 +96,12 @@ def reject_unnoticed(step_run, reject, record):
             print(line)
     unnoticed = [line.removesuffix(UNPINNED) for line in answers if line.endswith(UNPINNED)]
     if unnoticed:
-        reject(step_run, "verify", "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"
+        reject(step_run, LABEL, "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"
                + "".join(row + "\n" for row in unnoticed))
     with open(os.path.join(wt, BREAKS)) as f:
         rows = len(f.readlines())
     if sum(line.endswith((CAUGHT, break_check.UNCHECKED)) for line in answers) < rows:
-        raise fused.Stop("verify", "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
+        raise fused.Stop(LABEL, "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
 
 
 def migrate_commits(n, wt):
@@ -115,17 +116,17 @@ def migrate_commits(n, wt):
         return []
     with contextlib.chdir(wt):
         commits = case_history.step_commits(migrate, n)
-    return fused.checked("verify", "git", "rev-list", "--no-walk=sorted", *commits, cwd=wt).split()
+    return fused.checked(LABEL, "git", "rev-list", "--no-walk=sorted", *commits, cwd=wt).split()
 
 
 def owing(n, wt, commits):
     """The files that owe a row: changed by <commits>, at the branch base and at HEAD, no test file, not in .tdd/."""
     def paths(*command):
-        return set(filter(None, fused.checked("verify", "git", *command, cwd=wt).split("\0")))
+        return set(filter(None, fused.checked(LABEL, "git", *command, cwd=wt).split("\0")))
 
     changed = set()
     for sha in commits:
         changed |= paths("diff-tree", "-r", "-z", "--name-only", sha + "~1", sha)
-    for rev in (fused_step.branch_base("verify", wt, n), "HEAD"):
+    for rev in (fused_step.branch_base(LABEL, wt, n), "HEAD"):
         changed &= paths("ls-tree", "-r", "-z", "--name-only", rev)
     return {path for path in changed if not path.startswith(".tdd/") and not case_reader.is_test_path(path)}
