@@ -9,3 +9,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: the pin comment puts the "passed before the run too" or "gave no result" sentence ahead of the verifier's reason ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a plain step's first-try `PASSES` with verify-pin switched off still runs `fails-at-base.sh`, so the pin comment can say whether the test passed before the run or the check gave no result ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a plain step's revised-red `PASSES` with verify-pin switched off still runs `fails-at-base.sh` on the revised case ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `fails-at-base.sh` receives the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:`, both from `red-half.sh` and from `revise.sh` on a revised red ⟦added⟧ ⟦criterion 2⟧
+- [ ] When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `red-half.sh` launches `verdict-pin` over that name joined to the report's `TEST_PATH:` ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧
+- [ ] `red-half.sh` puts the pin's reason in `.tdd/verify-red.reason` only on a `verdict-pin` REJECT (exit 1): on its exit 2, no answer, that file stays as it was ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧
+- [ ] `fails-at-base.sh`, which `red-half.sh` now calls, is one of the inner calls `red_half.CALLS` lists, in the order it is made ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧
