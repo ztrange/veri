@@ -17,3 +17,5 @@
 - [x] When a plain step's revised red reports `PASSES` with a bare `TARGET_TEST:`, `revise.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧
 - [x] When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `red-half.sh` launches `verdict-pin` over that name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧
 - [x] `fails-at-base.sh`, which `red-half.sh` now calls, is one of the inner calls `red_half.CALLS` lists, in the order it is made ⟦added⟧ ⟦criterion 2⟧
+- [ ] fix what verify-branch rejected: UNPINNED: after `red-half.sh` waits on a passing `verdict-pin`, it runs the step's cost check (`step-cost.sh`) before stopping on `verify-pin PASS` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a `verdict-pin` wait that does not exit 0 (REJECT, no answer or call again) stops under stage label `2` (`stopped at 2 wait-leaf.sh verdict-pin exit N`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
