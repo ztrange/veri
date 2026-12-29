@@ -1546,6 +1546,26 @@ def test_6484_a_call_after_one_that_settled_a_waited_test_change_verdict_then_st
     assert (stopped_code, code, again) == (2, 0, [])
 
 
+def test_6484_a_worktree_setup_exit_3_after_a_waited_test_change_verdict_is_settled_goes_on_to_the_baseline(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+    drive(handed_back=True, fake=fake)
+    first = len(fake.calls)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake.answers[("wait-leaf.sh", "verdict-test-change")] = (0, "")
+    fake.answers[("rebase-onto-default.sh", None)] = (3, "")
+    fake.answers[("worktree-setup.sh", None)] = (3, "")
+
+    code, out, _ = drive(fake=fake)
+
+    started = [args[:2] for script, args, _, _ in fake.calls[first:]
+               if script == "detach-command.sh" and args[:2] == ("start", "preflight-fast-12")]
+    assert (code, "stopped at" in out, started) == (0, False, [("start", "preflight-fast-12")])
+
+
 def test_6484_a_reason_of_several_lines_holding_ledger_marks_gives_a_one_line_step_with_only_its_own_marks(
         drive, monkeypatch):
     wt = drive.wt
