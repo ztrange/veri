@@ -26,3 +26,4 @@
 - [x] a given test file that is red, or outlives the per-run time bound, with no break applied is not tried, and the row goes on to `<command…>`; one parametrized case over the two ⟦added⟧ ⟦criterion 5⟧
 - [x] when every row is answered by its own `case`, no given test file is run at all, a run count this criterion names ⟦added⟧ ⟦criterion 5⟧
 - [x] a budget that ends during a given test file's run with no break applied prints every row still without an answer as `unchecked`, exit 2, and starts no further run ⟦added⟧ ⟦criterion 5⟧
+- [ ] Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`; behaviour stays unchanged, no test assertion changes, and a test file changes only to follow a name this refactoring moved or changed ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
