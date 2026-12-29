@@ -234,8 +234,8 @@ def _settle_test_change(resume, state):
 
 def _move_repair_before_green(n, wt, pre):
     """While a refactor is pending, moves the commits over the ledger's last commit and the refactor's replayed ones to
-    right before that commit. What they changed of its own lines goes into it, save lines a replayed refactor commit
-    changed too, which go into the last one."""
+    right before that commit. What they changed of its own lines goes into it, over a replayed refactor commit's change
+    to the same lines."""
     ledger = os.path.relpath(run_dir.ledger(".", n))
     if not _refactor_is_pending(wt, ledger):
         return
@@ -251,17 +251,17 @@ def _move_repair_before_green(n, wt, pre):
         git("-c", "core.editor=true", "rebase", "--continue")
     repair = git("commit-tree", head + "^{tree}", "-p", last, "-m", "repair").strip()
     git("cherry-pick", tick)
-    _removed_conflicts(wt, "cherry-pick", "-n", repair)
+    _removed_conflicts(wt, "cherry-pick", "-n", repair, side="theirs")
     git("commit", "--amend", "--no-edit")
     if last != tick:
-        git("cherry-pick", tick + ".." + last)
+        git("cherry-pick", "-X", "ours", tick + ".." + last)
     git("read-tree", "-m", "-u", "HEAD", head)
     git("commit", "--amend", "--no-edit")
 
 
-def _removed_conflicts(wt, command, *args):
-    """Runs git <command> -X ours; when it stops on conflicts, removes the unmerged files and answers True."""
-    if fused.call("git", command, "-X", "ours", *args, cwd=wt)[0] == 0:
+def _removed_conflicts(wt, command, *args, side="ours"):
+    """Runs git <command> -X <side>; when it stops on conflicts, removes the unmerged files and answers True."""
+    if fused.call("git", command, "-X", side, *args, cwd=wt)[0] == 0:
         return False
     unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", cwd=wt).splitlines()
     pr_finish.answered(SUBSTEP_4, "git", "rm", "--", *unmerged, cwd=wt)
