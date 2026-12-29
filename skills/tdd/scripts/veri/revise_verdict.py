@@ -25,16 +25,6 @@ def read(wt, path):
         return f.read()
 
 
-def launch_pin(where, ctx, settled, ids=None):
-    """verdict-pin over <ids>; else the step's own Red case as one id, a pin step's included (#3324)."""
-    n, wt, step, values = ctx
-    fused.launch(where, wt, "verdict-pin", "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
-                 "--branch-base", fused_step.branch_base(where, wt, n), "pin",
-                 SPEC % n, *(ids or [leaf_report.red_test_id(values["test_path"], values["target_test"])]),
-                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-pin.reason",
-                 err=".tdd/verify-pin.err")
-
-
 def verify(ctx, settled, as_phase=None, ids=None):
     """REVISE.md sub-step 5's re-verify: verdict-<phase> launched by the phase stage's own launch, so it takes exactly
     that stage's run-verdict.sh arguments and the run's recorded branch base (RVS13). The leaf launched, or SKIPPED
@@ -48,7 +38,7 @@ def verify(ctx, settled, as_phase=None, ids=None):
             f.write("skipped\n")
         return SKIPPED
     if as_phase:
-        launch_pin("5", ctx, settled, ids)
+        red_half.launch_pin("5", ctx, settled, ids)
     else:
         LAUNCH[phase]("5", ctx, settled)
     fused.save_wait(wt, n, NAME, "verdict-" + phase, values)

@@ -26,6 +26,7 @@ RED_REASON = ".tdd/verify-red.reason"
 LEAF = "develop-red"
 LEAF_OUT = ".tdd/develop-red.out"
 VERDICT_RED = "verdict-red"
+VERDICT_PIN = "verdict-pin"
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = (ledger.DIFF_CHECKED_MARK, ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
@@ -41,6 +42,7 @@ def refused(step):
 # is a script SKILL.md's Red section does not name, save three it exempts by name (FC19).
 CALLS = ("refresh-spec.sh", "build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
          "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "red-divergence.sh",
+         "fails-at-base.sh",
          "unreplaced-cases.sh", "tests-frozen.sh", "event.sh", "run-verdict.sh", "red-setup.sh", "comment.sh")
 
 
@@ -63,7 +65,10 @@ def run(n):
     if at == LEAF:
         waited(ctx, "1", LEAF)
         values.update(red_report(ctx))
-        at = verify(ctx, settled)
+        at = pin(ctx, settled) if values.get("against") == "PASSES" else verify(ctx, settled)
+    if at == VERDICT_PIN:
+        waited(ctx, "2", VERDICT_PIN)
+        raise fused.Stop("2", "AGAINST_UNMODIFIED: PASSES", 1)
     if at == VERDICT_RED:
         waited(ctx, "2", VERDICT_RED)
     return finish(ctx)
@@ -105,6 +110,25 @@ def launch_verdict(where, ctx, settled):
                  SPEC % n, values["test_path"], values["target_test"],
                  env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=RED_REASON,
                  err=".tdd/verify-red.err")
+
+
+def pin(ctx, settled):
+    """A plain step's PASSES: the branch-base check, whatever it answers, then verdict-pin over the target test."""
+    n, wt, step, values = ctx
+    fused.call(fused.script("fails-at-base.sh"), n, values["target_test"], cwd=wt)
+    launch_pin("2", ctx, settled)
+    fused.save_wait(wt, n, NAME, VERDICT_PIN, values, step)
+    return VERDICT_PIN
+
+
+def launch_pin(where, ctx, settled, ids=None):
+    """verdict-pin over <ids>; else the step's own Red case as one id, a pin step's included (#3324)."""
+    n, wt, step, values = ctx
+    fused.launch(where, wt, VERDICT_PIN, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
+                 "--branch-base", fused_step.branch_base(where, wt, n), "pin",
+                 SPEC % n, *(ids or [leaf_report.red_test_id(values["test_path"], values["target_test"])]),
+                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-pin.reason",
+                 err=".tdd/verify-pin.err")
 
 
 def tree_check(where, wt):
@@ -233,10 +257,10 @@ def holds(rev, path, classes, name):
 
 
 def red_report(ctx):
-    """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, PASSES or UNTESTABLE with 1, and
-    HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding spaces stays whole (PRD 044.2,
-    #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left
-    as a rejected Red for revise.sh."""
+    """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, UNTESTABLE or a
+    non-plain PASSES with 1, and HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding
+    spaces stays whole (PRD 044.2, #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier
+    ⟦replacement⟧ step added, is first left as a rejected Red for revise.sh."""
     n, wt, step, values = ctx
     against_key = "AGAINST_UNMODIFIED"
     got = fused.report("1", wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS")
@@ -253,12 +277,14 @@ def red_report(ctx):
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
     if against == "PASSES" and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
         reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
-    if against in ("PASSES", "UNTESTABLE"):
+    plain = not (replaces_case.is_replaces_case_step(step) or ledger.has_kind(step, ledger.REPLACEMENT_MARK)
+                 or ledger.has_kind(step, "⟦ci-repair⟧"))
+    if against == "UNTESTABLE" or against == "PASSES" and not plain:
         raise fused.Stop("2", against_key + ": " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", against_key):
-        if not got[key] or key == against_key and against != "FAILS":
+        if not got[key] or key == against_key and against not in ("FAILS", "PASSES"):
             raise fused.Stop("1", "no %s: line" % key, 2)
-    return {"test_path": got["TEST_PATH"], "target_test": got["TARGET_TEST"]}
+    return {"test_path": got["TEST_PATH"], "target_test": got["TARGET_TEST"], "against": against}
 
 
 if __name__ == "__main__":
