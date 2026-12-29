@@ -179,7 +179,7 @@ def attempt(ctx, settled):
     prompt, the Revise comment, the `revise` mark and the revise leaf's launch. The leaf launched."""
     n, wt, step, values = ctx
     phase, k = values["phase"], values["k"]
-    if phase == "diff" and RENAMED in revise_verdict.read(wt, ".tdd/verify-diff.reason"):
+    if phase == "diff" and RENAMED in revise_verdict.read(wt, caller_breaks.DIFF_REASON):
         raise fused.Stop("1", RENAMED, 1)
     shutil.copyfile(os.path.join(wt, ".tdd", "verify-%s.reason" % phase),
                     os.path.join(wt, ".tdd", "verify-%s-%d.reason" % (phase, k)))

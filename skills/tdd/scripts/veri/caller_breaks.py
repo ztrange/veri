@@ -23,6 +23,7 @@ BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
 CAUGHT = ": " + break_check.CAUGHT
 LOOK = "caller-breaks"
 LABEL = "verify"
+DIFF_REASON = os.path.join(".tdd", "verify-diff.reason")
 DETACH = fused.script("detach-command.sh")
 
 

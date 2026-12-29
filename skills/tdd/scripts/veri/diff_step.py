@@ -114,7 +114,7 @@ def reject(step_run, where, reason):
     takes the step up; then a stop with exit 1."""
     import json
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    with open(os.path.join(wt, ".tdd", "verify-diff.reason"), "w") as f:
+    with open(os.path.join(wt, caller_breaks.DIFF_REASON), "w") as f:
         f.write(reason)
     with open(fused.wait_record(wt, n, NAME + "-rejected"), "w") as f:
         json.dump({"conductor": fused.conductor(wt), "at": VERDICT_DIFF, "values": values, "step": step}, f)
@@ -294,7 +294,7 @@ def launch_verdict(where, ctx, settled):
     fast = settled["fast_cmd"]
     fused.launch(where, wt, VERDICT_DIFF, "run-verdict.sh", "--step", values.get("judged") or step, "--fast-cmd", fast,
                  "--branch-base", fused_step.branch_base(where, wt, n), "diff", SPEC % n, values["step_base"],
-                 env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/verify-diff.reason",
+                 env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=caller_breaks.DIFF_REASON,
                  err=".tdd/verify-diff.err")
 
 

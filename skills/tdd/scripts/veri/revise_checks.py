@@ -153,7 +153,7 @@ class Refused(Exception):
 
 
 def refuse(step_run, where, reason):
-    with open(os.path.join(step_run.wt, ".tdd", "verify-diff.reason"), "w") as f:
+    with open(os.path.join(step_run.wt, caller_breaks.DIFF_REASON), "w") as f:
         f.write(reason)
     raise Refused
 
