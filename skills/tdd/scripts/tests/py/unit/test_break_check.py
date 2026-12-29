@@ -2197,3 +2197,36 @@ def test_6563_the_given_test_files_are_run_only_after_every_run_of_the_file_anot
         (given_file, set()),
         (given_file, {"second"}),
     ]
+
+
+def test_6563_when_the_file_another_row_names_catches_every_row_left_by_its_own_case_no_given_test_file_is_run(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    named_file, given_file = "tests/test_named.py", "tests/test_given.py"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    rows[0]["case"] = f"{named_file}::test_first"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    lines = []
+
+    def each_break_red_in_the_named_file(line, **kwargs):
+        lines.append(line)
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if line.endswith(f" {named_file}::test_first"):
+            return (int("first" in broken), "", "")
+        if line.endswith(f" {named_file}"):
+            return (int("second" in broken), "", "")
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=each_break_red_in_the_named_file
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\nsecond: caught\n"), err
+    assert [line for line in lines if given_file in line] == []
