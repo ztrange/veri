@@ -242,6 +242,15 @@ def test_6441_a_plain_steps_passes_checks_the_base_and_whatever_it_answers_launc
     assert words[words.index("pin"):] == ("pin", ".tdd/issue-12-spec.md", target)
 
 
+def test_6441_a_verdict_pin_pass_stops_it_naming_the_test_with_no_verdict_red_record_or_comment(red):
+    target = "tests/test_a.py::test_one"
+    code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + target), out
+    assert fake.launched() == ["develop-red", "verdict-pin"]
+    assert not [c for c in fake.calls if c[0] in ("tests-frozen.sh", "comment.sh")]
+
+
 def test_6323_a_replacement_steps_passes_is_a_rejected_red_with_a_reason_and_a_rejected_record(red):
     fused_step = importlib.import_module("veri.fused_step")
     step = "the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧"

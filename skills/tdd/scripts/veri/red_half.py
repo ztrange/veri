@@ -70,7 +70,7 @@ def run(n):
         at = pin(ctx, settled) if values.get("against") == PASSES else verify(ctx, settled)
     if at == VERDICT_PIN:
         waited(ctx, "2", VERDICT_PIN)
-        raise fused.Stop("2", "AGAINST_UNMODIFIED: " + PASSES, 1)
+        raise fused.Stop("2", "verify-pin PASS: " + values["target_test"], 1)
     if at == VERDICT_RED:
         waited(ctx, "2", VERDICT_RED)
     return finish(ctx)
