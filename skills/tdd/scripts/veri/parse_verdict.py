@@ -60,11 +60,12 @@ def following_reason(rest):
     return "".join(f"{line}\n" for line in rest)
 
 
-def is_finding(line):
-    return any(label.match(line) for label in (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE, MOVED_GAP_RE))
+def is_finding(line, moved_gaps):
+    labels = (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE, *([MOVED_GAP_RE] if moved_gaps else []))
+    return any(label.match(line) for label in labels)
 
 
-def preceding_reason(before):
+def preceding_reason(before, moved_gaps):
     kept = []
     in_block = False
     for line in before:
@@ -72,7 +73,7 @@ def preceding_reason(before):
         if match:
             kept.append(match.group(1))
             in_block = True
-        elif is_finding(line):
+        elif is_finding(line, moved_gaps):
             kept.append(line)
         elif in_block and not FLAGS_RE.match(line):
             kept.append(line)
@@ -108,10 +109,10 @@ def verdict(text, moved_gaps=False):
         return 2, "", f"parse-verdict: unrecognised verdict word '{word}'\n"
     after = following_reason(lines[vidx + 1:]).rstrip(SPACE) or inline_reason(tail, token)
     if after:
-        kept = [line for line in lines[:vidx] if is_finding(line) and (moved_gaps or not MOVED_GAP_RE.match(line))]
+        kept = [line for line in lines[:vidx] if is_finding(line, moved_gaps)]
         reason = "\n".join([*kept, after])
     else:
-        reason = preceding_reason(lines[:vidx])
+        reason = preceding_reason(lines[:vidx], moved_gaps)
     return CODES[word], drop_closing_fence(reason.strip(SPACE)), ""
 
 
