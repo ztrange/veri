@@ -74,7 +74,7 @@ def run(n):
         at = pin(ctx, settled) if values.get("against") == PASSES else verify(ctx, settled)
     if at == VERDICT_PIN:
         waited(ctx, RED_2, VERDICT_PIN)
-    if at in (VERDICT_PIN, PIN_SKIPPED) and not ci_repair(step):
+    if at in (VERDICT_PIN, PIN_SKIPPED) and not green_follows(step, values):
         raise pin_passed(values)
     if at == VERDICT_RED:
         waited(ctx, RED_2, VERDICT_RED)
@@ -294,6 +294,12 @@ def holds(rev, path, classes, name):
 def ci_repair(step):
     """A step whose test failed on CI and may pass here: it goes on to Green, never to the pin (RD16)."""
     return ledger.has_kind(step, "⟦ci-repair⟧")
+
+
+def green_follows(step, rejected):
+    """Whether a revised red goes on to Green past verify-pin's PASS: a ⟦ci-repair⟧ step's, or one <rejected>, the
+    rejected record's values, says a route rewrote older cases of, the step's own Red case still asking for its code."""
+    return ci_repair(step) or "rerouted" in (rejected or {})
 
 
 def plain(step):

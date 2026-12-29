@@ -867,6 +867,34 @@ def test_6441_red_half_called_after_a_ci_repair_steps_revised_red_passes_pin_set
     assert "red_test_id=tests/test_b.py::test_two" in settled
 
 
+@pytest.mark.parametrize("skip", ["", "pin\n"], ids=["pin on", "pin switched off"])
+@pytest.mark.parametrize("answer", ["PASSES", "HOLDS"])
+def test_6441_red_half_called_after_a_rerouted_steps_revised_red_passes_pin_settles_the_steps_own_red_for_green(
+        revise, run_cli, tmp_path, answer, skip):
+    """The pin judged the older case the route edited, never the step's own Red case, which still asks for its code."""
+    _red(revise)
+    _covered(revise)
+    (revise.wt / ".tdd" / "issue-12-skip-verify").write_text(skip)
+    (revise.wt / ".tdd" / "issue-12-red-half-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-red", "step": STEP,
+         "values": {**RED_VALUES, "rerouted": ["tests/test_a.py", "tests/test_b.py"],
+                    "cases": ["tests/test_b.py::test_two"]}}))
+    own = "TEST_PATH: tests/test_a.py\nTARGET_TEST: tests/test_a.py::test_one\nAGAINST_UNMODIFIED: FAILS\n"
+    passes = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    fake = Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=own,
+                revised=HOLDS_REPORT if answer == "HOLDS" else passes)
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+    assert code == 0, (out, err)
+    assert fake.call("tests-frozen.sh", "record")[1] == (
+        "record", "--step", STEP, "--red-case", "tests/test_a.py::test_one", "tests/test_a.py", "tests/test_b.py")
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert code == 0, (out, err)
+    settled = (revise.wt / ".tdd" / "issue-12-red-half").read_text().splitlines()
+    assert "red_test_id=tests/test_a.py::test_one" in settled
+
+
 def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_with_exit_2(revise):
     """PRD 044.2: a revised red's `COVERING_TESTS:` id whose path `git ls-files` does not list is refused by
     covering_tests, and revise stops with exit 2 naming it, launching no verdict-pin."""
