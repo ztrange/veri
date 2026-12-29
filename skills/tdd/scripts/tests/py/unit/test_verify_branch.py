@@ -1493,7 +1493,10 @@ def test_6569_when_other_open_legacy_issues_name_every_gap_no_issue_is_filed_and
     monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
     monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
     code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
-    assert (code, filed) == (0, [])
+    lines = (wt / ".tdd" / "issue-12-moved-gaps.md").read_text().splitlines()
+    named = [[re.findall(r"\d+", line) for line in lines if behaviour in line]
+             for behaviour in ("an empty train raises", "a slack spring is refused")]
+    assert (code, filed, named) == (0, [], [[["40"]], [["41"]]])
 
 
 def test_6569_an_open_legacy_issue_with_a_null_body_names_no_gap_and_the_pass_files_the_issue_with_its_gaps(
