@@ -1640,3 +1640,37 @@ def test_6569_a_second_pass_with_no_gap_left_to_list_replaces_the_body_of_the_ru
                         if a[:2] == ("git", "rev-parse") else (0, "", ""))
     code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
     assert (code, created, replaced) == (0, [], [("40", 1, False)])
+
+
+def test_6569_a_second_pass_with_no_moved_gap_line_removes_the_moved_gaps_file_an_earlier_pass_wrote(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "issue-12-branch-verified").write_text(BASE + "\n")
+    gaps = wt / ".tdd" / "issue-12-moved-gaps.md"
+    gaps.write_text("MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text("every criterion is pinned\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    listed = json.dumps([
+        {"number": 40, "title": "Replace the untested code #12 moved", "url": "/issues/40",
+         "labels": [{"name": "legacy"}],
+         "body": "## Untested code\n\nMOVED_GAP: lib/gears.py | mesh | an empty train raises\n"}])
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: listed)
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")
+    monkeypatch.setattr(github, "gh_issue_edit", lambda *a: None)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "f" * 40 + "\n", "")
+                        if a[:2] == ("git", "rev-parse") else (0, "", ""))
+    code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    assert (code, gaps.exists()) == (0, False)

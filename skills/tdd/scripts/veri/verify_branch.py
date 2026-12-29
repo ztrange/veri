@@ -102,8 +102,12 @@ def record_moved_gaps(n, wt):
             github_queue.replace_body(filed, body)
         elif left:
             filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
-        with open(path, "w") as f:
-            f.write("".join("%s | #%s\n" % (gap, number or filed) for gap, number in zip(gaps, named, strict=True)))
+        if gaps:
+            with open(path, "w") as f:
+                f.write("".join("%s | #%s\n" % (gap, number or filed)
+                                for gap, number in zip(gaps, named, strict=True)))
+        else:
+            os.remove(path)
 
 
 def holders(gaps, own_title):
