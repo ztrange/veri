@@ -16,6 +16,7 @@ from pathlib import Path
 import detect_test_command
 import entry
 import run_pins
+import supervise
 import tunables
 from mutation_probe import load_failure, run_with, time_bound
 
@@ -71,9 +72,14 @@ def budget_seconds(budget):
     with suppress(run_pins.MalformedTimeout):
         limit = limit or run_pins.settled_timeout("", issue)
     longest = tunables.default(budget)
-    if not (limit and run_pins.valid_timeout_pin(limit)):
+    ends = entry.whole_number(tunables.read("VERI_LEAF_DEADLINE"))
+    if ends is not None:
+        half = (ends - supervise.awake_seconds()) // 2
+    elif limit and run_pins.valid_timeout_pin(limit):
+        half = int(limit) // 2
+    else:
         return longest if asked is None else asked
-    derived = max(1, min(int(limit) // 2, int(longest)))
+    derived = max(1, min(half, int(longest)))
     if asked is not None and (not tunables.parses(budget, asked) or int(asked) <= derived):
         return asked
     if asked is not None:
