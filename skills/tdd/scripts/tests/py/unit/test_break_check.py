@@ -2381,6 +2381,31 @@ def test_6576_a_set_budget_above_the_one_derived_from_the_limit_gives_the_derive
 
 
 @pytest.mark.parametrize(
+    "timeout_set, derived", [(None, "669"), ("2001", "1000")], ids=["from-the-pin", "from-veri-timeout"]
+)
+def test_6576_a_set_budget_above_the_derived_one_is_said_in_one_line_on_stderr_naming_both_numbers(
+    run_cli, fake_processes, monkeypatch, tmp_path, timeout_set, derived
+):
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-6571-timeout").write_text("1339\n")
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    fake_processes.answers({}, default=(0, "", ""))
+
+    env = {"VERI_BREAK_CHECK_BUDGET": "3000", "VERI_ISSUE": "6571"}
+    if timeout_set:
+        env["VERI_TIMEOUT"] = timeout_set
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], env=env, cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert len(err.splitlines()) == 1, err
+    assert set(re.findall(r"\d+", err)) >= {"3000", derived}, err
+
+
+@pytest.mark.parametrize(
     "pin, timeout_set",
     [(None, None), ("soon", None), ("1339", "soon")],
     ids=["neither-a-timeout-nor-a-pin", "a-pin-that-is-no-number", "a-timeout-that-is-no-number-over-a-pin"],
