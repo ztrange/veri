@@ -1846,3 +1846,28 @@ def test_6563_a_row_caught_in_another_rows_case_file_is_printed_before_the_next_
     run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert flushed_as_third_ran_there == [b"first: caught\nsecond: caught\n"]
+
+
+@pytest.mark.parametrize("value", ["0", "1.5", "soon"])
+def test_6563_a_budget_that_is_no_whole_number_of_at_least_1_exits_2_with_one_stderr_line_naming_it_before_any_run(
+    run_cli, fake_processes, monkeypatch, tmp_path, value
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setenv("VERI_BREAK_CHECK_BUDGET", value)
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append(line)
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (2, "")
+    assert len(err.splitlines()) == 1
+    assert "VERI_BREAK_CHECK_BUDGET" in err
+    assert "run-the-tests" not in seen

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import detect_test_command
 import entry
+import tunables
 from mutation_probe import load_failure, run_with, time_bound
 
 USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
@@ -29,6 +30,8 @@ def main(argv):
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     if len(argv) < 3 or argv[1] != "--":
         return entry.refuse(usage=USAGE)
+    if not tunables.parses("VERI_BREAK_CHECK_BUDGET", tunables.get("VERI_BREAK_CHECK_BUDGET")):
+        return entry.refuse("break-check.sh: VERI_BREAK_CHECK_BUDGET must be a whole number of seconds >= 1")
     rows = []
     for number, line in enumerate(Path(argv[0]).read_text().splitlines(), 1):
         row = parsed(line)

@@ -216,6 +216,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 | `VERI_BRANCH_REPAIRS` | `2` | a whole number |
 | `VERI_BRANCH_CHECKS_TIMEOUT` | `1800` | its readers' own words |
 | `VERI_BRANCH_SUITE` | `local` | local or ci |
+| `VERI_BREAK_CHECK_BUDGET` | `1800` | its readers' own words |
 | `VERI_CALLER_DIR` | `.` | its readers' own words |
 | `VERI_CI_FLAKE_RERUNS` | `1` | a whole number |
 | `VERI_TEST_QUALITY_FIXES` | `3` | a whole number |
