@@ -2885,3 +2885,23 @@ def test_main_does_not_relaunch_a_branch_phase_reject_with_no_reason_and_no_move
     marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
     assert (code, len(supervised), marks, capfdbinary.readouterr().out) == (
         1, 1, [("verdict", None, "REJECT")], b"\n")
+
+
+@pytest.mark.parametrize("reply", [
+    b"VERDICT: PASS\nevery criterion is pinned\nUNPINNED: an empty train raises\n",
+    b"VERDICT: REJECT\nMOVED_GAP: lib/gears.py | mesh | an empty train raises\n",
+], ids=["pass-with-unpinned", "reject-with-only-moved-gaps"])
+def test_main_exits_2_on_a_branch_phase_contradictory_verdict_once_the_no_verdict_retries_are_spent_6569(
+        tmp_path, monkeypatch, events, fake_processes, reply):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+    answering_leaf(monkeypatch, fake_processes, reply)
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
+    assert (code, marks) == (2, [("relaunch", "no-verdict", None), ("verdict", "no-verdict", "malformed")])

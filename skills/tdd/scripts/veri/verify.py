@@ -188,6 +188,8 @@ def judged_reply(leaf, command, guard, retries):
         contradicted = leaf == "verify-branch" and (
             code == 0 and any(map(parse_verdict.BRANCH_RES[1].match, reason.split("\n")))
             or code == 1 and parse_verdict.only_moved_gaps(reason, True))
+        if contradicted:
+            code = 2
         no_verdict = contradicted or (code == 2 and "no VERDICT: line found" in err)
         probe_timed_out = no_verdict and b"outlived VERI_MUTATION_PROBE_TIMEOUT" in launched.stdout
         if not no_verdict or probe_timed_out or relaunches >= retries:
