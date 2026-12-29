@@ -36,10 +36,10 @@ def main(argv):
         rows.append(row)
     if run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=time_bound()).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    unbroken = {}
+    case_runs = CaseRuns(rows)
     answers = []
     for row in rows:
-        answers.append(answer_alone(row, rows, unbroken))
+        answers.append(case_runs.answer_alone(row))
         if answers[-1]:
             print(f"{row['name']}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
@@ -59,18 +59,6 @@ def parsed(line):
     return None
 
 
-def answer_alone(row, rows, unbroken):
-    if not applies(row):
-        return NO_ANSWER
-    return answer_by_case(row, unbroken) or answer_by_other_files(row, rows, unbroken)
-
-
-def answer_by_other_files(row, rows, unbroken):
-    files = dict.fromkeys(named[CASE].split("::")[0] for named in rows if CASE in named)
-    answers = (answer_by_case({**row, CASE: file}, unbroken) for file in files)
-    return next(filter(None, answers), None)
-
-
 def applies(row):
     path = Path(row[FILE])
     if row[OLD] == row[NEW] or not path.is_file():
@@ -87,26 +75,41 @@ def case_runner():
     return one and os.fsdecode(one)
 
 
-def answer_by_case(row, unbroken):
-    runner = CASE in row and case_runner()
-    if not runner:
-        return None
-    command = ["sh", "-c", runner, "sh", row[CASE]]
-    bound = time_bound()
-    try:
-        ran = run_broken([row], command, timeout=bound)
-        if not ran.returncode:
-            return None
-        if row[CASE] not in unbroken:
-            unbroken[row[CASE]] = None
-            unbroken[row[CASE]] = run_broken([], command, timeout=bound).returncode
-        if unbroken[row[CASE]] is None:
+class CaseRuns:
+    def __init__(self, rows):
+        self.rows = rows
+        self.unbroken = {}
+
+    def answer_alone(self, row):
+        if not applies(row):
             return NO_ANSWER
-        if unbroken[row[CASE]]:
+        return self.answer_by_case(row) or self.answer_by_other_files(row)
+
+    def answer_by_other_files(self, row):
+        files = dict.fromkeys(named[CASE].split("::")[0] for named in self.rows if CASE in named)
+        answers = (self.answer_by_case({**row, CASE: file}) for file in files)
+        return next(filter(None, answers), None)
+
+    def answer_by_case(self, row):
+        runner = CASE in row and case_runner()
+        if not runner:
             return None
-    except subprocess.TimeoutExpired:
-        return NO_ANSWER
-    return NO_ANSWER if unloaded(ran) else CAUGHT
+        command = ["sh", "-c", runner, "sh", row[CASE]]
+        bound = time_bound()
+        try:
+            ran = run_broken([row], command, timeout=bound)
+            if not ran.returncode:
+                return None
+            if row[CASE] not in self.unbroken:
+                self.unbroken[row[CASE]] = None
+                self.unbroken[row[CASE]] = run_broken([], command, timeout=bound).returncode
+            if self.unbroken[row[CASE]] is None:
+                return NO_ANSWER
+            if self.unbroken[row[CASE]]:
+                return None
+        except subprocess.TimeoutExpired:
+            return NO_ANSWER
+        return NO_ANSWER if unloaded(ran) else CAUGHT
 
 
 def unloaded(ran):
