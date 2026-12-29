@@ -521,6 +521,41 @@ def test_each_attempts_leaf_gets_in_veri_leaf_deadline_the_awake_second_its_own_
     assert (code, given) == (2, deadlines)
 
 
+@pytest.mark.parametrize(("outer", "deadlines"), [
+    ("1300", ["1300", "1300"]),
+    ("1900", ["1600", "1900"]),
+], ids=["earlier-than-both", "between"])
+def test_each_attempts_leaf_gets_the_supervisors_own_earlier_veri_leaf_deadline_6584(
+        monkeypatch, tmp_path, supervise, run_cli, fake_processes, outer, deadlines):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    clean_env(monkeypatch, VERI_TIMEOUT="600", VERI_HEARTBEAT="100000", VERI_TOOL_IDLE="100000",
+              VERI_STUCK_RETRIES="1")
+    monkeypatch.setenv("VERI_LEAF_DEADLINE", outer)
+    clock, given = {"t": 1000}, []
+
+    def launch(line, env=None, **_):
+        given.append(env.get("VERI_LEAF_DEADLINE"))
+        return process_fakes.HANGS
+
+    def pause(_poll):
+        clock["t"] += 30
+
+    monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
+    fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
+    monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
+
+    code, _, _ = run_cli(supervise, ["develop-red", "true"], cwd=tmp_path)
+
+    assert (code, given) == (2, deadlines)
+
+
 def test_a_killed_stuck_verdict_on_a_tree_that_cannot_be_snapshotted_is_still_retried_records_exit_2_and_restores_nothing_6272(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     monkeypatch.chdir(tmp_path)
