@@ -270,6 +270,15 @@ def test_6441_a_verdict_pin_reject_leaves_the_pins_reason_as_verify_reds_beside_
     assert (code, reason, record is not None) == (1, pin_reason, True), out
 
 
+def test_6441_a_verdict_pin_with_no_answer_leaves_verify_reds_reason_as_it_was(red):
+    (red.wt / ".tdd" / "verify-red.reason").write_text("an earlier reason\n")
+    (red.wt / ".tdd" / "verify-pin.reason").write_text("an unparseable pin verdict\n")
+    answers = {("wait-leaf.sh", "verdict-pin"): (2, "")}
+    code, out, err, fake = red(fake=Fake(answers, report=REPORT.replace("FAILS", "PASSES")))
+
+    assert (code, (red.wt / ".tdd" / "verify-red.reason").read_text()) == (2, "an earlier reason\n"), out
+
+
 def test_6441_with_pin_switched_off_a_passes_records_the_skip_and_stops_on_the_pin_pass_line_with_no_verdict_pin(red):
     target = "tests/test_a.py::test_one"
     (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
