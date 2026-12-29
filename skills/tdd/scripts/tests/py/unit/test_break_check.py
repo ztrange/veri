@@ -2088,3 +2088,37 @@ def test_6563_a_budget_that_ends_during_the_runs_against_another_rows_case_file_
         *[("tests/test_one.py", broken) for broken in against_the_file[: against_the_file.index(hanging) + 1]],
     ]
     assert [(tmp_path / f"{name}.py").read_bytes() for name in names] == [b"kept\n"] * 4
+
+
+def test_6563_with_the_budget_unset_no_run_is_given_more_than_what_is_left_of_1800_seconds_under_a_longer_probe_timeout(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_BREAK_CHECK_BUDGET", raising=False)
+    for name in ["one", "two"]:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in ["one", "two"]]
+    rows[0]["case"] = "tests/test_one.py::test_it"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=(0, "", ""))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def each_run_taking_100_seconds(child, input=None, timeout=None):
+        if "run-" in " ".join(child.args):
+            bounds.append(timeout)
+            now[0] += 100
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", each_run_taking_100_seconds)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "4000"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (1, "one: unpinned\ntwo: unpinned\n"), err
+    assert bounds == [1800, 1700, 1600, 1500, 1400]
