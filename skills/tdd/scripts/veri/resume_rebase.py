@@ -6,7 +6,6 @@ from functools import partial
 import fused
 import fused_step
 import pr_finish
-import preflight_support
 import run_dir
 import tunables
 
@@ -222,14 +221,8 @@ def _settle_test_change(resume, state):
         fused.stop_on_no_test_change_verdict(SUBSTEP_4, wt, n, fused.call, fused.Stop,
                                              partial(fused.checked, SUBSTEP_4))
     if verdict == 1:
-        named = preflight_test_change.named_cases(fused.test_change_reason(wt), state["cases"])
-        try:
-            preflight_test_change.bail_if_put_back_before(
-                preflight_test_change.RefusedRerecord(n, wt, "", verdict, named))
-            preflight_test_change.add_puts_back(n, wt, named, partial(pr_finish.answered, SUBSTEP_4))
-        except preflight_support.Stop as stop:
-            raise fused.Stop(SUBSTEP_4, stop.what, stop.code) from stop
-        _judge_and_settle(resume, state, [case for case in state["cases"] if case not in named])
+        preflight_test_change.follow_reject(n, wt, state["cases"], SUBSTEP_4, fused.Stop, pr_finish.answered,
+                                            partial(_judge_and_settle, resume, state))
         return
     if verdict:
         wait = (fused.script("wait-leaf.sh"), state["leaf"])
