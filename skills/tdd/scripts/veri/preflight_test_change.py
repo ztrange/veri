@@ -98,15 +98,8 @@ def await_test_change(refused):
         save_pending(wt, n, fused.TEST_CHANGE_LEAF, refused.what, refused.code, refused.cases)
         raise fused.Waiting(fused.TEST_CHANGE_LEAF)
     if verdict == 2:
-        fused.stop_if_now(SET_UP_STEP, wt, call, Stop)
-        bail_test_change(refused, "no-verdict", 2)
+        fused.stop_on_no_test_change_verdict(SET_UP_STEP, wt, n, call, Stop, call)
     return verdict
-
-
-def bail_test_change(refused, cause, code):
-    call(script("bail.sh"), refused.n, cause, "test-change", "--note-file",
-         run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=refused.wt)
-    raise Stop(SET_UP_STEP, "bailed " + cause, code)
 
 
 def bail_if_put_back_before(refused):
@@ -118,7 +111,8 @@ def bail_if_put_back_before(refused):
     if again:
         with open(run_dir.run_file(refused.wt, fused.TEST_CHANGE_REASON), "a") as note:
             note.write("rejected again after its put-back step: %s\n" % ", ".join(again))
-        bail_test_change(refused, "revise-exhausted", 1)
+        fused.bail_test_change(refused.wt, refused.n, "revise-exhausted", call)
+        raise Stop(SET_UP_STEP, "bailed revise-exhausted", 1)
 
 
 def refused_cases(wt, ledger, refused):
