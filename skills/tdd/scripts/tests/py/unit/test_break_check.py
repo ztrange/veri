@@ -2382,6 +2382,36 @@ def test_6576_with_no_usable_limit_a_set_budget_above_1800_is_the_budget_as_it_i
     assert err == ""
 
 
+@pytest.mark.parametrize("value", ["0", "1.5", "soon", "3000.5"])
+def test_6576_a_set_budget_that_is_no_whole_number_of_at_least_1_is_refused_with_a_usable_limit_too(
+    run_cli, fake_processes, monkeypatch, tmp_path, value
+):
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-6571-timeout").write_text("1339\n")
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append(line)
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": value, "VERI_ISSUE": "6571"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (2, ""), err
+    assert len(err.splitlines()) == 1
+    assert "VERI_BREAK_CHECK_BUDGET" in err
+    assert "run-the-tests" not in seen
+
+
 def test_6571_a_set_but_empty_budget_is_refused_and_not_replaced_by_half_the_runs_timeout_pin(
     run_cli, fake_processes, monkeypatch, tmp_path
 ):
