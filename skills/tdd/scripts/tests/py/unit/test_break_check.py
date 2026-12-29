@@ -3286,3 +3286,38 @@ def test_6585_a_group_of_one_row_whose_command_run_is_red_is_caught_by_that_run_
     assert file_runs == []
     assert applied == [True]
     assert (code, out) == (0, "first: caught\n")
+
+
+@pytest.mark.parametrize("with_the_break", [HANGS, NOT_LOADED], ids=["outlives-the-bound", "tests-not-loaded"])
+def test_6585_a_group_of_one_row_whose_command_run_hangs_or_loads_no_tests_is_then_tried_and_caught_in_the_given_test_file(
+    with_the_break, run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    runs = []
+
+    def red_in_the_file(line, **kwargs):
+        broken = row["new"] in (tmp_path / "one.py").read_text()
+        if "run-quiet --short" in line:
+            runs.append(("file", broken))
+            return (int(broken), "", "")
+        if line != "run-the-tests":
+            return (0, "", "")
+        runs.append(("command", broken))
+        return with_the_break if broken else (0, "", "")
+
+    fake = fake_processes.answers({}, default=red_in_the_file)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check,
+        ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"],
+        env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
+        cwd=tmp_path,
+    )
+
+    assert runs == [("command", False), ("command", True), ("file", False), ("file", True)]
+    assert (code, out) == (0, "first: caught\n"), err
