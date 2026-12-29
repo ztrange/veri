@@ -29,7 +29,7 @@
 - [x] a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names a lane, files one issue titled `Replace the untested code #<n> moved`, labelled exactly `legacy`, `candidate` and `filed-by:<lane>`, the lane as `tunables.lane_of` reads it from `VERI_LABEL`, so neither the opt-in label nor `refactor` ⟦criterion 2⟧
 - [x] a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names no lane, files that issue with `filed-by:main` as its lane label ⟦criterion 2⟧
 - [x] a label of that issue the repository lacks (`legacy`) is created before the issue is filed ⟦criterion 2⟧
-- [ ] a label of that issue the repository already has does not stop the issue from being filed ⟦criterion 2⟧
+- [x] a label of that issue the repository already has does not stop the issue from being filed ⟦criterion 2⟧ ⟂ retired already holds
 - [ ] the filed issue's body lists each gap, has one acceptance criterion (the listed code is replaced by a component built with TDD and deleted, and its pins are gone), a `## Blocked by` section with `- #<n>`, and the `Test command:` line of the repository's all-tests command ⟦criterion 2⟧
 - [ ] when no all-tests command resolves, the filed issue's body has no `Test command:` line and the issue is still filed ⟦criterion 2⟧
 - [ ] the filed issue's body carries no local path of the run or the home directory, a `MOVED_GAP:` line naming one being redacted as `refactor_candidates.py` redacts its rows ⟦criterion 2⟧
