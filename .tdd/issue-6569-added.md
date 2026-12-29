@@ -1,0 +1,3 @@
+- [ ] in the `branch` phase a PASS whose `UNPINNED:` line is written in another case, with leading space, as a list bullet or behind an opening backtick is relaunched as one with the plain label is; one parametrized case ⟦criterion 1⟧
+- [ ] in the `green` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines stays a REJECT and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
+- [ ] in the `branch` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines written in another case, with leading space, as list bullets or behind an opening backtick is relaunched as one with the plain label is; one parametrized case ⟦criterion 1⟧

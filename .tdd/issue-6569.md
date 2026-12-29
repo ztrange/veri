@@ -1,19 +1,22 @@
 # Plan for #6569 — Moving old untested code unchanged no longer blocks a run
 
 - [ ] in the `branch` phase a `MOVED_GAP:` line written before the verdict line is kept in the reason together with the reason that follows the verdict; the case is small, in `skills/tdd/scripts/tests/py/unit/test_verify.py`, driven through `verify.main` with the phase `branch`, as is every later case of criterion 1 ⟦criterion 1⟧
+- [ ] in the `green` phase a `MOVED_GAP:` line before the verdict line is left out of the reason that follows the verdict ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a `MOVED_GAP:` line before the verdict line is kept in the reason when it is written in another case, with leading space, as a list bullet or behind an opening backtick, the leniency `verify-branch.sh` gives `UNPINNED:`; one parametrized case ⟦criterion 1⟧
 - [ ] in the `branch` phase an `UNPINNED:` line before the verdict line is kept in the reason when it is written as a list bullet or behind an opening backtick; one parametrized case ⟦criterion 1⟧
 - [ ] in the `branch` phase `MOVED_GAP:` lines that follow the verdict line are kept in the reason, for a PASS and for a REJECT that also holds an `UNPINNED:` line; one parametrized case over the two ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a `REASON:` block before a REJECT verdict line is kept in the reason when only `MOVED_GAP:` lines follow that verdict line ⟦criterion 1⟧
 - [ ] in the `branch` phase a reason written on the verdict line itself (`VERDICT: REJECT — <reason>`) is kept in the reason when only `MOVED_GAP:` lines follow it ⟦criterion 1⟧
 - [ ] in the `branch` phase a PASS whose reply holds an `UNPINNED:` line is relaunched under `VERI_NO_VERDICT_RETRIES`, the relaunch journalled with `cause=no-verdict`, and the next reply's verdict stands ⟦criterion 1⟧
+- [ ] in the `green` phase a PASS whose reply holds an `UNPINNED:` line stays a PASS and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
+- [ ] in the `branch` phase a PASS whose `UNPINNED:` line is written in another case, with leading space, as a list bullet or behind an opening backtick is relaunched as one with the plain label is; one parametrized case ⟦criterion 1⟧
 - [ ] in the `branch` phase a PASS with a `MOVED_GAP:` line whose behaviour text itself quotes `UNPINNED:` stays a PASS and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines is relaunched under `VERI_NO_VERDICT_RETRIES`, the relaunch journalled with `cause=no-verdict` ⟦criterion 1⟧
+- [ ] in the `green` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines stays a REJECT and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
+- [ ] in the `branch` phase a REJECT whose reason holds nothing but `MOVED_GAP:` lines written in another case, with leading space, as list bullets or behind an opening backtick is relaunched as one with the plain label is; one parametrized case ⟦criterion 1⟧
 - [ ] in the `branch` phase a REJECT that holds `MOVED_GAP:` lines and a plain reason after its verdict line stays a REJECT and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a REJECT with no reason and no `MOVED_GAP:` line at all stays a REJECT and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] in the `branch` phase a contradictory verdict that comes back once the `VERI_NO_VERDICT_RETRIES` budget is spent exits 2, its verdict event `malformed` with `cause=no-verdict`; one parametrized case over a PASS with an `UNPINNED:` line and a REJECT with only `MOVED_GAP:` lines. That `verify-branch.sh` adds no repair step on that exit 2 is pinned by `test_4472_a_verdict_branch_leaf_ending_with_no_verdict_exits_2_appends_no_step_and_records_no_branch_rejected_bail` ⟦criterion 1⟧
-- [ ] in the `green` phase a PASS whose reply holds an `UNPINNED:` line stays a PASS and is not relaunched ⟦passes-at-base⟧ ⟦criterion 1⟧
-- [ ] in the `green` phase a `MOVED_GAP:` line before the verdict line is left out of the reason that follows the verdict ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [ ] a REJECT whose reason holds an `UNPINNED:` line and a `MOVED_GAP:` line appends a repair step for the `UNPINNED:` line alone; the case is small, in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py`, driven through `verify_branch.main` with GitHub faked, as is every later case of criterion 2 ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [ ] a REJECT whose reason holds a plain reason and `MOVED_GAP:` lines appends one `⟦diff-checked⟧` repair step that carries the plain reason and none of the `MOVED_GAP:` lines ⟦criterion 2⟧
 - [ ] a REJECT with `MOVED_GAP:` lines writes no `.tdd/issue-<n>-moved-gaps.md` and files no issue ⟦passes-at-base⟧ ⟦criterion 2⟧
