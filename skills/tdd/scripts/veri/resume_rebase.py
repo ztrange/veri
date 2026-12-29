@@ -168,7 +168,7 @@ def _verify(resume, state):
 def _rebased(resume, state, pre):
     """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded."""
     n, wt = resume.n, resume.wt
-    _move_repair_before_green(n, wt)
+    _move_repair_before_green(n, wt, pre)
     _end_step_diff(n, wt, pre)
     fused.checked(SUBSTEP_4, fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
@@ -232,23 +232,35 @@ def _settle_test_change(resume, state):
     os.remove(run_dir.issue_file(wt, n, preflight_test_change.REBASED_FROM))
 
 
-def _move_repair_before_green(n, wt):
-    """While a refactor is pending, moves the commits over the ledger's last commit to right before it, save what they
-    changed of its own lines, which goes into it."""
+def _move_repair_before_green(n, wt, pre):
+    """While a refactor is pending, moves the commits over the ledger's last commit and the refactor's replayed ones to
+    right before that commit, save what they changed of its own lines, which goes into the last one."""
     ledger = os.path.relpath(run_dir.ledger(".", n))
     if not _refactor_is_pending(wt, ledger):
         return
     tick = _last_tick(wt, ledger, "HEAD")
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
-    if tick == head:
-        return
-    if fused.call("git", "rebase", "-X", "ours", "--onto", tick + "~1", tick, cwd=wt)[0] != 0:
+    last = _last_replayed(wt, ledger, tick, pre)
+    if fused.call("git", "rebase", "-X", "ours", "--onto", tick + "~1", last, cwd=wt)[0] != 0:
         unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", cwd=wt).splitlines()
         pr_finish.answered(SUBSTEP_4, "git", "rm", "--", *unmerged, cwd=wt)
         pr_finish.answered(SUBSTEP_4, "git", "-c", "core.editor=true", "rebase", "--continue", cwd=wt)
-    pr_finish.answered(SUBSTEP_4, "git", "cherry-pick", tick, cwd=wt)
+    pr_finish.answered(SUBSTEP_4, "git", "cherry-pick", tick + "~1.." + last, cwd=wt)
     pr_finish.answered(SUBSTEP_4, "git", "read-tree", "-m", "-u", "HEAD", head, cwd=wt)
     pr_finish.answered(SUBSTEP_4, "git", "commit", "--amend", "--no-edit", cwd=wt)
+
+
+def _last_replayed(wt, ledger, tick, pre):
+    """The last commit over <tick> that <pre> already held over its own tick, else <tick>."""
+    def log(*args):
+        return pr_finish.answered(SUBSTEP_4, "git", "log", "--reverse", *args, cwd=wt).splitlines()
+    held = log("--format=%s", _last_tick(wt, ledger, pre) + ".." + pre)
+    last = tick
+    for line in log("--format=%H %s", tick + "..HEAD"):
+        sha, _, subject = line.partition(" ")
+        if subject in held:
+            last = sha
+    return last
 
 
 def _refactor_is_pending(wt, ledger):
