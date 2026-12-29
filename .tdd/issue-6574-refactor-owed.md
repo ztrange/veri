@@ -50,3 +50,10 @@
 - test-only | Duplicated Code: Extract Function — the fake `scripts` dispatcher, its `diff_step`/`fused` imports and the `monkeypatch` setup repeated across the `test_6574_*` cases of `test_caller_breaks_process.py` into one helper that takes the develop-diff leaf's action
 - test-only | Duplicated Code: Extract Function — the first two cases of `test_caller_breaks_process.py` build the replacement group inline with the same lines `replacement_group` holds; have them call it
 - test-only | Long Function: Extract Function — move the earlier region's commits (the `if earlier:` block) out of `replacement_group` in `test_caller_breaks_process.py`, whose body is over 30 lines
+### On a `⟦retire-pins⟧` step, a revise leaf whose own report holds a `CALLER_BREAK:` row answered `unpinned` spends that attempt of `REVISE_BUDGET` in `revise.sh <n> diff`, the reason in `.tdd/verify-diff.reason`, with no verifier launched for it, through the same check `diff-step.sh` makes ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — name the `"verify"` label that `skills/tdd/scripts/veri/caller_breaks.py` writes out repeatedly as one module constant
+- Magic Literal: Replace Magic Literal — `CALLER_BREAK:` is written out in `LINE`, `ROW`, `NO_USE` and the missing-line reason in `skills/tdd/scripts/veri/caller_breaks.py`; name it once
+- Magic Literal: Replace Magic Literal — the `verify-diff.reason` path is written out in `diff_step.py` (`reject`, `launch_verdict`), `revise.py` (`attempt`) and `revise_checks.py` (`refuse`); name it once
+- Leaky Scope: Move Statements into Function — `ROW` is used only by `row_of`, `UNPINNED` and `CAUGHT` only by `reject_unnoticed` (`caller_breaks.py`), and `KEPT` only by `reject_wrong_deletions` (`retire_pins.py`)
+- Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/revise.py` is over 30 lines; extract its wait-and-re-verify loop
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_revise.py` is over 2000 lines; split its cases by phase into separate test files
