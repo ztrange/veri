@@ -37,3 +37,9 @@
 - Dead Code: Remove Dead Code — drop the unused `=None` default of `run_broken`'s `timeout` parameter in `skills/tdd/scripts/veri/break_check.py`; every caller passes it
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the #6563 cases, this step's included, repeat the same setup (write the `kept` files, `CLAUDE.md` and `breaks.jsonl`, register the `git rev-parse` fake, import `veri.break_check` and call `run_cli`); move it into one helper, leaving every assertion as it is
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split its cases by behaviour into several files
+### a row is run alone against such a test file and, that run giving no answer, goes on to `<command…>`, settled neither as `caught` nor as `no-answer` by it; one parametrized case over a run that outlives the time bound and a run whose tests did not load ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `"name"` row key in `skills/tdd/scripts/veri/break_check.py`, written out in `parsed`, `main` and `settled`
+- Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
+- Dead Code: Remove Dead Code — drop the unused `=None` default of `run_broken`'s `timeout` parameter in `skills/tdd/scripts/veri/break_check.py`; every caller passes it
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the #6563 cases, this step's included, repeat the same setup (write the files to break, `CLAUDE.md` and `breaks.jsonl`, register the `git rev-parse` fake, import `veri.break_check` and call `run_cli`); move it into one helper, leaving every assertion as it is
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split its cases by behaviour into several files
