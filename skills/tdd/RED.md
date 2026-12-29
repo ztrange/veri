@@ -111,13 +111,12 @@ Then re-call `$S/run-step.sh <n>`. A flagged path that will not restore **bails*
    Except on a `⟦replacement⟧` step: there `PASSES`, and `HOLDS` naming a case no earlier `⟦replacement⟧` step of the run added,
    are a rejected Red, revised on `REVISE_BUDGET` with no verify-pin (`Read` `<base directory>/REVISE.md`).
    On `PASSES` of a step carrying none of `⟦replaces-case⟧`, `⟦ci-repair⟧` and `⟦replacement⟧`, first run `$S/fails-at-base.sh <n> '<target-test-id>'`:
-   exit 0 (the case fails at the branch base) goes on to verify-pin below; exit 1 (it passes at the branch base too) goes on to
-   verify-pin only when the step carries `⟦passes-at-base⟧` (verify-plan saw it planned so) or the run's `.tdd/issue-<n>-already-met-accepted` record lists the step's ledger text (`vjudge` let the run continue),
-   and otherwise **bails** at once with cause `criterion-already-met`, a **process** failure whose reason names the step, the case id and the
-   branch base, with no verify-pin, no Green and no revise; exit 2 also **bails** (`Read` `<base directory>/BAIL.md`).
+   exit 0 (the case fails at the branch base) goes on to verify-pin below. Exit 1 (it passes at the branch base too) and
+   exit 2 (the check gave no answer) both go on to verify-pin too, whether or not the step carries `⟦passes-at-base⟧`,
+   and neither bails: the step's pin comment says which of the two it was.
    On `HOLDS` first run `$S/holds-step.sh <n> <step-start-sha> <id>…` over the report's `COVERING_TESTS:` ids (split
    on ` | `, each one quoted shell word), the `HEAD` the Red leaf launched on as `<step-start-sha>`: exit 1 (a named case fails) starts the revise loop for red
-   (`Read` `<base directory>/REVISE.md`), exit 2 bails (`Read` `<base directory>/BAIL.md`). On its exit 0, or on `PASSES` once the check above lets it through,
+   (`Read` `<base directory>/REVISE.md`), exit 2 bails (`Read` `<base directory>/BAIL.md`). On its exit 0, or on `PASSES` after the check above,
    run verify-pin, `<id>…` being the `COVERING_TESTS:` ids on `HOLDS` (quoted as above), the `<target-test-id>` on `PASSES`:
    ```
    rm -f .tdd/verdict-pin.exit .tdd/verdict-pin.pid
