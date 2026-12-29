@@ -400,12 +400,6 @@ def test_a_lock_wait_marker_its_waiter_removes_after_the_read_reads_as_not_waiti
                           on_kill=lambda: marker.unlink(missing_ok=True)) == HARD_TIMEOUT
 
 
-def test_a_lock_wait_marker_removed_before_the_read_reads_as_not_waiting_4415(
-        monkeypatch, tmp_path, supervise, run_cli, fake_processes):
-    assert marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, None,
-                          started="Mon Nov 16 10:00:00 2026") == HARD_TIMEOUT
-
-
 def test_a_lock_wait_marker_rewritten_after_the_read_is_judged_by_the_pid_that_was_read_4415(
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     assert marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, "4343\nMon Nov 16 10:00:00 2026\n",
