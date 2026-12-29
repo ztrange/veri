@@ -1646,7 +1646,7 @@ def test_6563_rows_that_change_the_same_text_are_run_one_at_a_time_in_another_ro
 def test_6563_a_row_whose_run_alone_in_another_rows_case_file_gives_no_answer_goes_on_to_the_command(
     run_cli, fake_processes, monkeypatch, tmp_path, alone
 ):
-    names = ["first", "second"]
+    names = ["first", "second", "third"]
     for name in names:
         (tmp_path / f"{name}.py").write_bytes(b"kept\n")
     (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
@@ -1668,7 +1668,7 @@ def test_6563_a_row_whose_run_alone_in_another_rows_case_file_gives_no_answer_go
             return (0, "", "")
         assert line == "run-the-tests"
         command_runs.append(broken)
-        return (0, "", "")
+        return NOT_LOADED if broken == {"second", "third"} else (0, "", "")
 
     fake = fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
@@ -1684,9 +1684,9 @@ def test_6563_a_row_whose_run_alone_in_another_rows_case_file_gives_no_answer_go
         cwd=tmp_path,
     )
 
-    assert (code, out) == (1, "first: caught\nsecond: unpinned\n")
-    assert file_runs_with_a_break == [{"second"}]
-    assert command_runs == [set(), {"second"}]
+    assert (code, out) == (1, "first: caught\nsecond: unpinned\nthird: unpinned\n")
+    assert file_runs_with_a_break == [{"second", "third"}, {"second"}, {"third"}]
+    assert all(run in command_runs for run in [set(), {"second"}, {"third"}])
 
 
 def test_6563_a_row_green_in_the_first_test_file_other_rows_name_is_tried_in_the_next_one_and_is_caught_when_red_there(
@@ -2785,22 +2785,24 @@ def test_6563_of_two_given_test_files_the_one_quicker_with_no_break_is_tried_fir
 def test_6563_a_given_test_file_that_is_not_green_with_no_break_is_not_tried_and_the_row_goes_on_to_the_command(
     run_cli, fake_processes, monkeypatch, tmp_path, unbroken
 ):
-    (tmp_path / "one.py").write_bytes(b"kept\n")
+    names = {"first": "one.py", "second": "two.py"}
+    for file in names.values():
+        (tmp_path / file).write_bytes(b"kept\n")
     (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
     given_file = "tests/test_given.py"
-    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
-    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    rows = [{"name": name, "file": file, "old": "kept", "new": "broken"} for name, file in names.items()]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
     file_runs = []
     command_runs = []
 
     def the_given_file_not_green_with_no_break(line, **kwargs):
-        content = (tmp_path / "one.py").read_bytes()
+        broken = {name for name, file in names.items() if (tmp_path / file).read_bytes() == b"broken\n"}
         if "run-quiet --short" in line and line.endswith(f" {given_file}"):
-            file_runs.append(content)
-            return (1, "", "") if content == b"broken\n" else unbroken
+            file_runs.append(broken)
+            return (1, "", "") if broken else unbroken
         assert line == "run-the-tests"
-        command_runs.append(content)
-        return (0, "", "")
+        command_runs.append(broken)
+        return NOT_LOADED if broken == {"first", "second"} else (0, "", "")
 
     fake = fake_processes.answers(
         {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=the_given_file_not_green_with_no_break
@@ -2815,9 +2817,9 @@ def test_6563_a_given_test_file_that_is_not_green_with_no_break_is_not_tried_and
         cwd=tmp_path,
     )
 
-    assert (code, out) == (1, "first: unpinned\n"), err
-    assert file_runs == [b"kept\n"]
-    assert command_runs == [b"kept\n", b"broken\n"]
+    assert (code, out) == (1, "first: unpinned\nsecond: unpinned\n"), err
+    assert file_runs == [set()]
+    assert all(run in command_runs for run in [set(), {"first"}, {"second"}])
 
 
 def test_6563_a_given_test_file_that_a_rows_case_names_too_is_tried_once_and_not_run_with_no_break_a_second_time(
