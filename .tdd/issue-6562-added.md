@@ -1,3 +1,3 @@
 - [x] a web address with a `..` segment, such as `fetch('https://h.example/a/../api/widget')`, must not count ⟦added⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a rooted string with `..` inside a segment name but no `..` segment (such as `'/api..v2/widget'` for `src/widget.ts`) does not count ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: for a file whose stem holds `-` (such as `src/my-widget.ts`), a rooted or web address string ending in `/my-widget` that is not the end of its path (such as `'/api/my-widget'`) does not count ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: for a file whose stem holds `-` (such as `src/my-widget.ts`), a rooted or web address string ending in `/my-widget` that is not the end of its path (such as `'/api/my-widget'`) does not count ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
