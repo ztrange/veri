@@ -2562,3 +2562,18 @@ def test_main_builds_the_prompt_from_the_repositorys_toplevel_when_run_from_a_su
     verify.main([*BRANCH, *FAST, "green", "spec.md", "tests/x.test.sh"])
 
     assert "TOPLEVEL-RUNNER" in (tmp_path / ".tdd" / "verify-green.prompt").read_text()
+
+
+def test_main_keeps_a_moved_gap_line_written_before_the_verdict_line_with_the_reason_that_follows_it_6569(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    answering_leaf(monkeypatch, fake_processes, b"MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
+                                                b"VERDICT: PASS\nevery criterion is pinned")
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    assert (code, capfdbinary.readouterr().out) == (
+        0, b"MOVED_GAP: lib/gears.py | mesh | an empty train raises\nevery criterion is pinned\n")
