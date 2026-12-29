@@ -7,6 +7,7 @@ import sys
 import fused
 import fused_step
 import ledger
+import parse_verdict
 import run_dir
 import tunables
 
@@ -86,9 +87,10 @@ def repair(n, wt):
     if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
         templates = ["remove the code of what verify-branch rejected: %s ⟦diff-checked⟧ " + repair_mark,
                      "build again what verify-branch rejected: %s ⟦replacement⟧ " + repair_mark]
+    plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
     steps = [template % ledger.unmarked(behaviour) for behaviour in unpinned for template in templates] or [
         "fix what verify-branch rejected: %s ⟦diff-checked⟧ %s" % (
-            ledger.flat(reason) or "see .tdd/verify-branch.reason", repair_mark)]
+            ledger.flat(plain) or "see .tdd/verify-branch.reason", repair_mark)]
     here = fused_step.StageRun("1", wt, n)
     code = fused_step.append_repair(here, steps, SUBJECT)
     return code or 1

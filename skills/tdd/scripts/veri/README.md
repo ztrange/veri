@@ -754,6 +754,12 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), or a `grep` or `egrep` whose pattern has a repeat count over 500 unless it runs under `LC_ALL=C` or with `-P` or `-F` (exit 2, one line telling the leaf to put `LC_ALL=C` before `grep`, not to bail), lets any other call through.
 - `discarded-exit.sh`: name each added `.py` line of `git diff HEAD` that discards an exit code; verify-green's omission check.
 
+## parse_verdict
+parse-verdict.sh's transform, run in-process.
+- `BRANCH_RES`: the compiled, lenient patterns of a `MOVED_GAP:` line and an `UNPINNED:` line, in that order.
+- `only_moved_gaps(reason, moved_gaps)`: truthy when `moved_gaps` and every line of `reason` is a `MOVED_GAP:` line.
+- `verdict(text, moved_gaps=False)`: `(code, reason, err)` of a verifier's output: 0 PASS, 1 REJECT, 2 no answer; `moved_gaps` keeps the `branch` phase's lines in the reason.
+
 ## case_deletions
 
 - `diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added (a `⟦retire-pins⟧` step may delete the cases its run's Surround commits added), 2 when the test files of a commit cannot be read (each with its line written), else `None`.
