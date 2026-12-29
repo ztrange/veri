@@ -1317,3 +1317,33 @@ def test_6484_after_a_carried_rebase_a_failing_git_add_or_commit_of_the_put_back
     last = out.splitlines()[-1]
     assert (code, last.startswith("stopped at 4 git %s " % verb), "next-unchecked.sh" in fake.names()) == (
         2, True, False)
+
+
+def test_6484_after_a_carried_rebase_a_reject_leaving_unnamed_a_case_with_a_ticked_puts_back_step_does_not_bail(
+        resume, monkeypatch):
+    _carry(resume)
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("".join("body: tests/t.py\t%s\t0\n" % c for c in ("test_a", "test_c")))
+    (resume.wt / ".tdd" / "issue-12.md").write_text(
+        LEDGER + "- [x] put it back ⟦puts-back: tests/t.py::test_c⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 2⟧\n")
+    reason = resume.wt / ".tdd" / "verify-test-change.reason"
+    reason.write_text("tests/t.py::test_a lost its check\nVERDICT: REJECT\n")
+
+    class PassesTheSecondJudgement(Rebase):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "wait-leaf.sh" and args[0] == "verdict-test-change" and answer[0] == 0:
+                reason.write_text("VERDICT: PASS\n")
+            return answer
+
+    fake = PassesTheSecondJudgement({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\ntest_c (%s)\n"
+                                                                              % (step, step))},
+                                    waits={"verdict-test-change": [1, 0]})
+    monkeypatch.setattr(importlib.import_module("preflight_support"), "run_script", fake)
+
+    code, _, _, _ = resume(fake=fake)
+
+    approved = [arg for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][0] == "rerecord-approved"
+                for arg in c[1] if arg.startswith("tests/t.py::")]
+    assert (code, fake.bails(), approved) == (0, [], ["tests/t.py::test_c"])
