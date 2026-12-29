@@ -1580,3 +1580,18 @@ def test_a_typescript_pair_with_a_path_that_still_counts_is_reported_6562(
     monkeypatch.chdir(tmp_path)
     assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
         0, "mutual: %s %s\n" % tuple(sorted((page, widget))), "")
+
+
+@pytest.mark.parametrize("ext, back, text", [
+    ("rb", "require_relative './page'\n", "require '/opt/lib/widget'\n"),
+    ("sh", ". './page.sh'\n", ". '/opt/lib/widget'\n"),
+])
+def test_a_path_that_is_not_the_end_of_the_other_file_of_another_language_still_keeps_the_pair_6562(
+        ext, back, text, tmp_path, monkeypatch, capsys, coupling, fake_processes):
+    widget, page = "src/widget." + ext, "src/page." + ext
+    tree = {widget: back, page: text}
+    write(tmp_path, tree)
+    range_git(fake_processes, [page], list(tree))
+    monkeypatch.chdir(tmp_path)
+    assert (coupling.main(["base"]),) + tuple(capsys.readouterr()) == (
+        0, "mutual: %s %s\n" % (page, widget), "")
