@@ -15,7 +15,7 @@ from pathlib import Path
 
 import detect_test_command
 import entry
-import leaf_timeout
+import run_pins
 import tunables
 from mutation_probe import load_failure, run_with, time_bound
 
@@ -70,10 +70,10 @@ def budget_seconds(budget):
         return seconds
     issue = tunables.read("VERI_ISSUE")
     limit = tunables.read("VERI_TIMEOUT")
-    with suppress(leaf_timeout.Malformed):
-        limit = limit or leaf_timeout.settled("", issue)
+    with suppress(run_pins.MalformedTimeout):
+        limit = limit or run_pins.settled_timeout("", issue)
     longest = tunables.default(budget)
-    usable = limit and leaf_timeout.valid_pin(limit)
+    usable = limit and run_pins.valid_timeout_pin(limit)
     return str(max(1, min(int(limit) // 2, int(longest)))) if usable else longest
 
 

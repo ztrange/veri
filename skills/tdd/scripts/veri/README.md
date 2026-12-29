@@ -470,7 +470,9 @@ Where a run lives on disk; the module docstring draws the layout. Paths are str 
 - `redactions_for(run, also=())`: the two layers `redact_local` applies for the run at `run`. `redact_text(text, redactions)`: `text` through the token redaction and those layers. `redact_value(value, redactions)`: the same through every string of a JSON value, keys included.
 
 ## run_pins
-The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's writer and reader sit together. The hard-timeout pin is `leaf_timeout`'s.
+The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's writer and reader sit together, except the hard-timeout pin, which `leaf_timeout` writes.
+- `settled_timeout(root, issue)`: the run's pinned hard timeout (`<root>/.tdd/issue-<issue>-timeout`) as the digits written, `None` when unpinned; raises `MalformedTimeout` (`path`, `text`, `not_a_number`) for a pin that is not a whole number of seconds >= 1.
+- `timeout_pin_path(root, issue)`: that pin's path. `valid_timeout_pin(text)`: whether a pin's text is one `settled_timeout` accepts, the check `conductor_launch` applies to a carried pin before restoring it.
 - `write_skip_verify(root, issue, listed)`, `skip_verify(issue, *roots, unreadable_raises=False)`: the VERI_SKIP_VERIFY list; an unreadable pin answers `None`, or raises its `OSError` with `unreadable_raises`; the read answers the stripped text of the first root holding the pin, `None` when none does.
 - `write_conductor_model(root, issue, model)`, `conductor_model(issue, *roots)`: the conductor's model, read the same way.
 - `write_launch_env(root, issue, environment)`, `launch_env(issue, root)`: records only the `VERI_*` names veri reads that a restart relaunches with (VERI_NEW_SKILL left out, and no credential-shaped name), at mode 0600; the read is `{name: value}`, `None` when the run recorded none.
@@ -654,7 +656,6 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 ## leaf_timeout
 - `settled(root, issue)`: the run's pinned hard timeout (`<root>/.tdd/issue-<issue>-timeout`) as the digits written, `None` when unpinned; raises `Malformed` (`path`, `text`, `not_a_number`) for a pin that is not a whole number of seconds >= 1.
-- `pin_path(root, issue)`: that pin's path. `valid_pin(text)`: whether a pin's text is one `settled` accepts, the check `conductor_launch` applies to a carried pin before restoring it.
 
 ## leaf_model
 - `resolve(name)`: the model for a leaf, `None` when the name is invalid or the model has whitespace (message on stderr).

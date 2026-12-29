@@ -2,7 +2,7 @@
 
 One owner per file: the function that writes a pin sits beside the one that reads it, and the
 path comes from run_dir. File names and bytes are what runs pinned on an older skill snapshot
-already read, so they never change. (The hard-timeout pin is owned by leaf_timeout.)
+already read, so they never change. (leaf_timeout writes the hard-timeout pin.)
 
     issue-<n>-skip-verify         the VERI_SKIP_VERIFY list the run was launched with
     issue-<n>-conductor-model     the model the conductor was launched on
@@ -16,6 +16,7 @@ A new pin's suffix is a constant below and joins IGNORED, which derives the `.td
 import contextlib
 import os
 
+import entry
 import run_dir
 import tunables
 from journal_files import HOME_SETTING
@@ -30,6 +31,41 @@ BRANCH_BASE = "-branch-base"
 
 # Seed order is part of the bytes older runs were seeded with.
 IGNORED = (SKILL_COMMIT, SKIP_VERIFY, BASELINE_FULL_TIER, CONDUCTOR_MODEL, LAUNCH_ENV, SNAPSHOT_DIGEST, BRANCH_BASE)
+
+
+class MalformedTimeout(Exception):
+    """A run's timeout pin holds something other than a whole number of seconds >= 1.
+    `path` is the pin file, `text` what it holds (trailing newlines dropped), `not_a_number` whether
+    that text is non-empty yet not digits (else it is empty or below 1)."""
+
+    def __init__(self, path, text):
+        super().__init__(f"{path} holds '{text}'")
+        self.path = path
+        self.text = text
+        self.not_a_number = bool(text) and entry.whole_number(text, 0) is None
+
+
+def timeout_pin_path(root, issue):
+    """The run's timeout pin: `<root>/.tdd/issue-<issue>-timeout`. str, never raises."""
+    return run_dir.issue_file(root, issue, "-timeout")
+
+
+def settled_timeout(root, issue):
+    """The seconds the run pinned for `issue` under `root`, as the digits written (leading zeros kept),
+    or None when no pin file exists. Raises MalformedTimeout for a pin that is not a whole number >= 1."""
+    path = timeout_pin_path(root, issue)
+    if not os.path.isfile(path):
+        return None
+    with open(path) as f:
+        text = f.read().rstrip("\n")
+    if not valid_timeout_pin(text):
+        raise MalformedTimeout(path, text)
+    return text
+
+
+def valid_timeout_pin(text):
+    """Whether <text>, trailing newlines dropped, is a pin settled_timeout() accepts: a whole number of seconds >= 1."""
+    return entry.whole_number(text.rstrip("\n"), 1) is not None
 
 
 def gitignore_seed():
