@@ -1541,8 +1541,15 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `committed_since(n, wt, base)`: the paths a commit since `base` changed, the run's own records aside; `diff_step` and `removal_proof` share it.
 - `changed_assertions(wt, base)`: whether the commits since `base` changed an assertion statement or a case in the test files they touch.
 
+## surround_mutants
+- `rows(text)`: the `MUTANT:` rows of a report's text.
+- `as_in_file(row)`: the row with each `\|` of `<old>` and `<new>` read as `|`, unless `<file>` holds `<old>` as written and a `\|`.
+- `verdicts(table, command)`: each row's verdict, in order, each printed as it is reached.
+- `exit_code(results, owed)`: 2 no answer, 1 a row survived or fewer than `owed` applied, else 0.
+- Constants: `SURVIVED`: the verdict of a row `command` stayed green on.
+
 ## caller_breaks
-- `start(step_run)`: starts `break-check.sh` through `detach-command.sh start caller-breaks` over the `CALLER_BREAK: <file> | <old> | <new>` rows of a ⟦retire-pins⟧ step's develop-diff report, with the test files `affected-suites.sh` prints for the migrate step's own commits and the preflight's fast command; False, starting nothing, with no row.
+- `start(step_run)`: starts `break-check.sh` through `detach-command.sh start caller-breaks` over the `CALLER_BREAK: <file> | <old> | <new>` rows of a ⟦retire-pins⟧ step's develop-diff report, with the test files `affected-suites.sh` prints for the migrate step's own commits and the preflight's fast command, a `\|` of `<old>` and `<new>` read as `surround_mutants.as_in_file` reads it; False, starting nothing, with no row.
 - `reject_unnoticed(step_run, reject, record)`: waits on it through `detach-command.sh wait`, raising `fused.Waiting` with the wait `record` kept while that answers 3; then calls `reject(step_run, "verify", reason)` when a row is `unpinned`; `diff_step` passes its own `reject`.
 - Constants: `LOOK`, `caller-breaks`: the detached run's name and the wait record's `at`.
 

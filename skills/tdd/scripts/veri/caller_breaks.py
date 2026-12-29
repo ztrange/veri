@@ -10,6 +10,7 @@ import ledger
 import run_dir
 import run_line
 import run_start
+import surround_mutants
 
 ROW = re.compile(r"^(CALLER_BREAK: (.+?) \| (.+?) \| (.+))$", re.MULTILINE)
 BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
@@ -27,8 +28,9 @@ def start(step_run):
     if not found:
         return False
     with open(os.path.join(wt, BREAKS), "w") as f:
-        f.writelines(json.dumps({"name": name, "file": file, "old": old, "new": new}) + "\n"
-                     for name, file, old, new in found)
+        for name, file, old, new in found:
+            _, old, new = surround_mutants.as_in_file((os.path.join(wt, file), old, new))
+            f.write(json.dumps({"name": name, "file": file, "old": old, "new": new}) + "\n")
     fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     tests = fused.call(fused.script("affected-suites.sh"), migrate_range(n, wt), cwd=wt)[1].split()
     fused.checked("verify", DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",

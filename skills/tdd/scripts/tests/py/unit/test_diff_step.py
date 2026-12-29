@@ -910,3 +910,29 @@ def test_6574_the_caller_breaks_run_in_slices_and_the_next_call_only_waits_on_th
                                               ("wait", "caller-breaks")]
     assert [(c[0], c[1][:2]) for c in third[3].calls] == [("detach-command.sh", ("wait", "caller-breaks"))]
     assert (diff.wt / ".tdd" / "issue-12-diff-step-wait").exists()
+
+
+def test_6574_a_caller_break_rows_escaped_pipe_reaches_break_check_as_a_pipe_unless_the_file_holds_it_escaped(
+        diff, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / "app.py").write_text("label = kind | flag\n")
+    (diff.wt / "grep.py").write_text('PATTERN = r"a\\|b"\n')
+    (diff.wt / ".tdd" / "develop-diff.out").write_text(
+        "CALLER_BREAK: app.py | kind \\| flag | kind \\| other\n"
+        "CALLER_BREAK: grep.py | a\\|b | a\\|c\n"
+        "SUITE: make unit 1 passed\n")
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    fake = diff(step=step, answers={("git", "rev-list"): (0, STEP_BASE + "\n"),
+                                    ("detach-command.sh", "wait"): (3, "")})[3]
+
+    breaks = diff.wt / fake.call("detach-command.sh", "start")[1][3]
+    rows = [json.loads(line) for line in breaks.read_text().splitlines()]
+    assert [(row["file"], row["old"], row["new"]) for row in rows] == [
+        ("app.py", "kind | flag", "kind | other"), ("grep.py", "a\\|b", "a\\|c")]
