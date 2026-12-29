@@ -2311,7 +2311,7 @@ def test_6571_with_the_budget_unset_a_veri_timeout_that_is_no_whole_number_of_at
 
 
 @pytest.mark.parametrize("budget", [100, 669], ids=["below-half-the-limit", "exactly-half-the-limit"])
-def test_6571_a_set_budget_is_the_budget_whatever_the_runs_timeout_pin(
+def test_6576_a_set_budget_at_or_below_half_the_runs_timeout_pin_is_used_as_it_is_with_nothing_on_stderr(
     run_cli, fake_processes, monkeypatch, tmp_path, budget
 ):
     monkeypatch.delenv("VERI_TIMEOUT", raising=False)
