@@ -158,12 +158,13 @@ class CaseRuns:
             left = [row for row in rows if self.worth_trying(file, row)]
             if not left or not self.green_unbroken(file):
                 continue
-            if len(left) > 1 and not overlapping(left) and self.status(left, file, case_runner()) == 0:
-                continue
-            for row in left:
-                if self.answer_alone({**row, CASE: file}) == CAUGHT:
-                    answers += settled([row], CAUGHT)
-                    rows.remove(row)
+            for group in first_fit(left):
+                if len(group) > 1 and self.status(group, file, case_runner()) == 0:
+                    continue
+                for row in group:
+                    if self.answer_alone({**row, CASE: file}) == CAUGHT:
+                        answers += settled([row], CAUGHT)
+                        rows.remove(row)
         return answers
 
     def files_to_try(self, rows):

@@ -3572,3 +3572,34 @@ def test_6585_of_two_red_groups_the_one_a_test_file_catches_a_row_of_has_its_oth
     answers = ["a1: unpinned", "a2: unpinned", "b1: unpinned", "b2: caught", "c: caught"]
     assert sorted(out.splitlines()) == answers, err
     assert code == 1
+
+
+def test_6585_rows_that_change_the_same_text_are_applied_to_a_test_file_in_groups_and_none_alone_when_they_are_green(
+    run_cli, fake_processes, tmp_path
+):
+    texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
+    files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
+    (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
+    (tmp_path / "two.py").write_bytes(b"area = width * height * depth\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": files[name], "old": text, "new": f"<{name}>"} for name, text in texts.items()]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    file_runs = []
+
+    def red_in_the_command_only(line, **kwargs):
+        broken = {name for name in texts if f"<{name}>" in (tmp_path / files[name]).read_text()}
+        if not broken:
+            return (0, "", "")
+        if "run-quiet --short" in line:
+            file_runs.append(sorted(broken))
+            return (0, "", "")
+        return (1, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_in_the_command_only
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert sorted(file_runs) == [["first", "third"], ["fourth", "second"]], (out, err)
