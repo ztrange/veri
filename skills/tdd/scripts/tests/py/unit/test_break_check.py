@@ -2343,6 +2343,34 @@ def test_6571_a_set_budget_is_the_budget_whatever_the_runs_timeout_pin(
     assert bounds == [budget, budget]
 
 
+def test_6571_a_set_but_empty_budget_is_refused_and_not_replaced_by_half_the_runs_timeout_pin(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-6571-timeout").write_text("1339\n")
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    seen = []
+
+    def green(line, **kwargs):
+        seen.append(line)
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": "", "VERI_ISSUE": "6571"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (2, ""), err
+    assert "VERI_BREAK_CHECK_BUDGET" in err
+    assert "run-the-tests" not in seen
+
+
 def test_6563_a_row_with_no_case_in_a_file_naming_none_is_caught_in_a_given_test_file_and_the_usage_line_names_the_test_files(
     run_cli, fake_processes, tmp_path
 ):
