@@ -2711,6 +2711,21 @@ def test_main_keeps_a_reason_written_on_a_branch_phase_reject_line_that_only_mov
         1, b"criterion 2 is not met\nMOVED_GAP: lib/gears.py | mesh | an empty train raises\n")
 
 
+def test_main_keeps_a_reason_block_before_a_branch_phase_reject_whose_moved_gap_lines_a_blank_line_separates_6569(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    gaps = (b"MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
+            b"\nMOVED_GAP: lib/gears.py | turn | a single gear turns\n")
+    answering_leaf(monkeypatch, fake_processes, b"REASON: criterion 2 is not met\nVERDICT: REJECT\n" + gaps)
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    assert (code, capfdbinary.readouterr().out) == (1, b"criterion 2 is not met\n" + gaps)
+
+
 def test_main_relaunches_a_branch_phase_pass_that_holds_an_unpinned_line_as_no_verdict_and_the_next_verdict_stands_6569(
         tmp_path, monkeypatch, capfdbinary, events, fake_processes):
     monkeypatch.chdir(tmp_path)
