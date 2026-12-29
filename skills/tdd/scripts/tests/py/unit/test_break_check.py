@@ -3227,6 +3227,7 @@ def test_6584_a_set_budget_above_the_one_derived_from_the_leaf_deadline_is_said_
 def test_6585_rows_are_grouped_first_fit_by_the_text_they_change_and_one_green_command_run_per_group_answers_them_before_any_test_file(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
     (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
     (tmp_path / "two.py").write_bytes(b"area = width * height * depth\n")
@@ -3252,7 +3253,7 @@ def test_6585_rows_are_grouped_first_fit_by_the_text_they_change_and_one_green_c
     fake_processes.answers({}, default=green)
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert applied == [{"first", "third", "fifth"}, {"second", "fourth"}]
     assert file_runs == []
@@ -3263,6 +3264,7 @@ def test_6585_rows_are_grouped_first_fit_by_the_text_they_change_and_one_green_c
 def test_6585_a_group_of_one_row_whose_command_run_is_red_is_caught_by_that_run_and_no_given_test_file_is_run(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
     (tmp_path / "one.py").write_bytes(b"first = 1\n")
     row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
@@ -3281,7 +3283,7 @@ def test_6585_a_group_of_one_row_whose_command_run_is_red_is_caught_by_that_run_
     fake_processes.answers({}, default=red_in_the_command_only)
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert file_runs == []
     assert applied == [True]
@@ -3292,6 +3294,7 @@ def test_6585_a_group_of_one_row_whose_command_run_is_red_is_caught_by_that_run_
 def test_6585_a_group_of_one_row_whose_command_run_hangs_or_loads_no_tests_is_then_tried_and_caught_in_the_given_test_file(
     with_the_break, run_cli, fake_processes, monkeypatch, tmp_path
 ):
+    given_file = "tests/test_one.py"
     (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
     (tmp_path / "one.py").write_bytes(b"first = 1\n")
     row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
@@ -3314,7 +3317,7 @@ def test_6585_a_group_of_one_row_whose_command_run_hangs_or_loads_no_tests_is_th
     break_check = importlib.import_module("veri.break_check")
     code, out, err = run_cli(
         break_check,
-        ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"],
+        ["breaks.jsonl", given_file, "--", "run-the-tests"],
         env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
         cwd=tmp_path,
     )
@@ -3327,6 +3330,7 @@ def test_6585_a_group_of_one_row_whose_command_run_hangs_or_loads_no_tests_is_th
 def test_6585_a_group_of_one_row_whose_command_run_hangs_or_loads_no_tests_and_no_test_file_catches_is_no_answer_with_no_second_command_run(
     with_the_break, run_cli, fake_processes, monkeypatch, tmp_path
 ):
+    given_file = "tests/test_one.py"
     (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
     (tmp_path / "one.py").write_bytes(b"first = 1\n")
     row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
@@ -3349,7 +3353,7 @@ def test_6585_a_group_of_one_row_whose_command_run_hangs_or_loads_no_tests_and_n
     break_check = importlib.import_module("veri.break_check")
     code, out, err = run_cli(
         break_check,
-        ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"],
+        ["breaks.jsonl", given_file, "--", "run-the-tests"],
         env={"VERI_MUTATION_PROBE_TIMEOUT": "7"},
         cwd=tmp_path,
     )
@@ -3361,6 +3365,7 @@ def test_6585_a_group_of_one_row_whose_command_run_hangs_or_loads_no_tests_and_n
 def test_6585_a_red_group_that_the_given_test_file_does_not_catch_is_split_in_halves_without_a_second_command_run_of_the_whole_group(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     names = ["first", "second"]
     for name in names:
         (tmp_path / f"{name}.py").write_bytes(b"kept\n")
@@ -3384,7 +3389,7 @@ def test_6585_a_red_group_that_the_given_test_file_does_not_catch_is_split_in_ha
     )
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert runs == [("command", {"first", "second"}), ("file", {"first", "second"}), ("command", {"first"})]
     assert (code, out) == (1, "first: unpinned\nsecond: caught\n"), err
@@ -3394,6 +3399,7 @@ def test_6585_a_red_group_that_the_given_test_file_does_not_catch_is_split_in_ha
 def test_6585_a_group_of_two_rows_whose_command_run_hangs_or_loads_no_tests_and_no_test_file_catches_is_split_without_a_second_command_run_of_it(
     with_both_breaks, run_cli, fake_processes, monkeypatch, tmp_path
 ):
+    given_file = "tests/test_one.py"
     names = ["first", "second"]
     (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: `run-quiet --short`\n")
     (tmp_path / "tests").mkdir()
@@ -3422,7 +3428,7 @@ def test_6585_a_group_of_two_rows_whose_command_run_hangs_or_loads_no_tests_and_
     monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert runs == [
         ("command", {"first", "second"}),
@@ -3436,6 +3442,7 @@ def test_6585_a_group_of_two_rows_whose_command_run_hangs_or_loads_no_tests_and_
 def test_6585_the_two_rows_left_of_a_red_group_of_three_after_a_test_file_catches_one_are_run_together_by_the_command_once(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     names = ["first", "second", "third"]
     for name in names:
         (tmp_path / f"{name}.py").write_bytes(b"kept\n")
@@ -3453,7 +3460,7 @@ def test_6585_the_two_rows_left_of_a_red_group_of_three_after_a_test_file_catche
     fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_on_the_second_break)
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert command_runs == [set(names), {"first", "third"}], (out, err)
     assert (code, out) == (1, "second: caught\nfirst: unpinned\nthird: unpinned\n"), err
@@ -3462,6 +3469,7 @@ def test_6585_the_two_rows_left_of_a_red_group_of_three_after_a_test_file_catche
 def test_6585_two_red_groups_of_which_no_test_file_catches_a_row_are_each_split_on_their_own(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
     files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
     (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
@@ -3483,7 +3491,7 @@ def test_6585_two_red_groups_of_which_no_test_file_catches_a_row_are_each_split_
     )
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     groups = [{"first", "third"}, {"second", "fourth"}]
     assert command_runs[:2] == groups, (out, err)
@@ -3495,6 +3503,7 @@ def test_6585_two_red_groups_of_which_no_test_file_catches_a_row_are_each_split_
 def test_6585_a_red_group_of_two_that_follows_a_red_group_of_four_in_the_rows_is_not_run_whole_again(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     changes = {
         "c": ("c.py", "kept"),
         "d": ("d.py", "kept"),
@@ -3524,7 +3533,7 @@ def test_6585_a_red_group_of_two_that_follows_a_red_group_of_four_in_the_rows_is
     )
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     groups = [{"c", "d", "a1", "b1"}, {"a2", "b2"}]
     assert command_runs[:2] == groups, (out, err)
@@ -3537,6 +3546,7 @@ def test_6585_a_red_group_of_two_that_follows_a_red_group_of_four_in_the_rows_is
 def test_6585_of_two_red_groups_the_one_a_test_file_catches_a_row_of_has_its_other_rows_run_together_by_the_command_once(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     changes = {
         "a1": ("a.py", "price + tax"),
         "a2": ("a.py", "tax + tip"),
@@ -3565,7 +3575,7 @@ def test_6585_of_two_red_groups_the_one_a_test_file_catches_a_row_of_has_its_oth
     )
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert command_runs[:2] == [{"a1", "b1", "c"}, {"a2", "b2"}], (out, err)
     assert [run for run in command_runs[2:] if run & {"a1", "b1"}] == [{"a1", "b1"}]
@@ -3577,6 +3587,7 @@ def test_6585_of_two_red_groups_the_one_a_test_file_catches_a_row_of_has_its_oth
 def test_6585_rows_that_change_the_same_text_are_applied_to_a_test_file_in_groups_and_none_alone_when_they_are_green(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
     files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
     (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
@@ -3600,7 +3611,7 @@ def test_6585_rows_that_change_the_same_text_are_applied_to_a_test_file_in_group
     )
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert sorted(file_runs) == [["first", "third"], ["fourth", "second"]], (out, err)
 
@@ -3608,6 +3619,7 @@ def test_6585_rows_that_change_the_same_text_are_applied_to_a_test_file_in_group
 def test_6585_against_a_test_file_only_the_rows_of_a_group_that_is_not_green_there_are_run_alone(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
     files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
     (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
@@ -3631,7 +3643,7 @@ def test_6585_against_a_test_file_only_the_rows_of_a_group_that_is_not_green_the
     )
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert sorted(file_runs) == [["first"], ["first", "third"], ["fourth", "second"], ["third"]], (out, err)
     answers = ["first: unpinned", "fourth: unpinned", "second: caught", "third: caught"]
@@ -3642,6 +3654,7 @@ def test_6585_against_a_test_file_only_the_rows_of_a_group_that_is_not_green_the
 def test_6585_a_budget_that_ends_during_the_commands_run_of_the_second_group_keeps_the_first_groups_answers_and_starts_no_further_run(
     run_cli, fake_processes, monkeypatch, tmp_path
 ):
+    given_file = "tests/test_one.py"
     texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
     files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
     originals = {"one.py": b"total = price + tax + tip\n", "two.py": b"area = width * height * depth\n"}
@@ -3674,7 +3687,7 @@ def test_6585_a_budget_that_ends_during_the_commands_run_of_the_second_group_kee
 
     break_check = importlib.import_module("veri.break_check")
     code, out, err = run_cli(
-        break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"],
+        break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"],
         env={"VERI_BREAK_CHECK_BUDGET": "100", "VERI_MUTATION_PROBE_TIMEOUT": "600"}, cwd=tmp_path
     )
 
@@ -3691,6 +3704,7 @@ def test_6585_a_budget_that_ends_during_the_commands_run_of_the_second_group_kee
 def test_6585_in_one_call_rows_caught_by_case_file_and_command_an_unpinned_one_and_an_unappliable_one_are_each_answered_once(
     run_cli, fake_processes, tmp_path
 ):
+    given_file = "tests/test_one.py"
     names = ["by-case", "by-file", "by-command", "by-nothing", "not-there"]
     for name in names:
         (tmp_path / f"{name}.py").write_bytes(b"kept\n")
@@ -3705,7 +3719,7 @@ def test_6585_in_one_call_rows_caught_by_case_file_and_command_an_unpinned_one_a
         broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
         if line.endswith(case):
             return (int("by-case" in broken), "", "")
-        if line.endswith("tests/test_one.py"):
+        if line.endswith(given_file):
             return (int("by-file" in broken), "", "")
         if line == "run-the-tests":
             return (int(bool(broken & {"by-case", "by-file", "by-command"})), "", "")
@@ -3716,7 +3730,7 @@ def test_6585_in_one_call_rows_caught_by_case_file_and_command_an_unpinned_one_a
     )
 
     break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     answers = [
         "by-case: caught",
