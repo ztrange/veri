@@ -241,8 +241,8 @@ def judge(here, cases):
     wt, n, step = here.wt, here.n, here.step
     leaf = fused.TEST_CHANGE_LEAF
     if fused.load_wait(wt, n, NAME) is None:
-        args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP, wt, n), cases)
-        fused.launch(SUBSTEP, wt, leaf, *args, env=fused.step_env(n, step), **files)
+        base = fused_step.branch_base(SUBSTEP, wt, n)
+        fused.start_test_change(SUBSTEP, wt, n, base, cases, fused.step_env(n, step))
         fused.save_wait(wt, n, NAME, leaf, {})
     return fused.wait(wt, n, NAME, leaf)
 
