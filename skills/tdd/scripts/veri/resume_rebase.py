@@ -271,7 +271,7 @@ def _removed_conflicts(wt, command, *args, side="ours"):
 
 
 def _remove_unmerged(wt):
-    unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", cwd=wt).splitlines()
+    unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", "-z", cwd=wt).split("\0")[:-1]
     pr_finish.answered(SUBSTEP_4, "git", "rm", "--", *unmerged, cwd=wt)
 
 
