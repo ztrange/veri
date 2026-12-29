@@ -1766,6 +1766,42 @@ def test_6569_called_again_on_the_same_tip_after_github_gave_no_answer_the_stage
     assert (first, again, len(launched), filed) == (2, 0, 1, ["Replace the untested code #12 moved"])
 
 
+def test_6569_called_on_a_new_tip_after_github_gave_no_answer_the_stage_launches_the_reviewer_again(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    tip, launched = ["e" * 40], []
+
+    def unanswered(*a):
+        raise github.NoAnswer("", "HTTP 502: Bad Gateway")
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", unanswered)
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: pytest.fail("queued %s" % (a,)))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: launched.append(tip[0]))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, tip[0] + "\n", "")
+                        if a[:2] == ("git", "rev-parse") else (0, "", ""))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    tip[0] = "f" * 40
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    assert launched == ["e" * 40, "f" * 40]
+
+
 def test_6569_called_again_on_the_same_tip_once_the_issue_is_filed_it_launches_no_reviewer_and_writes_nothing_to_github(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
