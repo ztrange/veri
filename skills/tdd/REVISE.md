@@ -74,9 +74,10 @@ For attempt `k = 1 … REVISE_BUDGET`:
    redirected it. The template tells the leaf it is fresh, that the reason is the whole of
    what it has to work from, that the work is on disk, and that it must answer *that
    objection only*. Its report ends with `OUTCOME: REWRITTEN | IMPOSSIBLE` and
-   `AGAINST_UNMODIFIED: FAILS | PASSES | N/A` — `N/A` whenever the leaf touched no test,
-   which is every revise of green or refactor. `IMPOSSIBLE` is a legitimate answer, not a
-   crash: the leaf says no revision can meet the objection. Spend no further attempt and
+   `AGAINST_UNMODIFIED: FAILS | PASSES | HOLDS | N/A` — `HOLDS`, with its `COVERING_TESTS:`
+   line, for a redone red that deleted its added test because an existing case already makes
+   the check; `N/A` whenever the leaf touched no test. `IMPOSSIBLE` is a legitimate answer,
+   not a crash: the leaf says no revision can meet the objection. Spend no further attempt and
    launch no re-verify. A red, green, diff or interface-phase (expand, beside, cover-new, dual-stub, migrate,
    contract-a, contract-b) revise's `IMPOSSIBLE` goes to *Re-planning an
    impossible step* below; a refactor revise's **bails** at once with cause `revise-impossible`, carrying the
