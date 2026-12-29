@@ -36,12 +36,16 @@ def main(argv):
     if run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=time_bound()).returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
     unbroken = {}
-    answers = [answer_alone(row, unbroken) for row in rows]
+    answers = []
+    for row in rows:
+        answers.append(answer_alone(row, unbroken))
+        if answers[-1]:
+            print(f"{row['name']}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
-    together = iter(check(rest, argv[2:]) if rest else [])
-    answers = [answer or next(together) for answer in answers]
-    for row, answer in zip(rows, answers, strict=True):
+    together = check(rest, argv[2:]) if rest else []
+    for row, answer in zip(rest, together, strict=True):
         print(f"{row['name']}: {answer}")
+    answers += together
     if NO_ANSWER in answers:
         return 2
     return 1 if UNPINNED in answers else 0

@@ -1,6 +1,7 @@
 """Cases that run break-check.sh on real python runs."""
 import json
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -116,3 +117,48 @@ def test_6558_a_term_makes_break_check_exit_128_plus_the_signal_number_with_no_r
                          cwd=tmp_path, capture_output=True, text=True, timeout=10)
 
     assert (ran.returncode, ran.stdout) == (128 + signal.SIGTERM, ""), ran.stderr
+
+
+@pytest.mark.process("break-check.sh whose stdout pipe is read while the sh command it runs waits with a break applied")
+def test_6563_a_row_its_own_case_answered_is_read_from_stdout_while_the_later_run_of_the_command_is_still_going(
+    tmp_path
+):
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: sh quiet.sh\n")
+    (tmp_path / "quiet.sh").write_text("grep -q alpha one.txt\n")
+    (tmp_path / "one.txt").write_text("alpha\n")
+    (tmp_path / "two.txt").write_text("gamma\n")
+    rows = [
+        {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta", "case": "test one"},
+        {"name": "two", "file": "two.txt", "old": "gamma", "new": "delta"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    started = tmp_path / "started"
+    command = ["sh", "-c", "grep -q gamma two.txt && exit 0; echo $$ > started; exec sleep 20"]
+    env = {name: value for name, value in os.environ.items() if name != "PYTHONUNBUFFERED"}
+    checker = subprocess.Popen([str(SCRIPTS / "break-check.sh"), "breaks.jsonl", "--", *command],
+                               cwd=tmp_path, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    sleeper = None
+    try:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not (started.exists() and started.read_text().endswith("\n")):
+            time.sleep(0.02)
+        assert started.exists(), "the run with the other row's break applied never started"
+        sleeper = int(started.read_text())
+        readable = select.select([checker.stdout], [], [], 2)[0]
+        printed = os.read(checker.stdout.fileno(), 4096) if readable else b""
+        read = (printed, checker.poll())
+    finally:
+        if checker.poll() is None:
+            checker.send_signal(signal.SIGTERM)
+            try:
+                checker.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                checker.kill()
+                checker.wait()
+        checker.stdout.close()
+        if sleeper is not None:
+            try:
+                os.kill(sleeper, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    assert read == (b"one: caught\n", None)
