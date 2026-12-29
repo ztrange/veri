@@ -236,20 +236,26 @@ class Halving:
     def settle_by_group(self, rows):
         answers, stuck, splits = [], [], []
         for group in first_fit(rows):
-            ran = None
-            with suppress(subprocess.TimeoutExpired):
-                bound = min(time_bound(), self.deadline - time.monotonic())
-                ran = run_broken(group, self.command, timeout=bound)
-            green = ran and not ran.returncode
-            if green or len(group) == 1 and ran and not unloaded(ran):
-                answers += settled(group, UNPINNED if green else CAUGHT)
-                for row in group:
-                    rows.remove(row)
-            elif len(group) == 1:
-                stuck += group
-            else:
-                splits.append((group, self.split_red if ran and not unloaded(ran) else self.split))
+            answered, held, split = self.settle_group(group, rows)
+            answers += answered
+            stuck += held
+            splits += split
         return answers, stuck, splits
+
+    def settle_group(self, group, rows):
+        ran = None
+        with suppress(subprocess.TimeoutExpired):
+            bound = min(time_bound(), self.deadline - time.monotonic())
+            ran = run_broken(group, self.command, timeout=bound)
+        green = ran and not ran.returncode
+        if green or len(group) == 1 and ran and not unloaded(ran):
+            answers = settled(group, UNPINNED if green else CAUGHT)
+            for row in group:
+                rows.remove(row)
+            return answers, [], []
+        if len(group) == 1:
+            return [], group, []
+        return [], [], [(group, self.split_red if ran and not unloaded(ran) else self.split)]
 
     def check(self, rows):
         if overlapping(rows):
