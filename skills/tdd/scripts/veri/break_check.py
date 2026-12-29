@@ -97,7 +97,7 @@ class CaseRuns:
             left = [row for row in rows if self.named_by_another(file, row)]
             if not left or not self.green_unbroken(file):
                 continue
-            if len(left) > 1 and self.status(left, file, case_runner()) == 0:
+            if len(left) > 1 and not overlapping(left) and self.status(left, file, case_runner()) == 0:
                 continue
             for row in left:
                 answer = self.answer_by_case({**row, CASE: file})

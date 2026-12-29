@@ -1638,3 +1638,42 @@ def test_6563_after_a_combined_run_in_another_rows_case_file_that_is_not_green_e
     assert (code, sorted(out.splitlines())) == (1, ["first: unpinned", "second: caught", "third: unpinned"])
     assert file_runs_with_a_break == [{"second", "third"}, {"second"}, {"third"}]
     assert command_runs == [set(), {"first", "third"}]
+
+
+def test_6563_rows_that_change_the_same_text_are_run_one_at_a_time_in_another_rows_case_file_and_each_red_alone_is_caught(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "first.py").write_bytes(b"kept\n")
+    (tmp_path / "shared.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case_file = "tests/test_one.py"
+    rows = [
+        {"name": "first", "file": "first.py", "old": "kept", "new": "broken", "case": f"{case_file}::test_first"},
+        {"name": "second", "file": "shared.py", "old": "kept", "new": "dropped"},
+        {"name": "third", "file": "shared.py", "old": "kept", "new": "x"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    shared_in_file_runs = []
+
+    def the_file_red_only_on_either_shared_break_alone(line, **kwargs):
+        first_broken = (tmp_path / "first.py").read_bytes() == b"broken\n"
+        shared = (tmp_path / "shared.py").read_bytes()
+        if "run-quiet --short" in line and line.endswith(f" {case_file}::test_first"):
+            return (int(first_broken), "", "")
+        if "run-quiet --short" in line and line.endswith(f" {case_file}"):
+            if shared != b"kept\n":
+                shared_in_file_runs.append(shared)
+            return (int(shared in (b"dropped\n", b"x\n")), "", "")
+        assert line == "run-the-tests"
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=the_file_red_only_on_either_shared_break_alone,
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, sorted(out.splitlines())) == (0, ["first: caught", "second: caught", "third: caught"])
+    assert shared_in_file_runs == [b"dropped\n", b"x\n"]
