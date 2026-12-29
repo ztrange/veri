@@ -85,3 +85,7 @@
 ### a second PASS with no `MOVED_GAP:` line removes the `.tdd/issue-<n>-moved-gaps.md` an earlier PASS of the run wrote ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py`, move the second-PASS setup (worktree and preflight files, GitHub and `fused` stand-ins) into a shared helper; `test_6569_a_second_pass_with_no_moved_gap_line_removes_the_moved_gaps_file_an_earlier_pass_wrote` repeats it from the second-PASS case just above
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` is over 400 lines; move the `test_6569_*` moved-gap cases into their own test file
+### called again on the same tip after that exit 2, the stage files the issue without launching the reviewer again and exits 0 ⟦criterion 2⟧
+- Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/verify_branch.py` is 33 lines; move the `branch-passed` check, the leaf wait, the repair exit and the write of the passed tip into a function of their own
+- test-only | Duplicated Code: Extract Function — the `test_6569_*` cases in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` repeat the same worktree setup and the same `github`, `github_queue` and `fused` stubs; move them into shared helpers
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` is over 400 lines; split the `test_6569_*` moved-gap cases into their own test file
