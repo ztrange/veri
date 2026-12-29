@@ -1697,6 +1697,21 @@ def test_settled_verdict_leaves_a_pass_of_a_phase_other_than_green_standing_what
     assert (code, capfdbinary.readouterr().out) == (0, b"fine\n")
 
 
+def test_settled_verdict_leaves_a_green_pass_standing_without_a_step_whatever_the_survivors_check_would_say_6540(
+        tmp_path, monkeypatch, capfdbinary, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"": lambda line, **_: (0, b"", b"")})
+    verify = importlib.import_module("veri.verify")
+    monkeypatch.setattr(verify.replaces_case_survivors, "survivors", lambda step: (1, "a case survives\n", ""))
+    role = {"VERI_ACTOR": "verifier", "VERI_PHASE": "green", "VERI_ATTEMPT": "1"}
+    guard = type("Guard", (), {"tree": ""})()
+
+    code = verify.settled_verdict({"--step": ""}, "green", "verify-green", guard,
+                                  (role, b"VERDICT: PASS\nfine\n", 0, "fine", False, False))
+
+    assert (code, capfdbinary.readouterr().out) == (0, b"fine\n")
+
+
 def test_main_writes_every_line_it_prints_the_em_dash_in_its_refusals_included_as_utf8_bytes_under_lc_all_c(
         tmp_path, monkeypatch, fake_processes):
     monkeypatch.chdir(tmp_path)
