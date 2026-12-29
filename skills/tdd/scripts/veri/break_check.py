@@ -251,7 +251,7 @@ def changed_bytes(row):
     return {(path, at) for at in range(start, start + len(row[OLD].encode()))}
 
 
-def run_broken(rows, command, timeout=None):
+def run_broken(rows, command, timeout):
     broken = {}
     for row in sorted(rows, key=start_of, reverse=True):
         path = Path(row[FILE]).resolve()
