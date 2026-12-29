@@ -907,8 +907,9 @@ def test_6574_the_caller_breaks_run_in_slices_and_the_next_call_only_waits_on_th
 
     assert [(c, out.splitlines()[-1]) for c, out, _, _ in (second, third)] == [(3, "waiting on caller-breaks")] * 2
     started = [_short(c[1]) for c in second[3].calls if c[0] == "detach-command.sh"]
-    assert [args[:3] for args in started] == [("start", "caller-breaks", "break-check.sh"),
-                                              ("wait", "caller-breaks")]
+    assert started == [("start", "caller-breaks", "break-check.sh",
+                        ".tdd/caller-breaks.jsonl", "tests/test_a.py", "--", "make", "unit"),
+                       ("wait", "caller-breaks")]
     assert [(c[0], c[1][:2]) for c in third[3].calls] == [("detach-command.sh", ("wait", "caller-breaks"))]
     assert (diff.wt / ".tdd" / "issue-12-diff-step-wait").exists()
 
