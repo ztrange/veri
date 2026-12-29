@@ -1551,3 +1551,42 @@ def test_6563_a_row_green_in_its_own_test_id_is_caught_in_the_whole_file_of_that
 
     assert (code, sorted(out.splitlines())) == (0, ["first: caught", "second: caught"])
     assert command_runs == [set()]
+
+
+def test_6563_rows_left_that_are_green_together_in_another_rows_case_file_are_not_run_there_alone_and_go_to_the_command(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second", "third"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case_file = "tests/test_one.py"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    rows[0]["case"] = f"{case_file}::test_first"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    file_runs_with_a_break = []
+    command_runs = []
+
+    def case_and_its_file_red_only_on_the_first_break(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if "run-quiet --short" in line and line.endswith(f" {case_file}::test_first"):
+            return (int("first" in broken), "", "")
+        if "run-quiet --short" in line and line.endswith(f" {case_file}"):
+            if broken:
+                file_runs_with_a_break.append(broken)
+            return (int("first" in broken), "", "")
+        assert line == "run-the-tests"
+        command_runs.append(broken)
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")},
+        default=case_and_its_file_red_only_on_the_first_break,
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "first: caught\nsecond: unpinned\nthird: unpinned\n")
+    assert file_runs_with_a_break == [{"second", "third"}]
+    assert command_runs == [set(), {"second", "third"}]

@@ -16,7 +16,7 @@
 - [x] a row is not tried against the file of its own `case` when no other row names that file: with one row, naming `tests/test_one.py::test_first` and green there, `tests/test_one.py` is never run and `<command…>` answers the row ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] a row whose own `case` is a whole test file is not tried against that file again when another row names it too ⟦passes-at-base⟧ ⟦criterion 1⟧
 - [x] a row whose own `case` is a test id, green there with its break, is tried against the whole file of that `case` when another row's `case` names that file, and is `caught` when red there ⟦criterion 1⟧
-- [ ] several rows left are applied together for the run of a test file other rows name, and that run green, no row of them is run there alone and all go on to `<command…>` ⟦criterion 1⟧
+- [x] several rows left are applied together for the run of a test file other rows name, and that run green, no row of them is run there alone and all go on to `<command…>` ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] when the run of several rows together against such a test file is not green, the rows are run there one at a time, each red alone is `caught`, and the others go on to `<command…>`; one parametrized case over a combined run that is red and one that outlives the time bound ⟦criterion 1⟧
 - [ ] rows that change the same text are never applied together against such a test file: they are run there one at a time, and each red alone is `caught` ⟦criterion 1⟧
 - [ ] a row is run alone against such a test file and, that run giving no answer, goes on to `<command…>`, settled neither as `caught` nor as `no-answer` by it; one parametrized case over a run that outlives the time bound and a run whose tests did not load ⟦criterion 1⟧

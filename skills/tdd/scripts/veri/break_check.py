@@ -44,6 +44,7 @@ def main(argv):
         if answers[-1]:
             print(f"{row['name']}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
+    answers += case_runs.settle_by_other_files(rest)
     answers += check(rest, argv[2:]) if rest else []
     if NO_ANSWER in answers:
         return 2
@@ -88,13 +89,26 @@ class CaseRuns:
     def answer_alone(self, row):
         if not applies(row):
             return NO_ANSWER
-        return self.answer_by_case(row) or self.answer_by_other_files(row)
+        return self.answer_by_case(row)
 
-    def answer_by_other_files(self, row):
-        files = dict.fromkeys(named[CASE].split("::")[0] for named in self.rows if named is not row and CASE in named)
-        files.pop(row.get(CASE), None)
-        answers = (self.answer_by_case({**row, CASE: file}) for file in files if self.green_unbroken(file))
-        return next(filter(None, answers), None)
+    def settle_by_other_files(self, rows):
+        answers = []
+        for file in dict.fromkeys(named[CASE].split("::")[0] for named in self.rows if CASE in named):
+            left = [row for row in rows if self.named_by_another(file, row)]
+            if not left or not self.green_unbroken(file):
+                continue
+            if len(left) > 1 and self.status(left, file, case_runner()) == 0:
+                continue
+            for row in left:
+                answer = self.answer_by_case({**row, CASE: file})
+                if answer:
+                    answers += settled([row], answer)
+                    rows.remove(row)
+        return answers
+
+    def named_by_another(self, file, row):
+        others = (named for named in self.rows if named is not row and CASE in named)
+        return file != row.get(CASE) and any(named[CASE].split("::")[0] == file for named in others)
 
     def green_unbroken(self, case):
         runner = case_runner()
@@ -102,10 +116,13 @@ class CaseRuns:
 
     def unbroken_status(self, case, runner):
         if case not in self.unbroken:
-            self.unbroken[case] = None
-            with suppress(subprocess.TimeoutExpired):
-                self.unbroken[case] = run_broken([], case_command(runner, case), timeout=time_bound()).returncode
+            self.unbroken[case] = self.status([], case, runner)
         return self.unbroken[case]
+
+    def status(self, rows, case, runner):
+        with suppress(subprocess.TimeoutExpired):
+            return run_broken(rows, case_command(runner, case), timeout=time_bound()).returncode
+        return None
 
     def answer_by_case(self, row):
         runner = CASE in row and case_runner()
