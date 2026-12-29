@@ -80,7 +80,6 @@
 - test-only | Long Function: Extract Function — the new quicker-file-first case, like several older cases in that file, has a body over 30 lines
 - test-only | Large Module: Extract Class — `test_break_check.py` is over 400 lines; split it by pass (own case, other files, halving, budget)
 taken | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
-not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
 taken | Magic Literal: Replace Magic Literal — name the `"name"` row key in `skills/tdd/scripts/veri/break_check.py`, written out in `parsed`, `main` and `settled`
 applied | 4c5f41f566ce76a06b0846010ae3e0a80119e451 | Magic Literal: Replace Magic Literal — name the `"name"` row key in `skills/tdd/scripts/veri/break_check.py`, written out in `parsed`, `main` and `settled`	refactor: Replace Magic Literal, naming the "name" row key NAME in break_check.py (#6563)
 taken | Dead Code: Remove Dead Code — drop the unused `=None` default of `run_broken`'s `timeout` parameter in `skills/tdd/scripts/veri/break_check.py`; every caller passes it
@@ -104,3 +103,4 @@ not-done | no-progress | Long Function: Extract Function — `main` in `skills/t
 not-done | no-progress | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/break_check.py` has more than 30 body lines; extract the reading of the rows file and the run of `<command…>` with no break applied
 not-done | no-progress | Leaky Scope: Move Statements into Function — the module constant `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used by `main` only
 not-done | no-progress | Long Function: Extract Function — the body of `main` in `skills/tdd/scripts/veri/break_check.py` is over 30 lines; extract reading the rows and the run with no break into their own functions
+not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
