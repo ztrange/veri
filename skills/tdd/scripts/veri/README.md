@@ -633,7 +633,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `SPEC_SUFFIX`: the suffix of an issue's captured spec file, for `run_dir.issue_file`.
 - `TEST_CHANGE_LEAF`: the name of the leaf that gives the `test-change` verdict.
 - `TEST_CHANGE_REASON`: the file name, under `.tdd/`, of the `test-change` verdict's reason.
-- `test_change_launch(n, base, cases)`: `launch`'s command and arguments, and its `out` and `err`, for the `test-change` verdict over `cases`.
+- `start_test_change(where, wt, n, base, cases, env)`: that verdict's launch at `where`, as `TEST_CHANGE_LEAF`, under `env`; `preflight_test_change`, `resume_rebase` and `step_close` start it through this. Its command and output files are what `test_change_launch(n, base, cases)` returns.
 - `test_change_reason(wt)`: the text of the run's verify-test-change reason file.
 - `approve_test_change(where, wt, n, cases, run=checked)`: the `cases` re-recorded with that reason as the approval, then the `test-change` comment, each call made as `run(where, …)`, which raises on a failure at `<where>`. `preflight_test_change` passes `preflight_support.checked`, for its own `Stop`.
 - `report(where, wt, path, *keys, every=False)`: a leaf's report lines through `extract-result.sh`, printing none of it (FC2). `changed_paths(where, wt)`: each changed or untracked file, one by one (`git status --porcelain --untracked-files=all`), a rename by its new path.

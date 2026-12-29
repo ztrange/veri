@@ -239,6 +239,12 @@ def test_change_launch(n, base, cases):
              "err": run_dir.run_file("", "verify-test-change.err")})
 
 
+def start_test_change(where, wt, n, base, cases, env):
+    """Launch TEST_CHANGE_LEAF over <cases> at <where>."""
+    args, files = test_change_launch(n, base, cases)
+    launch(where, wt, TEST_CHANGE_LEAF, *args, env=env, **files)
+
+
 def test_change_reason(wt):
     with open(run_dir.run_file(wt, TEST_CHANGE_REASON)) as f:
         return f.read()
