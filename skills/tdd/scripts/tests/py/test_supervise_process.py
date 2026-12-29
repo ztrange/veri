@@ -5951,3 +5951,17 @@ def test_the_last_killed_stuck_attempt_of_another_leaf_leaves_the_tree_as_it_lef
     left = [(work / name).read_text() if (work / name).exists() else None for name in ("app.py", "notes.txt")]
     assert (ran.returncode, "killed-stuck — hard timeout 60s exceeded" in ran.stderr, left) == (
         2, True, ["VALUE = 2\n", "note\n"]), ran.stderr
+
+
+@pytest.mark.process("a real clock script run as the awake and the wall clock seam command, writing to its own stderr")
+def test_6584_the_stderr_of_an_awake_or_wall_clock_seam_command_is_discarded(tmp_path, monkeypatch, capfd):
+    clock = tmp_path / "clock"
+    clock.write_text("#!/bin/sh\necho clock-noise >&2\necho 42\n")
+    clock.chmod(0o755)
+    monkeypatch.setenv("VERI_AWAKE_CLOCK", str(clock))
+    monkeypatch.setenv("VERI_WALL_CLOCK", str(clock))
+    supervise = importlib.import_module("veri.supervise")
+
+    readings = (supervise.awake_seconds(), supervise.now())
+
+    assert (readings, capfd.readouterr().err) == ((42, "42"), "")
