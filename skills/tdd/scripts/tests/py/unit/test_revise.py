@@ -429,6 +429,21 @@ def test_4692_a_revised_red_reporting_against_unmodified_passes_with_a_why_re_ve
     assert words[words.index("pin") + 1:words.index("pin") + 2] == [".tdd/issue-12-spec.md"], words
 
 
+@pytest.mark.parametrize("at_base", [0, 1, 2])
+def test_6441_a_plain_steps_revised_red_reporting_passes_runs_fails_at_base_on_the_revised_case_then_verify_pin(
+        revise, at_base):
+    _red(revise)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake({("fails-at-base.sh", None): (at_base, "")}, report=report),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    seen = [(c[0], c[1], c[2]) if c[0] == "fails-at-base.sh" else c[1][1]
+            for c in fake.calls if c[0] in ("fails-at-base.sh", "detach-leaf.sh")]
+    assert seen == ["revise-red-1", ("fails-at-base.sh", ("12", "tests/test_b.py::test_two"), str(revise.wt)),
+                    "verdict-pin"], (code, out, err)
+    assert code == 0, err
+
+
 def test_6323_a_replacement_steps_revised_red_reporting_passes_spends_the_attempt_and_launches_the_next_never_verify_pin(
         revise):
     step = "one thing works ⟦replacement⟧ ⟦criterion 1⟧"
