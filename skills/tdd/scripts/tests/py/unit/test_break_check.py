@@ -2028,3 +2028,63 @@ def test_6563_a_budget_that_ends_during_a_rows_own_case_run_makes_that_row_and_e
     with_the_break = [("command", set()), ("first", {"first"})]
     assert runs == (with_the_break if hanging else with_the_break + [("first", set())])
     assert [(tmp_path / f"{name}.py").read_bytes() for name in names] == [b"kept\n", b"kept\n"]
+
+
+@pytest.mark.parametrize(
+    "hanging", [set(), {"third", "fourth"}, {"third"}], ids=["with no break", "the rows together", "one row alone"]
+)
+def test_6563_a_budget_that_ends_during_the_runs_against_another_rows_case_file_leaves_the_rows_not_caught_unchecked(
+    run_cli, fake_processes, monkeypatch, tmp_path, hanging
+):
+    names = ["one", "two", "third", "fourth"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    for row in rows[:2]:
+        row["case"] = f"tests/test_{row['name']}.py::test_it"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    runs = []
+
+    def one_run_against_the_first_named_file_never_returns(line, **kwargs):
+        if line.startswith("git "):
+            return (0, f"{tmp_path}\n", "")
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        ran = line.split()[-1]
+        runs.append((ran, broken))
+        if ran == "tests/test_one.py" and broken == hanging:
+            return HANGS
+        own = {f"tests/test_{name}.py::test_it": {name} for name in names[:2]}
+        return (int(bool(broken & own.get(ran, {"third", "fourth"}))), "", "")
+
+    fake = fake_processes.answers({}, default=one_run_against_the_first_named_file_never_returns)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    communicate = FakePopen.communicate
+
+    def passing_the_time_it_waits(child, input=None, timeout=None):
+        if child.poll() is None:
+            now[0] += timeout
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", passing_the_time_it_waits)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": "100", "VERI_MUTATION_PROBE_TIMEOUT": "600"}, cwd=tmp_path
+    )
+
+    answers = "one: caught\ntwo: caught\nthird: unchecked\nfourth: unchecked\n"
+    assert (code, out, now[0] - 1000.0) == (2, answers, 100.0), err
+    against_the_file = [set(), {"third", "fourth"}, {"third"}]
+    assert runs == [
+        ("run-the-tests", set()),
+        ("tests/test_one.py::test_it", {"one"}),
+        ("tests/test_one.py::test_it", set()),
+        ("tests/test_two.py::test_it", {"two"}),
+        ("tests/test_two.py::test_it", set()),
+        *[("tests/test_one.py", broken) for broken in against_the_file[: against_the_file.index(hanging) + 1]],
+    ]
+    assert [(tmp_path / f"{name}.py").read_bytes() for name in names] == [b"kept\n"] * 4

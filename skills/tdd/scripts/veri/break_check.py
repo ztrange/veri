@@ -119,7 +119,7 @@ class CaseRuns:
             if len(left) > 1 and not overlapping(left) and self.status(left, file, case_runner()) == 0:
                 continue
             for row in left:
-                if self.answer_by_case({**row, CASE: file}) == CAUGHT:
+                if self.answer_alone({**row, CASE: file}) == CAUGHT:
                     answers += settled([row], CAUGHT)
                     rows.remove(row)
         return answers
@@ -138,6 +138,8 @@ class CaseRuns:
         return self.unbroken[case]
 
     def status(self, rows, case, runner):
+        if time.monotonic() >= self.deadline:
+            return None
         with suppress(subprocess.TimeoutExpired):
             return run_broken(rows, case_command(runner, case), timeout=self.case_bound()).returncode
         return None
