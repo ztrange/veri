@@ -100,7 +100,7 @@ def unheld(gaps):
 
     def held(gap):
         named = [field.strip() for field in gap.split(":", 1)[1].split("|")[:2]]
-        return any(all(re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", other["body"]) for name in named)
+        return any(all(re.search(r"(?<![\w/.-])" + re.escape(name) + r"(?![/.-]?\w)", other["body"]) for name in named)
                    for other in others)
 
     return [gap for gap in gaps if not held(gap)]
