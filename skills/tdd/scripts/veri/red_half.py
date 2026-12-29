@@ -28,6 +28,7 @@ LEAF = "develop-red"
 LEAF_OUT = ".tdd/develop-red.out"
 VERDICT_RED = "verdict-red"
 VERDICT_PIN = "verdict-pin"
+PASSES = "PASSES"
 # The step kinds whose Red is not this one (RH1): they run from their own files or need a route's --except.
 REFUSED = (ledger.DIFF_CHECKED_MARK, ledger.GO_RED_MARK, "⟦phases:", "⟦skill-edit⟧", "⟦fixture-repair⟧")
 
@@ -66,10 +67,10 @@ def run(n):
     if at == LEAF:
         waited(ctx, "1", LEAF)
         values.update(red_report(ctx))
-        at = pin(ctx, settled) if values.get("against") == "PASSES" else verify(ctx, settled)
+        at = pin(ctx, settled) if values.get("against") == PASSES else verify(ctx, settled)
     if at == VERDICT_PIN:
         waited(ctx, "2", VERDICT_PIN)
-        raise fused.Stop("2", "AGAINST_UNMODIFIED: PASSES", 1)
+        raise fused.Stop("2", "AGAINST_UNMODIFIED: " + PASSES, 1)
     if at == VERDICT_RED:
         waited(ctx, "2", VERDICT_RED)
     return finish(ctx)
@@ -290,14 +291,14 @@ def red_report(ctx):
             reject(ctx, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "
                    + " | ".join(unadded))
         raise fused.Stop("2", "COVERING_TESTS: " + " | ".join(held), 1)
-    if against == "PASSES" and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
+    if against == PASSES and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
         reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
     plain = not (replaces_case.is_replaces_case_step(step) or ledger.has_kind(step, ledger.REPLACEMENT_MARK)
                  or ledger.has_kind(step, "⟦ci-repair⟧"))
-    if against == "UNTESTABLE" or against == "PASSES" and not plain:
+    if against == "UNTESTABLE" or against == PASSES and not plain:
         raise fused.Stop("2", against_key + ": " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", against_key):
-        if not got[key] or key == against_key and against not in ("FAILS", "PASSES"):
+        if not got[key] or key == against_key and against not in ("FAILS", PASSES):
             raise fused.Stop("1", "no %s: line" % key, 2)
     return {"test_path": got["TEST_PATH"], "target_test": got["TARGET_TEST"], "against": against}
 
