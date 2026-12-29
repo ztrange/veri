@@ -16,9 +16,10 @@ import run_line
 import run_start
 import surround_mutants
 
-LINE = re.compile(r"^CALLER_BREAK:.*$", re.MULTILINE)
-ROW = re.compile(r"(CALLER_BREAK: (.+?) \| (.+?) \| (.+))")
-NO_USE = re.compile(r"CALLER_BREAK: ([^|]+) \| none")
+MARK = "CALLER_BREAK:"
+LINE = re.compile(r"^%s.*$" % MARK, re.MULTILINE)
+ROW = re.compile(r"(%s (.+?) \| (.+?) \| (.+))" % MARK)
+NO_USE = re.compile(r"%s ([^|]+) \| none" % MARK)
 BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
 UNPINNED = ": " + break_check.UNPINNED
 CAUGHT = ": " + break_check.CAUGHT
@@ -53,7 +54,7 @@ def start(step_run, reject):
     named = {row["file"] for _, row in rows} | {found[1] for found in map(NO_USE.fullmatch, reported) if found}
     missing = owing(n, wt, commits) - named
     if missing:
-        reject(step_run, "verify", "REJECT: these files have no CALLER_BREAK: line:\n"
+        reject(step_run, "verify", "REJECT: these files have no %s line:\n" % MARK
                + "".join(file + "\n" for file in missing))
     if not rows:
         return False
