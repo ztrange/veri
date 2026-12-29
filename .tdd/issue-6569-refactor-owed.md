@@ -60,3 +60,6 @@
 - test-only | Duplicated Code: Extract Function — move the worktree setup the `test_6569_*` cases in skills/tdd/scripts/tests/py/unit/test_verify_branch.py repeat (preflight, spec, reason, branch-base and ledger files) into one helper
 - test-only | Duplicated Code: Extract Function — move the repeated GitHub, queue and `fused` fakes of the `test_6569_*` cases into one helper
 - test-only | Large Module: Extract Class — move the `test_6569_*` moved-gap cases of test_verify_branch.py, which is over 400 lines, into their own test module
+### a gap whose file and symbol the body of another open `legacy` issue names is left out of the filed issue's body, the other gaps staying in it ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the `test_6569_*` cases in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` repeat the same worktree setup and `github`/`github_queue`/`fused` stubs; move them into one helper, leaving assertions and expected values as they are
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` is longer than 400 lines; move the moved-gaps issue cases into their own test file
