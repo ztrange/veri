@@ -980,3 +980,87 @@ def test_6484_a_rejected_case_put_back_and_ticked_passes_check_earlier_for_the_n
     assert [line[:5] for line in (wt / LEDGER).read_text().splitlines() if "⟦puts-back: " in line] == ["- [x]"]
     checked = run_cli(tests_frozen, check, cwd=str(wt), env=run_env)
     assert checked[0] == 0, checked
+
+
+@pytest.mark.process("resume-start then refactor-half in-process over real git: a scratch repository whose branch the "
+                     "develop-rebase stand-in rebases, its ledger read by the real next-pending-refactor.sh")
+def test_6577_a_rebase_that_needs_no_repair_commit_leaves_the_pending_refactors_range_at_the_green_tick(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    resume_start = importlib.import_module("veri.resume_start")
+    refactor_half = importlib.import_module("veri.refactor_half")
+    real = fused.run_script
+    done_step = "one ⟦criterion 1⟧"
+    plan = "# Plan for #12\n\n- [x] %s ⟂ refactor pending\n- [ ] %s\n" % (done_step, STEP)
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12")
+    base = commit_all(wt, "base", **{"shared.txt": "base\n", ".gitignore": ".tdd/\n"})
+    git(wt, "checkout", "-q", "-b", "tdd/12-x")
+    (wt / ".tdd").mkdir()
+    (wt / LEDGER).write_text(plan)
+    (wt / "shared.txt").write_text("the done step's edit\n")
+    git(wt, "add", "shared.txt")
+    git(wt, "add", "-f", LEDGER)
+    git(wt, "commit", "-q", "-m", "one (#12)")
+    pre = git(wt, "rev-parse", "HEAD")
+    git(wt, "checkout", "-q", "main")
+    onto = commit_all(wt, "a sibling", **{"shared.txt": "a sibling's edit\n"})
+    origin_head_at(wt)
+    git(wt, "checkout", "-q", "tdd/12-x")
+    for name, text in {
+            "preflight": "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n"
+                         "conflict=shared.txt\npre_rebase_sha=%s\n" % (wt, pre),
+            "run-start": "run=resume\nspec=.tdd/issue-12-spec.md\nverify_plan=skip\n",
+            "spec.md": "## Acceptance criteria\n\n- [x] first\n- [ ] second\n",
+            "green-half": "step=%s\ngreen_sha=%s\ntest_path=tests/test_a.py\n" % (done_step, pre),
+            "branch-base": base + "\n"}.items():
+        (wt / ".tdd" / ("issue-12-" + name)).write_text(text)
+    left, launched = [], {}
+
+    def resolve():
+        subprocess.run(["git", "rebase", "-q", onto], cwd=wt, env={**os.environ, **IDENTITY}, capture_output=True,
+                       timeout=60)
+        (wt / "shared.txt").write_text("a sibling's edit\nthe done step's edit\n")
+        git(wt, "add", "shared.txt")
+        git(wt, "-c", "core.editor=true", "rebase", "--continue")
+        (wt / ".tdd" / "develop-rebase.out").write_text("REBASE: RESOLVED\n")
+        left.append(git(wt, "rev-parse", "HEAD"))
+
+    def tidy():
+        (wt / "tidied.txt").write_text("the refactor's edit\n")
+        git(wt, "add", "tidied.txt")
+        git(wt, "commit", "-q", "-m", "refactor: tidy (#12)")
+        (wt / ".tdd" / "develop-refactor.out").write_text("RESULT: tidy\n")
+
+    def answer(name, *args, cwd=None, env=None, stdin=None, **kw):
+        what = os.path.basename(name)
+        if what in ("git", "next-pending-refactor.sh"):
+            return real(name, *args, cwd=cwd, env=env, stdin=stdin, **kw)
+        if what == "detach-leaf.sh":
+            launched[args[1]] = args
+            if args[1] == "develop-rebase":
+                resolve()
+            if args[1] == "develop-refactor":
+                tidy()
+        if what in ("stop-requested.sh", "refactor-triage.sh"):
+            return 3, "", ""
+        if what == "wait-leaf.sh" and args[0] == "verdict-refactor":
+            return 3, "", ""
+        if what == "extract-result.sh":
+            return 0, stdin, ""
+        said = {"gh": "https://github.com/o/r/pull/77\n", "next-unchecked.sh": STEP + "\n",
+                "ledger-steps.sh": STEP + "\n", "refactor-budget.sh": "refactor 0/5\n",
+                "refactor-touched.sh": "shared.txt\n"}
+        return 0, said.get(what, ""), ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(resume_start, ["12"], cwd=str(tmp_path), env=IDENTITY)
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 next-pending-refactor.sh exit 0"), out + err
+    resumed = git(wt, "rev-parse", "HEAD")
+
+    code, out, err = run_cli(refactor_half, ["12"], cwd=str(tmp_path), env=IDENTITY)
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-refactor"), out + err
+    tick = git(wt, "log", "-1", "--format=%H", "--grep=^one (#12)$")
+    assert (tick != pre, resumed) == (True, left[0])
+    assert launched["verdict-refactor"][-1] == tick
+    assert git(wt, "log", "--format=%s", tick + "..HEAD").splitlines() == ["refactor: tidy (#12)"]
