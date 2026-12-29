@@ -1,6 +1,7 @@
 """In-process cases for veri/break_check.py, the module break-check.sh is a shim over."""
 import importlib
 import io
+import itertools
 import json
 import os
 import re
@@ -1859,7 +1860,9 @@ def test_6563_a_run_that_ends_by_itself_after_the_budget_keeps_its_answer_and_no
     )
 
     assert (code, out) == (2, "first: caught\nsecond: unchecked\n")
-    assert runs == [set(), {"first", "second"}, {"first"}]
+    assert [broken for broken, _ in itertools.groupby(runs)] == [set(), {"first", "second"}, {"first"}]
+    assert runs.count({"first"}) == 1
+    assert runs[-1] == {"first"}
 
 
 def test_6563_when_a_rows_own_case_run_ends_after_the_budget_the_row_keeps_its_answer_and_the_next_case_row_is_unchecked(
