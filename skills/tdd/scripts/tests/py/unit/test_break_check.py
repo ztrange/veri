@@ -3146,6 +3146,35 @@ def test_6584_with_a_leaf_deadline_the_derived_budget_is_half_the_seconds_left_i
     assert bounds == [derived, derived]
 
 
+def test_6584_a_leaf_deadline_of_zero_has_passed_so_the_derived_budget_is_one_second(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    for name in ["VERI_AWAKE_CLOCK", "VERI_BREAK_CHECK_BUDGET"]:
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    monkeypatch.setattr(time, "clock_gettime", lambda clock: 5000.0)
+    fake_processes.answers({}, default=(0, "", ""))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def recording_the_bound(child, input=None, timeout=None):
+        if "run-the-tests" in child.args:
+            bounds.append(timeout)
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
+
+    env = {"VERI_LEAF_DEADLINE": "0", "VERI_TIMEOUT": "1800", "VERI_MUTATION_PROBE_TIMEOUT": "4000"}
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], env=env, cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert bounds == [1, 1]
+
+
 @pytest.mark.parametrize(
     "seconds_left, budget, derived",
     [(1790, "896", "895"), (460, "900", "230"), (-5, "900", "1")],
