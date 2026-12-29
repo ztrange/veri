@@ -1579,8 +1579,8 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `leased_push(wt, pre)`: publish a resume rebase that moved the branch, from a clean tree.
 
 ## preflight_test_change
-- `RefusedRerecord(n, wt, what, code, cases)`: a refused `rerecord-rebased`. `refused_cases(wt, ledger, refused)`, `without_put_back(wt, ledger, cases)`, `named_cases(reason, cases)`: the cases to judge. `launch_test_change(refused)`, `settle_test_change(refused)`: the verdict's launch and settlement.
-- `bail_if_put_back_before(refused)`, `add_puts_back(n, wt, cases, run)`: the second-REJECT bail and the committed put-back step.
+- `RefusedRerecord(n, wt, what, code, cases)`: a refused `rerecord-rebased`. `refused_cases(wt, ledger, refused)`, `without_put_back(wt, ledger, cases)`: the cases to judge. `launch_test_change(refused)`, `settle_test_change(refused)`: the verdict's launch and settlement.
+- `follow_reject(n, wt, cases, where, stop, run, judge)`: what follows a REJECT, for `settle_test_change` and `resume_rebase`: it takes the cases the reason names (`named_cases(reason, cases)` in this module), bails through `bail_if_put_back_before(refused)` on a second REJECT, commits the put-back step through `add_puts_back(n, wt, cases, run)` and its git calls through `run`, then calls `judge(unnamed)` over any case not named. A stop is raised as `stop` at `where`.
 - `recorded_base(n, wt, main)`, `ledger_path(n)`, `SET_UP_STEP`, `REBASED_FROM`: what `preflight` shares with the judgement.
 
 ## run_start

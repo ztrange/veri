@@ -42,15 +42,11 @@ def settle_test_change(refused):
     and judges the cases it does not name again, any other stops as <refused>."""
     verdict = await_test_change(refused)
     if verdict == 1:
-        reason = fused.test_change_reason(refused.wt)
-        named = named_cases(reason, refused.cases)
-        bail_if_put_back_before(replace(refused, cases=named))
-        add_puts_back(refused.n, refused.wt, named, partial(checked, SET_UP_STEP))
-        unnamed = [case for case in refused.cases if case not in named]
-        if unnamed:
-            refused = replace(refused, cases=unnamed)
-            launch_test_change(refused)
-            settle_test_change(refused)
+        def judge(unnamed):
+            again = replace(refused, cases=unnamed)
+            launch_test_change(again)
+            settle_test_change(again)
+        follow_reject(refused.n, refused.wt, refused.cases, SET_UP_STEP, Stop, checked, judge)
         return
     if verdict != 0:
         raise Stop(SET_UP_STEP, refused.what, refused.code)
@@ -62,6 +58,20 @@ def settle_test_change(refused):
 def named_cases(reason, cases):
     """<cases> the REJECT's <reason> names, every one when it names none."""
     return [case for case in cases if re.search(re.escape(case) + r"(?!\w)", reason)] or cases
+
+
+def follow_reject(n, wt, cases, where, stop, run, judge):
+    """What follows a REJECT over <cases>: the put-back step for those it names, committed through <run>, then <judge>
+    on the rest; a second REJECT of a case, or a failing call, raises <stop> at <where>."""
+    named = named_cases(fused.test_change_reason(wt), cases)
+    try:
+        bail_if_put_back_before(RefusedRerecord(n, wt, "", 1, named))
+        add_puts_back(n, wt, named, partial(run, where))
+    except Stop as stopped:
+        raise stop(where, stopped.what, stopped.code) from stopped
+    unnamed = [case for case in cases if case not in named]
+    if unnamed:
+        judge(unnamed)
 
 
 def add_puts_back(n, wt, cases, run):
