@@ -813,6 +813,28 @@ def test_step_close_called_again_while_verdict_test_change_runs_waits_for_it_and
     assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-test-change")
 
 
+def test_6565_a_stop_at_the_test_change_verdict_launch_of_step_close_names_6(close, tmp_path):
+    earlier = "zero works ⟦criterion 9⟧"
+    ledger = "# Plan for #12\n\n- [x] %s\n- [x] %s ⟂ refactor pending\n- [ ] two ⟦criterion 2⟧\n" % (earlier, STEP)
+    key = hashlib.sha256(earlier.encode()).hexdigest()[:16]
+    (close.wt / ".tdd" / ("tests-frozen-%s.record" % key)).write_text(
+        "format: 2\ncase: test_a\nbody: tests/test_a.py\ttest_a\t%s\n" % ("0" * 64))
+    (close.wt / ".tdd" / "issue-12-spec.md").write_text(BODY)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("c" * 40 + "\n")
+
+    class Refused(Fake):
+        def __call__(self, name, *args, **kw):
+            answer = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "tests-frozen.sh" and args[:1] == ("rerecord-refactored",):
+                return 1, "test_a (%s)\n" % earlier, "skipped: tests/test_a.py test_a (an assertion changed)\n"
+            return answer
+
+    code, out, _, fake = close(fake=Refused({("stop-requested.sh", None): (0, "now\n")}), ledger=ledger)
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 6 stop-requested.sh exit 0 now")
+    assert "detach-leaf.sh" not in fake.names()
+
+
 def test_a_verdict_test_change_pass_rerecords_the_judged_cases_as_approved_then_clears_and_commits_6483(
         close, tmp_path):
     earlier = "zero works ⟦criterion 9⟧"
