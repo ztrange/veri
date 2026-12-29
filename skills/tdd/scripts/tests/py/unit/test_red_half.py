@@ -264,6 +264,17 @@ def test_6441_a_verdict_pin_reject_leaves_the_pins_reason_as_verify_reds_beside_
     assert (code, reason, record is not None) == (1, pin_reason, True), out
 
 
+def test_6441_with_pin_switched_off_a_passes_records_the_skip_and_stops_on_the_pin_pass_line_with_no_verdict_pin(red):
+    target = "tests/test_a.py::test_one"
+    (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
+
+    assert fake.launched() == ["develop-red"], out
+    assert [c[1] for c in fake.calls if c[0] == "event.sh"] == [("verify-pin-skipped", "reason=switched-off")]
+    assert (red.wt / ".tdd" / "verdict-pin.exit").read_text().strip() == "skipped"
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + target)
+
+
 def test_6323_a_replacement_steps_passes_is_a_rejected_red_with_a_reason_and_a_rejected_record(red):
     fused_step = importlib.import_module("veri.fused_step")
     step = "the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧"

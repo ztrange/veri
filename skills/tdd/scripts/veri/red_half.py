@@ -71,7 +71,7 @@ def run(n):
         at = pin(ctx, settled) if values.get("against") == PASSES else verify(ctx, settled)
     if at == VERDICT_PIN:
         waited(ctx, "2", VERDICT_PIN)
-        raise fused.Stop("2", "verify-pin PASS: " + values["target_test"], 1)
+        raise pin_passed(values)
     if at == VERDICT_RED:
         waited(ctx, "2", VERDICT_RED)
     return finish(ctx)
@@ -95,12 +95,18 @@ def verify(ctx, settled):
     fused.checked("2", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
                   *[arg for case in excepted for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "red"):
-        fused.mark("2", wt, n, step, "verify-red-skipped", "reason=switched-off")
-        with open(os.path.join(wt, ".tdd", "verdict-red.exit"), "w") as f:
-            f.write("skipped\n")
+        skip(ctx, "red")
         return None
     launch_verdict("2", ctx, settled)
     return awaiting(ctx, VERDICT_RED)
+
+
+def skip(ctx, phase):
+    """verdict-<phase> switched off: its skip marked and `skipped` written to its exit file."""
+    n, wt, step, _ = ctx
+    fused.mark("2", wt, n, step, "verify-%s-skipped" % phase, "reason=switched-off")
+    with open(os.path.join(wt, ".tdd", "verdict-%s.exit" % phase), "w") as f:
+        f.write("skipped\n")
 
 
 def awaiting(ctx, leaf):
@@ -133,10 +139,18 @@ def judge(where, ctx, settled, verdict):
                  err=".tdd/verify-%s.err" % phase)
 
 
+def pin_passed(values):
+    return fused.Stop("2", "verify-pin PASS: " + values["target_test"], 1)
+
+
 def pin(ctx, settled):
-    """A plain step's PASSES: the branch-base check, whatever it answers, then verdict-pin over the target test."""
+    """A plain step's PASSES: the branch-base check, whatever it answers, then verdict-pin over the target test,
+    or its recorded skip when `pin` is switched off, which stops as its PASS does."""
     n, wt, _, values = ctx
     fused.call(fused.script("fails-at-base.sh"), n, values["target_test"], cwd=wt)
+    if fused_step.verify_switched_off(wt, n, "pin"):
+        skip(ctx, "pin")
+        raise pin_passed(values)
     launch_pin("2", ctx, settled)
     return awaiting(ctx, VERDICT_PIN)
 
