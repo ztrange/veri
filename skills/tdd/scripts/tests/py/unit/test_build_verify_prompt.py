@@ -3958,3 +3958,19 @@ def test_test_change_prompt_exits_2_when_given_a_step_6483(
                            cwd=tmp_path)
 
     assert (code, out) == (2, "")
+
+
+def test_diff_prompt_of_a_retire_pins_step_fills_the_kept_pins_slot_with_none_when_no_pin_of_its_region_is_at_head_6574(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt):
+    case_deletions = importlib.import_module("veri.case_deletions")
+    monkeypatch.setattr(case_deletions, "surround_added", lambda: {("tests/test_pins.py", "test_pin_gone")})
+    monkeypatch.setattr(case_deletions, "cases_at_commit", lambda sha: {("tests/test_old.py", "test_old")})
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+    fragment = (SCRIPTS / "prompts" / "_verify-diff-retire-pins.md").read_text()
+
+    code, out, err = run_cli(build_verify_prompt, ["--step", "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧",
+                                                   "--fast-cmd", "make unit", "--branch-base", "0123abc", "diff",
+                                                   str(spec), "4567def"], cwd=tmp_path)
+
+    assert (code, fragment.replace("{{KEPT_PINS}}", "none").strip("\n") in out) == (0, True), err

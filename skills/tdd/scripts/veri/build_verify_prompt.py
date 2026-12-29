@@ -263,7 +263,7 @@ def _diff_paragraphs(request):
 
 def _retire_pins_paragraphs():
     pins = case_deletions.surround_added() & case_deletions.cases_at_commit("HEAD")
-    listed = "\n".join("- %s::%s" % pin for pin in sorted(pins))
+    listed = "\n".join("- %s::%s" % pin for pin in sorted(pins)) or "none"
     return _read(f"{PROMPTS}/_verify-diff-retire-pins.md").replace(b"{{KEPT_PINS}}", os.fsencode(listed)) + b"\n"
 
 
