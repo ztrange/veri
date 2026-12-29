@@ -105,6 +105,7 @@ class CaseRuns:
         self.test_files = test_files
         self.deadline = deadline
         self.unbroken = {}
+        self.took = {}
 
     def answer_alone(self, row):
         if not applies(row):
@@ -115,8 +116,7 @@ class CaseRuns:
 
     def settle_by_other_files(self, rows):
         answers = []
-        named_files = [named[CASE].split("::")[0] for named in self.rows if CASE in named]
-        for file in dict.fromkeys(named_files + self.test_files):
+        for file in self.files_to_try(rows):
             left = [row for row in rows if self.worth_trying(file, row)]
             if not left or not self.green_unbroken(file):
                 continue
@@ -127,6 +127,16 @@ class CaseRuns:
                     answers += settled([row], CAUGHT)
                     rows.remove(row)
         return answers
+
+    def files_to_try(self, rows):
+        named = dict.fromkeys(row[CASE].split("::")[0] for row in self.rows if CASE in row)
+        yield from named
+        given = [
+            file
+            for file in dict.fromkeys(self.test_files)
+            if file not in named and any(self.worth_trying(file, row) for row in rows)
+        ]
+        yield from sorted(filter(self.green_unbroken, given), key=self.took.__getitem__)
 
     def worth_trying(self, file, row):
         others = (named for named in self.rows if named is not row and CASE in named)
@@ -139,7 +149,9 @@ class CaseRuns:
 
     def unbroken_status(self, case, runner):
         if case not in self.unbroken:
+            started = time.monotonic()
             self.unbroken[case] = self.status([], case, runner)
+            self.took[case] = time.monotonic() - started
         return self.unbroken[case]
 
     def status(self, rows, case, runner):

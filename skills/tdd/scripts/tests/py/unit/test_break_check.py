@@ -2297,3 +2297,42 @@ def test_6563_after_a_red_combined_run_in_a_given_test_file_each_row_red_there_a
     assert (code, out) == (1, "first: caught\nthird: caught\nsecond: unpinned\n"), err
     assert file_runs == [set(), set(names), {"first"}, {"second"}, {"third"}]
     assert command_runs == [set(), {"second"}]
+
+
+def test_6563_of_two_given_test_files_the_one_quicker_with_no_break_is_tried_first_and_a_row_it_catches_is_not_run_in_the_slower(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    slower, quicker = "tests/test_a_slower.py", "tests/test_b_quicker.py"
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    file_runs = []
+
+    def both_given_files_red_on_the_break(line, **kwargs):
+        broken = (tmp_path / "one.py").read_bytes() == b"broken\n"
+        for file in [slower, quicker]:
+            if "run-quiet --short" in line and line.endswith(f" {file}"):
+                file_runs.append((file, broken))
+                return (int(broken), "", "")
+        assert line == "run-the-tests"
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=both_given_files_red_on_the_break
+    )
+    communicate = FakePopen.communicate
+
+    def the_slower_file_taking_longer(child, input=None, timeout=None):
+        now[0] += 100 if slower in " ".join(child.args) else 10
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", the_slower_file_taking_longer)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", slower, quicker, "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\n"), err
+    assert [file for file, broken in file_runs if broken] == [quicker]
