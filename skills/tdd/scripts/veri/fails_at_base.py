@@ -137,15 +137,15 @@ def shows_load_failure(output, path):
 
 
 class Marks(NamedTuple):
-    """How a run's result lines show the case <name>."""
+    """How a run's result lines show the case <name> of the test file <path>."""
+    path: str
     name: str
     passed: bool
     failed: bool
 
 
 def read_marks(ran, case):
-    """(marks, refusal) from the case's own result lines in <ran>; the refusal is an exit code when
-    they show it both ways, else None."""
+    """The Marks of <case> from its own result lines in <ran>."""
     name = case.rsplit(CASE_SEPARATOR, 1)[-1]
     suffix = rb"( \(retry #\d+\))? (\((\d+(\.\d+)? ?ms|\d+\.\d+[sm])\)|\d+ms)$"
     results = {re.sub(suffix, b"", line.strip()) for line in uncoloured(ran.stdout).splitlines()}
@@ -157,10 +157,7 @@ def read_marks(ran, case):
     tap_failed = re.compile(rb"not " + tap_passed.pattern)
     failed = (shows_mark(results, name, ("✕ ", "× ", "✖ ", "--- FAIL: "), (("× ", " > "), ("✘ ", " › ")))
               or any(map(tap_failed.fullmatch, results)))
-    refusal = None
-    if passed and failed:
-        refusal = entry.refuse("fails-at-base: the run shows the case %s both passed and failed, no answer" % name)
-    return Marks(name, passed, failed), refusal
+    return Marks(case.split(CASE_SEPARATOR, 1)[0], name, passed, failed)
 
 
 def refuse_unshown(name, advice=""):
@@ -187,30 +184,30 @@ def could_not_load(output, path):
             and any(name.encode() in output for name in names))
 
 
-def read_node_id_result(ran, case, marks):
+def read_node_id_result(ran, marks):
     """The exit code that <ran>, a pytest node id's run at the base, answers with."""
-    unloaded = could_not_load(ran.stdout, case.split(CASE_SEPARATOR, 1)[0])
+    unloaded = could_not_load(ran.stdout, marks.path)
     return answer(ran.returncode, marks._replace(failed=marks.name.encode() in ran.stdout or unloaded))
 
 
-def read_file_result(ran, case, marks):
+def read_file_result(ran, marks):
     """The exit code that <ran>, the run of the case's whole file at the base, answers with."""
     if ran.returncode == 0 and not marks.passed:
         advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
         return refuse_unshown(marks.name, "" if marks.failed else advice)
     go_build_failed = re.search(rb"^FAIL\t\S+ \[build failed\]$", ran.stdout, re.MULTILINE)
-    path = case.split(CASE_SEPARATOR, 1)[0]
-    file_failed = read_marks(ran, path)[0].failed or shows_load_failure(ran.stdout, path)
+    file_failed = read_marks(ran, marks.path).failed or shows_load_failure(ran.stdout, marks.path)
     failed = bool(marks.failed or go_build_failed or file_failed)
     return answer(ran.returncode, marks._replace(failed=failed))
 
 
 def read_result(ran, case, read):
-    """The refusal of <ran>'s marks for <case>, else the exit code <read> answers them with."""
-    marks, refusal = read_marks(ran, case)
-    if refusal:
-        return refusal
-    return read(ran, case, marks)
+    """The exit code <read> answers <ran>'s marks for <case> with, else 2 when they show it both ways."""
+    marks = read_marks(ran, case)
+    if marks.passed and marks.failed:
+        return entry.refuse(
+            "fails-at-base: the run shows the case %s both passed and failed, no answer" % marks.name)
+    return read(ran, marks)
 
 
 def record_answer(top, n, case, code):
