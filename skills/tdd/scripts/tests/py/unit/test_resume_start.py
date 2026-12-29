@@ -1110,6 +1110,18 @@ def test_6484_called_again_while_the_test_change_verdict_of_a_left_rebased_from_
         [("wait-leaf.sh", "verdict-test-change"), ("tests-frozen.sh", "rerecord-approved")], [], 0)
 
 
+def test_6565_a_stop_at_the_test_change_verdict_launch_of_resume_start_names_sub_step_4(resume):
+    step = LEDGER.splitlines()[2][len("- [x] "):]
+    record_path = importlib.import_module("frozen_record").record_path
+    (resume.wt / record_path(step)).write_text("body: tests/t.py\ttest_a\t0\n")
+    (resume.wt / ".tdd" / "issue-12-rebased-from").write_text(PRE + "\n")
+
+    code, out, _, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "test_a (%s)\n" % step),
+                                             ("stop-requested.sh", None): (0, "now\n")}))
+
+    assert (code, out.splitlines()[-1], fake.launched()) == (1, "stopped at 4 stop-requested.sh exit 0 now", [])
+
+
 @pytest.mark.parametrize("rerecorded", [0, 3])
 def test_6484_a_left_rebased_from_with_no_case_left_to_judge_is_removed_and_the_step_picked(resume, rerecorded):
     record = resume.wt / ".tdd" / "issue-12-rebased-from"
