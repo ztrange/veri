@@ -3431,3 +3431,29 @@ def test_6585_a_group_of_two_rows_whose_command_run_hangs_or_loads_no_tests_and_
         ("command", {"second"}),
     ]
     assert (code, out) == (1, "first: unpinned\nsecond: unpinned\n"), err
+
+
+def test_6585_the_two_rows_left_of_a_red_group_of_three_after_a_test_file_catches_one_are_run_together_by_the_command_once(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["first", "second", "third"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    command_runs = []
+
+    def red_on_the_second_break(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if line == "run-the-tests" and broken:
+            command_runs.append(broken)
+        return (int("second" in broken), "", "")
+
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_on_the_second_break)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert command_runs == [set(names), {"first", "third"}], (out, err)
+    assert (code, out) == (1, "second: caught\nfirst: unpinned\nthird: unpinned\n"), err
