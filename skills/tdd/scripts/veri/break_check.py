@@ -43,7 +43,15 @@ def main(argv):
         if row is None:
             return entry.refuse(f"break-check.sh: line {number} is not a row")
         rows.append(row)
-    if run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=time_bound()).returncode:
+    bound, left = time_bound(), deadline - time.monotonic()
+    try:
+        unbroken = run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=min(bound, left))
+    except subprocess.TimeoutExpired:
+        if left >= bound:
+            raise
+        settled(rows, UNCHECKED)
+        return 2
+    if unbroken.returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
     case_runs = CaseRuns(rows, deadline)
     answers = []

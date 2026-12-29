@@ -1940,3 +1940,41 @@ def test_6563_when_a_rows_own_case_run_ends_after_the_budget_the_row_keeps_its_a
 
     assert (code, out) == (2, "first: caught\nsecond: unchecked\n")
     assert runs == [("command", set()), ("first", {"first"}), ("first", set())]
+
+
+def test_6563_a_budget_that_ends_during_the_run_with_no_break_applied_stops_it_prints_every_row_as_unchecked_and_exits_2(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    seen = []
+
+    def command_never_returns(line, **kwargs):
+        if line != "run-the-tests":
+            return (0, "", "")
+        seen.append([(tmp_path / f"{name}.py").read_bytes() for name in names])
+        return HANGS
+
+    fake = fake_processes.answers({}, default=command_never_returns)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    communicate = FakePopen.communicate
+
+    def passing_the_time_it_waits(child, input=None, timeout=None):
+        if child.poll() is None:
+            now[0] += timeout
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", passing_the_time_it_waits)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"], env={"VERI_BREAK_CHECK_BUDGET": "100"}, cwd=tmp_path
+    )
+
+    assert (code, out, now[0] - 1000.0) == (2, "first: unchecked\nsecond: unchecked\n", 100.0), err
+    assert seen == [[b"kept\n", b"kept\n"]]
