@@ -42,7 +42,8 @@ def main(argv):
     if seconds is None:
         issue = tunables.read("VERI_ISSUE")
         pin = leaf_timeout.settled("", issue)
-        seconds = str(int(pin) // 2) if pin else tunables.default(budget)
+        longest = tunables.default(budget)
+        seconds = str(min(int(pin) // 2, int(longest))) if pin else longest
     if not tunables.parses(budget, seconds):
         return entry.refuse(f"break-check.sh: {budget} must be a whole number of seconds >= 1")
     deadline = time.monotonic() + int(seconds)
