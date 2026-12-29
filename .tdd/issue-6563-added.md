@@ -25,4 +25,4 @@
 - [x] when the run of several rows together against a given test file is red, the rows are run there one at a time, each red alone is `caught`, and the others go on to `<command…>` ⟦added⟧ ⟦criterion 5⟧
 - [x] a given test file that is red, or outlives the per-run time bound, with no break applied is not tried, and the row goes on to `<command…>`; one parametrized case over the two ⟦added⟧ ⟦criterion 5⟧
 - [x] when every row is answered by its own `case`, no given test file is run at all, a run count this criterion names ⟦added⟧ ⟦criterion 5⟧
-- [ ] a budget that ends during a given test file's run with no break applied prints every row still without an answer as `unchecked`, exit 2, and starts no further run ⟦added⟧ ⟦criterion 5⟧
+- [x] a budget that ends during a given test file's run with no break applied prints every row still without an answer as `unchecked`, exit 2, and starts no further run ⟦added⟧ ⟦criterion 5⟧

@@ -2440,3 +2440,46 @@ def test_6563_a_given_test_file_that_a_rows_case_names_too_is_tried_once_and_not
 
     assert (code, out) == (1, "first: caught\nsecond: unpinned\n"), err
     assert file_runs == [set(), {"second"}]
+
+
+def test_6563_a_budget_that_ends_during_a_given_test_files_run_with_no_break_prints_the_rows_left_unchecked_and_runs_nothing_more(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    given = ["tests/test_hangs.py", "tests/test_other.py"]
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    runs = []
+
+    def the_first_given_file_never_returns(line, **kwargs):
+        if line.startswith("git "):
+            return (0, f"{tmp_path}\n", "")
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        runs.append((line.split()[-1], broken))
+        return HANGS if line.endswith(f" {given[0]}") else (0, "", "")
+
+    fake = fake_processes.answers({}, default=the_first_given_file_never_returns)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    communicate = FakePopen.communicate
+
+    def passing_the_time_it_waits(child, input=None, timeout=None):
+        if child.poll() is None:
+            now[0] += timeout
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", passing_the_time_it_waits)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", *given, "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": "100", "VERI_MUTATION_PROBE_TIMEOUT": "600"}, cwd=tmp_path
+    )
+
+    assert (code, out, now[0] - 1000.0) == (2, "first: unchecked\nsecond: unchecked\n", 100.0), err
+    assert runs == [("run-the-tests", set()), (given[0], set())]
+    assert [(tmp_path / f"{name}.py").read_bytes() for name in names] == [b"kept\n"] * 2
