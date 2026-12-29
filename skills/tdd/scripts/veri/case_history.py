@@ -15,6 +15,7 @@ Interface:
                                 cannot read `rev` at all. Twin names keep the last body.
   revisions(path, since=None)   the shas of the commits that touched `path`, newest first; with `since`,
                                 only those in since..HEAD. [] when git cannot log.
+  revisions_of(tip, path)       revisions' answer over the history of the commit `tip` instead of HEAD's.
   paths_at(rev, directory)      the repo-relative paths of the files directly in `directory` at `rev` (git
                                 ls-tree, not recursive; "" is the root); [] when git cannot list.
   paths_holding(rev, needle)    the repo-relative paths of the files at `rev` containing the literal `needle`
@@ -129,11 +130,15 @@ def cases_at(rev, path):
 
 
 def revisions(path, since=None):
-    return _once(("revisions", since, path), lambda: _list_revisions(path, since))
+    return _once(("revisions", since, path), lambda: _log_shas(path, ["%s..HEAD" % since] if since else []))
 
 
-def _list_revisions(path, since):
-    listed = git.git("log", "--format=%H", *(["%s..HEAD" % since] if since else []), "--", path,
+def revisions_of(tip, path):
+    return _log_shas(path, [tip])
+
+
+def _log_shas(path, span):
+    listed = git.git("log", "--format=%H", *span, "--", path,
                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     return os.fsdecode(listed.stdout).split()
 

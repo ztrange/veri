@@ -5,10 +5,11 @@ import os
 import re
 
 import pytest
-from veri import run_dir
+from veri import frozen_record, run_dir
 
 PRE = "a" * 40
 POST = "b" * 40
+LOCKED_FILE = "tests/test_one.py"
 
 
 @pytest.fixture(autouse=True)
@@ -221,6 +222,209 @@ def test_4023_rerecord_rebased_exit_3_goes_on_and_any_other_failure_stops(drive,
     code, out, fake = drive(ledger=True, handed_back=True, answers={("tests-frozen.sh", None): (rerecord, "")})
 
     assert (code, fake.names()[-1] == "tests-frozen.sh") == ((1, True) if stops else (0, False))
+
+
+def test_6484_a_refused_rerecord_launches_one_test_change_verdict_over_every_named_case(drive, monkeypatch):
+    wt, base = drive.wt, "c" * 40
+    owned = {"add one (RP4) ⟦criterion 1⟧": "tests/test_one.py", "add two ⟦criterion 1⟧": "tests/test_two.py"}
+    for step, name in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(name, "test_same", step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("".join("- [x] %s\n" % step for step in owned))
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write(base + "\n")
+
+    class AnyRunner(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    fake = AnyRunner(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, "".join("test_same (%s)\n" % s for s in owned)),
+                          ("stop-requested.sh", None): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
+
+    drive(handed_back=True, fake=fake)
+
+    launches = [[os.path.basename(a) for a in args[:3]] + list(args[3:])
+                for script, args, _, _ in fake.calls if script == "detach-leaf.sh"]
+    assert launches == [["supervise.sh", "verdict-test-change", "run-verdict.sh", "--branch-base", base,
+                         "test-change", ".tdd/issue-12-spec.md",
+                         "tests/test_one.py::test_same", "tests/test_two.py::test_same"]]
+
+
+def _finished_step(wt):
+    step = "add one ⟦criterion 1⟧"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line(LOCKED_FILE, "test_same", step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n" % step)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    return step
+
+
+def _refusing(step):
+    return {("tests-frozen.sh", "rerecord-rebased"): (1, "test_same (%s)\n" % step),
+            ("stop-requested.sh", None): (3, "")}
+
+
+def _routed(monkeypatch, fake):
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args, cwd=kw.get("cwd"), env=kw.get("env")))
+    return fake
+
+
+def _verdict_ends(wt, monkeypatch, step, code):
+    return _routed(monkeypatch, Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (code, "")}))
+
+
+def test_6484_the_test_change_verdict_leaf_preflight_launches_is_handed_the_runs_issue_number(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+
+    drive(handed_back=True, fake=fake)
+
+    handed = [(env or {}).get("VERI_ISSUE") for script, args, _, env in fake.calls
+              if script == "detach-leaf.sh" and args[1:2] == ("verdict-test-change",)]
+    assert handed == ["12"]
+
+
+def test_6484_the_pre_rebase_sha_is_on_record_when_the_test_change_verdict_is_launched(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    at_launch = []
+
+    class ReadsAtLaunch(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            if os.path.basename(name) == "detach-leaf.sh":
+                record = wt / ".tdd" / "issue-12-rebased-from"
+                at_launch.append(record.read_text().split() if record.exists() else None)
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    fake = ReadsAtLaunch(wt, _refusing(step))
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
+
+    drive(handed_back=True, fake=fake)
+
+    assert at_launch == [[PRE]]
+
+
+def test_6484_a_second_rebase_adds_its_pre_rebase_sha_after_the_earlier_one_on_record(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    earlier = "b" * 40
+    (wt / ".tdd" / "issue-12-rebased-from").write_text(earlier + "\n")
+    fake = Fake(wt, _refusing(step))
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args))
+
+    drive(handed_back=True, fake=fake)
+
+    assert (wt / ".tdd" / "issue-12-rebased-from").read_text().split() == [earlier, PRE]
+
+
+def test_6484_a_test_change_verdict_still_running_when_its_wait_slice_ends_exits_3_waiting_on_it(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    assert (code, out.splitlines()[-1]) == (3, "waiting on verdict-test-change")
+
+
+def test_6484_a_stop_request_met_while_launching_the_test_change_verdict_ends_in_a_stopped_at_3_line(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    fake = _routed(monkeypatch, Fake(wt, {**_refusing(step), ("stop-requested.sh", None): (0, "now\n")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 3 stop-requested.sh exit 0 now")
+
+
+def test_6484_a_test_change_verdict_that_ends_within_its_wait_slice_is_read_in_the_same_call(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (0, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    waited = [args for script, args, _, _ in fake.calls if script == "wait-leaf.sh"]
+    assert (waited, code, "waiting on verdict-test-change" in out.splitlines()) == (
+        [("verdict-test-change",)], 0, False)
+
+
+def test_6484_a_worktree_with_no_spec_holds_the_captured_one_when_the_test_change_verdict_is_launched(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    spec = wt / ".tdd" / "issue-12-spec.md"
+    at_launch = []
+
+    class Captures(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, out=None, **kw):
+            if os.path.basename(name) == "detach-leaf.sh":
+                at_launch.append(spec.read_text() if spec.exists() else None)
+            code, printed, err = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "capture-spec.sh" and args == ("12",):
+                printed = "SPEC\n"
+            if out is not None:
+                with open(os.path.join(cwd or ".", out), "w") as f:
+                    f.write(printed)
+                printed = ""
+            return code, printed, err
+
+    fake = Captures(wt, _refusing(step))
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
+
+    drive(handed_back=True, fake=fake)
+
+    assert at_launch == ["SPEC\n"]
+
+
+def test_6484_a_worktree_holding_a_spec_keeps_it_when_the_test_change_verdict_is_launched(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    spec = wt / ".tdd" / "issue-12-spec.md"
+    spec.write_text("HELD\n")
+    at_launch = []
+
+    class Captures(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, out=None, **kw):
+            if os.path.basename(name) == "detach-leaf.sh":
+                at_launch.append(spec.read_text())
+            code, printed, err = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "capture-spec.sh" and args == ("12",):
+                printed = "SPEC\n"
+            if out is not None:
+                with open(os.path.join(cwd or ".", out), "w") as f:
+                    f.write(printed)
+                printed = ""
+            return code, printed, err
+
+    fake = Captures(wt, _refusing(step))
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script", fake)
+
+    drive(handed_back=True, fake=fake)
+
+    assert at_launch == ["HELD\n"]
+
+
+def test_6484_a_failing_capture_spec_stops_preflight_at_3_before_the_test_change_verdict_is_launched(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    fake = _routed(monkeypatch, Fake(wt, {**_refusing(step), ("capture-spec.sh", None): (2, "")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    launched = [args for script, args, _, _ in fake.calls
+                if script == "detach-leaf.sh" and args[1:2] == ("verdict-test-change",)]
+    assert (code, out.splitlines()[-1].startswith("stopped at 3 capture-spec.sh 12"), launched) == (2, True, [])
 
 
 def test_a_setup_command_that_fails_after_the_resume_rebase_stops_at_3_and_starts_no_baseline_suite_6279(drive):
@@ -922,3 +1126,875 @@ def test_5912_a_relaunch_that_skips_the_baseline_records_the_skip_with_the_sha_i
 
     recorded = [c[1] for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("baseline-skipped",)]
     assert (code, recorded) == (0, [("baseline-skipped", "sha=" + POST)])
+
+
+def test_6484_a_cloud_root_run_has_handed_the_worktree_to_uid_1000_when_the_test_change_verdict_is_launched(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / "src").mkdir()
+    (wt / "src" / "app.py").write_text("x = 1\n")
+    handed = set()
+    missing_at_launch = []
+
+    class OwnersAtLaunch(Fake):
+        def __call__(self, name, *args, cwd=None, env=None, **kw):
+            if os.path.basename(name) == "detach-leaf.sh":
+                entries = [wt, wt / "src", wt / "src" / "app.py"]
+                missing_at_launch.append([str(path) for path in entries if str(path) not in handed])
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    fake = OwnersAtLaunch(wt, _refusing(step))
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args))
+    monkeypatch.setattr(importlib.import_module("veri.preflight").pinned_scripts, "leaf_user_blocked_at",
+                        lambda path, bits: None)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(os, "chown", lambda path, uid, gid, **_: handed.add(str(path)) if uid == 1000 else None)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+    drive(handed_back=True, fake=fake)
+
+    assert missing_at_launch == [[]]
+
+
+def test_6484_a_call_made_while_the_test_change_verdict_runs_only_waits_for_it(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = Fake(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (3, "")})
+    monkeypatch.setattr(importlib.import_module("veri.fused"), "run_script",
+                        lambda name, *args, **kw: fake(name, *args))
+    drive(handed_back=True, fake=fake)
+    first = len(fake.calls)
+
+    code, out, _ = drive(fake=fake)
+
+    assert (code, out.splitlines()[-1], [c[:2] for c in fake.calls[first:]]) == (
+        3, "waiting on verdict-test-change", [("wait-leaf.sh", ("verdict-test-change",))])
+
+
+def test_6484_a_passed_test_change_verdict_rerecords_the_judged_case_with_its_reason_then_sets_up_and_baselines(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    reason = "the lost check is still made by tests/test_two.py::test_two\nVERDICT: PASS"
+    (wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    calls = [(c[0], c[1]) for c in fake.calls]
+    refused = next(i for i, c in enumerate(calls) if c[1][:1] == ("rerecord-rebased",))
+    then = [(script, tuple(a.strip() for a in args) if script == "tests-frozen.sh" else args[:2])
+            for script, args in calls[refused + 1:]
+            if script in ("tests-frozen.sh", "worktree-setup.sh", "detach-command.sh") and args[:1] != ("wait",)]
+    assert (code, then[:3]) == (0, [
+        ("tests-frozen.sh", ("rerecord-approved", ".tdd/issue-12.md", "--approval", reason,
+                             "tests/test_one.py::test_same")),
+        ("worktree-setup.sh", ("12",)),
+        ("detach-command.sh", ("start", "preflight-fast-12"))])
+
+
+def test_6484_a_passed_test_change_verdict_posts_the_test_change_comment_naming_the_judged_case_after_the_rerecord(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+
+    drive(handed_back=True, fake=fake)
+
+    posted = [(script, args[:1] if script == "tests-frozen.sh" else args)
+              for script, args, _, _ in fake.calls
+              if args[:1] == ("rerecord-approved",) or (script == "comment.sh" and args[1:2] == ("test-change",))]
+    assert posted == [("tests-frozen.sh", ("rerecord-approved",)),
+                      ("comment.sh", ("12", "test-change", "tests/test_one.py::test_same"))]
+
+
+@pytest.mark.parametrize("verdict, reason", [
+    (1, "tests/test_one.py::test_same lost a check\nVERDICT: REJECT\n"),
+    (2, "the verifier gave no verdict\n")], ids=["reject", "no answer"])
+def test_6484_a_test_change_verdict_other_than_0_rerecords_nothing_and_leaves_every_frozen_record_as_it_was(
+        drive, monkeypatch, verdict, reason):
+    wt = drive.wt
+    step = _finished_step(wt)
+    record = wt / frozen_record.record_path(step)
+    before = record.read_bytes()
+    (wt / ".tdd" / "verify-test-change.reason").write_text(reason)
+    fake = _verdict_ends(wt, monkeypatch, step, verdict)
+
+    drive(handed_back=True, fake=fake)
+
+    waited = [args for script, args, _, _ in fake.calls if script == "wait-leaf.sh"]
+    approved = [args for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)]
+    assert (waited[:1], approved, record.read_bytes()) == ([("verdict-test-change",)], [], before)
+
+
+def test_6484_a_test_change_verdict_that_exits_2_bails_no_verdict_and_stops_at_3_rerecording_and_adding_nothing(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    ledger = wt / ".tdd" / "issue-12.md"
+    before = ledger.read_bytes()
+    fake = _verdict_ends(wt, monkeypatch, step, 2)
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    bailed = [args[:4] for script, args, _, _ in fake.calls if script == "bail.sh"]
+    changed = [script for script, args, _, _ in fake.calls
+               if args[:1] == ("rerecord-approved",) or script == "add-ledger-step.sh"]
+    assert (code, out.splitlines()[-1], bailed, changed, ledger.read_bytes()) == (
+        2, "stopped at 3 bailed no-verdict", [("12", "no-verdict", "test-change", "--note-file")], [], before)
+
+
+def test_6484_a_test_change_verdict_that_exits_2_under_a_now_stop_request_stops_with_2_and_runs_no_bail(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+
+    class StoppedWhileJudging(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "wait-leaf.sh":
+                self.answers[("stop-requested.sh", None)] = (0, "now\n")
+            return answer
+
+    fake = _routed(monkeypatch, StoppedWhileJudging(
+        wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (2, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    assert (code, [args[:3] for script, args, _, _ in fake.calls if script == "bail.sh"]) == (2, [])
+
+
+def test_6484_a_test_change_verdict_that_exits_2_under_a_now_stop_request_ends_on_the_stopped_line_naming_it(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+
+    class StoppedWhileJudging(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "wait-leaf.sh":
+                self.answers[("stop-requested.sh", None)] = (0, "now\n")
+            return answer
+
+    fake = _routed(monkeypatch, StoppedWhileJudging(
+        wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (2, "")}))
+
+    _, out, _ = drive(handed_back=True, fake=fake)
+
+    assert out.splitlines()[-1] == "stopped at 3 stop-requested.sh exit 0 now"
+
+
+def test_6484_a_test_change_verdict_exit_outside_0_to_3_stops_at_3_rerecording_nothing(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 4)
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    approved = [args for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)]
+    assert (code, out.splitlines()[-1].startswith("stopped at 3 tests-frozen.sh rerecord-rebased "), approved) == (
+        1, True, [])
+
+
+def test_6484_a_rerecord_rebased_exit_2_that_names_a_case_stops_at_3_and_launches_no_test_change_verdict(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    fake = _routed(monkeypatch, Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (2, "test_same (%s)\n" % step),
+                                          ("stop-requested.sh", None): (3, ""),
+                                          ("wait-leaf.sh", "verdict-test-change"): (3, "")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    launched = [args for script, args, _, _ in fake.calls
+                if script == "detach-leaf.sh" and args[1:2] == ("verdict-test-change",)]
+    assert (code, out.splitlines()[-1].startswith("stopped at 3 tests-frozen.sh rerecord-rebased "), launched) == (
+        2, True, [])
+
+
+def test_6484_a_rerecord_approved_that_exits_2_stops_at_3_with_no_test_change_comment_and_no_baseline(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+    fake.answers[("tests-frozen.sh", "rerecord-approved")] = (2, "")
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    commented = [args for script, args, _, _ in fake.calls if script == "comment.sh" and args[1:2] == ("test-change",)]
+    started = [args for script, args, _, _ in fake.calls if script == "detach-command.sh" and args[:1] == ("start",)]
+    assert (code, "stopped at 3 tests-frozen.sh rerecord-approved " in out, commented, started) == (2, True, [], [])
+
+
+def test_6484_a_call_resuming_a_waiting_test_change_verdict_that_passed_rerecords_comments_sets_up_and_baselines(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+    drive(handed_back=True, fake=fake)
+    first = len(fake.calls)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake.answers[("wait-leaf.sh", "verdict-test-change")] = (0, "")
+    fake.answers[("rebase-onto-default.sh", None)] = (3, "")
+
+    code, out, _ = drive(fake=fake)
+
+    then = [(script, tuple(a.strip() for a in args) if script == "tests-frozen.sh" else args[:3])
+            for script, args, _, _ in fake.calls[first:]
+            if args[:1] == ("rerecord-approved",) or (script == "comment.sh" and args[1:2] == ("test-change",))
+            or script == "worktree-setup.sh" or (script == "detach-command.sh" and args[:1] == ("start",))]
+    approved = next((i for i, c in enumerate(then) if c[0] == "tests-frozen.sh"), len(then))
+    relaunched = [args for script, args, _, _ in fake.calls[first:] if script == "detach-leaf.sh"]
+    assert (code, relaunched, then[approved:approved + 4]) == (0, [], [
+        ("tests-frozen.sh", ("rerecord-approved", ".tdd/issue-12.md", "--approval", "VERDICT: PASS",
+                             "tests/test_one.py::test_same")),
+        ("comment.sh", ("12", "test-change", "tests/test_one.py::test_same")),
+        ("worktree-setup.sh", ("12",)),
+        ("detach-command.sh", ("start", "preflight-fast-12", "sh"))])
+
+
+def test_6484_a_preflight_that_has_settled_every_named_case_leaves_no_rebased_from_file(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    approved = [args[-1] for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)]
+    assert (code, approved, (wt / ".tdd" / "issue-12-rebased-from").exists()) == (
+        0, ["tests/test_one.py::test_same"], False)
+
+
+@pytest.mark.parametrize("verdict, approved", [(2, 0), (0, 2)], ids=["no verdict", "rerecord-approved fails"])
+def test_6484_a_preflight_that_stops_with_a_named_case_unsettled_keeps_the_rebased_from_file(
+        drive, monkeypatch, verdict, approved):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake = _verdict_ends(wt, monkeypatch, step, verdict)
+    fake.answers[("tests-frozen.sh", "rerecord-approved")] = (approved, "")
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    record = wt / ".tdd" / "issue-12-rebased-from"
+    assert (code, record.exists() and record.read_text()) == (2, PRE + "\n")
+
+
+def test_6484_a_reject_that_names_every_judged_case_keeps_the_rebased_from_file(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "verify-test-change.reason").write_text(
+        "tests/test_one.py::test_same lost an assert\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    added = [args for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    record = wt / ".tdd" / "issue-12-rebased-from"
+    assert (code, len(added), record.exists() and record.read_text()) == (0, 1, PRE + "\n")
+
+
+def test_6484_a_rejected_test_change_adds_one_puts_back_step_carrying_the_reason_before_the_next_unchecked_step(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n- [ ] add four ⟦criterion 1⟧\n" % step)
+    reason = "the merge dropped the assert on the total"
+    (wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    drive(handed_back=True, fake=fake)
+
+    added = [args[-4:] for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    assert len(added) == 1, added
+    path, where, anchor, text = added[0]
+    anchored = [line for line in ledger.read_text().splitlines() if anchor in line]
+    case = "tests/test_one.py::test_same"
+    marks = " ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case
+    said = text.removesuffix(marks)
+    assert (path, where, anchored, text.endswith(marks), case in said, reason in said) == (
+        ".tdd/issue-12.md", "before", ["- [ ] add three ⟦criterion 1⟧"], True, True, True)
+
+
+def test_6484_a_reject_naming_two_judged_cases_adds_one_step_for_each_before_the_next_unchecked_step(
+        drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("".join("- [x] %s\n" % step for step in owned)
+                      + "- [ ] add three ⟦criterion 1⟧\n- [ ] add four ⟦criterion 1⟧\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text(
+        "%s and %s each lost an assert\nVERDICT: REJECT\n" % tuple(owned.values()))
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    fake = _routed(monkeypatch, Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal),
+                                          ("stop-requested.sh", None): (3, ""),
+                                          ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    drive(handed_back=True, fake=fake)
+
+    added = [args for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    assert len(added) == 1, added
+    path, where, anchor, *texts = added[0]
+    anchored = [line for line in ledger.read_text().splitlines() if anchor in line]
+    marked = [[case for case in owned.values() if text.endswith(" ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case)]
+              for text in texts]
+    assert (path, where, anchored, marked) == (
+        ".tdd/issue-12.md", "before", ["- [ ] add three ⟦criterion 1⟧"], [[case] for case in owned.values()])
+
+
+def test_6484_the_step_a_rejected_test_change_adds_is_committed_with_its_added_record_alone_as_a_plan_commit(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    drive(handed_back=True, fake=fake)
+
+    def paths(args):
+        return sorted(os.path.relpath(os.path.join(str(wt), path), str(wt)) for path in args[args.index("--") + 1:])
+
+    after = fake.calls[fake.names().index("add-ledger-step.sh") + 1:]
+    staged = [paths(args) for script, args, _, _ in after if script == "git" and args[:1] == ("add",)]
+    committed = [(args[args.index("-m") + 1].startswith("plan: "), paths(args))
+                 for script, args, _, _ in after if script == "git" and args[:1] == ("commit",)]
+    both = [".tdd/issue-12-added.md", ".tdd/issue-12.md"]
+    assert (staged, committed) == ([both], [(True, both)])
+
+
+def test_6484_a_failing_add_ledger_step_after_a_reject_stops_at_3_and_commits_nothing(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+    fake.answers[("add-ledger-step.sh", None)] = (2, "")
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    commits = [args for script, args, _, _ in fake.calls if script == "git" and args[:1] == ("commit",)]
+    assert (code, out.splitlines()[-1].startswith("stopped at 3 "), commits) == (2, True, [])
+
+
+@pytest.mark.parametrize("verb", ["add", "commit"])
+def test_6484_a_failing_git_add_or_commit_of_the_put_back_step_stops_at_3(drive, monkeypatch, verb):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+    fake.answers[("git", verb)] = (1, "")
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    last = out.splitlines()[-1]
+    assert (code, last.startswith("stopped at 3 "), "git %s " % verb in last) == (1, True, True)
+
+
+def test_6484_once_the_step_a_rejected_test_change_adds_is_committed_preflight_sets_up_again_and_baselines(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    committed = next(i for i, c in enumerate(fake.calls) if c[0] == "git" and c[1][:1] == ("commit",))
+    then = [(script, args[:3]) for script, args, _, _ in fake.calls[committed + 1:]
+            if script == "worktree-setup.sh" or (script == "detach-command.sh" and args[:1] == ("start",))]
+    assert (code, then[:2]) == (0, [
+        ("worktree-setup.sh", ("12",)),
+        ("detach-command.sh", ("start", "preflight-fast-12", "sh"))])
+
+
+def test_6484_a_call_resuming_a_waiting_test_change_verdict_that_rejected_commits_the_added_step_then_baselines(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+    drive(handed_back=True, fake=fake)
+    first = len(fake.calls)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake.answers[("wait-leaf.sh", "verdict-test-change")] = (1, "")
+    fake.answers[("rebase-onto-default.sh", None)] = (3, "")
+
+    code, out, _ = drive(fake=fake)
+
+    def step_of(script, args):
+        if script == "add-ledger-step.sh":
+            return "add"
+        if script == "git" and args[:1] in (("add",), ("commit",)):
+            return args[0]
+        if script == "worktree-setup.sh":
+            return "set up"
+        if script == "detach-command.sh" and args[:2] == ("start", "preflight-fast-12"):
+            return "baseline"
+
+    then = [s for s in (step_of(script, args) for script, args, _, _ in fake.calls[first:]) if s]
+    added = then.index("add") if "add" in then else len(then)
+    assert (code, "stopped at" in out, then[added:added + 5]) == (
+        0, False, ["add", "add", "commit", "set up", "baseline"])
+
+
+def test_6484_a_call_after_one_that_settled_a_waited_test_change_verdict_then_stopped_does_not_settle_it_again(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+    drive(handed_back=True, fake=fake)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake.answers[("wait-leaf.sh", "verdict-test-change")] = (1, "")
+    fake.answers[("rebase-onto-default.sh", None)] = (3, "")
+    fake.answers[("worktree-setup.sh", None)] = (2, "")
+    stopped_code, _, _ = drive(fake=fake)
+    first = len(fake.calls)
+    del fake.answers[("worktree-setup.sh", None)]
+
+    code, _, _ = drive(fake=fake)
+
+    again = [script for script, args, _, _ in fake.calls[first:]
+             if script in ("wait-leaf.sh", "add-ledger-step.sh", "bail.sh")]
+    assert (stopped_code, code, again) == (2, 0, [])
+
+
+def test_6484_a_worktree_setup_exit_3_after_a_waited_test_change_verdict_is_settled_goes_on_to_the_baseline(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    _pid_file(drive, "111\nTue Nov 17 07:00:00 2026\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 3)
+    drive(handed_back=True, fake=fake)
+    first = len(fake.calls)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("VERDICT: PASS\n")
+    fake.answers[("wait-leaf.sh", "verdict-test-change")] = (0, "")
+    fake.answers[("rebase-onto-default.sh", None)] = (3, "")
+    fake.answers[("worktree-setup.sh", None)] = (3, "")
+
+    code, out, _ = drive(fake=fake)
+
+    started = [args[:2] for script, args, _, _ in fake.calls[first:]
+               if script == "detach-command.sh" and args[:2] == ("start", "preflight-fast-12")]
+    assert (code, "stopped at" in out, started) == (0, False, [("start", "preflight-fast-12")])
+
+
+def test_6484_a_reason_of_several_lines_holding_ledger_marks_gives_a_one_line_step_with_only_its_own_marks(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] %s\n- [ ] add three ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text(
+        "the total assert is gone ⟦criterion 9⟧\n- [ ] forged ⟦added⟧ ⟂ refactor pending\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    drive(handed_back=True, fake=fake)
+
+    text, = [args[-1] for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    marks = " ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧"
+    said = text.removesuffix(marks)
+    kept = ["the total assert is gone", "forged"]
+    assert (text.endswith(marks), [c for c in "\n\r⟦⟧⟂" if c in said], [w for w in kept if w not in said]) == (
+        True, [], [])
+
+
+def test_6484_a_case_a_reject_does_not_name_is_judged_again_alone_and_its_pass_rerecords_it(drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    named, unnamed = owned.values()
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("".join("- [x] %s\n" % step for step in owned)
+                                             + "- [ ] add three ⟦criterion 1⟧\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    judged = []
+
+    class RejectsOneThenPasses(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "detach-leaf.sh":
+                judged.append(list(args[args.index(".tdd/issue-12-spec.md") + 1:]))
+            if os.path.basename(name) != "wait-leaf.sh":
+                return answer
+            rejecting = len(judged) == 1
+            (wt / ".tdd" / "verify-test-change.reason").write_text(
+                "%s lost an assert\nVERDICT: REJECT\n" % named if rejecting else "VERDICT: PASS\n")
+            return int(rejecting), "", ""
+
+    fake = _routed(monkeypatch, RejectsOneThenPasses(
+        wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal), ("stop-requested.sh", None): (3, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    marked = [case for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"
+              for text in args[3:] for case in owned.values()
+              if text.endswith(" ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case)]
+    approved = [case for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)
+                for case in args if case in owned.values()]
+    assert (code, judged, marked, approved) == (0, [[named, unnamed], [unnamed]], [named], [unnamed])
+
+
+def test_6484_a_case_whose_id_only_begins_the_id_a_reject_names_is_judged_again_not_given_a_step(drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_a",
+             "add two ⟦criterion 1⟧": "tests/test_one.py::test_ab"}
+    unnamed, named = owned.values()
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("".join("- [x] %s\n" % step for step in owned)
+                                             + "- [ ] add three ⟦criterion 1⟧\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    judged = []
+
+    class RejectsOneThenPasses(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "detach-leaf.sh":
+                judged.append(list(args[args.index(".tdd/issue-12-spec.md") + 1:]))
+            if os.path.basename(name) != "wait-leaf.sh":
+                return answer
+            rejecting = len(judged) == 1
+            (wt / ".tdd" / "verify-test-change.reason").write_text(
+                "%s lost an assert\nVERDICT: REJECT\n" % named if rejecting else "VERDICT: PASS\n")
+            return int(rejecting), "", ""
+
+    fake = _routed(monkeypatch, RejectsOneThenPasses(
+        wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal), ("stop-requested.sh", None): (3, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    marked = [case for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"
+              for text in args[3:] for case in owned.values()
+              if text.endswith(" ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case)]
+    approved = [case for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)
+                for case in args if case in owned.values()]
+    assert (code, judged, marked, approved) == (0, [[unnamed, named], [unnamed]], [named], [unnamed])
+
+
+def test_6484_a_reject_whose_reason_names_no_judged_case_by_id_adds_one_step_for_each_of_them(drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("".join("- [x] %s\n" % step for step in owned)
+                                             + "- [ ] add three ⟦criterion 1⟧\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    verdicts = []
+
+    class RejectsOnceThenPasses(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "wait-leaf.sh":
+                return answer
+            verdicts.append(int(not verdicts))
+            (wt / ".tdd" / "verify-test-change.reason").write_text(
+                "the merge dropped an assert\nVERDICT: REJECT\n" if verdicts[-1] else "VERDICT: PASS\n")
+            return verdicts[-1], "", ""
+
+    fake = _routed(monkeypatch, RejectsOnceThenPasses(
+        wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal), ("stop-requested.sh", None): (3, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    marked = [[case for case in owned.values() if text.endswith(" ⟦puts-back: %s⟧ ⟦diff-checked⟧" % case)]
+              for script, args, _, _ in fake.calls if script == "add-ledger-step.sh" for text in args[3:]]
+    assert (code, marked) == (0, [[case] for case in owned.values()])
+
+
+def test_6484_a_reject_on_a_ledger_with_no_unchecked_step_adds_the_step_after_its_last_step(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("- [x] %s\n- [x] add two ⟦criterion 1⟧\n" % step)
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    fake = _verdict_ends(wt, monkeypatch, step, 1)
+
+    drive(handed_back=True, fake=fake)
+
+    added = [args for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    assert len(added) == 1, added
+    path, where, anchor, *texts = added[0]
+    anchored = [line for line in ledger.read_text().splitlines() if anchor in line]
+    marked = [text.endswith(" ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧") for text in texts]
+    assert (path, where, anchored, marked) == (
+        ".tdd/issue-12.md", "after", ["- [x] add two ⟦criterion 1⟧"], [True])
+
+
+def test_6484_a_reject_before_an_untagged_next_step_adds_a_step_with_the_locking_steps_criterion(drive, monkeypatch):
+    wt = drive.wt
+    step = "add two ⟦criterion 2⟧"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line(LOCKED_FILE, "test_same", step) + "\n")
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("- [x] add one ⟦criterion 1⟧\n- [x] %s\n- [ ] add three\n" % step)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+
+    class AddsForReal(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "add-ledger-step.sh":
+                return answer
+            return add_ledger_step.main(list(args)), "", ""
+
+    fake = _routed(monkeypatch, AddsForReal(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    added = [line for line in ledger.read_text().splitlines() if "⟦puts-back: " in line]
+    assert (code, [line.endswith(" ⟦added⟧ ⟦criterion 2⟧") for line in added]) == (0, [True])
+
+
+def test_6484_a_reject_of_cases_from_two_criteria_before_an_untagged_step_tags_each_added_step_with_its_own(
+        drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 2⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 3⟧": "tests/test_two.py::test_other"}
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("".join("- [x] %s\n" % step for step in owned) + "- [ ] add three\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text(
+        "%s and %s each lost an assert\nVERDICT: REJECT\n" % tuple(owned.values()))
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+
+    class AddsForReal(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "add-ledger-step.sh":
+                return answer
+            return add_ledger_step.main(list(args)), "", ""
+
+    fake = _routed(monkeypatch, AddsForReal(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal),
+                                                 ("stop-requested.sh", None): (3, ""),
+                                                 ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    added = [line for line in ledger.read_text().splitlines() if "⟦puts-back: " in line]
+    tagged = [(case, line.rsplit(" ⟦added⟧ ", 1)[-1]) for line in added
+              for case in owned.values() if "⟦puts-back: %s⟧" % case in line]
+    assert (code, tagged) == (0, [("tests/test_one.py::test_same", "⟦criterion 2⟧"),
+                                  ("tests/test_two.py::test_other", "⟦criterion 3⟧")])
+
+
+@pytest.mark.parametrize("others, criterion", [
+    ("- [x] add one ⟦criterion 3⟧\n- [x] add zero ⟦criterion 2⟧\n", 3), ("", 1)], ids=["first named", "none named"])
+def test_6484_a_reject_with_neither_next_nor_locking_step_tagged_adds_a_step_with_the_ledgers_first_criterion_else_1(
+        drive, monkeypatch, others, criterion):
+    wt = drive.wt
+    step = "add two"
+    (wt / frozen_record.record_path(step)).write_text(
+        frozen_record.body_line(LOCKED_FILE, "test_same", step) + "\n")
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("- [x] %s\n%s- [ ] add three\n" % (step, others))
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+
+    class AddsForReal(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "add-ledger-step.sh":
+                return answer
+            return add_ledger_step.main(list(args)), "", ""
+
+    fake = _routed(monkeypatch, AddsForReal(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    added = [line for line in ledger.read_text().splitlines() if "⟦puts-back: " in line]
+    assert (code, [line.endswith(" ⟦added⟧ ⟦criterion %d⟧" % criterion) for line in added]) == (0, [True])
+
+
+def test_6484_a_case_an_unticked_puts_back_step_already_names_is_left_out_of_the_judgement(drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    repaired, other = owned.values()
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "".join("- [x] %s\n" % step for step in owned)
+        + "- [ ] put the check back ⟦puts-back: %s⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧\n" % repaired)
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    fake = _routed(monkeypatch, Fake(wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal),
+                                          ("stop-requested.sh", None): (3, ""),
+                                          ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    judged = [list(args[args.index(".tdd/issue-12-spec.md") + 1:])
+              for script, args, _, _ in fake.calls if script == "detach-leaf.sh"]
+    marked = [case for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"
+              for text in args[3:] for case in owned.values() if "⟦puts-back: %s⟧" % case in text]
+    assert (code, judged, marked) == (0, [[other]], [other])
+
+
+def test_6484_cases_all_named_by_unticked_puts_back_steps_launch_no_test_change_verdict(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] %s\n- [ ] put the check back ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧ ⟦added⟧ "
+        "⟦criterion 1⟧\n" % step)
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    rerecorded = [args[0] for script, args, _, _ in fake.calls if script == "tests-frozen.sh"]
+    launched = [args for script, args, _, _ in fake.calls if script == "detach-leaf.sh"]
+    assert (code, "rerecord-rebased" in rerecorded, launched) == (0, True, [])
+
+
+def test_6484_cases_all_named_by_unticked_puts_back_steps_still_record_the_pre_rebase_sha(drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] %s\n- [ ] put the check back ⟦puts-back: tests/test_one.py::test_same⟧ ⟦diff-checked⟧ ⟦added⟧ "
+        "⟦criterion 1⟧\n" % step)
+    fake = _verdict_ends(wt, monkeypatch, step, 0)
+
+    drive(handed_back=True, fake=fake)
+
+    record = wt / ".tdd" / "issue-12-rebased-from"
+    assert record.exists() and record.read_text() == PRE + "\n"
+
+
+def test_6484_a_reject_of_a_case_a_ticked_puts_back_step_names_bails_revise_exhausted_and_adds_no_step(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    case = "tests/test_one.py::test_same"
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] %s\n- [x] put it back ⟦puts-back: %s⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧\n"
+        "- [ ] add three ⟦criterion 1⟧\n" % (step, case))
+    reason = "the merge dropped the assert on the total"
+    (wt / ".tdd" / "verify-test-change.reason").write_text(reason + "\nVERDICT: REJECT\n")
+    notes = []
+
+    class ReadsTheBailNote(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            if os.path.basename(name) == "bail.sh" and "--note-file" in args:
+                with open(os.path.join(cwd, args[args.index("--note-file") + 1])) as note:
+                    notes.append(note.read())
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    fake = _routed(monkeypatch, ReadsTheBailNote(
+        wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, out, _ = drive(handed_back=True, fake=fake)
+
+    bails = [args[:4] for script, args, _, _ in fake.calls if script == "bail.sh"]
+    added = [args for script, args, _, _ in fake.calls if script == "add-ledger-step.sh"]
+    assert (code, out.splitlines()[-1], bails, added,
+            [(case in note, reason in note) for note in notes]) == (
+        1, "stopped at 3 bailed revise-exhausted",
+        [("12", "revise-exhausted", "test-change", "--note-file")], [], [(True, True)])
+
+
+def test_6484_a_reject_leaving_unnamed_a_case_with_a_ticked_puts_back_step_does_not_bail_and_judges_it_again(
+        drive, monkeypatch):
+    wt = drive.wt
+    owned = {"add one ⟦criterion 1⟧": "tests/test_one.py::test_same",
+             "add two ⟦criterion 1⟧": "tests/test_two.py::test_other"}
+    named, unnamed = owned.values()
+    for step, case in owned.items():
+        (wt / frozen_record.record_path(step)).write_text(frozen_record.body_line(*case.split("::"), step) + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "".join("- [x] %s\n" % step for step in owned)
+        + "- [x] put it back ⟦puts-back: %s⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧\n" % unnamed
+        + "- [ ] add three ⟦criterion 1⟧\n")
+    with open(run_dir.issue_file(run_dir.main_tree_from_files(str(wt)), 12, "-branch-base"), "w") as record:
+        record.write("c" * 40 + "\n")
+    refusal = "".join("%s (%s)\n" % (case.split("::")[1], step) for step, case in owned.items())
+    verdicts = []
+
+    class RejectsOneThenPasses(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "wait-leaf.sh":
+                return answer
+            verdicts.append(int(not verdicts))
+            (wt / ".tdd" / "verify-test-change.reason").write_text(
+                "%s lost an assert\nVERDICT: REJECT\n" % named if verdicts[-1] else "VERDICT: PASS\n")
+            return verdicts[-1], "", ""
+
+    fake = _routed(monkeypatch, RejectsOneThenPasses(
+        wt, {("tests-frozen.sh", "rerecord-rebased"): (1, refusal), ("stop-requested.sh", None): (3, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    bails = [args for script, args, _, _ in fake.calls if script == "bail.sh"]
+    approved = [case for script, args, _, _ in fake.calls if args[:1] == ("rerecord-approved",)
+                for case in args if case in owned.values()]
+    assert (code, bails, approved) == (0, [], [unnamed])
+
+
+def test_6484_the_put_back_step_goes_before_the_next_handed_out_step_past_open_full_suite_and_human_owed_ones(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+    owed = ["- [ ] run the whole suite ⟦full-suite⟧ ⟦criterion 1⟧",
+            "- [ ] rotate the key ⟦human-owed⟧ ⟦criterion 1⟧"]
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("".join(line + "\n" for line in ["- [x] " + step, *owed, "- [ ] add three ⟦criterion 1⟧"]))
+    (wt / ".tdd" / "verify-test-change.reason").write_text("an assert was dropped\nVERDICT: REJECT\n")
+    add_ledger_step = importlib.import_module("veri.add_ledger_step")
+
+    class AddsForReal(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) != "add-ledger-step.sh":
+                return answer
+            return add_ledger_step.main(list(args)), "", ""
+
+    fake = _routed(monkeypatch, AddsForReal(wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (1, "")}))
+
+    code, _, _ = drive(handed_back=True, fake=fake)
+
+    opened = [line for line in ledger.read_text().splitlines() if line.startswith("- [ ] ")]
+    assert (code, ["⟦puts-back: " in line for line in opened], opened[:2]) == (0, [False, False, True, False], owed)
+
+
+def test_6484_a_reject_naming_a_case_id_that_holds_regex_metacharacters_names_that_case_alone():
+    named_cases = importlib.import_module("veri.preflight_test_change").named_cases
+    literal, fits_as_pattern = "tests/test_one.py::test_x[a.b]", "tests/test_one.py::test_xa"
+    reason = "%s lost an assert\nVERDICT: REJECT\n" % literal
+
+    assert named_cases(reason, [literal, fits_as_pattern]) == [literal]

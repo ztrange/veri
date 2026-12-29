@@ -5,8 +5,10 @@ import os
 import subprocess
 import sys
 
+import run_dir
 from case_history import unquoted
 
+SPEC_SUFFIX = "-spec.md"
 SCRIPTS = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
 
 
@@ -207,6 +209,12 @@ def check_stop(where, wt):
         raise Stop(where, "stop-requested.sh exit %d%s" % (code, " " + mode if mode else ""), code)
 
 
+def stop_if_now(where, wt, call, stop):
+    """Raise <stop> at <where> with exit 2 when stop-requested.sh, run through <call>, says now."""
+    if call(script("stop-requested.sh"), cwd=wt)[1].strip() == "now":
+        raise stop(where, "stop-requested.sh exit 0 now", 2)
+
+
 def launch(where, wt, name, command, *args, env, out, err, clear=()):
     """A leaf under *Launching a leaf* (FC8): the stop check, refused_by(), the completion files and <clear> removed,
     then detach-leaf.sh supervise.sh <name> <command> <args>, its stdout to <out> and its stderr to <err>."""
@@ -218,6 +226,30 @@ def launch(where, wt, name, command, *args, env, out, err, clear=()):
             os.remove(os.path.join(wt, path))
     checked(where, script("detach-leaf.sh"), script("supervise.sh"), name, script(command), *args, cwd=wt, env=env,
             out=out, err=err)
+
+
+TEST_CHANGE_LEAF = "verdict-test-change"
+TEST_CHANGE_REASON = "verify-test-change.reason"
+
+
+def test_change_launch(n, base, cases):
+    """launch()'s (command and args, output files) for the test-change verdict over <cases>."""
+    return (("run-verdict.sh", "--branch-base", base, "test-change", run_dir.issue_file("", n, SPEC_SUFFIX), *cases),
+            {"out": run_dir.run_file("", TEST_CHANGE_REASON),
+             "err": run_dir.run_file("", "verify-test-change.err")})
+
+
+def test_change_reason(wt):
+    with open(run_dir.run_file(wt, TEST_CHANGE_REASON)) as f:
+        return f.read()
+
+
+def approve_test_change(where, wt, n, cases, run=checked):
+    """<cases> re-recorded with the verify-test-change reason as the approval, then commented on the issue, each
+    script call made through <run> at <where>."""
+    run(where, script("tests-frozen.sh"), "rerecord-approved", run_dir.ledger("", n), "--approval",
+        test_change_reason(wt), *cases, cwd=wt)
+    run(where, script("comment.sh"), n, "test-change", *cases, cwd=wt)
 
 
 def refused_by(where, wt):

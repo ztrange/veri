@@ -275,6 +275,11 @@ def branch_base(where, wt, n):
         raise Stop(where, "branch-base record of issue %s" % n, 2) from None
 
 
+def plan_commit_commands(path, subject):
+    paths = (path, added_file(path))
+    return ("git", "add", "--", *paths), ("git", "commit", "-q", "-m", subject, "--", *paths)
+
+
 def append_repair(here, texts, subject):
     """<texts> appended as steps after the ledger's last step through add-ledger-step.sh, then the ledger and its
     added-steps record committed as one plan: commit, <subject>, stopping at <here.stage>:
@@ -285,7 +290,6 @@ def append_repair(here, texts, subject):
     code = add_ledger_step.add(request, add_ledger_step.Options(commit=False))
     if code != 0:
         return code
-    paths = [path, added_file(path)]
-    checked(here.stage, "git", "add", "--", *paths, cwd=here.wt)
-    checked(here.stage, "git", "commit", "-q", "-m", subject, "--", *paths, cwd=here.wt)
+    for command in plan_commit_commands(path, subject):
+        checked(here.stage, *command, cwd=here.wt)
     return 0

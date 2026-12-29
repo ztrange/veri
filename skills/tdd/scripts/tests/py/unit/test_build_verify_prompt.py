@@ -3847,6 +3847,49 @@ def test_test_change_prompt_carries_a_moved_cases_helpers_from_the_file_it_moved
                    for half in (before, after)]) == (0, [["6111"], ["6333"]])
 
 
+def test_test_change_prompt_takes_heads_locked_body_ahead_of_a_rebased_from_shas_6484(
+        tmp_path, monkeypatch, run_cli, fed_commits, build_verify_prompt):
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    case_history = importlib.import_module("case_history")
+    prompts = tmp_path / "prompts-6484"
+    prompts.mkdir()
+    (prompts / "verify-test-change.md").write_text("SLOT-BEGIN\n{{TEST_CHANGES}}\nSLOT-END\n")
+    (prompts / "_shared.md").write_text("shared\n")
+    (prompts / "_verify-output-contract.md").write_text("contract\n")
+    monkeypatch.setattr(build_verify_prompt, "PROMPTS", str(prompts))
+    suite = "tests/test_suite.py"
+    earlier = "step one adds a case"
+    pre_rebase, on_head, at_tip = (f"def check_6484():\n    assert {n}\n\n\ndef test_pinned_6484():\n    check_6484()\n"
+                                   for n in ("6222", "6111", "6333"))
+    env = {"VERI_ISSUE": "12"}
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / suite).write_text("# base\n")
+    repo = fed_commits(root=tmp_path, branch="main")
+    repo.add("tests")
+    base = repo.commit("base")
+    (tmp_path / suite).write_text(pre_rebase)
+    run_cli(tests_frozen, ["record", "--step", earlier, suite], env=env, cwd=tmp_path)
+    repo.add("tests")
+    sha = repo.commit("locked, before the rebase")
+    repo.checkout(base)
+    (tmp_path / ".tdd" / "ledger.md").write_text("- [x] %s\n" % earlier)
+    (tmp_path / ".tdd" / "issue-12-rebased-from").write_text(sha + "\n")
+    for subject, text in (("locked", on_head), ("tip", at_tip)):
+        (tmp_path / suite).write_text(text)
+        repo.add("tests")
+        repo.commit(subject)
+    monkeypatch.setattr(case_history, "revisions_of", lambda tip, path: [tip])
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+
+    code, out, _ = run_cli(build_verify_prompt, ["--branch-base", "0123abc", "test-change", str(spec),
+                                                 suite + "::test_pinned_6484"], env=env, cwd=tmp_path)
+
+    locked = out.partition("Locked body:")[2].partition("Body at HEAD:")[0]
+    assert (code, re.findall(r"def check_6484\(\):\n    assert (\d+)", locked)) == (0, ["6111"])
+
+
 def test_test_change_prompt_exits_2_naming_the_id_whose_locked_body_no_revision_holds_6483(
         tmp_path, monkeypatch, run_cli, fed_commits, build_verify_prompt):
     tests_frozen = importlib.import_module("veri.tests_frozen")

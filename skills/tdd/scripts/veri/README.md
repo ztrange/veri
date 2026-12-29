@@ -629,7 +629,13 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `conductor(wt)`: `{"pid", "started"}` as `<wt>/.tdd/conductor.pid` names them, `None` without one: the conductor a wait record is written for (FC7).
 - `settle(wt, n, name, lines)`: writes `.tdd/issue-<n>-<name>` and prints its lines; 0. `read_settled(path)`: its `{key: value}`; OSError when unreadable. `read_lines(lines)`: the `{key: value}` of a settled file's lines. `settled_file(wt, n, name)`: that file's path.
 - The fused halves of a step (PRD 027.4-027.6): `entry(argv, name, run)`, their main (usage and 2, the `stopped at` line on a `Stop`, `waiting on <name>` and 3 on a `Waiting(name)`, a wait whose slice ran out); `step_env(n, step, **more)` and `mark(where, wt, n, step, *fields, **more)`, the run context and a conductor mark.
-- `check_stop(where, wt)`: a leaf launch's stop check; `Stop` at `where` unless `stop-requested.sh` exits 3, or 0 saying `at-ledger`. `launch(where, wt, name, command, *args, env, out, err, clear=())`: a leaf under *Launching a leaf* (FC8), stopped with exit 2 by `refused_by(where, wt)` before it removes or opens any file while `.tdd/leaf.owner` names a live leaf (`supervise.still_alive_owner`, supervise.sh's own test of a live owner; no wait here, its own name included), so a refused launch leaves every leaf output as it was (#5044). `wait_over(code, at, record)`: what follows a wait, `Waiting(at)` on 3, else the record removed. `wait(wt, n, owner, name, rejected_step=None)`: `wait-leaf.sh`, raising on 3, else the leaf's code with the wait record removed, or, with `rejected_step`, moved to owner `<owner>-rejected` naming that step on a `verdict-<phase>` exit 1, for `revise.sh` to hand back (PRD 038.9). `save_wait`/`load_wait(wt, n, owner, …)`: the wait record `.tdd/issue-<n>-<owner>-wait` (`wait_record(wt, n, owner)` its path), discarded under another conductor (FC5-FC7).
+- `check_stop(where, wt)`: a leaf launch's stop check; `Stop` at `where` unless `stop-requested.sh` exits 3, or 0 saying `at-ledger`. `stop_if_now(where, wt, call, stop)`: raises `stop` at `where` with exit 2 when `stop-requested.sh`, run through `call`, says `now`. `launch(where, wt, name, command, *args, env, out, err, clear=())`: a leaf under *Launching a leaf* (FC8), stopped with exit 2 by `refused_by(where, wt)` before it removes or opens any file while `.tdd/leaf.owner` names a live leaf (`supervise.still_alive_owner`, supervise.sh's own test of a live owner; no wait here, its own name included), so a refused launch leaves every leaf output as it was (#5044). `wait_over(code, at, record)`: what follows a wait, `Waiting(at)` on 3, else the record removed. `wait(wt, n, owner, name, rejected_step=None)`: `wait-leaf.sh`, raising on 3, else the leaf's code with the wait record removed, or, with `rejected_step`, moved to owner `<owner>-rejected` naming that step on a `verdict-<phase>` exit 1, for `revise.sh` to hand back (PRD 038.9). `save_wait`/`load_wait(wt, n, owner, …)`: the wait record `.tdd/issue-<n>-<owner>-wait` (`wait_record(wt, n, owner)` its path), discarded under another conductor (FC5-FC7).
+- `SPEC_SUFFIX`: the suffix of an issue's captured spec file, for `run_dir.issue_file`.
+- `TEST_CHANGE_LEAF`: the name of the leaf that gives the `test-change` verdict.
+- `TEST_CHANGE_REASON`: the file name, under `.tdd/`, of the `test-change` verdict's reason.
+- `test_change_launch(n, base, cases)`: `launch`'s command and arguments, and its `out` and `err`, for the `test-change` verdict over `cases`.
+- `test_change_reason(wt)`: the text of the run's verify-test-change reason file.
+- `approve_test_change(where, wt, n, cases, run=checked)`: the `cases` re-recorded with that reason as the approval, then the `test-change` comment, each call made as `run(where, …)`, which raises on a failure at `<where>`. `preflight_test_change` passes `preflight_support.checked`, for its own `Stop`.
 - `report(where, wt, path, *keys, every=False)`: a leaf's report lines through `extract-result.sh`, printing none of it (FC2). `changed_paths(where, wt)`: each changed or untracked file, one by one (`git status --porcelain --untracked-files=all`), a rename by its new path.
 
 ## harvest_usage
@@ -927,7 +933,7 @@ Every query runs in the current directory through `git.git`; a git failure becom
 - `toplevel()`: the working tree's root, `None` outside a repository. `has_rev(rev)`: bool. `current_branch()`: the abbreviated HEAD. `default_branch()`: origin's default branch as `refs/remotes/origin/HEAD` names it, asking no remote; raises `git.GitFailed` when it names none.
 - `text_at(rev, path, quiet=False)`: the file's text at `rev`, `""` when git cannot show it. `cases_at(rev, path)`: `{case name: body}`; raises OSError when git cannot read `rev`.
 - `kept_answers`: `None`, or a dict in which `text_at`, `cases_at`, `paths_at`, `revisions`, `commit_of` and `step_commits` keep answers; `tests_frozen.main` and `verify_prompt_frozen_changes.section` set and clear it.
-- `revisions(path, since=None)`: shas of the commits that touched `path`, newest first. `subject(rev)`: its subject plus a newline.
+- `revisions(path, since=None)`: shas of the commits that touched `path`, newest first. `revisions_of(tip, path)`: the same over `tip`'s history. `subject(rev)`: its subject plus a newline.
 - `paths_at(rev, directory)`: the files directly in `directory` at `rev`, `""` meaning the root; [] when git cannot list.
 - `paths_holding(rev, needle)`: the files at `rev` containing the literal `needle`; [] when none does or git cannot search.
 - `paths_holding_escaped(rev, needle)`: the same, plus the files spelling `needle` with a backslash before any character.
@@ -979,6 +985,7 @@ The `check-earlier` subcommand and the judgement of a frozen case that `check` s
 - `check_earlier(ledger, step, exempt=(), sanctioned=())`: the subcommand; returns the exit code.
 - `FrozenCase(name, case, digests, text, helpers)`: a case as frozen. `keeps_assertions(frozen, before, after)`: True when `after` keeps the frozen body's assertions and helpers.
 - `verify_green_skipped(number)`: True when the run of issue `number` skips verify-green.
+- `put_back_keys(lines)`: the (file, case) keys the unticked steps of `lines` name in a trailing `⟦puts-back: <file>::<case>⟧` mark.
 
 ## tests_frozen_rerecord
 The re-record commands of `tests_frozen`, dispatched by `tests_frozen`'s `rerecord-*` subcommands, and the readers both modules share; it never imports `tests_frozen`.
@@ -1386,6 +1393,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `preflight_baseline`: preflight's baseline suite tiers and the settled lines it prints once they pass.
 - `preflight_readiness`: preflight's environment and readiness checks, with the permissions record.
 - `preflight_support`: the process helpers, pending wait and carried state `preflight`'s modules share.
+- `preflight_test_change`: the test-change verdict over the locked cases a rebase changed, and what it settles; `preflight` and `resume_rebase` import it.
 - `plan-publish.sh`: SKILL.md step 2's fixed tail once the plan is written, in one call.
 - `run-start.sh`: SKILL.md step 1's fixed calls after preflight, in one call.
 - `resume-start.sh`: RESUME.md sub-steps 1-4's fixed calls and the owed verify-plan launch, in one call.
@@ -1450,6 +1458,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `rejected(wt, n, stage, step)`: `(at, values)` of the stage's `<stage>-rejected` wait record when it names `step` by `ledger.same_step`, else `None`, a record naming another step or none removed (S1).
 - `record(here, step, facts=())`: the record `read_by` names, its step and each `(key, value)` of `facts` refreshed from their committed sources, one `record-refreshed` event per rewritten key (PRD 038.1 SC1-SC4, SC8); `None`, the `seam=<stage> code=1 reason=record next=seam-settle.sh …` line printed for the first stage it reads, when no record it reads names the step. A missing record is the seam; one that cannot be read raises `OSError` (exit 2).
 - `append_repair(here, texts, subject)`: `texts` appended as steps after the ledger's last one through `add-ledger-step.sh`, the ledger and its added-steps record committed as one plan: commit, `subject`; stopping at `here.stage`; returns `add-ledger-step.sh`'s exit code, nothing committed unless 0 (`verify_branch`'s `⟦branch-repair⟧`, `quality_step`'s `⟦quality-repair⟧`, #4760).
+- `plan_commit_commands(path, subject)`: the `git add` and `git commit` argument tuples that commit the ledger at `path` and its added-steps record alone as `subject`, run in order by the caller under its own `checked` (`append_repair`, `preflight`, `diff_step`).
 - `kind(line)`: a `FLAGS:` or `CANDIDATES:` value's class, its first word. `detail(line, last=False)`: what it names after its class, the text after the first `|` (the last with `last`).
 - `leave_reject(wt, phase, reason)`: a REJECT left as verify-`phase`'s, `.tdd/verdict-<phase>.exit` holding 1 and `reason` in `.tdd/verify-<phase>.reason`.
 - `copied_code(where, wt, n)`: `(code, stdout)` of `copied-code.sh` (`COPIED_CODE`), its exit 2 a `Stop` at `where`. `reject_copied(run, phase, where, copied)`: `copied` left as verify-`phase`'s REJECT with the half's rejected record, then a `Stop` at `where` with exit 1. The green and refactor halves share both.
@@ -1564,8 +1573,13 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `SCRIPTS`: the scripts directory. `script(name)`: the path of `<name>` in it. `run_script(name, *args, cwd, env)`: one process, `(code, stdout, stderr)`. `label(name, *args)`: the call as printed. `call(name, *args, cwd, env)`: `run_script` printed as an inner call with its exit code. `checked(step, name, *args, ok, **kw)`: `call`'s stdout, raising `Stop(step, what, code)` on an exit not in `ok`.
 - `detached(name, cmd, job, started)`, `wait_on(name, wt, env, alone)`: a command started through `detach-command.sh` and waited on; the wait's exit code. `job` is a `Job(wt, env, alone)`. `detached` calls `started()` between the two.
 - `issue_body(n, wt)`: a temporary file holding the issue's body.
-- `CARRIED`: what one run of `preflight` settles for the rest of it. `save_pending(wt, n, *fields)`, `load_pending(wt, n)`: the wait record preflight exits 3 on, written once a suite is started and before the wait on it, so a call killed while waiting is picked up by the next one; `drop_pending(wt, n)` removes it when the baseline ends or stops. `carried_lines()`: its `stray=` and `rebased_from=` lines. `stopped(step, what, code)`: prints them and `stopped at <step> <what>`, returning `code`.
+- `CARRIED`: what one run of `preflight` settles for the rest of it. `save_pending(wt, n, *fields)`, `load_pending(wt, n)`: the wait record preflight exits 3 on, written once a suite is started and before the wait on it, so a call killed while waiting is picked up by the next one; `drop_pending(wt, n)` removes it when a waited test-change verdict is settled, or the baseline ends or stops. `carried_lines()`: its `stray=` and `rebased_from=` lines. `stopped(step, what, code)`: prints them and `stopped at <step> <what>`, returning `code`.
 - `leased_push(wt, pre)`: publish a resume rebase that moved the branch, from a clean tree.
+
+## preflight_test_change
+- `RefusedRerecord(n, wt, what, code, cases)`: a refused `rerecord-rebased`. `refused_cases(wt, ledger, refused)`, `without_put_back(wt, ledger, cases)`, `named_cases(reason, cases)`: the cases to judge. `launch_test_change(refused)`, `settle_test_change(refused)`: the verdict's launch and settlement.
+- `bail_if_put_back_before(refused)`, `add_puts_back(n, wt, cases, run)`: the second-REJECT bail and the committed put-back step.
+- `recorded_base(n, wt, main)`, `ledger_path(n)`, `SET_UP_STEP`, `REBASED_FROM`: what `preflight` shares with the judgement.
 
 ## run_start
 - `preflight_file(n)`: the settled file `preflight.sh` wrote for issue `<n>`, under its worktree when called from the main tree, else under this directory's `.tdd/`.

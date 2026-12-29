@@ -1,14 +1,16 @@
 """resume-start.sh's carried rebase conflict: develop-rebase and verify-rebase, then the tip published or reset."""
 import os
 import sys
+from functools import partial
 
 import fused
 import fused_step
 import pr_finish
+import preflight_support
 import run_dir
 import tunables
 
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.issue_file("", "%s", fused.SPEC_SUFFIX)
 SUBSTEP_4 = "4"
 NEXT_PENDING = "next-pending-refactor.sh"
 REBASE_OWNER = "resume-rebase"
@@ -17,6 +19,11 @@ BASE_RECORD = ".tdd/issue-%s-branch-base"
 BASE_KEPT = ".tdd/issue-%s-resume-rebase-base"
 REBASE_NOTE = ".tdd/resume-rebase-note.md"
 REBASE_REASON = ".tdd/verify-rebase.reason"
+UNRESOLVED = "rebase-unresolved"
+NO_VERDICT = "no-verdict"
+CONFLICT_LINE = "conflict="
+DEVELOP_REBASE = "develop-rebase"
+REBASE_PHASE = "rebase"
 
 
 def carried_rebase(resume, preflight, text):
@@ -27,7 +34,9 @@ def carried_rebase(resume, preflight, text):
     Draft PR step. An exit-3 wait resumes the same leaf on the next call."""
     n, wt, settled = resume
     pre = settled.get("pre_rebase_sha")
-    if not pre or _read(wt, REBASED % n) == pre:
+    if not pre:
+        return _left_rebased_from(resume)
+    if _read(wt, REBASED % n) == pre:
         return
     kept = os.path.join(wt, BASE_KEPT % n)
     if not os.path.exists(kept):
@@ -35,10 +44,28 @@ def carried_rebase(resume, preflight, text):
             f.write((_read(wt, BASE_RECORD % n) or "") + "\n")
     waited = fused.load_wait(wt, n, REBASE_OWNER)
     state = waited[1] if waited is not None else _start_rebase(resume, preflight, text)
-    cause = _rebase_leaves(resume, state)
-    if cause is None:
-        return _rebased(resume, state, pre)
-    return _unresolved(resume, preflight, state, cause)
+    if "cases" in state:
+        _settle_test_change(resume, state)
+    else:
+        cause = _rebase_leaves(resume, state)
+        if cause is not None:
+            return _unresolved(resume, preflight, state, cause)
+        _rebased(resume, state, pre)
+    with open(os.path.join(wt, REBASED % n), "w") as f:
+        f.write(pre + "\n")
+    os.remove(os.path.join(wt, BASE_KEPT % n))
+
+
+def _left_rebased_from(resume):
+    """A rebased-from file an earlier launch left: the frozen tests re-recorded against its last sha."""
+    import preflight_test_change
+    waited = fused.load_wait(resume.wt, resume.n, REBASE_OWNER)
+    if waited is not None:
+        _settle_test_change(resume, waited[1])
+    else:
+        shas = (_read(resume.wt, run_dir.issue_file(".", resume.n, preflight_test_change.REBASED_FROM)) or "").split()
+        if shas and _rerecord(resume, {}, shas[-1]):
+            os.remove(run_dir.issue_file(resume.wt, resume.n, preflight_test_change.REBASED_FROM))
 
 
 def _start_rebase(resume, preflight, text):
@@ -50,12 +77,12 @@ def _start_rebase(resume, preflight, text):
     done = fused.checked(SUBSTEP_4, fused.script("ledger-steps.sh"), "last-done", cwd=wt, stdin=text,
                          ok=(0, 3)).strip()
     onto = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "origin/" + settled["default_branch"], cwd=wt).strip()
-    state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": "develop-rebase"}
-    conflicting = "\n".join(line[len("conflict="):] for line in preflight if line.startswith("conflict="))
-    prompt = ".tdd/develop-rebase.prompt"
-    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "rebase", SPEC % n, step, settled["fast_cmd"],
+    state = {"onto": onto, "step": step, "done": done, "rejected": 0, "leaf": DEVELOP_REBASE}
+    conflicting = "\n".join(line[len(CONFLICT_LINE):] for line in preflight if line.startswith(CONFLICT_LINE))
+    prompt = ".tdd/%s.prompt" % DEVELOP_REBASE
+    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), REBASE_PHASE, SPEC % n, step, settled["fast_cmd"],
                   onto, pre, conflicting, cwd=wt, out=prompt)
-    _develop(resume, state, "develop-rebase", prompt)
+    _develop(resume, state, DEVELOP_REBASE, prompt)
     return state
 
 
@@ -65,13 +92,13 @@ def _rebase_leaves(resume, state):
     while True:
         leaf = state["leaf"]
         code = fused.wait(wt, n, REBASE_OWNER, leaf)
-        if leaf == "develop-rebase":
+        if leaf == DEVELOP_REBASE:
             cause = _settle_develop(wt, state, code)
             if cause is not None:
                 return cause
         elif leaf == "revise-rebase":
             if code != 0:
-                return "rebase-unresolved"
+                return UNRESOLVED
             _commit_repair(n, wt)
         elif code == 0:
             return None
@@ -79,19 +106,19 @@ def _rebase_leaves(resume, state):
             _revise(resume, state)
             continue
         else:
-            return "rebase-unresolved" if code == 1 else "no-verdict"
+            return UNRESOLVED if code == 1 else NO_VERDICT
         _verify(resume, state)
 
 
 def _settle_develop(wt, state, code):
     """A finished develop-rebase: `--resolved <onto>` run on a RESOLVED report; the bail cause, else None."""
-    verdict = fused.report(SUBSTEP_4, wt, ".tdd/develop-rebase.out", "REBASE")["REBASE"] or ""
+    verdict = fused.report(SUBSTEP_4, wt, ".tdd/%s.out" % DEVELOP_REBASE, "REBASE")["REBASE"] or ""
     resolved = code == 0 and verdict.partition(" — ")[0] == "RESOLVED"
     if not resolved:
-        return "rebase-unresolved"
+        return UNRESOLVED
     replaced = fused.call(fused.script("rebase-onto-default.sh"), "--resolved", state["onto"], cwd=wt)
     if replaced[0] != 0:
-        return "no-verdict"
+        return NO_VERDICT
     state["replaced"] = replaced[1].strip()
     return None
 
@@ -101,7 +128,7 @@ def _revise(resume, state):
     n, wt, settled = resume
     state["rejected"] += 1
     prompt = ".tdd/revise-rebase.prompt"
-    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "revise", "rebase", SPEC % n, state["step"],
+    fused.checked(SUBSTEP_4, fused.script("build-develop-prompt.sh"), "revise", REBASE_PHASE, SPEC % n, state["step"],
                   settled["fast_cmd"], REBASE_REASON, cwd=wt, out=prompt, env=tunables.with_values(VERI_ISSUE=n))
     _develop(resume, state, "revise-rebase", prompt)
 
@@ -133,24 +160,84 @@ def _verify(resume, state):
     state["leaf"] = "verdict-rebase"
     pre = settled["pre_rebase_sha"]
     fused.launch(SUBSTEP_4, wt, "verdict-rebase", "run-verdict.sh", "--branch-base", state["onto"],
-                 *(["--step", state["done"]] if state.get("done") else []), "rebase", SPEC % n, state["onto"], pre,
+                 *(["--step", state["done"]] if state.get("done") else []), REBASE_PHASE, SPEC % n, state["onto"], pre,
                  env=fused.step_env(n, state["step"], VERI_TEST_CMD=settled["fast_cmd"]), out=REBASE_REASON,
                  err=".tdd/verify-rebase.err")
     fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
 
 
 def _rebased(resume, state, pre):
-    """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded, then REBASED."""
+    """A verify-rebase PASS: the rebased tip published, its event marked, the frozen tests re-recorded."""
     n, wt = resume.n, resume.wt
     _end_step_diff(n, wt, pre)
     fused.checked(SUBSTEP_4, fused.script("push-branch.sh"), "--rebased-from=" + pre, cwd=wt)
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
     fused.mark(SUBSTEP_4, wt, n, state["step"], "resume-rebase", "from=" + pre, "rebased=" + head)
-    fused.checked(SUBSTEP_4, fused.script("tests-frozen.sh"), "rerecord-rebased",
-                  os.path.relpath(run_dir.ledger(".", n)), pre, cwd=wt, ok=(0, 3))
-    with open(os.path.join(wt, REBASED % n), "w") as f:
-        f.write(pre + "\n")
-    os.remove(os.path.join(wt, BASE_KEPT % n))
+    _rerecord(resume, state, pre)
+
+
+def _rerecord(resume, state, pre):
+    """The frozen tests re-recorded on the rebased tip; a refusal launches verdict-test-change over the cases it names
+    that no unticked put-back step names, and re-records them on its PASS; one that names no case stops. True when
+    there was nothing to refuse."""
+    n, wt = resume.n, resume.wt
+    ledger = os.path.relpath(run_dir.ledger(".", n))
+    rerecord = (fused.script("tests-frozen.sh"), "rerecord-rebased", ledger, pre)
+    code, out, _ = fused.call(*rerecord, cwd=wt)
+    if code in (0, 3):
+        return True
+    import preflight_test_change
+    cases = preflight_test_change.refused_cases(wt, ledger, out)
+    if code == 1 and cases:
+        with open(run_dir.issue_file(wt, n, preflight_test_change.REBASED_FROM), "a") as f:
+            f.write(pre + "\n")
+        _judge_and_settle(resume, state, preflight_test_change.without_put_back(wt, ledger, cases))
+        return
+    raise fused.Stop(SUBSTEP_4, fused.shown(*rerecord) + " exit %d" % code, code)
+
+
+def _judge_and_settle(resume, state, cases):
+    """Judges <cases> and settles the verdict, when there is any case."""
+    if cases:
+        _judge(resume, state, cases)
+        _settle_test_change(resume, state)
+
+
+def _judge(resume, state, cases):
+    """Launches verdict-test-change over <cases> and records the wait."""
+    n, wt = resume.n, resume.wt
+    args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP_4, wt, n), cases)
+    fused.launch(SUBSTEP_4, wt, fused.TEST_CHANGE_LEAF, *args, env=tunables.with_values(VERI_ISSUE=n), **files)
+    state.update(leaf=fused.TEST_CHANGE_LEAF, cases=cases)
+    fused.save_wait(wt, n, REBASE_OWNER, SUBSTEP_4, state)
+
+
+def _settle_test_change(resume, state):
+    """Waits on the launched verdict-test-change; a PASS re-records its cases, a REJECT adds the put-back step for the
+    cases it names and judges the rest again, anything else stops."""
+    import preflight_test_change
+    n, wt = resume.n, resume.wt
+    verdict = fused.wait(wt, n, REBASE_OWNER, state["leaf"])
+    if verdict == 2:
+        fused.stop_if_now(SUBSTEP_4, wt, fused.call, fused.Stop)
+        fused.checked(SUBSTEP_4, fused.script("bail.sh"), n, NO_VERDICT, "test-change", "--note-file",
+                      run_dir.run_file("", fused.TEST_CHANGE_REASON), cwd=wt)
+        raise fused.Stop(SUBSTEP_4, "bailed " + NO_VERDICT, 2)
+    if verdict == 1:
+        named = preflight_test_change.named_cases(fused.test_change_reason(wt), state["cases"])
+        try:
+            preflight_test_change.bail_if_put_back_before(
+                preflight_test_change.RefusedRerecord(n, wt, "", verdict, named))
+            preflight_test_change.add_puts_back(n, wt, named, partial(pr_finish.answered, SUBSTEP_4))
+        except preflight_support.Stop as stop:
+            raise fused.Stop(SUBSTEP_4, stop.what, stop.code) from stop
+        _judge_and_settle(resume, state, [case for case in state["cases"] if case not in named])
+        return
+    if verdict:
+        wait = (fused.script("wait-leaf.sh"), state["leaf"])
+        raise fused.Stop(SUBSTEP_4, fused.shown(*wait) + " exit %d" % verdict, verdict)
+    fused.approve_test_change(SUBSTEP_4, wt, n, state["cases"])
+    os.remove(run_dir.issue_file(wt, n, preflight_test_change.REBASED_FROM))
 
 
 def _end_step_diff(n, wt, pre):
@@ -206,18 +293,18 @@ def _unresolved(resume, preflight, state, cause):
         restore = (fused.script("rebase-onto-default.sh"), "--resolved", base)
         code = fused.call(*restore, cwd=wt)[0]
         if code != 0:
-            cause = "no-verdict"
+            cause = NO_VERDICT
             failed = ("\n`%s` could not be restored to %s: `%s` exit %d.\n"
                       % (BASE_RECORD % n, base, fused.shown(*restore), code))
     if base is not None:
         os.remove(os.path.join(wt, BASE_KEPT % n))
-    files = [line[len("conflict="):] for line in preflight if line.startswith("conflict=")]
+    files = [line[len(CONFLICT_LINE):] for line in preflight if line.startswith(CONFLICT_LINE)]
     with open(os.path.join(wt, REBASE_NOTE), "w") as f:
         f.write("The resume's rebase onto %s conflicted and was not settled (%s); the branch is back at %s.\n\n"
                 "Conflicting files:\n\n%s%s" % (state["onto"], cause, pre, "".join("- `%s`\n" % p for p in files),
                                                   failed))
-    fused.call(fused.script("bail.sh"), n, cause, "rebase", "--note-file", REBASE_NOTE, cwd=wt)
-    raise fused.Stop(SUBSTEP_4, "bailed " + cause, 1 if cause == "rebase-unresolved" else 2)
+    fused.call(fused.script("bail.sh"), n, cause, REBASE_PHASE, "--note-file", REBASE_NOTE, cwd=wt)
+    raise fused.Stop(SUBSTEP_4, "bailed " + cause, 1 if cause == UNRESOLVED else 2)
 
 
 def _read(wt, path):

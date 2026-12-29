@@ -44,7 +44,9 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   (the correction leaf did not finish cleanly, a killed-stuck one included) before verify-red. The wait's
   exit 2 can be adjudicated first (`Read` `<base directory>/ADJUDICATE.md`): the bail keeps this cause and class.
 - `revise-exhausted` — a step spent its `REVISE_BUDGET` and the blind verifier still says
-  `REJECT` → **process** failure (methodology spoke).
+  `REJECT` → **process** failure (methodology spoke). The cause also covers verify-test-change
+  saying `REJECT` a second time for the same locked case, after a merge of the default branch
+  changed it.
 - `revise-impossible` — a revise leaf answered `IMPOSSIBLE`, saying no revision can meet the
   verifier's objection. On a red, green or diff revise the bail comes only after the re-plan
   route was barred or failed: no re-plan was left, the re-plan would change the issue's

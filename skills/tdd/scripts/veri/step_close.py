@@ -27,7 +27,7 @@ LEDGER = run_dir.ledger("", "%s")
 SUBSTEP = "6"
 HALF_STAGE = "refactor-half"
 REFACTOR_HALF = run_dir.issue_file("", "%s", "-refactor-half")
-SPEC = run_dir.issue_file("", "%s", "-spec.md")
+SPEC = run_dir.issue_file("", "%s", fused.SPEC_SUFFIX)
 TESTS_FROZEN = "tests-frozen.sh"
 COMMENT = "comment.sh"
 
@@ -193,8 +193,8 @@ def checks(here, green_sha):
     if verdict == 1:
         leave_rejected(here, green_sha, skipped)
     if verdict:
-        raise fused.Stop(SUBSTEP, "verdict-test-change exit %d" % verdict, verdict)
-    approve(wt, n, skipped)
+        raise fused.Stop(SUBSTEP, "%s exit %d" % (fused.TEST_CHANGE_LEAF, verdict), verdict)
+    fused.approve_test_change(SUBSTEP, wt, n, skipped)
     fused.checked(SUBSTEP, *rerecord, cwd=wt)
 
 
@@ -203,7 +203,7 @@ def leave_rejected(here, green_sha, cases):
     wt, n, step = here.wt, here.n, here.step
     reason = ""
     with contextlib.suppress(FileNotFoundError):
-        reason = test_change_reason(wt)
+        reason = fused.test_change_reason(wt)
     reason += "".join("\nTEST_CHANGE: %s" % case for case in cases)
     with open(run_dir.run_file(wt, "verify-refactor.reason"), "w") as f:
         f.write(reason)
@@ -239,26 +239,12 @@ def skipped_cases(wt, refused, said):
 def judge(here, cases):
     """verdict-test-change over <cases>, launched unless this conductor already has, and waited on: its code."""
     wt, n, step = here.wt, here.n, here.step
-    leaf = "verdict-test-change"
+    leaf = fused.TEST_CHANGE_LEAF
     if fused.load_wait(wt, n, NAME) is None:
-        fused.launch(SUBSTEP, wt, leaf, "run-verdict.sh", "--branch-base", fused_step.branch_base(SUBSTEP, wt, n),
-                     "test-change", SPEC % n, *cases, env=fused.step_env(n, step),
-                     out=run_dir.run_file("", "verify-test-change.reason"),
-                     err=run_dir.run_file("", "verify-test-change.err"))
+        args, files = fused.test_change_launch(n, fused_step.branch_base(SUBSTEP, wt, n), cases)
+        fused.launch(SUBSTEP, wt, leaf, *args, env=fused.step_env(n, step), **files)
         fused.save_wait(wt, n, NAME, leaf, {})
     return fused.wait(wt, n, NAME, leaf)
-
-
-def approve(wt, n, cases):
-    """<cases> re-recorded with the verify-test-change reason as the approval."""
-    fused.checked(SUBSTEP, fused.script(TESTS_FROZEN), "rerecord-approved", LEDGER % n, "--approval",
-                  test_change_reason(wt), *cases, cwd=wt)
-    fused.checked(SUBSTEP, fused.script(COMMENT), n, "test-change", *cases, cwd=wt)
-
-
-def test_change_reason(wt):
-    with open(run_dir.run_file(wt, "verify-test-change.reason")) as f:
-        return f.read()
 
 
 def commit(here):

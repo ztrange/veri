@@ -1,11 +1,12 @@
 """preflight.sh's computation, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
-import re
 import sys
+from typing import NamedTuple
 
 import conductor_launch
 import event
+import fused
 import git
 import github_outage
 import leaf_launch_env
@@ -13,7 +14,6 @@ import pinned_scripts
 import preflight_support
 import run_dir
 import run_pins
-import run_records
 import stack_branch
 import tunables
 from preflight_baseline import Launch, Settled, baseline_suite, finish
@@ -23,14 +23,28 @@ from preflight_support import (
     Stop,
     call,
     checked,
+    drop_pending,
     issue_body,
+    label,
     load_pending,
     script,
     stopped,
 )
+from preflight_test_change import (
+    REBASED_FROM,
+    SET_UP_STEP,
+    RefusedRerecord,
+    launch_test_change,
+    ledger_path,
+    recorded_base,
+    refused_cases,
+    settle_test_change,
+    without_put_back,
+)
 
 USAGE = "usage: preflight.sh <n> <slug>"
-SET_UP_STEP = 3
+WORKTREE_SETUP = "worktree-setup.sh"
+
 
 def handed_back(n, wt, ledger):
     """PREFLIGHT.md step 3's block for a worktree issue-worktree.sh handed back: discard a killed leaf's leftovers,
@@ -57,28 +71,25 @@ def handed_back(n, wt, ledger):
     head = checked(SET_UP_STEP, "git", "rev-parse", "HEAD", cwd=wt).strip()
     checked(SET_UP_STEP, script("event.sh"), "resume-rebase", "from=" + pre, "rebased=" + head, cwd=wt,
             env=tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
-    checked(SET_UP_STEP, script("tests-frozen.sh"), "rerecord-rebased", ledger, pre, cwd=wt, ok=(0, 3))
-    checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+    rerecord_or_judge(n, wt, ledger, pre)
+    checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
 
 
-def recorded_base(n, wt, main):
-    """The branch base a fresh launch recorded under <main>, else, with no local record, the copy origin's
-    refs/veri/runs/<n> carries, written back to the record; a base missing, unreadable, not a hex commit name or not an
-    ancestor of HEAD in <wt> (a git that cannot tell included) stops step 3 with exit 2 naming the record."""
-    path = run_dir.issue_file(main, n, run_pins.BRANCH_BASE)
-    carried = False
-    try:
-        base = run_pins.branch_base(n, main)
-    except FileNotFoundError:
-        base, carried = (run_records.read(n, os.path.basename(path), wt) or "").strip(), True
-    except OSError:
-        base = None
-    if (base is None or not re.fullmatch(r"[0-9a-f]{7,40}", base)
-            or call("git", "merge-base", "--is-ancestor", base, "HEAD", cwd=wt)[0] != 0):
-        raise Stop(SET_UP_STEP, "branch-base record " + path, 2)
-    if carried:
-        run_pins.write_branch_base(main, n, base)
-    return base
+def rerecord_or_judge(n, wt, ledger, pre):
+    """Re-records the frozen tests the rebase from <pre> moved; the cases refused go to the test-change verdict."""
+    rerecord = (script("tests-frozen.sh"), "rerecord-rebased", ledger, pre)
+    code, out, _ = call(*rerecord, cwd=wt)
+    if code not in (0, 3):
+        cases = refused_cases(wt, ledger, out)
+        if code != 1 or not cases:
+            raise Stop(SET_UP_STEP, label(*rerecord), code)
+        with open(run_dir.issue_file(wt, n, REBASED_FROM), "a") as f:
+            f.write(pre + "\n")
+        unjudged = without_put_back(wt, ledger, cases)
+        if unjudged:
+            refused = RefusedRerecord(n, wt, label(*rerecord), code, unjudged)
+            launch_test_change(refused)
+            settle_test_change(refused)
 
 
 def fresh_base(wt, main):
@@ -127,35 +138,56 @@ def refuse_unreachable(wt):
             raise Stop(SET_UP_STEP, "setup-failed", 2)
 
 
-def set_up(n, slug, detect):
+class Invocation(NamedTuple):
+    n: str
+    slug: str
+    detect: str
+
+
+def set_up(invocation):
     """The run's worktree, made ready for its baseline suite: (worktree, fast tier command, issue body file)."""
+    n, slug, detect = invocation
     wt = checked(SET_UP_STEP, script("issue-worktree.sh"), n, slug).strip()
     checked(SET_UP_STEP, script("stop-requested.sh"), "--clear", cwd=wt, ok=(0, 3))
     marker = run_dir.run_file(wt, "ci-conflict-rebased")
     if os.path.exists(marker):
         os.remove(marker)
-    ledger = os.path.relpath(run_dir.ledger(".", n))
+    ledger = ledger_path(n)
     resume = os.path.exists(os.path.join(wt, ledger))
     CARRIED["run"] = "resume" if resume else "fresh"
     if not resume:
         checked(SET_UP_STEP, script("unlabel-issue.sh"), n, cwd=wt)
-    checked(SET_UP_STEP, script("worktree-setup.sh"), n, cwd=wt, ok=(0, 3))
+    checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
     refuse_unreachable(wt)
     if os.path.exists(run_dir.run_file(wt, "handed-back")):
         handed_back(n, wt, ledger)
+    return prepared(wt, detect, *(resumed_inputs(n, wt) if resume else fresh_inputs(n, wt)))
+
+
+def resumed_inputs(n, wt):
+    """A resumed run's (issue body file, branch base), the base the one its fresh launch recorded."""
     body_file = issue_body(n, wt)
-    checked(SET_UP_STEP, script("requirements-preflight.sh"), body_file, *([ledger] if resume else []), cwd=wt)
+    checked(SET_UP_STEP, script("requirements-preflight.sh"), body_file, ledger_path(n), cwd=wt)
+    return body_file, recorded_base(n, wt, run_dir.main_tree_from_files(wt))
+
+
+def fresh_inputs(n, wt):
+    """A fresh run's (issue body file, branch base), the base recorded in the main working tree."""
+    body_file = issue_body(n, wt)
+    checked(SET_UP_STEP, script("requirements-preflight.sh"), body_file, cwd=wt)
+    main = run_dir.main_tree_from_files(wt)
+    base = fresh_base(wt, main)
+    run_pins.write_branch_base(main, n, base)
+    return body_file, base
+
+
+def prepared(wt, detect, body_file, base):
+    """set_up's answer for a worktree that is set up: (worktree, fast tier command, issue body file)."""
     # The fast command every leaf and verifier is handed is read at the branch base, the merge base of HEAD and
     # origin/HEAD (origin/<stack> on a stacked run) a verifier reads its run lines at, so a CLAUDE.md a leaf committed
     # on a resumed branch never sets it; with no base, detect-test-command.sh refuses (exit 2), never reading the
     # working tree (#4263). A fresh run records it in the main working tree once the branch is cut, and a resume reads
     # it back from there, never recomputing it from refs a leaf can rewrite (#4374).
-    main = run_dir.main_tree_from_files(wt)
-    if resume:
-        base = recorded_base(n, wt, main)
-    else:
-        base = fresh_base(wt, main)
-        run_pins.write_branch_base(main, n, base)
     fast = checked(SET_UP_STEP, detect, "--tier", "fast", "--issue", body_file, "--at", base, wt, cwd=wt).strip()
     return wt, fast, body_file
 
@@ -176,14 +208,19 @@ def main(argv):
 
 
 def stopping(step, *args):
-    """`step(*args)`, a `Stop` it raises turned into its exit code."""
+    """`step(*args)`, a `Stop` it raises turned into its exit code, a `Waiting` into the `waiting on` line and 3."""
     try:
         return step(*args)
     except Stop as s:
         return stopped(s.step, s.what, s.code)
+    except fused.Stop as s:
+        return stopped(s.where, s.what, s.code or 1)
+    except fused.Waiting as waiting:
+        sys.stdout.write("waiting on %s\n" % waiting.name)
+        return 3
 
 
-def fresh_setup(n, slug, detect):
+def fresh_setup(invocation):
     """A launch with no waiting preflight to resume: the environment and readiness checks, then the worktree's set-up;
     the exit code preflight stops with, else (worktree, fast tier command, issue body file)."""
     answered = {}
@@ -193,7 +230,7 @@ def fresh_setup(n, slug, detect):
     stop = check_readiness(answered.get("user", ""))
     if stop is not None:
         return stop
-    return set_up(n, slug, detect)
+    return set_up(invocation)
 
 
 def run(argv, wt):
@@ -202,8 +239,14 @@ def run(argv, wt):
     detect = script("detect-test-command.sh")
     saved = load_pending(wt, n)
     fast = body_file = None
-    if saved is None:
-        ready = fresh_setup(n, slug, detect)
+    if saved and saved[0] == fused.TEST_CHANGE_LEAF:
+        settle_test_change(RefusedRerecord(n, wt, *saved[1:]))
+        drop_pending(wt, n)
+        checked(SET_UP_STEP, script(WORKTREE_SETUP), n, cwd=wt, ok=(0, 3))
+        wt, fast, body_file = prepared(wt, detect, *resumed_inputs(n, wt))
+        saved = None
+    elif saved is None:
+        ready = fresh_setup(Invocation(n, slug, detect))
         if isinstance(ready, int):
             return ready
         wt, fast, body_file = ready
