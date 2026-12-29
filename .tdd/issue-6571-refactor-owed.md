@@ -23,3 +23,4 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the `test_6571_*` cases for a pin of `1`, an unusable pin and an unusable `VERI_TIMEOUT` repeat the one-row setup and the `recording_the_bound` patch; share them in a helper
 - test-only | Duplicated Code: Extract Function — in the same file, the `test_6571_*` cases for half the pin, the 1800 cap and `VERI_TIMEOUT` over the pin repeat the two-row setup and the `each_run_taking_100_seconds` patch; share them in a helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is longer than 400 lines; split the budget cases into their own test file
+taken | Long Function: Extract Function — move the budget selection in `break_check.main` (from `budget = "VERI_BREAK_CHECK_BUDGET"` through the pin fallback) into a function returning the seconds string, bringing `main` from 34 non-blank lines back to 30 or fewer
