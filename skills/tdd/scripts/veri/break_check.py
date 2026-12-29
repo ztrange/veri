@@ -59,7 +59,7 @@ def main(argv):
         return 2
     if unbroken.returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    answers = row_answers(rows, test_files, command, deadline)
+    answers = row_answers(BreakList(rows, test_files, deadline), command)
     if NO_ANSWER in answers or UNCHECKED in answers:
         return 2
     return 1 if UNPINNED in answers else 0
@@ -87,8 +87,16 @@ def budget_seconds(budget):
     return str(derived)
 
 
-def row_answers(rows, test_files, command, deadline):
-    case_runs = CaseRuns(rows, test_files, deadline)
+@dataclass(frozen=True)
+class BreakList:
+    rows: list
+    test_files: list
+    deadline: float
+
+
+def row_answers(break_list, command):
+    rows, deadline = break_list.rows, break_list.deadline
+    case_runs = CaseRuns(break_list)
     answers = []
     for row in rows:
         answers.append(case_runs.answer_alone(row))
@@ -138,10 +146,10 @@ def case_command(runner, case):
 
 
 class CaseRuns:
-    def __init__(self, rows, test_files, deadline):
-        self.rows = rows
-        self.test_files = test_files
-        self.deadline = deadline
+    def __init__(self, break_list):
+        self.rows = break_list.rows
+        self.test_files = break_list.test_files
+        self.deadline = break_list.deadline
         self.unbroken = {}
         self.took = {}
 
