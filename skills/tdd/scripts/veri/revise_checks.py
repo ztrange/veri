@@ -94,7 +94,7 @@ def revised_red(ctx, settled):
                          + " | ".join(unadded))
         if not holds(ctx, ids):
             return None
-        values["test_path"] = None
+        values.update(test_path=None, target_test=" | ".join(ids))
         return revise_verdict.verify(ctx, settled, "pin", ids)
     return red_checks(ctx, settled)
 

@@ -802,6 +802,23 @@ def test_6441_a_red_revise_that_deletes_the_added_test_and_holds_an_existing_cas
     assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == []
 
 
+def test_6441_red_half_called_after_a_revised_holds_passes_pin_stops_naming_the_covering_ids_and_settles_no_red(
+        revise, run_cli, tmp_path):
+    _red(revise)
+    _covered(revise)
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    ids = "tests/test_c.py::test_three | tests/b.test.ts::GET /b > answers two"
+    held = "AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: %s\nOUTCOME: REWRITTEN\n" % ids
+    fake = Fake({("git", "ls-files"): (0, "tests/test_c.py\ntests/b.test.ts\n")}, report=added, revised=held)
+    code, out, err, fake = revise(fake=fake, argv=("12", "red"), missing=("red-half",))
+    assert code == 0, (out, err)
+
+    code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + ids), err
+    assert not (revise.wt / ".tdd" / "issue-12-red-half").exists()
+
+
 def test_4770_a_revised_red_whose_covering_tests_name_an_untracked_path_stops_with_exit_2(revise):
     """PRD 044.2: a revised red's `COVERING_TESTS:` id whose path `git ls-files` does not list is refused by
     covering_tests, and revise stops with exit 2 naming it, launching no verdict-pin."""
