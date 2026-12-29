@@ -18,7 +18,10 @@ PREDICATE = "! grep -qs old_strip region.py app.py && grep -q 'from component im
 ONE_TEST = ("python3 -B -c 'import runpy, sys; sys.path.insert(0, \".\"); path, case = sys.argv[1].split(\"::\"); "
             "runpy.run_path(path)[case]()' \"$1\"")
 APP = "from %s import %s\n\n\ndef shout(line):\n    return %s(line).upper()\n"
-OLD_CASE = "def test_old():\n    assert True\n"
+OLD_CASE = "from app import shout\n\n\ndef test_old():\n    assert shout(' a ') == 'A'\n"
+FAST = ("python3 -B -c 'import glob, runpy, sys; sys.path.insert(0, \".\"); "
+        "[case() for path in glob.glob(\"tests/test_*.py\") "
+        "for name, case in runpy.run_path(path).items() if name.startswith(\"test_\")]'")
 PINS = "from app import shout\n\n\ndef test_shout_is_pinned():\n    assert shout(' a ') == 'A'\n"
 COMPONENT_CASE = ("def test_component_strips_a_line():\n    from component import strip\n"
                   "    assert strip(' a ') == 'a'\n")
@@ -56,7 +59,7 @@ def develop_refactor(wt):
 def develop_diff(wt):
     git(wt, "rm", "-q", "tests/test_pins.py")
     git(wt, "commit", "-q", "-m", "test: delete the pins")
-    report(wt, "develop-diff", "SUITE: make unit 2 passed\n")
+    report(wt, "develop-diff", "CALLER_BREAK: app.py | strip(line) | line\nSUITE: make unit 2 passed\n")
 
 
 LEAVES = {"develop-red": develop_red, "develop-green": develop_green, "develop-refactor": develop_refactor,
@@ -115,7 +118,7 @@ def test_6327_a_refactor_runs_its_replacement_group_to_the_end_and_its_predicate
                        "CLAUDE.md": "veri: one test file: %s\n" % ONE_TEST,
                        "region.py": "def old_strip(line):\n    return line.strip()\n",
                        "app.py": APP % ("region", "old_strip", "old_strip"), "tests__test_old.py": OLD_CASE})
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=%s\n" % (wt, FAST))
     (wt / ".tdd" / "issue-12-branch-base").write_text(branch_base + "\n")
     (wt / ".tdd" / "issue-12-spec.md").write_text(
         "# spec\n\n## Refactor\n\n## Acceptance criteria\n\n- [ ] `%s` exits 0\n" % PREDICATE)
