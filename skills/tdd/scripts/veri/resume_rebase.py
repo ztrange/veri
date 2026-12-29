@@ -241,6 +241,8 @@ def _move_repair_before_green(n, wt, pre):
     tick = _last_tick(wt, ledger, "HEAD")
     head = pr_finish.answered(SUBSTEP_4, "git", "rev-parse", "HEAD", cwd=wt).strip()
     last = _last_replayed(wt, ledger, tick, pre)
+    if last == head:
+        return
     if fused.call("git", "rebase", "-X", "ours", "--onto", tick + "~1", last, cwd=wt)[0] != 0:
         unmerged = pr_finish.answered(SUBSTEP_4, "git", "diff", "--name-only", cwd=wt).splitlines()
         pr_finish.answered(SUBSTEP_4, "git", "rm", "--", *unmerged, cwd=wt)
