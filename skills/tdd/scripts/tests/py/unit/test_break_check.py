@@ -2345,6 +2345,42 @@ def test_6576_a_set_budget_at_or_below_half_the_runs_timeout_pin_is_used_as_it_i
 
 
 @pytest.mark.parametrize(
+    "pin, timeout_set, budget, derived",
+    [("1339", None, "670", 669), ("4000", None, "1900", 1800), ("1", None, "5", 1), ("1339", "2001", "1200", 1000)],
+    ids=["above-half-the-pin", "above-1800", "above-the-floor-of-1", "above-half-of-veri-timeout-over-the-pin"],
+)
+def test_6576_a_set_budget_above_the_one_derived_from_the_limit_gives_the_derived_budget(
+    run_cli, fake_processes, monkeypatch, tmp_path, pin, timeout_set, budget, derived
+):
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-6571-timeout").write_text(f"{pin}\n")
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    fake_processes.answers({}, default=(0, "", ""))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def recording_the_bound(child, input=None, timeout=None):
+        if "run-the-tests" in child.args:
+            bounds.append(timeout)
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
+
+    env = {"VERI_BREAK_CHECK_BUDGET": budget, "VERI_MUTATION_PROBE_TIMEOUT": "4000", "VERI_ISSUE": "6571"}
+    if timeout_set:
+        env["VERI_TIMEOUT"] = timeout_set
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], env=env, cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert bounds == [derived, derived]
+
+
+@pytest.mark.parametrize(
     "pin, timeout_set",
     [(None, None), ("soon", None), ("1339", "soon")],
     ids=["neither-a-timeout-nor-a-pin", "a-pin-that-is-no-number", "a-timeout-that-is-no-number-over-a-pin"],

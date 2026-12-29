@@ -65,16 +65,18 @@ def main(argv):
 
 
 def budget_seconds(budget):
-    seconds = tunables.read(budget, None)
-    if seconds is not None:
-        return seconds
+    asked = tunables.read(budget, None)
     issue = tunables.read("VERI_ISSUE")
     limit = tunables.read("VERI_TIMEOUT")
     with suppress(run_pins.MalformedTimeout):
         limit = limit or run_pins.settled_timeout("", issue)
     longest = tunables.default(budget)
-    usable = limit and run_pins.valid_timeout_pin(limit)
-    return str(max(1, min(int(limit) // 2, int(longest)))) if usable else longest
+    if not (limit and run_pins.valid_timeout_pin(limit)):
+        return longest if asked is None else asked
+    derived = max(1, min(int(limit) // 2, int(longest)))
+    if asked is not None and (not tunables.parses(budget, asked) or int(asked) <= derived):
+        return asked
+    return str(derived)
 
 
 def row_answers(rows, test_files, command, deadline):
