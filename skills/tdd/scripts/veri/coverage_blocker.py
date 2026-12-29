@@ -14,7 +14,7 @@ import run_dir
 import tunables
 from blocked_by import add as block
 from blocked_by import blockers
-from detect_test_command import resolved
+from detect_test_command import issue_line
 from github import (
     NoAnswer,
     gh_issue_create,
@@ -84,10 +84,7 @@ def issue_body(n, region, oversize, mutations):
     text += ("\n\n## Acceptance criteria\n\n"
              "- [ ] The region is replaced by a component built with TDD and deleted, and its pins are gone.\n")
     text += "\n## Blocked by\n\nNone.\n"
-    command = resolved("all", "", ".")
-    if command is not None:
-        text += "\nTest command: %s\n" % command.decode()
-    return text
+    return text + issue_line(".")
 
 
 def file_or_reuse(n, text, opt_in):

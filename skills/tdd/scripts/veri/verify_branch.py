@@ -96,10 +96,7 @@ def moved_gaps_body(n, wt, gaps):
     text = ("## Untested code\n\n%s\n\n## Acceptance criteria\n\n"
             "- [ ] The listed code is replaced by a component built with TDD and deleted, and its pins are gone.\n"
             "\n## Blocked by\n\n- #%s\n" % ("\n".join(gaps), n))
-    command = detect_test_command.resolved("all", "", wt)
-    if command is not None:
-        text += "\nTest command: %s\n" % os.fsdecode(command)
-    return text
+    return text + detect_test_command.issue_line(wt)
 
 
 def repair(n, wt):
