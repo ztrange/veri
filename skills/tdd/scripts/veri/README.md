@@ -692,9 +692,9 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 What a leaf is told (the prompt builders) and what it answers (the `KEY: value` report and the readers of each leaf's report), and the test cases a diff step deleted or a run pinned. Builds on Ledger and plan, Run state and journal, Leaf launch and supervision, Target suites and tiers (the run lines a prompt gives, `run_line`), Frozen tests and case history (the refused test edit an adjudicator's prompt shows, `diff`, and which commits are a step's own) and Foundations.
 
 - `build-adjudicate-prompt.sh`: render the adjudicator leaf's prompt.
-- `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise).
+- `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise); a ⟦retire-pins⟧ step's `diff` and `revise diff` prompts alone carry `_develop-diff-retire-pins.md`.
 - `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
-- `build-verify-prompt.sh`: render the blind verifier's prompt.
+- `build-verify-prompt.sh`: render the blind verifier's prompt; a ⟦retire-pins⟧ step's `diff` prompt alone carries `_verify-diff-retire-pins.md`, listing the pins at `HEAD` from git, or `none`.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed, and for the run's pins, which build-verify-prompt.sh lists.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
 - `legacy-functions.sh`: record the functions of the `develop-legacy` leaf's report whose breaks all stay green.
@@ -1448,7 +1448,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
 - `revise_checks`: `revise.sh`'s checks on what a revise leaf left, before the re-verify (REVISE.md sub-step 4).
 - `revise_verdict`: `revise.sh`'s re-verify launch and the recording a revised verdict's PASS makes (REVISE.md sub-step 5).
-- `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`.
+- `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`; a ⟦retire-pins⟧ step passes `retire_pins.start_checks` before any verifier, a REJECT exiting 1, and waits on its caller breaks (`waiting on caller-breaks`, exit 3; a row with no answer, exit 2).
 - `caller_breaks`: `diff_step`'s check that a test left notices each break of a moved caller on a ⟦retire-pins⟧ step.
 - `quality_step`: a ⟦test-quality⟧ step's `POSSIBLE-BUG:` route and flip for `diff_step`.
 - `assertion_change`: `diff_step`'s check that an ⟦owed-refactor⟧ step changed no assertion and no case.
@@ -1561,6 +1561,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## revise
 - `NAME`: the owner of `revise.sh`'s wait record, which `run_step` reads to tell a call that resumes it.
 - `spent(wt, step, phase)`: the revise attempts already spent on `phase` in the open step.
+
+## revise_checks
+- `checks(ctx, settled)`: the checks of the revised phase's leaf, then what `revise.sh` waits on or re-verifies next; `None` when one spends the attempt. The `diff` phase's holds a ⟦retire-pins⟧ step to `retire_pins.start_checks` on the `revise-diff-<k>` report, a REJECT left in `.tdd/verify-diff.reason`, and answers `caller_breaks.LOOK` with the wait saved once caller breaks are started.
+- `after_caller_breaks(ctx, settled)`: `caller_breaks.reject_unnoticed`, then the re-verify; `None` when a break spends the attempt.
 
 ## revise_verdict
 - `NAME`: the owner of `revise.sh`'s wait record. `SPEC`: the run's spec path, `%s` for the issue. `SKIPPED`: the answer of a re-verify the run switched off. `STAGES`: the stage script of each phase.

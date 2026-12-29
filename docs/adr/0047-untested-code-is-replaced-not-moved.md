@@ -15,6 +15,11 @@ is created using TDD, and it replaces the old code.
 - A function a run would move, reshape or edit, and that no test watches, is replaced in that run, whatever
   the kind of issue: pin, build the component test-first beside it, move the callers, delete the old code,
   delete the pins.
+- One pin is kept for a use a moved caller makes of the component when it is the only case that notices that use.
+  Before the deletion passes, a script breaks each such use and runs the tests left. The caller was changed, so it
+  must be tested, and the component's cases call the component alone: without that pin the branch review rejects
+  the run and a repair step writes the same case again. This puts back a check no other case makes (PRD 064's D2).
+  No pin is kept for a behaviour of the component.
 - Each case of the component is seen failing before its code exists. A gap found later is closed by removing
   the code and building it again, never by a case written after it.
 - A region that needs more than four behaviours is an issue of its own, taken first.
@@ -24,7 +29,8 @@ is created using TDD, and it replaces the old code.
 
 - **Pin and move.** It ends with the old code in a new place, and slow tests or none.
 - **Keep the characterization tests.** They drive the region from outside and are slower than the
-  component's own cases, which cover the same behaviour.
+  component's own cases, which cover the same behaviour. They do not cover a caller's use of the component, hence
+  the exception above.
 - **Ask for unit tests of the moved code.** They would be tests written after the code.
 
 ## Consequences
