@@ -2344,6 +2344,44 @@ def test_6576_a_set_budget_at_or_below_half_the_runs_timeout_pin_is_used_as_it_i
     assert err == ""
 
 
+@pytest.mark.parametrize(
+    "pin, timeout_set",
+    [(None, None), ("soon", None), ("1339", "soon")],
+    ids=["neither-a-timeout-nor-a-pin", "a-pin-that-is-no-number", "a-timeout-that-is-no-number-over-a-pin"],
+)
+def test_6576_with_no_usable_limit_a_set_budget_above_1800_is_the_budget_as_it_is_with_nothing_on_stderr(
+    run_cli, fake_processes, monkeypatch, tmp_path, pin, timeout_set
+):
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    if pin:
+        (tmp_path / ".tdd" / "issue-6571-timeout").write_text(f"{pin}\n")
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
+    fake_processes.answers({}, default=(0, "", ""))
+    bounds = []
+    communicate = FakePopen.communicate
+
+    def recording_the_bound(child, input=None, timeout=None):
+        if "run-the-tests" in child.args:
+            bounds.append(timeout)
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", recording_the_bound)
+
+    env = {"VERI_BREAK_CHECK_BUDGET": "3000", "VERI_MUTATION_PROBE_TIMEOUT": "4000", "VERI_ISSUE": "6571"}
+    if timeout_set:
+        env["VERI_TIMEOUT"] = timeout_set
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], env=env, cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert bounds == [3000, 3000]
+    assert err == ""
+
+
 def test_6571_a_set_but_empty_budget_is_refused_and_not_replaced_by_half_the_runs_timeout_pin(
     run_cli, fake_processes, monkeypatch, tmp_path
 ):
