@@ -1674,3 +1674,37 @@ def test_6569_a_second_pass_with_no_moved_gap_line_removes_the_moved_gaps_file_a
                         if a[:2] == ("git", "rev-parse") else (0, "", ""))
     code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
     assert (code, gaps.exists()) == (0, False)
+
+
+def test_6569_a_pass_whose_moved_gaps_issue_gets_no_answer_from_github_exits_2(monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    asked = []
+
+    def unanswered(title, *a):
+        asked.append(title)
+        raise github.NoAnswer("", "HTTP 502: Bad Gateway")
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", unanswered)
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: pytest.fail("queued %s" % (a,)))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    assert (code, asked) == (2, ["Replace the untested code #12 moved"])
