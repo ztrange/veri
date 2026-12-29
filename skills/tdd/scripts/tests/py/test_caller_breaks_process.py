@@ -171,14 +171,19 @@ def test_6574_diff_step_goes_on_to_the_verdict_diff_when_every_caller_break_is_c
     assert tree() == trees[0]
 
 
-def replacement_group(wt, based=None, migrated=None):
+def replacement_group(wt, based=None, migrated=None, earlier=None):
     """A repository at <wt> with every step of a replacement group done but the retire-pins one; app.py moved.
-    <based> adds files to the branch base, <migrated> to the migrate step's first commit."""
+    <based> adds files to the branch base, <migrated> to the migrate step's first commit, and <earlier> is what the
+    migrate step of an earlier region's finished group changed."""
     steps = (SEAM, REPLACEMENT, MIGRATE, RETIRE)
     done = [SEAM + " ⟂ seam done ⟂ surround done", REPLACEMENT, MIGRATE + " ⟂ migrate done ⟂ contract-b done"]
+    moved = "move the earlier caller ⟦phases: migrate, contract-b⟧"
+    retired = "delete the earlier pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    pending, finished = [moved, retired] if earlier else [], []
 
     def commit(message, ticked, **files):
-        plan = ["- [x] %s" % line for line in done[:ticked]] + ["- [ ] %s" % line for line in steps[ticked:]]
+        plan = ["- [x] %s" % line for line in finished + done[:ticked]]
+        plan += ["- [ ] %s" % line for line in pending + list(steps[ticked:])]
         return commit_all(wt, message, **{".tdd__issue-12.md": "# Plan for #12\n\n%s\n" % "\n".join(plan), **files})
 
     (wt / ".tdd").mkdir()
@@ -186,6 +191,10 @@ def replacement_group(wt, based=None, migrated=None):
                                        "region.py": "def old_strip(line):\n    return line.strip()\n",
                                        "app.py": APP % ("region", "old_strip", "old_strip"),
                                        "tests__test_old.py": OLD_CASE, **(based or {})})
+    if earlier:
+        commit("refactor: move the earlier caller", 0, **earlier)
+        finished, pending = [moved + " ⟂ migrate done ⟂ contract-b done", retired], []
+        commit("plan: the earlier group done", 0)
     commit("test: pin the region", 0, **{"tests__test_pins.py": PINS})
     commit("plan: surround done", 1)
     commit("feat: the component", 1, **{"component.py": "def strip(line):\n    return line.strip()\n",
@@ -279,3 +288,46 @@ def test_6574_diff_step_runs_no_break_check_when_every_caller_break_row_is_none(
     _, out, err = run_cli(diff_step, ["12"], cwd=wt)
 
     assert (launched, checked) == (["develop-diff", "verdict-diff"], []), (out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
+@pytest.mark.parametrize("group", [
+    {"migrated": {"names.py": "NAME = 'strip'\n"}},
+    {"migrated": {"tests__test_old.py": OLD_CASE.replace("shout('a')", "shout(' a ')")}},
+    {},
+    {"based": {"cli.py": "NAME = 'old'\n"}, "earlier": {"cli.py": "NAME = 'new'\n"}},
+], ids=["added-by-the-run", "test-file", "deleted-by-the-migrate-step", "changed-by-an-earlier-groups-migrate-step"])
+def test_6574_diff_step_goes_on_to_the_verdict_diff_when_a_file_owing_no_caller_break_row_has_none(
+        tmp_path, run_cli, monkeypatch, group):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    replacement_group(wt, **group)
+    run_script = fused.run_script
+    launched = []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text("CALLER_BREAK: app.py | none\nSUITE: make unit 2 passed\n")
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    _, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (launched, rejected) == (["develop-diff", "verdict-diff"], False), (text, out, err)
