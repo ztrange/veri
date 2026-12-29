@@ -1636,6 +1636,38 @@ def test_6574_diff_a_revised_retire_pins_caller_break_nobody_notices_spends_the_
     assert row in (tdd / "verify-diff.reason").read_text()
 
 
+def test_6574_diff_the_revised_caller_breaks_run_in_slices_and_the_next_call_only_waits_on_them(revise, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    _diff_files(revise)
+    tdd = revise.wt / ".tdd"
+    (tdd / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (tdd / "issue-12-diff-step-rejected-wait").write_text(json.dumps(
+        {"conductor": None, "at": "verdict-diff", "step": step,
+         "values": {"step_base": STEP_BASE, "leaf": "develop-diff"}}))
+    (revise.wt / "app.py").write_text("one = strip(a)\n")
+    (tdd / "revise-diff-1.out").write_text(
+        "OUTCOME: REWRITTEN\nCALLER_BREAK: app.py | strip(a) | strip(z)\nSUITE: make unit 1 passed\n")
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    answers = {("git", "rev-list"): (0, STEP_BASE + "\n"), ("affected-suites.sh", None): (0, "tests/test_a.py\n"),
+               ("detach-command.sh", "wait"): (3, "")}
+    revise(argv=("12", "diff"), missing=("red-half",), answers={("wait-leaf.sh", "revise-diff-1"): (3, "")})
+
+    second = revise(argv=("12", "diff"), missing=("red-half",), answers=answers)
+    third = revise(argv=("12", "diff"), missing=("red-half",), answers=answers)
+
+    assert [(c, out.splitlines()[-1]) for c, out, _, _ in (second, third)] == [(3, "waiting on caller-breaks")] * 2
+    started = [_short(c[1])[:3] for c in second[3].calls if c[0] == "detach-command.sh"]
+    assert started == [("start", "caller-breaks", "break-check.sh"), ("wait", "caller-breaks")]
+    assert [(c[0], c[1][:2]) for c in third[3].calls] == [("detach-command.sh", ("wait", "caller-breaks"))]
+    assert second[3].launched() == third[3].launched() == []
+    record = json.loads((tdd / "issue-12-revise-wait").read_text())
+    assert (record["at"], record["values"]["k"]) == ("caller-breaks", 1)
+
+
 def test_4435_an_outcome_impossible_line_with_no_dash_routes_nothing(revise):
     code, out, err, fake = revise(fake=Fake(report="OUTCOME: REWRITTEN\nOUTCOME: IMPOSSIBLE foo\n"))
 
