@@ -257,8 +257,10 @@ class CommandRuns:
 
     def settle_group(self, group, rows):
         ran = None
+        bound = min(time_bound(), self.deadline - time.monotonic())
+        if bound <= 0:
+            return [], group, []
         with suppress(subprocess.TimeoutExpired):
-            bound = min(time_bound(), self.deadline - time.monotonic())
             ran = run_broken(group, self.command, timeout=bound)
         green = ran and not ran.returncode
         if green or len(group) == 1 and ran and not unloaded(ran):
