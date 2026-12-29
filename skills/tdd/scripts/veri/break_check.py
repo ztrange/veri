@@ -95,8 +95,10 @@ def row_answers(rows, test_files, command, deadline):
         if answers[-1]:
             print(f"{row[NAME]}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
+    halving = Halving(command, deadline)
+    answers += halving.settle_by_group(rest)
     answers += case_runs.settle_by_other_files(rest)
-    answers += Halving(command, deadline).check(rest) if rest else []
+    answers += halving.check(rest) if rest else []
     return answers
 
 
@@ -225,6 +227,17 @@ class Halving:
     command: list
     deadline: float
 
+    def settle_by_group(self, rows):
+        answers = []
+        for group in first_fit(rows):
+            with suppress(subprocess.TimeoutExpired):
+                bound = min(time_bound(), self.deadline - time.monotonic())
+                if not run_broken(group, self.command, timeout=bound).returncode:
+                    answers += settled(group, UNPINNED)
+                    for row in group:
+                        rows.remove(row)
+        return answers
+
     def check(self, rows):
         if overlapping(rows):
             return self.split(rows)
@@ -269,6 +282,18 @@ def settled(rows, answer):
 
 def overlapping(rows):
     return any(a & b for a, b in combinations(map(changed_bytes, rows), 2))
+
+
+def first_fit(rows):
+    groups = []
+    for row in rows:
+        for group in groups:
+            if not overlapping([*group, row]):
+                group.append(row)
+                break
+        else:
+            groups.append([row])
+    return groups
 
 
 def start_of(row):
