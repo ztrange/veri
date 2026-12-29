@@ -295,6 +295,14 @@ def test_6441_a_plain_steps_passes_with_a_bare_target_test_hands_fails_at_base_t
     assert [c[1] for c in fake.calls if c[0] == "fails-at-base.sh"] == [("12", "tests/test_a.py::test_one")], (out, err)
 
 
+def test_6441_a_plain_steps_passes_with_a_bare_target_test_launches_verdict_pin_over_the_full_case_id(red):
+    report = REPORT.replace("FAILS", "PASSES").replace("tests/test_a.py::test_one", "test_one")
+    code, out, err, fake = red(fake=Fake({("wait-leaf.sh", "verdict-pin"): (3, "")}, report=report))
+
+    words = next((c[1] for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin"), ())
+    assert words[-3:] == ("pin", ".tdd/issue-12-spec.md", "tests/test_a.py::test_one"), (out, err)
+
+
 def test_6323_a_replacement_steps_passes_is_a_rejected_red_with_a_reason_and_a_rejected_record(red):
     fused_step = importlib.import_module("veri.fused_step")
     step = "the new component parses a plan ⟦replacement⟧ ⟦criterion 1⟧"
