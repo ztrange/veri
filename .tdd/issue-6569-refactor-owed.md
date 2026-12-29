@@ -77,3 +77,5 @@
 ### `.tdd/issue-<n>-moved-gaps.md` records beside each gap the number of the issue that names it: the filed one, or the other open `legacy` issue that holds it ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — move the repeated arrange block in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` (module imports, worktree and `.tdd` files, `github` and `fused` stand-ins) into one shared helper; the new moved-gaps-file test repeats it from the other #6569 PASS tests
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` (1535 lines), for example by moving the `MOVED_GAP:` cases into their own test file
+### a second PASS of the same run, on a new tip, replaces the body of its open issue of that title with that PASS's gaps and files no other, that open issue never counting as another issue that holds them ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — move the repeated worktree setup and `monkeypatch` stubs of the `test_6569_*` cases in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` into a shared helper, assertion lines unchanged
