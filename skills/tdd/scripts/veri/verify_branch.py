@@ -110,7 +110,7 @@ def record_moved_gaps(n, wt):
                 filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
         if gaps:
             with open(path, "w") as f:
-                f.write("".join("%s | #%s\n" % (gap, number or filed)
+                f.write("".join("%s | %s\n" % (gap, "#%s" % (number or filed) if number or filed else "a queued issue")
                                 for gap, number in zip(gaps, named, strict=True)))
         else:
             os.remove(path)

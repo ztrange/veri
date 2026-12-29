@@ -1828,3 +1828,44 @@ def test_6569_when_a_secondary_rate_limit_refuses_the_moved_gaps_issue_it_is_que
     assert (code, queued) == (0, refused)
     assert [(title, labels) for title, _, labels in queued] == [
         ("Replace the untested code #12 moved", ["candidate", "filed-by:main", "legacy"])]
+
+
+def test_6569_when_the_moved_gaps_issue_is_queued_the_file_names_a_queued_issue_for_each_gap_no_other_issue_holds(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
+        "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused\n"
+        "MOVED_GAP: lib/brakes.py | clamp | a worn pad is reported\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    others = json.dumps([{"number": 40, "title": "Replace the untested gear code", "labels": [{"name": "legacy"}],
+                          "body": "Replace `mesh` in `lib/gears.py` by a component built with TDD.\n"}])
+
+    def refused(*a):
+        raise github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", refused)
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: None)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    code = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    lines = (wt / ".tdd" / "issue-12-moved-gaps.md").read_text().splitlines()
+    named = [["#None" in line, "queued" in line.lower(), re.findall(r"#(\d+)", line)]
+             for behaviour in ("an empty train raises", "a slack spring is refused", "a worn pad is reported")
+             for line in lines if behaviour in line]
+    assert (code, named) == (0, [[False, False, ["40"]], [False, True, []], [False, True, []]])
