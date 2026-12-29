@@ -1399,3 +1399,11 @@
 | VTC3 | It asks for each check the locked body made and the new one does not, and accepts a lost check only when one of these holds, and the reason says which: another case, named by its id, still makes it; it checked wording, internals, counts or timings, or could not fail; the issue or the default branch removed or changed the behaviour it checked. | PRD 064 D2, C4: "redundant" without the name of the other case is a guess. |
 | VTC4 | It says a case that keeps every check passes whatever else changed (names, setup, helpers, layout), unless a narrower input or a fixture made to fit means the case no longer reaches the code it checked. | A changed body is not by itself a weaker test. |
 | VTC5 | It says PASS only when every named case is acceptable, and REJECT otherwise, naming each case and the check to put back; it ends with `VERDICT: PASS` or `VERDICT: REJECT` and leaves the working tree as it found it. | The repair needs to know exactly what to restore, and the conductor reads one fixed verdict line. |
+
+## skills/tdd/scripts/prompts/_develop-diff-retire-pins.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| RPD1 | The fragment says this step deletes the pins, the cases the run's Surround commits added, and asks for at least one line `CALLER_BREAK: <file> \| <old> \| <new>` for each non-test file the migrate step changed and the run did not add: a literal replacement, `<old>` occurring exactly once in `<file>`, that breaks how that file uses the new component (another argument, another result), or `CALLER_BREAK: <file> \| none` for a file that uses no component. It says a `\|` inside `<old>` or `<new>` is escaped with a backslash. | Only a break shows whether a case that is left notices the use, and the script needs it literal. |
+| RPD2 | It says a script runs each break against the tests left and rejects the step when nobody notices one; that the leaf keeps one pin that notices such a use, unchanged and in its place, and deletes every other pin; and that no pin is kept for a behaviour of the component or for a use another case notices. | One case per use is enough, and the component has its own cases (PRD 063 D4). |
+| RPD3 | It asks for one line `KEPT_PIN: <test file>::<case>` per kept pin and none when no pin is kept. | A pin left with no line is one the step forgot to delete. |

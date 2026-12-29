@@ -89,6 +89,8 @@ def _marker_fragments(phase, revised_phase, step, replaces_case):
         marked["TEST_QUALITY"] = "_develop-diff-test-quality.md"
     if carries_mark(markers, "redundant-case"):
         marked["TEST_QUALITY"] = "_develop-diff-redundant.md"
+    if carries_mark(markers, "retire-pins"):
+        marked["TEST_QUALITY"] = "_develop-diff-retire-pins.md"
     if phase == "red" and carries_mark(markers, "ci-repair"):
         marked["CI_REPAIR"] = "_develop-red-ci-repair.md"
     if phase == "red" and carries_mark(markers, "fixture-repair"):
