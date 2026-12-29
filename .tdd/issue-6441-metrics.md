@@ -1,18 +1,19 @@
 ### 📊 Metrics — issue 6441
 
-Wall time for the issue: 24735 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 39014 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 2 s, excluded from it.
-Steps done: 34 of 34 planned.
-GitHub calls: 526; largest kinds: GET repos/{owner}/{repo}/issues/{n} 89, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 61, POST repos/{owner}/{repo}/issues/{n}/comments 60
+Steps done: 44 of 44 planned.
+GitHub calls: 636; largest kinds: GET repos/{owner}/{repo}/issues/{n} 120, POST repos/{owner}/{repo}/issues/{n}/comments 82, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 70
 Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Bail: 1798521446 row-untraced
 Bail: 1798522089 row-untraced
 Bail: 1798532288 verify-timeout
 Bail: 1798535547 branch-rejected
+Bail: 1798549893 branch-rejected
 Suite flakes: skills/tdd/scripts/tests/py/unit/test_idle_watch.py::test_4254_an_idle_leg_asks_one_worker_at_a_time_for_its_stacks_waiting_between_so_their_dumps_never_interleave.
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $13.55 over 292 turns, in 6 sessions, on opus.
+Conductor own spending: $15.31 over 327 turns, in 7 sessions, on opus.
 Conductor context: first turn 22126 tokens, largest 204689 tokens
 Conductor context: first turn 22126 tokens, largest 129263 tokens
 Conductor context: first turn 22126 tokens, largest 146310 tokens
@@ -195,41 +196,50 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 21 | 0 | 0 | 0 | 140 | 104 | 21 | 42 | 14269 | 28109 | 70124 | 0.32 |
+| contradiction | 24 | 0 | 0 | 0 | 154 | 112 | 24 | 48 | 15391 | 31866 | 80630 | 0.36 |
 | legacy | 1 | 0 | 0 | 0 | 89 | 36 | 13 | 14 | 5475 | 243564 | 87505 | 0.30 |
-| plan | 4 | 4 | 0 | 0 | 217 | 202 | 40 | 46 | 30180 | 1532440 | 375527 | 1.39 |
+| plan | 6 | 5 | 1 | 0 | 334 | 306 | 59 | 70 | 45819 | 2185914 | 531735 | 2.01 |
 | diff | 14 | 6 | 1 | 0 | 1451 | 442 | 149 | 226 | 64010 | 4057133 | 564629 | 2.60 |
-| red | 39 | 15 | 1 | 0 | 2329 | 986 | 380 | 562 | 140511 | 9004261 | 1618006 | 6.82 |
-| green | 30 | 15 | 0 | 0 | 2245 | 791 | 281 | 428 | 110674 | 6833894 | 1064725 | 4.45 |
-| refactor | 26 | 3 | 4 | 0 | 1604 | 679 | 186 | 304 | 95066 | 4352239 | 820974 | 4.07 |
-| cover | 2 | 0 | 0 | 0 | 124 | 39 | 14 | 28 | 5354 | 277547 | 39484 | 0.18 |
-| structural | 2 | 0 | 0 | 0 | 91 | 39 | 18 | 28 | 5605 | 313089 | 49033 | 0.21 |
-| pin | 6 | 6 | 0 | 0 | 121 | 77 | 29 | 52 | 10613 | 522802 | 158363 | 0.55 |
+| red | 53 | 18 | 1 | 0 | 3086 | 1382 | 527 | 794 | 195020 | 12676376 | 2194546 | 9.36 |
+| green | 38 | 18 | 1 | 0 | 2679 | 904 | 326 | 508 | 126736 | 7691580 | 1252451 | 5.24 |
+| refactor | 32 | 4 | 5 | 0 | 1913 | 797 | 216 | 360 | 111371 | 5001553 | 1000262 | 4.81 |
+| cover | 5 | 0 | 0 | 0 | 239 | 84 | 30 | 60 | 11480 | 586283 | 100551 | 0.42 |
+| structural | 5 | 0 | 0 | 0 | 260 | 104 | 45 | 80 | 14200 | 1042846 | 138867 | 0.59 |
+| pin | 14 | 13 | 1 | 0 | 342 | 222 | 76 | 138 | 30053 | 1429988 | 363204 | 1.35 |
 | prose | 34 | 0 | 0 | 0 | 467 | 405 | 34 | 68 | 69690 | 135274 | 321293 | 1.51 |
 | skill-edit | 11 | 0 | 0 | 0 | 451 | 147 | 65 | 96 | 20886 | 1203076 | 339160 | 1.18 |
 | trace-rows | 11 | 0 | 0 | 0 | 181 | 153 | 63 | 100 | 20742 | 854101 | 305260 | 1.06 |
-| predicate | 2 | 0 | 0 | 0 | 23 | 19 | 7 | 14 | 2589 | 112473 | 31081 | 0.11 |
-| transform | 1 | 1 | 0 | 0 | 64 | 9 | 6 | 10 | 1162 | 75842 | 11875 | 0.05 |
+| predicate | 4 | 0 | 0 | 0 | 43 | 35 | 14 | 28 | 4783 | 218607 | 61448 | 0.22 |
+| transform | 3 | 3 | 0 | 0 | 217 | 34 | 19 | 32 | 4403 | 258742 | 40540 | 0.17 |
 | test-quality | 1 | 0 | 0 | 0 | 103 | 101 | 22 | 14 | 15274 | 502590 | 288162 | 0.92 |
 | rebase | 2 | 1 | 0 | 0 | 683 | 23 | 9 | 16 | 3531 | 106231 | 96337 | 0.29 |
-| branch | 5 | 0 | 3 | 0 | 3008 | 275 | 67 | 78 | 41803 | 2061330 | 554282 | 2.01 |
+| branch | 9 | 0 | 6 | 0 | 9262 | 606 | 145 | 166 | 91461 | 4479741 | 1512648 | 5.14 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | diff | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | red | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| refactor | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
-| branch | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| green | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| refactor | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| pin | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| branch | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 62 | 0 | 0 | 0 | 4115 | 1661 | 601 | 942 | 234919 | 15969688 | 2689624 | 10.67 |
-| verifier | claude-sonnet-5-6 | 73 | 51 | 9 | 0 | 7280 | 1743 | 553 | 804 | 252122 | 11605103 | 2843925 | 10.79 |
-| developer | claude-opus-5-6 | 11 | 0 | 0 | 0 | 938 | 467 | 130 | 174 | 65548 | 3274745 | 531694 | 3.55 |
+| developer | claude-sonnet-5-6 | 83 | 0 | 0 | 0 | 5048 | 2139 | 788 | 1262 | 301783 | 20671916 | 3410123 | 13.61 |
+| verifier | claude-sonnet-5-6 | 98 | 68 | 16 | 0 | 14524 | 2486 | 757 | 1100 | 360557 | 16499558 | 4396697 | 16.25 |
+| developer | claude-opus-5-6 | 17 | 0 | 0 | 0 | 1310 | 604 | 168 | 244 | 82018 | 4163775 | 731325 | 4.63 |
+
+#### Revise-green, by model
+
+| model | leaves | PASS | REJECT |
+| --- | ---: | ---: | ---: |
+| claude-opus-5-6 | 1 | 1 | 0 |
 
 #### Rework and waste, by phase
 
@@ -240,11 +250,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | plan | 0 | 0.00 | 0 | 0.00 |
 | diff | 609 | 1.42 | 0 | 0.00 |
 | red | 318 | 1.19 | 0 | 0.00 |
-| green | 0 | 0.00 | 0 | 0.00 |
-| refactor | 1746 | 3.48 | 0 | 0.00 |
+| green | 222 | 0.39 | 0 | 0.00 |
+| refactor | 1993 | 3.93 | 0 | 0.00 |
 | cover | 0 | 0.00 | 0 | 0.00 |
 | structural | 0 | 0.00 | 0 | 0.00 |
-| pin | 0 | 0.00 | 0 | 0.00 |
+| pin | 76 | 0.27 | 0 | 0.00 |
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
@@ -285,6 +295,16 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: the pin comment puts the "passed before the run too" or "gave no result" sentence ahead of the verifier's reason ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 32 | 12 | 24 | 4442 | 256982 | 47784 | 0.19 | 149 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: a plain step's first-try `PASSES` with verify-pin switched off still runs `fails-at-base.sh`, so the pin comment can say whether the test passed before the run or the check gave no result ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 35 | 13 | 24 | 5045 | 314581 | 65273 | 0.25 | 180 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: a plain step's revised-red `PASSES` with verify-pin switched off still runs `fails-at-base.sh` on the revised case ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 15 | 24 | 5032 | 367907 | 83078 | 0.29 | 158 | unknown | unknown | unknown |  |  | pin |
+| When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `red-half.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧ | 10 | 3 | 1 | 0 | 0 | 0 | 167 | 61 | 104 | 24029 | 1233961 | 270666 | 1.11 | 1002 | 1/2 | 1/5 | nothing-structural |  |  | full |
+| When a plain step's revised red reports `PASSES` with a bare `TARGET_TEST:`, `revise.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 88 | 38 | 60 | 12748 | 816798 | 178256 | 0.65 | 483 | unknown | 0/5 | nothing-left |  |  | full |
+| When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `red-half.sh` launches `verdict-pin` over that name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 42 | 15 | 28 | 5550 | 378868 | 54348 | 0.23 | 164 | unknown | unknown | unknown |  |  | pin |
+| `red-half.sh` puts the pin's reason in `.tdd/verify-red.reason` only on a `verdict-pin` REJECT (exit 1): on its exit 2, no answer, that file stays as it was ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 44 | 17 | 32 | 5559 | 473110 | 69146 | 0.28 | 142 | unknown | unknown | unknown |  |  | pin |
+| `fails-at-base.sh`, which `red-half.sh` now calls, is one of the inner calls `red_half.CALLS` lists, in the order it is made ⟦added⟧ ⟦criterion 2⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 105 | 36 | 70 | 13340 | 744479 | 131484 | 0.54 | 148 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: after `red-half.sh` waits on a passing `verdict-pin`, it runs the step's cost check (`step-cost.sh`) before stopping on `verify-pin PASS` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 41 | 16 | 28 | 5523 | 437300 | 80551 | 0.30 | 137 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a `verdict-pin` wait that does not exit 0 (REJECT, no answer or call again) stops under stage label `2` (`stopped at 2 wait-leaf.sh verdict-pin exit N`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 4 | 1 | 1 | 0 | 0 | 0 | 142 | 35 | 60 | 17826 | 820350 | 151959 | 0.83 | 397 | 1/2 | unknown | unknown |  |  | pin |
+| When a revised red reports `AGAINST_UNMODIFIED: HOLDS — <why>`, the reason following on the same line as `develop-revise.md` writes it, `revise.sh` takes the same route as on a bare `HOLDS`: `holds-step.sh` over the `COVERING_TESTS:` ids, then verify-pin over them, with no `red-divergence.sh` ⟦added⟧ ⟦criterion 3⟧ | 7 | 2 | 1 | 0 | 0 | 0 | 148 | 52 | 84 | 20974 | 1143276 | 203528 | 0.90 | 871 | 1/2 | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: `red-half.sh` resumed on its own saved `verdict-pin` wait must wait for the verdict before reporting `verify-pin PASS` (a REJECT or no answer on resume must not pass) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 54 | 22 | 34 | 7938 | 547412 | 79736 | 0.33 | 173 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a switched-off `verify-branch` records its skip event with an empty step (moved into `fused_step.skip_verdict`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 6 | 2 | 0 | 0 | 0 | 0 | 92 | 40 | 74 | 12985 | 818274 | 138654 | 0.56 | 141 | unknown | unknown | unknown |  |  | pin |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -307,6 +327,9 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | Called again after a red revise's verify-pin PASS, `red-half.sh` stops with exit 1 on `stopped at 2 verify-pin PASS: <id> | <id>…`, naming the `COVERING_TESTS:` ids of a revised `HOLDS` or the revised target test of a revised `PASSES`, and settles no `against_unmodified=FAILS` record, so no Green runs and the step is retired or pinned from `PIN.md` ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 25 | 0.11 |
 | A revise prompt for green or refactor, built from a template whose report section holds a `COVERING_TESTS:` line and whose `REPORT-FORMAT revise` key list declares `COVERING_TESTS:?` after `TARGET_TEST:?`, carries neither, as it carries none of the other keys only a red redo reports, while the red prompt keeps both (one small case over a planted template in a temp scripts tree, never the repository's own `develop-revise.md`) ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 19 | 0.11 |
 | fix what verify-branch rejected: UNPINNED: with `pin` switched off, a red revise reporting `PASSES` (or `HOLDS`) must end on the pin path when `red-half.sh` is called again; it currently settles as a `FAILS` Red (`skills/tdd/scripts/veri/red_half.py`, `run`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 14 | 0.10 |
+| When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `red-half.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧ | 1 | 1/5 | nothing-structural | PASS | 1 | 247 | 0.45 |
+| When a plain step's revised red reports `PASSES` with a bare `TARGET_TEST:`, `revise.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 26 | 0.15 |
+| When a revised red reports `AGAINST_UNMODIFIED: HOLDS — <why>`, the reason following on the same line as `develop-revise.md` writes it, `revise.sh` takes the same route as on a bare `HOLDS`: `holds-step.sh` over the `COVERING_TESTS:` ids, then verify-pin over them, with no `red-divergence.sh` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 36 | 0.14 |
 
 #### Structural pass
 
@@ -331,49 +354,59 @@ Stopped: nothing-structural
 | Called again after a red revise's verify-pin PASS, `red-half.sh` stops with exit 1 on `stopped at 2 verify-pin PASS: <id> | <id>…`, naming the `COVERING_TESTS:` ids of a revised `HOLDS` or the revised target test of a revised `PASSES`, and settles no `against_unmodified=FAILS` record, so no Green runs and the step is retired or pinned from `PIN.md` ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | A revise prompt for green or refactor, built from a template whose report section holds a `COVERING_TESTS:` line and whose `REPORT-FORMAT revise` key list declares `COVERING_TESTS:?` after `TARGET_TEST:?`, carries neither, as it carries none of the other keys only a red redo reports, while the red prompt keeps both (one small case over a planted template in a temp scripts tree, never the repository's own `develop-revise.md`) ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix what verify-branch rejected: UNPINNED: with `pin` switched off, a red revise reporting `PASSES` (or `HOLDS`) must end on the pin path when `red-half.sh` is called again; it currently settles as a `FAILS` Red (`skills/tdd/scripts/veri/red_half.py`, `run`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 16 | ? | ? | nothing-left 13, nothing-structural 2, structural-owed 1 |
+| When a plain step's `PASSES` report names a bare `TARGET_TEST:`, `red-half.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧ | 1 | 1 | 0 | nothing-structural 1 |
+| When a plain step's revised red reports `PASSES` with a bare `TARGET_TEST:`, `revise.sh` hands `fails-at-base.sh` the full `<test-path>::<case>` id, the bare name joined to the report's `TEST_PATH:` ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| When a revised red reports `AGAINST_UNMODIFIED: HOLDS — <why>`, the reason following on the same line as `develop-revise.md` writes it, `revise.sh` takes the same route as on a bare `HOLDS`: `holds-step.sh` over the `COVERING_TESTS:` ids, then verify-pin over them, with no `red-divergence.sh` ⟦added⟧ ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 19 | ? | ? | nothing-left 15, nothing-structural 3, structural-owed 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 57 | 43 | 44 | 84 | 0 | 44 | 44 | 43 | 44 | 44 | 46 | 77 | 0 | 46 | 48 | 76 | 0 | 46 | 77 | 0 | 48 | 47 | 78 | 0 | 47 | 75 | 0 | 42 | 83 | 0 | 44 | 44 | 46 | 46 | 47 | 47 | 47 | 90 | 0 | 43 | 73 | 0 | 44 | 75 | 0 | 45 | 44 | 74 | 0 | 47 | 78 | 0 | 49 | 82 | 0 | 48 | 80 | 0 | 54 | 41 | 42 | 42 | 40 | 41 | 40 | 41 | 40 | 40 | 40 | 41 | 43 | 41 | 42 | 72 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 9 | 9 | 9 | 9 | 11 | 11 | 11 | 11 | 32 | 9 | 10 | 10 | 10 | 11 | 8 | 11 | 8 | 11 | 10 | 10 | 11 | 23 | 0 | 7 | 7 | 11 | 11 | 36 | 11 | 7 | 7 | 11 | 21 | 10 | 16 | 6 | 16 | 16 | 15 | 11 | 10 | 13 | 33 | 12 | 14 | 14 | 14 | 32 | 0 | 12 | 9 | 13 | 31 | 0 | 9 | 10 | 36 | 14 | 11 | 15 | 11 | 11 | 12 | 11 | 14 | 31 | 0 | 11 | 11 | 12 | 27 | 12 | 10 | 10 | 10 | 10 | 24 | 11 | 10 | 11 | 12 | 11 | 34 | 0 | 10 | 10 | 11 | 25 | 11 | 11 | 11 | 11 | 12 | 27 | 12 | 11 | 10 | 20 | 36 | 0 | 24 | 62 | 25 | 59 | 12 | 11 | 12 | 9 | 9 | 10 | 10 | 10 | 59 | 9 | 9 | 10 | 10 | 10 | 10 | 10 | 9 | 11 | 10 | 32 | 11 | 6 | 6 | 10 | 7 | 10 |
-| target | 0 | 2 | 3 | 3 | 3 | 3 | 3 | 2 | 2 | 2 | 3 | 0 | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 2 | 3 | 2 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| all | 325 | 313 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 57 | 43 | 44 | 84 | 0 | 44 | 44 | 43 | 44 | 44 | 46 | 77 | 0 | 46 | 48 | 76 | 0 | 46 | 77 | 0 | 48 | 47 | 78 | 0 | 47 | 75 | 0 | 42 | 83 | 0 | 44 | 44 | 46 | 46 | 47 | 47 | 47 | 90 | 0 | 43 | 73 | 0 | 44 | 75 | 0 | 45 | 44 | 74 | 0 | 47 | 78 | 0 | 49 | 82 | 0 | 48 | 80 | 0 | 54 | 41 | 42 | 42 | 40 | 41 | 40 | 41 | 40 | 40 | 40 | 41 | 43 | 41 | 42 | 72 | 0 | 46 | 91 | 0 | 46 | 46 | 45 | 47 | 82 | 0 | 48 | 48 | 83 | 0 | 57 | 93 | 0 | 53 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 9 | 9 | 9 | 9 | 11 | 11 | 11 | 11 | 32 | 9 | 10 | 10 | 10 | 11 | 8 | 11 | 8 | 11 | 10 | 10 | 11 | 23 | 0 | 7 | 7 | 11 | 11 | 36 | 11 | 7 | 7 | 11 | 21 | 10 | 16 | 6 | 16 | 16 | 15 | 11 | 10 | 13 | 33 | 12 | 14 | 14 | 14 | 32 | 0 | 12 | 9 | 13 | 31 | 0 | 9 | 10 | 36 | 14 | 11 | 15 | 11 | 11 | 12 | 11 | 14 | 31 | 0 | 11 | 11 | 12 | 27 | 12 | 10 | 10 | 10 | 10 | 24 | 11 | 10 | 11 | 12 | 11 | 34 | 0 | 10 | 10 | 11 | 25 | 11 | 11 | 11 | 11 | 12 | 27 | 12 | 11 | 10 | 20 | 36 | 0 | 24 | 62 | 25 | 59 | 12 | 11 | 12 | 9 | 9 | 10 | 10 | 10 | 59 | 9 | 9 | 10 | 10 | 10 | 10 | 10 | 9 | 11 | 10 | 32 | 11 | 6 | 6 | 10 | 7 | 10 | 7 | 7 | 11 | 23 | 10 | 7 | 65 | 11 | 7 | 7 | 7 | 10 | 11 | 26 | 0 | 3 | 7 | 7 | 6 | 39 | 8 | 7 | 7 | 7 | 6 | 10 | 10 | 9 | 11 | 28 | 13 | 12 | 28 | 0 | 7 | 11 | 10 | 10 | 10 | 9 | 10 |
+| target | 0 | 2 | 3 | 3 | 3 | 3 | 3 | 2 | 2 | 2 | 3 | 0 | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 2 | 3 | 2 | 3 | 2 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 325 | 313 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 7 | 7 | 0 | 0 | 0 | 0 | 977 |
-| baseline | 7 | 7 | 0 | 0 | 0 | 0 | 628 |
+| preflight | 8 | 8 | 0 | 0 | 0 | 0 | 1110 |
+| baseline | 8 | 8 | 0 | 0 | 0 | 0 | 711 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 263 |
-| push | 54 | 54 | 0 | 0 | 0 | 0 | 106 |
+| push | 62 | 62 | 0 | 0 | 0 | 0 | 125 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 28 | 3 | 2 | 13 | 10 | 0 | 68 |
-| refactor-loop | 15 | 15 | 0 | 0 | 0 | 0 | 2318 |
-| structural | 1 | 1 | 0 | 0 | 0 | 0 | 198 |
-| branch-checks | 7 | 7 | 0 | 0 | 0 | 0 | 742 |
+| rebase | 38 | 4 | 2 | 17 | 15 | 0 | 96 |
+| refactor-loop | 18 | 18 | 0 | 0 | 0 | 0 | 3030 |
+| structural | 3 | 3 | 0 | 0 | 0 | 0 | 619 |
+| branch-checks | 10 | 10 | 0 | 0 | 0 | 0 | 1096 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 1696 | 2522 | 780858 | 53276589 | 7654739 | 41.58 |
+| total | 2163 | 3256 | 987554 | 65631927 | 10276499 | 52.85 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
-Green rejects by route: none
+#### Green rejects
+
+| step | attempt | route | check | reason |
+| --- | ---: | --- | ---: | --- |
+| When a revised red reports `AGAINST_UNMODIFIED: HOLDS — <why>`, the reason following on the same line as `develop-revise.md` writes it, `revise.sh` takes the same route as on a bare `HOLDS`: `holds-step.sh` over the `COVERING_TESTS:` ids, then verify-pin over them, with no `red-divergence.sh` ⟦added⟧ ⟦criterion 3⟧ | 1 | revise | 5 | Tests are green and the behaviour is genuine, but `skills/tdd/scripts/veri/revise_checks.py:80` adds a disallowed explanatory comment (`# the answer, bare or followed by its why`), which is neither a contract header nor a shell-hazard warning; delete it. |
+
+Green rejects by route: revise 1
+Green rejects by check: 5 1, unnamed 0
 
 #### Launch cost, by role
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 55 | 391417 | 163383 | 110 |
-| developer | claude-sonnet-5-6 | 66 | 775075 | 429845 | 132 |
-| verifier | claude-sonnet-5-6 | 71 | 789670 | 506840 | 142 |
-| developer | claude-opus-5-6 | 7 | 102915 | 18435 | 14 |
+| grader | claude-sonnet-5-5 | 58 | 401923 | 167140 | 116 |
+| developer | claude-sonnet-5-6 | 90 | 1053303 | 581944 | 180 |
+| verifier | claude-sonnet-5-6 | 95 | 1088171 | 682921 | 190 |
+| developer | claude-opus-5-6 | 10 | 155638 | 18435 | 20 |
 | author | claude-sonnet-5-6 | 11 | 209950 | 66582 | 22 |
 
 Gradings: 16, PASS 7, REJECT 9, cost $1.16, efforts default
