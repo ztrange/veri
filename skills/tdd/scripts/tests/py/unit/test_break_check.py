@@ -3637,3 +3637,52 @@ def test_6585_against_a_test_file_only_the_rows_of_a_group_that_is_not_green_the
     answers = ["first: unpinned", "fourth: unpinned", "second: caught", "third: caught"]
     assert sorted(out.splitlines()) == answers, err
     assert code == 1
+
+
+def test_6585_a_budget_that_ends_during_the_commands_run_of_the_second_group_keeps_the_first_groups_answers_and_starts_no_further_run(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
+    files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
+    originals = {"one.py": b"total = price + tax + tip\n", "two.py": b"area = width * height * depth\n"}
+    for name, content in originals.items():
+        (tmp_path / name).write_bytes(content)
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": files[name], "old": text, "new": f"<{name}>"} for name, text in texts.items()]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    runs = []
+
+    def the_second_groups_run_never_returns(line, **kwargs):
+        if line.startswith("git "):
+            return (0, f"{tmp_path}\n", "")
+        broken = {name for name in texts if f"<{name}>" in (tmp_path / files[name]).read_text()}
+        runs.append((line, broken))
+        return HANGS if broken == {"second", "fourth"} else (0, "", "")
+
+    fake = fake_processes.answers({}, default=the_second_groups_run_never_returns)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    communicate = FakePopen.communicate
+
+    def passing_the_time_it_waits(child, input=None, timeout=None):
+        if child.poll() is None:
+            now[0] += timeout
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", passing_the_time_it_waits)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": "100", "VERI_MUTATION_PROBE_TIMEOUT": "600"}, cwd=tmp_path
+    )
+
+    answers = "first: unpinned\nthird: unpinned\nsecond: unchecked\nfourth: unchecked\n"
+    assert (code, out, now[0] - 1000.0) == (2, answers, 100.0), err
+    assert runs == [
+        ("run-the-tests", set()),
+        ("run-the-tests", {"first", "third"}),
+        ("run-the-tests", {"second", "fourth"}),
+    ]
+    assert {name: (tmp_path / name).read_bytes() for name in originals} == originals
