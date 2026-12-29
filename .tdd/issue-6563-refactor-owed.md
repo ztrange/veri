@@ -83,3 +83,4 @@ taken | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/sc
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
 taken | Magic Literal: Replace Magic Literal — name the `"name"` row key in `skills/tdd/scripts/veri/break_check.py`, written out in `parsed`, `main` and `settled`
 applied | 4c5f41f566ce76a06b0846010ae3e0a80119e451 | Magic Literal: Replace Magic Literal — name the `"name"` row key in `skills/tdd/scripts/veri/break_check.py`, written out in `parsed`, `main` and `settled`	refactor: Replace Magic Literal, naming the "name" row key NAME in break_check.py (#6563)
+taken | Dead Code: Remove Dead Code — drop the unused `=None` default of `run_broken`'s `timeout` parameter in `skills/tdd/scripts/veri/break_check.py`; every caller passes it
