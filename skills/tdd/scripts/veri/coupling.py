@@ -67,7 +67,7 @@ def without_non_references(path, other, text):
     not end with."""
     js = ".js"
 
-    def rooted(m):
+    def rooted_or_web(m):
         target, bare, stem_ = (stem_walk.underscored(n) for n in
                                (os.fsdecode(m.group(2)), "/" + os.path.splitext(other)[0], stem_walk.stem(other)))
         climbing = target.startswith("/") and ".." in target.split("/")
@@ -94,7 +94,7 @@ def without_non_references(path, other, text):
     text = relative.sub(kept, type_only.sub(b"", text))
     if os.path.splitext(other)[1] not in (js, ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"):
         return text
-    return re.sub(rb"(['\"])((?:/|(?:https?|wss?)://)[^'\"\n]*)\1", rooted, text)
+    return re.sub(rb"(['\"])((?:/|(?:https?|wss?)://)[^'\"\n]*)\1", rooted_or_web, text)
 
 
 def bound(target, value):
