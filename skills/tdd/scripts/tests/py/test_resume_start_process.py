@@ -2807,3 +2807,84 @@ def test_6577_a_repair_whose_move_conflicts_continues_the_rebase_with_no_editor_
 
     assert (code, out.splitlines()[-1]) == (1, "stopped at 2 next-pending-refactor.sh exit 0"), out + err
     assert git(wt, "rev-parse", "HEAD^{tree}") == verified[0]
+
+
+@pytest.mark.process("resume-start in-process over real git: a scratch repository whose branch the develop-rebase "
+                     "stand-in rebases and repairs, its ledger read by the real next-pending-refactor.sh")
+def test_6577_a_content_conflict_between_the_green_commit_and_the_moved_repair_is_resolved_for_the_repair(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    resume_start = importlib.import_module("veri.resume_start")
+    real = fused.run_script
+    done_step = "one ⟦criterion 1⟧"
+    plan = "# Plan for #12\n\n- [x] %s ⟂ refactor pending\n- [ ] %s\n" % (done_step, STEP)
+
+    def lines(third_to_ninth):
+        return "".join("%s\n" % line for line in ["l1", "l2", *third_to_ninth, "l10"])
+
+    original = ["l%d" % i for i in range(3, 10)]
+    written = ["green %d" % i for i in range(3, 10)]
+    tidied = written[:2] + original[2:5] + written[5:]
+    repaired = tidied[:3] + ["repaired 6"] + tidied[4:]
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12")
+    base = commit_all(wt, "base", **{"shared.txt": lines(original), "clash.txt": "base\n", ".gitignore": ".tdd/\n"})
+    git(wt, "checkout", "-q", "-b", "tdd/12-x")
+    (wt / ".tdd").mkdir()
+    (wt / LEDGER).write_text(plan)
+    (wt / "shared.txt").write_text(lines(written))
+    (wt / "clash.txt").write_text("the done step's edit\n")
+    git(wt, "add", "shared.txt", "clash.txt")
+    git(wt, "add", "-f", LEDGER)
+    git(wt, "commit", "-q", "-m", "one (#12)")
+    green = git(wt, "rev-parse", "HEAD")
+    pre = commit_all(wt, "refactor: tidy one (#12)", **{"shared.txt": lines(tidied)})
+    git(wt, "checkout", "-q", "main")
+    onto = commit_all(wt, "a sibling", **{"clash.txt": "a sibling's edit\n"})
+    origin_head_at(wt)
+    git(wt, "checkout", "-q", "tdd/12-x")
+    for name, text in {
+            "preflight": "worktree=%s\nfast_cmd=make unit\ndefault_branch=main\nrun=resume\n"
+                         "conflict=clash.txt\npre_rebase_sha=%s\n" % (wt, pre),
+            "run-start": "run=resume\nspec=.tdd/issue-12-spec.md\nverify_plan=skip\n",
+            "spec.md": "## Acceptance criteria\n\n- [x] first\n- [ ] second\n",
+            "green-half": "step=%s\ngreen_sha=%s\ntest_path=tests/test_a.py\n" % (done_step, green),
+            "branch-base": base + "\n"}.items():
+        (wt / ".tdd" / ("issue-12-" + name)).write_text(text)
+    verified = []
+
+    def resolve_and_repair():
+        rebase = subprocess.run(["git", "rebase", "-q", onto], cwd=wt, env={**os.environ, **IDENTITY},
+                                capture_output=True, text=True, timeout=60)
+        conflicted = git(wt, "diff", "--name-only", "--diff-filter=U")
+        assert (rebase.returncode, conflicted) == (1, "clash.txt"), rebase.stderr
+        (wt / "clash.txt").write_text("a sibling's edit\nthe done step's edit\n")
+        git(wt, "add", "clash.txt")
+        git(wt, "-c", "core.editor=true", "rebase", "--continue")
+        (wt / "shared.txt").write_text(lines(repaired))
+        git(wt, "add", "shared.txt")
+        git(wt, "commit", "-q", "-m", "repair the rebase (#12)")
+        (wt / ".tdd" / "develop-rebase.out").write_text("REBASE: RESOLVED\n")
+        verified.append(git(wt, "rev-parse", "HEAD^{tree}"))
+
+    def answer(name, *args, cwd=None, env=None, stdin=None, **kw):
+        what = os.path.basename(name)
+        if what in ("git", "next-pending-refactor.sh"):
+            return real(name, *args, cwd=cwd, env=env, stdin=stdin, **kw)
+        if what == "detach-leaf.sh" and args[1] == "develop-rebase":
+            resolve_and_repair()
+        if what == "stop-requested.sh":
+            return 3, "", ""
+        if what == "extract-result.sh":
+            return 0, stdin, ""
+        said = {"gh": "https://github.com/o/r/pull/77\n", "next-unchecked.sh": STEP + "\n",
+                "ledger-steps.sh": STEP + "\n"}
+        return 0, said.get(what, ""), ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+
+    code, out, err = run_cli(resume_start, ["12"], cwd=str(tmp_path), env=IDENTITY)
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 next-pending-refactor.sh exit 0"), out + err
+    moved = git(wt, "log", "-1", "--format=%H", "--grep=^one (#12)$")
+    assert git(wt, "show", moved + ":shared.txt") == lines(original[:3] + ["repaired 6"] + original[4:]).strip()
+    assert git(wt, "rev-parse", "HEAD^{tree}") == verified[0]
