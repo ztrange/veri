@@ -867,6 +867,26 @@ def test_4692_a_revised_red_reporting_against_unmodified_fails_with_a_why_still_
     assert fake.launched() == ["revise-red-1", "verdict-red"], err
 
 
+def test_6441_a_revised_red_reporting_holds_with_a_why_gates_through_holds_step_then_verify_pin_with_no_divergence_gate(
+        revise):
+    """`AGAINST_UNMODIFIED: HOLDS — <why>`, as develop-revise.md writes it, takes the bare HOLDS's route."""
+    _red(revise)
+    _covered(revise)
+    added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    held = HOLDS_REPORT.replace("AGAINST_UNMODIFIED: HOLDS",
+                                "AGAINST_UNMODIFIED: HOLDS — an existing case already makes the check")
+    code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED),
+                                             ("red-divergence.sh", None): (3, "")}, report=added, revised=held),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert fake.launched() == ["revise-red-1", "verdict-pin"], (code, out, err)
+    assert "red-divergence.sh" not in fake.names()
+    assert fake.call("holds-step.sh")[1] == ("12", STEP_START, "tests/test_b.py::test_two")
+    words = list(next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")[1])
+    assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_b.py::test_two"]
+    assert code == 0, err
+
+
 @pytest.mark.parametrize("gate", [0, 1, 2])
 def test_a_red_prediction_gate_exit_0_1_or_2_spends_the_attempt_without_a_verifier(revise, gate):
     """PRD 038.9 criterion 4: REVISE.md sub-step 4; only exit 3 (matched) re-verifies."""
