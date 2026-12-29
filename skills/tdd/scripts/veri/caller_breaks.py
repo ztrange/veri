@@ -25,13 +25,18 @@ LOOK = "caller-breaks"
 DETACH = fused.script("detach-command.sh")
 
 
+def report_of(step_run):
+    """The report of the step's leaf."""
+    with open(os.path.join(step_run.wt, ".tdd", step_run.values["leaf"] + ".out")) as f:
+        return extract_result.extract(f.read())
+
+
 def start(step_run, reject):
     """Starts break-check.sh detached over the CALLER_BREAK: rows of the step's develop-diff report; False, starting
     nothing, with no row. Calls reject(step_run, "verify", reason) first for rows that cannot be applied, or for a file
     that owes a row and has none."""
-    n, wt, _, values = step_run
-    with open(os.path.join(wt, ".tdd", values["leaf"] + ".out")) as f:
-        reported = LINE.findall(extract_result.extract(f.read()))
+    n, wt, _, _ = step_run
+    reported = LINE.findall(report_of(step_run))
     lines = [line for line in reported if not NO_USE.fullmatch(line)]
     rows = [(line, row_of(wt, line)) for line in lines]
     unapplied = [line for line, row in rows if row is None]
