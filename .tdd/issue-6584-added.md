@@ -6,4 +6,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: criterion 2 for `VERI_LEAF_DEADLINE=0` in `break_check.py`: the time has passed, so the budget should be 1 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the awake or wall clock seam command's stderr is discarded (`awake_clock.clock_command`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the clock seam command's trailing newlines are stripped from its stdout (`awake_clock.clock_command`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `awake_seconds` prefers `CLOCK_UPTIME_RAW` over `CLOCK_MONOTONIC` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: `awake_seconds` prefers `CLOCK_UPTIME_RAW` over `CLOCK_MONOTONIC` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
