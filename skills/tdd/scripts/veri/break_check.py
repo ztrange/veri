@@ -76,6 +76,8 @@ def budget_seconds(budget):
     derived = max(1, min(int(limit) // 2, int(longest)))
     if asked is not None and (not tunables.parses(budget, asked) or int(asked) <= derived):
         return asked
+    if asked is not None:
+        print(f"break-check.sh: {budget}={asked} is above the limit's {derived}; using {derived}", file=sys.stderr)
     return str(derived)
 
 
