@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 from contextlib import suppress
+from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
 
@@ -52,7 +53,7 @@ def main(argv):
             print(f"{row['name']}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     answers += case_runs.settle_by_other_files(rest)
-    answers += check(rest, argv[2:], deadline) if rest else []
+    answers += Halving(argv[2:], deadline).check(rest) if rest else []
     if NO_ANSWER in answers or UNCHECKED in answers:
         return 2
     return 1 if UNPINNED in answers else 0
@@ -152,47 +153,49 @@ def unloaded(ran):
     return load_failure(ran) or re.search(r"^ERROR [^\s:]+(?: - |$)", ran.stdout, re.M)
 
 
-def check(rows, command, deadline):
-    if overlapping(rows):
-        return split(rows, command, deadline)
-    ran, hung = None, False
-    bound, left = time_bound(), deadline - time.monotonic()
-    try:
-        ran = run_broken(rows, command, timeout=min(bound, left))
-    except subprocess.TimeoutExpired:
-        if left < bound:
-            return settled(rows, UNCHECKED)
-        hung = True
-    if ran and not ran.returncode:
-        return settled(rows, UNPINNED)
-    unanswered = hung or ran and unloaded(ran)
-    if len(rows) == 1:
-        return settled(rows, NO_ANSWER if unanswered else CAUGHT)
-    return split(rows, command, deadline) if unanswered else split_red(rows, command, deadline)
+@dataclass(frozen=True)
+class Halving:
+    command: list
+    deadline: float
+
+    def check(self, rows):
+        if overlapping(rows):
+            return self.split(rows)
+        ran, hung = None, False
+        bound, left = time_bound(), self.deadline - time.monotonic()
+        try:
+            ran = run_broken(rows, self.command, timeout=min(bound, left))
+        except subprocess.TimeoutExpired:
+            if left < bound:
+                return settled(rows, UNCHECKED)
+            hung = True
+        if ran and not ran.returncode:
+            return settled(rows, UNPINNED)
+        unanswered = hung or ran and unloaded(ran)
+        if len(rows) == 1:
+            return settled(rows, NO_ANSWER if unanswered else CAUGHT)
+        return self.split(rows) if unanswered else self.split_red(rows)
+
+    def check_red(self, rows):
+        if len(rows) == 1:
+            return settled(rows, CAUGHT)
+        return self.split_red(rows)
+
+    def split(self, rows):
+        half = len(rows) // 2
+        return self.check(rows[:half]) + self.check(rows[half:])
+
+    def split_red(self, rows):
+        half = len(rows) // 2
+        first = self.check(rows[:half])
+        second = self.check_red if set(first) == {UNPINNED} else self.check
+        return first + second(rows[half:])
 
 
 def settled(rows, answer):
     for row in rows:
         print(f"{row['name']}: {answer}", flush=True)
     return [answer] * len(rows)
-
-
-def check_red(rows, command, deadline):
-    if len(rows) == 1:
-        return settled(rows, CAUGHT)
-    return split_red(rows, command, deadline)
-
-
-def split(rows, command, deadline):
-    half = len(rows) // 2
-    return check(rows[:half], command, deadline) + check(rows[half:], command, deadline)
-
-
-def split_red(rows, command, deadline):
-    half = len(rows) // 2
-    first = check(rows[:half], command, deadline)
-    second = check_red if set(first) == {UNPINNED} else check
-    return first + second(rows[half:], command, deadline)
 
 
 def overlapping(rows):
