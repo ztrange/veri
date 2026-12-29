@@ -85,8 +85,10 @@ def record_moved_gaps(n, wt):
         with open(os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n), "w") as f:
             f.write("".join(line + "\n" for line in gaps))
         lane = tunables.lane_of(tunables.get("VERI_LABEL")) or "main"
-        github.gh_issue_create("Replace the untested code #%s moved" % n, "", "legacy", "candidate",
-                               "filed-by:" + lane)
+        labels = ("legacy", "candidate", "filed-by:" + lane)
+        for label in labels:
+            github.gh_label_ensure(label)
+        github.gh_issue_create("Replace the untested code #%s moved" % n, "", *labels)
 
 
 def repair(n, wt):

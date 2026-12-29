@@ -1,6 +1,7 @@
 """In-process cases for veri/verify_branch.py, the module verify-branch.sh is a shim over (PRD 040.1, #4472)."""
 import importlib
 import re
+import subprocess
 
 import pytest
 
@@ -1116,3 +1117,47 @@ def test_6569_a_pass_with_moved_gap_lines_under_no_lane_files_the_issue_labelled
     monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     assert [label for label in labels if label.startswith("filed-by:")] == ["filed-by:main"]
+
+
+def test_6569_a_pass_with_moved_gap_lines_creates_the_legacy_label_the_repository_lacks_before_filing_the_issue(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.setenv("VERI_LABEL", "ready-for-agent:mu")
+    repository = {"candidate", "filed-by:mu"}
+    legacy_there_at_filing = []
+
+    def gh(*args, **kwargs):
+        name = next((a[len("name="):] for a in args if a.startswith("name=")), None)
+        if name is not None:
+            if name in repository:
+                return subprocess.CompletedProcess(args, 1, "", "HTTP 422 already_exists")
+            repository.add(name)
+            return subprocess.CompletedProcess(args, 0, "", "")
+        if args[-1].rsplit("/", 1)[-1] in repository:
+            return subprocess.CompletedProcess(args, 0, "", "")
+        return subprocess.CompletedProcess(args, 1, "", "HTTP 404")
+
+    monkeypatch.setattr(github, "run_gh", gh)
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create",
+                        lambda *a: legacy_there_at_filing.append("legacy" in repository) or "/issues/99")
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: pytest.fail("queued %s" % (a,)))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    assert legacy_there_at_filing == [True]
