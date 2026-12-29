@@ -4,6 +4,7 @@ import os
 import re
 import sys
 
+import detect_test_command
 import fused
 import fused_step
 import github
@@ -88,7 +89,17 @@ def record_moved_gaps(n, wt):
         labels = ("legacy", "candidate", "filed-by:" + lane)
         for label in labels:
             github.gh_label_ensure(label)
-        github.gh_issue_create("Replace the untested code #%s moved" % n, "", *labels)
+        github.gh_issue_create("Replace the untested code #%s moved" % n, moved_gaps_body(n, wt, gaps), *labels)
+
+
+def moved_gaps_body(n, wt, gaps):
+    text = ("## Untested code\n\n%s\n\n## Acceptance criteria\n\n"
+            "- [ ] The listed code is replaced by a component built with TDD and deleted, and its pins are gone.\n"
+            "\n## Blocked by\n\n- #%s\n" % ("\n".join(gaps), n))
+    command = detect_test_command.resolved("all", "", wt)
+    if command is not None:
+        text += "\nTest command: %s\n" % os.fsdecode(command)
+    return text
 
 
 def repair(n, wt):
