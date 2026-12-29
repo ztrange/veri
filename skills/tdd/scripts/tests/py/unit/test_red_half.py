@@ -242,6 +242,12 @@ def test_6441_a_plain_steps_passes_checks_the_base_and_whatever_it_answers_launc
     assert words[words.index("pin"):] == ("pin", ".tdd/issue-12-spec.md", target)
 
 
+def test_6441_a_plain_steps_passes_runs_fails_at_base_in_the_run_worktree(red):
+    code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
+
+    assert [c[2] for c in fake.calls if c[0] == "fails-at-base.sh"] == [str(red.wt)], (out, err)
+
+
 def test_6441_a_verdict_pin_pass_stops_it_naming_the_test_with_no_verdict_red_record_or_comment(red):
     target = "tests/test_a.py::test_one"
     code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
