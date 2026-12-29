@@ -179,20 +179,14 @@ def could_not_load(output, path):
             and any(name.encode() in output for name in names))
 
 
-def read_node_id_result(ran, case):
+def read_node_id_result(ran, case, name, passed, failed):
     """The exit code that <ran>, a pytest node id's run at the base, answers with."""
-    name, passed, _, refusal = read_marks(ran, case)
-    if refusal:
-        return refusal
     unloaded = could_not_load(ran.stdout, case.split(CASE_SEPARATOR, 1)[0])
     return answer(ran.returncode, name, passed, name.encode() in ran.stdout or unloaded)
 
 
-def read_file_result(ran, case):
+def read_file_result(ran, case, name, passed, failed):
     """The exit code that <ran>, the run of the case's whole file at the base, answers with."""
-    name, passed, failed, refusal = read_marks(ran, case)
-    if refusal:
-        return refusal
     if ran.returncode == 0 and not passed:
         advice = "; `veri: one test file:` must print one line per case (for Vitest, --reporter=verbose)"
         return refuse_unshown(name, "" if failed else advice)
@@ -200,6 +194,14 @@ def read_file_result(ran, case):
     path = case.split(CASE_SEPARATOR, 1)[0]
     file_failed = read_marks(ran, path)[2] or shows_load_failure(ran.stdout, path)
     return answer(ran.returncode, name, passed, failed or go_build_failed or file_failed)
+
+
+def read_result(ran, case, read):
+    """The refusal of <ran>'s marks for <case>, else the exit code <read> answers them with."""
+    name, passed, failed, refusal = read_marks(ran, case)
+    if refusal:
+        return refusal
+    return read(ran, case, name, passed, failed)
 
 
 def record_answer(top, n, case, code):
@@ -228,7 +230,7 @@ def judge(top, n, case):
     if refusal:
         return refusal
     read = read_node_id_result if is_python else read_file_result
-    return read(ran, case)
+    return read_result(ran, case, read)
 
 
 def main(argv):
