@@ -3686,3 +3686,43 @@ def test_6585_a_budget_that_ends_during_the_commands_run_of_the_second_group_kee
         ("run-the-tests", {"second", "fourth"}),
     ]
     assert {name: (tmp_path / name).read_bytes() for name in originals} == originals
+
+
+def test_6585_in_one_call_rows_caught_by_case_file_and_command_an_unpinned_one_and_an_unappliable_one_are_each_answered_once(
+    run_cli, fake_processes, tmp_path
+):
+    names = ["by-case", "by-file", "by-command", "by-nothing", "not-there"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    case = "tests/test_own.py::test_own"
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    rows[0]["case"] = case
+    rows[-1]["old"] = "absent"
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def each_red_on_its_own_rows(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if line.endswith(case):
+            return (int("by-case" in broken), "", "")
+        if line.endswith("tests/test_one.py"):
+            return (int("by-file" in broken), "", "")
+        if line == "run-the-tests":
+            return (int(bool(broken & {"by-case", "by-file", "by-command"})), "", "")
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=each_red_on_its_own_rows
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "tests/test_one.py", "--", "run-the-tests"], cwd=tmp_path)
+
+    answers = [
+        "by-case: caught",
+        "by-command: caught",
+        "by-file: caught",
+        "by-nothing: unpinned",
+        "not-there: no-answer",
+    ]
+    assert (code, sorted(out.splitlines())) == (2, answers), err
