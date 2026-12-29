@@ -1105,6 +1105,17 @@ def test_6484_a_left_rebased_from_whose_rerecord_gives_no_case_to_judge_stops_at
         exit_code, True, [], "d" * 40 + "\n" + PRE + "\n")
 
 
+def test_6484_a_re_record_refusal_with_no_case_to_judge_stops_naming_the_rerecord_rebased_call_and_its_exit_code(
+        resume):
+    record = resume.wt / ".tdd" / "issue-12-rebased-from"
+    record.parent.mkdir(exist_ok=True)
+    record.write_text(PRE + "\n")
+
+    code, out, err, fake = resume(fake=Rebase({("tests-frozen.sh", "rerecord-rebased"): (1, "")}))
+
+    assert out.splitlines()[-1] == "stopped at 4 tests-frozen.sh rerecord-rebased .tdd/issue-12.md %s exit 1" % PRE
+
+
 @pytest.mark.parametrize("failing", [("git", "rev-parse"), ("ledger-steps.sh", "current-or-last-done"),
                                      ("build-develop-prompt.sh", "rebase")])
 def test_5336_a_rebase_input_that_cannot_be_read_stops_exit_2_launching_no_rebase_leaf(resume, failing):
