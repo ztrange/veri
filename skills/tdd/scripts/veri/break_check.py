@@ -169,10 +169,15 @@ class CaseRuns:
             for group in first_fit(left):
                 if len(group) > 1 and self.status(group, file, case_runner()) == 0:
                     continue
-                for row in group:
-                    if self.answer_alone({**row, CASE: file}) == CAUGHT:
-                        answers += settled([row], CAUGHT)
-                        rows.remove(row)
+                answers += self.settle_row_by_row(group, file, rows)
+        return answers
+
+    def settle_row_by_row(self, group, file, rows):
+        answers = []
+        for row in group:
+            if self.answer_alone({**row, CASE: file}) == CAUGHT:
+                answers += settled([row], CAUGHT)
+                rows.remove(row)
         return answers
 
     def files_to_try(self, rows):
