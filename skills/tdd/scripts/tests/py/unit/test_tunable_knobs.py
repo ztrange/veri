@@ -34,6 +34,7 @@ READ_NOT_KNOBS = {
     "VERI_PYTHON_VERSION": "test stand-in",
     "VERI_SELF_UPDATE_FILE": "test stand-in",
     "VERI_ISSUE": "run state",
+    "VERI_LEAF_DEADLINE": "run state",
     "VERI_LEAF_MODEL": "run state",
     "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD": "run state",
     "VERI_LEAF_TOOLS": "run state",

@@ -1,6 +1,5 @@
 """supervise.sh's watchdog, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import errno
 import json
 import os
 import re
@@ -25,6 +24,7 @@ import run_dir
 import run_pins
 import tree_digest
 import tunables
+from awake_clock import awake_seconds, clock_command
 from extract_result import extract
 from frozen_record import pass_marker_current, work_tree_hash
 from leaf_log import result_records
@@ -99,26 +99,6 @@ def leaf_dispositions(ignored):
             if sig not in ignored:
                 signal.signal(sig, signal.SIG_DFL)
     return preexec
-
-
-def clock_command(command):
-    """A test seam's clock: <command> split on spaces, through /bin/sh when it is not executable; its stdout."""
-    words = command.split()
-    try:
-        done = captured(*words)
-    except OSError as error:
-        if error.errno != errno.ENOEXEC:
-            raise
-        done = captured("/bin/sh", *words)
-    return done.stdout.rstrip("\n")
-
-
-def awake_seconds():
-    command = tunables.read("VERI_AWAKE_CLOCK")
-    if command:
-        return int(clock_command(command))
-    clock = getattr(time, "CLOCK_UPTIME_RAW", time.CLOCK_MONOTONIC)
-    return int(time.clock_gettime(clock))
 
 
 def now():
@@ -447,7 +427,8 @@ def start_attempt(holder, launch, preexec):
     t0 = now()
     a0 = awake_seconds()
     deadline = a0 + int(launch.watch.timeout, 10)
-    outer = entry.whole_number(launch.leaf_env.get("VERI_LEAF_DEADLINE", ""), 0)
+    inherited = launch.leaf_env.get("VERI_LEAF_DEADLINE")
+    outer = None if inherited is None else entry.whole_number(inherited, 0)
     if outer is not None:
         deadline = min(deadline, outer)
     leaf_env = {**launch.leaf_env, "VERI_LEAF_DEADLINE": str(deadline)}
