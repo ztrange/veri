@@ -85,3 +85,74 @@ def test_6574_diff_step_rejects_a_retire_pins_step_when_no_case_left_notices_a_c
     rejected = wt / ".tdd" / "issue-12-diff-step-rejected-wait"
     named = all(part in text for part in ("app.py", USE, BROKEN)) and "keep one pin" in text.lower()
     assert (code, launched, named, rejected.exists()) == (1, ["develop-diff"], True, True), (text, out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh and break-check.sh, every leaf and verifier"
+                     " faked")
+def test_6574_diff_step_goes_on_to_the_verdict_diff_when_every_caller_break_is_caught(tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    (wt / ".tdd").mkdir()
+    steps = (SEAM, REPLACEMENT, MIGRATE, RETIRE)
+    done = [SEAM + " ⟂ seam done ⟂ surround done", REPLACEMENT, MIGRATE + " ⟂ migrate done ⟂ contract-b done"]
+
+    def commit(message, ticked, **files):
+        plan = ["- [x] %s" % line for line in done[:ticked]] + ["- [ ] %s" % line for line in steps[ticked:]]
+        return commit_all(wt, message, **{".tdd__issue-12.md": "# Plan for #12\n\n%s\n" % "\n".join(plan), **files})
+
+    branch_base = commit("plan", 0, **{".gitignore": ".tdd/*\n!.tdd/issue-*.md\n__pycache__/\n",
+                                       "region.py": "def old_strip(line):\n    return line.strip()\n",
+                                       "app.py": APP % ("region", "old_strip", "old_strip"),
+                                       "tests__test_old.py": OLD_CASE.replace("shout('a')", "shout(' a ')")})
+    commit("test: pin the region", 0, **{"tests__test_pins.py": PINS})
+    commit("plan: surround done", 1)
+    commit("feat: the component", 1, **{"component.py": "def strip(line):\n    return line.strip()\n",
+                                        "tests__test_component.py": COMPONENT_CASE})
+    commit("plan: replacement done", 2)
+    commit("refactor: move the caller", 2, **{"app.py": APP % ("component", "strip", "strip")})
+    git(wt, "rm", "-q", "region.py")
+    commit("refactor: delete the region", 2)
+    commit("plan: migrate done", 3)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(branch_base + "\n")
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=%s\n" % (wt, FAST))
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+
+    run_script = fused.run_script
+    launched, answered, trees = [], [], []
+
+    def tree():
+        return (wt / "app.py").read_text(), git(wt, "status", "--porcelain")
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "CALLER_BREAK: app.py | %s | %s\nCALLER_BREAK: app.py | .upper() | .lower()\n"
+                    "SUITE: make unit 2 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        if base != "break-check.sh":
+            return run_script(name, *args, **kw)
+        trees.append(tree())
+        ran = run_script(name, *args, **kw)
+        trees.append(tree())
+        answered.extend(line.rsplit(": ", 1)[1] for line in ran[1].splitlines() if line.startswith("CALLER_BREAK:"))
+        return ran
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    _, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    assert (answered, launched, trees[0][0]) == (
+        ["caught", "caught"], ["develop-diff", "verdict-diff"], APP % ("component", "strip", "strip")), (out, err)
+    assert [trees[1], tree()] == [trees[0], trees[0]]
