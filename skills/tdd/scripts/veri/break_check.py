@@ -22,6 +22,7 @@ NO_ANSWER = "no-answer"
 CAUGHT = "caught"
 UNPINNED = "unpinned"
 UNCHECKED = "unchecked"
+BUDGET = "VERI_BREAK_CHECK_BUDGET"
 FILE = "file"
 OLD = "old"
 NEW = "new"
@@ -32,9 +33,9 @@ def main(argv):
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     if len(argv) < 3 or argv[1] != "--":
         return entry.refuse(usage=USAGE)
-    if not tunables.parses("VERI_BREAK_CHECK_BUDGET", tunables.get("VERI_BREAK_CHECK_BUDGET")):
-        return entry.refuse("break-check.sh: VERI_BREAK_CHECK_BUDGET must be a whole number of seconds >= 1")
-    deadline = time.monotonic() + int(tunables.get("VERI_BREAK_CHECK_BUDGET"))
+    if not tunables.parses(BUDGET, tunables.get(BUDGET)):
+        return entry.refuse(f"break-check.sh: {BUDGET} must be a whole number of seconds >= 1")
+    deadline = time.monotonic() + int(tunables.get(BUDGET))
     rows = []
     for number, line in enumerate(Path(argv[0]).read_text().splitlines(), 1):
         row = parsed(line)
