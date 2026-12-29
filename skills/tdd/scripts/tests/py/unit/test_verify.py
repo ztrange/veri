@@ -2659,3 +2659,23 @@ def test_main_leaves_a_bulleted_or_backticked_unpinned_line_before_the_verdict_l
     code = verify.main([*BRANCH, *FAST, "green", "spec.md", "tests/x.test.sh"])
 
     assert (code, capfdbinary.readouterr().out) == (0, b"the target test is green\n")
+
+
+@pytest.mark.parametrize("word, code, after", [
+    ("PASS", 0, "every criterion is pinned\n"
+                "MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"),
+    ("REJECT", 1, "one behaviour has no case\n"
+                  "UNPINNED: a single gear turns\n"
+                  "MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"),
+], ids=["pass", "reject-with-unpinned"])
+def test_main_keeps_a_moved_gap_line_written_after_the_verdict_line_in_a_branch_phase_reason_6569(
+        tmp_path, monkeypatch, capfdbinary, fake_processes, word, code, after):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    answering_leaf(monkeypatch, fake_processes, f"VERDICT: {word}\n{after}".encode())
+    verify = importlib.import_module("veri.verify")
+
+    got = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    assert (got, capfdbinary.readouterr().out) == (code, after.encode())
