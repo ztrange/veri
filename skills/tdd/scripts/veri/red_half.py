@@ -104,12 +104,17 @@ def verify(ctx, settled):
 def launch_verdict(where, ctx, settled):
     """verdict-red's launch, stopping at <where>: the one set of run-verdict.sh arguments red-half.sh and revise.sh's
     re-verify share (PRD 038.9 RVS13)."""
-    n, wt, step, values = ctx
-    fused.launch(where, wt, VERDICT_RED, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
-                 "--branch-base", fused_step.branch_base(where, wt, n), "red",
-                 SPEC % n, values["test_path"], values["target_test"],
-                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=RED_REASON,
-                 err=".tdd/verify-red.err")
+    values = ctx.values
+    judge(where, ctx, settled, "red", values["test_path"], values["target_test"])
+
+
+def judge(where, ctx, settled, phase, *subjects):
+    """verdict-<phase>'s launch over the spec and <subjects>."""
+    n, wt, step, _ = ctx
+    fused.launch(where, wt, "verdict-" + phase, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
+                 "--branch-base", fused_step.branch_base(where, wt, n), phase, SPEC % n, *subjects,
+                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-%s.reason" % phase,
+                 err=".tdd/verify-%s.err" % phase)
 
 
 def pin(ctx, settled):
@@ -123,12 +128,8 @@ def pin(ctx, settled):
 
 def launch_pin(where, ctx, settled, ids=None):
     """verdict-pin over <ids>; else the step's own Red case as one id, a pin step's included (#3324)."""
-    n, wt, step, values = ctx
-    fused.launch(where, wt, VERDICT_PIN, "run-verdict.sh", "--step", step, "--fast-cmd", settled["fast_cmd"],
-                 "--branch-base", fused_step.branch_base(where, wt, n), "pin",
-                 SPEC % n, *(ids or [leaf_report.red_test_id(values["test_path"], values["target_test"])]),
-                 env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]), out=".tdd/verify-pin.reason",
-                 err=".tdd/verify-pin.err")
+    values = ctx.values
+    judge(where, ctx, settled, "pin", *(ids or [leaf_report.red_test_id(values["test_path"], values["target_test"])]))
 
 
 def tree_check(where, wt):
