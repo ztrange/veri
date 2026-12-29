@@ -72,7 +72,8 @@ def is_finding(line, labels):
 
 
 def only_moved_gaps(reason):
-    return all(BRANCH_RES[0].match(line) for line in reason.split("\n"))
+    lines = [line for line in reason.split("\n") if line.strip(SPACE)]
+    return bool(lines) and all(BRANCH_RES[0].match(line) for line in lines)
 
 
 def never_only_gaps(_reason):
