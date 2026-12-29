@@ -2982,3 +2982,24 @@ def test_6563_a_row_whose_break_does_not_apply_and_is_reached_after_the_budget_i
     )
 
     assert (code, out) == (2, "bad: unchecked\n"), err
+
+
+def test_6576_with_a_usable_limit_and_the_budget_unset_nothing_is_said_on_stderr(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_BREAK_CHECK_BUDGET", raising=False)
+    monkeypatch.delenv("VERI_TIMEOUT", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-6571-timeout").write_text("1339\n")
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    fake_processes.answers({}, default=(0, "", ""))
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"], env={"VERI_ISSUE": "6571"}, cwd=tmp_path
+    )
+
+    assert (code, out) == (1, "first: unpinned\n"), err
+    assert err == ""
