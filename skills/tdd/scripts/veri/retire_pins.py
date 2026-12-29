@@ -28,6 +28,9 @@ def pins_left(wt, base, kept=frozenset()):
         emptied = sorted(case_deletions.surround_added_test_files() - {path for path, _ in held})
         gone = case_deletions.not_moved(before - held - added, held - before, base)
         rewritten = case_deletions.not_moved(kept, kept, base)
+    unknown = sorted(kept - added)
+    if unknown:
+        return "REJECT: KEPT_PIN: lines name no pin at HEAD: %s\n" % ", ".join(case_id % case for case in unknown)
     if left or emptied:
         return ("REJECT: cases or test files the run's Surround commits added are still at HEAD: %s\n"
                 % ", ".join([case_id % case for case in left] + emptied))
