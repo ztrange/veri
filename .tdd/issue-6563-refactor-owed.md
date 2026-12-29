@@ -9,3 +9,6 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_break_check_process.py`, share the wait for the `started` file and the read of the sleeper's pid between the #6558 SIGTERM case and the #6563 stdout case
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_break_check_process.py`, share the `if sleeper is not None:` SIGKILL cleanup between the #6558 SIGTERM case and the #6563 stdout case
 - test-only | Long Function: Extract Function — in `skills/tdd/scripts/tests/py/test_break_check_process.py`, move the process start, wait and cleanup out of the #6563 stdout case, whose body is longer than 30 lines
+### during the halving under `<command…>`, the answer of a row in the first half is printed before a run of the second half starts ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the setup in `skills/tdd/scripts/tests/py/unit/test_break_check.py` that writes one `kept` file per name, builds the rows and writes `breaks.jsonl` is repeated across many cases, this cycle's halving case among them; move it into one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split its cases into several test files by behaviour (case runs, halving, refusals)
