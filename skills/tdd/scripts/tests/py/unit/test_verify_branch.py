@@ -1208,3 +1208,35 @@ def test_6569_a_pass_with_moved_gap_lines_files_an_issue_whose_body_lists_the_ga
     named = [[word in line for word in ("TDD", "delete", "pins")] for line in criteria]
     assert (listed, named, "- #12" in sections.get("Blocked by", []),
             "Test command: make everything" in body.split("\n")) == ([True, True], [[True, True, True]], True, True)
+
+
+def test_6569_a_pass_with_moved_gap_lines_and_no_all_tests_command_files_the_issue_without_a_test_command_line(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    for root in (tmp_path, wt):
+        (root / "CLAUDE.md").write_text("veri: fast tests: `make unit`\n")
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    bodies = []
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: pytest.fail("queued %s" % (a,)))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    assert ["Test command:" in body for body in bodies] == [False]
