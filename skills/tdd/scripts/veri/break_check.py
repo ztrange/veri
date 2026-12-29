@@ -72,7 +72,7 @@ def budget_seconds(budget):
     with suppress(run_pins.MalformedTimeout):
         limit = limit or run_pins.settled_timeout("", issue)
     longest = tunables.default(budget)
-    ends = entry.whole_number(tunables.read("VERI_LEAF_DEADLINE"))
+    ends = entry.whole_number(tunables.read("VERI_LEAF_DEADLINE"), 0)
     if ends is not None:
         half = (ends - awake_seconds()) // 2
     elif limit and run_pins.valid_timeout_pin(limit):
