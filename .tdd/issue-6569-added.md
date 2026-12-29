@@ -5,6 +5,6 @@
 - [x] a REJECT whose reason holds a plain reason and a `MOVED_GAP:` line written in another case, with leading space, as a list bullet or behind an opening backtick appends a repair step that carries none of that line; one parametrized case ⟦criterion 2⟧
 - [x] a PASS whose `MOVED_GAP:` line is written in another case, with leading space, as a list bullet or behind an opening backtick writes that gap to `.tdd/issue-<n>-moved-gaps.md`; one parametrized case ⟦criterion 2⟧
 - [x] a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names a lane, files one issue titled `Replace the untested code #<n> moved`, labelled exactly `legacy`, `candidate` and `filed-by:<lane>`, the lane as `tunables.lane_of` reads it from `VERI_LABEL`, so neither the opt-in label nor `refactor` ⟦criterion 2⟧
-- [ ] a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names no lane, files that issue with `filed-by:main` as its lane label ⟦criterion 2⟧
+- [x] a PASS with `MOVED_GAP:` lines, run with a `VERI_LABEL` that names no lane, files that issue with `filed-by:main` as its lane label ⟦criterion 2⟧
 - [ ] a label of that issue the repository already has does not stop the issue from being filed ⟦criterion 2⟧
 - [x] in the `green` phase a `MOVED_GAP:` line before a verdict line that has no reason after it is left out of the reason, as it was before this run ⟦added⟧ ⟦criterion 1⟧
