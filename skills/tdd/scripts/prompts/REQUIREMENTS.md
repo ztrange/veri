@@ -1407,3 +1407,10 @@
 | RPD1 | The fragment says this step deletes the pins, the cases the run's Surround commits added, and asks for at least one line `CALLER_BREAK: <file> \| <old> \| <new>` for each non-test file the migrate step changed and the run did not add: a literal replacement, `<old>` occurring exactly once in `<file>`, that breaks how that file uses the new component (another argument, another result), or `CALLER_BREAK: <file> \| none` for a file that uses no component. It says a `\|` inside `<old>` or `<new>` is escaped with a backslash. | Only a break shows whether a case that is left notices the use, and the script needs it literal. |
 | RPD2 | It says a script runs each break against the tests left and rejects the step when nobody notices one; that the leaf keeps one pin that notices such a use, unchanged and in its place, and deletes every other pin; and that no pin is kept for a behaviour of the component or for a use another case notices. | One case per use is enough, and the component has its own cases (PRD 063 D4). |
 | RPD3 | It asks for one line `KEPT_PIN: <test file>::<case>` per kept pin and none when no pin is kept. | A pin left with no line is one the step forgot to delete. |
+
+## skills/tdd/scripts/prompts/_verify-diff-retire-pins.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| RPV1 | The fragment lists the pins left at `HEAD` (`{{KEPT_PINS}}`, `none` when there is none), says a pin is a case the run wrote to hold the old code's behaviour, and says that one kept because it is the only case that notices how a moved caller uses the new component does not fail the step's criterion. | The step's text says to delete the pins, so the verifier would otherwise reject a pin rightly kept. |
+| RPV2 | It tells the verifier to REJECT a listed pin when another case at `HEAD` already notices the same use, naming that case, or when the pin only checks a behaviour of the component. | A kept pin must earn its place, and "redundant" without a name is a guess. |

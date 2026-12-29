@@ -4,6 +4,7 @@ import os
 import sys
 from dataclasses import dataclass
 
+import case_deletions
 import detect_test_command
 import entry
 import event_log
@@ -245,7 +246,10 @@ def _diff_paragraphs(request):
         supersede = template.replace(b"{{SUPERSEDE_BASE}}", os.fsencode(sha)) + b"\n"
     if sha := request.frozen_edit:
         supersede = _read(f"{PROMPTS}/_verify-diff-frozen.md").replace(b"{{FROZEN_EDIT}}", os.fsencode(sha)) + b"\n"
-    if request.phase != "diff" or not carries_mark(trailing_markers(request.step_arg), "lint-repair"):
+    markers = trailing_markers(request.step_arg)
+    if carries_mark(markers, "retire-pins"):
+        return ((b"SUPERSEDE", supersede), (b"LINT_REPAIR", _retire_pins_paragraphs())), None
+    if request.phase != "diff" or not carries_mark(markers, "lint-repair"):
         return ((b"SUPERSEDE", supersede), (b"LINT_REPAIR", b"")), None
     root = request.root
     lint = detect_test_command.resolved("lint", "", root, run_line.base_claude_md(root, request.branch_base))
@@ -254,6 +258,12 @@ def _diff_paragraphs(request):
                              " CLAUDE.md declares no `veri: lint:` line")
     repair = _read(f"{PROMPTS}/_verify-diff-lint-repair.md").replace(b"{{LINT_CMD}}", lint) + b"\n"
     return ((b"SUPERSEDE", supersede), (b"LINT_REPAIR", repair)), None
+
+
+def _retire_pins_paragraphs():
+    pins = case_deletions.surround_added() & case_deletions.cases_at_commit("HEAD")
+    listed = "\n".join("- %s::%s" % pin for pin in sorted(pins))
+    return _read(f"{PROMPTS}/_verify-diff-retire-pins.md").replace(b"{{KEPT_PINS}}", os.fsencode(listed)) + b"\n"
 
 
 def _filled(request, slots, fragments):

@@ -24,7 +24,7 @@ about twelve lines.
 - **Run state and journal**: Where a run lives on disk, its journal of events and its pin files, the redaction of secrets from text veri hands GitHub, whether it is live, stuck or ended, and how it is stopped.
 - **Ledger and plan**: The ledger of a run: reading its steps and finding the next one to do, growing, dropping and reordering them, the replaces-case steps, and checks of the plan itself. Ticking a step is in Frozen tests and case history (`tick_ledger` imports `tests_frozen`, which this group may not).
 - **Leaf launch and supervision**: How a leaf is launched through the supervisor, detached, waited for and timed, and how its stream log is read.
-- **Prompts and leaf reports**: What a leaf is told (the prompt builders) and what it answers (the `KEY: value` report and the readers of each leaf's report).
+- **Prompts and leaf reports**: What a leaf is told (the prompt builders) and what it answers (the `KEY: value` report and the readers of each leaf's report), and the test cases a diff step deleted or a run pinned.
 - **Verdicts and verification**: The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2.
 - **Budgets and cost**: The budgets (steps, time, refactor, context, affordability) and what leaves cost.
 - **Veri's own test runner**: How veri's own suite runs (`make test`, `make unit`, `make profile`): what the pytest leg shares with the launches, the bytecode cache, the one-full-run lock, the fast-tier admission guard and the per-case profiler.
@@ -689,12 +689,13 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 # Prompts and leaf reports
 
-What a leaf is told (the prompt builders) and what it answers (the `KEY: value` report and the readers of each leaf's report). Builds on Ledger and plan, Run state and journal, Leaf launch and supervision, Target suites and tiers (the run lines a prompt gives, `run_line`), Frozen tests and case history (the refused test edit an adjudicator's prompt shows, `diff`) and Foundations.
+What a leaf is told (the prompt builders) and what it answers (the `KEY: value` report and the readers of each leaf's report), and the test cases a diff step deleted or a run pinned. Builds on Ledger and plan, Run state and journal, Leaf launch and supervision, Target suites and tiers (the run lines a prompt gives, `run_line`), Frozen tests and case history (the refused test edit an adjudicator's prompt shows, `diff`, and which commits are a step's own) and Foundations.
 
 - `build-adjudicate-prompt.sh`: render the adjudicator leaf's prompt.
 - `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise).
 - `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
 - `build-verify-prompt.sh`: render the blind verifier's prompt.
+- `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed, and for the run's pins, which build-verify-prompt.sh lists.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
 - `legacy-functions.sh`: record the functions of the `develop-legacy` leaf's report whose breaks all stay green.
 - `near-duplicates.sh`: list the blocks a commit added that repeat code in the files it touched.
@@ -749,13 +750,23 @@ The one reader of SMELLS.md's smell table.
 - `not_done_records(lines)`: a `(reason, separator, candidate)` triple per `not-done` row, in file order.
 - `repeats(candidate, earlier, cwd=None)`: whether `candidate` is the same idea as one of the `earlier` candidates, the tracked files read in `cwd`.
 
+## case_deletions
+
+- `diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added (a `⟦retire-pins⟧` step may delete the cases its run's Surround commits added), 2 when the test files of a commit cannot be read (each with its line written), else `None`.
+- `surround_added()`: the `(path, case)` pairs the own commits of the Surround steps after the last ticked `⟦retire-pins⟧` step added.
+- `surround_added_test_files()`: the test files the own commits of those same Surround steps added that are still at `HEAD`.
+- `cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read.
+- `same_body_renames(cases, new_paths, before, step_base)`: the `(path, new name)` pairs of `cases` that a file of `new_paths` holds at `HEAD` under a name that file did not have in `before`, the `(path, case)` pairs at `step_base`, body unchanged.
+- `not_moved(cases, arrivals, step_base)`: the sorted `(path, case)` pairs of `cases` left without one of `arrivals` of their own, of the same name and text at `HEAD` as theirs at `step_base`.
+
+`deleted_cases(branch_base, step_base, tip="HEAD")` gives the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `texts_across(path, search)` gives the path's texts at `search.step_base` and `search.tip`. `changed_rename(case, search)` gives the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` holding `step_base`, `taken` and `tip` for it. `listed_test_files(sha)` gives `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)` gives `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)` gives the `(path, case)` pairs those two hold. `case_pattern(name)` gives the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
+
 # Verdicts and verification
 
 The verifier and adjudicator legs: run the blind verifier, parse its verdict, compare rejects, adjudicate an exit 2. Builds on Prompts and leaf reports, Leaf launch and supervision, Ledger and plan, Run state and journal, Target suites and tiers (whether the tree is veri's own, `run_line`), Frozen tests and case history (which commits are a step's own) and Foundations.
 
 - `replacement-proof.sh`: prove that a replacement group's own cases notice its breaks.
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
-- `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed.
 - `exhausted-outcome.sh`: transform a develop-exhausted leaf's outcome.
 - `parse-adjudication.sh`: read the adjudicator's answer.
 - `parse-verdict.sh`: read the verifier's `VERDICT:` line; in the `branch` phase, its `MOVED_GAP:` and `UNPINNED:` lines too.
@@ -773,17 +784,6 @@ parse-verdict.sh's transform, run in-process.
 - `only_moved_gaps(reason)`: true when every line of `reason` is a `MOVED_GAP:` line.
 - `verdict(text)`: `(code, reason, err)` of a verifier's output: 0 PASS, 1 REJECT, 2 no answer.
 - `branch_verdict(text)`: `verdict` for the `branch` phase, keeping its `MOVED_GAP:` and `UNPINNED:` lines in the reason.
-
-## case_deletions
-
-- `diff_gate(words, options, usage)`: the diff phase's exit code: 1 when the step deleted, or renamed and changed, a case an earlier step added (a `⟦retire-pins⟧` step may delete the cases its run's Surround commits added), 2 when the test files of a commit cannot be read (each with its line written), else `None`.
-- `surround_added()`: the `(path, case)` pairs the own commits of the Surround steps after the last ticked `⟦retire-pins⟧` step added.
-- `surround_added_test_files()`: the test files the own commits of those same Surround steps added that are still at `HEAD`.
-- `cases_at_commit(sha)`: the set of `(path, case)` pairs at a commit, `None` when it cannot be read.
-- `same_body_renames(cases, new_paths, before, step_base)`: the `(path, new name)` pairs of `cases` that a file of `new_paths` holds at `HEAD` under a name that file did not have in `before`, the `(path, case)` pairs at `step_base`, body unchanged.
-- `not_moved(cases, arrivals, step_base)`: the sorted `(path, case)` pairs of `cases` left without one of `arrivals` of their own, of the same name and text at `HEAD` as theirs at `step_base`.
-
-`deleted_cases(branch_base, step_base, tip="HEAD")` gives the sorted `(path, case)` pairs added between the two bases whose case is gone at `tip`, a pure rename left out; `None` when a commit or a blob cannot be read. `texts_across(path, search)` gives the path's texts at `search.step_base` and `search.tip`. `changed_rename(case, search)` gives the name a deleted case was renamed and changed to, else `None`; `search` is a `RenameSearch` holding `step_base`, `taken` and `tip` for it. `listed_test_files(sha)` gives `{path: blob id}` of its test files from one `git ls-tree`, `None` when it cannot be listed. `read_blobs(ids)` gives `{blob id: text}` from one `git cat-file --batch`, `None` when one cannot be read. `cases_in(blobs, texts)` gives the `(path, case)` pairs those two hold. `case_pattern(name)` gives the regex source matching a case's head line in a test file of that name, `None` when it is not a test file.
 
 ## replacement_proof
 - `CHECKOUT`: `"."`, the checkout a script works in when it is given none; `replaced_code`'s too.
