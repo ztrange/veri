@@ -2125,3 +2125,34 @@ def test_6563_with_the_budget_unset_no_run_is_given_more_than_what_is_left_of_18
 
     assert (code, out) == (1, "one: unpinned\ntwo: unpinned\n"), err
     assert bounds == [1800, 1700, 1600, 1500, 1400]
+
+
+def test_6563_a_row_with_no_case_in_a_file_naming_none_is_caught_in_a_given_test_file_and_the_usage_line_names_the_test_files(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    test_file = "tests/test_one.py"
+    row = {"name": "first", "file": "one.py", "old": "kept", "new": "broken"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+    command_runs = []
+
+    def the_given_file_red_on_the_break(line, **kwargs):
+        content = (tmp_path / "one.py").read_bytes()
+        if "run-quiet --short" in line and line.endswith(f" {test_file}"):
+            return (int(content == b"broken\n"), "", "")
+        assert line == "run-the-tests"
+        command_runs.append(content)
+        return (0, "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=the_given_file_red_on_the_break
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", test_file, "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (0, "first: caught\n")
+    assert b"broken\n" not in command_runs
+    refused = run_cli(break_check, ["breaks.jsonl"], cwd=tmp_path)
+    assert refused[2] == "usage: break-check.sh <breaks-file> [<test file>…] -- <command…>\n"

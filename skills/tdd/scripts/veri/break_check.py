@@ -18,7 +18,7 @@ import entry
 import tunables
 from mutation_probe import load_failure, run_with, time_bound
 
-USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
+USAGE = "usage: break-check.sh <breaks-file> [<test file>…] -- <command…>"
 NO_ANSWER = "no-answer"
 CAUGHT = "caught"
 UNPINNED = "unpinned"
@@ -31,8 +31,10 @@ CASE = "case"
 
 def main(argv):
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
-    if len(argv) < 3 or argv[1] != "--":
+    split = argv.index("--") if "--" in argv else 0
+    if not 0 < split < len(argv) - 1:
         return entry.refuse(usage=USAGE)
+    test_files, command = argv[1:split], argv[split + 1 :]
     budget = "VERI_BREAK_CHECK_BUDGET"
     if not tunables.parses(budget, tunables.get(budget)):
         return entry.refuse(f"break-check.sh: {budget} must be a whole number of seconds >= 1")
@@ -45,7 +47,7 @@ def main(argv):
         rows.append(row)
     bound, left = time_bound(), deadline - time.monotonic()
     try:
-        unbroken = run_with({}, argv[2:], stdout=subprocess.DEVNULL, timeout=min(bound, left))
+        unbroken = run_with({}, command, stdout=subprocess.DEVNULL, timeout=min(bound, left))
     except subprocess.TimeoutExpired:
         if left >= bound:
             raise
@@ -53,7 +55,7 @@ def main(argv):
         return 2
     if unbroken.returncode:
         return entry.refuse("break-check.sh: the command is red with no break applied")
-    case_runs = CaseRuns(rows, deadline)
+    case_runs = CaseRuns(rows, test_files, deadline)
     answers = []
     for row in rows:
         answers.append(case_runs.answer_alone(row))
@@ -61,7 +63,7 @@ def main(argv):
             print(f"{row['name']}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     answers += case_runs.settle_by_other_files(rest)
-    answers += Halving(argv[2:], deadline).check(rest) if rest else []
+    answers += Halving(command, deadline).check(rest) if rest else []
     if NO_ANSWER in answers or UNCHECKED in answers:
         return 2
     return 1 if UNPINNED in answers else 0
@@ -98,8 +100,9 @@ def case_command(runner, case):
 
 
 class CaseRuns:
-    def __init__(self, rows, deadline):
+    def __init__(self, rows, test_files, deadline):
         self.rows = rows
+        self.test_files = test_files
         self.deadline = deadline
         self.unbroken = {}
 
@@ -112,8 +115,9 @@ class CaseRuns:
 
     def settle_by_other_files(self, rows):
         answers = []
-        for file in dict.fromkeys(named[CASE].split("::")[0] for named in self.rows if CASE in named):
-            left = [row for row in rows if self.named_by_another(file, row)]
+        named_files = [named[CASE].split("::")[0] for named in self.rows if CASE in named]
+        for file in dict.fromkeys(named_files + self.test_files):
+            left = [row for row in rows if self.worth_trying(file, row)]
             if not left or not self.green_unbroken(file):
                 continue
             if len(left) > 1 and not overlapping(left) and self.status(left, file, case_runner()) == 0:
@@ -124,9 +128,10 @@ class CaseRuns:
                     rows.remove(row)
         return answers
 
-    def named_by_another(self, file, row):
+    def worth_trying(self, file, row):
         others = (named for named in self.rows if named is not row and CASE in named)
-        return file != row.get(CASE) and any(named[CASE].split("::")[0] == file for named in others)
+        offered = file in self.test_files or any(named[CASE].split("::")[0] == file for named in others)
+        return file != row.get(CASE) and offered
 
     def green_unbroken(self, case):
         runner = case_runner()
