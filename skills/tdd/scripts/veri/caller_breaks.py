@@ -22,6 +22,8 @@ def reject_unnoticed(step_run, reject):
     n, wt, _, values = step_run
     with open(os.path.join(wt, ".tdd", values["leaf"] + ".out")) as f:
         found = ROW.findall(extract_result.extract(f.read()))
+    if not found:
+        return
     with open(os.path.join(wt, BREAKS), "w") as f:
         f.writelines(json.dumps({"name": name, "file": file, "old": old, "new": new}) + "\n"
                      for name, file, old, new in found)
