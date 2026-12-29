@@ -2,3 +2,8 @@
 - Leaky Scope: Move Statements into Function — `ROW`, `BREAKS` and `UNPINNED` in `skills/tdd/scripts/veri/caller_breaks.py` are each used only by `reject_unnoticed`
 - test-only | Long Function: Extract Function — the body of `test_6574_diff_step_rejects_a_retire_pins_step_when_no_case_left_notices_a_caller_break` is over 30 lines; extract the construction of the replacement-group repository from it
 - test-only | Magic Literal: Replace Magic Literal — `"develop-diff"` (with its report file name) is written out 3 or more times in `skills/tdd/scripts/tests/py/test_caller_breaks_process.py`
+### A `CALLER_BREAK: <file> | none` line is no break: a `⟦retire-pins⟧` step whose report holds only such lines goes on to its verdict-diff and `break-check.sh` is not run ⟦passes-at-base⟧ ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `ROW`, `BREAKS` and `UNPINNED` in `skills/tdd/scripts/veri/caller_breaks.py` are each used by `reject_unnoticed` only
+- test-only | Duplicated Code: Extract Function — the first two cases of `skills/tdd/scripts/tests/py/test_caller_breaks_process.py` build the same repository inline that `replacement_group(wt)` builds; call it, with the old case's text as an argument for the second case
+- test-only | Duplicated Code: Extract Function — the three cases of `skills/tdd/scripts/tests/py/test_caller_breaks_process.py` each define the same `scripts` fake for `detach-leaf.sh`, `wait-leaf.sh` and `stop-requested.sh`; share it, with the develop-diff report text as an argument
+- test-only | Long Function: Extract Function — the first two cases of `skills/tdd/scripts/tests/py/test_caller_breaks_process.py` are over 30 lines; the two extractions above shorten them
