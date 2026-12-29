@@ -338,6 +338,12 @@ def test_4026_a_missing_report_line_stops_it_with_exit_2(red, line):
     assert out.splitlines()[-1] == "stopped at 1 no %s line" % line
 
 
+def test_6441_an_unrecognised_against_unmodified_value_stops_it_with_exit_2_and_launches_no_verdict(red):
+    code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "MAYBE")))
+
+    assert (code, fake.launched()) == (2, ["develop-red"]), (out, err)
+
+
 REPLACES = "port it: replaces 'case one' and 'case two' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 1⟧"
 
 
