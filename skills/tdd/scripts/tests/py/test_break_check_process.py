@@ -162,3 +162,34 @@ def test_6563_a_row_its_own_case_answered_is_read_from_stdout_while_the_later_ru
             except ProcessLookupError:
                 pass
     assert read == (b"one: caught\n", None)
+
+
+@pytest.mark.process("git, break-check.sh and the sh command it runs, which waits past VERI_BREAK_CHECK_BUDGET")
+def test_6563_a_budget_that_ends_during_the_halving_stops_that_run_and_prints_each_row_left_as_unchecked(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    commit_all(repo, "fixture", **{"one.txt": "alpha\n", "two.txt": "gamma\n", "three.txt": "epsilon\n"})
+    rows = [
+        {"name": "one", "file": "one.txt", "old": "alpha", "new": "beta"},
+        {"name": "two", "file": "two.txt", "old": "gamma", "new": "delta"},
+        {"name": "three", "file": "three.txt", "old": "epsilon", "new": "zeta"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    started = tmp_path / "started"
+    script = ('if grep -q alpha one.txt; then grep -q gamma two.txt && exit 0; echo $$ > "$1"; exec sleep 10; fi; '
+              "exit 1")
+
+    ran = subprocess.run(
+        [str(SCRIPTS / "break-check.sh"), str(tmp_path / "breaks.jsonl"), "--", "sh", "-c", script, "sh", str(started)],
+        cwd=repo, env={**os.environ, "VERI_BREAK_CHECK_BUDGET": "3"}, capture_output=True, text=True, timeout=30)
+
+    assert started.exists(), "the run of the second half never started"
+    sleeper = int(started.read_text())
+    try:
+        os.kill(sleeper, signal.SIGKILL)
+        outlived = True
+    except ProcessLookupError:
+        outlived = False
+    files = tuple((repo / name).read_text() for name in ("one.txt", "two.txt", "three.txt"))
+    assert (ran.returncode, ran.stdout, outlived, files, git(repo, "status", "--porcelain")) == (
+        2, "one: caught\ntwo: unchecked\nthree: unchecked\n", False, ("alpha\n", "gamma\n", "epsilon\n"), ""
+    ), ran.stderr

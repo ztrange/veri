@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import suppress
 from itertools import combinations
 from pathlib import Path
@@ -20,6 +21,7 @@ USAGE = "usage: break-check.sh <breaks-file> -- <command…>"
 NO_ANSWER = "no-answer"
 CAUGHT = "caught"
 UNPINNED = "unpinned"
+UNCHECKED = "unchecked"
 FILE = "file"
 OLD = "old"
 NEW = "new"
@@ -32,6 +34,7 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     if not tunables.parses("VERI_BREAK_CHECK_BUDGET", tunables.get("VERI_BREAK_CHECK_BUDGET")):
         return entry.refuse("break-check.sh: VERI_BREAK_CHECK_BUDGET must be a whole number of seconds >= 1")
+    deadline = time.monotonic() + int(tunables.get("VERI_BREAK_CHECK_BUDGET"))
     rows = []
     for number, line in enumerate(Path(argv[0]).read_text().splitlines(), 1):
         row = parsed(line)
@@ -48,8 +51,8 @@ def main(argv):
             print(f"{row['name']}: {answers[-1]}", flush=True)
     rest = [row for row, answer in zip(rows, answers, strict=True) if not answer]
     answers += case_runs.settle_by_other_files(rest)
-    answers += check(rest, argv[2:]) if rest else []
-    if NO_ANSWER in answers:
+    answers += check(rest, argv[2:], deadline) if rest else []
+    if NO_ANSWER in answers or UNCHECKED in answers:
         return 2
     return 1 if UNPINNED in answers else 0
 
@@ -148,20 +151,23 @@ def unloaded(ran):
     return load_failure(ran) or re.search(r"^ERROR [^\s:]+(?: - |$)", ran.stdout, re.M)
 
 
-def check(rows, command):
+def check(rows, command, deadline):
     if overlapping(rows):
-        return split(rows, command)
+        return split(rows, command, deadline)
     ran, hung = None, False
+    bound, left = time_bound(), deadline - time.monotonic()
     try:
-        ran = run_broken(rows, command, timeout=time_bound())
+        ran = run_broken(rows, command, timeout=min(bound, left))
     except subprocess.TimeoutExpired:
+        if left < bound:
+            return settled(rows, UNCHECKED)
         hung = True
     if ran and not ran.returncode:
         return settled(rows, UNPINNED)
     unanswered = hung or ran and unloaded(ran)
     if len(rows) == 1:
         return settled(rows, NO_ANSWER if unanswered else CAUGHT)
-    return split(rows, command) if unanswered else split_red(rows, command)
+    return split(rows, command, deadline) if unanswered else split_red(rows, command, deadline)
 
 
 def settled(rows, answer):
@@ -170,22 +176,22 @@ def settled(rows, answer):
     return [answer] * len(rows)
 
 
-def check_red(rows, command):
+def check_red(rows, command, deadline):
     if len(rows) == 1:
         return settled(rows, CAUGHT)
-    return split_red(rows, command)
+    return split_red(rows, command, deadline)
 
 
-def split(rows, command):
+def split(rows, command, deadline):
     half = len(rows) // 2
-    return check(rows[:half], command) + check(rows[half:], command)
+    return check(rows[:half], command, deadline) + check(rows[half:], command, deadline)
 
 
-def split_red(rows, command):
+def split_red(rows, command, deadline):
     half = len(rows) // 2
-    first = check(rows[:half], command)
+    first = check(rows[:half], command, deadline)
     second = check_red if set(first) == {UNPINNED} else check
-    return first + second(rows[half:], command)
+    return first + second(rows[half:], command, deadline)
 
 
 def overlapping(rows):
