@@ -1268,6 +1268,26 @@ def test_6484_a_test_change_verdict_that_exits_2_under_a_now_stop_request_stops_
     assert (code, [args[:3] for script, args, _, _ in fake.calls if script == "bail.sh"]) == (2, [])
 
 
+def test_6484_a_test_change_verdict_that_exits_2_under_a_now_stop_request_ends_on_the_stopped_line_naming_it(
+        drive, monkeypatch):
+    wt = drive.wt
+    step = _finished_step(wt)
+
+    class StoppedWhileJudging(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            answer = super().__call__(name, *args, cwd=cwd, env=env)
+            if os.path.basename(name) == "wait-leaf.sh":
+                self.answers[("stop-requested.sh", None)] = (0, "now\n")
+            return answer
+
+    fake = _routed(monkeypatch, StoppedWhileJudging(
+        wt, {**_refusing(step), ("wait-leaf.sh", "verdict-test-change"): (2, "")}))
+
+    _, out, _ = drive(handed_back=True, fake=fake)
+
+    assert out.splitlines()[-1] == "stopped at 3 stop-requested.sh exit 0 now"
+
+
 def test_6484_a_test_change_verdict_exit_outside_0_to_3_stops_at_3_rerecording_nothing(drive, monkeypatch):
     wt = drive.wt
     step = _finished_step(wt)
