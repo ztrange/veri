@@ -1748,3 +1748,44 @@ def test_6569_called_again_on_the_same_tip_after_github_gave_no_answer_the_stage
     answering.append(True)
     again = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
     assert (first, again, len(launched), filed) == (2, 0, 1, ["Replace the untested code #12 moved"])
+
+
+def test_6569_called_again_on_the_same_tip_once_the_issue_is_filed_it_launches_no_reviewer_and_writes_nothing_to_github(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    writes, launched = [], []
+
+    def write(name, answer=None):
+        return lambda *a, **kw: writes.append(name) or answer
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github, "gh_label_ensure", write("label-ensure"))
+    monkeypatch.setattr(github, "gh_issue_add_label", write("add-label"))
+    monkeypatch.setattr(github, "gh_issue_create", write("create", "/issues/99"))
+    monkeypatch.setattr(github, "gh_issue_edit", write("edit"))
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "replace_body", write("replace-body"))
+    monkeypatch.setattr(github_queue, "queue_issue", write("queue"))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: launched.append(a))
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "f" * 40 + "\n", "")
+                        if a[:2] == ("git", "rev-parse") else (0, "", ""))
+    first = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    assert (first, len(launched), writes.count("create")) == (0, 1, 1)
+    writes.clear()
+    launched.clear()
+    again = run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+    assert (again, launched, writes) == (0, [], [])
