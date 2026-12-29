@@ -71,6 +71,10 @@ def is_finding(line, moved_gaps):
     return any(label.match(line) for label in labels)
 
 
+def only_moved_gaps(reason, moved_gaps):
+    return moved_gaps and all(BRANCH_RES[0].match(line) for line in reason.split("\n"))
+
+
 def preceding_reason(before, moved_gaps):
     kept = []
     in_block = False
@@ -113,8 +117,12 @@ def verdict(text, moved_gaps=False):
     word = token.translate(UPPER)
     if word not in CODES:
         return 2, "", f"parse-verdict: unrecognised verdict word '{word}'\n"
-    after = following_reason(lines[vidx + 1:]).rstrip(SPACE) or inline_reason(tail, token)
-    if after and not (moved_gaps and all(BRANCH_RES[0].match(line) for line in after.split("\n"))):
+    following = following_reason(lines[vidx + 1:]).rstrip(SPACE)
+    inline = inline_reason(tail, token)
+    after = following or inline
+    if inline and only_moved_gaps(following, moved_gaps):
+        after = f"{inline}\n{following}"
+    if after and not only_moved_gaps(after, moved_gaps):
         kept = [line for line in lines[:vidx] if is_finding(line, moved_gaps)]
         reason = "\n".join([*kept, after])
     else:
