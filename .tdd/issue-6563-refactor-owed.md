@@ -104,3 +104,7 @@ not-done | no-progress | Long Function: Extract Function — `main` in `skills/t
 not-done | no-progress | Leaky Scope: Move Statements into Function — the module constant `USAGE` in `skills/tdd/scripts/veri/break_check.py` is used by `main` only
 not-done | no-progress | Long Function: Extract Function — the body of `main` in `skills/tdd/scripts/veri/break_check.py` is over 30 lines; extract reading the rows and the run with no break into their own functions
 not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
+### a row whose break does not apply (its `old` is not exactly once in `file`) and that is reached only after the budget is spent is printed as `unchecked`, not `no-answer`; the same row reached before the budget ends is still `no-answer`, as an existing case pins ⟦added⟧ ⟦criterion 3⟧
+- Leaky Scope: Move Statements into Function — the module constant `BUDGET` in `skills/tdd/scripts/veri/break_check.py` is read only by `main`
+- test-only | Duplicated Code: Extract Function — the new case in `skills/tdd/scripts/tests/py/unit/test_break_check.py` repeats the fake-clock setup and the budgeted `run_cli` call of the other `test_6563_` budget cases; move them into a shared helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is over 400 lines; split it by pass (own case, other files, halving, budget)
