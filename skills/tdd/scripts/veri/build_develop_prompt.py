@@ -218,20 +218,11 @@ def _spliced(slots, inline, text, prompts_b):
             for slot in slots if slot in inline and b"{{" + slot.encode() + b"}}" in text}
 
 
-def render(parsed, chosen):
-    """The prompt text (bytes, no trailing newline) for the checked `Arguments` and their `Fragments`, or a `Refusal`
-    with no usage line.
-
-    Files are read in this order, and the order is behaviour: every file the prompt is built from is first checked
-    readable (template, shared rules, spec, the phase's argument files, then the optional and marked fragments), the
-    first unreadable one refused; then the template and shared rules are read, VERI_ISSUE is demanded when the template
-    carries ISSUE_NUMBER, the inline fragments are expanded (the first missing partial is refused), and last the
-    placeholders are filled in the order of `values`, a later value seeing what an earlier one inserted. A revise
-    prompt that renders empty is refused."""
-    phase, revised_phase, args = parsed.phase, parsed.revised_phase, parsed.args
+def _readable_files(parsed, chosen):
+    """(the paths every prompt reads, placeholder -> optional file), or a `Refusal` for the first unreadable one."""
+    phase, args = parsed.phase, parsed.args
     prompts = f"{HERE}/prompts"
-    spec, step = args[0], args[1]
-    paths = [f"{prompts}/{chosen.template}", f"{prompts}/_develop-shared.md", spec]
+    paths = [f"{prompts}/{chosen.template}", f"{prompts}/_develop-shared.md", args[0]]
     optional = {}
     if phase in ("revise", "exhausted"):
         optional["REJECTION_REASON"] = args[3]
@@ -242,14 +233,55 @@ def render(parsed, chosen):
     if phase == "replaces-report":
         optional["MISSING_CASES"] = args[4]
         paths.append(args[3])
-    marked = {slot: f"{prompts}/{name}" for slot, name in chosen.marked.items()}
-    optional.update(marked)
+    optional.update((slot, f"{prompts}/{name}") for slot, name in chosen.marked.items())
     paths += optional.values()
-    freeze = [f"{prompts}/{name}" for name in chosen.freeze]
     unreadable = _first_unreadable(paths)
     if unreadable is not None:
         return Refusal(f"build-develop-prompt: cannot read '{unreadable}'", usage=False)
-    prompts_b = os.fsencode(prompts)
+    return paths, optional
+
+
+def _expanded(parsed, chosen, files, values):
+    """The template, its inline fragments' and optional files' values put into `values`, or a `Refusal`."""
+    phase, revised_phase = parsed.phase, parsed.revised_phase
+    paths, optional = files
+    prompts_b = os.fsencode(f"{HERE}/prompts")
+    text = expand_includes(_read(paths[0]), prompts_b)
+    values["SHARED"] = expand_includes(_read(paths[1]), prompts_b)
+    if b"{{ISSUE_NUMBER}}" in text:
+        issue = tunables.read("VERI_ISSUE") or ""
+        if entry.whole_number(issue, 0) is None:
+            return Refusal("build-develop-prompt: a revise prompt needs VERI_ISSUE, the run's issue number",
+                           usage=False)
+        values["ISSUE_NUMBER"] = issue.encode()
+        values["STEP_ARGUMENT"] = _step_argument(parsed.args[1])
+    spliced = _spliced(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
+    values.update(spliced)
+    if "RED_CASES" in spliced and chosen.replaces_red and phase == "revise":
+        values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
+    if phase == "revise" and revised_phase != "red":
+        text = _without_red_report(text)
+    values.update(_spliced(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
+    for placeholder, path in optional.items():
+        values[placeholder] = _read(path)
+        if placeholder in chosen.marked:
+            values[placeholder] = expand_includes(b"\n\n" + values[placeholder], prompts_b)
+    return text
+
+
+def render(parsed, chosen):
+    """The prompt text (bytes, no trailing newline) for the checked `Arguments` and their `Fragments`, or a `Refusal`
+    with no usage line.
+
+    Files are read in this order, and the order is behaviour: every file the prompt is built from is first checked
+    readable (template, shared rules, spec, the phase's argument files, then the optional and marked fragments), the
+    first unreadable one refused; then the template and shared rules are read, VERI_ISSUE is demanded when the template
+    carries ISSUE_NUMBER, the inline fragments are expanded (the first missing partial is refused), and last the
+    placeholders are filled in the order of `values`, a later value seeing what an earlier one inserted. A revise
+    prompt that renders empty is refused."""
+    files = _readable_files(parsed, chosen)
+    if isinstance(files, Refusal):
+        return files
     values = dict.fromkeys(("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE",
                             "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", "TEST_QUALITY", "STEP",
                             "TEST_CMD", "TEST_PATH", "TARGET_TEST", "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN",
@@ -262,28 +294,20 @@ def render(parsed, chosen):
                             "PRE_EXISTING_RED"), b"")
     values.update(_argument_values(parsed))
     try:
-        text = expand_includes(_read(paths[0]), prompts_b)
-        values["SHARED"] = expand_includes(_read(paths[1]), prompts_b)
-        if b"{{ISSUE_NUMBER}}" in text:
-            issue = tunables.read("VERI_ISSUE") or ""
-            if entry.whole_number(issue, 0) is None:
-                return Refusal("build-develop-prompt: a revise prompt needs VERI_ISSUE, the run's issue number",
-                               usage=False)
-            values["ISSUE_NUMBER"] = issue.encode()
-            values["STEP_ARGUMENT"] = _step_argument(step)
-        spliced = _spliced(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
-        values.update(spliced)
-        if "RED_CASES" in spliced and chosen.replaces_red and phase == "revise":
-            values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
-        if phase == "revise" and revised_phase != "red":
-            text = _without_red_report(text)
-        values.update(_spliced(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
-        for placeholder, path in optional.items():
-            values[placeholder] = _read(path)
-            if placeholder in marked:
-                values[placeholder] = expand_includes(b"\n\n" + values[placeholder], prompts_b)
+        text = _expanded(parsed, chosen, files, values)
     except IncludeRefused as refusal:
         return Refusal(refusal.args[0], usage=False)
+    if isinstance(text, Refusal):
+        return text
+    return _filled(parsed, chosen, text, values)
+
+
+def _filled(parsed, chosen, text, values):
+    """`text` with its placeholders filled from `values`, or a `Refusal`."""
+    phase, revised_phase, args = parsed.phase, parsed.revised_phase, parsed.args
+    spec, step = args[0], args[1]
+    prompts_b = os.fsencode(f"{HERE}/prompts")
+    freeze = [f"{HERE}/prompts/{name}" for name in chosen.freeze]
     values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
     if (phase, revised_phase) == ("revise", "refactor") and re.search(
             rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
