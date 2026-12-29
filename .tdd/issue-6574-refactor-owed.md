@@ -33,3 +33,8 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_caller_breaks_process.py`, have the first two cases build their repository through `replacement_group` instead of repeating its `commit` sequence
 - test-only | Duplicated Code: Extract Function — move the faked `scripts` launcher (`detach-leaf.sh`, `wait-leaf.sh`, `stop-requested.sh`) repeated across the cases of `skills/tdd/scripts/tests/py/test_caller_breaks_process.py` into one helper, taking the develop-diff report text as an argument
 - test-only | Long Function: Extract Function — `test_6574_diff_step_goes_on_to_the_verdict_diff_when_the_leaf_keeps_one_pin_and_names_it` in `skills/tdd/scripts/tests/py/test_caller_breaks_process.py` is over 30 lines; the shared launcher above would shorten it
+### `diff-step.sh` rejects a `⟦retire-pins⟧` step, before any verdict-diff launch, the reason naming the case, when a pin named on a `KEPT_PIN:` line has another body at `HEAD` than at the step base ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the faked `scripts` dispatcher and its monkeypatch setup are repeated across the cases of `test_caller_breaks_process.py`, including the two KEPT_PIN cases; move them into one helper
+- test-only | Duplicated Code: Extract Function — the first two cases of `test_caller_breaks_process.py` build by hand the repository that `replacement_group` builds
+- test-only | Large Module: Extract Class — `test_caller_breaks_process.py` is over 400 lines; move the repository builder and fakes into a helper module under `tests/`
+- out-of-bounds | Magic Literal: Replace Magic Literal — `case_deletions.py` still writes out `"%s::%s"` 3 times
