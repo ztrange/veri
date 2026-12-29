@@ -142,7 +142,8 @@ def pin(ctx, settled):
     """A plain step's PASSES: the branch-base check, whatever it answers, then verdict-pin over the target test,
     or its recorded skip when `pin` is switched off, which stops as its PASS does."""
     n, wt, _, values = ctx
-    fused.call(fused.script("fails-at-base.sh"), n, values["target_test"], cwd=wt)
+    case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
+    fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
     if fused_step.verify_switched_off(wt, n, "pin"):
         fused_step.skip_verdict("2", ctx, "pin")
         raise pin_passed(values)
