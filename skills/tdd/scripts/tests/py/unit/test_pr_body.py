@@ -244,3 +244,19 @@ def test_6569_main_with_the_green_half_body_file_beside_a_moved_gaps_file_ends_t
     listed = any(all(part in line for part in ("lib/gears.py", "mesh", "an empty train raises", "#40"))
                  for line in section.split("\n"))
     assert (bool(heading), listed) == (True, True)
+
+
+def test_6569_main_with_a_gap_whose_issue_is_only_queued_lists_it_in_the_section_as_named_by_a_queued_issue(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s" % (BEGIN, END))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | a queued issue\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    section = written[0].partition(END)[0].partition("\n## Untested code this run only moved\n")[2]
+    named = [("queued issue" in line, "#" in line) for line in section.split("\n") if "an empty train raises" in line]
+    assert named == [(True, False)]
