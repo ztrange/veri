@@ -27,3 +27,4 @@
 - Data Clumps: Introduce Parameter Object — in `skills/tdd/scripts/veri/break_check.py`, `rows`, `test_files` and `deadline` travel together in both `row_answers` and `CaseRuns.__init__`
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_break_check.py`, the `test_6585_*` cases repeat the same setup (source files, `CLAUDE.md`, `breaks.jsonl`, fake process answers, `run_cli` call), which a shared helper could hold
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_break_check.py` is 3433 lines, well over 400; split it by behaviour
+taken | Deep Nesting: Extract Function — in `Halving.settle_by_group` (`skills/tdd/scripts/veri/break_check.py`), `rows.remove(row)` sits 4 blocks deep (for, with, if, for); move one group's run and its settling into its own method
