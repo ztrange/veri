@@ -91,3 +91,13 @@ def test_a_changed_block_with_no_full_stop_returns_without_the_unchanged_paragra
     changed = skill_edit_trace.changed_sentences(text.format("Old"), text.format("New"))
 
     assert changed == [block.format("New")]
+
+
+def test_re_wrapping_a_paragraphs_lines_with_no_blank_line_added_makes_no_sentence_changed_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    before = "The run reads the\nold file. It stops there. The CLI\nignores it."
+    after = "The run\nreads the old file.\nIt stops\nthere. The CLI ignores\nit."
+
+    changed = skill_edit_trace.changed_sentences(before, after)
+
+    assert changed == []
