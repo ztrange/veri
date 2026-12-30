@@ -26,3 +26,9 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py`, move the repeated "parse `ran`, find the `skill-edit-step.sh: no-verdict:` line naming `develop-row`" lines of the no-verdict cases into one helper, keeping each assertion line unchanged
 - test-only | Duplicated Code: Extract Function — in the same test file, build the repeated `## Requirements` body with rows A1 and A2 in one helper or module constant
 - test-only | Duplicated Code: Extract Function — in the same test file, have the first case use `_launched_by_the_step` instead of repeating its leaf, grader and subprocess fakes
+### A `develop-row` answer holding two `ROW` lines for the asked ID with different texts is no answer and takes the same no-verdict route: an in-process case with the budget at 0 ⟦added⟧ ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — name the `"ROW"` answer word that `propose` in skills/tdd/scripts/veri/skill_edit_reword.py writes out in the `asked`, `kinds` and `rows` checks and in the `ROW \S+` pattern
+- test-only | Duplicated Code: Extract Function — in skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py, move the repeated Requirements `body` with the A1 and A2 rows into one helper
+- test-only | Duplicated Code: Extract Function — in the same test file, move the repeated `code, _, err = ran` and `named = any(... "skill-edit-step.sh: no-verdict:" ...)` lines of the no-verdict cases into one helper
+- test-only | Duplicated Code: Extract Function — have the first case of that test file use `_launched_by_the_step` instead of repeating its setup and fakes
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 7 parameters
