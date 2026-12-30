@@ -46,7 +46,8 @@ def main(argv):
     if "go.mod" not in names and not any(name.endswith(".py") for name in names):
         print("codebase-health.sh: no tracked .py file or root go.mod, nothing to measure", file=sys.stderr)
         return 3
-    print(json.dumps({"commit": git.out("rev-parse", "HEAD"), "cores": len(os.sched_getaffinity(0)),
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+    print(json.dumps({"commit": git.out("rev-parse", "HEAD"), "cores": cores,
                       **size_figures(names)}))
 
 

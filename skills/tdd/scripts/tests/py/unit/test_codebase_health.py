@@ -65,3 +65,16 @@ def test_cores_is_the_number_of_processors_in_the_affinity_of_this_process_not_t
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("cores")) == (0, 3)
+
+
+def test_cores_is_the_count_of_the_machine_on_a_platform_that_gives_no_cpu_affinity(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.delattr(os, "sched_getaffinity", raising=False)
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+    (tmp_path / "app.py").write_text("x\n")
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "app.py\0", "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("cores")) == (0, 8)
