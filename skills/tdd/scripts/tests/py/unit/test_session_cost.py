@@ -9,6 +9,7 @@ import pytest
 def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_line_pricing_the_whole_transcript_as_session_spend_does(
         tmp_path, run_cli):
     session_cost = importlib.import_module("veri.session_cost")
+    metrics_fold = importlib.import_module("veri.metrics_fold")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
     (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
@@ -44,7 +45,9 @@ def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_lin
     assert {key: line.get(key) for key in ("event", "session", "issues", "repo", "checkpoint")} == {
         "event": "session-cost", "session": "abc-123", "issues": "", "repo": "", "checkpoint": "stop"}
     assert before <= line["ts"] <= after
-    assert (line["turns"], line["cost_usd"]) == (2, pytest.approx(5.0))
+    turns, _cache_read, dollars = metrics_fold.session_spend(str(transcripts), "/vdev", None)
+    assert (turns, dollars) == (2, pytest.approx(5.0))
+    assert (line["turns"], line["cost_usd"]) == (turns, pytest.approx(dollars))
 
 
 def test_a_stop_payload_given_a_veri_home_with_no_sessions_directory_creates_it_and_appends_the_session_cost_line(
@@ -474,7 +477,6 @@ def test_a_stop_payload_whose_transcript_cost_equals_the_last_recorded_cost_appe
 def test_a_stop_payload_whose_transcript_cost_differs_from_the_last_recorded_cost_appends_a_second_line(
         tmp_path, run_cli):
     session_cost = importlib.import_module("veri.session_cost")
-    metrics_fold = importlib.import_module("veri.metrics_fold")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
     (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
@@ -487,7 +489,6 @@ def test_a_stop_payload_whose_transcript_cost_differs_from_the_last_recorded_cos
     transcripts.mkdir()
     transcript = transcripts / "abc-123.jsonl"
     transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
-    _turns, _cache_read, dollars = metrics_fold.session_spend(str(transcripts), "/vdev", None)
     home = tmp_path / "home"
     record = home / "sessions" / "abc-123.jsonl"
     record.parent.mkdir(parents=True)
@@ -501,7 +502,7 @@ def test_a_stop_payload_whose_transcript_cost_differs_from_the_last_recorded_cos
     assert (code, out, err) == (0, "", "")
     first, second = record.read_text().splitlines()
     assert first == recorded.rstrip("\n")
-    assert (json.loads(second)["cost_usd"], json.loads(second)["checkpoint"]) == (dollars, "stop")
+    assert (json.loads(second)["cost_usd"], json.loads(second)["checkpoint"]) == (pytest.approx(4.0), "stop")
 
 
 def test_6625_a_turn_with_no_tokens_on_a_model_the_price_table_does_not_hold_leaves_the_session_cost_as_it_was(
