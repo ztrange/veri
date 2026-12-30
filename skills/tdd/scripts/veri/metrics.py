@@ -144,7 +144,8 @@ def conductor_json(f):
     return {"cost_usd": f.conductor_spend if priced else None,
             "turns": f.conductor_turns if f.conductor_session_count else None,
             "sessions": f.conductor_session_count, "starts": f.conductor_starts, "model": f.conductor_model or None,
-            "estimated": f.conductor_estimated, "priced": priced, "by_phase": f.conductor_by_phase}
+            "estimated": f.conductor_estimated, "priced": priced, "by_phase": f.conductor_by_phase,
+            "by_kind": None}
 
 
 def print_json(issue, path, ledger):
