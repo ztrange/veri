@@ -62,3 +62,8 @@
 - Mysterious Name: Change Function Declaration — rename `size_figures`, which also gathers `functions` and `total_tests`, not only sizes
 - test-only | Duplicated Code: Extract Function — a helper in `test_codebase_health.py` that writes the `files` dict (making parent folders) and calls `answer_git`, replacing the loop repeated across its cases
 - test-only | Magic Literal: Replace Magic Literal — use the module's `SHA` constant in place of the two local `sha` literals in `test_codebase_health.py`
+### `dependencies` and `dependencies_direct` in a Python repository are the distinct packages pinned with `==` in its tracked `requirements*.txt` files, and the distinct packages its tracked `requirements*.in` files name, comments, hashes, continuation lines and `-r`/`-c` option lines not counted ⟦criterion 1⟧
+- Deep Nesting: Extract Function — in `skills/tdd/scripts/veri/codebase_health.py`, move the per-file counting in `size_figures` (the Go test count and the function count, which sit 4 blocks deep) into a helper
+- Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/codebase_health.py`, name the `".py"` and `".go"` suffixes, each written out 3 or more times across `SOURCE_SUFFIXES`, `function_count`, `size_figures` and `main`
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py`, move the repeated "write each file under `tmp_path`, then `answer_git`" block into one helper
+- test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py`, use the existing `SHA` constant where the same 40-character string is written out again
