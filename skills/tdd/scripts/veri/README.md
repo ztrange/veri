@@ -627,8 +627,8 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `launch_gates`: whether a leaf may launch. `launch_plan(argv)` answers a `Launch`, or the first gate's `Refusal` (`perform()` writes it and returns 2), its docstring the table of the twenty gates; `launch_refused(role, env, name, reason)`; the gates' groups `argument_refusal(argv)`, `settled_timeout(issue)`, `kill_poll_setting()`, `whole_number_settings()`, `owner_refusal(name, ownerfile, exitfile)`, `snapshot_refusal(issue, name, role, leaf_env)` and `leaf_setup(name)`; `ledger_step(issue, step, **rule)`, `starts_with(reference, text)`, `ci_repair_step(issue, step)`, `step_text(issue, step)`, `whole_number_refusal(var, value)`; and what a refusal is written with, `write_line(path, value)`, `tolerated(name, action, path, op, *args)` and `mark(role, env, *fields)`.
 - `snapshot_drift`: whether the skill snapshot a run's leaves launch from has changed; `drift(issue, scripts)` answers None for a run that needs no refusal.
 - `leaf_alive`: whether the leaf an owner file names is alive, and the bounded wait for it to end.
-- `leaf_watch`: when a running leaf is stuck. `watch_leaf(holder, launch, leaf, clocks, alive_every)` watches it until it ends or is killed, `(status, reason, rc)`; `Watch` holds a launch's kill settings and `Clocks(log, waitfile, watch, t0, a0)` one attempt's kill windows; `how_it_ended(leaf, rcfile)`, `kill_stuck(launch, leaf, reason)`, `poll_setting()`, `pause(poll)`, `now()`, `mtime_of(path)`, `lock_waiting(marker)`; and the stream-log readers `log_growth(log, offset)`, `heartbeat_line(line)`, `command_head(command)` (cut at `TOOL_COMMAND_LIMIT`), `in_flight_tool(text)` and `log_in_flight_tool(log)`.
-- `leaf_signs`: the signs that tell whether a running leaf is stuck: `poll_interval()`, the text `VERI_POLL` is set to, and `open_tool_call(text, head_of)`, the last `tool_use` in a stream log.
+- `leaf_watch`: when a running leaf is stuck. `watch_leaf(holder, launch, leaf, clocks, alive_every)` watches it until it ends or is killed, `(status, reason, rc)`; `Watch` holds a launch's kill settings and `Clocks(log, waitfile, watch, t0, a0)` one attempt's kill windows; `kill_stuck(launch, leaf, reason)`, `pause(poll)`, `now()`, `mtime_of(path)`; and the stream-log readers `log_growth(log, offset)`, `heartbeat_line(line)`, `command_head(command)` (cut at `TOOL_COMMAND_LIMIT`) and `log_in_flight_tool(log)`.
+- `leaf_signs`: the signs that tell whether a running leaf is stuck: `poll_interval()`, `open_tool_call(text, head_of)`, `lock_waited(marker)`, `tool_idleness(seen, now, cpu, lines, window)` and `leaf_end(leaf, rcfile)`.
 - `leaf-launchable.sh`: probe whether a leaf can launch here.
 - `permission_probe`: probe whether `claude` may run under `bypassPermissions` here (one haiku turn writing probe files), and read the permission settings that decide it.
 - `leaf-model.sh`: resolve the model a leaf runs on.
@@ -700,8 +700,15 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 ## leaf_watch
 - `watch_leaf(holder, launch, leaf, clocks, alive_every)`: watches the leaf until it ends or is killed, `(status, reason, rc)`.
 - `Watch`: a launch's kill settings. `Clocks(log, waitfile, watch, t0, a0)`: one attempt's kill windows.
-- `now()`: the wall clock an attempt's start is read from. `poll_setting()`: `VERI_POLL`, else `1`.
+- `now()`: the wall clock an attempt's start is read from.
 - `log_in_flight_tool(log)`: the tool call in flight at the end of a leaf's stream log, which a retry's prompt names.
+
+## leaf_signs
+- `poll_interval()`: `VERI_POLL`, else `1`.
+- `open_tool_call(text, head_of)`: the last `tool_use` in a stream log with no `tool_result` after it, as `<name>: <head_of(command)> (<secs>s)`, else `None`.
+- `lock_waited(marker)`: whether the lock-wait marker says a pytest leg is waiting for the full-run lock.
+- `tool_idleness(seen, now, cpu, lines, window)`: the next `seen`, and why the leaf's tool is idle or `""`.
+- `leaf_end(leaf, rcfile)`: `(status, reason, rc)` of a leaf that has ended, else `None`.
 
 ## leaf_alive
 - `live_leaf(ownerfile, root="")`: `(pid, name)`, both text, of the leaf `ownerfile` (`.tdd/leaf.owner`) names while it is alive, from its line 1: the pid as written, leading zeros kept, and the name the rest of the line, outer spaces stripped. It is the rule by which `supervise.sh` tells a live owner: it refuses a launch under another name at once, and one under the owner's own name only when the pid outlives the `ends_in_time` wait. `None` when `ownerfile` cannot be opened, once `<root>/.tdd/<name>.exit` exists, when the pid is not a positive decimal number or answers no `kill 0`, or when its start time differs from line 2. `fused.launch` refuses on it and `run_step` waits on it (#5044).

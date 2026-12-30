@@ -7,6 +7,7 @@ import time
 from typing import NamedTuple
 
 import event
+import leaf_signs
 import tunables
 from awake_clock import awake_seconds, seam_or
 from pid_file import same_start
@@ -93,10 +94,10 @@ def in_flight_tool(text):
 
 
 def log_in_flight_tool(log):
-    """`in_flight_tool` over the log at `log`, None when it cannot be read (read_log already reports that)."""
+    """`leaf_signs.open_tool_call` over the log at `log`, None when it cannot be read (read_log already reports that)."""
     try:
         with open(log, "rb") as f:
-            return in_flight_tool(f.read().decode("utf-8", errors="replace"))
+            return leaf_signs.open_tool_call(f.read().decode("utf-8", errors="replace"), command_head)
     except OSError:
         return None
 
@@ -159,7 +160,7 @@ class Clocks:
     def lock_wait(self, t, a):
         """Takes a suspension off the silence window and a wait for the full-run lock off all three."""
         self.seen_at += (t - self.prev_t) - (a - self.prev_a)
-        if lock_waiting(self.waitfile):
+        if leaf_signs.lock_waited(self.waitfile):
             self.a0 += a - self.prev_a
             self.idle_since += a - self.prev_a
             self.seen_at += a - self.prev_a
@@ -194,7 +195,12 @@ class Clocks:
         if not self.watch.watched:
             return ""
         silent = self.log_silence(t)
-        return self.idle_tool(a, pid) or silent
+        cpu = tree_cpu_seconds(pid)
+        lines, self.log_offset = log_growth(self.log, self.log_offset)
+        output = (line for line in lines if not heartbeat_line(line))
+        (self.idle_since, self.last_cpu), idle = leaf_signs.tool_idleness(
+            (self.idle_since, self.last_cpu), a, cpu, output, self.tool_idle)
+        return idle or silent
 
 
 def how_it_ended(leaf, rcfile):
@@ -220,7 +226,7 @@ def watch_leaf(holder, launch, leaf, clocks, alive_every):
     """Turn by turn until the leaf ends or is killed as stuck: (status, reason, rc)."""
     alive_at, scanned_at = clocks.a0, None
     while True:
-        if ended := how_it_ended(leaf, launch.rcfile):
+        if ended := leaf_signs.leaf_end(leaf, launch.rcfile):
             return ended
         t, a = int(now()), awake_seconds()
         clocks.lock_wait(t, a)
