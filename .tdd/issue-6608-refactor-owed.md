@@ -138,3 +138,4 @@
 - test-only | Duplicated Code: Extract Function — the two-row `body = (...)` plus `ran = []` setup in the new journal case of `test_skill_edit_reword.py` repeats across the earlier cases; build it in one helper
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes 10 parameters
 - test-only | Large Module: Extract Class — `test_skill_edit_reword.py` is 757 lines; split the GitHub-write cases from the leaf-answer cases
+taken | Magic Literal: Replace Magic Literal — `"cause=no-verdict"` is written out in `skill_edit_reword.py`, `skill_edit_tracing.py` and twice in `verify.py`; give it one named constant. It is not duplication removal of the kind this phase applies.
