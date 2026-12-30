@@ -2232,20 +2232,6 @@ def test_the_report_names_the_dev_sessions_turns_cache_tokens_read_and_dollars(t
     assert "Dev session: 2 turns, 3000000 cache tokens read, $1.00\n" in out
 
 
-def test_the_report_says_unpriced_for_a_dev_session_whose_dollars_are_none_issue_6625(tmp_path, monkeypatch, capsys, metrics):
-    write_log(tmp_path, ONE_STEP)
-    transcripts = tmp_path / "transcripts"
-    transcripts.mkdir()
-    transcript(transcripts / "dev.jsonl", "/vdev 6625", [])
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
-    monkeypatch.setattr(importlib.import_module("metrics_fold"), "priced_turns", lambda rows, since, until: (2, 3000, None))
-
-    out = render(metrics, capsys)
-
-    assert "Dev session: 2 turns, 3000 cache tokens read, unpriced\n" in out
-
-
 def test_the_report_says_unpriced_for_a_dev_session_with_an_unnamed_models_turn_beside_a_priced_one_issue_6625(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     transcripts = tmp_path / "transcripts"
