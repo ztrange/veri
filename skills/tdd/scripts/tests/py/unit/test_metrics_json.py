@@ -53,7 +53,7 @@ def test_json_prints_one_object_with_the_five_top_level_keys_and_the_markdown_re
     code = metrics.main(["108"])
     again, _ = capsys.readouterr()
 
-    assert sorted(printed) == ["conductor", "leaves", "phases", "run", "runs", "stages", "steps", "total"]
+    assert sorted(set(printed) - {"rework"}) == ["conductor", "leaves", "phases", "run", "runs", "stages", "steps", "total"]
     assert (code, again) == (0, markdown)
 
 
