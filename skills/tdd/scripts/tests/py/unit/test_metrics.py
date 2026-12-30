@@ -2872,3 +2872,17 @@ def test_6644_an_owed_refactor_step_or_one_only_quoting_a_repair_mark_is_no_repa
     lines = render(metrics, capsys).split("\n")
 
     assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.50 repairs=0.00 lost=0.00"]
+
+
+def test_6644_a_rejected_plan_review_and_a_rejected_branch_review_name_no_step_and_are_in_rejected(
+        tmp_path, monkeypatch, capsys, metrics):
+    def reviewed(ts, phase, attempt, dollars, verdict):
+        return leaf("", ts, "verifier", phase, attempt, 10, usage=cost(1, dollars, (1, 1, 1, 1)), verdict=verdict)
+
+    write_log(tmp_path, reviewed(100, "plan", 1, "0.40", "REJECT") + reviewed(120, "plan", 2, "0.05", "PASS")
+              + ONE_STEP + reviewed(200, "branch", 1, "0.30", "REJECT") + reviewed(220, "branch", 2, "0.02", "PASS"))
+    monkeypatch.chdir(tmp_path)
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.70 repairs=0.00 lost=0.00"]
