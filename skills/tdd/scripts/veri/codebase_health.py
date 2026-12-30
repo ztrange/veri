@@ -269,6 +269,17 @@ def go_build_bytes():
         return {"build_bytes": sum(os.path.getsize(program) for program in programs)}
 
 
+def function_count(name, functions, go_code_files):
+    try:
+        if name.endswith(".go"):
+            go_code_files.append(name)
+            return go_function_count(name)
+        functions[name] = python_functions(name)
+        return len(functions[name])
+    except SyntaxError:
+        return None
+
+
 def size_figures(names):
     source_suffixes = (PYTHON_SUFFIX, ".go", ".sh", ".js", ".css")
     code_kind = "code"
@@ -297,15 +308,11 @@ def size_figures(names):
                 go_unit_tests += tests
         if kind != code_kind or not name.endswith(language):
             continue
-        try:
-            if language == ".go":
-                go_code_files.append(name)
-                figures["functions"] += go_function_count(name)
-            else:
-                functions[name] = python_functions(name)
-                figures["functions"] += len(functions[name])
-        except SyntaxError:
+        found = function_count(name, functions, go_code_files)
+        if found is None:
             unparsed = name
+        else:
+            figures["functions"] += found
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
