@@ -183,9 +183,7 @@ def print_outcome(f):
     for label, at, what in f.bails_and_switches:
         print("%s: %s %s" % (label, at, what or UNKNOWN))
     if f.leaves:
-        rejected, lost = (sum(row_counts[column] for row_counts in f.lost.values())
-                          for column in (REWORK_COST, WASTE_COST))
-        print("Rework: rejected=%.2f repairs=0.00 lost=%.2f" % (rejected, lost))
+        print("Rework: rejected=%(rejected).2f repairs=%(repairs).2f lost=%(lost).2f" % f.rework)
     if f.caused_by:
         print("Caused by: #%s" % f.caused_by)
     if f.flaked:

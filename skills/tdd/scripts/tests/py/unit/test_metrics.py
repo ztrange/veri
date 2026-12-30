@@ -2820,3 +2820,23 @@ def test_6644_a_run_with_no_conductor_cost_prints_one_rework_line_after_the_bail
     assert lines[at:at + 5] == ["Lane: ready-for-agent", "Bail: 1790000200 stuck", "Switch to vish: 1790000300 fallback",
                                 "Rework: rejected=0.50 repairs=0.00 lost=0.30", "Caused by: #7"]
     assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.50 repairs=0.00 lost=0.30"]
+
+
+@pytest.mark.parametrize("marks", [
+    "⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧", "⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧", "⟦branch-repair⟧",
+    "⟦suite-repair⟧", "⟦fixture-repair⟧ ⟦added⟧"])
+def test_6644_every_attempt_of_a_repair_step_passed_rejected_or_lost_is_in_repairs_and_in_no_other_key(
+        tmp_path, monkeypatch, capsys, metrics, marks):
+    def spent(step, ts, actor, attempt, dollars, **verdict):
+        return leaf("%s %s ⟦criterion 1⟧" % (step, marks), ts, actor, "green", attempt, 10,
+                    usage=cost(1, dollars, (1, 1, 1, 1)), **verdict)
+
+    write_log(tmp_path, spent("mend", 100, "developer", 1, "0.40") + spent("mend", 120, "verifier", 1, "0.10", verdict="REJECT")
+              + spent("mend", 140, "developer", 2, "0.20") + spent("mend", 160, "verifier", 2, "0.05", verdict="PASS")
+              + spent("mend again", 200, "developer", 1, "0.30")
+              + [{"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200}])
+    monkeypatch.chdir(tmp_path)
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.00 repairs=1.05 lost=0.00"]

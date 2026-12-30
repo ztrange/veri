@@ -116,6 +116,7 @@ class Fold:
                                 # {PHASE_COLUMNS: number}
     by_model: dict              # (role, model) -> {PHASE_COLUMNS: number}
     lost: dict                  # phase -> {LOST_COLUMNS: number}
+    rework: dict                # "rejected", "repairs" or "lost" -> dollars
     steps: dict                 # step -> {STEP_COLUMNS: number}
     step_marks: dict            # step -> the marks its events left (budgets, kind, start/done events)
     passes: list                # one dict per refactor pass: step, pass, mark, verdict, revise, wall, dollars
@@ -311,6 +312,7 @@ def green_reject_fields(tally):
 def tally_fields(tally):
     """The `Fold` fields read straight off the tally."""
     return {"phases": tally.counts, "leaves": tally.leaves, "by_model": tally.by_model, "lost": tally.lost(),
+            "rework": tally.rework(),
             "steps": tally.steps, "step_marks": tally.spent, "tier_runs": tally.tier_runs,
             "adjudications": tally.adjudications, "switched_off": tally.switched_off,
             "switched_off_by": tally.switched_off_by, "conductor_counted": bool(tally.conductor_lines),

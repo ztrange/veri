@@ -395,3 +395,6 @@ class Tally:
 
     def lost(self):
         return self.attempts.lost(self.counts)
+
+    def rework(self):
+        return self.attempts.rework()
