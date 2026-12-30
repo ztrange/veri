@@ -137,3 +137,18 @@ def test_6600_passed_tip_returns_the_reviews_stage_exit_when_the_passed_file_hol
     result = branch_review.passed_tip(run, "abc1234def5678", review, lambda n, wt: 0)
 
     assert (result, reviewed) == ((None, 3), [run])
+
+
+def test_6600_passed_tip_returns_exit_2_with_no_repair_when_there_is_no_passed_file_and_the_review_answers_leaf_code_2(
+        tmp_path):
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+    repairs = []
+
+    result = branch_review.passed_tip(run, "abc1234def5678", lambda handed: (2, None),
+                                      lambda *a: repairs.append(a))
+
+    assert (result, repairs) == ((None, 2), [])
