@@ -392,3 +392,11 @@ def test_a_line_whose_first_word_is_no_claim_id_is_returned_exactly_as_given_663
     normalised = claim_line.normalised(line, ("TRACED", "UNTRACED", "NOT-CODE"))
 
     assert normalised == line
+
+
+def test_the_claim_words_the_caller_passes_decide_which_line_is_turned_6632():
+    claim_line = importlib.import_module("veri.claim_line")
+
+    normalised = [claim_line.normalised(line, ("HELD",)) for line in ("S1 HELD a:1", "S1 TRACED a:1")]
+
+    assert normalised == ["HELD S1 a:1", "S1 TRACED a:1"]
