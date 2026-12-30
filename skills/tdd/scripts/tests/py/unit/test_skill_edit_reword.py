@@ -325,3 +325,20 @@ def test_a_pass_answer_of_verify_row_changes_only_that_rows_requirement_cell_660
                           {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"})
 
     assert written == [body.replace(target, "| A2 | %s | %s |" % (new_text, why))]
+
+
+def test_a_verify_row_answer_with_no_pass_or_reject_line_and_the_retries_spent_exits_2_naming_verify_row_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.",
+                           "verify-row": "The new text reads fine to me."}, ran)
+
+    code, _, err = ran
+    named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "verify-row" in line
+                for line in err.split("\n"))
+    assert (code, named) == (2, True), err

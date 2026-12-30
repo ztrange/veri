@@ -82,4 +82,8 @@ def propose(request, line):
         print(answer, file=sys.stderr)
         if answer.split(" ")[0] == "PASS":
             _write_row(re.search(r"\d+", os.path.basename(issue))[0], row_id, old, new[1])
+        elif answer.split(" ")[0] != "REJECT":
+            print("skill-edit-step.sh: no-verdict: the verify-row leaf answered no PASS or REJECT line",
+                  file=sys.stderr)
+            return 2
     print(last, file=sys.stderr)
