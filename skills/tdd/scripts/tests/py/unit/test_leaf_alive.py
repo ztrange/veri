@@ -1,6 +1,7 @@
 """`leaf_alive.live_leaf`: the leaf an owner file names while it is alive, with `ps` and the pid probe faked."""
 import importlib
 import os
+import time
 
 import pytest
 
@@ -135,3 +136,20 @@ def test_6635_live_leaf_looks_for_the_owners_exit_file_under_the_given_root_and_
 
     (cwd / ".tdd" / "verify.exit").rename(root / ".tdd" / "verify.exit")
     assert leaf_alive.live_leaf(str(ownerfile), str(root)) is None
+
+
+def test_6635_ends_in_time_answers_true_at_the_first_false_ask_having_asked_at_once_and_then_every_tenth_of_a_second(
+        monkeypatch):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    now_ms = [0]
+    monkeypatch.setattr(time, "monotonic", lambda: now_ms[0] / 1000)
+    monkeypatch.setattr(time, "sleep", lambda seconds: now_ms.__setitem__(0, now_ms[0] + round(seconds * 1000)))
+    answers = iter([True, True, True, False])
+    asked_at_ms = []
+
+    def alive():
+        asked_at_ms.append(now_ms[0])
+        return next(answers)
+
+    assert leaf_alive.ends_in_time(alive) is True
+    assert asked_at_ms == [0, 100, 200, 300]

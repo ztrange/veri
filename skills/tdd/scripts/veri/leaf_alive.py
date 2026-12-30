@@ -1,9 +1,17 @@
 """Whether the leaf an owner file names is alive."""
 import os
 import re
+import time
 
 import run_dir
 from pid_file import ps_field
+
+
+def ends_in_time(alive):
+    """True once `alive()` is false, asked at once and then every 0.1 s."""
+    while alive():
+        time.sleep(0.1)
+    return True
 
 
 def live_leaf(ownerfile, root=""):
