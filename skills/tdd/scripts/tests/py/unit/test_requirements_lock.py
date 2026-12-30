@@ -51,3 +51,14 @@ def test_ci_keys_its_pip_cache_on_the_lock_issue_3967():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
 
     assert re.findall(r"cache-dependency-path:\s*(\S+)", ci) == ["requirements-dev.txt"]
+
+
+def test_coverage_7_18_1_is_a_direct_pin_locked_with_one_sha256_hash_per_platform_issue_6605():
+    lock_text = (ROOT / "requirements-dev.txt").read_text()
+    platforms = set(re.findall(r"\b(?:macosx|manylinux)_\w+", lock_text.split("\n\n")[0]))
+    locked = [line for line in requirements(ROOT / "requirements-dev.txt") if line.startswith("coverage==")]
+    hashes = set(re.findall(r"--hash=sha256:([0-9a-f]{64})\b", " ".join(locked)))
+
+    assert "coverage==7.18.1" in requirements(ROOT / "requirements-dev.in")
+    assert [line.split()[0] for line in locked] == ["coverage==7.18.1"]
+    assert (len(platforms), len(hashes)) == (4, 4)
