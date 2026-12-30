@@ -53,3 +53,10 @@
 - test-only | Duplicated Code: Extract Function — the two-row `body` setup and the `named = any(line.startswith("skill-edit-step.sh: no-verdict:") …)` check repeat across the cases in `test_skill_edit_reword.py`
 - test-only | Duplicated Code: Extract Function — the first case in `test_skill_edit_reword.py` repeats the fake `launch` and monkeypatch setup of `_launched_by_the_step`
 - test-only | Long Function: Extract Function — `_launched_by_the_step` in `test_skill_edit_reword.py` is over 30 lines, so move its fake-leaf and fake-command setup into helpers
+### A `verify-row` answer holding both a `PASS` and a `REJECT` line is no answer and takes the same no-verdict route, never a PASS: an in-process case with the budget at 0 ⟦criterion 3⟧
+- Long Function: Extract Function — `propose` in skills/tdd/scripts/veri/skill_edit_reword.py has a 32-line body counting its 5 docstring lines (27 without them); move the `verify-row` launch, its answer predicate and the PASS write into their own function
+- Magic Literal: Replace Magic Literal — name the `ROW` and `PASS` answer words that skill_edit_reword.py writes out 3 or more times
+- test-only | Duplicated Code: Extract Function — the `code, _, err = ran` / `named = any(... "skill-edit-step.sh: no-verdict:" ... <leaf> ...)` / assert block repeated across the no-verdict cases of test_skill_edit_reword.py, including this step's case
+- test-only | Duplicated Code: Extract Function — the two-row `## Requirements` body built the same way in most cases of test_skill_edit_reword.py
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 8 parameters
+- test-only | Long Function: Extract Function — `_launched_by_the_step` is longer than 30 lines; move its fakes into helpers
