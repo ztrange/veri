@@ -43,3 +43,12 @@ def test_empty_word_after_the_first_step_is_named(tmp_path, monkeypatch):
     monkeypatch.delenv("VERI_STEP", raising=False)
 
     assert launch_inputs.unusable([*PLAIN, "--step", "", "--step", "1"], "") == "--step is empty"
+
+
+def test_run_leaf_with_no_prompt_argument_is_named(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+
+    answer = launch_inputs.unusable(["develop-red", "/opt/veri/run-leaf.sh"], "")
+
+    assert answer == "run-leaf.sh was given no prompt argument"
