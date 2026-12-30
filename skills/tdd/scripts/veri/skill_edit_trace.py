@@ -30,9 +30,9 @@ def changed_sentences(before, after):
 
 
 def trace_answer(text):
-    """(the line as written, the line verb-first) for each claim-word line of the trace answer `text`."""
-    pairs = [(line, claim_line.normalised(line, CLAIM_WORDS)) for line in map(str.strip, extract(text).splitlines())]
-    return [(line, verb) for line, verb in pairs if verb.split()[:1] in [[word] for word in CLAIM_WORDS]]
+    """(the line verb-first, twice) for each claim-word line of the trace answer `text`."""
+    lines = [claim_line.normalised(line, CLAIM_WORDS) for line in map(str.strip, extract(text).splitlines())]
+    return [(verb, verb) for verb in lines if verb.split()[:1] in [[word] for word in CLAIM_WORDS]]
 
 
 def trace_lines(text):
