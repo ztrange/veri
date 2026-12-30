@@ -347,3 +347,27 @@ def test_a_rejected_attempt_not_lost_is_rework_though_the_journal_has_no_step_do
 
     rework = {phase: (row["rework wall s"], row["rework $"]) for phase, row in tally.lost().items()}
     assert rework == {"green": (30, 0.5)}
+
+
+def test_a_rejected_attempt_a_stop_threw_away_is_waste_and_not_rework_though_a_later_launch_finished_the_step(
+        metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    def attempt(number, secs, dollars, word):
+        leaf = {"step": "one", "phase": "green", "attempt": number, "actor": "developer"}
+        tally.take({"event": "launch", **leaf})
+        tally.take({"event": "exit", "status": "0", "secs": secs, **leaf})
+        tally.take({"event": "usage", "total_cost_usd": dollars, **leaf})
+        tally.take({"event": "verdict", "verdict": word, "step": "one", "phase": "green", "attempt": number})
+
+    tally.take({"event": "conductor-start"})
+    tally.take({"event": "step-start", "step": "one"})
+    attempt("1", "30", "0.5", "REJECT")
+    tally.take({"event": "stop", "mode": "now", "at": "unsettled"})
+    tally.take({"event": "conductor-start"})
+    tally.take({"event": "step-start", "step": "one"})
+    attempt("2", "70", "2.0", "PASS")
+    tally.take({"event": "step-done", "step": "one"})
+
+    row = tally.lost()["green"]
+    assert (row["waste wall s"], row["waste $"], row["rework wall s"], row["rework $"]) == (30, 0.5, 0, 0)
