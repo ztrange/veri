@@ -250,10 +250,12 @@ def closed_turns(seen, result, priced):
 START_KEYS = ("first_turn_cache_read_input_tokens", "first_turn_cache_creation_input_tokens")
 
 
-def conductor_figures(sessions, lines):
-    """The conductor's `Fold` spend fields over its `usage` `lines` and the `sessions` none of them matches, and those
-    unmatched sessions' dollars, which no line has put in the total."""
-    unlined = unmatched_sessions(sessions, lines)
+def conductor_figures(sessions, lines, last_turn_lines):
+    """The conductor's `Fold` spend fields over its `usage` `lines`, the `sessions` none of them matches and each
+    session's `last_turn_lines` entry, and the dollars of the latter two, which no `usage` line has put in the total."""
+    turn_sessions = [{COST_KEY: float(line[COST_KEY]), "num_turns": line["num_turns"], "open": True}
+                     for line in last_turn_lines.values()]
+    unlined = unmatched_sessions(sessions, lines) + turn_sessions
     billed = lines + unlined
     figures = {"conductor_spend": sum(r.get(COST_KEY) or 0 for r in billed),
                "conductor_turns": sum(int(r.get("num_turns") or 0) for r in billed),
@@ -271,7 +273,7 @@ def read_conductor(issue, beside, roots, tally):
     sessions, turn_rows = [], []
     if beside is not None:
         sessions, turn_rows = conductor_sessions(issue, beside)
-    figures, unlined_dollars = conductor_figures(sessions, tally.conductor_lines)
+    figures, unlined_dollars = conductor_figures(sessions, tally.conductor_lines, tally.last_turn_lines)
     tally.total[DOLLARS] += unlined_dollars
     model = (run_pins.conductor_model(issue, *roots) or "") if sessions else ""
     return dict(figures, sessions=sessions, turn_rows=turn_rows, conductor_model=model)

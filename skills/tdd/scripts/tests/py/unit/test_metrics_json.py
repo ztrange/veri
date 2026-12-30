@@ -315,6 +315,27 @@ def test_5164_an_open_log_session_whose_estimate_equals_an_unmatched_conductor_u
             printed["total"]["cost_usd"]) == (8.0, 2, 3, True, 8.5)
 
 
+def test_6604_a_session_with_two_conductor_turn_lines_and_no_usage_line_or_log_is_counted_once_from_its_last_line(
+        tmp_path, monkeypatch, capsys, metrics):
+    worked = [mark(100, "step-start", step="one"),
+              mark(110, "launch", "red", "one", actor="developer", attempt="1", name="develop-red", cmd="c", model=""),
+              mark(130, "usage", "red", "one", actor="developer", attempt="1", total_cost_usd="0.50", num_turns="2")]
+    turns = [mark(140, "conductor-turn", session="s1", num_turns="2", total_cost_usd="1.25"),
+             mark(150, "conductor-turn", session="s1", num_turns="5", total_cost_usd="3.00")]
+    monkeypatch.chdir(tmp_path)
+    write_log(tmp_path, worked)
+    without = as_json(metrics, capsys)
+    write_log(tmp_path, [*worked, *turns])
+
+    printed = as_json(metrics, capsys)
+
+    conductor = printed["conductor"]
+    assert (conductor["cost_usd"], conductor["turns"], conductor["sessions"], conductor["estimated"],
+            printed["total"]["cost_usd"]) == (3.0, 5, 1, True, 3.5)
+    assert [printed[view] for view in ("leaves", "phases", "steps")] == [
+        without[view] for view in ("leaves", "phases", "steps")]
+
+
 def mark(ts, event, phase="", step="", **fields):
     return {"ts": ts, "awake": ts, "issue": "108", "actor": "conductor", "phase": phase, "step": step, "event": event,
             "attempt": "", **fields}

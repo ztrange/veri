@@ -63,6 +63,7 @@ class Tally:
         self.tier_runs = {}
         self.total = dict.fromkeys(COST_COLUMNS, 0)
         self.conductor_lines = []
+        self.last_turn_lines = {}
         self.switched_off = 0
         self.switched_off_by = {}
         self.adjudications = {}
@@ -208,6 +209,9 @@ class Tally:
     def take_usage(self, line, attempt):
         self.count_usage(line.get("phase", ""), line.get("step", ""), attempt, line)
 
+    def take_conductor_turn(self, line, attempt):
+        self.last_turn_lines[line["session"]] = line
+
     def take_verdict(self, line, attempt):
         step = line.get("step", "")
         phase = line.get("phase", "")
@@ -301,6 +305,7 @@ class Tally:
         "launch": take_launch,
         "exit": take_exit,
         "usage": take_usage,
+        "conductor-turn": take_conductor_turn,
         "verdict": take_verdict,
         "verify-refactor-skipped": take_refactor_skipped,
         **dict.fromkeys(SWITCHED_OFF_EVENTS, take_switched_off),
