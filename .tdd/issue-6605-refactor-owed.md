@@ -24,3 +24,7 @@
 - Magic Literal: Replace Magic Literal — `codebase-health.sh` is written out in `USAGE` and in both stderr messages of `skills/tdd/scripts/veri/codebase_health.py`; name it once as a module constant
 - test-only | Duplicated Code: Extract Function — in `test_codebase_health.py`, the new does-not-parse case repeats the write-the-files and `fake_processes.answers` block of the `functions` count and over-limit cases; move it into one fixture-builder helper
 - test-only | Magic Literal: Replace Magic Literal — the 40-character sha and the `"git rev-parse HEAD"` answer are written out in 3 or more cases of `test_codebase_health.py`; name the sha once
+### `functions` in a Go repository is the number of functions and methods declared in its `.go` code files, those in test files, in raw strings and in block comments not counted ⟦criterion 1⟧
+- Deep Nesting: Extract Function — move the per-file function counting and its `SyntaxError` handling out of the loop in `size_figures`, where `figures["functions"] += …` sits 4 blocks deep
+- Magic Literal: Replace Magic Literal — name the `".py"` and `".go"` suffixes, each written out 3 or more times in `codebase_health.py`
+- test-only | Duplicated Code: Extract Function — a helper in `test_codebase_health.py` that writes a `{name: text}` mapping and registers the `git rev-parse HEAD` and `git ls-files` answers, repeated across the cases including this cycle's two Go cases
