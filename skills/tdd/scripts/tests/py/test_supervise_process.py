@@ -186,7 +186,9 @@ def test_2380_a_leaf_queued_on_the_full_suite_lock_past_the_silence_window_is_no
 def test_2380_a_leaf_whose_full_run_queues_on_the_lock_from_its_own_process_group_past_the_hard_timeout_is_not_killed_stuck(tmp_path):
     code, err = run_queued_leaf_past_window(tmp_path, {"VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600"}, own_session=True)
 
-    assert code == 0, err
+    ticks = tmp_path / "state" / "ticks"
+    waited_past_timeout = ticks.exists() and int(ticks.read_text()) > 2
+    assert (code, waited_past_timeout) == (0, True), err
 
 
 HANG_CLOCK = """\
