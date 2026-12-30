@@ -12,7 +12,7 @@
 - [x] A fence that opens on a list-marker line (`- ` or `1. ` before the three backticks) is read as a fence, so it does not mispair the fences after it: when the only change is inside a later ordinary fence with an unchanged paragraph directly below it, `changed_sentences` returns exactly that later fence (one parametrized unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`, a row for each marker). What verify-branch found: the closing line of a list-marker fence is read as a new opening, so an unchanged paragraph is reported as changed ⟦added⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose opening line is indented (under a list item) is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ ⟂ retired already holds
-- [ ] fix what verify-branch rejected: UNPINNED: a tilde (`~~~`) fence is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: a tilde (`~~~`) fence is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a blank line holding only spaces or tabs splits paragraphs ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the text between fences is split after `!` and `?`, not only after `.` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: empty pieces are never returned as changed sentences ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
