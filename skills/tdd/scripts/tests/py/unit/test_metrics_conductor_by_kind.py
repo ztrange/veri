@@ -155,6 +155,15 @@ def test_6615_a_turn_whose_bash_command_edits_a_file_with_sed_long_in_place_opti
     assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
 
 
+def test_6615_a_turn_whose_reading_bash_command_passes_i_to_a_command_other_than_sed_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    searching = calling(turn(1, 150), ("Bash", {"command": "grep -i pattern a.py"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*searching, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
 def test_6615_a_turn_whose_reading_bash_command_holds_a_command_substitution_is_of_kind_other_not_read(
         tmp_path, monkeypatch, capsys, metrics):
     substituting = calling(turn(1, 150), ("Bash", {"command": 'cat "$(git ls-files)"'}))
