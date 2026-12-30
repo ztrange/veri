@@ -726,6 +726,32 @@ def test_no_answer_from_github_to_the_row_reworded_comment_not_queued_exits_2_wi
         2, [(True, True)], ["row-reworded"]), err
 
 
+def test_a_nonzero_return_from_posting_the_row_reworded_comment_exits_2_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    posted = []
+
+    def unrecorded(comment):
+        posted.append(comment.kind)
+        return 1
+
+    monkeypatch.setattr(importlib.import_module("veri.skill_edit_reword").comment_post, "post_and_record", unrecorded)
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.",
+                           "verify-row": "PASS true of the code"}, ran)
+
+    code, _, err = ran
+    assert (code, posted) == (2, ["row-reworded"]), err
+
+
 def test_two_untraced_rows_that_verify_row_both_passes_have_both_cells_replaced_in_the_issue_6608(
         tmp_path, monkeypatch, run_cli, fake_processes):
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
