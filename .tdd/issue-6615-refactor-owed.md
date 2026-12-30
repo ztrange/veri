@@ -65,3 +65,7 @@
 ### a turn whose every tool call repeats, word for word, a command whose result just before it exited 3 is of kind `wait` ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in test_metrics_conductor_by_kind.py, the conductor(...) call plus the per-kind turns assertion repeats across many cases, including the new wait case; extract a helper returning the per-kind turn counts
 - test-only | Magic Literal: Replace Magic Literal — in test_metrics_conductor_by_kind.py, name the repeated next-step.sh script path and the repeated ("Read", {"file_path": "/r/a.py"}) call
+### a turn that repeats, word for word, a command that exited 3 is `wait` when the results just before the turn arrive in separate records and the exit 3 is in an earlier one than the last ⟦added⟧ ⟦criterion 1⟧
+- Large Module: Extract Class — move the call-classifying code (`only_reads`, `call_kind` and the constants only they use) out of `skills/tdd/scripts/veri/metrics_sessions.py` (401 lines) into its own module under `skills/tdd/scripts/veri/`
+- test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the repeated "run the conductor, then assert turns per kind" lines (`shaped = conductor(...)` and the `{kind: entry["turns"] ...}` comprehension) could become one helper that returns the turns by kind, leaving each expected value literal in its test
+- test-only | Magic Literal: Replace Magic Literal — in the same file, name the repeated veri script command strings (`/tmp/veri-snapshot-1/scripts/next-step.sh 6615` and the `await-leaf.sh` one)
