@@ -122,7 +122,8 @@ def python_total_tests():
 
 
 def entered(function, arcs, line_1_calls):
-    body = range(function.body[0].lineno, function.end_lineno + 1)
+    first = function.body[0]
+    body = range((getattr(first, "decorator_list", None) or [first])[0].lineno, function.end_lineno + 1)
     if body.start == 1:
         return function.name in line_1_calls
     return any(start < 0 and end in body for start, end in arcs)
