@@ -1019,3 +1019,26 @@ def test_6574_a_caller_break_row_with_no_answer_stops_the_step_with_exit_2_and_n
     launched = [args[1] for name, args, *_ in fake.calls if name == "detach-leaf.sh"]
     rejected = (diff.wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
     assert (code, launched, "step-tick.sh" in fake.names(), rejected) == (2, [], False, False), (out, err)
+
+
+def test_6574_an_unpinned_caller_break_rejects_the_step_even_when_another_row_is_no_answer(diff, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / "app.py").write_text("one = strip(a)\ntwo = strip(b)\n")
+    unanswered, unpinned = "CALLER_BREAK: app.py | strip(a) | strip(z)", "CALLER_BREAK: app.py | strip(b) | strip(z)"
+    (diff.wt / ".tdd" / "develop-diff.out").write_text("%s\n%s\nSUITE: make unit 1 passed\n" % (unanswered, unpinned))
+    (diff.wt / ".tdd" / "caller-breaks.out").write_text("%s: no-answer\n%s: unpinned\n" % (unanswered, unpinned))
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    code, out, err, fake = diff(step=step, answers={("git", "rev-list"): (0, STEP_BASE + "\n"),
+                                                    ("detach-command.sh", "wait"): (1, "2\n")})
+
+    reason = diff.wt / ".tdd" / "verify-diff.reason"
+    named = reason.exists() and unpinned in reason.read_text()
+    rejected = (diff.wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (code, fake.launched(), named, rejected) == (1, [], True, True), (out, err)
