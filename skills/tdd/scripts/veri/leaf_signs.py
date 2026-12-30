@@ -60,7 +60,7 @@ def open_tool_call(text, head_of):
 
 def lock_waited(marker):
     try:
-        with open(marker, newline="") as f:
+        with open(marker, newline="", errors="replace") as f:
             text = f.read()
         if not text.encode().strip():
             return True
