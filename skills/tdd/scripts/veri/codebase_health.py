@@ -209,17 +209,24 @@ def package_count(key, names, files, package):
     return {key: len(packages)}
 
 
+def no_go_dependencies(reason):
+    for key in ("dependencies", "dependencies_direct"):
+        left_out(key, reason)
+    return {}
+
+
 def go_dependencies():
     GO_REQUIRE = re.compile(r"^require (?:\(((?://.*$|[^)/]|/(?!/))*)\)|(.*))", re.MULTILINE)
     GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
     GO_MODULE = re.compile(r" v\S+(.*)")
-    with open(GO_MOD) as go_mod:
-        required = GO_REQUIRE.findall(GO_COMMENT_LINE.sub("", go_mod.read()))
+    try:
+        with open(GO_MOD) as go_mod:
+            required = GO_REQUIRE.findall(GO_COMMENT_LINE.sub("", go_mod.read()))
+    except FileNotFoundError:
+        return no_go_dependencies(f"{GO_MOD} is missing from the working tree")
     module_tails = [tail for block, line in required for tail in GO_MODULE.findall(block or line)]
     if any(line.startswith("(") for _, line in required):
-        for key in ("dependencies", "dependencies_direct"):
-            left_out(key, f"a require block in {GO_MOD} is never closed")
-        return {}
+        return no_go_dependencies(f"a require block in {GO_MOD} is never closed")
     return {"dependencies": len(module_tails),
             "dependencies_direct": sum("// indirect" not in tail for tail in module_tails)}
 
@@ -231,8 +238,11 @@ def go_entered(profile, names):
         return {}, {FUNCTIONS_TESTED: "no go executable"}
     if report.returncode:
         return {}, {FUNCTIONS_TESTED: f"go tool cover exited {report.returncode}"}
-    with open(GO_MOD) as go_mod:
-        module = re.search(r"^module\s+(\S+)", go_mod.read(), re.MULTILINE)[1]
+    try:
+        with open(GO_MOD) as go_mod:
+            module = re.search(r"^module\s+(\S+)", go_mod.read(), re.MULTILINE)[1]
+    except FileNotFoundError:
+        return {}, {FUNCTIONS_TESTED: f"{GO_MOD} is missing from the working tree"}
     entered_in = collections.Counter(line.split(":")[0] for line in report.stdout.splitlines()
                                      if not line.endswith("\t0.0%"))
     return {FUNCTIONS_TESTED: sum(entered_in[f"{module}/{name}"] for name in names)}, {}

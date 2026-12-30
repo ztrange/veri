@@ -1010,3 +1010,30 @@ def test_a_failing_go_list_leaves_build_bytes_out_and_names_it_with_that_failure
     reasons = [line for line in err.splitlines() if re.search(r"\bbuild_bytes\b", line)]
     named = [(bool(re.search(r"\bgo list\b.*\b7\b", line)), "no main package" in line) for line in reasons]
     assert (code, "build_bytes" in json.loads(out or "{}"), named) == (0, False, [(True, False)])
+
+
+def test_a_go_repository_whose_tracked_root_go_mod_is_missing_from_the_working_tree_leaves_the_figures_read_from_it_out(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    (tmp_path / "CLAUDE.md").write_text("veri: fast tests: `go test ./...`\n")
+    (tmp_path / "main.go").write_text("package main\nfunc main() {}\n")
+    (tmp_path / "main_test.go").write_text("package main\nfunc TestOne(t *testing.T) {}\n")
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "CLAUDE.md\0go.mod\0main.go\0main_test.go\0", ""),
+                            fast_in_a_shell: (0, "ok  \texample.test/m\t0.01s\n", ""),
+                            "go tool cover": (0, "example.test/m/main.go:2:\tmain\t100.0%\n", "")},
+                           default=(1, "", ""))
+    absent = ("dependencies", "dependencies_direct", "functions_tested")
+    others = {"commit": SHA, "cores": 2, "unit_tests": 1, "unit_seconds": 0, "total_tests": 1, "functions": 1,
+              "code_files": 1, "code_lines": 2, "test_files": 1, "test_lines": 2,
+              "code_files_over": 0, "test_files_over": 0}
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = {key: [bool(re.search(r"go\.mod|missing", line)) for line in err.splitlines()
+                   if re.search(rf"\b{key}\b", line)] for key in absent}
+    assert (code, {key: printed.get(key) for key in others}, [key for key in absent if key in printed], named) == (
+        0, others, [], {key: [True] for key in absent})
