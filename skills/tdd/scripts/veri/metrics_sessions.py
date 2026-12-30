@@ -45,6 +45,7 @@ class TurnRows(list):
         super().__init__()
         self.session_contexts = []
         self.turns = []         # [epoch seconds or None, output tokens, dollars or None] per turn, for by_phase
+        self.unseen = set()
         self.families = {name: [0, 0, 0.0] for name in [n for n, _ in COMMENT_FAMILIES] + [FAMILIES_TOTAL]}
 
 
@@ -127,7 +128,9 @@ class ConductorLog:
         self.sessions.append(session)
         count_families(turn_rows, opened["families"], (record.get("usage") or {}).get(OUTPUT_KEY))
         share_session_cost(turn_rows, opened, record.get(COST_KEY))
+        first_unseen = len(turn_rows.turns) + len(opened["turns_of"])
         turn_rows.turns += closed_turns(opened["turns_of"], record, opened["priced"])
+        turn_rows.unseen.update(range(first_unseen, len(turn_rows.turns)))
         self.end_session()
         self.seen_ids = {key: kept for key, kept in self.seen_ids.items() if kept}
 

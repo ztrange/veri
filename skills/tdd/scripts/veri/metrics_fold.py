@@ -72,8 +72,9 @@ def conductor_by_phase(marks, turns):
     return turn_totals(keyed)
 
 
-def conductor_by_kind(turns):
-    return turn_totals(("other", output, dollars) for _at, output, dollars in turns)
+def conductor_by_kind(turns, unseen):
+    return turn_totals(("unseen" if position in unseen else "other", output, dollars)
+                       for position, (_at, output, dollars) in enumerate(turns))
 
 
 def turn_totals(keyed):
@@ -374,7 +375,8 @@ def fold(journal, cut=False):
                 total_includes_conductor=bool(tally.conductor_lines) or conductor["conductor_some_priced"],
                 conductor_by_phase=conductor_by_phase(marks, conductor["turn_rows"].turns)
                 if conductor["sessions"] else None,
-                conductor_by_kind=conductor_by_kind(conductor["turn_rows"].turns) if conductor["sessions"] else None,
+                conductor_by_kind=conductor_by_kind(conductor["turn_rows"].turns, conductor["turn_rows"].unseen)
+                if conductor["sessions"] else None,
                 **ends, **conductor, **timing_fields(marks, tally, ends["ending"], clocked),
                 **progress_fields(tally, ledger), **refactor_fields(tally, ends["ending"]),
                 **green_reject_fields(tally), **tally_fields(tally), **journal_fields(marks, models))

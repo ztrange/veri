@@ -28,3 +28,12 @@ def test_6615_a_turn_with_no_tool_call_is_the_only_kind_other_with_the_figures_b
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [turn(1, 150), result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
+
+
+def test_6615_turns_the_result_counts_but_no_record_shows_are_unseen_and_by_kind_sums_to_by_phase(
+        tmp_path, monkeypatch, capsys, metrics):
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [turn(1), result(3.0, 3, 100)])
+
+    turns = {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()}
+    assert turns == {"other": 1, "unseen": 2}
+    assert sum(turns.values()) == sum(entry["turns"] for entry in shaped["by_phase"].values())
