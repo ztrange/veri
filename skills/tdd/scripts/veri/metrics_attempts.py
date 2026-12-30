@@ -8,8 +8,10 @@ from metrics_sessions import DOLLARS
 
 def is_repair(step):
     """True when step's trailing marks make it one the run added to mend its own work."""
-    return any(mark in ("test-quality", "redundant-case") or mark.endswith("-repair")
-               for mark in re.findall("⟦([^⟦⟧]*)⟧", trailing_markers(step)))
+    marks = re.findall("⟦([^⟦⟧]*)⟧", trailing_markers(step))
+    return any(mark in ("test-quality", "redundant-case")
+               or mark.endswith("-repair") and (mark != "fixture-repair" or "added" in marks)
+               for mark in marks)
 
 
 class Attempts:
