@@ -1,7 +1,6 @@
 """The conductor's launch through its exit: its prompt, environment, token file, relay and what follows."""
 # hazard: run-conductor's python3 may be one it refuses, so nothing here may need more than Python 3.9.
 import collections
-import concurrent.futures
 import contextlib
 import functools
 import glob
@@ -247,6 +246,18 @@ def journal_turn(issue, logs, record):
                                                     "total_cost_usd=%s" % log.opened["cost"]])
 
 
+def write_after(earlier, write):
+    for writer in earlier:
+        writer.join()
+    write()
+
+
+def start_writer(latest, write):
+    writer = threading.Thread(target=write_after, args=(latest[:], write))
+    writer.start()
+    latest[:] = [writer]
+
+
 def launch_and_relay(text, issue, env, relaying):
     (claim, _), _, collectors = relaying
     with token_file_removed_on_error(issue):
@@ -332,9 +343,10 @@ def handle_verdict(issue, result):
 
 
 def conduct(text, issue, env, start=None):
-    turns = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-    collectors = Collectors([], [], [], [], functools.partial(
-        turns.submit, journal_turn, issue, collections.defaultdict(metrics_sessions.ConductorLog)))
+    latest_writer = []
+    take_turn = functools.partial(journal_turn, issue, collections.defaultdict(metrics_sessions.ConductorLog))
+    collectors = Collectors([], [], [], [], lambda record: start_writer(
+        latest_writer, functools.partial(take_turn, record)))
     terminated = []
     with token_file_removed_on_error(issue):
         unhandled = signal.signal(signal.SIGTERM, exit_on_sigterm)
@@ -346,7 +358,8 @@ def conduct(text, issue, env, start=None):
         previous[signal.SIGTERM], previous[signal.SIGHUP] = unhandled, unhandled_hangup
     try:
         code = launch_and_relay(text, issue, env, Relaying(start or Start(), binary, collectors))
-        concurrent.futures.wait([turns.submit(int)], timeout=TURN_WAIT_SECONDS)
+        for writer in latest_writer:
+            writer.join(TURN_WAIT_SECONDS)
         record_conductor_usage(issue, collectors.records, collectors.first_turn)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
