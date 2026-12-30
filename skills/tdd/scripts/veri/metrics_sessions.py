@@ -57,8 +57,6 @@ FAMILIES_TOTAL = "Total"
 
 CONTEXT_KEYS = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
 
-REDIRECTS = {">": "/dev/null", ">&": r"\d"}
-
 
 def printed_status(command, output):
     """None when `command` echoes no `$?`; else the code ending `output` when the echo ends `command`, or ""."""
@@ -74,6 +72,7 @@ def only_reads(command):
     READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
     PUNCTUATION = "();<>|&\n"
     JOINERS = {"", "|", ";", "&&", "||"}
+    REDIRECTS = {">": "/dev/null", ">&": r"\d"}
     if "`" in command or "$(" in command:
         return False
     lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
