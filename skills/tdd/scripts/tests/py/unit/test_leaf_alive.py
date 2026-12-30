@@ -117,3 +117,21 @@ def test_6635_live_leaf_given_no_root_answers_none_when_the_owners_exit_file_exi
     monkeypatch.setattr(os, "kill", lambda pid, sig: None)
 
     assert leaf_alive.live_leaf(str(ownerfile)) is None
+
+
+def test_6635_live_leaf_looks_for_the_owners_exit_file_under_the_given_root_and_not_under_the_current_directory(
+        tmp_path, monkeypatch):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("4242 verify\n")
+    root, cwd = tmp_path / "root", tmp_path / "cwd"
+    (root / ".tdd").mkdir(parents=True)
+    (cwd / ".tdd").mkdir(parents=True)
+    monkeypatch.chdir(cwd)
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    (cwd / ".tdd" / "verify.exit").write_text("0\n")
+    assert leaf_alive.live_leaf(str(ownerfile), str(root)) == ("4242", "verify")
+
+    (cwd / ".tdd" / "verify.exit").rename(root / ".tdd" / "verify.exit")
+    assert leaf_alive.live_leaf(str(ownerfile), str(root)) is None
