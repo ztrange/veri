@@ -23,7 +23,7 @@
 - [x] a turn that runs only a veri script right after a different command exited 3, repeating nothing, is `other`, neither `wait` nor `next` ⟦criterion 1⟧
 - [x] a turn that runs only a veri script with no tool result before it in its session, the session's first turn, is `other`, not `next`, a result of the session before it in the log not counting ⟦criterion 1⟧
 - [x] a veri script named through the variable the skill sets, `$S/<name>.sh` or `"$S/<name>.sh"`, counts as a veri script, so a turn running only it after a result that exited 0 is `next` ⟦criterion 1⟧
-- [ ] a veri script named through the skill variable with the quotes round the variable alone or in braces, `"$S"/<name>.sh` or `${S}/<name>.sh`, counts as a veri script, so a turn running only it after a result that exited 0 is `next` ⟦added⟧ ⟦criterion 1⟧
+- [x] a veri script named through the skill variable with the quotes round the variable alone or in braces, `"$S"/<name>.sh` or `${S}/<name>.sh`, counts as a veri script, so a turn running only it after a result that exited 0 is `next` ⟦added⟧ ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] environment assignments in front of a veri script, as in `VERI_ISSUE=7 <path>/scripts/event.sh step-start`, leave the turn `next` ⟦criterion 1⟧
 - [ ] `cd`, a variable assignment on its own and `echo` beside a veri script run nothing of their own and do not count as another command, so the turn stays `next` ⟦criterion 1⟧
 - [ ] a command substitution running only a veri script inside a veri script's line, as in `VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-7.md)" $S/event.sh step-start`, leaves the turn `next` ⟦criterion 1⟧
