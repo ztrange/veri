@@ -436,3 +436,4 @@ not-done | budget-spent | Long Function: Extract Function — move the per-file 
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"functions"` key in `codebase_health.py` as a constant, as `FUNCTIONS_TESTED` is
 not-done | budget-spent | Long Function: Extract Function — the body of `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` is over 30 non-blank lines; extract the reporting of unparsed and missing files that follows the loop
 not-done | budget-spent | Magic Literal: Replace Magic Literal — `"dependencies"` and `"dependencies_direct"` are each written out 3 times across `go_dependencies` and `repository_figures` in `codebase_health.py`; name them as module constants
+not-done | budget-spent | Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` has a body over 30 non-blank lines; move the reporting of left-out figures after the loop into its own function
