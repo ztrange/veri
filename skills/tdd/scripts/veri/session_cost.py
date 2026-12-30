@@ -21,6 +21,7 @@ USAGE = "usage: session-cost.sh (the Stop hook payload on stdin)"
 PREFIX = "session-cost.sh: "
 OPERATORS = ";&|()\n"
 LAUNCHERS = {"detach-leaf.sh"}
+SESSION_ID = "session_id"
 
 
 def ran_conductor(command):
@@ -63,7 +64,7 @@ def append_line():
     record = session_record(payload, rows, turns, dollars)
     directory = os.path.join(journal_files.veri_home(), "sessions")
     os.makedirs(directory, exist_ok=True)
-    path = os.path.join(directory, payload["session_id"] + ".jsonl")
+    path = os.path.join(directory, payload[SESSION_ID] + ".jsonl")
     if os.path.exists(path):
         with open(path) as recorded:
             last = recorded.read().splitlines()[-1:]
@@ -90,7 +91,7 @@ def session_record(payload, rows, turns, dollars):
               for row in rows if row["type"] == "assistant"
               for block in row["message"].get("content", []) if block["type"] == "tool_use"
               for number in ran_conductor(block["input"].get("command", ""))}
-    return {"event": "session-cost", "ts": int(time.time()), "session": payload["session_id"],
+    return {"event": "session-cost", "ts": int(time.time()), "session": payload[SESSION_ID],
             "command": command, "turns": turns, "cost_usd": dollars,
             "issues": ",".join(map(str, sorted(issues))), "repo": repo, "checkpoint": "stop"}
 
@@ -99,7 +100,7 @@ def publish(payload, path):
     main_tree = run_dir.main_tree_from_files(payload["cwd"])
     if github_outage.git_operations_down(main_tree):
         return
-    name = f"{payload['session_id']}.jsonl"
+    name = f"{payload[SESSION_ID]}.jsonl"
 
     def run(*args, data=None, env=None):
         done = git.git(*args, cwd=payload["cwd"], input=data, capture_output=True, check=True,
@@ -111,11 +112,11 @@ def publish(payload, path):
         lines = [json.dumps(redaction.redact_value(json.loads(line), redactions)) + "\n" for line in recorded]
     stamp = "%d +0000" % int(time.time())
     commit = run_records.parentless_commit(run, {name: "".join(lines).encode()}, "sessions",
-                                           f"session {payload['session_id']}",
+                                           f"session {payload[SESSION_ID]}",
                                            env={**run_records.IDENTITY, "GIT_AUTHOR_DATE": stamp,
                                                 "GIT_COMMITTER_DATE": stamp})
     cloud = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
-    target = ("refs/heads/veri-sessions/" if cloud else "refs/veri/sessions/") + payload["session_id"]
+    target = ("refs/heads/veri-sessions/" if cloud else "refs/veri/sessions/") + payload[SESSION_ID]
     git.network("push", "--force", "origin", f"{commit}:{target}", cwd=payload["cwd"]).check_returncode()
 
 
