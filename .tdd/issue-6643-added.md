@@ -1,0 +1,1 @@
+- [ ] an attempt followed by a `preflight-refused` line and then a `conductor-start` line is not waste: a small case in `test_metrics_tally.py` ⟦added⟧ ⟦criterion 1⟧
