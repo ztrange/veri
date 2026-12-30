@@ -35,8 +35,11 @@ class Attempts:
     def settle(self, step):
         self.unsettled = {key for key in self.unsettled if key[0] != step}
 
-    def reject(self, phase, attempt):
+    def reject(self, key, attempt):
+        step, phase, _attempt_no = key
         self.rejected[id(attempt)] = (phase, attempt)
+        if not step:
+            del self.attempts_spent[key]
 
     def take_launch_end(self):
         self.thrown_away.update(self.unsettled)
