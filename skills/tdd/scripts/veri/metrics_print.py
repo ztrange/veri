@@ -48,6 +48,8 @@ LOST_COLUMNS = [REWORK_WALL, REWORK_COST, WASTE_WALL, WASTE_COST]
 
 MONEY = {DOLLARS, REWORK_COST, WASTE_COST}
 
+DOLLAR_FIGURE = "$%.2f"
+
 PHASE_COLUMNS = COUNTS + TIMES + COST_COLUMNS
 
 UNKNOWN = "unknown"
@@ -197,7 +199,7 @@ def print_conductor_spending(f):
               "Cost is every leaf of the run; the total row excludes the conductor own spending, which is "
               "unpriced.")
         print("Conductor own spending: %s over %d turns, in %d sessions%s%s."
-              % ("$%.2f" % f.conductor_spend if priced else "unpriced",
+              % (DOLLAR_FIGURE % f.conductor_spend if priced else "unpriced",
                  f.conductor_turns, f.conductor_session_count,
                  ", on %s" % f.conductor_model if f.conductor_model else "",
                  " (estimate)" if f.conductor_estimated else ""))
@@ -226,7 +228,7 @@ def print_conductor_tables(f):
         table_head("#### Conductor comments, by family", "family", ["turns", "output tokens", "dollars"],
                    [RIGHT, RIGHT, RIGHT])
         for name, (turns, tokens, dollars) in turn_rows.families.items():
-            row([name, str(turns), str(tokens), "$%.2f" % dollars])
+            row([name, str(turns), str(tokens), DOLLAR_FIGURE % dollars])
     if f.conductor_by_phase:
         table_head("#### Conductor by phase (estimated: each turn placed by its timestamp)", "phase",
                    ["turns", DOLLARS], [RIGHT, RIGHT])
@@ -277,7 +279,7 @@ def print_run_notes(f):
         print("Verifiers switched off: %s" % ", ".join("%s %d" % pair for pair in switched_off))
     for label, turns, cache_read, dollars in f.operator_sessions:
         print("%s session: %d turns, %d cache tokens read, %s"
-              % (label, turns, cache_read, "unpriced" if dollars is None else "$%.2f" % dollars))
+              % (label, turns, cache_read, "unpriced" if dollars is None else DOLLAR_FIGURE % dollars))
 
 def print_phase_tables(f):
     """The tables by phase, model and step, and the adjudications."""
