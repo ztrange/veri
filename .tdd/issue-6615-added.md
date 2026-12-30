@@ -1,0 +1,15 @@
+- [ ] a turn the session's result record counts but no record shows is counted under `unseen`, so the turns of `conductor.by_kind` sum to those of `conductor.by_phase` ⟦criterion 2⟧
+- [ ] in a session that carries no price, the `cost_usd` of a kind holding one of its turns is null, as in `by_phase` ⟦criterion 2⟧
+- [ ] a turn whose Bash command is made of those reading commands but redirects output to a file, anything but `/dev/null` or another descriptor, is `other`, not `read` ⟦criterion 1⟧
+- [ ] a turn whose Bash command edits a file in place with `sed -i` is `other`, not `read` ⟦criterion 1⟧
+- [ ] a turn whose reading command holds a command substitution, such as `cat "$(git ls-files)"`, is `other`, not `read` ⟦criterion 1⟧
+- [ ] a turn whose every tool call is a Bash command running only a veri script, named by its path under the skill's `scripts/` directory (`<path>/scripts/<name>.sh`), right after a tool result that exited 0, is of kind `next` ⟦criterion 1⟧
+- [ ] a turn that runs only a veri script right after several tool results, one of them non-zero and the last exited 0, is `other`, not `next` ⟦criterion 1⟧
+- [ ] a turn that runs only a veri script right after a different command exited 3, repeating nothing, is `other`, neither `wait` nor `next` ⟦criterion 1⟧
+- [ ] a veri script named through the variable the skill sets, `$S/<name>.sh` or `"$S/<name>.sh"`, counts as a veri script, so a turn running only it after a result that exited 0 is `next` ⟦criterion 1⟧
+- [ ] environment assignments in front of a veri script, as in `VERI_ISSUE=7 <path>/scripts/event.sh step-start`, leave the turn `next` ⟦criterion 1⟧
+- [ ] `cd`, a variable assignment on its own and `echo` beside a veri script run nothing of their own and do not count as another command, so the turn stays `next` ⟦criterion 1⟧
+- [ ] a command substitution running only a veri script inside a veri script's line, as in `VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-7.md)" $S/event.sh step-start`, leaves the turn `next` ⟦criterion 1⟧
+- [ ] a command substitution running any other command inside a veri script's line, such as `$(git rev-parse HEAD)`, makes the turn `other`, not `next` ⟦criterion 1⟧
+- [ ] a message whose tool calls come in several records of one message id is one turn given one kind from all its calls: a reading call in one record and a veri script in the next make it one `other` turn ⟦criterion 1⟧
+- [ ] the results a turn is judged by are those logged before its message's first record: a non-zero result of the message's own first call, logged between its records, leaves a turn of two veri scripts `next` ⟦criterion 1⟧
