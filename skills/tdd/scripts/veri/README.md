@@ -1353,6 +1353,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `skill_edit_scope`: whether a skill-edit attempt stayed in the step's scope.
 - `skill-edit-step.sh`: run a skill-edit step's author.
 - `skill_edit_reword`: the correction of an issue row the trace called untrue, by a `develop-row` leaf and a blind `verify-row` leaf.
+- `claim_line`: one claim line of a trace answer.
 - `skill_edit_trace`: the changed sentences of a unit and the reading of the verify-trace-rows answer.
 - `skill_edit_tracing`: the verify-trace-rows leaf of a skill-edit step, its prompt, launch and the settling of its answers.
 - `stale-rows.sh`: requirements rows gone stale.
@@ -1392,6 +1393,10 @@ The verify-trace-rows leaf of a skill-edit step, for `skill_edit_step` and `skil
 - `TraceRequest(unit, rows, sentences)`: the claims one trace is asked about.
 - `IssueRows(rows, issue)`: the `(id, text)` rows of a step as a list, with the issue-body file they came from as `issue`, for the correction of an `UNTRACED` row.
 - `traced(request)`: `(None, the UNTRACED sentence lines)` when the trace lets the step go on, else `(the exit code that ends it, [])`.
+
+## claim_line
+One claim line of a trace answer.
+- `normalised(line, claim_words)`: a line whose second word is not one of `claim_words`, exactly as given.
 
 ## skill_edit_trace
 The trace-answer reading of a skill-edit step, for `skill_edit_attempts` and `skill_edit_tracing`.
