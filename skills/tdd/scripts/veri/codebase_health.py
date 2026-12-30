@@ -271,7 +271,8 @@ def go_build_bytes():
 
 def size_figures(names):
     source_suffixes = (PYTHON_SUFFIX, ".go", ".sh", ".js", ".css")
-    line_limits = {"code": 400, "test": 1000}
+    code_kind = "code"
+    line_limits = {code_kind: 400, "test": 1000}
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
     unparsed = None
@@ -281,7 +282,7 @@ def size_figures(names):
     language = ".go" if GO_MOD in names else PYTHON_SUFFIX
     for name in names:
         if name.endswith(source_suffixes) and not os.path.islink(name):
-            kind = "test" if is_test_file(name) else "code"
+            kind = "test" if is_test_file(name) else code_kind
             figures[kind + "_files"] += 1
             count = line_count(name)
             figures[kind + "_lines"] += count
@@ -293,7 +294,7 @@ def size_figures(names):
                 figures["total_tests"] = figures.get("total_tests", 0) + tests
                 if not GO_BUILD_LINE.search(text):
                     go_unit_tests += tests
-            if kind == "code" and name.endswith(language):
+            if kind == code_kind and name.endswith(language):
                 try:
                     if language == ".go":
                         go_code_files.append(name)
