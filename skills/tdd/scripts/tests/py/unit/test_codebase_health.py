@@ -339,3 +339,22 @@ def test_dependencies_are_the_distinct_pins_of_the_tracked_requirements_txt_file
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 4, 3)
+
+
+def test_dependencies_count_a_python_package_once_however_its_requirements_files_spell_its_name(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "app.py": "x\n",
+        "requirements.in": "Foo_bar\nother\n",
+        "requirements-dev.in": "foo-bar\nfoo.bar\nFOO-_.Bar\n",
+        "requirements.txt": "Foo_bar==1.0\nother==2.0\n",
+        "requirements-dev.txt": "foo-bar==1.0\nfoo.bar==1.0\nFOO-_.Bar==1.0\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 2, 2)

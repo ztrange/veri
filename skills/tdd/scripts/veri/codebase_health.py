@@ -65,7 +65,7 @@ def package_count(names, files, package):
     for name in names:
         if fnmatch.fnmatchcase(os.path.basename(name), files):
             with open(name) as requirements:
-                packages.update(package.findall(requirements.read()))
+                packages.update(re.sub(r"[-_.]+", "-", found).lower() for found in package.findall(requirements.read()))
     return len(packages)
 
 
