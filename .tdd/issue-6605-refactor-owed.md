@@ -210,3 +210,10 @@
 - Magic Literal: Replace Magic Literal — `"functions_tested"` is written out at least three times in `codebase_health.py` (`RUN_KEYS`, `fast_run_figures`, `go_entered`); name it once
 - test-only | Duplicated Code: Extract Function — in `test_codebase_health_process.py`, the two `test_build_bytes_of_a_go_repository_with_*cmd_folder*` tests repeat the same steps (write the files, commit, build the expected programs, run and compare the sum); move them into one helper, keeping the expected values and assertion unchanged
 - test-only | Large Module: Extract Class — `test_codebase_health_process.py` is 484 lines, over 400; move the Go cases into their own test file
+### in a Go repository with no main package at all, `build_bytes` is left out and named on stderr, never 0, exit 0; medium, `process`, a real `go`, in `test_codebase_health_process.py` ⟦criterion 3⟧
+- Long Function: Extract Function — `size_figures` in `codebase_health.py` is longer than 30 lines; extract the loop that counts files and functions
+- Repeated Switch: Extract Function — `size_figures` branches on `language` in three places; give each language one function for its figures
+- Magic Literal: Replace Magic Literal — the key `"build_bytes"` is written out in several places across `build_bytes` and `go_build_bytes` in `codebase_health.py`
+- test-only | Duplicated Code: Extract Function — move the loop in `test_codebase_health_process.py` that writes the `files` dict, followed by `commit_all(repo, ...)`, into one helper; this step's new case repeats it from the earlier cases
+- test-only | Magic Literal: Replace Magic Literal — name the `go.mod` text `module example.test/m\n\ngo 1.21\n` and the `CLAUDE.md` Go fast-command line that the Go cases in `test_codebase_health_process.py` write out repeatedly
+- test-only | Large Module: Extract Class — `test_codebase_health_process.py` is over 400 lines; move the Go cases into their own test file
