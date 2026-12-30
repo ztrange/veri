@@ -8,6 +8,7 @@ import sys
 import github
 import run_dir
 import run_records
+import verify_branch
 
 BEGIN, END = "<!-- veri:run-body -->", "<!-- /veri:run-body -->"
 USAGE = "usage: pr-body.sh <pr-number> <body-file>"
@@ -34,6 +35,16 @@ def moved_section(body_file, text):
         return "\n## Untested code this run only moved\n\n" + "".join("- %s\n" % gap for gap in f.read().splitlines())
 
 
+def unchecked_section(body_file):
+    path = os.path.join(os.path.dirname(body_file), "verify-branch.reason")
+    if not os.path.exists(path):
+        return ""
+    prefix = verify_branch.list_prefix("unchecked")
+    with open(path) as f:
+        bullets = ["- %s\n" % prefix.sub("", line) for line in f.read().split("\n") if prefix.match(line)]
+    return "\n## Behaviours the last review could not check\n\n" + "".join(bullets)
+
+
 def main(argv):
     if len(argv) != 2:
         print(USAGE, file=sys.stderr)
@@ -46,7 +57,7 @@ def main(argv):
     current = json.loads(read.stdout)["body"] or ""
     with open(argv[1]) as f:
         text = f.read()
-    mine = BEGIN + "\n" + text + moved_section(argv[1], text) + "\n" + END
+    mine = BEGIN + "\n" + text + moved_section(argv[1], text) + unchecked_section(argv[1]) + "\n" + END
     pattern = re.compile(re.escape(BEGIN) + ".*?" + re.escape(END), re.S)
     body, replaced = pattern.subn(lambda _: mine, current)
     if not replaced:

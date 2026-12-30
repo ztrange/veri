@@ -299,3 +299,33 @@ def test_6569_main_writes_each_gap_of_the_moved_gaps_section_as_its_own_dash_bul
     bullets = [(line[:2], "an empty train raises" in line, "a slack spring is refused" in line)
                for line in section.split("\n") if line]
     assert bullets == [("- ", True, False), ("- ", False, True)]
+
+
+def test_6655_main_ends_the_run_part_after_the_moved_gaps_with_one_bullet_per_unchecked_line_of_the_reason_file(
+        run_cli, pr_body, fake_processes, tmp_path):
+    notes = "## Review notes\n\n- appended later\n"
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s\n\n%s" % (BEGIN, END, notes))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n")
+    (tmp_path / "verify-branch.reason").write_text(
+        "UNCHECKED: the gears mesh\n"
+        "the branch meets every criterion, none left UNCHECKED: here\n"
+        "- UNCHECKED: the spring recoils\n"
+        "UNPINNED: the clock ticks\n"
+        "1. UNCHECKED: the bell rings\n"
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
+        "  * UNCHECKED: the hand sweeps\n"
+        "2) UNCHECKED: the case shuts\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    run_part, _, rest = written[0].partition(END)
+    before, _, section = run_part.partition("\n## Behaviours the last review could not check\n")
+    assert ("## Untested code this run only moved" in before, [line for line in section.split("\n") if line], rest) == (
+        True,
+        ["- UNCHECKED: the gears mesh", "- UNCHECKED: the spring recoils", "- UNCHECKED: the bell rings",
+         "- UNCHECKED: the hand sweeps", "- UNCHECKED: the case shuts"],
+        "\n\n" + notes)
