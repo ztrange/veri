@@ -1,0 +1,4 @@
+### After a secondary rate limit queued the moved-gaps issue of a first `verify_branch.py` PASS, a later PASS with other gaps that creates the issue or replaces its body directly drops the queued entry of that title, so replaying the queue leaves the later PASS's body: one in-process case in `tests/py/unit/test_verify_branch.py`, parametrized over the create and the body update, GitHub faked ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the run-directory setup (worktree, `.git`, preflight, spec, branch base and ledger writes) in the new `test_6594_…` case repeats the same lines in the `test_6569_…` cases of `tests/py/unit/test_verify_branch.py`; extract one helper
+- test-only | Long Function: Extract Function — the new `test_6594_…` case is longer than 30 lines; move its GitHub and `fused` fakes into a helper
+- test-only | Large Module: Extract Class — `tests/py/unit/test_verify_branch.py` is over 400 lines; split it by behaviour
