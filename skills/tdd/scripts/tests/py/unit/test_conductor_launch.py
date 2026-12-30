@@ -5,6 +5,7 @@ import importlib
 import json
 import os
 import pathlib
+import select
 import shutil
 import signal
 import stat
@@ -644,3 +645,64 @@ def test_6604_conduct_relays_and_journals_the_later_messages_and_keeps_its_exit_
     turns = [int(row["num_turns"]) for row in rows if row["event"] == "conductor-turn"]
     assert (capfd.readouterr().out, turns, len(short_writes), pushes, code) == (
         stream, [2, 3], 1, ["4242", "4242"], 3)
+
+
+@pytest.mark.parametrize("blocked_on", ["write", "publish"])
+def test_6604_conduct_relays_the_later_lines_to_the_terminal_while_a_turn_line_is_blocked(
+        launching, main_tree, monkeypatch, fake_processes, blocked_on):
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    git_dir = run_state_of(main_tree).parent / ".git"
+    git_dir.mkdir(parents=True)
+    (git_dir / "HEAD").write_text("ref: refs/heads/tdd/4242-slug\n")
+    for config in (git_dir / "config", main_tree / ".git" / "config"):
+        config.write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+    blocked, released = threading.Event(), threading.Event()
+
+    def block_once():
+        if not blocked.is_set():
+            blocked.set()
+            released.wait(5)
+
+    append_once = launching.journal_files.append_once
+
+    def append_once_that_can_block(path, data):
+        if blocked_on == "write" and b'"conductor-turn"' in data:
+            block_once()
+        append_once(path, data)
+
+    monkeypatch.setattr(launching.journal_files, "append_once", append_once_that_can_block)
+    monkeypatch.setattr(importlib.import_module("run_records"), "push",
+                        lambda top, issue: block_once() if blocked_on == "publish" else None)
+    records = [assistant_record("msg_%d" % number, session_id="4d1a") for number in (1, 2, 3)]
+    stream = "".join(json.dumps(record) + "\n" for record in records + [{"type": "system"}]).encode()
+    terminal_read, terminal_write = os.pipe()
+    seen = []
+
+    def claude_that_reads_the_terminal_while_the_turn_line_is_blocked(line, **kwargs):
+        os.write(1, stream)
+        reached = b""
+        if blocked.wait(1):
+            deadline = time.monotonic() + 1
+            while len(reached) < len(stream) and select.select(
+                    [terminal_read], [], [], max(0, deadline - time.monotonic()))[0]:
+                reached += os.read(terminal_read, 65536)
+        seen.append((blocked.is_set(), reached))
+        released.set()
+        return 0, "", ""
+
+    fake_processes.answers({"claude": claude_that_reads_the_terminal_while_the_turn_line_is_blocked},
+                           default=(0, "", ""))
+    monkeypatch.setattr(launching, "verdict_posted", lambda issue: True)
+    stdout = os.dup(1)
+    os.dup2(terminal_write, 1)
+    try:
+        launching.conduct(b"the prompt", "4242", {})
+    finally:
+        os.dup2(stdout, 1)
+        for descriptor in (stdout, terminal_read, terminal_write):
+            os.close(descriptor)
+
+    assert seen == [(True, stream)]
