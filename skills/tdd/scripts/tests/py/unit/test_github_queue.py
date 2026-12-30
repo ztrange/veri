@@ -1,4 +1,5 @@
 """github-queue.sh replay (#4803): the queued issue writes posted in file order once GitHub answers again."""
+import contextlib
 import fcntl
 import importlib
 import json
@@ -700,6 +701,25 @@ def test_6594_dropping_the_queued_issue_of_a_title_rewrites_the_queue_only_while
 
     assert free_at_rewrite == [False]
     assert len(hub.left()) == 1
+
+
+def test_6594_dropping_a_queued_issue_does_nothing_when_the_queue_is_emptied_before_the_lock_is_taken(
+        hub, monkeypatch):
+    top, title = str(hub.root), "Replace the untested code #12 moved"
+    hub.queue.queue_issue(top, title, "the older body\n", ["ready-for-agent"])
+    real_locked = hub.queue.locked
+
+    @contextlib.contextmanager
+    def locked_after_another_writer_emptied_the_queue(top):
+        with real_locked(top):
+            (hub.root / ".tdd" / "github-queue").unlink()
+            yield
+
+    monkeypatch.setattr(hub.queue, "locked", locked_after_another_writer_emptied_the_queue)
+
+    hub.queue.drop_issue(top, title)
+
+    assert hub.left() is None
 
 
 def test_6345_replay_keeps_a_refused_issue_entry_and_every_later_one_in_order_exits_2_naming_it_by_its_title(
