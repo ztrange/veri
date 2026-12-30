@@ -395,3 +395,17 @@ def test_6615_a_turn_repeating_a_command_whose_exit_3_came_in_an_earlier_result_
                        [*first, failed("t0", 3), answered("t1"), *repeating, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "wait": 1}
+
+
+def test_6615_a_turn_repeating_a_veri_script_that_exited_0_printing_exit_code_3_first_is_of_kind_next_not_wait(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615"}
+    first = calling(turn(1, 150), ("Bash", command))
+    repeating = calling(turn(2, 160), ("Bash", command))
+    printed = {"type": "user", "message": {"role": "user", "content": [
+        {"tool_use_id": "t0", "type": "tool_result", "content": "Exit code 3\nold log", "is_error": False}]}}
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*first, printed, *repeating, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "next": 1}

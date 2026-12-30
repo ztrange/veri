@@ -257,7 +257,8 @@ class ConductorLog:
             if self.opened.pop("results_over", False):
                 self.opened["exited_3"] = set()
             self.opened["exited_3"] |= {self.commands.get(block.get("tool_use_id")) for block in results
-                                        if str(block.get("content")).split("\n")[0] == "Exit code 3"}
+                                        if block.get("is_error")
+                                        and str(block.get("content")).split("\n")[0] == "Exit code 3"}
         if any(block.get("is_error") for block in results):
             self.turn_rows.not_next.add(self.next_position())
 
