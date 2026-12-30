@@ -222,6 +222,12 @@ class ConductorLog:
         self.calls, self.commands = {}, {}
         start_session(self.opened)
 
+    def take_line(self, text):
+        with contextlib.suppress(ValueError):
+            record = json.loads(text)
+            if isinstance(record, dict):
+                self.take_record(record)
+
     def take_record(self, record):
         if record.get(TYPE_KEY) == "system" and record.get("subtype") == "init":
             self.close_unended()
@@ -347,11 +353,7 @@ def conductor_sessions(issue, path):
     with contextlib.suppress(OSError):
         with open(main_checkout_file(path, "conductor-%s.log" % issue)) as stream_log:
             for text in stream_log:
-                with contextlib.suppress(ValueError):
-                    record = json.loads(text)
-                    if not isinstance(record, dict):
-                        continue
-                    log.take_record(record)
+                log.take_line(text)
         log.close_unended()
     return log.sessions, log.turn_rows
 
