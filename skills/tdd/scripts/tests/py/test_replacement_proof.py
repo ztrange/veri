@@ -1682,3 +1682,32 @@ def test_6647_cases_added_answers_the_cases_a_steps_commit_put_under_a_path(
     answered = replacement_proof.cases_added([step], "7")
 
     assert answered == answers[["adds-case", "new-file", "renamed-file"].index(change)]
+
+
+@pytest.mark.process("git commits in a scratch repository, then cases_added reading them back")
+@pytest.mark.parametrize("write, held, literal", [
+    (pytest_cases, "tests/test_held.py", "'old'"),
+    (go_cases, "held_test.go", '"old"'),
+    (shell_cases, "tests/held.sh", "'old'"),
+], ids=["pytest", "go", "shell"])
+def test_6647_cases_added_answers_nothing_for_a_steps_commit_that_only_edits_a_cases_body(
+    tmp_path, monkeypatch, write, held, literal
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    step = "the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧"
+    ledger = tmp_path / ".tdd" / "issue-7.md"
+    ledger.parent.mkdir()
+    ledger.write_text(f"- [ ] {step}\n", encoding="utf-8")
+    new_repo(tmp_path, "tdd/7-x")
+    (tmp_path / held).parent.mkdir(exist_ok=True)
+    (tmp_path / held).write_text(write("old"), encoding="utf-8")
+    commit_all(tmp_path, "plan")
+    (tmp_path / held).write_text(write("old").replace(literal, "'edited body'"), encoding="utf-8")
+    ledger.write_text(f"- [x] {step}\n", encoding="utf-8")
+    commit_all(tmp_path, "feat: the step")
+    assert git(tmp_path, "diff", "--name-only", "HEAD~1", "HEAD").splitlines() == [".tdd/issue-7.md", held]
+    monkeypatch.chdir(tmp_path)
+
+    answered = replacement_proof.cases_added([step], "7")
+
+    assert answered == []
