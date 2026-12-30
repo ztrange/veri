@@ -720,3 +720,13 @@ def test_6615_with_by_kind_null_the_report_prints_no_conductor_by_kind_table(tmp
 
     assert "#### By phase" in out
     assert "Conductor by kind of turn" not in out
+
+
+def test_6615_a_log_that_was_read_but_holds_no_turn_prints_no_conductor_by_kind_table(
+        tmp_path, monkeypatch, capsys, metrics):
+    assert conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [result(0.0, 0, 0)])["by_kind"] == {}
+
+    out = markdown(metrics, capsys)
+
+    assert "#### By phase" in out
+    assert "Conductor by kind of turn" not in out

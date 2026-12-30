@@ -53,5 +53,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: an exit 3 followed by later turns' results is no longer "just exited", so a later repeat is not `wait` (the `results_over` marker) ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the set of exit-3 commands is cleared when the next turn's results arrive ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a failed call is an exit 3 only when its first output line is `Exit code 3`, not when that text appears later ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a log that was read but holds no turn (`by_kind` is `{}`) prints no by-kind table ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a log that was read but holds no turn (`by_kind` is `{}`) prints no by-kind table ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the by-kind table's columns are headed `kind`, `turns`, `output tokens` and `$` ⟦passes-at-base⟧ ⟦branch-repair⟧
