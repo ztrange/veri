@@ -18,10 +18,13 @@ import git
 clock = time.monotonic
 NAME = "codebase-health.sh"
 USAGE = f"usage: {NAME}"
-SOURCE_SUFFIXES = (".py", ".go", ".sh", ".js", ".css")
+GO_MOD = "go.mod"
+PYTHON_SUFFIX = ".py"
+FUNCTIONS_TESTED = "functions_tested"
+SOURCE_SUFFIXES = (PYTHON_SUFFIX, ".go", ".sh", ".js", ".css")
 TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
 LINE_LIMITS = {"code": 400, "test": 1000}
-RUN_KEYS = ("unit_tests", "unit_seconds", "functions_tested")
+RUN_KEYS = ("unit_tests", "unit_seconds", FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
 PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
@@ -129,7 +132,7 @@ def entered(function, arcs, line_1_calls):
 
 
 def record_line_1_calls(scratch):
-    with open(os.path.join(scratch, LINE_1_PLUGIN + ".py"), "w") as plugin:
+    with open(os.path.join(scratch, LINE_1_PLUGIN + PYTHON_SUFFIX), "w") as plugin:
         plugin.write(LINE_1_RECORDER)
     return {"PYTHONPATH": os.pathsep.join(filter(None, [os.environ.get("PYTHONPATH"), scratch]))}
 
@@ -184,8 +187,8 @@ def fast_run_figures(functions):
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
     figures = {"unit_seconds": seconds, **({"unit_tests": ran} if ran else {})}
     if unread:
-        return figures, {"functions_tested": unread}
-    figures["functions_tested"] = sum(entered(function, arcs.get(os.path.abspath(name), ()),
+        return figures, {FUNCTIONS_TESTED: unread}
+    figures[FUNCTIONS_TESTED] = sum(entered(function, arcs.get(os.path.abspath(name), ()),
                                               line_1_calls.get(os.path.realpath(name), ()))
                                       for name, found in functions.items() for function in found)
     return figures, {}
@@ -204,12 +207,12 @@ def package_count(key, names, files, package):
 
 
 def go_dependencies():
-    with open("go.mod") as go_mod:
+    with open(GO_MOD) as go_mod:
         required = GO_REQUIRE.findall(GO_COMMENT_LINE.sub("", go_mod.read()))
     comments = [comment for block, line in required for comment in GO_MODULE.findall(block or line)]
     if any(line.startswith("(") for _, line in required):
         for key in ("dependencies", "dependencies_direct"):
-            left_out(key, "a require block in go.mod is never closed")
+            left_out(key, f"a require block in {GO_MOD} is never closed")
         return {}
     return {"dependencies": len(comments),
             "dependencies_direct": sum("// indirect" not in comment for comment in comments)}
@@ -218,12 +221,12 @@ def go_dependencies():
 def go_entered(profile, names):
     report = subprocess.run(["go", "tool", "cover", f"-func={profile}"], capture_output=True, text=True)
     if report.returncode:
-        return {}, {"functions_tested": f"go tool cover exited {report.returncode}"}
-    with open("go.mod") as go_mod:
+        return {}, {FUNCTIONS_TESTED: f"go tool cover exited {report.returncode}"}
+    with open(GO_MOD) as go_mod:
         module = re.search(r"^module\s+(\S+)", go_mod.read(), re.MULTILINE)[1]
     entered_in = collections.Counter(line.split(":")[0] for line in report.stdout.splitlines()
                                      if not line.endswith("\t0.0%"))
-    return {"functions_tested": sum(entered_in[f"{module}/{name}"] for name in names)}, {}
+    return {FUNCTIONS_TESTED: sum(entered_in[f"{module}/{name}"] for name in names)}, {}
 
 
 def go_fast_run_figures(unit_tests, names):
@@ -275,7 +278,7 @@ def size_figures(names):
     functions = {}
     go_unit_tests = 0
     go_code_files = []
-    language = ".go" if "go.mod" in names else ".py"
+    language = ".go" if GO_MOD in names else PYTHON_SUFFIX
     for name in names:
         if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
             kind = "test" if is_test_file(name) else "code"
@@ -303,10 +306,10 @@ def size_figures(names):
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
-    fast_figures, reasons = (fast_run_figures(functions) if language == ".py"
+    fast_figures, reasons = (fast_run_figures(functions) if language == PYTHON_SUFFIX
                              else go_fast_run_figures(go_unit_tests, go_code_files))
     figures.update(fast_figures)
-    if language == ".py":
+    if language == PYTHON_SUFFIX:
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
@@ -325,8 +328,8 @@ def main(argv):
     if refused is not None:
         return refused
     names = git.tracked_files()
-    if "go.mod" not in names and not any(name.endswith(".py") for name in names):
-        print(f"{NAME}: no tracked .py file or root go.mod, nothing to measure", file=sys.stderr)
+    if GO_MOD not in names and not any(name.endswith(PYTHON_SUFFIX) for name in names):
+        print(f"{NAME}: no tracked {PYTHON_SUFFIX} file or root {GO_MOD}, nothing to measure", file=sys.stderr)
         return 3
     cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
     print(json.dumps({"commit": git.out("rev-parse", "HEAD"), "cores": cores,
