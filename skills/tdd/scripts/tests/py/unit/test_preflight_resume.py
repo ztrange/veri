@@ -2029,3 +2029,33 @@ def test_6484_a_reject_naming_a_case_id_that_holds_regex_metacharacters_names_th
     reason = "%s lost an assert\nVERDICT: REJECT\n" % literal
 
     assert named_cases(reason, [literal, fits_as_pattern]) == [literal]
+
+
+@pytest.mark.parametrize("below", [(), ("skills", "deep")], ids=["worktree", "below"])
+def test_6664_a_second_call_from_the_runs_worktree_resumes_the_recorded_baseline_wait(
+        monkeypatch, run_cli, tmp_path, below):
+    preflight = importlib.import_module("veri.preflight")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".tdd" / "conductor.pid").write_text("4321\nstarted\n")
+    gitdir = tmp_path / ".git" / "worktrees" / "12"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    (wt / ".git").write_text("gitdir: %s\n" % gitdir)
+    inside = wt.joinpath(*below)
+    inside.mkdir(parents=True, exist_ok=True)
+
+    def call_from(directory):
+        fake = Fake(wt, {("detach-command.sh", "wait"): (3, "")})
+        monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", fake)
+        code, out, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(directory))
+        return (code, out.splitlines()[-1]), fake
+
+    first, _ = call_from(tmp_path)
+    assert first == (3, "waiting on preflight-fast-12")
+
+    second, fake = call_from(inside)
+
+    assert [(name, args[:2], cwd) for name, args, cwd, _ in fake.calls] == [
+        ("detach-command.sh", ("wait", "preflight-fast-12"), str(wt))]
+    assert second == call_from(tmp_path)[0]
