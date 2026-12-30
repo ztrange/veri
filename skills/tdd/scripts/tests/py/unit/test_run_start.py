@@ -285,7 +285,8 @@ def test_6645_a_caused_by_line_under_what_happened_is_written_to_the_journal_onc
     "## What happened\n\nIt broke.\n\n## Environment\n\nCaused by: #8\n",
     "## What happened\n\nIt broke.\nCaused by: unknown\n",
     "## What happened\n\nIt broke.\nCaused by: acme/widgets#7\n",
-], ids=["no-line", "other-heading", "unknown", "other-repository"])
+    "## What happened\n\nIt broke. The report has no Caused by: #7 line.\n",
+], ids=["no-line", "other-heading", "unknown", "other-repository", "mid-sentence"])
 def test_6645_a_body_naming_no_issue_of_this_repository_under_what_happened_writes_no_caused_by_event(
         start, monkeypatch, tmp_path, body):
     journal_files = importlib.import_module("veri.journal_files")
