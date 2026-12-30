@@ -233,7 +233,10 @@ def install_handlers(collectors, terminated):
 def journal_turn(issue, logs, record):
     if "session_id" in record and os.path.isdir(run_worktree(issue)):
         log = logs[record["session_id"]]
+        turns = log.opened["turns"]
         log.take_assistant(record)
+        if log.opened["turns"] == turns:
+            return
         place = event.RunPlace(run_worktree(issue),
                                event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
         event.mark_at(place, "conductor-turn", ["session=%s" % record["session_id"],
