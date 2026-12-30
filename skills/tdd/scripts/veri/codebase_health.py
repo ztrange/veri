@@ -60,13 +60,16 @@ def python_total_tests():
     return {}
 
 
-def package_count(names, files, package):
+def package_count(key, names, files, package):
+    matched = [name for name in names if fnmatch.fnmatchcase(os.path.basename(name), files)]
+    if not matched:
+        print(f"{NAME}: {key} left out: no tracked {files} file", file=sys.stderr)
+        return {}
     packages = set()
-    for name in names:
-        if fnmatch.fnmatchcase(os.path.basename(name), files):
-            with open(name) as requirements:
-                packages.update(re.sub(r"[-_.]+", "-", found).lower() for found in package.findall(requirements.read()))
-    return len(packages)
+    for name in matched:
+        with open(name) as requirements:
+            packages.update(re.sub(r"[-_.]+", "-", found).lower() for found in package.findall(requirements.read()))
+    return {key: len(packages)}
 
 
 def size_figures(names):
@@ -94,8 +97,8 @@ def size_figures(names):
         print(f"{NAME}: functions left out: {unparsed} does not parse", file=sys.stderr)
     if language == ".py":
         figures.update(python_total_tests())
-        figures["dependencies"] = package_count(names, "requirements*.txt", PINNED_PACKAGE)
-        figures["dependencies_direct"] = package_count(names, "requirements*.in", NAMED_PACKAGE)
+        figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
+        figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
     return figures
 
 

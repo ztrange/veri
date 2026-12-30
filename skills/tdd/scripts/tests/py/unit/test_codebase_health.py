@@ -358,3 +358,21 @@ def test_dependencies_count_a_python_package_once_however_its_requirements_files
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 2, 2)
+
+
+@pytest.mark.parametrize("present,missing_key,present_key",
+                         [("requirements.in", "dependencies", "dependencies_direct"),
+                          ("requirements.txt", "dependencies_direct", "dependencies")],
+                         ids=["no-txt", "no-in"])
+def test_a_python_repository_with_no_tracked_requirements_file_of_one_kind_leaves_its_dependency_count_out_and_names_it(
+        codebase_health, run_cli, fake_processes, tmp_path, present, missing_key, present_key):
+    files = {"app.py": "x\n", present: "alpha==1.0\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [line for line in err.splitlines() if re.search(rf"\b{missing_key}\b", line)]
+    assert (code, missing_key in printed, printed.get(present_key), len(named)) == (0, False, 1, 1)
