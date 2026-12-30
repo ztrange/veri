@@ -777,3 +777,37 @@ def test_a_row_reworded_event_for_another_row_or_unit_still_launches_develop_row
                                      {"develop-row": "CANNOT A2 no true text keeps the ask"}, journal=True)
 
     assert [name for name, _, _ in launched if name == "develop-row"] == ["develop-row"]
+
+
+def test_a_pass_on_a_row_the_captured_spec_does_not_hold_as_read_still_records_event_comment_and_list_change_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    new_text = "The widget has round corners."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    captured = body.replace(ROW_TEXT, "The widget is oval.")
+    spec = tmp_path / ".tdd" / "issue-7-spec.md"
+    spec.parent.mkdir()
+    spec.write_text(captured)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    posted, ran = [], []
+
+    def comment_on_github(number, text):
+        posted.append(str(number))
+        return "https://github.test/c/1\n"
+
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment", comment_on_github)
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"}, ran,
+                          journal=True)
+
+    log = tmp_path / ".tdd" / "events.jsonl"
+    lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    assert ([line["event"] for line in lines if line["event"] == "row-reworded"], posted,
+            "| A2 | %s | shape |" % new_text in (tmp_path / "REQUIREMENTS.md").read_text(),
+            spec.read_text()) == (["row-reworded"], ["7"], True, captured), ran

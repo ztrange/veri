@@ -90,13 +90,15 @@ def _replaced(body, rewording):
 
 def _write_row(number, issue, body, rewording):
     """Writes <body>, which holds the new text in the row read, to the issue, then puts that text in the file
-    <issue> and in the run's captured spec, when it has one."""
+    <issue> and in the run's captured spec, when it holds the row as read."""
     replace_body(number, body)
     for path in (issue, ".tdd/issue-%s-spec.md" % number):
         if os.path.exists(path):
             with open(path, newline="") as f:
                 copy = f.read()
-            pathlib.Path(path).write_text(_replaced(copy, rewording))
+            replaced = _replaced(copy, rewording)
+            if replaced is not None:
+                pathlib.Path(path).write_text(replaced)
 
 
 def _developed(unit, row_id, old, reason):
