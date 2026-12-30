@@ -14,6 +14,7 @@ import ledger
 import markdown_sections
 import paths
 import requirements
+import run_dir
 import tunables
 
 USAGE = "usage: scope-check.sh <ledger> <repo-root>"
@@ -184,7 +185,7 @@ def main(argv):
     issue = ledger.LEDGER_NAME.fullmatch(os.path.basename(path))
     spec_text = ""
     if issue:
-        spec = os.path.join(os.path.dirname(os.path.abspath(path)), f"issue-{issue.group(1)}-spec.md")
+        spec = os.path.join(os.path.dirname(os.path.abspath(path)), f"issue-{issue.group(1)}{run_dir.SPEC_SUFFIX}")
         if os.path.exists(spec):
             with open(spec, encoding="utf-8") as f:
                 spec_text = f.read()

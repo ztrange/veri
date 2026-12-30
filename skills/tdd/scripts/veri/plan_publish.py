@@ -113,7 +113,7 @@ def run(n, settled, title):
     return verify_plan(here._replace(lines=lines))
 
 
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.spec("", "%s")
 LEAF = "verdict-plan"
 LEGACY_LEAF = "develop-legacy"
 LEGACY_LOOK = "legacy-functions"

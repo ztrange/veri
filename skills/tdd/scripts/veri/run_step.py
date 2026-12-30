@@ -48,7 +48,7 @@ DIFF = "DIFF-CHECKED.md#A `⟦diff-checked⟧` step — develop-diff, then verif
 GO_RED = "GO-RED.md#A `⟦go-red⟧` step — a mutation probe on its named case"
 # A refactor-kind run's procedure: the whole file, which has no heading of its own (#4621).
 REFACTOR_KIND = "REFACTOR-KIND.md"
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.spec("", "%s")
 StagePlan = collections.namedtuple("StagePlan", "order start")
 RED_HALF = "red-half"
 

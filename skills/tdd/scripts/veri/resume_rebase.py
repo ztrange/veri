@@ -10,7 +10,7 @@ import pr_finish
 import run_dir
 import tunables
 
-SPEC = run_dir.issue_file("", "%s", fused.SPEC_SUFFIX)
+SPEC = run_dir.spec("", "%s")
 SUBSTEP_4 = "4"
 NEXT_PENDING = "next-pending-refactor.sh"
 REBASE_OWNER = "resume-rebase"

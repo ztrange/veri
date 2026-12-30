@@ -12,6 +12,7 @@ import event_table
 import fused
 import issue_body
 import requirements
+import run_dir
 import skill_edit_rows
 import tunables
 from extract_result import extract
@@ -94,7 +95,7 @@ def _write_row(number, issue, body, rewording):
     """Writes <body>, which holds the new text in the row read, to the issue, then puts that text in the file
     <issue> and in the run's captured spec, when it holds the row as read."""
     replace_body(number, body)
-    for path in (issue, ".tdd/issue-%s-spec.md" % number):
+    for path in (issue, run_dir.spec("", number)):
         if os.path.exists(path):
             with open(path, newline="") as f:
                 copy = f.read()

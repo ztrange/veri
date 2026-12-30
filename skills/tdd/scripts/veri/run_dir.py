@@ -26,6 +26,7 @@ class NoMainTree(Exception):
 
 _RAISE = object()
 REBASE_LEASE = "rebase-lease"
+SPEC_SUFFIX = "-spec.md"
 
 
 def main_tree(cwd=None, *, missing=_RAISE):
@@ -136,3 +137,8 @@ def ledger(run, issue):
 def refactor_owed(run, issue):
     """`<run>/.tdd/issue-<issue>-refactor-owed.md`: the run's owed refactors. str, never raises."""
     return issue_file(run, issue, "-refactor-owed.md")
+
+
+def spec(run, issue):
+    """`<run>/.tdd/issue-<issue>-spec.md`: the run's copy of the issue spec. str, never raises."""
+    return issue_file(run, issue, SPEC_SUFFIX)

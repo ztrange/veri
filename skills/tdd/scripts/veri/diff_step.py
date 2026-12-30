@@ -27,7 +27,7 @@ from ledger import (
 
 NAME = "diff-step"
 USAGE = "usage: diff-step.sh <n>"
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.spec("", "%s")
 LEDGER = run_dir.ledger("", "%s")
 OWED = run_dir.refactor_owed("", "%s")
 OWED_SCRIPT = "refactor-owed.sh"

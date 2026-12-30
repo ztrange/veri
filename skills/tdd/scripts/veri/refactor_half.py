@@ -17,7 +17,7 @@ from next_pending_refactor import refactor_pending
 
 NAME = "refactor-half"
 USAGE = "usage: refactor-half.sh <n>"
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.spec("", "%s")
 LEDGER = run_dir.ledger("", "%s")
 PAIRS = ".tdd/develop-refactor.pairs"
 OUTPUT = ".tdd/develop-refactor.out"

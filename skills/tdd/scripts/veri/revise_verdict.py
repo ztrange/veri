@@ -9,9 +9,10 @@ import green_half
 import red_half
 import refactor_half
 import report as leaf_report
+import run_dir
 
 NAME = "revise"
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.spec("", "%s")
 
 
 LAUNCH = {"red": red_half.launch_verdict, "green": green_half.launch_verdict,

@@ -23,6 +23,7 @@ import launch_floor
 import paths
 import permission_probe
 import pid_file as pid_file_module
+import run_dir
 import tunables
 from case_reader import is_test_path
 from github import gh_probe as gh
@@ -310,7 +311,7 @@ def test_file_row():
 
 
 def tdd_ignored_row():
-    return ".tdd/", None if git.git("check-ignore", "-q", ".tdd/issue-0-spec.md", capture_output=True,
+    return ".tdd/", None if git.git("check-ignore", "-q", run_dir.spec("", 0), capture_output=True,
                                     text=True).returncode == 0 else "add `.tdd/` to .gitignore"
 
 

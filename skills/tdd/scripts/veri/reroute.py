@@ -20,7 +20,7 @@ from ledger import handed_out
 
 NAME = "reroute"
 USAGE = "usage: reroute.sh <n> <report>"
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.spec("", "%s")
 LEDGER = run_dir.ledger("", "%s")
 REASON = ".tdd/verify-%s.reason"
 
