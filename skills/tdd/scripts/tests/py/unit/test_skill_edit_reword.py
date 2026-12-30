@@ -185,6 +185,27 @@ def test_the_verify_row_prompt_holds_nothing_of_the_issue_body_outside_its_probl
     assert leaked == [[]]
 
 
+def test_the_verify_row_prompt_holds_each_issue_section_heading_just_above_that_sections_text_6608(
+        tmp_path, monkeypatch, run_cli):
+    sections = [("## Problem", "Widgets roll off the desk."), ("## Goal", "Keep every widget on the desk."),
+                ("## Acceptance criteria", "- [ ] A widget stays where it is put.")]
+    body = ("".join("%s\n\n%s\n\n" % section for section in sections)
+            + "## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                                     {"develop-row": "ROW A2 The widget has round corners.",
+                                      "verify-row": "REJECT the new text is not true of the code"})
+
+    below = []
+    for name, _, prompt in launched:
+        if name == "verify-row":
+            lines = [line for line in prompt.split("\n") if line]
+            below = [(heading, lines[lines.index(heading) + 1] if heading in lines else None)
+                     for heading, _ in sections]
+    assert below == sections
+
+
 def test_a_develop_row_answer_with_no_row_or_cannot_line_and_the_retries_spent_exits_2_naming_develop_row_6608(
         tmp_path, monkeypatch, run_cli):
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
