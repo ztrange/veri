@@ -439,3 +439,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — `"dependencie
 not-done | budget-spent | Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` has a body over 30 non-blank lines; move the reporting of left-out figures after the loop into its own function
 not-done | budget-spent | Large Module: Extract Class — `skills/tdd/scripts/veri/codebase_health.py` is over 400 lines (404); move one language's figures into its own module
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"functions"`, `"unit_tests"`, `"build_bytes"`, `"dependencies"` and `"dependencies_direct"` keys in `codebase_health.py` as constants
+not-done | budget-spent | Repeated Switch: Extract Function — `repository_figures` tests `language == PYTHON_SUFFIX` twice; give each language one function for its fast run and its remaining figures
