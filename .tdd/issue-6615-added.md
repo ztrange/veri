@@ -24,3 +24,4 @@
 - [x] a turn whose Bash command also runs a command outside that list, as `cat a; git commit -m x` does, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose Bash command runs only a veri script, and ends in a newline or `;` or has a `;` inside a quoted argument, is `next`, not `other`, after results that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose Bash command runs only a veri script with a `|`, `&&` or newline inside a quoted argument, as `<path>/scripts/next-step.sh 'a | b'` does, is `next`, not `other`, after results that exited 0 ⟦added⟧ ⟦criterion 1⟧
+- [ ] a veri script named through the skill variable with the quotes round the variable alone or in braces, `"$S"/<name>.sh` or `${S}/<name>.sh`, counts as a veri script, so a turn running only it after a result that exited 0 is `next` ⟦added⟧ ⟦criterion 1⟧
