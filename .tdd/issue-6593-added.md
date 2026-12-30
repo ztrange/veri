@@ -4,4 +4,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `parse_verdict.py` reads a `MOVED_GAP:` or `UNPINNED:` line with a multi-digit list number (`10.`, `10)`) as the plain line ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `verify_branch.py` reads a `MOVED_GAP:` or `UNPINNED:` line with a multi-digit list number (`10.`, `10)`) as the plain line, stripping the whole number ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `verify_branch.py` strips only the number or bullet from a line that opens with a backtick, keeping the backtick ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `MOVED_GAP: none` or `none.` followed by trailing whitespace on a PASS is no gap ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: `MOVED_GAP: none` or `none.` followed by trailing whitespace on a PASS is no gap ⟦passes-at-base⟧ ⟦branch-repair⟧
