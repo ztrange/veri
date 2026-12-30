@@ -59,3 +59,4 @@ not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/ver
 taken | Long Function: Extract Function — `Tally.__init__` in `metrics_tally.py` has a 31-line body; the attempt-tracking attributes could be set up in their own method
 applied | 2aa706cfa5de28cfe31de1aac81000fec8ae66e8 | Long Function: Extract Function — `Tally.__init__` in `metrics_tally.py` has a 31-line body; the attempt-tracking attributes could be set up in their own method	chore: record the structural pass's taken candidate (#6643)
 taken | Magic Literal: Replace Magic Literal — the event keys `"step"` and `"phase"` are written out many times across the `take_*` methods of `metrics_tally.py`
+applied | 8d35595dba714b1526febfd919248142bb4e45a7 | Magic Literal: Replace Magic Literal — the event keys `"step"` and `"phase"` are written out many times across the `take_*` methods of `metrics_tally.py`	refactor: name the event keys "step" and "phase" in metrics_tally (#6643)
