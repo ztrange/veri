@@ -126,3 +126,33 @@ def test_a_python_code_file_that_does_not_parse_leaves_functions_out_and_names_i
     named = [line for line in err.splitlines() if re.search(r"\bfunctions\b", line)]
     assert (code, {key: printed.get(key) for key in others}, "functions" in printed, len(named)) == (0, others, False, 1)
     assert re.search("pars|syntax", named[0], re.IGNORECASE)
+
+
+def test_functions_counts_every_function_and_method_of_the_go_code_files_and_none_in_tests_raw_strings_or_block_comments(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": "module example.test/m\n",
+        "main.go": ("package main\n"
+                    "/*\nfunc inABlockComment() {}\n*/\n"
+                    "var template = `\nfunc inARawString() {}\n`\n"
+                    "func main() {\n"
+                    "\tcall := func() {}\n"
+                    "\tcall()\n"
+                    "}\n"
+                    "type Box[T any] struct{ item T }\n"
+                    "func (b *Box[T]) Item() T {\n\treturn b.item\n}\n"
+                    "func (Box[T]) Empty() {}\n"
+                    "func First[T any](items []T) T {\n\treturn items[0]\n}\n"),
+        "pkg/util.go": "package pkg\ntype Handler func(string) error\nfunc Run() {}\n",
+        "main_test.go": "package main\nfunc TestMain_(t *testing.T) {}\n",
+        "tests/helper.go": "package tests\nfunc Helper() {}\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions")) == (0, 5)
