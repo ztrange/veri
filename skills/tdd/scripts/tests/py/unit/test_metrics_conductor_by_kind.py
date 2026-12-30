@@ -740,3 +740,14 @@ def test_6615_the_conductor_by_kind_table_s_columns_are_headed_kind_turns_output
     rows = table(markdown(metrics, capsys), "#### Conductor by kind of turn (estimated)")
 
     assert list(rows[0]) == ["kind", "turns", "output tokens", "$"]
+
+
+def test_6615_a_reading_command_other_than_cd_or_echo_beside_a_veri_script_makes_the_turn_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    mixing = calling(turn(2, 160), ("Bash", {"command": "$S/next-step.sh 7; cat a.py"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *mixing, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}

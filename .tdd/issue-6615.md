@@ -71,7 +71,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a failed call is an exit 3 only when its first output line is `Exit code 3`, not when that text appears later ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a log that was read but holds no turn (`by_kind` is `{}`) prints no by-kind table ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the by-kind table's columns are headed `kind`, `turns`, `output tokens` and `$` ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a reading command other than `cd` or `echo` beside a veri script (such as `$S/next-step.sh 7; cat a.py`) makes the turn `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a reading command other than `cd` or `echo` beside a veri script (such as `$S/next-step.sh 7; cat a.py`) makes the turn `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `sed -i` with an attached backup suffix (`sed -i.bak`) is `other`, not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `sed` in-place flags combined after `E`, `r`, `s`, `u` or `z` (such as `-ri` or `-Ei`) are `other`, not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: an output process substitution `>(...)` running another command on a veri script's line makes the turn `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
