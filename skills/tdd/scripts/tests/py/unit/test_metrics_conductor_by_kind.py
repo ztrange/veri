@@ -507,3 +507,12 @@ def test_6615_the_report_prints_an_estimated_conductor_by_kind_table_its_figures
          "unknown" if entry["cost_usd"] is None else "%.2f" % entry["cost_usd"]]
         for kind, entry in by_kind.items())
     assert {row[0]: row[3] == "unknown" for row in rows} == {"read": False, "other": True}
+
+
+def test_6615_with_by_kind_null_the_report_prints_no_conductor_by_kind_table(tmp_path, monkeypatch, capsys, metrics):
+    assert conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, None)["by_kind"] is None
+
+    out = markdown(metrics, capsys)
+
+    assert "#### By phase" in out
+    assert "Conductor by kind of turn" not in out
