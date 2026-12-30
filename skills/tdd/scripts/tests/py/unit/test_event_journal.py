@@ -1462,3 +1462,28 @@ def test_6429_a_launch_whose_closing_awake_reading_is_lower_than_its_opening_one
 
     done = json.loads((clone / ".tdd" / "events.jsonl").read_text().splitlines()[-1])
     assert (code, done.get("wall_seconds"), "awake_seconds" in done) == (0, "1300", False)
+
+
+def test_6604_a_conductor_turn_replaces_origins_run_record_once_per_interval_and_writes_no_metrics_file(
+        tmp_path, monkeypatch):
+    import importlib
+    event = importlib.import_module("veri.event")
+    run_records = importlib.import_module("veri.run_records")
+    monkeypatch.setattr(event, "awake_reading", lambda: b"540")
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "30")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "HEAD").write_text("ref: refs/heads/tdd/42-the-slug\n")
+    (clone / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    (clone / ".tdd").mkdir()
+    pushed = []
+    monkeypatch.setattr(run_records, "push", lambda run, issue: pushed.append((str(run), str(issue))))
+    place = event.RunPlace(str(clone), {"issue": "42", "actor": "conductor"})
+    fields = ["session=s1", "num_turns=1", "total_cost_usd=0.25"]
+
+    codes = [event.append_at(place, "conductor-turn", fields, ts=ts) for ts in (1700000000, 1700000029)]
+
+    directory = tmp_path / "runs" / "acme-widgets"
+    journal = directory / "42.jsonl"
+    assert (codes, journal.exists() and journal.read_bytes().count(b"\n"), pushed,
+            (directory / "42.metrics.json").exists()) == ([0, 0], 2, [(str(clone), "42")], False)
