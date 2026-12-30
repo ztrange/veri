@@ -656,3 +656,38 @@ def test_two_untraced_rows_that_verify_row_both_passes_have_both_cells_replaced_
                            "verify-row": "PASS true of the code"}, untraced="A2 A3")
 
     assert on_github[-1] == body.replace(ROW_TEXT, new_texts[0]).replace(second_text, new_texts[1])
+
+
+def test_two_untraced_rows_where_only_the_first_can_be_corrected_exit_1_and_change_nothing_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    second_text = "The widget is light."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+            + "| A2 | %s | shape |\n| A3 | %s | mass |\n" % (ROW_TEXT, second_text))
+    spec = tmp_path / ".tdd" / "issue-7-spec.md"
+    spec.parent.mkdir()
+    spec.write_text(body)
+    written, posted, events, ran = [], [], [], []
+
+    def patch(line, **kwargs):
+        written.append(line)
+        return 0, "{}", ""
+
+    def comment_on_github(number, text):
+        posted.append(text)
+        return "https://github.test/c/1\n"
+
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment", comment_on_github)
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": ["ROW A2 The widget has round corners.",
+                                           "CANNOT A3 no true text keeps the ask"],
+                           "verify-row": "PASS true of the code"}, ran, events=events, untraced="A2 A3")
+
+    code, _, err = ran
+    copies = [(tmp_path / "issue-7-body").read_text(), spec.read_text(), (tmp_path / "REQUIREMENTS.md").read_text()]
+    assert (code, written, posted, [name for name, _ in events if name == "row-reworded"], copies) == (
+        1, [], [], [], [body, body, "## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"]), err
