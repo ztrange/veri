@@ -2855,3 +2855,20 @@ def test_6644_a_planned_fixture_repair_step_is_no_repair_step_so_its_rejected_at
     lines = render(metrics, capsys).split("\n")
 
     assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.50 repairs=0.00 lost=0.00"]
+
+
+@pytest.mark.parametrize("step", [
+    "mend ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧", "mend the `⟦test-quality⟧` reader ⟦criterion 1⟧"],
+    ids=["owed-refactor", "quoted test-quality"])
+def test_6644_an_owed_refactor_step_or_one_only_quoting_a_repair_mark_is_no_repair_step_so_its_rejected_attempt_is_in_rejected(
+        tmp_path, monkeypatch, capsys, metrics, step):
+    def spent(ts, actor, attempt, dollars, **verdict):
+        return leaf(step, ts, actor, "green", attempt, 10, usage=cost(1, dollars, (1, 1, 1, 1)), **verdict)
+
+    write_log(tmp_path, spent(100, "developer", 1, "0.40") + spent(120, "verifier", 1, "0.10", verdict="REJECT")
+              + spent(140, "developer", 2, "0.20") + spent(160, "verifier", 2, "0.05", verdict="PASS"))
+    monkeypatch.chdir(tmp_path)
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.50 repairs=0.00 lost=0.00"]
