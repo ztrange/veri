@@ -215,3 +215,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"RE
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes more than 4 parameters
 not-done | budget-spent | Long Function: Extract Function — `correct` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; extract the loop that writes, journals and comments on each correction
 not-done | budget-spent | Magic Literal: Replace Magic Literal — `"REJECT"` is written out three times in `propose_and_verify` in `skill_edit_reword.py`; name it beside `_PASS`
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `row-reworded` is written out three or more times in `skill_edit_reword.py` (event lookup, event append, comment kind, message); name it once
