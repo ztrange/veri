@@ -6,7 +6,6 @@ from prices import PRICES, cache_write_tokens, family
 
 TURN_RATES = {"input_tokens": "input", "output_tokens": "output",
               "cache_read_input_tokens": "cache_read"}
-ANY_RATE = collections.defaultdict(lambda: 1.0)
 
 
 def usage_dollars(usage, prices):
@@ -17,6 +16,7 @@ def usage_dollars(usage, prices):
 def priced_turns(rows, since=None, until=None):
     turns, cache_read, dollars = 0, 0, 0.0
     seen = set()
+    any_rate = collections.defaultdict(lambda: 1.0)
     for row in rows:
         message = row.get("message")
         usage = message.get("usage") if isinstance(message, dict) else None
@@ -35,7 +35,7 @@ def priced_turns(rows, since=None, until=None):
         turns += 1
         cache_read += usage["cache_read_input_tokens"]
         if not model_family:
-            if usage_dollars(usage, ANY_RATE):
+            if usage_dollars(usage, any_rate):
                 dollars = None
         elif dollars is not None:
             dollars += usage_dollars(usage, PRICES[model_family])
