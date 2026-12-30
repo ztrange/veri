@@ -18,3 +18,7 @@
 - test-only | Large Module: Extract Class — `test_skill_edit_trace.py` is over 400 lines; the `claim_line` cases could move to their own test file
 ### build again what verify-branch rejected: UNPINNED: a claim id must start with a letter: a first word starting with a digit that otherwise fits the shape (e.g. `1S1 TRACED a:1`) is not turned ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`, the four single-case `claim_line` tests (`Ab1`, `S1A`, `S1ab`, and this step's `1S1`) repeat the same import, call and assert lines; a shared helper for the import and call would remove the repetition and leave each assertion line unchanged
+### build again what verify-branch rejected: UNPINNED: `trace_answer` returns, for an id-first line, the line as written beside its verb-first form ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`, the `claim_line` cases repeat the same import, `normalised` call and assert lines; share that call without changing any assertion line
+- test-only | Magic Literal: Replace Magic Literal — in the same test file, the claim-word tuple `("TRACED", "UNTRACED", "NOT-CODE")` is written out in 3 or more places
+- test-only | Large Module: Extract Class — the same test file is 442 lines; move the `claim_line.normalised` cases into their own test file
