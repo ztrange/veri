@@ -373,3 +373,18 @@ def test_a_line_whose_second_word_is_no_claim_word_is_returned_exactly_as_given_
     normalised = claim_line.normalised(line, ("TRACED", "UNTRACED", "NOT-CODE"))
 
     assert normalised == line
+
+
+@pytest.mark.parametrize("line, turned", [
+    ("LY-189 TRACED a:1", "TRACED LY-189 a:1"),
+    ("S1a NOT-CODE", "NOT-CODE S1a"),
+    ("S1   UNTRACED   no  code", "UNTRACED S1 no code"),
+    ("s12 TRACED", "TRACED s12"),
+    ("S٣ TRACED a:1", "TRACED S٣ a:1"),
+], ids=["hyphenated-id", "letter-after-the-digit", "whitespace-runs", "two-digits", "non-ascii-last-digit"])
+def test_a_line_whose_second_word_is_a_claim_word_has_its_first_two_words_swapped_6632(line, turned):
+    claim_line = importlib.import_module("veri.claim_line")
+
+    normalised = claim_line.normalised(line, ("TRACED", "UNTRACED", "NOT-CODE"))
+
+    assert normalised == turned
