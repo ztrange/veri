@@ -328,6 +328,7 @@ class Tally:
             self.open_pass(step)[DOLLARS] += dollars
         if line.get("actor") == "conductor":
             self.conductor_lines.append({**line, COST_KEY: dollars})
+            self.last_turn_lines.pop(line.get("session"), None)
         elif all(field in line for _, field in FIRST_TURN):
             launch = self.row_in(self.launch_costs, (line.get("actor", ""), line.get("model", "")), LAUNCH_COLUMNS)
             launch[LEAVES] += 1

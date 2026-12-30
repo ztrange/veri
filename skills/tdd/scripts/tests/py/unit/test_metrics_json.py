@@ -336,6 +336,20 @@ def test_6604_a_session_with_two_conductor_turn_lines_and_no_usage_line_or_log_i
         without[view] for view in ("leaves", "phases", "steps")]
 
 
+def test_6604_a_conductor_usage_line_settles_its_sessions_turn_lines_before_it_and_none_after_it(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [
+        mark(100, "conductor-turn", session="a", num_turns="2", total_cost_usd="1.25"),
+        mark(110, "usage", session="a", num_turns="3", total_cost_usd="2.00"),
+        mark(120, "usage", session="b", num_turns="4", total_cost_usd="4.00"),
+        mark(130, "conductor-turn", session="b", num_turns="1", total_cost_usd="0.50")])
+    monkeypatch.chdir(tmp_path)
+
+    conductor = as_json(metrics, capsys)["conductor"]
+
+    assert (conductor["cost_usd"], conductor["turns"], conductor["sessions"]) == (6.5, 8, 3)
+
+
 def mark(ts, event, phase="", step="", **fields):
     return {"ts": ts, "awake": ts, "issue": "108", "actor": "conductor", "phase": phase, "step": step, "event": event,
             "attempt": "", **fields}
