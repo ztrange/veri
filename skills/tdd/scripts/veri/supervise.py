@@ -17,6 +17,7 @@ import green_record
 import harvest_usage
 import leaf_timeout
 import leaf_tree_guard
+import leaf_watch
 import paths
 import pinned_scripts
 import preserve_attempt
@@ -310,7 +311,7 @@ class Launch(NamedTuple):
     exitfile: str
     ownerfile: str
     retries: str
-    watch: Watch
+    watch: leaf_watch.Watch
 
 
 def preserve_killed_attempt(name, attempt, env):
@@ -421,7 +422,7 @@ def start_leaf(holder, launch, preexec):
 def start_attempt(holder, launch, preexec):
     """Clears the last attempt's files and starts the leaf: (leaf, wall clock, awake clock), both read before it."""
     clear_last_attempt(launch)
-    t0 = now()
+    t0 = leaf_watch.now()
     a0 = awake_seconds()
     deadline = a0 + int(launch.watch.timeout, 10)
     inherited = launch.leaf_env.get("VERI_LEAF_DEADLINE")
@@ -540,8 +541,8 @@ def attempt_once(holder, launch, preexec):
     leaf, t0, a0 = start_attempt(holder, launch, preexec)
     waitfile = launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]
     alive_every = tunables.run_alive_interval()
-    clocks = Clocks(launch.log, waitfile, launch.watch, t0, a0)
-    status, reason, rc = watch_leaf(holder, launch, leaf, clocks, alive_every)
+    clocks = leaf_watch.Clocks(launch.log, waitfile, launch.watch, t0, a0)
+    status, reason, rc = leaf_watch.watch_leaf(holder, launch, leaf, clocks, alive_every)
     status, reason = settle_outcome(holder, launch, leaf, status, reason)
     return status, reason, rc, clocks.a0
 
@@ -845,7 +846,7 @@ def launch_plan(argv):
     if refused:
         return refused
     return Launch(name, argv[1:], role, model, leaf_env, log, rcfile, exitfile, ownerfile, retries,
-                  Watch(watched, timeout, heartbeat, poll, kill_poll, tool_idle))
+                  leaf_watch.Watch(watched, timeout, heartbeat, poll, kill_poll, tool_idle))
 
 
 def retry_command(name, cmd, log):
@@ -853,7 +854,7 @@ def retry_command(name, cmd, log):
     original prompt plus a note naming the tool call in flight when the last attempt was killed-stuck, so the retry
     does not hang on the same unbounded call again. When the prompt cannot be read or the retry prompt written, it
     warns on stderr and returns `cmd` unchanged, so the retry still runs and its exit is still recorded."""
-    tool = log_in_flight_tool(log)
+    tool = leaf_watch.log_in_flight_tool(log)
     if not tool or os.path.basename(cmd[0]) != "run-leaf.sh":
         return cmd
     note = (f"Your previous attempt was killed as stuck while this tool call was in flight: "
