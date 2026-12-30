@@ -18,6 +18,8 @@ TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
 LINE_LIMITS = {"code": 400, "test": 1000}
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
+PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
+NAMED_PACKAGE = re.compile(r"^(\w[\w.-]*)", re.MULTILINE)
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
 
 
@@ -58,6 +60,15 @@ def python_total_tests():
     return {}
 
 
+def package_count(names, files, package):
+    packages = set()
+    for name in names:
+        if fnmatch.fnmatchcase(os.path.basename(name), files):
+            with open(name) as requirements:
+                packages.update(package.findall(requirements.read()))
+    return len(packages)
+
+
 def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
@@ -83,6 +94,8 @@ def size_figures(names):
         print(f"{NAME}: functions left out: {unparsed} does not parse", file=sys.stderr)
     if language == ".py":
         figures.update(python_total_tests())
+        figures["dependencies"] = package_count(names, "requirements*.txt", PINNED_PACKAGE)
+        figures["dependencies_direct"] = package_count(names, "requirements*.in", NAMED_PACKAGE)
     return figures
 
 

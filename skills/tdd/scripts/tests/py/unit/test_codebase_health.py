@@ -311,3 +311,31 @@ def test_a_python_repository_whose_pytest_collects_no_cases_exiting_5_has_total_
 
     named = [line for line in err.splitlines() if re.search(r"\btotal_tests\b", line)]
     assert (code, json.loads(out or "{}").get("total_tests"), named) == (0, 0, [])
+
+
+def test_dependencies_are_the_distinct_pins_of_the_tracked_requirements_txt_files_and_direct_ones_the_distinct_names_of_the_in_files(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "app.py": "x\n",
+        "requirements.in": "# named here\n\nalpha==1.0\nbeta>=2  # floor\n",
+        "requirements-dev.in": "-r requirements.in\n-c requirements.txt\nalpha==1.0\ndelta\n",
+        "requirements.txt": ("# the lock\n"
+                             "-r requirements-dev.txt\n"
+                             "alpha==1.0 \\\n"
+                             "    --hash=sha256:aaaa \\\n"
+                             "    --hash=sha256:bbbb\n"
+                             "    # via -r requirements.in\n"
+                             "beta==2.0 \\\n"
+                             "    --hash=sha256:cccc\n"
+                             "gamma==3.0  # via alpha\n"),
+        "requirements-dev.txt": "-c requirements.txt\nalpha==1.0\ndelta==4.0\n",
+    }
+    untracked = {"requirements-local.in": "omega\n", "requirements-local.txt": "omega==9.0\n"}
+    for name, text in {**files, **untracked}.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 4, 3)
