@@ -1,6 +1,7 @@
 """In-process cases for veri/codebase_health.py, the module codebase-health.sh is a shim over (#6605, PRD 066.1)."""
 import importlib
 import json
+import os
 
 import pytest
 
@@ -51,3 +52,16 @@ def test_counts_the_code_files_over_400_lines_and_the_test_files_over_1000(
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("code_files_over"), printed.get("test_files_over")) == (0, 1, 1)
+
+
+def test_cores_is_the_number_of_processors_in_the_affinity_of_this_process_not_the_count_of_the_machine(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {1, 4, 6}, raising=False)
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+    (tmp_path / "app.py").write_text("x\n")
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "app.py\0", "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("cores")) == (0, 3)
