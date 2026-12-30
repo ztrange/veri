@@ -60,3 +60,8 @@
 - test-only | Duplicated Code: Extract Function — the two-row `## Requirements` body built the same way in most cases of test_skill_edit_reword.py
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 8 parameters
 - test-only | Long Function: Extract Function — `_launched_by_the_step` is longer than 30 lines; move its fakes into helpers
+### When the body on GitHub no longer holds under that unit's heading the row the run read, its ID, Requirement or Why cell edited or the row gone, a `PASS` writes nothing to GitHub and the runner exits 1 with the `row-untraced:` line saying so: an in-process case ⟦criterion 3⟧
+- Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; move the verify-row and row-write branch (under `if new:`) into its own function
+- Magic Literal: Replace Magic Literal — `skills/tdd/scripts/veri/skill_edit_reword.py` writes the verdict and answer words `PASS` and `ROW` out in 3 or more places each; name them
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` is 428 lines; move the leaf-faking harness `_launched_by_the_step` into a helper module under `tests/`
+- test-only | Duplicated Code: Extract Function — the cases of `test_skill_edit_reword.py` repeat the same `## Requirements` body with rows A1 and A2, the same `gh` driver `delenv` lines and recording `patch` stub, and the same `named = any(...)` stderr check
