@@ -23,9 +23,7 @@ OWNER = "verify-branch"
 REASON = ".tdd/verify-branch.reason"
 USAGE = "usage: verify-branch.sh <n>"
 SUBJECT = "plan: verify-branch repair step"
-# parse_verdict's leniency (leading whitespace, any case; ASCII \s is its SPACE set) plus a list bullet and an
-# opening backtick.
-UNPINNED_RE = re.compile(r"^\s*(?:[-*]\s+)?`?unpinned:", re.IGNORECASE | re.ASCII)
+UNPINNED_RE = re.compile(r"^\s*(?:(?:[-*]|[0-9]+[.)])\s+)?(?=`?unpinned:)", re.IGNORECASE | re.ASCII)
 
 
 class BranchRun(NamedTuple):
@@ -166,7 +164,7 @@ def repair(n, wt):
                    REASON, cwd=wt)
         return 1
     reason = read_reason(wt)
-    unpinned = [line for line in reason.split("\n") if UNPINNED_RE.match(line)]
+    unpinned = [UNPINNED_RE.sub("", line) for line in reason.split("\n") if UNPINNED_RE.match(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
     repair_mark = "⟦branch-repair⟧"
     templates = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ " + repair_mark]

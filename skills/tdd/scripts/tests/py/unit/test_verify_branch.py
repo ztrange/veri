@@ -2656,3 +2656,29 @@ def test_6593_a_gap_with_an_empty_file_or_symbol_is_not_held_by_a_legacy_issue_n
     gaps = wt / ".tdd" / "issue-12-moved-gaps.md"
     written = gaps.read_text() if gaps.exists() else ""
     assert (code, [gap in body.split("\n") for body in bodies], written) == (0, [True], gap + " | #99\n")
+
+
+@pytest.mark.parametrize("line", [
+    "1. UNPINNED: a gear meshes", "2) UNPINNED: a gear meshes", "- UNPINNED: a gear meshes",
+    "* UNPINNED: a gear meshes",
+])
+def test_6593_a_numbered_or_bulleted_unpinned_line_appends_the_repair_step_the_plain_line_appends(
+        monkeypatch, run_cli, tmp_path, line):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(line + "\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "run_script",
+                        lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    assert (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1] == [
+        "- [ ] fix what verify-branch rejected: UNPINNED: a gear meshes "
+        "⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"]
