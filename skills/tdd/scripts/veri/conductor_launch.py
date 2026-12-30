@@ -239,9 +239,10 @@ def journal_turn(issue, logs, record):
             return
         place = event.RunPlace(run_worktree(issue),
                                event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
-        event.mark_at(place, "conductor-turn", ["session=%s" % record["session_id"],
-                                                "num_turns=%d" % log.opened["turns"],
-                                                "total_cost_usd=%s" % log.opened["cost"]])
+        with contextlib.suppress(SystemExit):
+            event.mark_at(place, "conductor-turn", ["session=%s" % record["session_id"],
+                                                    "num_turns=%d" % log.opened["turns"],
+                                                    "total_cost_usd=%s" % log.opened["cost"]])
 
 
 def launch_and_relay(text, issue, env, relaying):
