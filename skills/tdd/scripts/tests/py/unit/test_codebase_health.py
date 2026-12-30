@@ -6,6 +6,14 @@ import re
 
 import pytest
 
+SHA = "0123456789abcdef0123456789abcdef01234567"
+
+
+def answer_git(fake_processes, tracked, sha=SHA):
+    fake_processes.answers({"git rev-parse HEAD": (0, sha + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in tracked), "")},
+                           default=(1, "", ""))
+
 
 @pytest.fixture
 def codebase_health():
@@ -22,7 +30,7 @@ def test_at_the_root_of_a_python_repository_prints_one_json_object_whose_commit_
         codebase_health, run_cli, fake_processes, tmp_path):
     sha = "0123456789abcdef0123456789abcdef01234567"
     (tmp_path / "app.py").write_text("def main():\n    return 0\n")
-    fake_processes.answers({"git rev-parse HEAD": (0, sha + "\n", ""), "git ls-files": (0, "app.py\0", "")})
+    answer_git(fake_processes, ["app.py"], sha)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -33,8 +41,7 @@ def test_in_a_repository_with_no_tracked_py_file_and_no_root_go_mod_prints_nothi
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "README.md").write_text("# notes\n")
     (tmp_path / "run.sh").write_text("echo run\n")
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "README.md\0run.sh\0", "")})
+    answer_git(fake_processes, ["README.md", "run.sh"])
 
     code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -46,8 +53,7 @@ def test_counts_the_code_files_over_400_lines_and_the_test_files_over_1000(
     files = {"at_limit.py": 400, "past_limit.py": 401, "test_at_limit.py": 1000, "test_past_limit.py": 1001}
     for name, count in files.items():
         (tmp_path / name).write_text("x\n" * count)
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -60,8 +66,7 @@ def test_cores_is_the_number_of_processors_in_the_affinity_of_this_process_not_t
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {1, 4, 6}, raising=False)
     monkeypatch.setattr(os, "cpu_count", lambda: 8)
     (tmp_path / "app.py").write_text("x\n")
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "app.py\0", "")})
+    answer_git(fake_processes, ["app.py"])
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -73,8 +78,7 @@ def test_cores_is_the_count_of_the_machine_on_a_platform_that_gives_no_cpu_affin
     monkeypatch.delattr(os, "sched_getaffinity", raising=False)
     monkeypatch.setattr(os, "cpu_count", lambda: 8)
     (tmp_path / "app.py").write_text("x\n")
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "app.py\0", "")})
+    answer_git(fake_processes, ["app.py"])
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -99,8 +103,7 @@ def test_functions_counts_every_def_and_async_def_of_the_python_code_files_and_n
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).write_text(text)
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -115,8 +118,7 @@ def test_a_python_code_file_that_does_not_parse_leaves_functions_out_and_names_i
              "test_app.py": "def test_main():\n    pass\n"}
     for name, text in files.items():
         (tmp_path / name).write_text(text)
-    fake_processes.answers({"git rev-parse HEAD": (0, sha + "\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files, sha)
     others = {"commit": sha, "cores": 2, "code_files": 2, "code_lines": 3, "test_files": 1, "test_lines": 2,
               "code_files_over": 0, "test_files_over": 0}
 
@@ -150,8 +152,7 @@ def test_functions_counts_every_function_and_method_of_the_go_code_files_and_non
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).write_text(text)
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -175,8 +176,7 @@ def test_functions_counts_the_go_functions_between_comment_openers_and_backticks
     }
     for name, text in files.items():
         (tmp_path / name).write_text(text)
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -197,8 +197,7 @@ def test_functions_counts_the_go_functions_between_quoted_strings_and_rune_liter
     }
     for name, text in files.items():
         (tmp_path / name).write_text(text)
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -214,8 +213,7 @@ def test_functions_counts_only_the_code_files_of_the_language_measured(
              "app.py": "def one():\n    pass\ndef two():\n    pass\ndef three():\n    pass\n"}
     for name, text in files.items():
         (tmp_path / name).write_text(text)
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -240,8 +238,7 @@ def test_total_tests_counts_every_top_level_go_test_function_of_the_test_files_w
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).write_text(text)
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -260,8 +257,7 @@ def test_total_tests_does_not_count_a_go_function_whose_name_goes_on_from_test_w
     }
     for name, text in files.items():
         (tmp_path / name).write_text(text)
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
@@ -278,8 +274,7 @@ def test_total_tests_tells_a_lowercase_from_an_uppercase_letter_outside_ascii_af
     }
     for name, text in files.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
-    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
-                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    answer_git(fake_processes, files)
 
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
