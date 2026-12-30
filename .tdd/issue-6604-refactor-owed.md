@@ -53,3 +53,4 @@
 - test-only | Duplicated Code: Extract Function — the new queued-lines case in `test_conductor_launch.py` repeats the other `conduct` cases' setup (the worktree `.git` HEAD and config, and the `prepare_environment`, `claude_bin` and `state_labels` stubs); move it into one fixture
 - test-only | Long Function: Extract Function — `test_6604_conduct_never_writes_the_turn_lines_queued_behind_one_it_gave_up_on` has a body over 30 lines; the shared setup fixture would shorten it
 - test-only | Large Module: Extract Class — `test_conductor_launch.py` is 839 lines; move the `conductor-turn` cases into their own test file
+taken | Data Clumps: Introduce Parameter Object — `phase`, `step` and `line` travel together through `rows_for`, `add_seconds`, `add_cost` and `count_usage` in `skills/tdd/scripts/veri/metrics_tally.py` (code this cycle did not write)
