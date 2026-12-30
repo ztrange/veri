@@ -26,6 +26,7 @@ _PASS = "PASS"
 _PREFIX = "skill-edit-step.sh: "
 _NO_VERDICT = _PREFIX + "no-verdict: "
 
+_Correction = collections.namedtuple("_Correction", "row_id old new why")
 _Rewording = collections.namedtuple("_Rewording", "unit read new")
 
 
@@ -114,7 +115,7 @@ def _developed(unit, row_id, old, reason):
 def propose_and_verify(request, line):
     """Launches the develop-row leaf on the row of the UNTRACED `line`, then the verify-row leaf on the text it
     answers with, writing nothing to the issue; prints the last line of each answer to stderr, the verify-row one
-    first; (row ID, old text, new text, the verify-row reason) for a passed text,
+    first; a _Correction, its why the verify-row reason, for a passed text,
     2 when a leaf gives no answer that is taken, else None;
     None, and no leaf launched, when the request's rows come from no file named issue-<n>-body;
     1, and no leaf launched, when the run's journal has a row-reworded event for the unit and row ID."""
@@ -140,7 +141,7 @@ def propose_and_verify(request, line):
         print(lines[-1], file=sys.stderr)
         verdict, _, why = lines[-1].partition(" ")
         if verdict == _PASS:
-            return row_id, old, new[1], why
+            return _Correction(row_id, old, new[1], why)
     print(last, file=sys.stderr)
 
 
@@ -163,10 +164,10 @@ def correct(request, corrections):
     except NoAnswer:
         return _no_body()
     writes = []
-    for row_id, old, new, _ in corrections:
-        held = [cells[1:4] for cells in rows if cells[2] == old]
-        read = min(held, key=lambda cells: cells[0] != row_id)
-        rewording = _Rewording(request.unit, read, new)
+    for correction in corrections:
+        held = [cells[1:4] for cells in rows if cells[2] == correction.old]
+        read = min(held, key=lambda cells: cells[0] != correction.row_id)
+        rewording = _Rewording(request.unit, read, correction.new)
         body = _replaced(body, rewording)
         if body is None:
             print(_PREFIX + "row-untraced: the row on GitHub is no longer the one the run read",
