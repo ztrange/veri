@@ -63,6 +63,7 @@ Keys and events are append-only: a key or event is never removed or renamed, onl
 | `resume-rebase` | `from` sha; `rebased` sha | A resume rebased: the pre-rebase sha and the new tip. |
 | `retry` | `cause` text; `name` text | The supervisor relaunched a stuck leaf: why, and the name the leaf was launched under, as its `launch` line carries it (`name`, absent from lines written before it was recorded). |
 | `revise` | `budget` whole | A verdict was REJECT and the step was redone: the `REVISE_BUDGET`. |
+| `row-reworded` | `unit` text; `id` text; `old` text; `new` text | skill-edit-step.sh replaced the Requirement cell of an issue row the trace called untrue, after a verify-row PASS: the unit, the row's ID in the list, the old text and the new text. |
 | `run-alive` | `name` text | A heartbeat: the leaf or conductor command still running, written every `VERI_RUN_ALIVE_INTERVAL` seconds. |
 | `skill-edit-no-author` | `unit` text | skill-edit-step.sh's first grading of a unit passed, so no author ran: the unit. |
 | `skill-repin` | `commit` sha | The skill pin was re-taken by a launch over a recorded or carried commit, as every launch from outside does unless `VERI_NEW_SKILL=0` or git cannot reach origin: the new commit. |

@@ -138,4 +138,6 @@ def propose(request, line):
                 print("skill-edit-step.sh: row-untraced: the row on GitHub is no longer the one the run read",
                       file=sys.stderr)
                 return 1
+            event.append_at(event.RunPlace(".", event.context(os.environ)), "row-reworded",
+                            ["unit=" + request.unit, "id=" + row_id, "old=" + old, "new=" + new[1]])
     print(last, file=sys.stderr)

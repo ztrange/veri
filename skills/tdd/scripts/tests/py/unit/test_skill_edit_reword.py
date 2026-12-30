@@ -52,11 +52,11 @@ def test_an_untraced_row_of_an_issue_n_body_file_launches_develop_row_through_ru
 
 
 def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None, events=None,
-                          commands=None, untraced="A2"):
+                          commands=None, untraced="A2", journal=False):
     """Runs the step on `body` with the leaves faked: row `untraced` is traced UNTRACED, every other claim TRACED, and a leaf
     named in `answers` answers that, a list one item per launch. Returns (leaf, command, prompt) per launch; `ran`
     takes the step's (code, out, err), `events` each (event, fields) the step appends, `commands` the argv of each call
-    the step makes through its own subprocess or fused.call."""
+    the step makes through its own subprocess or fused.call; with `journal` the step's events are written, not faked."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n")
@@ -86,8 +86,9 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
     monkeypatch.setattr(fused, "call", lambda *a, **k: called(a, (0, "", "")))
     monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit",
                         lambda *a: types.SimpleNamespace(code=0, out=""))
-    monkeypatch.setattr(step.event, "append_at", lambda place, event, fields=(), ts=None:
-                        None if events is None else events.append((event, list(fields))))
+    if not journal:
+        monkeypatch.setattr(step.event, "append_at", lambda place, event, fields=(), ts=None:
+                            None if events is None else events.append((event, list(fields))))
     monkeypatch.setattr(step, "subprocess", types.SimpleNamespace(
         run=lambda cmd, **kw: called(cmd, subprocess.CompletedProcess(cmd, 0, "abc1234\n", "")),
         PIPE=subprocess.PIPE))
@@ -545,3 +546,24 @@ def test_a_pass_answer_of_verify_row_replaces_only_the_row_cell_in_the_captured_
                           {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"})
 
     assert spec.read_bytes() == captured.replace("| A2 | %s |" % ROW_TEXT, "| A2 | %s |" % new_text).encode()
+
+
+def test_a_pass_answer_of_verify_row_writes_a_row_reworded_event_with_unit_list_id_old_and_new_text_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    new_text = "The widget has round corners."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+            + "| A<next> | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"}, journal=True)
+
+    log = tmp_path / ".tdd" / "events.jsonl"
+    lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    assert [(line.get("unit"), line.get("id"), line.get("old"), line.get("new"))
+            for line in lines if line["event"] == "row-reworded"] == [("unit.md", "A2", ROW_TEXT, new_text)]

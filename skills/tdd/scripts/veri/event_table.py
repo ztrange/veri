@@ -96,6 +96,7 @@ EVENTS = {
     "resume-rebase": "from:sha rebased:sha",
     "retry": "cause:text name?:text",
     "revise": "budget:whole",
+    "row-reworded": "unit:text id:text old:text new:text",
     "run-alive": "name:text",
     "skill-edit-no-author": "unit:text",
     "skill-repin": "commit:sha",
