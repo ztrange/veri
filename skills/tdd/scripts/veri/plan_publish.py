@@ -143,7 +143,8 @@ def launch_develop_legacy(here, ledger):
     fused.checked(VERDICT_STEP, fused.script("build-develop-prompt.sh"), "legacy", SPEC % n,
                   settled.get("full_cmd", ""), ledger, cwd=wt, out=prompt)
     launch(wt, LEGACY_LEAF, fused.script("run-leaf.sh"), prompt, "--permission-mode", "bypassPermissions",
-           env=tunables.with_values(VERI_ISSUE=n), out=".tdd/%s.out" % LEGACY_LEAF)
+           env=tunables.with_values(VERI_ISSUE=n), out=".tdd/%s.out" % LEGACY_LEAF,
+           err=".tdd/%s.err" % LEGACY_LEAF)
 
 
 def legacy_look(here):
