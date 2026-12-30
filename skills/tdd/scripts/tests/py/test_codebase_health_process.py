@@ -168,3 +168,20 @@ def test_unit_tests_is_left_out_and_named_when_the_passing_fast_command_reports_
 
     named = [line for line in err.splitlines() if "unit_tests" in line]
     assert (code, json.loads(out or "{}").get("unit_tests", "left out"), len(named)) == (0, "left out", 1)
+
+
+@pytest.mark.process("git ls-files and a real pytest run by a fast command that logs each of its starts")
+def test_one_measurement_starts_the_fast_command_of_a_python_repository_exactly_once(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    starts = tmp_path / "starts"
+    (repo / "CLAUDE.md").write_text(f"veri: fast tests: `echo started >> '{starts}' && python3 -m pytest`\n")
+    (repo / "test_cases.py").write_text("def test_passes():\n    pass\n")
+    commit_all(repo, "cases")
+
+    code, _, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, starts.read_text() if starts.exists() else "") == (0, "started\n")
