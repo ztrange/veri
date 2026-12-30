@@ -922,6 +922,25 @@ def test_a_tracked_dangling_symlink_under_the_shipped_folder_does_not_abort_the_
     assert (code, json.loads(out or "{}").get("commit")) == (0, SHA)
 
 
+def test_build_bytes_of_a_python_repository_counts_a_tracked_symlink_as_the_links_own_size_not_its_targets(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
+    (tmp_path / "app.py").write_text("x\n")
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside" / "big.bin").write_text("b" * 5000)
+    (tmp_path / "skills").mkdir()
+    (tmp_path / "skills" / "run.py").write_text("y\n" * 5)
+    (tmp_path / "skills" / "big").symlink_to("../outside/big.bin")
+    (tmp_path / "skills" / "gone").symlink_to("nowhere")
+    answer_git(fake_processes, ["CLAUDE.md", "app.py", "outside/big.bin",
+                                "skills/run.py", "skills/big", "skills/gone"])
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    link_sizes = len("../outside/big.bin") + len("nowhere")
+    assert (code, json.loads(out or "{}").get("build_bytes")) == (0, 10 + link_sizes)
+
+
 def test_the_fast_run_keeps_the_callers_pythonpath_beside_the_folder_of_the_line_1_plugin(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     callers = [str(tmp_path / "lib"), str(tmp_path / "vendor")]
