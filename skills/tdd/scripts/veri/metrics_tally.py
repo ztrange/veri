@@ -336,6 +336,7 @@ class Tally:
         "adjudicated": take_adjudicated,
         "revise": take_revise,
         "reroute": take_reroute,
+        "conductor-start": take_launch_end,
         "stop": take_launch_end,
         "bail": take_launch_end,
         "refactor": take_refactor,
@@ -398,7 +399,8 @@ class Tally:
 
     def lost(self):
         """Per phase, the wall seconds and dollars of rejected attempts of steps that later finished (rework)
-        and of every attempt a stop or bail ended before a pass or of a step that never finished (waste)."""
+        and of every attempt a stop, a bail or the next conductor start ended before a pass or of a step that never
+        finished (waste)."""
         lost = {}
         for phase in self.counts:
             self.row_in(lost, phase, LOST_COLUMNS)
