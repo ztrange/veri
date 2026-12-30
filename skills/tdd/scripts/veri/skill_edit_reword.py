@@ -27,6 +27,11 @@ def _run_leaf(leaf, pairs):
         return extract(f.read())
 
 
+def _no_verdict(leaf, wanted):
+    print("skill-edit-step.sh: no-verdict: the %s leaf answered no %s line" % (leaf, wanted), file=sys.stderr)
+    return 2
+
+
 def _issue_sections(path):
     with open(path) as f:
         body = f.read()
@@ -72,9 +77,7 @@ def propose(request, line):
         if asked and not {"ROW", "CANNOT"} <= kinds and len(rows) < 2:
             break
     else:
-        print("skill-edit-step.sh: no-verdict: the develop-row leaf answered no single ROW or CANNOT line",
-              file=sys.stderr)
-        return 2
+        return _no_verdict("develop-row", "single ROW or CANNOT")
     new = re.match(r"ROW \S+ (.+)", last)
     if new:
         verdict = _run_leaf("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))))
@@ -83,7 +86,5 @@ def propose(request, line):
         if answer.split(" ")[0] == "PASS":
             _write_row(re.search(r"\d+", os.path.basename(issue))[0], row_id, old, new[1])
         elif answer.split(" ")[0] != "REJECT":
-            print("skill-edit-step.sh: no-verdict: the verify-row leaf answered no PASS or REJECT line",
-                  file=sys.stderr)
-            return 2
+            return _no_verdict("verify-row", "PASS or REJECT")
     print(last, file=sys.stderr)
