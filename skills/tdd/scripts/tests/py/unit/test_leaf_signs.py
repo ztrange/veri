@@ -148,3 +148,11 @@ def test_open_tool_call_is_the_name_and_0s_for_a_last_tool_use_block_without_an_
     text = json.dumps({"message": {"content": [{"type": "tool_use", "id": "a", "name": "Read"}]}}) + "\n"
 
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
+
+
+@pytest.mark.parametrize("parent_id", [["a"], {"id": "a"}], ids=["list", "object"])
+def test_open_tool_call_raises_type_error_for_a_progress_record_whose_parent_tool_use_id_is_a_list_or_object(parent_id):
+    text = json.dumps({"type": "tool_progress", "parent_tool_use_id": parent_id}) + "\n"
+
+    with pytest.raises(TypeError):
+        importlib.import_module("veri.leaf_signs").open_tool_call(text, str)
