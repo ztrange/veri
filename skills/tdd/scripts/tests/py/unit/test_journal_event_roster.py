@@ -48,3 +48,15 @@ def test_journal_md_has_a_table_row_for_the_tidy_first_event_and_the_event_table
 
     assert ("tidy-first" in documented_events(JOURNAL.read_text(encoding="utf-8")),
             "tidy-first" in event_table.EVENTS and sorted(event_table.keys("tidy-first"))) == (True, ["anchor", "refactoring"])
+
+
+def test_journal_md_has_a_table_row_for_conductor_turn_and_the_event_table_declares_its_required_keys_6604():
+    from veri import event_table
+
+    from event_roster import documented_events
+
+    declared = "conductor-turn" in event_table.EVENTS and {
+        key: event_table.format("conductor-turn", key) for key in event_table.required("conductor-turn")}
+
+    assert ("conductor-turn" in documented_events(JOURNAL.read_text(encoding="utf-8")), declared) == (
+        True, {"session": ("text", False), "num_turns": ("whole", False), "total_cost_usd": ("decimal", False)})

@@ -56,6 +56,7 @@ EVENTS = {
                       "|verify-revised|plan|verify-plan|pin|retire|resuming|done|bailed|stopped|test-change) key:text",
     "conductor-restart": "growth:whole knob:whole",
     "conductor-start": "pid:whole started:text,empty title:text,empty",
+    "conductor-turn": "session:text num_turns:whole total_cost_usd:decimal",
     "core-wait": "seconds:whole",
     "criterion-unticked": "matcher:text,empty",
     "deviated": "rule:(graded-edit|tests-frozen) step:whole reason:text",
