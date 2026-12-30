@@ -57,7 +57,7 @@ def leaf_and_stage_windows(marks):
     return windows
 
 
-BY_PHASE_KEYS = ("turns", "output_tokens", "cost_usd")
+TURN_TOTAL_KEYS = ("turns", "output_tokens", "cost_usd")
 
 
 def conductor_by_phase(marks, turns):
@@ -84,7 +84,7 @@ def conductor_by_kind(turns, unseen, calls, not_next):
 
 
 def turn_totals(keyed):
-    """{key: {BY_PHASE_KEYS}} over (key, output tokens, dollars) turns. An entry's cost is None when any of its turns
+    """{key: {TURN_TOTAL_KEYS}} over (key, output tokens, dollars) turns. An entry's cost is None when any of its turns
     carries no price."""
     totals = {}
     for key, output, dollars in keyed:
@@ -196,9 +196,9 @@ class Fold:
     runs: list                  # one dict per run of the issue, in order: index, ended, cause, wall_seconds,
                                 # awake_seconds, sessions, leaves, cost_usd (runs_of)
     stages: dict                # stage -> {STAGE_KEYS: number}, for each stage the journal marked (stages_of)
-    conductor_by_phase: object  # window -> {BY_PHASE_KEYS}, the conductor's turns per phase; None when no session
+    conductor_by_phase: object  # window -> {TURN_TOTAL_KEYS}, the conductor's turns per phase; None when no session
                                 # was read
-    conductor_by_kind: object   # kind of turn -> {BY_PHASE_KEYS}; None when no session was read
+    conductor_by_kind: object   # kind of turn -> {TURN_TOTAL_KEYS}; None when no session was read
     reject_outcomes: list       # (phase, step, outcome) per REJECT verdict, in log order (reject_outcomes)
     github_calls: dict          # kind -> gh calls noted for the issue on this machine
     former: dict                # step's latest text -> its earlier texts in order, for each reworded step (reworded)
