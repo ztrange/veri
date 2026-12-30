@@ -11,7 +11,8 @@ import sys
 import entry
 import git
 
-USAGE = "usage: codebase-health.sh"
+NAME = "codebase-health.sh"
+USAGE = f"usage: {NAME}"
 SOURCE_SUFFIXES = (".py", ".go", ".sh", ".js", ".css")
 TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
 LINE_LIMITS = {"code": 400, "test": 1000}
@@ -50,7 +51,7 @@ def function_count(name):
 
 def python_total_tests():
     collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "-q"], capture_output=True)
-    print(f"codebase-health.sh: total_tests left out: pytest collection exited {collection.returncode}",
+    print(f"{NAME}: total_tests left out: pytest collection exited {collection.returncode}",
           file=sys.stderr)
 
 
@@ -76,7 +77,7 @@ def size_figures(names):
                     unparsed = name
     if unparsed:
         del figures["functions"]
-        print(f"codebase-health.sh: functions left out: {unparsed} does not parse", file=sys.stderr)
+        print(f"{NAME}: functions left out: {unparsed} does not parse", file=sys.stderr)
     if language == ".py":
         python_total_tests()
     return figures
@@ -88,7 +89,7 @@ def main(argv):
         return refused
     names = git.tracked_files()
     if "go.mod" not in names and not any(name.endswith(".py") for name in names):
-        print("codebase-health.sh: no tracked .py file or root go.mod, nothing to measure", file=sys.stderr)
+        print(f"{NAME}: no tracked .py file or root go.mod, nothing to measure", file=sys.stderr)
         return 3
     cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
     print(json.dumps({"commit": git.out("rev-parse", "HEAD"), "cores": cores,
