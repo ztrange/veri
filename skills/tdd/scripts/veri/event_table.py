@@ -53,6 +53,7 @@ EVENTS = {
             "|branch-rejected|row-untraced|step-add-declined|replacement-unproven"
             ") classification?:(process|system) suites?:text failed?:text",
     "case-timeout": "nodeid:text workers:whole",
+    "caused-by": "caused_by:whole",
     "ci-flake": "head:sha run:whole files:text",
     "ci-rerun": "head:sha run:whole files:text",
     "comment": _comment_entry("url:url"),
