@@ -670,3 +670,27 @@ def test_build_bytes_of_a_python_repository_is_the_same_when_its_shipped_folder_
         measured[written] = (code, json.loads(out or "{}").get("build_bytes"))
 
     assert measured == {"skills": (0, 70), "skills/": (0, 70)}
+
+
+def test_a_go_measurement_with_no_go_executable_leaves_out_the_figures_needing_it_names_them_and_exits_0(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+             "main_test.go": "package main\nfunc TestOne(t *testing.T) {}\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (127, "", "go: not found\n"),
+                            "go ": FileNotFoundError(2, "No such file or directory", "go")},
+                           default=(1, "", ""))
+    others = {"commit": SHA, "cores": 2, "total_tests": 1, "functions": 1, "code_files": 1, "code_lines": 2,
+              "test_files": 1, "test_lines": 2, "code_files_over": 0, "test_files_over": 0, "dependencies": 0,
+              "dependencies_direct": 0}
+    absent = ("unit_tests", "unit_seconds", "functions_tested", "build_bytes")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = {key: len([line for line in err.splitlines() if re.search(rf"\b{key}\b", line)]) for key in absent}
+    assert (code, json.loads(out or "{}"), named) == (0, others, dict.fromkeys(absent, 1))
