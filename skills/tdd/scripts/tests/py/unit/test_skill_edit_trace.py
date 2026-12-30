@@ -180,3 +180,12 @@ def test_a_fence_added_at_the_start_of_a_unit_returns_that_fence_alone_with_no_e
     changed = skill_edit_trace.changed_sentences("The CLI ignores it.", "```\nx=4\n```\n\nThe CLI ignores it.")
 
     assert changed == ["``` x=4 ```"]
+
+
+def test_a_change_inside_a_blockquoted_fence_with_no_blank_line_below_returns_that_fence_alone_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n> ```\n> x={}\n> ```\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert [sentence.replace(">", "").split() for sentence in changed] == [["```", "x=4", "```"]]
