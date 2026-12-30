@@ -146,3 +146,9 @@
 - Leaky Scope: Move Statements into Function — module constants used by one function only, such as `LINE_LIMITS`, `SOURCE_SUFFIXES` and `TEST_NAMES`.
 - test-only | Duplicated Code: Extract Function — the `fake_processes.answers({...git rev-parse HEAD, git ls-files, fast_in_a_shell...}, default=(1, "", ""))` block is in both `test_unit_tests_of_a_go_repository_whose_fast_command_succeeds_...` and `test_unit_seconds_of_a_go_repository_...` in `test_codebase_health.py`. Let `answer_git` take the extra answers. Left because it changes only test files.
 - test-only | Large Module: Extract Class — `test_codebase_health.py` is longer than 400 lines; split its cases by figure.
+### a fast command that exits non-zero leaves out `unit_tests`, `unit_seconds` and `functions_tested`, all three named on stderr with its exit code, every other figure still printed, exit 0; one parametrized case over a Python and a Go repository ⟦criterion 2⟧
+- Long Function: Extract Function — `size_figures` in `codebase_health.py` is well over 30 lines; extract the per-file counting loop
+- Magic Literal: Replace Magic Literal — `".py"` is written out in `SOURCE_SUFFIXES`, `size_figures` (language choice and branch) and `main` of `codebase_health.py`
+- Magic Literal: Replace Magic Literal — the `"dependencies"` key is written out in `go_dependencies` (twice) and `size_figures` of `codebase_health.py`
+- test-only | Duplicated Code: Extract Function — the `git rev-parse HEAD` and `git ls-files` fake answers that `answer_git` already builds are written out again in several cases of `test_codebase_health.py`, the new non-zero-exit case among them; let `answer_git` take extra answers
+- test-only | Large Module: Extract Class — `test_codebase_health.py` is longer than 400 lines; split it by the figure measured
