@@ -235,6 +235,17 @@ def test_6615_a_turn_running_only_a_veri_script_by_its_path_right_after_a_result
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
 
 
+def test_6615_a_turn_whose_only_call_is_an_edit_right_after_a_result_that_exited_0_is_of_kind_other_never_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    editing = calling(turn(2, 160), ("Edit", {"file_path": "/r/a.py", "old_string": "a", "new_string": "b"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *editing, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
 def failed(tool_use_id, code):
     """The record holding the result of a Bash call that exited non-zero, as the stream log writes it."""
     return {"type": "user", "message": {"role": "user", "content": [
