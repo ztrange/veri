@@ -30,7 +30,7 @@
 - [x] When GitHub gives no answer to that comment and it is not queued, the runner exits 2 with a `no-verdict:` line holding the old and the new text, the `row-reworded` event already written: an in-process case
 - [x] On the added-rows path that runs no author, a corrected row lets the step go on: the grade runs and the commit is made with the unit's list holding the new text, exit 3: an in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` ⟦criterion 2⟧
 - [x] On the author path, a corrected row lets the step go on: the grade after that author attempt runs with the unit's list holding the new text, and the step exits 0: an in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` ⟦criterion 2⟧
-- [ ] When the same trace answer holds an `UNTRACED` sentence beside the corrected row, that sentence goes back to the author with its line, as it does with no untraced row: an in-process case ⟦criterion 2⟧
+- [x] When the same trace answer holds an `UNTRACED` sentence beside the corrected row, that sentence goes back to the author with its line, as it does with no untraced row: an in-process case ⟦criterion 2⟧
 - [ ] After a corrected row and a rejected grade, the next author attempt keeps the new text: the unit's list, the author's prompt and the next trace's claim all hold it, none the old text: an in-process case ⟦criterion 2⟧
 - [ ] When two rows are `UNTRACED` and `verify-row` passes both, both cells are replaced in the issue: an in-process case ⟦criterion 2⟧
 - [ ] When two rows are `UNTRACED` and only the first can be corrected, the runner exits 1 with nothing written to GitHub, no `row-reworded` event and the run's copies unchanged: an in-process case ⟦criterion 3⟧
