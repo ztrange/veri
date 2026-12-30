@@ -87,3 +87,8 @@
 - Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_sessions.py` is 418 lines; move the classification of a turn's tool calls (`only_reads`, `call_kind`, `printed_status` and their constants) into its own module
 - test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the three hand-written `printed` result records (the two echoed `exit=1`/`exit=0` cases and this step's `exit=3` case) become one helper beside `answered` and `failed`
 - test-only | Large Module: Move Function — `test_metrics_conductor_by_kind.py` is 477 lines; split its cases by kind into separate files that share the record helpers
+### a call that echoes `$?` where the code it printed cannot be read back from the end of its output counts as neither exited 0 nor exited 3, so a veri script run right after it is `other` ⟦criterion 1⟧
+- Large Module: Extract Class — `metrics_sessions.py` is 422 lines; move the call classification (`printed_status`, `only_reads`, `call_kind` and their patterns) into its own module
+- Deep Nesting: Extract Function — in `only_reads` (`metrics_sessions.py`), the `return False` for a command outside `READING_COMMANDS` sits 4 blocks deep; extract the per-word check
+- Magic Literal: Replace Magic Literal — the `"name"` key is written out 3 or more times in `call_kind` (`metrics_sessions.py`); give it a constant like the other record keys
+- test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the hand-built `printed = {"type": "user", ... "content": ..., "is_error": False}` record is repeated in the echoed-status tests, including the one this cycle added (around lines 405, 443, 457, 471 and 485); one helper taking the tool-use id and the output would replace them
