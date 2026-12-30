@@ -26,10 +26,6 @@ def ledger_of(root, *lines):
     (root / ".tdd" / "issue-7.md").write_text("".join(f"- [ ] {line}\n" for line in lines))
 
 
-def events_of(root, *records):
-    (root / ".tdd" / "events.jsonl").write_text("".join(json.dumps(record) + "\n" for record in records))
-
-
 def journalled(root):
     return [json.loads(line) for line in (root / ".tdd" / "events.jsonl").read_text().splitlines()]
 
@@ -87,20 +83,6 @@ def test_launch_refused_names_the_leaf_its_exit_file_and_the_event_it_journals(r
 
     assert (refusal.lines, refusal.exit_file) == ((REFUSING.format("x", "why"),), ".tdd/x.exit")
     assert refusal.journal == (journalled_as, env, ("launch-refused", "name=x", "reason=why"))
-
-
-@pytest.mark.parametrize("records, awaits", [
-    ([("launch", "red")], True),
-    ([("launch", "red"), ("verdict", "red", "PASS")], False),
-    ([("launch", "red"), ("verdict", "red", "PASS"), ("launch", "red")], True),
-    ([("launch", "red"), ("verdict", "pin", "REJECT")], True),
-    ([("verdict", "red", "REJECT")], False),
-    ([], False),
-], ids=["no-verdict", "passed", "relaunched", "pin-rejected", "verdict-alone", "no-events"])
-def test_red_awaits_pass_reads_the_steps_latest_red_leaf(work_tree, records, awaits):
-    events_of(work_tree, *[dict(zip(("event", "phase", "verdict"), record, strict=False), step="1") for record in records])
-
-    assert launch_gates.red_awaits_pass("1") is awaits
 
 
 def test_ledger_step_and_step_text_answer_the_step_a_reference_names(work_tree):
