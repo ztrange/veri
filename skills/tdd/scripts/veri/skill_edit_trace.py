@@ -26,14 +26,12 @@ def changed_sentences(before, after):
     return [s for s in _sentences(after) if s not in held]
 
 
-CLAIM_ID = re.compile(r"[A-Za-z][A-Za-z0-9-]*\d[A-Za-z]*")
-
-
 def _verb_first(line):
     """`line` with an id-first claim line (`<id> <VERB> ...`) turned verb-first; any other line as it is. Only a first
     word shaped like a claim id flips, so prose such as `All TRACED claims cite HEAD.` stays prose."""
+    claim_id = r"[A-Za-z][A-Za-z0-9-]*\d[A-Za-z]*"
     words = line.split()
-    flips = words[1:2] in [[word] for word in CLAIM_WORDS] and CLAIM_ID.fullmatch(words[0])
+    flips = words[1:2] in [[word] for word in CLAIM_WORDS] and re.fullmatch(claim_id, words[0])
     return " ".join([words[1], words[0]] + words[2:]) if flips else line
 
 
