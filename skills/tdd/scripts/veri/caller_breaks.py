@@ -136,7 +136,8 @@ def migrate_commits(n, wt):
 
 
 def owing(n, wt, commits):
-    """The files that owe a row: changed by <commits>, at the branch base and at HEAD, no test file, not in .tdd/."""
+    """The files that owe a row: changed by <commits>, at the branch base and at HEAD, not Markdown, no test file,
+    not in .tdd/."""
     def paths(*command):
         return set(filter(None, fused.checked(LABEL, "git", *command, cwd=wt).split("\0")))
 
@@ -145,4 +146,5 @@ def owing(n, wt, commits):
         changed |= paths("diff-tree", "-r", "-z", "--name-only", sha + "~1", sha)
     for rev in (fused_step.branch_base(LABEL, wt, n), "HEAD"):
         changed &= paths("ls-tree", "-r", "-z", "--name-only", rev)
-    return {path for path in changed if not path.startswith(".tdd/") and not case_reader.is_test_path(path)}
+    return {path for path in changed
+            if not (path.startswith(".tdd/") or path.endswith(".md") or case_reader.is_test_path(path))}
