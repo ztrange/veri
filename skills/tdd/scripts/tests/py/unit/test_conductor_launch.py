@@ -529,3 +529,13 @@ def test_conductor_launch_never_imports_run_conductor():
     imported += [node.module or "" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
 
     assert [name for name in imported if "run_conductor" in name] == []
+
+
+def test_6604_conduct_journals_nothing_and_counts_nothing_for_a_stream_line_repeating_an_assistant_message_id(
+        turn_lines_before_exit):
+    seen = turn_lines_before_exit(
+        [assistant_record("msg_1", session_id="4d1a"), assistant_record("msg_1", session_id="4d1a"),
+         assistant_record("msg_2", session_id="4d1a"), assistant_record("msg_3", session_id="last")], "last")
+
+    assert [(int(row["num_turns"]), float(row["total_cost_usd"])) for row in seen if row["session"] == "4d1a"] == [
+        (1, pytest.approx(0.8)), (2, pytest.approx(1.6))]
