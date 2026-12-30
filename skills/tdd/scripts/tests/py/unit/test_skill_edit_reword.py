@@ -755,3 +755,25 @@ def test_an_untraced_row_the_journal_already_has_a_row_reworded_event_for_exits_
     said = any(line.startswith("skill-edit-step.sh: row-untraced:") and "already corrected" in line
                for line in err.split("\n"))
     assert ([name for name, _, _ in launched if name == "develop-row"], code, said) == ([], 1, True), err
+
+
+@pytest.mark.parametrize("unit, row_id", [("unit.md", "A1"), ("other.md", "A2")],
+                         ids=["another-row-of-the-unit", "same-id-of-another-unit"])
+def test_a_row_reworded_event_for_another_row_or_unit_still_launches_develop_row_6608(
+        tmp_path, monkeypatch, run_cli, unit, row_id):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.test/acme/widgets.git\n')
+    event = importlib.import_module("veri.skill_edit_step").event
+    event.append_at(event.RunPlace(".", {"issue": "7"}), "row-reworded",
+                    ["unit=" + unit, "id=" + row_id, "old=The widget is a ball.", "new=The widget is a disc."])
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                                     {"develop-row": "CANNOT A2 no true text keeps the ask"}, journal=True)
+
+    assert [name for name, _, _ in launched if name == "develop-row"] == ["develop-row"]
