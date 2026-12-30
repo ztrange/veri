@@ -103,3 +103,17 @@ def test_6635_live_leaf_still_answers_a_live_owner_with_a_start_time_on_line_2_w
     monkeypatch.setattr(os, "kill", lambda pid, sig: None)
 
     assert leaf_alive.live_leaf(str(ownerfile)) == ("4242", "verify")
+
+
+def test_6635_live_leaf_given_no_root_answers_none_when_the_owners_exit_file_exists_under_the_current_directory(
+        tmp_path, monkeypatch):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("4242 verify\n")
+    cwd = tmp_path / "cwd"
+    (cwd / ".tdd").mkdir(parents=True)
+    (cwd / ".tdd" / "verify.exit").write_text("0\n")
+    monkeypatch.chdir(cwd)
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) is None
