@@ -87,3 +87,12 @@ def test_6615_a_turn_of_bash_calls_that_only_read_or_print_files_is_of_kind_read
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"read": shaped["by_phase"]["develop-green"]}
+
+
+def test_6615_a_turn_whose_bash_command_also_runs_a_command_outside_the_reading_list_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    mixed = calling(turn(1, 150), ("Bash", {"command": "cat a; git commit -m x"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*mixed, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
