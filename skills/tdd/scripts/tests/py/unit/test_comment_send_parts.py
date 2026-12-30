@@ -185,3 +185,25 @@ def test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_fi
         ("comment-queued", "green"), ("comment", "red")]
     assert all(held_at_each_post) and not held.exists()
     assert code == 0
+
+
+def test_a_held_text_too_long_alone_is_sent_as_consecutive_pieces_within_the_limit_that_join_to_it(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or URL)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    text = "".join("line %05d\n" % n for n in range(10000))
+    own = "own\n" * 10000
+    held_comments.keep_held(str(held), [("green", text)])
+
+    code = comment_post.send_parts(comment_post.Comment("7", "red", own))
+
+    assert code == 0
+    assert max(len(body) for body in posted) <= 65536
+    assert "".join(posted[:-1]) == text
+    assert posted[-1] == own
