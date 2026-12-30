@@ -23,7 +23,7 @@ USED_ONLY_BY_TESTS = {
     "tunables.TABLE": "the table the tunable audits read; code reads it through get and resolve",
     "tunables.Tunable": "the table's entry type, built by the table and read by the tunable audits",
 }
-MOST_ALLOWANCES = 9
+MOST_ALLOWANCES = 6
 
 _NAME = re.compile(r"[A-Za-z_]\w*(?:\(.*\))?$")
 _IDENT = re.compile(r"[A-Za-z_]\w*")
@@ -330,7 +330,7 @@ def test_the_allowance_for_names_only_the_suite_uses_is_a_shrinking_ratchet(veri
             stale.append(key)
 
     assert not stale, f"allowances no longer needed (used by a sibling, unlisted, or without a reason): {stale}"
-    assert len(USED_ONLY_BY_TESTS) <= MOST_ALLOWANCES
+    assert len(USED_ONLY_BY_TESTS) == MOST_ALLOWANCES
 
 
 @pytest.mark.tree_audit("every module of veri/")
