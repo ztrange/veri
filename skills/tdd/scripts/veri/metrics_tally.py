@@ -27,6 +27,8 @@ from metrics_runs import span
 from metrics_sessions import COST_KEY, DOLLARS
 
 GREEN = "green"
+STEP = "step"
+PHASE = "phase"
 
 SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch", "diff", GREEN, "pin", "red")}
 
@@ -109,14 +111,14 @@ class Tally:
         actor = line.get("actor")
         if actor not in ROLES:
             return None
-        attempt = (line.get("step", ""), line.get("phase", ""), line.get("attempt", ""), actor)
+        attempt = (line.get(STEP, ""), line.get(PHASE, ""), line.get("attempt", ""), actor)
         return self.row_in(self.by_model, (actor, self.models.get(attempt, "")), PHASE_COLUMNS)
 
     def leaf_kind(self, line):
         """The kind of the leaf a line is about: its own `name`, else the name of the `launch` sharing its step, phase,
         attempt and actor, less a trailing -<digits>; "unnamed" when neither names one."""
         name = line.get("name") or self.launch_names.get(
-            (line.get("step", ""), line.get("phase", ""), line.get("attempt", ""), line.get("actor")))
+            (line.get(STEP, ""), line.get(PHASE, ""), line.get("attempt", ""), line.get("actor")))
         return re.sub(r"-[0-9]+$", "", name) if name else UNNAMED
 
     def rows_for(self, subject):
@@ -163,8 +165,8 @@ class Tally:
     def take(self, line):
         """Fold one event of the log into the tables."""
         event = line.get("event", "")
-        step = line.get("step", "")
-        phase = line.get("phase", "")
+        step = line.get(STEP, "")
+        phase = line.get(PHASE, "")
         self.route_green_rejects(event, step, line)
         if event in ("step-start", "step-done") and step:
             self.take_step_bound(line)
@@ -179,7 +181,7 @@ class Tally:
         self.count_event(event, step, phase, line)
 
     def take_step_bound(self, line):
-        step = line["step"]
+        step = line[STEP]
         self.step_mark(step)[line["event"]] = line
         if line["event"] == "step-done":
             self.recovered.add(step)
@@ -204,14 +206,14 @@ class Tally:
         self.structural = line
 
     def take_pin(self, line, attempt):
-        step = line.get("step", "")
+        step = line.get(STEP, "")
         if step:
             self.recovered.add(step)
             self.step_mark(step)[KIND] = "pin"
 
     def take_launch(self, line, attempt):
-        step = line.get("step", "")
-        phase = line.get("phase", "")
+        step = line.get(STEP, "")
+        phase = line.get(PHASE, "")
         attempt_no = line.get("attempt", "")
         self.launched[(step, phase, attempt_no)] = line
         if phase in ("red", "pin", GREEN) or phase.startswith("red-"):
@@ -220,8 +222,8 @@ class Tally:
         self.step_mark(step).setdefault("leaf phases", set()).add(phase)
 
     def take_exit(self, line, attempt):
-        step = line.get("step", "")
-        phase = line.get("phase", "")
+        step = line.get(STEP, "")
+        phase = line.get(PHASE, "")
         launch = self.launched.get((step, phase, line.get("attempt", "")))
         awake = span(reading(launch, "awake", self.clocked), reading(line, "awake", self.clocked))
         seconds = int(awake if awake is not None else (line.get("secs") or 0))
@@ -232,14 +234,14 @@ class Tally:
             self.open_pass(step)[WALL] += seconds
 
     def take_usage(self, line, attempt):
-        self.count_usage(Subject(line.get("phase", ""), line.get("step", ""), line), attempt)
+        self.count_usage(Subject(line.get(PHASE, ""), line.get(STEP, ""), line), attempt)
 
     def take_conductor_turn(self, line, attempt):
         self.last_turn_lines[line["session"]] = line
 
     def take_verdict(self, line, attempt):
-        step = line.get("step", "")
-        phase = line.get("phase", "")
+        step = line.get(STEP, "")
+        phase = line.get(PHASE, "")
         word = line.get("verdict")
         if phase and step and word in ("PASS", "REJECT"):
             self.first_verdicts.setdefault((phase, step), word)
@@ -258,7 +260,7 @@ class Tally:
             self.settle_pass(step, current)
 
     def take_refactor_skipped(self, line, attempt):
-        step = line.get("step", "")
+        step = line.get(STEP, "")
         if step:
             self.open_pass(step)["verdict"] = "skipped"
             if line.get("reason") == "switched-off":
@@ -270,7 +272,7 @@ class Tally:
             self.switched_off_by[skipped] = self.switched_off_by.get(skipped, 0) + 1
 
     def take_settling_skip(self, line, attempt):
-        self.settle(line.get("step"))
+        self.settle(line.get(STEP))
         self.take_switched_off(line, attempt)
 
     def settle(self, step):
@@ -291,8 +293,8 @@ class Tally:
 
     def take_revise(self, line, attempt):
         """True when the event names a step: it is then not counted."""
-        step = line.get("step", "")
-        phase = line.get("phase", "")
+        step = line.get(STEP, "")
+        phase = line.get(PHASE, "")
         if phase:
             self.revise_cycles[phase] += 1
         if not step:
@@ -304,14 +306,14 @@ class Tally:
         return True
 
     def take_reroute(self, line, attempt):
-        step = line.get("step", "")
+        step = line.get(STEP, "")
         if step and line.get("kind") == "repair":
             phases = self.step_mark(step).setdefault("revise phases", {})
-            phases.setdefault(line.get("phase", ""), (0, line.get("budget", "")))
+            phases.setdefault(line.get(PHASE, ""), (0, line.get("budget", "")))
 
     def take_refactor(self, line, attempt):
         """True when the event names a step: it is then not counted."""
-        step = line.get("step", "")
+        step = line.get(STEP, "")
         if not step:
             return False
         mark = self.step_mark(step)
@@ -326,7 +328,7 @@ class Tally:
 
     def take_cell_mark(self, line, attempt):
         """True when the event names a step: it is then not counted."""
-        step = line.get("step", "")
+        step = line.get(STEP, "")
         if not step:
             return False
         column, attribute = CELL_MARKS[line["event"]]
