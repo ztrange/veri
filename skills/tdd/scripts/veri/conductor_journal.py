@@ -8,10 +8,12 @@ import event
 import harvest_usage
 from issue_thread import run_worktree
 
+SESSION_ID = "session_id"
+
 
 def journal_turn(issue, logs, record):
-    if "session_id" in record and os.path.isdir(run_worktree(issue)):
-        log = logs[record["session_id"]]
+    if SESSION_ID in record and os.path.isdir(run_worktree(issue)):
+        log = logs[record[SESSION_ID]]
         turns = log.opened["turns"]
         log.take_assistant(record)
         if log.opened["turns"] == turns:
@@ -19,7 +21,7 @@ def journal_turn(issue, logs, record):
         place = event.RunPlace(run_worktree(issue),
                                event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
         with contextlib.suppress(SystemExit):
-            event.mark_at(place, "conductor-turn", ["session=%s" % record["session_id"],
+            event.mark_at(place, "conductor-turn", ["session=%s" % record[SESSION_ID],
                                                     "num_turns=%d" % log.opened["turns"],
                                                     "total_cost_usd=%s" % log.opened["cost"]])
 
@@ -46,6 +48,6 @@ def record_conductor_usage(issue, records, first_turn):
             for key in ("cache_read_input_tokens", "cache_creation_input_tokens"):
                 if first_turn and key in first_turn[0]:
                     pairs.append("first_turn_%s=%s" % (key, first_turn[0][key]))
-            if "session_id" in records[-1]:
-                pairs.append("session=%s" % records[-1]["session_id"])
+            if SESSION_ID in records[-1]:
+                pairs.append("session=%s" % records[-1][SESSION_ID])
             event.mark_at(place, "usage", pairs)
