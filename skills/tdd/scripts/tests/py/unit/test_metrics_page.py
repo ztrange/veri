@@ -74,6 +74,7 @@ def rich_events():
     events += [e(1780, "conductor", "", "two", "adjudicated", cause="x", outcome="retry", reason="r"),
                e(1781, "conductor", "", "two", "adjudicated", cause="x", outcome="bail", reason="r"),
                e(1782, "conductor", "refactor", "two", "verify-refactor-skipped", reason="switched-off")]
+    events += [e(1785, "conductor", "", "", "stop"), e(1790, "conductor", "", "", "resume")]
     # step "three": a pin; step "four": a pin-satisfied verdict; "five": cover/transform only; "six": reroute repair.
     events += [e(1800, "conductor", "", "three", "step-start")]
     events += _leaf("three", 1805, "verifier", "pin", 1, 10, "verdict-pin", usage=_usage(sonnet, 1, "0.08", (1, 1, 1, 1), 500), verdict="PASS")
@@ -139,7 +140,7 @@ def rich_report(root, monkeypatch, metrics):
 
 EXPECTED = """### 📊 Metrics — issue 108
 
-Wall time for the issue: 4100 s
+Wall time for the issue: 4095 s
 Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 4 of 4 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/999.
