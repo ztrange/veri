@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from repo_builder import git
+from repo_builder import git, new_repo
 from stub_script import write_stub
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
@@ -56,7 +56,7 @@ def test_6598_plan_publish_read_through_a_pipe_returns_3_while_develop_legacy_st
     release, gave_up, ended = tmp_path / "release", tmp_path / "gave-up", tmp_path / "ended"
     env = dict(os.environ, PATH="%s:%s" % (bin_dir, os.environ["PATH"]), VERI_GH_DRIVER="auto",
                RELEASE=str(release), GAVE_UP=str(gave_up), ENDED=str(ended))
-    git(tmp_path, "init", "-q", "-b", "feature-12", "wt")
+    new_repo(wt, "feature-12")
     (wt / ".git" / "info").mkdir(exist_ok=True)
     (wt / ".git" / "info" / "exclude").write_text(".tdd/\n")
     git(wt, "commit", "-q", "--allow-empty", "-m", "init")
