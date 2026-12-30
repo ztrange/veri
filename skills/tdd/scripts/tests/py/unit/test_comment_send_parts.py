@@ -91,10 +91,36 @@ def test_the_held_texts_are_posted_in_the_comment_after_its_own_text_and_the_hel
     held = pathlib.Path(held_comments.held_file())
     held.parent.mkdir(exist_ok=True)
     held_comments.keep_held(str(held), [("green", "first held\n"), ("refactor", "second held\n")])
-    before = held.read_text()
 
     code = comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"))
 
     assert code == 0
     assert posted == [("7", "the body\n\nfirst held\n\nsecond held\n")]
+    assert not held.exists()
+
+
+def test_the_held_file_is_left_by_a_send_with_no_answer_and_removed_by_one_github_accepts(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(comment_post.github_queue, "down", lambda top: False)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    held_comments.keep_held(str(held), [("green", "held\n")])
+    before = held.read_text()
+
+    def no_answer(number, body):
+        raise github.NoAnswer("")
+
+    monkeypatch.setattr(github, "gh_issue_comment", no_answer)
+    with pytest.raises(github.NoAnswer):
+        comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"))
     assert held.read_text() == before
+
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: URL)
+    code = comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"))
+
+    assert code == 0
+    assert not held.exists()
