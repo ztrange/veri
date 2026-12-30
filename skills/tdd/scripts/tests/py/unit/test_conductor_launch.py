@@ -554,3 +554,15 @@ def test_6604_conduct_journals_one_turn_line_for_an_assistant_message_id_repeate
 
     assert [(int(row["num_turns"]), float(row["total_cost_usd"])) for row in seen if row["session"] == "4d1a"] == [
         (1, pytest.approx(0.8))]
+
+
+def test_6604_conduct_journals_a_turn_on_a_model_with_no_known_price_as_one_more_turn_and_no_more_dollars(
+        turn_lines_before_exit):
+    unpriced = assistant_record("msg_2", session_id="4d1a")
+    unpriced["message"]["model"] = "claude-unlisted-1"
+
+    seen = turn_lines_before_exit(
+        [assistant_record("msg_1", session_id="4d1a"), unpriced, assistant_record("msg_3", session_id="last")], "last")
+
+    assert [(int(row["num_turns"]), float(row["total_cost_usd"])) for row in seen if row["session"] == "4d1a"] == [
+        (1, pytest.approx(0.8)), (2, pytest.approx(0.8))]
