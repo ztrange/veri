@@ -749,3 +749,46 @@ def test_6604_conduct_journals_a_turn_line_still_being_written_at_stream_end_ahe
     events = [json.loads(line)["event"] for line in journal.read_text().splitlines()]
     assert (held_past_stream_end, [name for name in events if name in ("conductor-turn", "usage")]) == (
         [True], ["conductor-turn", "usage"])
+
+
+@pytest.mark.parametrize("blocked_on", ["write", "publish"])
+def test_6604_conduct_stops_waiting_for_a_turn_line_still_blocked_at_session_end_and_keeps_its_exit_code(
+        launching, main_tree, monkeypatch, capfd, fake_processes, blocked_on):
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    git_dir = run_state_of(main_tree).parent / ".git"
+    git_dir.mkdir(parents=True)
+    (git_dir / "HEAD").write_text("ref: refs/heads/tdd/4242-slug\n")
+    for config in (git_dir / "config", main_tree / ".git" / "config"):
+        config.write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+    monkeypatch.setattr(launching, "TURN_WAIT_SECONDS", 0.05, raising=False)
+    released, unblocked = threading.Event(), threading.Event()
+
+    def block():
+        released.wait(1)
+        unblocked.set()
+
+    append_once = launching.journal_files.append_once
+
+    def append_once_that_can_block(path, data):
+        if blocked_on == "write" and b'"conductor-turn"' in data:
+            block()
+        append_once(path, data)
+
+    monkeypatch.setattr(launching.journal_files, "append_once", append_once_that_can_block)
+    monkeypatch.setattr(importlib.import_module("run_records"), "push",
+                        lambda top, issue: block() if blocked_on == "publish" else None)
+
+    def claude_that_exits_3(line, **kwargs):
+        os.write(1, json.dumps(assistant_record("msg_1", session_id="4d1a")).encode() + b"\n")
+        return 3, "", ""
+
+    fake_processes.answers({"claude": claude_that_exits_3}, default=(0, "", ""))
+
+    code = launching.conduct(b"the prompt", "4242", {})
+    returned_while_blocked = not unblocked.is_set()
+    released.set()
+
+    assert (returned_while_blocked, unblocked.wait(1), code) == (True, True, 3)
