@@ -651,3 +651,20 @@ def test_a_baseline_longer_than_the_latest_green_all_tier_run_sets_every_probes_
     run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert reached == ["4000", "4000"]
+
+
+def test_an_unset_probe_timeout_leaves_another_environment_variable_reaching_every_probe_unchanged_6598(
+        tmp_path, run_cli, fake_processes, legacy_functions, monkeypatch):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    watch_probe_limits(tmp_path, fake_processes)
+    reached = []
+
+    def unnoticed(line, env=None, **_):
+        reached.append((os.environ if env is None else env).get("VERI_6598_BYSTANDER"))
+        return 1, "", ""
+
+    with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": unnoticed})
+
+    run_cli(legacy_functions, ["7"], env={"VERI_6598_BYSTANDER": "kept as it was"}, cwd=tmp_path)
+
+    assert reached == ["kept as it was", "kept as it was"]
