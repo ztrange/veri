@@ -17,7 +17,7 @@
 # The heartbeat is the leaf's; a `verdict-<phase>` supervision is the wrapper around a
 # verifier leaf that is already supervised under its own name, so it keeps only the hard
 # timeout and never kills for a silence that is the wrapper's rather than the verifier's
-# (the reasoning is where `watched` is set in veri/supervise.py).
+# (the reasoning is where `watched` is set in veri/launch_gates.py).
 # A killed leaf is retried up to VERI_STUCK_RETRIES times (default 1) on a fresh attempt; if
 # it still can't recover it is reported as `killed-stuck`, which the conductor turns into a
 # clean bail — unless its log already holds the leaf's closing result record, in which case the
