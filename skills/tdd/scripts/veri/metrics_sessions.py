@@ -74,9 +74,10 @@ BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
 ECHOES_STATUS = r"\becho\s.*\$\?\"?$"
 
 
-def printed_failure(command, output):
-    """Whether `command` ends by echoing `$?` and the code that ends `output` is not 0."""
-    return bool(re.search(ECHOES_STATUS, command or "") and re.search(r"[1-9]\d*$", output))
+def printed_status(command, output):
+    """The code that ends `output` when `command` ends by echoing `$?`, else None."""
+    code = re.search(ECHOES_STATUS, command or "") and re.search(r"\d+$", output)
+    return code[0] if code else None
 
 
 def only_reads(command):
@@ -265,10 +266,13 @@ class ConductorLog:
             if self.opened.pop("results_over", False):
                 self.opened["exited_3"] = set()
             self.opened["exited_3"] |= {self.commands.get(block.get("tool_use_id")) for block in results
-                                        if block.get("is_error")
-                                        and str(block.get("content")).split("\n")[0] == "Exit code 3"}
+                                        if (block.get("is_error")
+                                            and str(block.get("content")).split("\n")[0] == "Exit code 3")
+                                        or printed_status(self.commands.get(block.get("tool_use_id")),
+                                                          str(block.get("content"))) == "3"}
         if any(block.get("is_error")
-               or printed_failure(self.commands.get(block.get("tool_use_id")), str(block.get("content")))
+               or printed_status(self.commands.get(block.get("tool_use_id")),
+                                 str(block.get("content"))) not in (None, "0")
                for block in results):
             self.turn_rows.not_next.add(self.next_position())
 
