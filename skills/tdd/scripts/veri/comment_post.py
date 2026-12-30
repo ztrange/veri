@@ -37,7 +37,8 @@ def post_and_record(comment, target=None):
 def send_parts(comment, target=None):
     journaled_url = operator.methodcaller("rstrip", "\n") if comment.kind == "step-done" else str
     limit = None if comment.kind in ENDING_KINDS else 3
-    return deliver(Delivery(journaled_url, target, limit, queued=[]), comment, taken=lambda: None)
+    body = joined([(comment.kind, comment.body), *held_sections(held_file())])
+    return deliver(Delivery(journaled_url, target, limit, queued=[]), comment._replace(body=body), taken=lambda: None)
 
 
 def deliver(delivery, comment, taken):

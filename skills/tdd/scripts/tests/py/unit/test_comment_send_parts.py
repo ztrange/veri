@@ -1,6 +1,7 @@
 """send_parts: a comment posted to its issue and journaled."""
 import importlib
 import json
+import pathlib
 
 import pytest
 
@@ -77,3 +78,23 @@ def test_a_comment_that_ends_a_run_is_posted_after_all_five_saved_entries_are_la
     assert code == 0
     assert [body.splitlines()[0] for body in posted] == ["saved 1", "saved 2", "saved 3", "saved 4", "saved 5", "the body"]
     assert not queue.entries_of(str(tmp_path))
+
+
+def test_the_held_texts_are_posted_in_the_comment_after_its_own_text_and_the_held_file_is_left(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append((number, body)) or URL)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    held_comments.keep_held(str(held), [("green", "first held\n"), ("refactor", "second held\n")])
+    before = held.read_text()
+
+    code = comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"))
+
+    assert code == 0
+    assert posted == [("7", "the body\n\nfirst held\n\nsecond held\n")]
+    assert held.read_text() == before
