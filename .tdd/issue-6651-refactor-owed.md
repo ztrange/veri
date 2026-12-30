@@ -29,3 +29,6 @@
 - test-only | Duplicated Code: Extract Function — move the held-file setup (`held_file()` path, make its parent, `keep_held`) repeated in test_comment_send_parts.py into one helper
 - test-only | Duplicated Code: Extract Function — move the saved-queue setup (stub `issue_comments` and `sleep`, queue five `saved` entries) repeated in test_comment_send_parts.py into one helper
 - test-only | Long Function: Extract Function — the body of `test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_first_and_the_own_last` is over 30 lines
+### Once `send_parts` has queued one part behind saved entries, it queues the next part behind it too, landing no further saved entry and posting nothing: five saved entries and a comment of two parts land three entries and queue both parts, the parts sharing one `Delivery` ⟦replacement⟧ ⟦criterion 1⟧
+- Duplicated Code: Extract Function — `send_parts` (comment_post.py:38-42) repeats the set-up of `post_and_record` (comment_post.py:23-27). Left unmerged because the issue has `post_and_record` deleted, which removes the second copy.
+- test-only | Duplicated Code: Extract Function — the set-up in test_comment_send_parts.py that stubs GitHub and queues five saved entries (at lines 47-52, 69-74, 168-172 and 252-257, the last from this step) could become one helper.
