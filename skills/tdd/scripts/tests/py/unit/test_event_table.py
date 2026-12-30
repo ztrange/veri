@@ -227,3 +227,13 @@ def test_6608_the_table_accepts_row_reworded_as_the_kind_of_comment_queued():
     from veri import event_table
 
     assert event_table.valid("comment-queued", "kind", "row-reworded")
+
+
+def test_6645_the_table_declares_caused_by_with_one_required_whole_caused_by_key():
+    from veri import event_table
+
+    declared = "caused-by" in event_table.EVENTS and [
+        (key, event_table.format("caused-by", key), key in event_table.required("caused-by"))
+        for key in event_table.keys("caused-by")]
+
+    assert declared == [("caused_by", ("whole", False), True)]
