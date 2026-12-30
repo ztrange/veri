@@ -42,3 +42,4 @@
 ### an attempt that has two `REJECT` verdict lines in one launch adds its seconds and dollars to rework once: a small case in `test_metrics_tally.py` ⟦criterion 2⟧
 - Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_tally.py` is 431 lines, over 400; the attempt bookkeeping (`attempts_spent`, `thrown_away`, `unsettled`, `earlier_launches`, `rejected`, `lost`) could move into its own class in its own module
 - test-only | Duplicated Code: Extract Function — `test_metrics_tally.py` writes the same `launch`/`exit`/`usage` `take` lines for one leaf in many cases, including this cycle's two-`REJECT` case; one module-level helper could feed them all
+taken | Magic Literal: Replace Magic Literal — the phase names `"green"`, `"pin"` and `"refactor"` are each written out in 3 or more places in `skills/tdd/scripts/veri/metrics_tally.py`; name each once
