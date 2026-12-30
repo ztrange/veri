@@ -441,3 +441,4 @@ not-done | budget-spent | Large Module: Extract Class — `skills/tdd/scripts/ve
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"functions"`, `"unit_tests"`, `"build_bytes"`, `"dependencies"` and `"dependencies_direct"` keys in `codebase_health.py` as constants
 not-done | budget-spent | Repeated Switch: Extract Function — `repository_figures` tests `language == PYTHON_SUFFIX` twice; give each language one function for its fast run and its remaining figures
 not-done | budget-spent | Mysterious Name: Rename Variable — `unparsed` in `tally_files` also holds a file missing from the working tree; rename it to `uncounted`
+not-done | budget-spent | Leaky Scope: Move Statements into Function — move module constants used by only one function, such as `GO_DECLARATION`, `GO_TEST`, `GO_BUILD_LINE`, `PYTEST_RAN`, `PYTEST_SUMMARY` and `COVERAGE_CONFIG`, into that function
