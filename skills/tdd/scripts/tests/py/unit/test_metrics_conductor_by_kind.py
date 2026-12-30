@@ -434,6 +434,17 @@ def test_6615_a_cd_or_echo_writing_to_a_file_beside_a_veri_script_makes_the_turn
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 2}
 
 
+def test_6615_a_bash_command_with_no_veri_script_among_its_parts_is_of_kind_other_never_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": "cd /r & echo started"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *running, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
 def test_6615_a_command_substitution_running_only_a_veri_script_inside_a_veri_script_s_line_leaves_the_turn_next(
         tmp_path, monkeypatch, capsys, metrics):
     command = 'VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-7.md)" $S/event.sh step-start'
