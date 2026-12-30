@@ -76,6 +76,7 @@ from prices import family as family
 
 USAGE = "usage: metrics.sh <issue-number> [--json]"
 JSON = "--json"
+WORKDIR = "."
 
 
 def render(issue, path, ledger):
@@ -99,7 +100,7 @@ def rendered(issue):
     """
     if not issue:
         return 2, "", USAGE + "\n"
-    return 0, report(issue, ".tdd/events.jsonl", run_dir.ledger(".", issue)), ""
+    return 0, report(issue, ".tdd/events.jsonl", run_dir.ledger(WORKDIR, issue)), ""
 
 
 def json_row(row_counts, columns):
@@ -161,16 +162,16 @@ def main(argv):
     issue = argv[0]
     write = print_json if argv[1:] == [JSON] else (lambda *where: report(*where, stream=sys.stdout))
     events = ".tdd/events.jsonl"
-    carried = None if has_events(events, issue) else run_ref.read(issue, "events.jsonl", ".")
+    carried = None if has_events(events, issue) else run_ref.read(issue, "events.jsonl", WORKDIR)
     if not carried:
-        write(issue, events, run_dir.ledger(".", issue))
+        write(issue, events, run_dir.ledger(WORKDIR, issue))
         return 0
     with tempfile.TemporaryDirectory() as elsewhere:
         os.mkdir(os.path.join(elsewhere, ".tdd"))
         fetched = os.path.join(elsewhere, events)
         with open(fetched, "w", encoding="utf-8") as f:
             f.write(carried)
-        write(issue, fetched, run_dir.ledger(".", issue))
+        write(issue, fetched, run_dir.ledger(WORKDIR, issue))
     return 0
 
 
