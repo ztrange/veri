@@ -1632,3 +1632,53 @@ def test_6324_commit_that_appends_the_rebuild_pairs_carries_only_the_ledger_and_
     assert (code, git(tmp_path, "diff", "--name-only", built, "HEAD").splitlines()) == (
         1, [".tdd/issue-7-added.md", ".tdd/issue-7.md"])
     assert git(tmp_path, "diff", "--name-only", "HEAD").splitlines() == ["modified.txt", "staged.txt"]
+
+
+def pytest_cases(*names):
+    return "".join(f"def test_{name}():\n    assert '{name}'\n\n\n" for name in names)
+
+
+def go_cases(*names):
+    return "package parse\n" + "".join(
+        f'\nfunc Test_{name}(t *testing.T) {{\n\tt.Log("{name}")\n}}\n' for name in names)
+
+
+def shell_cases(*names):
+    return "python3 - <<'PY'\n" + pytest_cases(*names) + "PY\n"
+
+
+@pytest.mark.process("git commits in a scratch repository, then cases_added reading them back")
+@pytest.mark.parametrize("write, held, added, moved, answers", [
+    (pytest_cases, "tests/test_held.py", "tests/test_added.py", "tests/test_moved.py",
+     (["tests/test_held.py::test_new"], ["tests/test_added.py::test_new"], ["tests/test_moved.py::test_old"])),
+    (go_cases, "held_test.go", "added_test.go", "moved_test.go",
+     (["held_test.go"], ["added_test.go"], ["moved_test.go"])),
+    (shell_cases, "tests/held.sh", "tests/added.sh", "tests/moved.sh",
+     (["tests/held.sh"], ["tests/added.sh"], ["tests/moved.sh"])),
+], ids=["pytest", "go", "shell"])
+@pytest.mark.parametrize("change", ["adds-case", "new-file", "renamed-file"])
+def test_6647_cases_added_answers_the_cases_a_steps_commit_put_under_a_path(
+    tmp_path, monkeypatch, change, write, held, added, moved, answers
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    step = "the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧"
+    ledger = tmp_path / ".tdd" / "issue-7.md"
+    ledger.parent.mkdir()
+    ledger.write_text(f"- [ ] {step}\n", encoding="utf-8")
+    new_repo(tmp_path, "tdd/7-x")
+    (tmp_path / held).parent.mkdir(exist_ok=True)
+    (tmp_path / held).write_text(write("old"), encoding="utf-8")
+    commit_all(tmp_path, "plan")
+    if change == "adds-case":
+        (tmp_path / held).write_text(write("old", "new"), encoding="utf-8")
+    elif change == "new-file":
+        (tmp_path / added).write_text(write("new"), encoding="utf-8")
+    else:
+        git(tmp_path, "mv", held, moved)
+    ledger.write_text(f"- [x] {step}\n", encoding="utf-8")
+    commit_all(tmp_path, "feat: the step")
+    monkeypatch.chdir(tmp_path)
+
+    answered = replacement_proof.cases_added([step], "7")
+
+    assert answered == answers[["adds-case", "new-file", "renamed-file"].index(change)]
