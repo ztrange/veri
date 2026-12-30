@@ -123,7 +123,8 @@ def test_a_row_answer_of_develop_row_launches_verify_row_with_old_text_new_text_
             + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
 
     launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
-                                     {"develop-row": "ROW A2 " + new_text})
+                                     {"develop-row": "ROW A2 " + new_text,
+                                      "verify-row": "REJECT the new text is not true of the code"})
 
     carried = [(command, [part in prompt for part in (ROW_TEXT, new_text, *sections)])
                for name, command, prompt in launched if name == "verify-row"]
@@ -137,7 +138,8 @@ def test_the_verify_row_prompt_holds_neither_the_trace_reason_nor_a_develop_row_
             + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
     answer = "%s %s\n\n%s %s\nROW A2 The widget has round corners." % outside
 
-    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, {"develop-row": answer})
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                                     {"develop-row": answer, "verify-row": "REJECT the new text is not true of the code"})
 
     leaked = [[part for part in (REASON, *outside) if part in prompt]
               for name, _, prompt in launched if name == "verify-row"]
@@ -170,7 +172,8 @@ def test_a_develop_row_answer_with_no_row_or_cannot_line_is_relaunched_once_and_
 
     launched = _launched_by_the_step(
         tmp_path, monkeypatch, run_cli, body,
-        {"develop-row": ["The row reads fine to me.", "ROW A2 " + new_text]}, events=events)
+        {"develop-row": ["The row reads fine to me.", "ROW A2 " + new_text],
+         "verify-row": "REJECT the new text is not true of the code"}, events=events)
 
     assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")],
             [fields for event, fields in events if event == "relaunch"],
