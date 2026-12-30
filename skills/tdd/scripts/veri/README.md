@@ -192,9 +192,6 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `split_cells(line)`, `table_cells(line)`: a table row's cells. `well_formed_row_id(row_id)`: bool. `malformed_row_id(lines)`: the first bad id, `None` when fine.
 - `list_path(unit)`: the `REQUIREMENTS.md` beside a unit.
 
-## skill_edit_reword
-- `propose_and_verify(request, line)`: for the trace's `UNTRACED` `line` on a row of the `TraceRequest`, writes `.tdd/develop-row.prompt` from `prompts/develop-row.md` and runs the `develop-row` leaf to its end, relaunched under `VERI_NO_VERDICT_RETRIES` with a `relaunch cause=no-verdict` event while the last line of its answer is neither a `ROW` nor a `CANNOT` line for that row's ID, and 2 with a `no-verdict:` line on stderr once those are spent; when the last line of its answer is `ROW <id> <text>`, does the same for the `verify-row` leaf, its prompt from `prompts/verify-row.md` with the old text, the new text and the issue body's `## Problem`, `## Goal` and `## Acceptance criteria` sections, those it has; the last line of the `develop-row` answer is printed to stderr; nothing when the request's rows are no `IssueRows` of a file named `issue-<n>-body`.
-
 ## session_env
 - `strip_session_env(env)`: removes the Claude Code session variables, and values carrying a session id, from `env`.
 
@@ -1158,6 +1155,13 @@ The outage file `.tdd/github-outage` of the main working tree, behind `github-ou
 - `git_operations_down(root)`: whether the file names Git Operations and neither Issues nor API Requests, so git cannot reach origin while GitHub's API still could.
 - `pull_requests_down(wt)`: whether the file in the main working tree above worktree <wt> names Pull Requests, so no draft PR can be opened (ON8).
 
+## comment_post
+The posting of one comment on a run's issue, for `comment` and `skill_edit_reword`.
+- `Comment(issue, kind, body)`: a comment to post.
+- `held_off(top)`: whether the queue hold in <top> stands, so a comment is queued with no GitHub call; False when <top> is None.
+- `post_and_record(comment, target=None)`: post it, to <target> when given, else with the run's held texts, or queue it while GitHub is down or refusing; either way it is journaled. 0, or 2 when the saved entries cannot be replayed; `github.NoAnswer` when GitHub gives no answer and it cannot be queued.
+- `queue(top, comment, taken=...)`: queue a `QueuedComment` GitHub did not take, print `queued <key>` and journal it.
+
 ## github_queue
 The issue writes a run queues while GitHub is down or refuses them, in `.tdd/github-queue` of the main working tree, behind `github-queue.sh replay` and `github-queue.sh close-landed <tip-sha>`.
 - `root(start=None)`: the main working tree the queue lives in, found from <start>; None when a linked worktree's gitdir cannot be read, so nothing is queued.
@@ -1347,6 +1351,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `skill_edit_files`: the file snapshots of a skill-edit step.
 - `skill_edit_scope`: whether a skill-edit attempt stayed in the step's scope.
 - `skill-edit-step.sh`: run a skill-edit step's author.
+- `skill_edit_reword`: the correction of an issue row the trace called untrue, by a `develop-row` leaf and a blind `verify-row` leaf.
 - `skill_edit_trace`: the changed sentences of a unit and the reading of the verify-trace-rows answer.
 - `skill_edit_tracing`: the verify-trace-rows leaf of a skill-edit step, its prompt, launch and the settling of its answers.
 - `stale-rows.sh`: requirements rows gone stale.

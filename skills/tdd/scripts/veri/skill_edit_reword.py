@@ -5,13 +5,12 @@ import pathlib
 import re
 import sys
 
-import comment
+import comment_post
 import event
 import event_log
 import event_table
 import fused
 import issue_body
-import prompt_template
 import requirements
 import skill_edit_rows
 import tunables
@@ -33,9 +32,12 @@ _Rewording = collections.namedtuple("_Rewording", "unit read new")
 def _run_leaf(leaf, pairs):
     """Runs the leaf to its end on its template filled with `pairs`, and returns its answer."""
     stem = ".tdd/" + leaf
-    template = prompt_template.read(os.path.join(SCRIPTS, "prompts", leaf + ".md"))
-    with open(stem + ".prompt", "wb") as f:
-        f.write(prompt_template.fill(template, [(name, value.encode()) for name, value in pairs]))
+    with open(os.path.join(SCRIPTS, "prompts", leaf + ".md")) as f:
+        prompt = f.read()
+    for name, value in pairs:
+        prompt = prompt.replace("{{%s}}" % name, value)
+    with open(stem + ".prompt", "w") as f:
+        f.write(prompt)
     fused.launch("row", ".", leaf, "run-leaf.sh", stem + ".prompt", env=None, out=stem + ".out", err=stem + ".err")
     fused.call(fused.script("wait-leaf.sh"), leaf)
     with open(stem + ".log") as f:
@@ -107,7 +109,7 @@ def _developed(unit, row_id, old, reason):
         rows = {answered for answered in lines if answered.split(" ")[:2] == [_ROW, row_id]}
         return asked and not {_ROW, _CANNOT} <= kinds and len(rows) < 2
 
-    lines = _leaf_lines("develop-row", ((b"UNIT", unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason)),
+    lines = _leaf_lines("develop-row", (("UNIT", unit), ("ID", row_id), ("ROW", old), ("REASON", reason)),
                         proposed)
     return lines[-1] if lines else None
 
@@ -133,7 +135,7 @@ def propose_and_verify(request, line):
         return _no_verdict("develop-row", "single %s or %s" % (_ROW, _CANNOT))
     new = re.match(_ROW + r" \S+ (.+)", last)
     if new:
-        lines = _leaf_lines("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))),
+        lines = _leaf_lines("verify-row", (("OLD", old), ("NEW", new[1]), ("ISSUE", _issue_sections(issue))),
                             lambda lines: lines[-1].split(" ")[0] in (_PASS, "REJECT")
                             and not {_PASS, "REJECT"} <= {answered.split(" ")[0] for answered in lines})
         if not lines:
@@ -183,7 +185,7 @@ def correct(request, corrections):
                         ["unit=" + request.unit, "id=" + row_id, "old=" + old, "new=" + new])
         text = "### ✏️ Row reworded — %s\n\nOld: %s\n\nNew: %s\n\n%s\n" % (row_id, old, new, why)
         try:
-            unrecorded = comment.post_and_record(comment.Comment(number, "row-reworded", text))
+            unrecorded = comment_post.post_and_record(comment_post.Comment(number, "row-reworded", text))
         except NoAnswer:
             unrecorded = 2
         if unrecorded:
