@@ -142,3 +142,12 @@ def test_a_blank_line_holding_only_spaces_or_tabs_splits_paragraphs_6616():
     changed = skill_edit_trace.changed_sentences(text.format("Old"), text.format("New"))
 
     assert changed == ["## New name"]
+
+
+def test_a_changed_sentence_ending_in_an_exclamation_or_question_mark_returns_without_the_one_after_it_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Never pass the {} flag! Is the {} file read? The CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format("old", "old"), text.format("new", "new"))
+
+    assert changed == ["Never pass the new flag!", "Is the new file read?"]
