@@ -5,6 +5,8 @@ import sys
 
 import entry
 
+MUTATION_PROBE_TIMEOUT_KNOB = "VERI_MUTATION_PROBE_TIMEOUT"
+
 
 def read(name, default="", unless_empty=None):
     """The raw read: the environment's string, `default` when unset (`unless_empty` also when set but empty).
@@ -248,7 +250,7 @@ TUNABLES = {
     "VERI_MACHINE_NAME": Tunable(text, ""),
     "VERI_SELF_UPDATE": Tunable(text, ""),
     "VERI_MUTATION_ADDRESS_DOMAIN": Tunable(text, ""),
-    "VERI_MUTATION_PROBE_TIMEOUT": Tunable(positive_tokens, "600"),
+    MUTATION_PROBE_TIMEOUT_KNOB: Tunable(positive_tokens, "600"),
     "VERI_REPLACED_CODE_TIMEOUT": Tunable(text, "480"),
     "VERI_SESSION_TRANSCRIPTS": Tunable(text, ""),
     "VERI_SESSION_RECORD_DAYS": Tunable(text, "14"),

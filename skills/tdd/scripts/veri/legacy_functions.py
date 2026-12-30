@@ -8,7 +8,7 @@ import entry
 import extract_result
 import fused
 import tunables
-from mutation_probe import TIMEOUT_KNOB, latest_green_seconds
+from mutation_probe import latest_green_seconds
 
 SCRIPT = "legacy-functions.sh"
 USAGE = "usage: legacy-functions.sh <n>"
@@ -57,8 +57,8 @@ def probe_seconds(issue):
 def probe(command, mutations, seconds):
     """The exit codes of <mutations>, each run through mutation-probe.sh with <command>."""
     env = None
-    if tunables.read(TIMEOUT_KNOB, None) is None:
-        env = {**os.environ, TIMEOUT_KNOB: str(seconds)}
+    if tunables.read(tunables.MUTATION_PROBE_TIMEOUT_KNOB, None) is None:
+        env = {**os.environ, tunables.MUTATION_PROBE_TIMEOUT_KNOB: str(seconds)}
     return [fused.run_script(fused.script("mutation-probe.sh"), *mutation, "--", "sh", "-c", command, env=env)[0]
             for mutation in mutations]
 

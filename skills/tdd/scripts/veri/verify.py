@@ -200,7 +200,7 @@ def judged_reply(leaf, command, guard, retries):
             mark(role, "relaunch", "cause=tree-change")
             continue
         code, reason, no_verdict = read_reply(leaf, launched.stdout)
-        probe_timed_out = no_verdict and b"outlived VERI_MUTATION_PROBE_TIMEOUT" in launched.stdout
+        probe_timed_out = no_verdict and f"outlived {tunables.MUTATION_PROBE_TIMEOUT_KNOB}".encode() in launched.stdout
         if not no_verdict or probe_timed_out or relaunches >= retries:
             return role, launched.stdout, code, reason, no_verdict, probe_timed_out
         relaunches += 1
