@@ -39,6 +39,15 @@ def test_open_tool_call_is_the_last_tool_use_when_a_block_of_another_type_follow
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
 
 
+def test_open_tool_call_is_the_last_tool_use_without_an_id_when_a_block_of_another_type_follows_it():
+    text = "".join(
+        json.dumps({"message": {"content": [block]}}) + "\n"
+        for block in [{"type": "tool_use", "name": "Read", "input": {}}, {"type": "text", "text": "done"}]
+    )
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
+
+
 @pytest.mark.parametrize(
     "text",
     [
