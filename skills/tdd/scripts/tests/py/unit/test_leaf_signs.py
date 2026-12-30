@@ -291,3 +291,11 @@ def test_lock_waited_raises_value_error_for_a_pid_of_more_digits_than_int_takes(
 
     with pytest.raises(ValueError):
         leaf_signs.lock_waited(str(marker))
+
+
+@pytest.mark.parametrize("now, idle", [(700, 600), (750, 650)], ids=["at_the_window", "past_the_window"])
+def test_tool_idleness_is_seen_unchanged_and_the_reason_once_no_cpu_change_and_no_line_for_the_window(now, idle):
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, 7), now, 7, [], 600) == (
+        (100, 7), f"no descendant CPU for {idle}s (VERI_TOOL_IDLE window 600s)")

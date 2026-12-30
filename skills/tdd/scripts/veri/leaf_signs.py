@@ -79,3 +79,7 @@ def lock_waited(marker):
     except (OSError, OverflowError):
         return False
     return same_start(lines[1].strip(), pid)
+
+
+def tool_idleness(seen, now, cpu, lines, window):
+    return seen, f"no descendant CPU for {now - seen[0]}s (VERI_TOOL_IDLE window {window}s)"
