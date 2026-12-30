@@ -163,6 +163,24 @@ def test_a_tracked_go_test_file_missing_from_the_working_tree_leaves_total_tests
     assert (code, [key for key in absent if key in printed], named) == (0, [], dict.fromkeys(absent, 1))
 
 
+def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree_keeps_total_tests_and_unit_tests(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "go.mod").write_text("module example.test/m\n")
+    (tmp_path / "main_test.go").write_text("package main\nfunc TestOne(t *testing.T) {}\n")
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "go.mod\0gone.go\0main_test.go\0", ""),
+                            fast_in_a_shell: (0, "ok  \texample.test/m\t0.01s\n", "")},
+                           default=(1, "", ""))
+    counted = ("total_tests", "unit_tests")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [key for key in counted if re.search(rf"\b{key}\b", err)]
+    assert (code, {key: printed.get(key) for key in counted}, named) == (0, dict.fromkeys(counted, 1), [])
+
+
 def test_functions_counts_every_function_and_method_of_the_go_code_files_and_none_in_tests_raw_strings_or_block_comments(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {

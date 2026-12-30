@@ -315,6 +315,7 @@ def tally_files(names, language):
     go_unit_tests = 0
     go_code_files = []
     missing = {}
+    missing_go_test = False
     for name in names:
         if not name.endswith(source_suffixes) or os.path.islink(name):
             continue
@@ -323,6 +324,7 @@ def tally_files(names, language):
             go_unit_tests += count_file(name, kind, line_limits[kind], figures)
         except FileNotFoundError:
             missing[kind] = name
+            missing_go_test |= name.endswith(f"_test{GO_SUFFIX}")
         if kind != code_kind or not name.endswith(language):
             continue
         found = function_count(name, functions, go_code_files)
@@ -337,12 +339,12 @@ def tally_files(names, language):
         for key in (f"{kind}_lines", f"{kind}_files_over"):
             del figures[key]
             left_out(key, f"{name} is missing from the working tree")
-    return figures, functions, go_unit_tests, go_code_files, missing
+    return figures, functions, go_unit_tests, go_code_files, missing_go_test
 
 
 def repository_figures(names):
     language = GO_SUFFIX if GO_MOD in names else PYTHON_SUFFIX
-    figures, functions, go_unit_tests, go_code_files, missing = tally_files(names, language)
+    figures, functions, go_unit_tests, go_code_files, missing_go_test = tally_files(names, language)
     fast_figures, reasons = (fast_run_figures(functions) if language == PYTHON_SUFFIX
                              else go_fast_run_figures(go_unit_tests, go_code_files))
     figures.update(fast_figures)
@@ -354,7 +356,7 @@ def repository_figures(names):
         figures.update(build_bytes(names))
     else:
         figures.setdefault(TOTAL_TESTS, 0)
-        if missing:
+        if missing_go_test:
             reasons["unit_tests"] = "a tracked file is missing from the working tree"
             left_out(TOTAL_TESTS, reasons["unit_tests"])
             figures = {key: value for key, value in figures.items() if key not in (TOTAL_TESTS, "unit_tests")}
