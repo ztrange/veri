@@ -261,7 +261,8 @@ the branch `veri-sessions/<session-id>`. It is a parentless commit, replaced who
 each time `session-cost.sh` appends a line to the session's file. Its tree holds one file,
 `sessions/<session-id>.jsonl`, the session's `session-cost` lines, redacted as the run record is. Each
 line is one JSON object with the keys `event` (always `session-cost`), `ts`, `session`, `command`,
-`turns`, `cost_usd`, `issues` (comma-separated issue numbers), `repo` and `checkpoint`. A failed push
+`turns`, `cost_usd`, `issues` (comma-separated issue numbers), `repo` and `checkpoint`. `cost_usd` is `null`,
+never a zero or a partial sum, when a turn that used tokens could not be priced. A failed push
 leaves the local file as it is. `owed-ops.sh prune` deletes a ref or branch whose commit is older than
 `VERI_SESSION_RECORD_DAYS` days (default 14). A default clone or fetch does not fetch the ref; a
 reader fetches it with the refspec `+refs/veri/sessions/*:refs/veri/sessions/*`.

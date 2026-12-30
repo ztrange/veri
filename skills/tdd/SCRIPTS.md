@@ -507,8 +507,10 @@ Row details of `CLAUDE.md`'s *Commands* table.
   of the transcript's first user message), `turns` and `cost_usd` (cumulative over the transcript), `issues` (the
   issue numbers of every `run-conductor.sh <n>` the session's tool calls ran, comma-joined ascending, empty when none),
   `repo` (the `owner/repo` of the `cwd` clone's `origin` remote, empty without one) and `checkpoint` (`stop`). A
+  `cost_usd` is `null`, never a zero or a partial sum, when a turn that used tokens could not be priced. A
   `stop` line is appended only when it changes something: when the file's last line already holds the same `cost_usd`
-  nothing is appended, and a transcript with no priced usage appends nothing and creates no file. It always exits
+  nothing is appended, except that a line whose `cost_usd` is `null` like the last one's is still appended when `turns`
+  changed; a transcript with no usage appends nothing and creates no file. It always exits
   **0**, since a `Stop` hook's exit 2 would block the session: an unreadable payload, a missing or unreadable
   transcript, an unwritable directory or any other failure appends nothing and writes at most one line to stderr.
   The lines are cumulative, so a file's last line is its session's total; no reader sums or subtracts a session's
