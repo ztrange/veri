@@ -683,6 +683,25 @@ def test_6594_dropping_the_queued_issue_of_a_title_leaves_other_titles_comments_
     assert queue.read_text().splitlines() == before[:2] + before[3:]
 
 
+def test_6594_dropping_the_queued_issue_of_a_title_rewrites_the_queue_only_while_holding_the_queue_lock(
+        hub, monkeypatch):
+    top, title = str(hub.root), "Replace the untested code #12 moved"
+    hub.queue.queue_issue(top, title, "the older body\n", ["ready-for-agent"])
+    hub.queue.queue_tick(top, "12", 1)
+    real_rewrite, free_at_rewrite = hub.queue.rewrite, []
+
+    def rewrite(top, lines):
+        free_at_rewrite.append(lock_is_free(hub.root))
+        real_rewrite(top, lines)
+
+    monkeypatch.setattr(hub.queue, "rewrite", rewrite)
+
+    hub.queue.drop_issue(top, title)
+
+    assert free_at_rewrite == [False]
+    assert len(hub.left()) == 1
+
+
 def test_6345_replay_keeps_a_refused_issue_entry_and_every_later_one_in_order_exits_2_naming_it_by_its_title(
         hub, run_cli, monkeypatch):
     title = "Refactor candidates left by #7"
