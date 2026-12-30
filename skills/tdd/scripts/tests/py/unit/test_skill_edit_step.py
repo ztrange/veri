@@ -205,6 +205,8 @@ def test_apply_run_a_second_time_after_dropping_a_row_appends_no_dropped_row_lea
         stubbed=False).step
     skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
     after_first = (tmp_path / "REQUIREMENTS.md").read_text()
+    rows = [line for line in after_first.splitlines() if line.startswith("| A")]
+    assert rows == ["| A1 | The widget is blue. | because |", "| A3 | The widget is shiny. | gloss |"], rows
 
     skill_edit_step.apply(str(tmp_path / "issue.md"), "unit.md")
 
