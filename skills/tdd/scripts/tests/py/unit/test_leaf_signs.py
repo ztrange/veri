@@ -1,6 +1,7 @@
 """In-process cases for veri/leaf_signs.py: the signs that tell whether a running leaf is stuck."""
 import importlib
 import json
+import os
 
 import pytest
 
@@ -156,3 +157,19 @@ def test_open_tool_call_raises_type_error_for_a_progress_record_whose_parent_too
 
     with pytest.raises(TypeError):
         importlib.import_module("veri.leaf_signs").open_tool_call(text, str)
+
+
+@pytest.mark.parametrize("first_line", ["4343", " \t4343\t "], ids=["bare_pid", "spaces_and_tabs_around_pid"])
+def test_lock_waited_is_true_for_a_marker_naming_a_living_waiter_and_its_start_time(monkeypatch, tmp_path, first_line):
+    def kill(pid, _sig):
+        if pid != 4343:
+            raise ProcessLookupError(pid)
+
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, pid: "started" if pid == 4343 else None)
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_text(f"{first_line}\nstarted\n")
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True

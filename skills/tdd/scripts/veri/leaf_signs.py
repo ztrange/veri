@@ -2,6 +2,7 @@
 import json
 
 import tunables
+from pid_file import same_start
 
 
 def poll_interval():
@@ -52,3 +53,9 @@ def open_tool_call(text, head_of):
         return None
     call, seconds = found
     return f"{_label(call, head_of)} ({seconds}s)"
+
+
+def lock_waited(marker):
+    with open(marker) as f:
+        pid, started = f.read().splitlines()
+    return same_start(started, int(pid))
