@@ -24,4 +24,8 @@ def open_tool_call(text, head_of):
                 call = block
             elif isinstance(block, dict) and block.get("type") == "tool_result":
                 answered.add(block.get("tool_use_id"))
-    return None if call is None or call.get("id") in answered else f"{call.get('name')} (0s)"
+    if call is None or call.get("id") in answered:
+        return None
+    command = call["input"].get("command")
+    label = f"{call.get('name')}: {head_of(command)}" if isinstance(command, str) else f"{call.get('name')}"
+    return f"{label} (0s)"

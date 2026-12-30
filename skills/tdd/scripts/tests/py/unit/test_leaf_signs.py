@@ -110,3 +110,12 @@ def test_open_tool_call_raises_type_error_for_a_tool_result_whose_tool_use_id_is
 
     with pytest.raises(TypeError):
         importlib.import_module("veri.leaf_signs").open_tool_call(text, str)
+
+
+def test_open_tool_call_puts_what_head_of_gives_for_a_text_command_after_the_name():
+    block = {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": "make test\necho done"}}
+    text = json.dumps({"message": {"content": [block]}}) + "\n"
+
+    call = importlib.import_module("veri.leaf_signs").open_tool_call(text, lambda command: command.splitlines()[0])
+
+    assert call == "Bash: make test (0s)"
