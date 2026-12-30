@@ -503,3 +503,27 @@ def test_a_repository_with_no_fast_command_leaves_unit_tests_unit_seconds_and_fu
     assert (code, printed, {key: len(lines) for key, lines in named.items()}) == (
         0, others, dict.fromkeys(absent, 1))
     assert all(re.search("fast|test command", lines[0], re.IGNORECASE) for lines in named.values())
+
+
+def test_unit_tests_of_a_go_repository_whose_fast_command_succeeds_counts_the_test_functions_of_the_files_with_no_build_line(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": "module example.test/m\n",
+        "main_test.go": ("package main\n"
+                         "func TestMain(m *testing.M) {}\n"
+                         "func TestOne(t *testing.T) {}\n"
+                         "func TestTwo(t *testing.T) {}\n"),
+        "pkg/slow_test.go": "//go:build integration\n\npackage pkg\nfunc TestSlow(t *testing.T) {}\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (0, "ok  \texample.test/m\t0.01s\n", "")},
+                           default=(1, "", ""))
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("unit_tests")) == (0, 2)

@@ -30,6 +30,7 @@ GO_MODULE = re.compile(r" v\S+(.*)")
 PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
 PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
+GO_BUILD_LINE = re.compile(rb"^//go:build ", re.MULTILINE)
 COVERAGE_CONFIG = "[run]\nbranch = True\nparallel = True\ndata_file = {}\n"
 READ_ARCS = """
 import collections, glob, json, sys
@@ -199,12 +200,20 @@ def go_dependencies():
             "dependencies_direct": sum("// indirect" not in comment for comment in comments)}
 
 
+def go_fast_run_figures(unit_tests):
+    command = detect_test_command.resolved("fast", "", ".")
+    if subprocess.run(command, shell=True, capture_output=True).returncode:
+        return {}
+    return {"unit_tests": unit_tests}
+
+
 def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
     unparsed = None
     functions = {}
     reasons = {}
+    go_unit_tests = 0
     language = ".go" if "go.mod" in names else ".py"
     for name in names:
         if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
@@ -215,7 +224,11 @@ def size_figures(names):
             figures[kind + "_files_over"] += count > LINE_LIMITS[kind]
             if name.endswith("_test.go"):
                 with open(name, "rb") as source:
-                    figures["total_tests"] = figures.get("total_tests", 0) + go_test_count(source.read())
+                    text = source.read()
+                tests = go_test_count(text)
+                figures["total_tests"] = figures.get("total_tests", 0) + tests
+                if not GO_BUILD_LINE.search(text):
+                    go_unit_tests += tests
             if kind == "code" and name.endswith(language):
                 try:
                     if language == ".go":
@@ -235,6 +248,7 @@ def size_figures(names):
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
     else:
+        figures.update(go_fast_run_figures(go_unit_tests))
         figures.update(go_dependencies())
     for key in ("unit_tests", "unit_seconds", "functions_tested"):
         if key not in figures:
