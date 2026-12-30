@@ -25,7 +25,9 @@ def test_a_traced_line_whose_third_word_is_not_file_and_line_is_no_answer_naming
     ("Run this:\n```\nx={}\n```\nThe CLI ignores it.", "``` x=4 ```"),
     ("Run this:\n\n```\necho Done.\n\nx={}\n```\n\nThe CLI ignores it.", "``` echo Done. x=4 ```"),
     ("- Run this:\n\n  ```\n  x={}\n  ```\n\nThe CLI ignores it.", "``` x=4 ```"),
-], ids=["blank-lines-around", "no-blank-lines", "blank-line-and-full-stop-inside", "indented-under-list-item"])
+    ("- Run this:\n\n  ```\n  echo Done.\n\n  x={}\n  ```\n\nThe CLI ignores it.", "``` echo Done. x=4 ```"),
+], ids=["blank-lines-around", "no-blank-lines", "blank-line-and-full-stop-inside", "indented-under-list-item",
+        "indented-with-blank-line-and-full-stop-inside"])
 def test_a_change_only_inside_a_code_fence_returns_that_fence_alone_6616(text, fence):
     skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
 
