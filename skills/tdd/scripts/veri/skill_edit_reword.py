@@ -154,6 +154,21 @@ def _no_body():
     return 2
 
 
+def _writes(body, unit, rows, corrections):
+    """For each correction in turn, <body> with it and those before it, and its rewording; None when <body> no
+    longer holds one of the rows."""
+    writes = []
+    for correction in corrections:
+        held = [cells[1:4] for cells in rows if cells[2] == correction.old]
+        read = min(held, key=lambda cells: cells[0] != correction.row_id)
+        rewording = _Rewording(unit, read, correction.new)
+        body = _replaced(body, rewording)
+        if body is None:
+            return None
+        writes.append((body, rewording))
+    return writes
+
+
 def correct(request, corrections):
     """Puts each passed correction's text in the issue, the event log, the issue's comments and the unit's list;
     2 when GitHub gives no answer to the body's read or a write, or a comment is neither confirmed nor queued,
@@ -167,17 +182,11 @@ def correct(request, corrections):
         body = gh_issue_view(number, "body")[:-1]
     except NoAnswer:
         return _no_body()
-    writes = []
-    for correction in corrections:
-        held = [cells[1:4] for cells in rows if cells[2] == correction.old]
-        read = min(held, key=lambda cells: cells[0] != correction.row_id)
-        rewording = _Rewording(request.unit, read, correction.new)
-        body = _replaced(body, rewording)
-        if body is None:
-            print(_PREFIX + "row-untraced: the row on GitHub is no longer the one the run read",
-                  file=sys.stderr)
-            return 1
-        writes.append((body, rewording))
+    writes = _writes(body, request.unit, rows, corrections)
+    if writes is None:
+        print(_PREFIX + "row-untraced: the row on GitHub is no longer the one the run read",
+              file=sys.stderr)
+        return 1
     for (row_id, old, new, why), (body, rewording) in zip(corrections, writes, strict=True):
         try:
             _write_row(number, issue, body, rewording)
