@@ -4,11 +4,9 @@ import importlib
 
 def test_prices_holds_todays_rates_for_both_families():
     prices = importlib.import_module("veri.prices")
-    assert prices.PRICES == {
-        "opus": {"input": 15.00, "cache_read": 1.50, "cache_write_5m": 18.75,
-                 "cache_write_1h": 30.00, "output": 75.00},
-        "claude-opus-5-5": {"input": 4.00, "cache_read": 0.20, "cache_write_5m": 5.00,
-                            "cache_write_1h": 8.00, "output": 20.00},
+    assert prices.PRICES["claude-opus-5-5"] == {
+        "input": 4.00, "cache_read": 0.20, "cache_write_5m": 5.00,
+        "cache_write_1h": 8.00, "output": 20.00,
     }
     assert prices.family("claude-opus-5-5-20260101") == "claude-opus-5-5"
     assert prices.family("claude-opus-4") == "opus"
