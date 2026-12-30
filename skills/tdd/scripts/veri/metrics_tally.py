@@ -62,6 +62,7 @@ class Tally:
         self.attempts_spent = {}
         self.rejected = []
         self.recovered = set()
+        self.green_passed = set()
         self.tier_runs = {}
         self.total = dict.fromkeys(COST_COLUMNS, 0)
         self.conductor_lines = []
@@ -226,6 +227,8 @@ class Tally:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
             self.rejected.append((step, phase, attempt))
+        if phase == "green" and word == "PASS":
+            self.green_passed.add(step)
         if phase == "green" and word == "REJECT":
             self.green_rejects.append(
                 [step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")])
@@ -391,7 +394,7 @@ class Tally:
             if step in self.recovered:
                 lose(phase, attempt, REWORK_WALL, REWORK_COST)
         for (step, phase, _attempt_no), attempt in self.attempts_spent.items():
-            if step not in self.recovered:
+            if step not in self.recovered | self.green_passed:
                 lose(phase, attempt, WASTE_WALL, WASTE_COST)
         return lost
 

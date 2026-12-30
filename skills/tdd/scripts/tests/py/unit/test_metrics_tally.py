@@ -135,3 +135,17 @@ def test_a_refactor_verdict_with_no_verdict_word_records_an_empty_verdict_for_th
     tally.take({"event": "verdict", "phase": "refactor", "step": "one"})
 
     assert tally.open_passes["one"]["verdict"] == ""
+
+
+def test_a_finished_step_with_a_green_pass_and_no_step_done_line_has_no_waste(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    for phase in ("red", "green"):
+        leaf = {"step": "one", "phase": phase, "attempt": "1", "actor": "developer"}
+        tally.take({"event": "launch", **leaf})
+        tally.take({"event": "exit", "status": "0", "secs": "30", **leaf})
+        tally.take({"event": "usage", "total_cost_usd": "0.5", **leaf})
+        tally.take({"event": "verdict", "verdict": "PASS", "step": "one", "phase": phase, "attempt": "1"})
+
+    waste = {phase: (row["waste wall s"], row["waste $"]) for phase, row in tally.lost().items()}
+    assert waste == {"red": (0, 0), "green": (0, 0)}
