@@ -1,10 +1,10 @@
 ### 📊 Metrics — issue 6574
 
-Wall time for the issue: 62161 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 52 of 52 planned.
-GitHub calls: 599; largest kinds: GET repos/{owner}/{repo}/issues/{n} 122, POST repos/{owner}/{repo}/issues/{n}/comments 89, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 73
-Outcome: the run bailed — branch-rejected, a process failure.
+Wall time for the issue: 68463 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 2 s, excluded from it.
+Steps done: 55 of 55 planned.
+GitHub calls: 677; largest kinds: GET repos/{owner}/{repo}/issues/{n} 136, POST repos/{owner}/{repo}/issues/{n}/comments 98, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 84
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6582.
 Lane: ready-for-agent
 Bail: 1798593141 verify-timeout
 Bail: 1798595892 branch-rejected
@@ -16,47 +16,47 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 3 | 0 | 0 | 0 | 14 | 8 | 3 | 6 | 1161 | 2852 | 13749 | 0.05 |
+| contradiction | 4 | 0 | 0 | 0 | 17 | 9 | 4 | 8 | 1386 | 3501 | 18684 | 0.06 |
 | legacy | 1 | 0 | 0 | 0 | 117 | 46 | 17 | 18 | 6899 | 549981 | 95219 | 0.36 |
-| plan | 4 | 3 | 1 | 0 | 247 | 211 | 30 | 40 | 30001 | 1135173 | 312078 | 1.19 |
+| plan | 7 | 4 | 3 | 0 | 484 | 420 | 67 | 78 | 60107 | 2204995 | 563826 | 2.23 |
 | diff | 16 | 6 | 2 | 0 | 2516 | 482 | 161 | 226 | 68192 | 3602503 | 669370 | 2.96 |
-| red | 74 | 26 | 2 | 0 | 5704 | 2449 | 723 | 1114 | 341416 | 18434177 | 3160741 | 13.91 |
-| green | 55 | 25 | 2 | 0 | 6386 | 1820 | 564 | 794 | 245693 | 13709545 | 2192820 | 9.75 |
-| refactor | 41 | 6 | 5 | 0 | 2665 | 963 | 277 | 412 | 129088 | 5800338 | 1459503 | 6.12 |
-| pin | 18 | 17 | 1 | 0 | 675 | 364 | 112 | 188 | 48272 | 2034401 | 492422 | 1.92 |
+| red | 81 | 28 | 3 | 0 | 6507 | 2709 | 806 | 1232 | 376195 | 20580912 | 3493647 | 15.54 |
+| green | 59 | 27 | 2 | 0 | 7007 | 1988 | 602 | 860 | 268228 | 14876222 | 2388932 | 10.58 |
+| refactor | 43 | 6 | 5 | 0 | 2716 | 1007 | 295 | 434 | 134893 | 6119299 | 1554456 | 6.45 |
+| pin | 19 | 18 | 1 | 0 | 698 | 378 | 116 | 196 | 50140 | 2105672 | 513520 | 2.00 |
 | red-contradicted | 1 | 0 | 0 | 0 | 62 | 48 | 11 | 16 | 6499 | 285778 | 51090 | 0.22 |
-| cover | 11 | 0 | 0 | 0 | 931 | 242 | 89 | 170 | 31245 | 1978647 | 268357 | 1.18 |
-| structural | 11 | 0 | 0 | 0 | 594 | 226 | 78 | 144 | 31722 | 1780116 | 281230 | 1.20 |
+| cover | 12 | 0 | 0 | 0 | 981 | 257 | 95 | 182 | 32932 | 2098161 | 288072 | 1.26 |
+| structural | 12 | 0 | 0 | 0 | 648 | 252 | 86 | 158 | 35087 | 1931844 | 303560 | 1.30 |
 | exhausted | 1 | 0 | 0 | 0 | 195 | 39 | 9 | 16 | 5031 | 241347 | 39318 | 0.35 |
 | prose | 11 | 0 | 0 | 0 | 92 | 73 | 11 | 22 | 12507 | 28402 | 42872 | 0.24 |
 | skill-edit | 5 | 0 | 0 | 0 | 149 | 72 | 28 | 52 | 9757 | 442585 | 100580 | 0.39 |
 | trace-rows | 3 | 0 | 0 | 0 | 42 | 32 | 13 | 26 | 4172 | 198972 | 72207 | 0.24 |
 | rebase | 4 | 2 | 0 | 0 | 1297 | 143 | 40 | 70 | 18536 | 876336 | 194772 | 0.76 |
-| predicate | 12 | 0 | 0 | 0 | 139 | 114 | 40 | 80 | 14942 | 622013 | 191217 | 0.69 |
-| transform | 8 | 7 | 1 | 0 | 862 | 90 | 42 | 74 | 11594 | 602061 | 119486 | 0.48 |
+| predicate | 14 | 0 | 0 | 0 | 166 | 136 | 47 | 94 | 17600 | 721939 | 225603 | 0.81 |
+| transform | 9 | 8 | 1 | 0 | 992 | 103 | 47 | 82 | 13223 | 666423 | 136315 | 0.54 |
 | test-quality | 1 | 0 | 0 | 0 | 110 | 81 | 23 | 14 | 12368 | 522173 | 292423 | 0.91 |
-| branch | 10 | 0 | 6 | 0 | 13600 | 902 | 183 | 216 | 133382 | 9108106 | 2407893 | 8.26 |
+| branch | 11 | 1 | 6 | 0 | 15868 | 1028 | 209 | 242 | 153358 | 9844970 | 2932135 | 9.85 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| plan | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 | diff | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
-| red | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| red | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 | green | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | refactor | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | pin | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | transform | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| branch | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
+| branch | 6 | 6 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 127 | 0 | 0 | 0 | 9578 | 3801 | 1214 | 1906 | 529601 | 31111735 | 5064989 | 21.07 |
-| verifier | claude-sonnet-5-6 | 119 | 92 | 20 | 0 | 24070 | 3465 | 919 | 1330 | 480809 | 23682804 | 6121771 | 22.48 |
-| developer | claude-opus-5-6 | 25 | 0 | 0 | 0 | 2494 | 986 | 279 | 382 | 128642 | 6687128 | 1113386 | 6.94 |
+| developer | claude-sonnet-5-6 | 137 | 0 | 0 | 0 | 10403 | 4082 | 1298 | 2040 | 567204 | 33107007 | 5429758 | 22.56 |
+| verifier | claude-sonnet-5-6 | 130 | 100 | 23 | 0 | 27336 | 3991 | 1034 | 1478 | 555885 | 26632698 | 7150092 | 26.10 |
+| developer | claude-opus-5-6 | 27 | 0 | 0 | 0 | 2667 | 1076 | 312 | 426 | 140371 | 7687822 | 1234615 | 7.70 |
 
 #### Revise-green, by model
 
@@ -72,7 +72,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | legacy | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
 | diff | 1580 | 3.11 | 0 | 0.00 |
-| red | 661 | 1.56 | 0 | 0.00 |
+| red | 1219 | 2.66 | 0 | 0.00 |
 | green | 1025 | 2.42 | 0 | 0.00 |
 | refactor | 2487 | 4.44 | 0 | 0.00 |
 | pin | 95 | 0.28 | 0 | 0.00 |
@@ -141,6 +141,9 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: the rejection lists every file that owes a `CALLER_BREAK:` row, not only the first ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 40 | 14 | 26 | 5305 | 395728 | 77196 | 0.29 | 173 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: `CALLER_BREAK:` and `KEPT_PIN:` count only at the start of a report line ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 50 | 13 | 22 | 7150 | 273262 | 65047 | 0.26 | 195 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: a `[retire-pins]` step is rejected when only a decorator of a kept pin changed (for example an added `@pytest.mark.skip`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 89 | 23 | 38 | 11935 | 640740 | 75114 | 0.37 | 243 | unknown | unknown | unknown |  |  | pin |
+| A kept pin that the fast command does not run is still run against the caller breaks: `caller_breaks.start` in `skills/tdd/scripts/veri/caller_breaks.py` gives `break-check.sh`, after `--`, one command that first runs the test files covering the migrate commits together with the files of the `KEPT_PIN:` lines, through the argv a leaf's `changed` run over paths is (`green_half.changed_command`), and then the fast command, so a break only such a file notices is `caught`; today the fast command alone stands there, stays green, and the step that rightly keeps a slow-tier pin is rejected as `unpinned`; one medium case in `test_caller_breaks_process.py` with the real `break-check.sh`, a fast command that skips the pin file and a declared `veri: one test file:` command; a repository that declares no command for one test file (`changed_command` answers None) keeps the fast command alone after `--`, as the existing `unit/test_diff_step.py::test_6574_the_caller_breaks_run_in_slices_and_the_next_call_only_waits_on_them` and the `replacement_group` cases already assert, unchanged and green; the entries of `skills/tdd/SCRIPTS.md` and `skills/tdd/scripts/veri/README.md` that describe that command say so in the same step ⟦added⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 171 | 45 | 66 | 23995 | 1086407 | 243561 | 0.96 | 1044 | unknown | 0/5 | nothing-left |  |  | full |
+| When the declared command for one test file answers `no runner owns <path>` for every one of the files `caller_breaks.start` would run first, `break-check.sh` is given the fast command alone, so the breaks are still answered by the fast tests instead of the step stopping on a run that is red with no break applied; one medium case in `test_caller_breaks_process.py` with the real `break-check.sh` ⟦added⟧ ⟦criterion 2⟧ | 7 | 2 | 1 | 0 | 0 | 0 | 273 | 83 | 124 | 35295 | 2267097 | 330631 | 1.64 | 1446 | 1/2 | 0/5 | nothing-left |  |  | full |
+| `build-verify-prompt.sh diff` keeps the supersede paragraph in the prompt of a `⟦retire-pins⟧` step judged against a supersede base, beside the retire-pins fragment; one case ⟦passes-at-base⟧ ⟦added⟧ ⟦criterion 2⟧ | 7 | 2 | 0 | 0 | 0 | 0 | 118 | 41 | 72 | 15036 | 785670 | 164137 | 0.64 | 204 | unknown | unknown | unknown |  |  | pin |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -173,10 +176,14 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | `pins_left` in `skills/tdd/scripts/veri/retire_pins.py` rejects a kept pin whose body was rewritten, naming it, when `case_deletions.not_moved`'s line-based reader misses the body: for each kept pin it compares, between the step base and `HEAD`, every text `case_reader.cut_cases` (the reader behind `case_history.cases_at`) gives under the pin's name in that file, all of them and not only the last, since the dict `cases_at` returns keeps one text per name; one parametrized case, each row a rewritten body: a `def` and an `async def` whose parameters span lines, a Go `func Test` whose parameters span lines, an `it(` call whose `{` opens on the next line, and the first of two cases of one name in two classes; the existing cases, an unchanged kept pin's among them, stay unchanged ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 30 | 0.13 |
 | `pins_left` in `skills/tdd/scripts/veri/retire_pins.py` accepts an unchanged kept pin whose JavaScript title holds an escaped quote (`it('it\'s a', …)`) when its `KEPT_PIN:` line names it as `case_history.cases_at` does (`it's a`): today the pins are named by a reader that cuts the title at the escaped quote (`it\`), so the line is rejected as naming no pin at `HEAD`; one case ⟦added⟧ ⟦criterion 2⟧ | 1 | 1/5 | nothing-structural | PASS | 0 | 427 | 0.37 |
 | `pins_left` in `skills/tdd/scripts/veri/retire_pins.py` rejects a kept pin whose text cannot be read at `HEAD` (its `it(` call never closes, so the reader raises `UnclosedCase`), the reason naming the pin, instead of ending in an unhandled error; one case ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 23 | 0.15 |
+| A kept pin that the fast command does not run is still run against the caller breaks: `caller_breaks.start` in `skills/tdd/scripts/veri/caller_breaks.py` gives `break-check.sh`, after `--`, one command that first runs the test files covering the migrate commits together with the files of the `KEPT_PIN:` lines, through the argv a leaf's `changed` run over paths is (`green_half.changed_command`), and then the fast command, so a break only such a file notices is `caught`; today the fast command alone stands there, stays green, and the step that rightly keeps a slow-tier pin is rejected as `unpinned`; one medium case in `test_caller_breaks_process.py` with the real `break-check.sh`, a fast command that skips the pin file and a declared `veri: one test file:` command; a repository that declares no command for one test file (`changed_command` answers None) keeps the fast command alone after `--`, as the existing `unit/test_diff_step.py::test_6574_the_caller_breaks_run_in_slices_and_the_next_call_only_waits_on_them` and the `replacement_group` cases already assert, unchanged and green; the entries of `skills/tdd/SCRIPTS.md` and `skills/tdd/scripts/veri/README.md` that describe that command say so in the same step ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 22 | 0.17 |
+| When the declared command for one test file answers `no runner owns <path>` for every one of the files `caller_breaks.start` would run first, `break-check.sh` is given the fast command alone, so the breaks are still answered by the fast tests instead of the step stopping on a run that is red with no break applied; one medium case in `test_caller_breaks_process.py` with the real `break-check.sh` ⟦added⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 29 | 0.15 |
 
 #### Structural pass
 
-Stopped: nothing-structural
+| pass | refactor | stopped |
+| --- | ---: | --- |
+| issue | 1/10 | candidates-done |
 
 #### Refactor totals
 
@@ -207,36 +214,38 @@ Stopped: nothing-structural
 | `pins_left` in `skills/tdd/scripts/veri/retire_pins.py` rejects a kept pin whose body was rewritten, naming it, when `case_deletions.not_moved`'s line-based reader misses the body: for each kept pin it compares, between the step base and `HEAD`, every text `case_reader.cut_cases` (the reader behind `case_history.cases_at`) gives under the pin's name in that file, all of them and not only the last, since the dict `cases_at` returns keeps one text per name; one parametrized case, each row a rewritten body: a `def` and an `async def` whose parameters span lines, a Go `func Test` whose parameters span lines, an `it(` call whose `{` opens on the next line, and the first of two cases of one name in two classes; the existing cases, an unchanged kept pin's among them, stay unchanged ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | `pins_left` in `skills/tdd/scripts/veri/retire_pins.py` accepts an unchanged kept pin whose JavaScript title holds an escaped quote (`it('it\'s a', …)`) when its `KEPT_PIN:` line names it as `case_history.cases_at` does (`it's a`): today the pins are named by a reader that cuts the title at the escaped quote (`it\`), so the line is rejected as naming no pin at `HEAD`; one case ⟦added⟧ ⟦criterion 2⟧ | 1 | 1 | 0 | nothing-structural 1 |
 | `pins_left` in `skills/tdd/scripts/veri/retire_pins.py` rejects a kept pin whose text cannot be read at `HEAD` (its `it(` call never closes, so the reader raises `UnclosedCase`), the reason naming the pin, instead of ending in an unhandled error; one case ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 26 | ? | ? | nothing-left 19, nothing-structural 5, structural-owed 2 |
+| A kept pin that the fast command does not run is still run against the caller breaks: `caller_breaks.start` in `skills/tdd/scripts/veri/caller_breaks.py` gives `break-check.sh`, after `--`, one command that first runs the test files covering the migrate commits together with the files of the `KEPT_PIN:` lines, through the argv a leaf's `changed` run over paths is (`green_half.changed_command`), and then the fast command, so a break only such a file notices is `caught`; today the fast command alone stands there, stays green, and the step that rightly keeps a slow-tier pin is rejected as `unpinned`; one medium case in `test_caller_breaks_process.py` with the real `break-check.sh`, a fast command that skips the pin file and a declared `veri: one test file:` command; a repository that declares no command for one test file (`changed_command` answers None) keeps the fast command alone after `--`, as the existing `unit/test_diff_step.py::test_6574_the_caller_breaks_run_in_slices_and_the_next_call_only_waits_on_them` and the `replacement_group` cases already assert, unchanged and green; the entries of `skills/tdd/SCRIPTS.md` and `skills/tdd/scripts/veri/README.md` that describe that command say so in the same step ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| When the declared command for one test file answers `no runner owns <path>` for every one of the files `caller_breaks.start` would run first, `break-check.sh` is given the fast command alone, so the breaks are still answered by the fast tests instead of the step stopping on a run that is red with no break applied; one medium case in `test_caller_breaks_process.py` with the real `break-check.sh` ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 28 | 11 | 21 | candidates-done 1, nothing-left 21, nothing-structural 4, structural-owed 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s | run 186 s | run 187 s | run 188 s | run 189 s | run 190 s | run 191 s | run 192 s | run 193 s | run 194 s | run 195 s | run 196 s | run 197 s | run 198 s | run 199 s | run 200 s | run 201 s | run 202 s | run 203 s | run 204 s | run 205 s | run 206 s | run 207 s | run 208 s | run 209 s | run 210 s | run 211 s | run 212 s | run 213 s | run 214 s | run 215 s | run 216 s | run 217 s | run 218 s | run 219 s | run 220 s | run 221 s | run 222 s | run 223 s | run 224 s | run 225 s | run 226 s | run 227 s | run 228 s | run 229 s | run 230 s | run 231 s | run 232 s | run 233 s | run 234 s | run 235 s | run 236 s | run 237 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 78 | 62 | 56 | 100 | 0 | 50 | 82 | 0 | 48 | 50 | 86 | 0 | 50 | 84 | 0 | 52 | 48 | 87 | 0 | 53 | 93 | 0 | 57 | 56 | 93 | 0 | 49 | 83 | 0 | 51 | 80 | 0 | 52 | 0 | 50 | 53 | 92 | 0 | 56 | 95 | 0 | 57 | 57 | 55 | 52 | 96 | 0 | 52 | 85 | 0 | 57 | 95 | 0 | 58 | 59 | 94 | 0 | 60 | 58 | 56 | 64 | 112 | 0 | 60 | 102 | 0 | 61 | 63 | 58 | 53 | 53 | 61 | 54 | 49 | 84 | 0 | 53 | 84 | 0 | 50 | 49 | 82 | 0 | 56 | 56 | 51 | 51 | 51 | 51 | 60 | 54 | 53 | 54 | 56 | 52 | 87 | 86 | 89 | 87 | 86 | 86 | 91 | 0 | 75 | 76 | 76 | 75 | 85 | 113 | 0 | 86 | 103 | 0 | 80 | 89 | 92 | 0 | 87 | 89 | 102 | 0 | 80 | 90 | 89 | 0 | 90 | 81 | 87 | 0 | 80 | 85 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 14 | 8 | 12 | 13 | 13 | 17 | 15 | 69 | 0 | 11 | 9 | 10 | 14 | 16 | 72 | 0 | 11 | 11 | 15 | 10 | 11 | 16 | 73 | 0 | 16 | 76 | 0 | 10 | 10 | 16 | 16 | 74 | 16 | 13 | 11 | 12 | 11 | 11 | 17 | 79 | 0 | 12 | 11 | 19 | 77 | 0 | 10 | 10 | 11 | 18 | 87 | 19 | 11 | 13 | 17 | 81 | 20 | 10 | 10 | 19 | 18 | 89 | 18 | 10 | 11 | 20 | 98 | 0 | 13 | 20 | 13 | 19 | 10 | 10 | 17 | 99 | 20 | 12 | 11 | 18 | 97 | 20 | 10 | 10 | 34 | 164 | 0 | 12 | 12 | 11 | 22 | 22 | 110 | 24 | 13 | 9 | 10 | 9 | 12 | 12 | 13 | 24 | 118 | 21 | 13 | 15 | 11 | 8 | 27 | 83 | 0 | 20 | 27 | 19 | 22 | 17 | 23 | 17 | 22 | 10 | 10 | 23 | 49 | 24 | 23 | 44 | 22 | 21 | 23 | 21 | 11 | 11 | 23 | 40 | 21 | 33 | 79 | 7 | 72 | 6 | 72 | 8 | 14 | 12 | 13 | 15 | 13 | 13 | 13 | 14 | 13 | 13 | 12 | 73 | 14 | 16 | 17 | 14 | 283 | 29 | 29 | 27 | 26 | 26 | 14 | 148 | 11 | 9 | 8 | 7 | 9 | 10 | 126 | 13 | 127 | 12 | 10 | 12 | 11 | 14 | 33 | 22 | 13 | 13 | 15 | 36 | 16 | 14 | 12 | 13 | 15 | 60 | 58 | 56 | 61 | 15 | 13 | 11 | 14 | 36 | 15 | 30 | 20 | 8 | 16 | 12 | 11 | 10 | 14 | 38 | 0 | 11 | 11 | 136 | 130 | 389 | 0 | 126 | 131 | 12 | 12 | 13 | 35 | 0 | 9 | 8 | 10 | 18 | 12 | 10 | 12 | 10 | 11 | 10 | 11 | 11 | 21 |
-| target | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 4 | 4 | 0 | 3 | 3 | 4 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 2 | 3 | 4 | 2 | 0 | 3 | 3 | 4 | 3 | 3 | 0 | 3 | 3 | 2 | 3 | 2 | 3 | 3 | 2 | 2 | 3 | 2 | 85 | 2 | 3 | 3 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| all | 52 | 369 | 92 | 577 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s | run 186 s | run 187 s | run 188 s | run 189 s | run 190 s | run 191 s | run 192 s | run 193 s | run 194 s | run 195 s | run 196 s | run 197 s | run 198 s | run 199 s | run 200 s | run 201 s | run 202 s | run 203 s | run 204 s | run 205 s | run 206 s | run 207 s | run 208 s | run 209 s | run 210 s | run 211 s | run 212 s | run 213 s | run 214 s | run 215 s | run 216 s | run 217 s | run 218 s | run 219 s | run 220 s | run 221 s | run 222 s | run 223 s | run 224 s | run 225 s | run 226 s | run 227 s | run 228 s | run 229 s | run 230 s | run 231 s | run 232 s | run 233 s | run 234 s | run 235 s | run 236 s | run 237 s | run 238 s | run 239 s | run 240 s | run 241 s | run 242 s | run 243 s | run 244 s | run 245 s | run 246 s | run 247 s | run 248 s | run 249 s | run 250 s | run 251 s | run 252 s | run 253 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 78 | 62 | 56 | 100 | 0 | 50 | 82 | 0 | 48 | 50 | 86 | 0 | 50 | 84 | 0 | 52 | 48 | 87 | 0 | 53 | 93 | 0 | 57 | 56 | 93 | 0 | 49 | 83 | 0 | 51 | 80 | 0 | 52 | 0 | 50 | 53 | 92 | 0 | 56 | 95 | 0 | 57 | 57 | 55 | 52 | 96 | 0 | 52 | 85 | 0 | 57 | 95 | 0 | 58 | 59 | 94 | 0 | 60 | 58 | 56 | 64 | 112 | 0 | 60 | 102 | 0 | 61 | 63 | 58 | 53 | 53 | 61 | 54 | 49 | 84 | 0 | 53 | 84 | 0 | 50 | 49 | 82 | 0 | 56 | 56 | 51 | 51 | 51 | 51 | 60 | 54 | 53 | 54 | 56 | 52 | 87 | 86 | 89 | 87 | 86 | 86 | 91 | 0 | 75 | 76 | 76 | 75 | 85 | 113 | 0 | 86 | 103 | 0 | 80 | 89 | 92 | 0 | 87 | 89 | 102 | 0 | 80 | 90 | 89 | 0 | 90 | 81 | 87 | 0 | 80 | 85 | 78 | 101 | 0 | 87 | 95 | 0 | 85 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 14 | 8 | 12 | 13 | 13 | 17 | 15 | 69 | 0 | 11 | 9 | 10 | 14 | 16 | 72 | 0 | 11 | 11 | 15 | 10 | 11 | 16 | 73 | 0 | 16 | 76 | 0 | 10 | 10 | 16 | 16 | 74 | 16 | 13 | 11 | 12 | 11 | 11 | 17 | 79 | 0 | 12 | 11 | 19 | 77 | 0 | 10 | 10 | 11 | 18 | 87 | 19 | 11 | 13 | 17 | 81 | 20 | 10 | 10 | 19 | 18 | 89 | 18 | 10 | 11 | 20 | 98 | 0 | 13 | 20 | 13 | 19 | 10 | 10 | 17 | 99 | 20 | 12 | 11 | 18 | 97 | 20 | 10 | 10 | 34 | 164 | 0 | 12 | 12 | 11 | 22 | 22 | 110 | 24 | 13 | 9 | 10 | 9 | 12 | 12 | 13 | 24 | 118 | 21 | 13 | 15 | 11 | 8 | 27 | 83 | 0 | 20 | 27 | 19 | 22 | 17 | 23 | 17 | 22 | 10 | 10 | 23 | 49 | 24 | 23 | 44 | 22 | 21 | 23 | 21 | 11 | 11 | 23 | 40 | 21 | 33 | 79 | 7 | 72 | 6 | 72 | 8 | 14 | 12 | 13 | 15 | 13 | 13 | 13 | 14 | 13 | 13 | 12 | 73 | 14 | 16 | 17 | 14 | 283 | 29 | 29 | 27 | 26 | 26 | 14 | 148 | 11 | 9 | 8 | 7 | 9 | 10 | 126 | 13 | 127 | 12 | 10 | 12 | 11 | 14 | 33 | 22 | 13 | 13 | 15 | 36 | 16 | 14 | 12 | 13 | 15 | 60 | 58 | 56 | 61 | 15 | 13 | 11 | 14 | 36 | 15 | 30 | 20 | 8 | 16 | 12 | 11 | 10 | 14 | 38 | 0 | 11 | 11 | 136 | 130 | 389 | 0 | 126 | 131 | 12 | 12 | 13 | 35 | 0 | 9 | 8 | 10 | 18 | 12 | 10 | 12 | 10 | 11 | 10 | 11 | 11 | 21 | 13 | 13 | 70 | 205 | 0 | 15 | 15 | 15 | 15 | 77 | 220 | 0 | 12 | 31 | 24 | 28 |
+| target | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 4 | 4 | 0 | 3 | 3 | 4 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 2 | 3 | 4 | 2 | 0 | 3 | 3 | 4 | 3 | 3 | 0 | 3 | 3 | 2 | 3 | 2 | 3 | 3 | 2 | 2 | 3 | 2 | 85 | 2 | 3 | 3 | 2 | 3 | 4 | 4 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 52 | 369 | 92 | 577 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 439 |
-| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 303 |
+| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 622 |
+| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 424 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 211 |
-| push | 70 | 70 | 0 | 0 | 0 | 0 | 165 |
+| push | 77 | 77 | 0 | 0 | 0 | 0 | 185 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 25 | 25 | 0 | 0 | 0 | 0 | 4527 |
-| rebase | 33 | 5 | 3 | 16 | 9 | 0 | 176 |
-| structural | 3 | 3 | 0 | 0 | 0 | 0 | 2561 |
-| branch-checks | 9 | 8 | 1 | 0 | 0 | 0 | 1070 |
+| refactor-loop | 27 | 27 | 0 | 0 | 0 | 0 | 4675 |
+| rebase | 37 | 7 | 3 | 18 | 9 | 0 | 232 |
+| structural | 4 | 4 | 0 | 0 | 0 | 0 | 2895 |
+| branch-checks | 10 | 9 | 1 | 0 | 0 | 0 | 1183 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 2653 | 3982 | 1262117 | 87218025 | 13136391 | 63.86 |
+| total | 2968 | 4432 | 1417496 | 102493101 | 14848285 | 73.75 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -254,10 +263,10 @@ Green rejects by check: 2 1, 5 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 14 | 56621 | 31254 | 28 |
-| developer | claude-sonnet-5-6 | 138 | 1712240 | 891755 | 276 |
-| verifier | claude-sonnet-5-6 | 115 | 1578664 | 836386 | 230 |
-| developer | claude-opus-5-6 | 14 | 229880 | 24580 | 28 |
+| grader | claude-sonnet-5-5 | 15 | 61556 | 31903 | 30 |
+| developer | claude-sonnet-5-6 | 149 | 1853231 | 957885 | 298 |
+| verifier | claude-sonnet-5-6 | 126 | 1840803 | 889290 | 252 |
+| developer | claude-opus-5-6 | 15 | 248699 | 24580 | 30 |
 | author | claude-sonnet-5-6 | 5 | 38643 | 26440 | 10 |
 
 Gradings: 9, PASS 8, REJECT 1, cost $0.20, efforts default
