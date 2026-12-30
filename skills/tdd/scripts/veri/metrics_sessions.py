@@ -112,7 +112,8 @@ def call_kind(block):
         beside = [part for part in parts if not re.match(VERI_SCRIPT, part)]
         substituted = [{"name": "Bash", "input": {"command": inner}}
                        for inner in re.findall(r"\$\(([^()]*)\)", command)]
-        runs_nothing = all(call_kind(inner) == "next" for inner in substituted) and all(
+        runs_nothing = "`" not in command and command.count("$(") == len(substituted) and all(
+            call_kind(inner) == "next" for inner in substituted) and all(
             re.fullmatch(BESIDE_VERI_SCRIPT, part) and only_reads(part) for part in beside)
         return "next" if runs_nothing and len(beside) < len(parts) else "other"
     return "read" if block.get("name") in READING_TOOLS else "other"

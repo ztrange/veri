@@ -344,3 +344,19 @@ def test_6615_a_command_substitution_running_another_command_inside_a_veri_scrip
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_a_backticked_or_parenthesised_substitution_of_another_command_in_a_veri_script_line_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = [
+        "$S/event.sh step-start `git rev-parse HEAD`",
+        "$S/event.sh step-start \"$(git log --format='%(refname)')\"",
+        '$S/event.sh step-start "$(git log $($S/next-step.sh))"',
+    ]
+    records = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    for number, command in enumerate(commands, start=2):
+        records += [answered("t0"), *calling(turn(number, 150 + 10 * number), ("Bash", {"command": command}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 4, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 3}
