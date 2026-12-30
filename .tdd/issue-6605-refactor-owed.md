@@ -275,3 +275,83 @@ taken | Deep Nesting: Extract Function — move the per-file Go test counting an
 applied | 6ff8e54db5ab3390f4ab74a9981f5d753c713faa | Deep Nesting: Extract Function — move the per-file Go test counting and function counting out of the loop in `size_figures` (`skills/tdd/scripts/veri/codebase_health.py`), where statements sit 4 blocks deep	chore: record the structural pass's taken candidate (#6605)
 taken | Mysterious Name: Change Function Declaration — rename `size_figures`, which also gathers `functions` and `total_tests`, not only sizes
 applied | cc00453374e96d9467366d6ce8a3a97e3b3e7234 | Mysterious Name: Change Function Declaration — rename `size_figures`, which also gathers `functions` and `total_tests`, not only sizes	refactor: rename size_figures to repository_figures (#6605)
+not-done | budget-spent | Deep Nesting: Extract Function — in `skills/tdd/scripts/veri/codebase_health.py`, move the per-file counting in `size_figures` (the Go test count and the function count, which sit 4 blocks deep) into a helper
+not-done | budget-spent | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/codebase_health.py`, name the `".py"` and `".go"` suffixes, each written out 3 or more times across `SOURCE_SUFFIXES`, `function_count`, `size_figures` and `main`
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures` (`skills/tdd/scripts/veri/codebase_health.py`), move the per-file Go test counting and function counting into their own function, so no statement sits more than 3 blocks deep
+not-done | budget-spent | Magic Literal: Replace Magic Literal — the keys `"total_tests"` and `"functions"` are each written out 3 or more times in `skills/tdd/scripts/veri/codebase_health.py`
+not-done | budget-spent | Deep Nesting: Extract Function — move the per-file function counting in `size_figures`, with its `try`/`except SyntaxError`, into its own function so no statement sits 4 blocks deep
+not-done | budget-spent | Magic Literal: Replace Magic Literal — name `".py"`, `".go"` and `"go.mod"` once in `codebase_health.py`; each is written out 3 or more times
+not-done | budget-spent | Leaky Scope: Move Statements into Function — `GO_REQUIRE`, `GO_COMMENT_LINE` and `GO_MODULE` are each used only by `go_dependencies`
+not-done | budget-spent | Mysterious Name: Rename Variable — in `go_dependencies`, `comments` holds what follows each module's version (often empty) and is counted as the modules
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, the statements under `for` > `if` > `if kind == "code"` > `try` (and under `for` > `if` > `if name.endswith("_test.go")` > `with`) sit more than 3 blocks deep; move the per-file counting into its own function
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `".py"`, `".go"`, `"functions"` and `"total_tests"` are each written out 3 or more times in `codebase_health.py`
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures` (`skills/tdd/scripts/veri/codebase_health.py`), move the per-file counting, including the `try` around `function_count` that sits more than 3 blocks deep, into its own function
+not-done | budget-spent | Magic Literal: Replace Magic Literal — name `"go.mod"`, written in `go_dependencies`, `size_figures` and `main` of `codebase_health.py`
+not-done | budget-spent | Magic Literal: Replace Magic Literal — name the keys `"dependencies"` and `"dependencies_direct"`, written in `go_dependencies` (both the left-out loop and the returned dict) and `size_figures` of `codebase_health.py`
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` has a 31-line body (limit 30), pushed over by this cycle's two lines; move the per-file tally loop into its own function
+not-done | budget-spent | Deep Nesting: Extract Function — the `figures["total_tests"]` statement in `size_figures` sits 4 blocks deep (for, if, if, with); move the per-file work into a function
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `".py"`, `".go"` and `"go.mod"` are each written out in 3 or more places in `codebase_health.py`
+not-done | budget-spent | Leaky Scope: Move Statements into Function — several module-level constants in `codebase_health.py` are used by one function only, such as `LINE_LIMITS`, `TEST_NAMES`, `PINNED_PACKAGE` and `GO_REQUIRE`
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` is over 30 non-blank lines; extract the per-file tally loop from the per-language figures
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, the `function_count` and `go_test_count` statements sit more than 3 blocks deep; move the per-file work into its own function
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"dependencies"` and `"dependencies_direct"` are each written in 3 places in `skills/tdd/scripts/veri/codebase_health.py`; name each once
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in codebase_health.py is over 30 lines; extract the per-file tallying loop from the language-specific figures
+not-done | budget-spent | Deep Nesting: Extract Function — the `try` body in `size_figures` sits more than 3 blocks deep; extract the per-file tally
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"total_tests"`, `"dependencies"`, `"dependencies_direct"`, `".go"`, `".py"` and `"go.mod"` are each written out 3 or more times in codebase_health.py
+not-done | budget-spent | Leaky Scope: Move Statements into Function — `PYTEST_RAN` and `PYTEST_SUMMARY` are used only by `fast_run_figures`; `GO_REQUIRE`, `GO_COMMENT_LINE` and `GO_MODULE` only by `go_dependencies`; `GO_TEST` only by `go_test_count`
+not-done | budget-spent | Long Function: Extract Function — the body of `size_figures` in `codebase_health.py` is over 30 lines; move the per-file tallying into its own function
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, `figures["functions"] += function_count(name)` sits more than 3 blocks deep (`for`, `if`, `if`, `try`); move the per-file counting out of the loop body
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"go.mod"`, `".go"`, `".py"`, `"total_tests"`, `"functions"`, `"dependencies"` and `"dependencies_direct"` are each written out 3 or more times in `codebase_health.py`; name them as constants
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` has a body of 40 non-blank lines; move the per-file counting loop into its own function
+not-done | budget-spent | Mysterious Name: Change Function Declaration — `record_line_1_calls` in `skills/tdd/scripts/veri/codebase_health.py` records no calls; it writes the recorder plugin and returns the `PYTHONPATH` that exposes it, so name it for installing the recorder
+not-done | budget-spent | Long Function: Extract Function — split the coverage setup and run, and the reading of its results, out of `fast_run_figures` in `codebase_health.py`
+not-done | budget-spent | Long Function: Extract Function — move the per-file tallying out of `size_figures` in `codebase_health.py`
+not-done | budget-spent | Deep Nesting: Extract Function — move the function counting nested inside the loop, `if`s and `try` of `size_figures` into its own function
+not-done | budget-spent | Leaky Scope: Move Statements into Function — move the module-level constants that only one function uses (for example `LINE_LIMITS`, `COVERAGE_CONFIG`, `READ_ARCS`) into those functions in `codebase_health.py`
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures` (`skills/tdd/scripts/veri/codebase_health.py`), move the `_test.go` reading and counting of `total_tests` and `go_unit_tests` into a helper, since `go_unit_tests += tests` sits four blocks deep
+not-done | budget-spent | Long Function: Extract Function — split `size_figures` in `skills/tdd/scripts/veri/codebase_health.py`, which is well over 30 lines, by separating the per-file tally from the per-language figures
+not-done | budget-spent | Long Function: Extract Function — split `fast_run_figures` in `skills/tdd/scripts/veri/codebase_health.py`, separating the coverage setup and run from the counting of figures
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `codebase_health.py` is over 30 lines; extract the per-file tally from the per-language figures.
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, the function count inside `for` / `if` / `if` / `try` / `if` moves to its own function.
+not-done | budget-spent | Mysterious Name: Change Function Declaration — `size_figures` also gives test counts, dependency counts and fast-run figures, so rename it for all the figures it returns.
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"unit_tests"`, `"unit_seconds"`, `"functions_tested"` and `"functions"` are each written out 3 or more times in `codebase_health.py`.
+not-done | budget-spent | Leaky Scope: Move Statements into Function — module constants used by one function only, such as `LINE_LIMITS`, `SOURCE_SUFFIXES` and `TEST_NAMES`.
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `codebase_health.py` is well over 30 lines; extract the per-file counting loop
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `".py"` is written out in `SOURCE_SUFFIXES`, `size_figures` (language choice and branch) and `main` of `codebase_health.py`
+not-done | budget-spent | Magic Literal: Replace Magic Literal — the `"dependencies"` key is written out in `go_dependencies` (twice) and `size_figures` of `codebase_health.py`
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` is over 30 lines; extract the per-file tallying loop from the fast-run and dependency figures
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` is over 30 lines; extract the per-file counting loop
+not-done | budget-spent | Deep Nesting: Extract Function — the `functions` counting in `size_figures` sits more than 3 blocks deep; extract it into a per-file function
+not-done | budget-spent | Repeated Switch: Extract Function — `size_figures` tests `language` for Python or Go in three places; give each language one function for its figures
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"go.mod"`, `".py"` and `"functions_tested"` are each written out in 3 or more places in `skills/tdd/scripts/veri/codebase_health.py`; name them
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `codebase_health.py` is longer than 30 lines; extract the per-file tally loop from the figures that come from the fast run and dependencies
+not-done | budget-spent | Deep Nesting: Extract Function — the `try`/`if language` block inside the `size_figures` loop is more than 3 blocks deep; extract the per-file function count
+not-done | budget-spent | Magic Literal: Replace Magic Literal — the `"functions_tested"` key is written out in 3 or more places in `codebase_health.py`; name it once
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"go.mod"` is written out in 3 or more places in `codebase_health.py`; name it once
+not-done | budget-spent | Long Function: Extract Function — move the per-file counting loop of `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` (48 counted lines) into its own function
+not-done | budget-spent | Repeated Switch: Extract Function — `size_figures` branches on `language` in three places; gather the Python and Go figures into one function per language
+not-done | budget-spent | Magic Literal: Replace Magic Literal — name `".py"` and `"go.mod"`, each written out 3 or more times in `codebase_health.py`
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `codebase_health.py` is longer than 30 lines; extract the per-file counting loop
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"go.mod"` is written out at several places in `codebase_health.py`
+not-done | budget-spent | Magic Literal: Replace Magic Literal — the `"functions_tested"` key is written out at several places in `codebase_health.py`
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` is longer than 30 lines; extract the per-file counting loop into its own function
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, the statements under `for` / `if` / `if kind == "code"` / `try` / `if language` sit more than 3 blocks deep; extract the function counting of one code file
+not-done | budget-spent | Repeated Switch: Extract Function — `size_figures` tests `language == ".py"` twice to choose the fast-run figures and then the remaining figures; choose once and extract the Python and Go figures into one function each
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` has 49 counted lines; extract the per-file counting loop from the figure assembly after it
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, the Go and Python function counting sits more than 3 blocks deep (for, if, if, try, if); move it into its own function
+not-done | budget-spent | Repeated Switch: Extract Function — `size_figures` branches on `language == ".py"` twice in a row; give each language one function that returns its figures and reasons
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"build_bytes"` is written 3 times and `"go.mod"` 4 or more times in `codebase_health.py`; name each as a constant
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `codebase_health.py` is over 30 lines; the per-file counting loop could be its own function
+not-done | budget-spent | Magic Literal: Replace Magic Literal — the key `"build_bytes"` is written out 4 times across `build_bytes` and `go_build_bytes` in `codebase_health.py`
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"go.mod"` is written out 3 or more times in `codebase_health.py`
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` is well over 30 lines; extract the per-file tally loop into its own function
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"build_bytes"` is written out four times across `build_bytes` and `go_build_bytes` in `codebase_health.py`; name it once
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"go.mod"` is written out in `go_dependencies`, `go_entered`, `size_figures` and `main` in `codebase_health.py`; name it once
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"functions_tested"` is written out at least three times in `codebase_health.py` (`RUN_KEYS`, `fast_run_figures`, `go_entered`); name it once
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `codebase_health.py` is longer than 30 lines; extract the loop that counts files and functions
+not-done | budget-spent | Repeated Switch: Extract Function — `size_figures` branches on `language` in three places; give each language one function for its figures
+not-done | budget-spent | Magic Literal: Replace Magic Literal — the key `"build_bytes"` is written out in several places across `build_bytes` and `go_build_bytes` in `codebase_health.py`
+not-done | budget-spent | Long Function: Extract Function — `size_figures` in `codebase_health.py` is well over 30 lines; extract the per-file counting loop from the gathering of run, dependency and build figures
+not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, the `_test.go` read (`with` inside `if`/`if`/`for`) and the `if language == ".go"` body (inside `try`/`if`/`for`) sit more than 3 blocks deep; move the per-file work into its own functions
+not-done | budget-spent | Repeated Switch: Extract Function — `size_figures` branches on `language` in three places (function counting, fast run, dependency and build figures); gather each language's handling in one place
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"go.mod"`, `"build_bytes"` and `"functions_tested"` are each written out 3 or more times in `codebase_health.py`
