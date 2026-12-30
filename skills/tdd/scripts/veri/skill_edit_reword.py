@@ -101,7 +101,7 @@ def _developed(unit, row_id, old, reason):
     return lines[-1] if lines else None
 
 
-def propose(request, line):
+def propose_and_verify(request, line):
     """Launches the develop-row leaf on the row of the UNTRACED `line`, then the verify-row leaf on the text it
     answers with, writing nothing to the issue; prints the last line of each answer to stderr, the verify-row one
     first; (row ID, old text, new text, the verify-row reason) for a passed text,

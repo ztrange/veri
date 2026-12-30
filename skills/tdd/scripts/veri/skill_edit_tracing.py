@@ -93,7 +93,7 @@ def traced(request):
     untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
     corrections = []
     for line in untraced_rows:
-        proposal = skill_edit_reword.propose(request, line)
+        proposal = skill_edit_reword.propose_and_verify(request, line)
         if proposal is None:
             print("skill-edit-step.sh: row-untraced: the %s leaf traced no code for a row\n" % TRACE_LEAF
                   + "\n".join(untraced_rows), file=sys.stderr)
