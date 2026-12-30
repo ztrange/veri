@@ -617,6 +617,19 @@ def test_6615_a_non_zero_result_of_a_turn_s_own_first_call_logged_between_its_re
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
 
 
+def test_6615_a_result_of_a_turn_s_own_first_call_logged_between_its_records_leaves_it_of_kind_wait(
+        tmp_path, monkeypatch, capsys, metrics):
+    awaiting = ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615"})
+    checking = ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/run-finished.sh 6615"})
+    both = calling(turn(1, 150), awaiting, checking)
+    first, second = calling(turn(2, 160), awaiting, checking)
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*both, failed("t0", 3), failed("t1", 3), first, answered("t0"), second, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "wait": 1}
+
+
 def test_6615_a_veri_script_run_after_a_call_that_echoed_exit_1_is_of_kind_other_not_next(
         tmp_path, monkeypatch, capsys, metrics):
     reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))

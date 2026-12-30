@@ -264,11 +264,11 @@ class ConductorLog:
     def take_assistant(self, record):
         message = record.get(MESSAGE_KEY) or {}
         used = content_blocks(record, "tool_use")
-        called = self.calls.setdefault(message.get(ID_KEY), [])
+        exited_3, called = self.calls.setdefault(message.get(ID_KEY), (self.opened["exited_3"], []))
         self.opened["results_over"] = True
         for block in used:
             command = self.commands[block.get(ID_KEY)] = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY)
-            called.append("wait" if command in self.opened["exited_3"] else call_kind(block))
+            called.append("wait" if command in exited_3 else call_kind(block))
         calls = json.dumps([block.get(INPUT_KEY) for block in used], ensure_ascii=False)
         names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
         if message.get(ID_KEY) is not None:
