@@ -1085,3 +1085,27 @@ def test_6574_an_unpinned_caller_break_rejects_the_step_even_when_another_row_is
     named = reason.exists() and unpinned in reason.read_text()
     rejected = (diff.wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
     assert (code, fake.launched(), named, rejected) == (1, [], True, True), (out, err)
+
+
+def test_6574_a_kept_pin_or_caller_break_marker_counts_only_at_the_start_of_a_report_line(diff, monkeypatch):
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / "app.py").write_text("one = strip(a)\n")
+    (diff.wt / ".tdd" / "develop-diff.out").write_text(
+        "KEPT_PIN: tests/test_pins.py::test_first\n"
+        "KEPT_PIN: tests/test_pins.py::test_second\n"
+        "I wrote no KEPT_PIN: tests/test_pins.py::test_prose\n"
+        "CALLER_BREAK: app.py | strip(a) | strip(z)\n"
+        "I dropped CALLER_BREAK: app.py | one | two\n"
+        "SUITE: make unit 1 passed\n")
+    monkeypatch.setattr(retire_pins, "pins_left", lambda *a: None)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    code, out, err, _ = diff(step=step)
+
+    reason = diff.wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    named = [name for name in ("test_first", "test_second", "test_prose") if name in text]
+    assert (code, named) == (1, ["test_first", "test_second"]), (text, out, err)
