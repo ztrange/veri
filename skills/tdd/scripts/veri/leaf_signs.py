@@ -13,7 +13,7 @@ def open_tool_call(text, head_of):
     for line in text.splitlines():
         try:
             for block in json.loads(line)["message"]["content"]:
-                if block["type"] == "tool_use":
+                if isinstance(block, dict) and block.get("type") == "tool_use":
                     call = block
         except (KeyError, TypeError, ValueError):
             continue

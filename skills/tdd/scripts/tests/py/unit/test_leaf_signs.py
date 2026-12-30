@@ -62,3 +62,10 @@ def test_open_tool_call_is_none_for_a_log_with_no_tool_use_block(text):
 )
 def test_open_tool_call_is_none_for_records_that_leave_out_what_it_reads(text):
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) is None
+
+
+@pytest.mark.parametrize("before", [5, {}], ids=["block_not_object", "block_without_type"])
+def test_open_tool_call_is_the_last_tool_use_after_an_unreadable_block_in_the_same_content_list(before):
+    text = json.dumps({"message": {"content": [before, {"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}}) + "\n"
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
