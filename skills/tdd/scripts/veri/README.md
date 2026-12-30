@@ -1612,6 +1612,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics_fold.fold` calls it.
 - `ConductorLog`: the sessions and turns of a conductor's stream; `conductor_launch` prices a relayed turn with it.
 - `COST_KEY`, `DOLLARS`, `COMMENT_FAMILIES`: the cost key, the dollars column and the comment families `metrics` and `comment` read.
+- `DOLLAR_FIGURE`, `UNPRICED`: the format of a dollar figure and the word shown in place of one; `metrics_print` prints with them.
 
 ## role_state
 - `state_path(tree, role, lane=None)`: `.tdd/role-<role>[-<lane>].state` under `tree`.

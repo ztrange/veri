@@ -2,7 +2,7 @@
 from typing import NamedTuple
 
 from metrics_runs import REJECT_OUTCOMES, STAGE_KEYS, rejects_json
-from metrics_sessions import COST_KEY, DOLLARS
+from metrics_sessions import COST_KEY, DOLLAR_FIGURE, DOLLARS, UNPRICED
 
 COUNTS = ["attempts", "PASS", "REJECT", "kills"]
 
@@ -47,8 +47,6 @@ WASTE_WALL, WASTE_COST = "waste wall s", "waste $"
 LOST_COLUMNS = [REWORK_WALL, REWORK_COST, WASTE_WALL, WASTE_COST]
 
 MONEY = {DOLLARS, REWORK_COST, WASTE_COST}
-
-DOLLAR_FIGURE = "$%.2f"
 
 PHASE_COLUMNS = COUNTS + TIMES + COST_COLUMNS
 
@@ -199,7 +197,7 @@ def print_conductor_spending(f):
               "Cost is every leaf of the run; the total row excludes the conductor own spending, which is "
               "unpriced.")
         print("Conductor own spending: %s over %d turns, in %d sessions%s%s."
-              % (DOLLAR_FIGURE % f.conductor_spend if priced else "unpriced",
+              % (DOLLAR_FIGURE % f.conductor_spend if priced else UNPRICED,
                  f.conductor_turns, f.conductor_session_count,
                  ", on %s" % f.conductor_model if f.conductor_model else "",
                  " (estimate)" if f.conductor_estimated else ""))
@@ -279,7 +277,7 @@ def print_run_notes(f):
         print("Verifiers switched off: %s" % ", ".join("%s %d" % pair for pair in switched_off))
     for label, turns, cache_read, dollars in f.operator_sessions:
         print("%s session: %d turns, %d cache tokens read, %s"
-              % (label, turns, cache_read, "unpriced" if dollars is None else DOLLAR_FIGURE % dollars))
+              % (label, turns, cache_read, UNPRICED if dollars is None else DOLLAR_FIGURE % dollars))
 
 def print_phase_tables(f):
     """The tables by phase, model and step, and the adjudications."""
