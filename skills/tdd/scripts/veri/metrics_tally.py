@@ -81,10 +81,6 @@ class Tally:
         self.launch_names = {}
         self.revise_cycles = collections.Counter()
 
-    @property
-    def attempts_spent(self):
-        return self.attempts.attempts_spent
-
     def step_mark(self, step):
         return self.spent.setdefault(step, {})
 
