@@ -107,6 +107,7 @@ def replace_or_create(title, body, emptied):
             number = re.search(r"([0-9]+)\s*$", url).group(1)
             for label in labels:
                 github.gh_issue_add_label(number, label)
+        github_queue.drop_issue(github_queue.root(), title)
         return url
     sys.stderr.write("refactor-candidates: GitHub refused the post; queued the issue %s\n" % title)
     return None

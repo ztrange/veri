@@ -1009,3 +1009,47 @@ def test_6345_a_second_refusal_on_a_resume_leaves_one_queued_entry_of_the_title_
     assert [entry["body"] for entry in queued() if entry.get("title") == "Refactor candidates left by #42"] == [
         "## src\n- out-of-bounds | split parse() in src/parse.py\n"]
     assert [entry for entry in queued() if entry.get("title") != "Refactor candidates left by #42"] == others
+
+
+@pytest.mark.parametrize("already_open", [False, True], ids=["create", "body_update"])
+def test_6594_a_later_runs_direct_write_of_the_candidates_issue_drops_the_rate_limit_queued_entry_so_a_replay_keeps_its_body(
+        tmp_path, monkeypatch, github, run_cli, already_open):
+    import json
+    github_queue = importlib.import_module("veri.github_queue")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+    (tmp_path / ".git").mkdir()
+    issues = [{"number": 77, "title": "Refactor candidates left by #42", "url": "/issues/77",
+               "body": "## old\n"}] if already_open else []
+    limited = [True]
+
+    def refuse_while_limited():
+        if limited[0]:
+            raise github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+
+    def create(title, body, *labels):
+        refuse_while_limited()
+        issues.append({"number": 77, "title": title, "url": "/issues/77", "body": body})
+        return "/issues/77"
+
+    def edit(number, body_file):
+        refuse_while_limited()
+        with open(body_file) as handle:
+            issues[0]["body"] = handle.read()
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(issues))
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
+    monkeypatch.setattr(github, "gh_issue_create", create)
+    monkeypatch.setattr(github, "gh_issue_edit", edit)
+    owed = tmp_path / "owed.md"
+
+    def run(row):
+        owed.write_text("- out-of-bounds | %s\n" % row)
+        return run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)[0]
+
+    first = run("rename helper in lib/util.py")
+    limited[0] = False
+    second = run("split parse() in src/parse.py")
+    github_queue.replay(str(tmp_path))
+    assert (first, second, [("lib/util.py" in issue["body"], "src/parse.py" in issue["body"])
+                            for issue in issues]) == (3, 0, [(False, True)])

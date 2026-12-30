@@ -176,9 +176,10 @@ def queue_issue(top, title, body, labels):
 
 
 def drop_issue(top, title):
-    with locked(top):
-        if entries_of(top):
-            rewrite(top, _other_than_issue(top, title))
+    if pending(top):
+        with locked(top):
+            if entries_of(top):
+                rewrite(top, _other_than_issue(top, title))
 
 
 def rewrite(top, lines):
