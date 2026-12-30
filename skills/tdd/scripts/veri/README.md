@@ -1435,7 +1435,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `resume-start.sh`: RESUME.md sub-steps 1-4's fixed calls and the owed verify-plan launch, in one call.
 - `resume_rebase`: `carried_rebase(resume, preflight, text)`, which settles the rebase conflict preflight carried (develop-rebase, then a blind verify-rebase; the tip published, or reset and a bail), with `SPEC`, `SUBSTEP_4` and `NEXT_PENDING`; `resume_start` imports it.
 - `fused_step`: the step helpers the fused halves share above `fused`.
-- `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage; on a PASS with `MOVED_GAP:` lines it writes `.tdd/issue-<n>-moved-gaps.md` and files or updates the `legacy` candidate issue `Replace the untested code #<n> moved` (exit 2 with no answer from GitHub, the issue queued on a secondary rate limit).
+- `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage; `VERI_BRANCH_REPAIRS` defaults to 4 repair rounds, and a REJECT naming a behaviour that a closed `⟦branch-repair⟧` step already repaired (marks and spacing aside; the whole reason when it holds no `UNPINNED:` line) bails `branch-rejected` at once, with that behaviour in the bail's note; on a PASS with `MOVED_GAP:` lines it writes `.tdd/issue-<n>-moved-gaps.md` and files or updates the `legacy` candidate issue `Replace the untested code #<n> moved` (exit 2 with no answer from GitHub, the issue queued on a secondary rate limit).
 - `seam_contract`: per record-writing stage, the keys the next stage reads that no committed fact holds.
 - `red-half.sh`: a step's Red half on the FAILS path, in one call.
 - `green-half.sh`: a step's Green half on the PASS path, in one call.
