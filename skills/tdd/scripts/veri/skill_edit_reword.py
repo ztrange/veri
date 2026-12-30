@@ -19,6 +19,9 @@ from github import NoAnswer, gh_issue_view
 from github_queue import replace_body
 from paths import SCRIPTS
 
+_ROW = "ROW"
+_PASS = "PASS"
+
 
 def _run_leaf(leaf, pairs):
     """Runs the leaf to its end on its template filled with `pairs`, and returns its answer."""
@@ -92,9 +95,9 @@ def _developed(unit, row_id, old, reason):
     def proposed(lines):
         last = lines[-1]
         kinds = {answered.split(" ")[0] for answered in lines}
-        asked = last.split(" ")[:2] in (["ROW", row_id], ["CANNOT", row_id]) and last != "ROW " + row_id
-        rows = {answered for answered in lines if answered.split(" ")[:2] == ["ROW", row_id]}
-        return asked and not {"ROW", "CANNOT"} <= kinds and len(rows) < 2
+        asked = last.split(" ")[:2] in ([_ROW, row_id], ["CANNOT", row_id]) and last != _ROW + " " + row_id
+        rows = {answered for answered in lines if answered.split(" ")[:2] == [_ROW, row_id]}
+        return asked and not {_ROW, "CANNOT"} <= kinds and len(rows) < 2
 
     lines = _leaf_lines("develop-row", ((b"UNIT", unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason)),
                         proposed)
@@ -120,16 +123,16 @@ def propose_and_verify(request, line):
     last = _developed(request.unit, row_id, old, reason)
     if last is None:
         return _no_verdict("develop-row", "single ROW or CANNOT")
-    new = re.match(r"ROW \S+ (.+)", last)
+    new = re.match(_ROW + r" \S+ (.+)", last)
     if new:
         lines = _leaf_lines("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))),
-                            lambda lines: lines[-1].split(" ")[0] in ("PASS", "REJECT")
-                            and not {"PASS", "REJECT"} <= {answered.split(" ")[0] for answered in lines})
+                            lambda lines: lines[-1].split(" ")[0] in (_PASS, "REJECT")
+                            and not {_PASS, "REJECT"} <= {answered.split(" ")[0] for answered in lines})
         if not lines:
             return _no_verdict("verify-row", "PASS or REJECT")
         print(lines[-1], file=sys.stderr)
         verdict, _, why = lines[-1].partition(" ")
-        if verdict == "PASS":
+        if verdict == _PASS:
             return row_id, old, new[1], why
     print(last, file=sys.stderr)
 
