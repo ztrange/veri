@@ -3127,3 +3127,36 @@ def test_6607_the_note_of_a_bail_with_several_returned_behaviours_names_each_of_
     beyond_the_reason = notes[0].replace(reason.strip(), "")
     assert (reason.strip() in notes[0], "a gear meshes" in beyond_the_reason,
             "a spring recoils" in beyond_the_reason) == (True, True, True)
+
+
+def test_6607_a_reject_with_no_unpinned_line_whose_reason_without_its_moved_gap_lines_was_already_repaired_bails_at_once(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nthe usage string omits the flag\n"
+        "- `MOVED_GAP: lib/springs.py | recoil | a slack spring is refused`\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    before = ("- [x] a gear meshes ⟦criterion 1⟧\n"
+              "- [x] fix what verify-branch rejected: the usage string omits the flag VERDICT: REJECT"
+              " ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧\n")
+    (wt / ".tdd" / "issue-12.md").write_text(before)
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    calls = []
+
+    def call(name, *args, **kw):
+        calls.append((name.rsplit("/", 1)[-1], args))
+        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
+
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", call)
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+                        if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    bails = [args[:2] for name, args in calls if name == "bail.sh"]
+    assert (code, bails, (wt / ".tdd" / "issue-12.md").read_text()) == (1, [("12", "branch-rejected")], before)
