@@ -44,3 +44,12 @@
 - Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/codebase_health.py`, name the `".go"`, `".py"` and `"go.mod"` literals, which are written out repeatedly across `SOURCE_SUFFIXES`, `function_count`, `size_figures` and `main`
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py`, one helper for writing the files, faking the `git rev-parse HEAD` and `git ls-files` answers and running the CLI, which most cases repeat, including this step's two
 - test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py`, name the fake HEAD sha that is written out in most cases
+### in a Python repository whose pytest collection exits non-zero, `total_tests` is left out of the object and named with its reason in one stderr line, every other figure still printed, exit 0 ⟦criterion 4⟧
+- Deep Nesting: Extract Function — in `size_figures` (`skills/tdd/scripts/veri/codebase_health.py`), the `total_tests` read and the `function_count` call sit 4 blocks deep; move the per-file counting into its own function
+- Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/codebase_health.py`, `".py"`, `".go"` and the kind `"code"` are each written out 3 or more times; name each once
+- Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/codebase_health.py`, `SOURCE_SUFFIXES`, `LINE_LIMITS`, `TEST_NAMES`, `USAGE` and the `GO_*` patterns are each used by one function only
+- Mysterious Name: Change Function Declaration — `python_total_tests` in `skills/tdd/scripts/veri/codebase_health.py` returns no total, it only reports that `total_tests` is left out; the later step that collects the count may make the name true
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py`, move the repeated write-the-files loop and `answer_git` call into one fixture-builder helper
+- test-only | Duplicated Code: Extract Function — in the same file, the does-not-parse case and the pytest-collection case repeat the parsing of the output, the filtering of the named stderr lines and the assertion; move them into one helper, assertion lines unchanged
+- test-only | Magic Literal: Replace Magic Literal — in the same file, two cases write out the 40-character sha that the `SHA` constant already holds
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/case_size_guards.py` is 450 lines; move the exemption tables into their own module under `tests/py/`
