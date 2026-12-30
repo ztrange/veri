@@ -54,3 +54,17 @@ def test_a_green_leaf_with_an_empty_step_is_answered_none_over_an_unpassed_red_o
     monkeypatch.chdir(tmp_path)
 
     assert launch_proof.missing("develop-green", "", lambda: None, lambda: False) is None
+
+
+@pytest.mark.parametrize("name", ["verify-red", "verify-green"])
+def test_a_verify_leaf_whose_work_tree_git_cannot_write_is_answered_the_uncomputed_hash(
+        tmp_path, monkeypatch, fake_processes, name):
+    fake_processes.answers({
+        "git check-ignore": (1, "", ""),
+        "git add": (0, "", ""),
+        "git write-tree": (128, "", "fatal: unable to write tree\n"),
+    })
+    monkeypatch.chdir(tmp_path)
+
+    assert launch_proof.missing(name, "1", lambda: "first", lambda: False) == \
+        "the work-tree hash could not be computed"
