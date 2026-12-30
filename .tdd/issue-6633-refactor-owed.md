@@ -23,3 +23,6 @@
 - Deep Nesting: Extract Function — in `veri/leaf_signs.py`, `open_tool_call` has statements four blocks deep (`for` > `try` > `for` > `if`), so move the per-line reading or the per-block sorting into its own function. It removes no duplication, so I did not apply it here.
 - test-only | Duplicated Code: Extract Function — in `test_leaf_signs.py`, several cases repeat the same lines that build a log of one-block `message` records with `"".join(json.dumps(...) for block in [...])`, so a log-building helper could replace them.
 - test-only | Magic Literal: Replace Magic Literal — in `test_leaf_signs.py`, `"veri.leaf_signs"` is written out in every case, so name it once.
+### `leaf_signs.open_tool_call(text, head_of)` raises `TypeError` for a log with a `tool_result` block whose `tool_use_id` is a list, the odd behaviour of the old code kept; one small case in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py` ⟦replacement⟧ ⟦added⟧ ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, move the repeated `"".join(json.dumps({"message": {"content": [...]}}) + "\n" for ...)` log builder into one helper
+- test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, name the `"veri.leaf_signs"` module string that the cases repeat
