@@ -46,6 +46,7 @@ class TurnRows(list):
         self.session_contexts = []
         self.turns = []         # [epoch seconds or None, output tokens, dollars or None] per turn, for by_phase
         self.unseen = set()
+        self.calls = {}         # position in turns -> the names of that turn's tool calls, for by_kind
         self.families = {name: [0, 0, 0.0] for name in [n for n, _ in COMMENT_FAMILIES] + [FAMILIES_TOTAL]}
 
 
@@ -109,6 +110,7 @@ class ConductorLog:
 
     def __init__(self):
         self.sessions, self.turn_rows, self.opened, self.seen_ids = [], TurnRows(), {}, {}
+        self.calls = {}
         start_session(self.opened)
 
     def close_unended(self):
@@ -141,20 +143,23 @@ class ConductorLog:
 
     def take_assistant(self, record):
         message = record.get("message") or {}
-        calls = json.dumps([block.get("input") for block in message.get("content") or []
-                            if isinstance(block, dict) and block.get("type") == "tool_use"],
-                           ensure_ascii=False)
+        used = [block for block in message.get("content") or []
+                if isinstance(block, dict) and block.get("type") == "tool_use"]
+        called = self.calls.setdefault(message.get("id"), [])
+        called.extend(block.get("name") for block in used)
+        calls = json.dumps([block.get("input") for block in used], ensure_ascii=False)
         names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
         if message.get("id") is not None:
             if repeated_message(names, self.seen_ids.get(message["id"]), self.turn_rows, self.opened["families"]):
                 return
             self.seen_ids[message["id"]] = names
-        self.add_turn(record, names)
+        self.add_turn(record, names, called)
 
-    def add_turn(self, record, names):
+    def add_turn(self, record, names, called):
         opened, turn_rows = self.opened, self.turn_rows
         message = record.get("message") or {}
         usage = message.get("usage") or {}
+        turn_rows.calls[len(turn_rows.turns) + len(opened["turns_of"])] = called
         opened["turns"] += 1
         opened["session_id"] = record.get("session_id")
         model_name = message.get("model") or ""

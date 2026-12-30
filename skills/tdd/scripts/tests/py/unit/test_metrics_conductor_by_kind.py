@@ -46,3 +46,20 @@ def test_6615_a_kind_holding_a_turn_of_a_session_with_no_price_has_a_null_cost_u
 
     assert shaped["by_kind"] == {"other": {"turns": 2, "output_tokens": 150, "cost_usd": None}}
     assert shaped["by_kind"]["other"] == shaped["by_phase"]["develop-green"]
+
+
+def calling(record, *tools):
+    """`record`'s turn as the stream log writes it: one record per tool call, all under the one message id."""
+    return [dict(record, message=dict(record["message"], content=[
+        {"type": "tool_use", "id": "t%d" % position, "name": name, "input": given}]))
+        for position, (name, given) in enumerate(tools)]
+
+
+def test_6615_a_turn_whose_every_tool_call_is_read_grep_or_glob_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}), ("Grep", {"pattern": "a"}),
+                      ("Glob", {"pattern": "*.py"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": shaped["by_phase"]["develop-green"]}
