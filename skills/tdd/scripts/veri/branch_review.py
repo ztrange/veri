@@ -18,6 +18,7 @@ def start_reviewer(run, leaf, reason):
 
 def passed_tip(run, tip, review, repair):
     passed = os.path.join(run.wt, ".tdd/issue-%s-branch-passed" % run.n)
-    if open(passed).read().strip() == tip:
+    if os.path.exists(passed) and open(passed).read().strip() == tip:
         return tip, None
-    return review(run)
+    code, halted = review(run)
+    return None, halted or code
