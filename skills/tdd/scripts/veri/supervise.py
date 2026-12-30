@@ -13,6 +13,7 @@ import event_log
 import full_run_lock
 import green_record
 import harvest_usage
+import launch_gates
 import leaf_timeout
 import leaf_tree_guard
 import leaf_watch
@@ -146,9 +147,9 @@ def verify_timeout(name, env, reason):
     for its own `verify-<phase>` leaf's kill, `cause=verify-timeout`, under that leaf's role (#5149): both supervisors
     get the same VERI_TIMEOUT and this outer one starts first, so it fires first and kills the whole process group,
     `verify.sh` with it, before `verify.sh` can write the event."""
-    role = leaf_role(VERIFY_PREFIX + name.removeprefix(VERDICT_PREFIX))
-    mark(" ".join(f"{k}={v}" for k, v in role.items()), env, "verdict", "verdict=malformed",
-         f"reason={name} killed-stuck — {reason}", "cause=verify-timeout")
+    role = leaf_role(VERIFY_PREFIX + name.removeprefix(launch_gates.VERDICT_PREFIX))
+    launch_gates.mark(" ".join(f"{k}={v}" for k, v in role.items()), env, "verdict", "verdict=malformed",
+                      f"reason={name} killed-stuck — {reason}", "cause=verify-timeout")
 
 
 def drop_records(role, env, name):
@@ -228,9 +229,9 @@ def preserve_killed_attempt(name, attempt, env):
 def clear_last_attempt(launch):
     name, log, rcfile = launch.name, launch.log, launch.rcfile
     waitfile = launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]
-    tolerated(name, "remove", rcfile, discard, rcfile)
-    tolerated(name, "truncate", log, truncate, log)
-    tolerated(name, "remove", waitfile, discard, waitfile)
+    launch_gates.tolerated(name, "remove", rcfile, discard, rcfile)
+    launch_gates.tolerated(name, "truncate", log, truncate, log)
+    launch_gates.tolerated(name, "remove", waitfile, discard, waitfile)
 
 
 def start_leaf(holder, launch, preexec):
@@ -272,7 +273,7 @@ def settle_outcome(holder, launch, leaf, status, reason):
     leaf.wait()
     end_seen(holder.seen, launch.watch.kill_poll)
     waitfile = launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]
-    tolerated(launch.name, "remove", waitfile, discard, waitfile)
+    launch_gates.tolerated(launch.name, "remove", waitfile, discard, waitfile)
     if status == "killed-stuck":
         outcome = recover_finished_leaf(launch.name, launch.log, reason)
         if outcome is not None:
@@ -303,7 +304,7 @@ def trap(holder, launch, ignored, on_exit=lambda: None):
             kill_tree(holder.leaf, kill_poll)
             end_seen(holder.seen, kill_poll)
         on_exit()
-        write_line(exitfile, 2)
+        launch_gates.write_line(exitfile, 2)
         os._exit(2)
 
     for sig in TRAPPED:
@@ -617,7 +618,7 @@ def retry_command(name, cmd, log):
 
 def retry_limits(name, reason, leaf_env, watch):
     """The environment and watch of the retry of an attempt killed for `reason`."""
-    if not (reason.startswith("hard timeout") and name.startswith((VERDICT_PREFIX, VERIFY_PREFIX))):
+    if not (reason.startswith("hard timeout") and name.startswith((launch_gates.VERDICT_PREFIX, VERIFY_PREFIX))):
         return leaf_env, watch
     doubled = str(2 * int(watch.timeout, 10))
     return {**leaf_env, "VERI_TIMEOUT": doubled}, watch._replace(timeout=doubled)
@@ -653,7 +654,7 @@ def run_attempts(plan, holder, preexec, guard):
         if tries >= int(retries, 10):
             break
         tries += 1
-        mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
+        launch_gates.mark(role, leaf_env, "retry", f"cause={reason}", f"name={name}")
         print(f"supervise[{name}]: retry {tries}/{retries} after killed-stuck", file=sys.stderr)
         command = retry_command(name, plan.cmd, plan.log)
         attempt_env, attempt_watch = retry_limits(name, reason, leaf_env, plan.watch)
@@ -674,10 +675,10 @@ def report_exit(plan, outcome):
         harvest_usage.harvest(name, leaf_env)
     print(f"supervise[{name}]: {status}" + (f" — {reason}" if reason else ""), file=sys.stderr)
     sys.stderr.flush()
-    if status == "killed-stuck" and name.startswith(VERDICT_PREFIX):
+    if status == "killed-stuck" and name.startswith(launch_gates.VERDICT_PREFIX):
         verify_timeout(name, leaf_env, reason)
-    mark(role, leaf_env, "exit", f"status={ec}", *([f"cause={reason}"] if reason else []), f"secs={secs}",
-         f"name={name}")
+    launch_gates.mark(role, leaf_env, "exit", f"status={ec}", *([f"cause={reason}"] if reason else []),
+                      f"secs={secs}", f"name={name}")
     data = read_log(name, plan.log) or b""
     try:
         sys.stdout.buffer.write(data)
@@ -685,7 +686,7 @@ def report_exit(plan, outcome):
     except BrokenPipeError:
         entry.silence_stdout()
     if number_in(plan.exitfile) is None:
-        write_line(plan.exitfile, ec)
+        launch_gates.write_line(plan.exitfile, ec)
     return ec
 
 
@@ -693,27 +694,27 @@ def main(argv):
     ignored = {sig for sig in TRAPPED if signal.getsignal(sig) is signal.SIG_IGN}
     if signal.SIGINT not in ignored:
         signal.signal(signal.SIGINT, signal.SIG_DFL)
-    plan = launch_plan(argv)
-    if isinstance(plan, Refusal):
+    plan = launch_gates.launch_plan(argv)
+    if isinstance(plan, launch_gates.Refusal):
         return plan.perform()
     name, role, leaf_env = plan.name, plan.role, plan.leaf_env
     if plan.watch.watched and not name.startswith("conductor-"):
         started = ps_field("lstart", os.getpid())
         owner = f"{os.getpid()} {name}\n{started}" if started else f"{os.getpid()} {name}"
-        tolerated(name, "write", plan.ownerfile, write_line, plan.ownerfile, owner)
-    mark(role, leaf_env, "launch", *launch_fields(name, plan.cmd, plan.model))
+        launch_gates.tolerated(name, "write", plan.ownerfile, launch_gates.write_line, plan.ownerfile, owner)
+    launch_gates.mark(role, leaf_env, "launch", *launch_fields(name, plan.cmd, plan.model))
     pidfile = run_dir.run_file("", f"{name}.pid")
-    tolerated(name, "write", pidfile, record, pidfile, os.getpid())
+    launch_gates.tolerated(name, "write", pidfile, record, pidfile, os.getpid())
     discard(plan.exitfile)
     production = ProductionSnapshot() if name.startswith(("develop-red", "revise-red")) else None
-    guard = leaf_tree_guard.snapshot() if name.startswith((VERDICT_PREFIX, VERIFY_PREFIX)) else None
+    guard = leaf_tree_guard.snapshot() if name.startswith((launch_gates.VERDICT_PREFIX, VERIFY_PREFIX)) else None
     holder = LeafHolder()
     preexec = leaf_dispositions(ignored)
     trap(holder, plan, ignored, lambda: drop_records(role, leaf_env, name))
     outcome = run_attempts(plan, holder, preexec, guard)
     if production is not None:
         for path in production.restore():
-            mark(role, leaf_env, "production-file-restored", f"name={name}", f"file={path}")
+            launch_gates.mark(role, leaf_env, "production-file-restored", f"name={name}", f"file={path}")
     drop_records(role, leaf_env, name)
     return report_exit(plan, outcome)
 
