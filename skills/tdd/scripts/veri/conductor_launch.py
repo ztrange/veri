@@ -2,6 +2,7 @@
 # hazard: run-conductor's python3 may be one it refuses, so nothing here may need more than Python 3.9.
 import collections
 import contextlib
+import functools
 import glob
 import hashlib
 import io
@@ -20,6 +21,7 @@ import harvest_usage
 import journal_files
 import leaf_launch_env
 import leg_tmpdir
+import metrics_sessions
 import pid_file as pids
 import pinned_scripts
 import redaction
@@ -167,7 +169,8 @@ def sweep_dead_runs(run_state):
                 remove_dead_run_directories(parent, leaf)
 
 
-Collectors = collections.namedtuple("Collectors", "unread results records first_turn")
+Collectors = collections.namedtuple("Collectors", "unread results records first_turn take_turn",
+                                    defaults=(lambda record: None,))
 Start = collections.namedtuple("Start", "claim title", defaults=(None, ""))
 Relaying = collections.namedtuple("Relaying", "start binary collectors")
 
@@ -225,6 +228,17 @@ def install_handlers(collectors, terminated):
         (signal.SIGTERM, lambda *_: terminated.append(True)),
         (signal.SIGINT, lambda *_: None),
         (signal.SIGHUP, lambda *_: None))}
+
+
+def journal_turn(issue, record):
+    if "session_id" in record and os.path.isdir(run_worktree(issue)):
+        log = metrics_sessions.ConductorLog()
+        log.take_assistant(record)
+        place = event.RunPlace(run_worktree(issue),
+                               event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
+        event.mark_at(place, "conductor-turn", ["session=%s" % record["session_id"],
+                                                "num_turns=%d" % log.opened["turns"],
+                                                "total_cost_usd=%s" % log.opened["cost"]])
 
 
 def launch_and_relay(text, issue, env, relaying):
@@ -312,7 +326,7 @@ def handle_verdict(issue, result):
 
 
 def conduct(text, issue, env, start=None):
-    collectors = Collectors([], [], [], [])
+    collectors = Collectors([], [], [], [], functools.partial(journal_turn, issue))
     terminated = []
     with token_file_removed_on_error(issue):
         unhandled = signal.signal(signal.SIGTERM, exit_on_sigterm)
