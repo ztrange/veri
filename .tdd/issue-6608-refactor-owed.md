@@ -7,3 +7,9 @@
 ### A `develop-row` answer with no `ROW` or `CANNOT` line for the asked ID, once `VERI_NO_VERDICT_RETRIES` is spent, exits 2 with a `skill-edit-step.sh: no-verdict:` line naming the `develop-row` leaf: an in-process case with the budget at 0 ⟦criterion 3⟧
 - test-only | Duplicated Code: Extract Function — have the first `develop-row` launch case in `test_skill_edit_reword.py` use `_launched_by_the_step`, which repeats its file setup, leaf fake and patches
 - test-only | Duplicated Code: Extract Function — build the repeated `## Requirements` / `### unit.md` / A1 / A2 issue body in `test_skill_edit_reword.py` with one helper
+### With `VERI_NO_VERDICT_RETRIES=1`, a `develop-row` answer with no such line relaunches the leaf once with a `relaunch cause=no-verdict` event, and the second answer's `ROW` line goes on to `verify-row`: an in-process case ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — `"cause=no-verdict"` is written out in `skill_edit_reword.py`, `skill_edit_tracing.py` and twice in `verify.py`; give it one named constant. It is not duplication removal of the kind this phase applies.
+- test-only | Duplicated Code: Extract Function — the first case in `test_skill_edit_reword.py` repeats the setup and fakes of `_launched_by_the_step`; have it call the helper.
+- test-only | Duplicated Code: Extract Function — several cases in `test_skill_edit_reword.py` build the same issue body of `## Requirements`, the header and rows A1 and A2; extract a body builder.
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 7 parameters, including the `ran` and `events` output collectors.
+- test-only | Long Function: Extract Function — `_launched_by_the_step` is over 30 lines; move the leaf and collaborator fakes into their own helper.
