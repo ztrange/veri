@@ -426,3 +426,29 @@ def test_a_pass_answer_of_verify_row_on_a_row_github_no_longer_holds_writes_noth
     said = any(line.startswith("skill-edit-step.sh: row-untraced:") and "GitHub" in line
                for line in err.split("\n"))
     assert (code, len(written), said) == (1, 0, True), err
+
+
+@pytest.mark.parametrize("failing", ["read", "write"])
+def test_no_answer_from_github_to_the_body_read_or_write_exits_2_with_a_no_verdict_line_and_keeps_the_copies_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes, failing):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    spec = tmp_path / ".tdd" / "issue-7-spec.md"
+    spec.parent.mkdir()
+    spec.write_text(body)
+    no_answer = (1, "", "gh: Bad Gateway (HTTP 502)\n")
+    answered = {"read": (0, json.dumps({"body": body}), ""), "write": (0, "{}", ""), failing: no_answer}
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": answered["read"],
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": answered["write"]},
+                           default=(0, "", ""))
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.",
+                           "verify-row": "PASS true of the code"}, ran)
+
+    code, _, err = ran
+    said = any(line.startswith("skill-edit-step.sh: no-verdict:") for line in err.split("\n"))
+    assert (code, said, (tmp_path / "issue-7-body").read_text(), spec.read_text()) == (2, True, body, body), err

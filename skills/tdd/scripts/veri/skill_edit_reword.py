@@ -11,7 +11,7 @@ import requirements
 import skill_edit_rows
 import tunables
 from extract_result import extract
-from github import gh_issue_view
+from github import NoAnswer, gh_issue_view
 from github_queue import replace_body
 from paths import SCRIPTS
 
@@ -79,6 +79,7 @@ def propose(request, line):
     answers with; prints the last line of each answer to stderr, the verify-row one first;
     2 when that line is no ROW line with text or CANNOT line for the row's ID,
     or the answer holds a line of each, or two differing ROW lines for that ID,
+    2 when GitHub gives no answer to the body's read or write,
     1 when GitHub no longer holds the row a passed text would replace, else None;
     nothing when the request's rows come from no file named issue-<n>-body."""
     issue = getattr(request.rows, "issue", "")
@@ -111,7 +112,12 @@ def propose(request, line):
             rows = map(requirements.split_cells, skill_edit_rows.unit_rows(issue, request.unit))
             held = [cells[1:4] for cells in rows if cells[2] == old]
             read = min(held, key=lambda cells: cells[0] != row_id)
-            if not _write_row(re.search(r"\d+", os.path.basename(issue))[0], request.unit, read, new[1]):
+            try:
+                written = _write_row(re.search(r"\d+", os.path.basename(issue))[0], request.unit, read, new[1])
+            except NoAnswer:
+                print("skill-edit-step.sh: no-verdict: GitHub gave no answer for the issue body", file=sys.stderr)
+                return 2
+            if not written:
                 print("skill-edit-step.sh: row-untraced: the row on GitHub is no longer the one the run read",
                       file=sys.stderr)
                 return 1
