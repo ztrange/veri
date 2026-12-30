@@ -48,3 +48,16 @@ def test_6635_live_leaf_answers_none_when_the_owner_file_cannot_be_opened(tmp_pa
         in_its_place(ownerfile)
 
     assert leaf_alive.live_leaf(str(ownerfile)) is None
+
+
+@pytest.mark.parametrize("text", ["", "0\n", "-5\n", "+5\n", "1_0\n", "abc\n"],
+                         ids=["empty file", "0", "-5", "+5", "1_0", "abc"])
+def test_6635_live_leaf_answers_none_when_the_first_field_is_not_a_positive_decimal_number(
+        tmp_path, monkeypatch, text):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text(text)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) is None
