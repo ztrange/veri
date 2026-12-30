@@ -170,3 +170,4 @@ applied | 99004855b54d47c93cf8e155b78ec96445214e05 | Data Clumps: Introduce Para
 not-done | no-progress | Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is longer than 30 lines; extract the PASS branch (pick the read row, write it, append the `row-reworded` event) into its own function
 not-done | no-progress | Magic Literal: Replace Magic Literal — the `"ROW"` and `"PASS"` answer words are each written out 3 or more times in `skills/tdd/scripts/veri/skill_edit_reword.py`
 not-done | no-progress | Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; move the PASS branch (pick the read row, write it, write the event, post the comment) into its own function
+taken | Data Clumps: Introduce Parameter Object — `unit`, `read` and `new` travel together through `_replaced` and `_write_row` in `skill_edit_reword.py`
