@@ -3,6 +3,7 @@ import contextlib
 import json
 import os
 import re
+import shlex
 
 import break_check
 import case_history
@@ -10,6 +11,7 @@ import case_reader
 import extract_result
 import fused
 import fused_step
+import green_half
 import ledger
 import run_dir
 import run_line
@@ -42,7 +44,8 @@ def start(step_run, reject):
     nothing, with no row. Calls reject(step_run, "verify", reason) first for rows that cannot be applied, or for a file
     that owes a row and has none."""
     n, wt, _, _ = step_run
-    breaks, no_use_files = read_rows(report_of(step_run))
+    report = report_of(step_run)
+    breaks, no_use_files = read_rows(report)
     rows = [(line, row_of(wt, line)) for line in breaks]
     unapplied = [line for line, row in rows if row is None]
     if unapplied:
@@ -62,8 +65,14 @@ def start(step_run, reject):
     fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     tests = fused.call(fused.script("affected-suites.sh"), "%s~1..%s" % (commits[-1], commits[0]),
                        cwd=wt)[1].split()
+    command = run_line.argv(fast)
+    kept = re.findall(r"^KEPT_PIN: (.+?)::", report, re.MULTILINE)
+    paths = tests + kept
+    changed = green_half.changed_command(wt, fused_step.branch_base(LABEL, wt, n), paths)
+    if changed and any(path in word for path in paths for word in changed):
+        command = ["sh", "-c", "%s && %s" % (shlex.join(changed), shlex.join(command))]
     fused.checked(LABEL, DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
-                  *run_line.argv(fast), cwd=wt)
+                  *command, cwd=wt)
     return True
 
 

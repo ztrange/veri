@@ -715,3 +715,54 @@ def test_6574_diff_step_reads_the_current_regions_migrate_step_not_a_later_group
     covering = step("every-row", ["app.py", "cli.py"])
 
     assert (owed, covering) == ((["cli.py"], []), ([], [["tests/test_old.py", "tests/test_region.py"]]))
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh and break-check.sh, every leaf and verifier"
+                     " faked")
+def test_6574_diff_step_catches_a_caller_break_only_a_kept_pin_outside_the_fast_command_notices(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    run_files = ("python3 -B -c 'import runpy, sys; sys.path.insert(0, \".\"); "
+                 "[case() for path in sys.argv[1:] "
+                 "for name, case in runpy.run_path(path).items() if name.startswith(\"test_\")]'")
+    replacement_group(
+        wt, based={"CLAUDE.md": "veri: one test file: `%s \"$1\"`\n" % run_files},
+        pins=PINS + "\n\ndef test_shout_of_a_bare_line_is_pinned():\n    assert shout('b') == 'B'\n")
+    (wt / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=%s tests/test_old.py tests/test_component.py\n" % (wt, run_files))
+    run_script = fused.run_script
+    launched = []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                (wt / "tests" / "test_pins.py").write_text(PINS)
+                git(wt, "commit", "-q", "-am", "test: delete the pins but one")
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "CALLER_BREAK: app.py | %s | %s\nKEPT_PIN: tests/test_pins.py::test_shout_is_pinned\n"
+                    "SUITE: make unit 3 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    answers = wt / ".tdd" / "caller-breaks.out"
+    printed = answers.read_text().splitlines() if answers.exists() else []
+    answered = [line.rsplit(": ", 1)[1] for line in printed if line.startswith("CALLER_BREAK:")]
+    rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (code, launched, answered, rejected) == (3, ["develop-diff", "verdict-diff"], ["caught"], False), (
+        text, out, err)
