@@ -50,7 +50,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a `cd` or `echo` beside a veri script that writes to a file makes the turn `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a command with no veri script among its parts is never `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: an exit 3 from an earlier session does not make a repeat in the next session `wait` ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: an exit 3 followed by later turns' results is no longer "just exited", so a later repeat is not `wait` (the `results_over` marker) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: an exit 3 followed by later turns' results is no longer "just exited", so a later repeat is not `wait` (the `results_over` marker) ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the set of exit-3 commands is cleared when the next turn's results arrive ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a failed call is an exit 3 only when its first output line is `Exit code 3`, not when that text appears later ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a log that was read but holds no turn (`by_kind` is `{}`) prints no by-kind table ⟦passes-at-base⟧ ⟦branch-repair⟧
