@@ -142,3 +142,9 @@ def test_open_tool_call_gives_the_seconds_of_the_last_progress_record_of_the_cal
     text = "".join(json.dumps(record) + "\n" for record in records)
 
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == f"Read ({secs}s)"
+
+
+def test_open_tool_call_is_the_name_and_0s_for_a_last_tool_use_block_without_an_input_key():
+    text = json.dumps({"message": {"content": [{"type": "tool_use", "id": "a", "name": "Read"}]}}) + "\n"
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
