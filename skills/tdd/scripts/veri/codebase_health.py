@@ -142,7 +142,7 @@ def package_count(key, names, files, package):
             with open(name, encoding="utf-8") as requirements:
                 packages.update(re.sub(r"[-_.]+", "-", found).lower()
                                 for found in package.findall(requirements.read()))
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError):
             left_out(key, f"{name} {MISSING}")
             return {}
         except UnicodeDecodeError:

@@ -1233,3 +1233,28 @@ def test_the_temporary_folder_of_the_go_fast_runs_cover_profile_is_removed_after
 
     left = [(bool(name), os.path.exists(scratch)) for scratch, name in held.items()]
     assert (code, left) == (0, [(True, False)])
+
+
+@pytest.mark.parametrize("gone,missing_key,present",
+                         [("requirements.txt", "dependencies", "requirements.in"),
+                          ("requirements.in", "dependencies_direct", "requirements.txt")],
+                         ids=["txt", "in"])
+def test_a_tracked_requirements_file_whose_parent_folder_is_now_a_file_leaves_its_dependency_count_out_and_names_it(
+        codebase_health, run_cli, fake_processes, tmp_path, gone, missing_key, present):
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    (tmp_path / present).write_text("alpha==1.0\n")
+    (tmp_path / "reqs").mkdir()
+    (tmp_path / "reqs" / gone).write_text("alpha==1.0\n")
+    answer_git(fake_processes, ["app.py", present, f"reqs/{gone}"])
+    _, complete, _ = run_cli(codebase_health, [], cwd=tmp_path)
+    others = json.loads(complete)
+    del others[missing_key]
+    (tmp_path / "reqs" / gone).unlink()
+    (tmp_path / "reqs").rmdir()
+    (tmp_path / "reqs").write_text("now a file\n")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = [line for line in err.splitlines() if re.search(rf"\b{missing_key}\b", line)]
+    assert (code, json.loads(out or "{}"), len(named)) == (0, others, 1)
+    assert re.search(rf"reqs/{re.escape(gone)}|not a directory", named[0], re.IGNORECASE)
