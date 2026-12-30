@@ -2,6 +2,7 @@
 import os
 import re
 
+import caller_breaks
 import fused
 import fused_step
 import green_half
@@ -147,21 +148,48 @@ def check_earlier(ctx, excepted):
                   *[arg for case in excepted for arg in ("--except", case)], cwd=wt)
 
 
+class Refused(Exception):
+    pass
+
+
+def refuse(step_run, where, reason):
+    with open(os.path.join(step_run.wt, caller_breaks.DIFF_REASON), "w") as f:
+        f.write(reason)
+    raise Refused
+
+
+def unless_refused(check):
+    """<check>, its answer None when it ended in refuse()."""
+    def answer(ctx, settled):
+        try:
+            return check(ctx, settled)
+        except Refused:
+            return None
+    return answer
+
+
+@unless_refused
 def diff_checks(ctx, settled):
     """The diff phase's sub-step 4 (REVISE.md *The diff phase*): the revise leaf's SUITE: line (exit 2 stops for the
     conductor's adjudication) and its deviation recorded (0 or 3 go on), then the re-verify. A ⟦retire-pins⟧ step
-    with a pin left or another case gone spends the attempt instead (None)."""
+    that fails retire_pins.start_checks on the revise leaf's report spends the attempt instead (None), and one with
+    caller breaks started waits on them (caller_breaks.LOOK)."""
     n, wt, step, values = ctx
     leaf = "revise-diff-%d" % values["k"]
     fused.checked(CHECKS, fused.script("suite-reported.sh"), leaf, cwd=wt, err=".tdd/suite-reported.err")
     fused.checked(CHECKS, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
     if ledger.has_kind(step, ledger.RETIRE_PINS_MARK):
-        reason = retire_pins.pins_left(wt, values["step_base"])
-        if reason:
-            with open(os.path.join(wt, ".tdd", "verify-diff.reason"), "w") as f:
-                f.write(reason)
-            return None
+        if retire_pins.start_checks(ctx._replace(values=dict(values, leaf=leaf)), refuse):
+            fused.save_wait(wt, n, revise_verdict.NAME, caller_breaks.LOOK, values)
+            return caller_breaks.LOOK
+    return revise_verdict.verify(ctx, settled)
+
+
+@unless_refused
+def after_caller_breaks(ctx, settled):
+    """The caller breaks' wait, then the re-verify; an unnoticed break spends the attempt (None)."""
+    caller_breaks.reject_unnoticed(ctx, refuse, fused.wait_record(ctx.wt, ctx.n, revise_verdict.NAME))
     return revise_verdict.verify(ctx, settled)
 
 

@@ -12,17 +12,18 @@ import ledger
 import renamed_case
 import run_dir
 import tests_frozen_rerecord
-from case_reader import is_js_test_file, is_test_file
+from case_reader import JS_TITLE, is_js_test_file, is_test_file, unescaped
 from js_tests import CALL
 
 _HEAD = "HEAD"
+CASE_ID = "%s::%s"
 
 
 def case_pattern(name):
     case_patterns = (
         ("_test.go", r"^func[ \t]+(Test\w+)"),
     )
-    js_case_pattern = r"^[ \t]*" + CALL + r"([\"'`])(.+?)\1"
+    js_case_pattern = r"^[ \t]*" + CALL + JS_TITLE + r"\1"
     py_case_pattern = r"^[ \t]*(?:async[ \t]+)?def[ \t]+(test_\w+)"
     for suffix, pattern in case_patterns:
         if name.endswith(suffix):
@@ -67,7 +68,7 @@ def read_blobs(ids):
 
 
 def cases_in(blobs, texts):
-    return {(path, found.group(found.lastindex))
+    return {(path, unescaped(found.group(found.lastindex)))
             for path, blob in blobs.items()
             for found in re.finditer(case_pattern(path.rsplit("/", 1)[-1]), texts[blob], re.M)}
 
@@ -81,12 +82,17 @@ def cases_at_commit(sha):
 
 
 def surround_commits():
-    """The own commits of the ledger's Surround steps."""
+    """The own commits of the Surround steps after the ledger's last ticked ⟦retire-pins⟧ step."""
     issue = tests_frozen_rerecord.issue()
+    surrounds = []
     for item in ledger.items_at(_HEAD, run_dir.ledger(".", issue)):
-        step = item.group(2)
-        if "surround" in ledger.listed_phases(step):
-            yield from case_history.step_commits(step, issue)
+        box, step = item.groups()
+        if box != " " and ledger.has_kind(step, ledger.RETIRE_PINS_MARK):
+            surrounds.clear()
+        elif "surround" in ledger.listed_phases(step):
+            surrounds.append(step)
+    for step in surrounds:
+        yield from case_history.step_commits(step, issue)
 
 
 def surround_added():
@@ -201,9 +207,9 @@ def diff_gate(words, options, usage):
         pairs = [(case, other) for case, other in changed if other]
         if pairs:
             entry.write(sys.stdout, "step renamed and changed test cases, so the step must be split: "
-                   + ", ".join("%s::%s -> %s" % (case + (other,)) for case, other in pairs))
+                   + ", ".join("%s -> %s" % (CASE_ID % case, other) for case, other in pairs))
             return 1
         entry.write(sys.stdout, "step deleted test cases an earlier step added: "
-               + ", ".join("%s::%s" % case for case in deleted))
+               + ", ".join(CASE_ID % case for case in deleted))
         return 1
     return None

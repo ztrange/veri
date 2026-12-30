@@ -34,6 +34,8 @@ from replaces_case import is_replaces_case_step
 from replaces_case import parse as parse_replaces_case
 
 HERE = paths.scripts_of(__file__)
+PROMPTS = f"{HERE}/prompts"
+TEST_QUALITY_SLOT = "TEST_QUALITY"
 ARGUMENT_PLACEHOLDERS = {"<test-path>": "TEST_PATH", "<target-test>": "TARGET_TEST", "<fast-cmd>": "FAST_CMD",
                          "<touched-files>": "TOUCHED_FILES", "<issue-touched-files>": "TOUCHED_FILES",
                          "<branch>": "BRANCH", "<remote-sha>": "REMOTE_SHA", "<spent>": "SPENT", "<budget>": "BUDGET",
@@ -86,9 +88,11 @@ def _marker_fragments(phase, revised_phase, step, replaces_case):
     freeze = []
     repair = False
     if "diff" in (phase, revised_phase) and carries_mark(markers, "test-quality"):
-        marked["TEST_QUALITY"] = "_develop-diff-test-quality.md"
+        marked[TEST_QUALITY_SLOT] = "_develop-diff-test-quality.md"
     if carries_mark(markers, "redundant-case"):
-        marked["TEST_QUALITY"] = "_develop-diff-redundant.md"
+        marked[TEST_QUALITY_SLOT] = "_develop-diff-redundant.md"
+    if carries_mark(markers, "retire-pins"):
+        marked[TEST_QUALITY_SLOT] = "_develop-diff-retire-pins.md"
     if phase == "red" and carries_mark(markers, "ci-repair"):
         marked["CI_REPAIR"] = "_develop-red-ci-repair.md"
     if phase == "red" and carries_mark(markers, "fixture-repair"):
@@ -179,21 +183,6 @@ def _step_argument(step):
     return os.fsencode(" ".join([shlex.quote(step)] + ["--except " + shlex.quote(c) for c in ids]))
 
 
-def _replaces_case_addendum(parsed, chosen, step):
-    """What follows the replaces-case paragraph: the cases the step names, then those still owed for deletion."""
-    phase, args = parsed.phase, parsed.args
-    addendum = b""
-    named = parse_replaces_case(step) if "REPLACES_CASE" in chosen.marked else None
-    if named:
-        names, suite = named
-        addendum += (f"\n\nThe step names these cases in {suite}:{_bullets(names)}\n\n"
-                     "Delete each listed case whose replacement verify-pin passed, not only the case "
-                     "your target test id replaces.").encode()
-    if phase == "green" and "REPLACES_CASE" in chosen.marked and len(args) > 6 and args[6]:
-        addendum += b"\n\nStill owed for deletion: " + os.fsencode(args[6])
-    return addendum
-
-
 def _run_values(spec, step, test_cmd):
     """The values of the spec, the step, the test command, the scripts a prompt names and the run lines."""
     values = {"ISSUE_SPEC": _without_test_command(_read(spec)), "STEP": os.fsencode(step),
@@ -216,6 +205,119 @@ def _spliced(slots, inline, text, prompts_b):
             for slot in slots if slot in inline and b"{{" + slot.encode() + b"}}" in text}
 
 
+class _Prompt:
+    """The prompt being built: the checked `Arguments`, their `Fragments` and the values its placeholders take."""
+    __slots__ = ("parsed", "chosen", "values")
+    PLACEHOLDERS = ("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE",
+                    "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", TEST_QUALITY_SLOT, "STEP", "TEST_CMD",
+                    "TEST_PATH", "TARGET_TEST", "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN", "TOUCHED_FILES",
+                    "NODE_ID_RULE",
+                    "REFACTOR_BUDGET", "REVISE_PHASE", "FREEZE_RULE", "WRONG_TEST_REPORT", "WRONG_TEST_FORMAT",
+                    "TEST_REWRITE", "REJECTION_REASON", "BRANCH", "REMOTE_SHA", "SPENT", "BUDGET", "ONTO_SHA",
+                    "PRE_REBASE_SHA", "CONFLICTING_FILES", "REPORT_FILE", "MISSING_CASES", "CASE", "CASES",
+                    "WRONG_TEST_REASON", "SUPERSEDED_CASES", "ISSUE_NUMBER", "STEP_ARGUMENT", "AFFECTED_RUN_LINE",
+                    "RUN_LINE", "TEST_FILES", "SMELL_NAMES", "NEAR_DUPLICATES", "PRE_EXISTING_RED")
+
+    def __init__(self, parsed, chosen):
+        self.parsed, self.chosen = parsed, chosen
+        self.values = dict.fromkeys(self.PLACEHOLDERS, b"")
+
+    def readable_files(self):
+        """(the paths every prompt reads, placeholder -> optional file), or a `Refusal` for the first unreadable one."""
+        phase, args = self.parsed.phase, self.parsed.args
+        paths = [f"{PROMPTS}/{self.chosen.template}", f"{PROMPTS}/_develop-shared.md", args[0]]
+        optional = {}
+        if phase in ("revise", "exhausted"):
+            optional["REJECTION_REASON"] = args[3]
+        if self.chosen.bug:
+            optional["BUG_REPRODUCTION"] = f"{PROMPTS}/{self.chosen.bug}"
+        if phase in ("red-repair", "refactor") and args[4:]:
+            paths.append(args[4])
+        if phase == "replaces-report":
+            optional["MISSING_CASES"] = args[4]
+            paths.append(args[3])
+        optional.update((slot, f"{PROMPTS}/{name}") for slot, name in self.chosen.marked.items())
+        paths += optional.values()
+        unreadable = _first_unreadable(paths)
+        if unreadable is not None:
+            return Refusal(f"build-develop-prompt: cannot read '{unreadable}'", usage=False)
+        return paths, optional
+
+    def expanded(self, files):
+        """The template, its inline fragments' and optional files' values put into `self.values`, or a `Refusal`."""
+        parsed, chosen, values = self.parsed, self.chosen, self.values
+        phase, revised_phase = parsed.phase, parsed.revised_phase
+        paths, optional = files
+        prompts_b = os.fsencode(PROMPTS)
+        text = expand_includes(_read(paths[0]), prompts_b)
+        values["SHARED"] = expand_includes(_read(paths[1]), prompts_b)
+        if b"{{ISSUE_NUMBER}}" in text:
+            issue = tunables.read("VERI_ISSUE") or ""
+            if entry.whole_number(issue, 0) is None:
+                return Refusal("build-develop-prompt: a revise prompt needs VERI_ISSUE, the run's issue number",
+                               usage=False)
+            values["ISSUE_NUMBER"] = issue.encode()
+            values["STEP_ARGUMENT"] = _step_argument(parsed.args[1])
+        spliced = _spliced(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
+        values.update(spliced)
+        if "RED_CASES" in spliced and chosen.replaces_red and phase == "revise":
+            values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
+        if phase == "revise" and revised_phase != "red":
+            text = _without_red_report(text)
+        values.update(_spliced(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
+        for placeholder, path in optional.items():
+            values[placeholder] = _read(path)
+            if placeholder in chosen.marked:
+                values[placeholder] = expand_includes(b"\n\n" + values[placeholder], prompts_b)
+        return text
+
+    def _replaces_case_addendum(self):
+        """What follows the replaces-case paragraph: the cases the step names, then those still owed for deletion."""
+        phase, args = self.parsed.phase, self.parsed.args
+        addendum = b""
+        named = parse_replaces_case(args[1]) if "REPLACES_CASE" in self.chosen.marked else None
+        if named:
+            names, suite = named
+            addendum += (f"\n\nThe step names these cases in {suite}:{_bullets(names)}\n\n"
+                         "Delete each listed case whose replacement verify-pin passed, not only the case "
+                         "your target test id replaces.").encode()
+        if phase == "green" and "REPLACES_CASE" in self.chosen.marked and len(args) > 6 and args[6]:
+            addendum += b"\n\nStill owed for deletion: " + os.fsencode(args[6])
+        return addendum
+
+    def filled(self, text):
+        """`text` with its placeholders filled from `self.values`, or a `Refusal`."""
+        parsed, chosen, values = self.parsed, self.chosen, self.values
+        phase, revised_phase, args = parsed.phase, parsed.revised_phase, parsed.args
+        spec, step = args[0], args[1]
+        prompts_b = os.fsencode(PROMPTS)
+        freeze = [f"{PROMPTS}/{name}" for name in chosen.freeze]
+        values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
+        if (phase, revised_phase) == ("revise", "refactor") and re.search(
+                rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
+            values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason "
+                                       b"name, and the helpers they call, only to put the lost check back.")
+        values["REPLACES_CASE"] += self._replaces_case_addendum()
+        values.update(_run_values(spec, step, args[2]))
+        if b"{{SMELL_NAMES}}" in text:
+            values["SMELL_NAMES"] = tidy_first.catalogue_names().encode()
+        lazy = {}
+        if freeze:
+            lazy["FREEZE_RULE"] = lambda: b"".join(expand_includes(b"\n\n" + _read(path), prompts_b) for path in freeze)
+        if phase == "revise" and revised_phase == "green" and chosen.repair:
+            lazy["TEST_REWRITE"] = lambda: b""
+        try:
+            text = fill(text, ((name.encode(), lazy.get(name, value)) for name, value in values.items()))
+        except IncludeRefused as refusal:
+            return Refusal(refusal.args[0], usage=False)
+        run_state = os.fsencode(os.path.join(event.toplevel() or os.getcwd(), ".tdd"))
+        for name in (b"red-prediction.md", b"red-run-output.txt"):
+            text = text.replace(b"`.tdd/" + name + b"`", b"`" + run_state + b"/" + name + b"`")
+        if phase == "revise" and not text.strip():
+            return Refusal(f"build-develop-prompt: the revise prompt for '{revised_phase}' is empty", usage=False)
+        return text
+
+
 def render(parsed, chosen):
     """The prompt text (bytes, no trailing newline) for the checked `Arguments` and their `Fragments`, or a `Refusal`
     with no usage line.
@@ -226,86 +328,18 @@ def render(parsed, chosen):
     carries ISSUE_NUMBER, the inline fragments are expanded (the first missing partial is refused), and last the
     placeholders are filled in the order of `values`, a later value seeing what an earlier one inserted. A revise
     prompt that renders empty is refused."""
-    phase, revised_phase, args = parsed.phase, parsed.revised_phase, parsed.args
-    prompts = f"{HERE}/prompts"
-    spec, step = args[0], args[1]
-    paths = [f"{prompts}/{chosen.template}", f"{prompts}/_develop-shared.md", spec]
-    optional = {}
-    if phase in ("revise", "exhausted"):
-        optional["REJECTION_REASON"] = args[3]
-    if chosen.bug:
-        optional["BUG_REPRODUCTION"] = f"{prompts}/{chosen.bug}"
-    if phase in ("red-repair", "refactor") and args[4:]:
-        paths.append(args[4])
-    if phase == "replaces-report":
-        optional["MISSING_CASES"] = args[4]
-        paths.append(args[3])
-    marked = {slot: f"{prompts}/{name}" for slot, name in chosen.marked.items()}
-    optional.update(marked)
-    paths += optional.values()
-    freeze = [f"{prompts}/{name}" for name in chosen.freeze]
-    unreadable = _first_unreadable(paths)
-    if unreadable is not None:
-        return Refusal(f"build-develop-prompt: cannot read '{unreadable}'", usage=False)
-    prompts_b = os.fsencode(prompts)
-    values = dict.fromkeys(("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE",
-                            "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", "TEST_QUALITY", "STEP",
-                            "TEST_CMD", "TEST_PATH", "TARGET_TEST", "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN",
-                            "TOUCHED_FILES", "NODE_ID_RULE", "REFACTOR_BUDGET", "REVISE_PHASE", "FREEZE_RULE",
-                            "WRONG_TEST_REPORT", "WRONG_TEST_FORMAT", "TEST_REWRITE", "REJECTION_REASON", "BRANCH",
-                            "REMOTE_SHA", "SPENT", "BUDGET", "ONTO_SHA", "PRE_REBASE_SHA", "CONFLICTING_FILES",
-                            "REPORT_FILE", "MISSING_CASES", "CASE", "CASES", "WRONG_TEST_REASON", "SUPERSEDED_CASES",
-                            "ISSUE_NUMBER", "STEP_ARGUMENT",
-                            "AFFECTED_RUN_LINE", "RUN_LINE", "TEST_FILES", "SMELL_NAMES", "NEAR_DUPLICATES",
-                            "PRE_EXISTING_RED"), b"")
-    values.update(_argument_values(parsed))
+    prompt = _Prompt(parsed, chosen)
+    files = prompt.readable_files()
+    if isinstance(files, Refusal):
+        return files
+    prompt.values.update(_argument_values(parsed))
     try:
-        text = expand_includes(_read(paths[0]), prompts_b)
-        values["SHARED"] = expand_includes(_read(paths[1]), prompts_b)
-        if b"{{ISSUE_NUMBER}}" in text:
-            issue = tunables.read("VERI_ISSUE") or ""
-            if entry.whole_number(issue, 0) is None:
-                return Refusal("build-develop-prompt: a revise prompt needs VERI_ISSUE, the run's issue number",
-                               usage=False)
-            values["ISSUE_NUMBER"] = issue.encode()
-            values["STEP_ARGUMENT"] = _step_argument(step)
-        spliced = _spliced(("NODE_ID_RULE", "RED_LEAD", "RED_CASES", "TEST_REWRITE"), chosen.inline, text, prompts_b)
-        values.update(spliced)
-        if "RED_CASES" in spliced and chosen.replaces_red and phase == "revise":
-            values["RED_CASES"] = b"\n\n" + values["RED_CASES"]
-        if phase == "revise" and revised_phase != "red":
-            text = _without_red_report(text)
-        values.update(_spliced(("WRONG_TEST_REPORT", "WRONG_TEST_FORMAT"), chosen.inline, text, prompts_b))
-        for placeholder, path in optional.items():
-            values[placeholder] = _read(path)
-            if placeholder in marked:
-                values[placeholder] = expand_includes(b"\n\n" + values[placeholder], prompts_b)
+        text = prompt.expanded(files)
     except IncludeRefused as refusal:
         return Refusal(refusal.args[0], usage=False)
-    values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
-    if (phase, revised_phase) == ("revise", "refactor") and re.search(
-            rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
-        values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason name, "
-                                   b"and the helpers they call, only to put the lost check back.")
-    values["REPLACES_CASE"] += _replaces_case_addendum(parsed, chosen, step)
-    values.update(_run_values(spec, step, args[2]))
-    if b"{{SMELL_NAMES}}" in text:
-        values["SMELL_NAMES"] = tidy_first.catalogue_names().encode()
-    lazy = {}
-    if freeze:
-        lazy["FREEZE_RULE"] = lambda: b"".join(expand_includes(b"\n\n" + _read(path), prompts_b) for path in freeze)
-    if phase == "revise" and revised_phase == "green" and chosen.repair:
-        lazy["TEST_REWRITE"] = lambda: b""
-    try:
-        text = fill(text, ((name.encode(), lazy.get(name, value)) for name, value in values.items()))
-    except IncludeRefused as refusal:
-        return Refusal(refusal.args[0], usage=False)
-    run_state = os.fsencode(os.path.join(event.toplevel() or os.getcwd(), ".tdd"))
-    for name in (b"red-prediction.md", b"red-run-output.txt"):
-        text = text.replace(b"`.tdd/" + name + b"`", b"`" + run_state + b"/" + name + b"`")
-    if phase == "revise" and not text.strip():
-        return Refusal(f"build-develop-prompt: the revise prompt for '{revised_phase}' is empty", usage=False)
-    return text
+    if isinstance(text, Refusal):
+        return text
+    return prompt.filled(text)
 
 
 def main(argv):

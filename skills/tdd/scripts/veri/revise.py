@@ -6,6 +6,7 @@ import re
 import shutil
 import sys
 
+import caller_breaks
 import event_log
 import fused
 import fused_step
@@ -68,19 +69,34 @@ def run(n, phase):
     else:
         at, values = resumed
         ctx = fused_step.StepRun(n, wt, step, values)
+    return revise_until_passed(ctx, at, settled)
+
+
+def revise_until_passed(ctx, at, settled):
+    """From the wait <at> on: each attempt's re-verify, then the next attempt, until a PASS is finished."""
     while True:
-        if at.startswith("revise-"):
-            code = fused.wait(wt, n, NAME, at)
-            if code != 0:
-                raise fused.Stop("3", "wait-leaf.sh %s exit %d" % (at, code), code)
-            if ctx.values["phase"] not in ("refactor", "diff"):  # REVISE.md *The diff phase*: no step-cost line
-                fused_step.cost_check(wt, step)
-            at = revise_checks.checks(ctx, settled)
+        at = launched_verify(ctx, at, settled)
         if at is not None:
             if reverified(ctx, at):
                 return revise_verdict.finish(ctx, at)
         ctx = ctx._replace(values=dict(ctx.values, k=ctx.values["k"] + 1))
         at = attempt(ctx, settled)
+
+
+def launched_verify(ctx, at, settled):
+    """The re-verify that the wait <at> leads to, launched once the revise leaf's checks and its caller breaks pass;
+    None when one of them spends the attempt."""
+    n, wt, step, values = ctx
+    if at.startswith("revise-"):
+        code = fused.wait(wt, n, NAME, at)
+        if code != 0:
+            raise fused.Stop("3", "wait-leaf.sh %s exit %d" % (at, code), code)
+        if values["phase"] not in ("refactor", "diff"):  # REVISE.md *The diff phase*: no step-cost line
+            fused_step.cost_check(wt, step)
+        at = revise_checks.checks(ctx, settled)
+    if at == caller_breaks.LOOK:
+        at = revise_checks.after_caller_breaks(ctx, settled)
+    return at
 
 
 def reverified(ctx, at):
@@ -168,7 +184,7 @@ def attempt(ctx, settled):
     prompt, the Revise comment, the `revise` mark and the revise leaf's launch. The leaf launched."""
     n, wt, step, values = ctx
     phase, k = values["phase"], values["k"]
-    if phase == "diff" and RENAMED in revise_verdict.read(wt, ".tdd/verify-diff.reason"):
+    if phase == "diff" and RENAMED in revise_verdict.read(wt, caller_breaks.DIFF_REASON):
         raise fused.Stop("1", RENAMED, 1)
     shutil.copyfile(os.path.join(wt, ".tdd", "verify-%s.reason" % phase),
                     os.path.join(wt, ".tdd", "verify-%s-%d.reason" % (phase, k)))

@@ -1,0 +1,148 @@
+"""A ⟦retire-pins⟧ step's check: some test left notices each break of a moved caller's use of the component."""
+import contextlib
+import json
+import os
+import re
+import shlex
+
+import break_check
+import case_history
+import case_reader
+import extract_result
+import fused
+import fused_step
+import green_half
+import ledger
+import run_dir
+import run_line
+import run_start
+import surround_mutants
+
+MARK = "CALLER_BREAK:"
+BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
+LOOK = "caller-breaks"
+LABEL = "verify"
+DIFF_REASON = os.path.join(".tdd", "verify-diff.reason")
+DETACH = fused.script("detach-command.sh")
+
+
+def report_of(step_run):
+    """The report of the step's leaf."""
+    with open(os.path.join(step_run.wt, ".tdd", step_run.values["leaf"] + ".out")) as f:
+        return extract_result.extract(f.read())
+
+
+def read_rows(report):
+    """The report's CALLER_BREAK: lines that are breaks, and the files of its `<file> | none` lines."""
+    no_use = re.compile(r"%s ([^|]+) \| none" % MARK)
+    found = [(line, no_use.fullmatch(line)) for line in re.findall(r"^%s.*$" % MARK, report, re.MULTILINE)]
+    return [line for line, none in found if not none], {none[1] for _, none in found if none}
+
+
+def start(step_run, reject):
+    """Starts break-check.sh detached over the CALLER_BREAK: rows of the step's develop-diff report; False, starting
+    nothing, with no row. Calls reject(step_run, "verify", reason) first for rows that cannot be applied, or for a file
+    that owes a row and has none."""
+    n, wt, _, _ = step_run
+    report = report_of(step_run)
+    breaks, no_use_files = read_rows(report)
+    rows = [(line, row_of(wt, line)) for line in breaks]
+    unapplied = [line for line, row in rows if row is None]
+    if unapplied:
+        reject(step_run, LABEL, "REJECT: these rows cannot be applied:\n"
+               + "".join(line + "\n" for line in unapplied))
+    commits = migrate_commits(n, wt)
+    named = {row["file"] for _, row in rows} | no_use_files
+    missing = owing(n, wt, commits) - named
+    if missing:
+        reject(step_run, LABEL, "REJECT: these files have no %s line:\n" % MARK
+               + "".join(file + "\n" for file in missing))
+    if not rows:
+        return False
+    with open(os.path.join(wt, BREAKS), "w") as f:
+        for _, row in rows:
+            f.write(json.dumps(row) + "\n")
+    tests = fused.call(fused.script("affected-suites.sh"), "%s~1..%s" % (commits[-1], commits[0]),
+                       cwd=wt)[1].split()
+    command = command_after(n, wt, report, tests)
+    fused.checked(LABEL, DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
+                  *command, cwd=wt)
+    return True
+
+
+def command_after(n, wt, report, tests):
+    """The fast command, after the covering and kept pin files' own run where one command can name them."""
+    fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
+    command = run_line.argv(fast)
+    kept = re.findall(r"^KEPT_PIN: (.+?)::", report, re.MULTILINE)
+    paths = tests + kept
+    changed = green_half.changed_command(wt, fused_step.branch_base(LABEL, wt, n), paths)
+    if changed and any(path in word for path in paths for word in changed):
+        script = ('o=$(%s); r=$?; printf "%%s\\n" "$o"; [ $r = 0 ] || '
+                  'printf "%%s\\n" "$o" | grep -qxF %s || exit $r; %s')
+        command = ["sh", "-c", script % (shlex.join(changed), shlex.quote(run_line.NO_RESULT), shlex.join(command))]
+    return command
+
+
+def row_of(wt, line):
+    """The line's row as break-check.sh reads it; None without three fields or when it does not apply."""
+    found = re.fullmatch(r"(%s (.+?) \| (.+?) \| (.+))" % MARK, line)
+    if not found:
+        return None
+    name, file, old, new = found.groups()
+    path = os.path.join(wt, file)
+    _, old, new = surround_mutants.as_in_file((path, old, new))
+    if not break_check.applies({"file": path, "old": old, "new": new}):
+        return None
+    return {"name": name, "file": file, "old": old, "new": new}
+
+
+def reject_unnoticed(step_run, reject, record):
+    """Waits on the started break-check.sh, fused.Waiting with the wait <record> kept while it still runs; then
+    prints each row it answered `unchecked` and calls reject(step_run, "verify", reason) when it answered `unpinned`
+    for a row, else raises fused.Stop with exit 2 unless every row was answered `caught` or `unchecked`."""
+    wt = step_run.wt
+    caught = ": " + break_check.CAUGHT
+    fused.wait_over(fused.call(DETACH, "wait", LOOK, cwd=wt)[0], LOOK, record)
+    with open(os.path.join(wt, ".tdd", LOOK + ".out")) as f:
+        answers = f.read().splitlines()
+    for line in answers:
+        if line.endswith(break_check.UNCHECKED):
+            print(line)
+    unpinned = ": " + break_check.UNPINNED
+    unnoticed = [line.removesuffix(unpinned) for line in answers if line.endswith(unpinned)]
+    if unnoticed:
+        reject(step_run, LABEL, "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"
+               + "".join(row + "\n" for row in unnoticed))
+    with open(os.path.join(wt, BREAKS)) as f:
+        rows = len(f.readlines())
+    if sum(line.endswith((caught, break_check.UNCHECKED)) for line in answers) < rows:
+        raise fused.Stop(LABEL, "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
+
+
+def migrate_commits(n, wt):
+    """The own commits of the last migrate step before the open step, newest first; none without such a step."""
+    migrate = None
+    for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n))):
+        if step.state == ledger.STATE_OPEN:
+            break
+        if ledger.MIGRATE_PHASE in ledger.listed_phases(step.text):
+            migrate = step.text
+    if migrate is None:
+        return []
+    with contextlib.chdir(wt):
+        commits = case_history.step_commits(migrate, n)
+    return fused.checked(LABEL, "git", "rev-list", "--no-walk=sorted", *commits, cwd=wt).split()
+
+
+def owing(n, wt, commits):
+    """The files that owe a row: changed by <commits>, at the branch base and at HEAD, no test file, not in .tdd/."""
+    def paths(*command):
+        return set(filter(None, fused.checked(LABEL, "git", *command, cwd=wt).split("\0")))
+
+    changed = set()
+    for sha in commits:
+        changed |= paths("diff-tree", "-r", "-z", "--name-only", sha + "~1", sha)
+    for rev in (fused_step.branch_base(LABEL, wt, n), "HEAD"):
+        changed &= paths("ls-tree", "-r", "-z", "--name-only", rev)
+    return {path for path in changed if not path.startswith(".tdd/") and not case_reader.is_test_path(path)}

@@ -7,6 +7,7 @@ import sys
 
 import add_ledger_step
 import assertion_change
+import caller_breaks
 import fused
 import fused_step
 import quality_step
@@ -65,6 +66,8 @@ def run(n):
         fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                       err=".tdd/suite-reported.err")
         at = verify(fused_step.StepRun(n, wt, step, values), settled)
+    if at == caller_breaks.LOOK:
+        at = after_caller_breaks(fused_step.StepRun(n, wt, step, values), settled)
     undone = at == "undone" or at == VERDICT_DIFF and await_verdict(fused_step.StepRun(n, wt, step, values))
     if has_kind(step, "⟦test-quality⟧"):
         found = quality_step.possible_bug(wt, values["leaf"])
@@ -111,7 +114,7 @@ def reject(step_run, where, reason):
     takes the step up; then a stop with exit 1."""
     import json
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    with open(os.path.join(wt, ".tdd", "verify-diff.reason"), "w") as f:
+    with open(os.path.join(wt, caller_breaks.DIFF_REASON), "w") as f:
         f.write(reason)
     with open(fused.wait_record(wt, n, NAME + "-rejected"), "w") as f:
         json.dump({"conductor": fused.conductor(wt), "at": VERDICT_DIFF, "values": values, "step": step}, f)
@@ -139,8 +142,8 @@ def develop(step_run, settled):
 
 def verify(step_run, settled):
     """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both go on), then
-    verdict-diff over text_to_judge's text: the leaf launched, or None with none to judge; "undone": an owed-refactor
-    step, nothing committed or an assertion or a case changed."""
+    launch_judge(), or a ⟦retire-pins⟧ step's caller breaks started first; "undone": an owed-refactor step, nothing
+    committed or an assertion or a case changed."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), values["leaf"], values["step_base"], LEDGER % n,
                   cwd=wt, ok=(0, 3))
@@ -149,7 +152,21 @@ def verify(step_run, settled):
         undo_whole_leaf(wt, values)
         return "undone"
     if has_kind(step, RETIRE_PINS_MARK):
-        retire_pins.reject_wrong_deletions(step_run, reject)
+        if retire_pins.start_checks(step_run, reject):
+            fused.save_wait(wt, n, NAME, caller_breaks.LOOK, values)
+            return caller_breaks.LOOK
+    return launch_judge(step_run, settled)
+
+
+def after_caller_breaks(step_run, settled):
+    """The caller breaks' wait, then launch_judge()."""
+    caller_breaks.reject_unnoticed(step_run, reject, fused.wait_record(step_run.wt, step_run.n, NAME))
+    return launch_judge(step_run, settled)
+
+
+def launch_judge(step_run, settled):
+    """verdict-diff over text_to_judge's text: the leaf launched, or None with none to judge."""
+    n, wt, values = step_run.n, step_run.wt, step_run.values
     judged = text_to_judge(step_run)
     if judged is None:
         return None
@@ -277,7 +294,7 @@ def launch_verdict(where, ctx, settled):
     fast = settled["fast_cmd"]
     fused.launch(where, wt, VERDICT_DIFF, "run-verdict.sh", "--step", values.get("judged") or step, "--fast-cmd", fast,
                  "--branch-base", fused_step.branch_base(where, wt, n), "diff", SPEC % n, values["step_base"],
-                 env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/verify-diff.reason",
+                 env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=caller_breaks.DIFF_REASON,
                  err=".tdd/verify-diff.err")
 
 

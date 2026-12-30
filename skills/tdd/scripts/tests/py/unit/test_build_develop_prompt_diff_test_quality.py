@@ -46,3 +46,18 @@ def test_the_diff_prompt_carries_the_redundant_fragment_for_a_redundant_case_ste
                for step in (redundant, MARKED, PLAIN)]
 
     assert carried == [True, False, False]
+
+
+def test_6574_the_diff_prompt_carries_the_retire_pins_fragment_for_a_retire_pins_step_only(bdp, tmp_path, monkeypatch):
+    path = SCRIPTS / "prompts" / "_develop-diff-retire-pins.md"
+    fragment = path.read_bytes().rstrip(b"\n") if path.exists() else None
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"a break of the caller went unnoticed\n")
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    retire = "delete the pins of `read` ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 3⟧"
+
+    carried = [fragment is not None and fragment in render(bdp, tmp_path, argv) for step in (retire, MARKED, PLAIN)
+               for argv in (["diff", "<spec>", step, "make test", "make unit"],
+                            ["revise", "diff", "<spec>", step, "make test", str(reason), "make unit"])]
+
+    assert carried == [True, True, False, False, False, False]

@@ -101,3 +101,58 @@ def test_test_change_prompt_finds_the_locked_body_and_its_helper_in_the_history_
     before, _, after = section.partition("Body at HEAD:")
     assert (code, [re.findall(r"def check_6484\(total\):\n    assert total == (\d+)", half)
                    for half in (before, after)]) == (0, [["6111"], ["6333"]])
+
+
+@pytest.mark.process("a real git repository whose committed ledger and history say which pins each region's Surround added")
+def test_diff_prompt_of_a_retire_pins_step_alone_carries_the_fragment_listing_its_own_regions_pins_at_head_from_git_6574(
+        tmp_path, run_cli):
+    build_verify_prompt = importlib.import_module("veri.build_verify_prompt")
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / ".tdd").mkdir()
+    new_repo(repo, "tdd/12-retire")
+    surrounds = [f"surround `src/{n}.py` `{n}` through `bin/{n}` ⟦phases: seam,surround⟧" for n in ("one", "two")]
+    retires = [f"delete the pins of `{n}` ⟦retire-pins⟧ ⟦diff-checked⟧" for n in ("one", "two")]
+    lines = [surrounds[0], retires[0], surrounds[1], retires[1]]
+
+    def commit(ticked):
+        (repo / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n" + "".join(
+            f"- [x] {line} ⟂ seam done ⟂ surround done\n" if i < ticked and "surround" in line
+            else f"- [{'x' if i < ticked else ' '}] {line}\n" for i, line in enumerate(lines)))
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "c")
+        return git(repo, "rev-parse", "HEAD")
+
+    def write(name, *cases):
+        (repo / "tests" / name).write_text("\n\n".join(f"def {case}():\n    pass\n" for case in cases))
+
+    (repo / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n")
+    write("test_old.py", "test_old")
+    branch_base = commit(0)
+    write("test_pins_one.py", "test_pin_kept_earlier", "test_pin_gone_earlier")
+    commit(1)
+    write("test_pins_one.py", "test_pin_kept_earlier")
+    commit(2)
+    write("test_pins_two.py", "test_pin_kept", "test_pin_gone")
+    step_base = commit(3)
+    write("test_pins_two.py", "test_pin_kept")
+    commit(3)
+    (repo / ".tdd" / "develop-diff.out").write_text("".join(
+        f"KEPT_PIN: tests/{pin}\n" for pin in ("test_pins_one.py::test_pin_kept_earlier",
+                                               "test_pins_two.py::test_pin_gone", "test_old.py::test_old")))
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+    fragment_file = SCRIPTS / "prompts" / "_verify-diff-retire-pins.md"
+    fragment = fragment_file.read_text() if fragment_file.exists() else None
+
+    def carried(step):
+        code, out, err = run_cli(build_verify_prompt, ["--step", step, "--fast-cmd", "make unit", "--branch-base",
+                                                       branch_base, "diff", str(spec), step_base],
+                                 env={"VERI_ISSUE": "12"}, cwd=repo)
+        assert code == 0, err
+        there = fragment is not None and all(part.strip("\n") in out for part in fragment.split("{{KEPT_PINS}}"))
+        return there, sorted(re.findall(r"tests/test_\w+\.py::\w+", out))
+
+    assert [carried(step) for step in (retires[1], "drop the dead helper ⟦diff-checked⟧",
+                                       "fix tests/test_old.py, weak-assertion ⟦test-quality⟧ ⟦diff-checked⟧")] == [
+        (True, ["tests/test_pins_two.py::test_pin_kept"]), (False, []), (False, [])]
