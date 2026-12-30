@@ -95,3 +95,4 @@
 ### the markdown report `metrics.sh <n>` prints a table headed exactly `#### Conductor by kind of turn (estimated)`, one row per entry of `conductor.by_kind` with its turns, output tokens and dollars as the JSON gives them, `unknown` for a null cost ⟦criterion 3⟧
 - Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_print.py` is 404 lines; move the conductor printing (`print_conductor_spending`, `print_conductor_tables`, `print_conductor`) into a module of its own
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py` is 509 lines; move the report-table case or cases into their own test file
+taken | Mysterious Name: Rename Variable — `BY_PHASE_KEYS` in `skills/tdd/scripts/veri/metrics_fold.py` now names the keys of both the per-phase and per-kind turn totals; rename it to `TURN_TOTAL_KEYS`, including its comment references
