@@ -169,3 +169,11 @@
 - Magic Literal: Replace Magic Literal — `"go.mod"` is written out in 3 or more places in `codebase_health.py`; name it once
 - test-only | Duplicated Code: Extract Function — the loop that writes `files` into the repo, then `commit_all`, in the new Go cache test also appears in the two earlier Go tests and, for the loop, in the file-counting test in `test_codebase_health_process.py`; move it into one helper (left because it changes only a test file)
 - test-only | Large Module: Move Function — `test_codebase_health_process.py` is 404 lines, over 400; move the Go fast-run cases into their own test file
+### in a Python repository whose `CLAUDE.md` has no line `veri: shipped folder: <path>`, or that has no `CLAUDE.md`, `build_bytes` is left out and named on stderr, exit 0; one parametrized case ⟦criterion 3⟧
+- Long Function: Extract Function — move the per-file counting loop of `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` (48 counted lines) into its own function
+- Repeated Switch: Extract Function — `size_figures` branches on `language` in three places; gather the Python and Go figures into one function per language
+- Magic Literal: Replace Magic Literal — name `".py"` and `"go.mod"`, each written out 3 or more times in `codebase_health.py`
+- test-only | Duplicated Code: Extract Function — in `test_codebase_health.py`, the loop that writes each file followed by `answer_git(fake_processes, files)`, including in this step's new case, becomes one helper
+- test-only | Duplicated Code: Extract Function — in `test_codebase_health.py`, the repeated filtering of stderr lines that name a key becomes one helper
+- test-only | Magic Literal: Replace Magic Literal — use the module's `SHA` in the two cases of `test_codebase_health.py` that write the same 40-character string out again
+- test-only | Large Module: Extract Class — split `test_codebase_health.py` (601 lines), for example into Python and Go cases
