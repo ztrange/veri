@@ -996,3 +996,41 @@ def test_6574_a_kept_pin_whose_call_never_closes_at_head_is_rejected(tmp_path, m
     reason = retire_pins.pins_left(str(wt), step_base, {("tests/pins.test.ts", "pins reader")})
 
     assert (reason or "").startswith("REJECT:") and "tests/pins.test.ts::pins reader" in reason, reason
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+def test_6574_an_unchanged_async_def_kept_pin_is_accepted_and_a_renamed_async_def_pin_is_detected(
+        tmp_path, monkeypatch):
+    retire_pins = importlib.import_module("veri.retire_pins")
+    wt = tmp_path / "repo"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    kept = "async def test_pins_reader():\n    assert read(1) == 1\n"
+    other = "async def test_pins_other():\n    assert read(2) == 2\n"
+    (wt / "tests" / "test_old.py").write_text(_case("test_old"))
+    commit(SURROUND, " ")
+    (wt / "tests" / "test_pins.py").write_text(kept + "\n\n" + other)
+    step_base = commit(SURROUNDED, "x")
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    pins = {("tests/test_pins.py", "test_pins_reader")}
+
+    (wt / "tests" / "test_pins.py").write_text(kept)
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "delete the other pin")
+    accepted = retire_pins.pins_left(str(wt), step_base, pins)
+    (wt / "tests" / "test_pins.py").write_text(kept + "\n\n" + other.replace("test_pins_other", "test_renamed_pin"))
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "rename the other pin instead")
+    renamed = retire_pins.pins_left(str(wt), step_base, pins)
+
+    assert (accepted, renamed) == (
+        None, "REJECT: cases or test files the run's Surround commits added are still at HEAD: "
+              "tests/test_pins.py::test_renamed_pin\n")
