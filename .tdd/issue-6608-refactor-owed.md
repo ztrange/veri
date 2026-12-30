@@ -147,3 +147,4 @@ applied | 557ddbfbccce2ce539acd36aeca3f6d6205bf16d | Long Function: Extract Func
 taken | Long Function: Extract Function — `propose` in skills/tdd/scripts/veri/skill_edit_reword.py is longer than 30 lines; move the develop-row launch-and-retry loop into its own function
 not-done | transform-rejected | Long Function: Extract Function — `propose` in skills/tdd/scripts/veri/skill_edit_reword.py is longer than 30 lines; move the develop-row launch-and-retry loop into its own function
 not-done | no-progress | Magic Literal: Replace Magic Literal — name the `"ROW"` answer keyword, written out 3 or more times in `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py`, as one constant
+taken | Mysterious Name: Change Function Declaration — `propose` in `skill_edit_reword.py` also verifies the proposed text and writes the row to the GitHub issue, so rename it (for example to `reword_row`), along with its caller
