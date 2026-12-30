@@ -90,3 +90,11 @@
 - Magic Literal: Replace Magic Literal — the `"ROW"` and `"PASS"` answer words are each written out 3 or more times in `skills/tdd/scripts/veri/skill_edit_reword.py`
 - test-only | Duplicated Code: Extract Function — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` repeats the fake GitHub read/PATCH setup, the body-capturing `patch` function and the two-row issue body across many cases
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` is 569 lines, over the 400-line threshold
+### On a `PASS` a comment of the kind `row-reworded` is posted on the issue through `comment.post_and_record`, giving the row's ID, the old text, the new text and the `verify-row` leaf's reason; its green adds the kind to the `comment` and `comment-queued` events in `veri/event_table.py` and in their rows of `skills/tdd/JOURNAL.md`: an in-process case, GitHub faked ⟦criterion 2⟧
+- Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; move the PASS branch (pick the read row, write it, write the event, post the comment) into its own function
+- Data Clumps: Introduce Parameter Object — `unit`, `read` and `new` travel together through `_replaced` and `_write_row` in `skill_edit_reword.py`
+- Duplicated Code: Extract Function — the list of comment kinds is written out in both the `comment` and `comment-queued` entries of `skills/tdd/scripts/veri/event_table.py`; build both from one list (the repetition predates this cycle, which added `row-reworded` to each)
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` is longer than 400 lines
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes more than 4 parameters
+- test-only | Duplicated Code: Extract Function — the fake GitHub read and PATCH setup, with the `patch` closure that captures the written body, repeats across the PASS cases
+- test-only | Duplicated Code: Extract Function — the check for a `skill-edit-step.sh: no-verdict:` line naming the leaf repeats across the no-verdict cases
