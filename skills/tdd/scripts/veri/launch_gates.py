@@ -16,8 +16,8 @@ import run_pins
 import tree_digest
 import tunables
 from frozen_record import pass_marker_current, work_tree_hash
+from leaf_alive import ends_in_time, live_leaf
 from leaf_model import leaf_model
-from leaf_owner import owner_ended, still_alive_owner
 from leaf_role import leaf_role
 from ledger import carries_mark, ledger_steps, step_at, trailing_markers
 from process_tree import answered
@@ -254,10 +254,10 @@ def owner_refusal(name, ownerfile, exitfile):
 
     def same_name_alive():
         nonlocal owner
-        owner = still_alive_owner(ownerfile)
+        owner = live_leaf(ownerfile)
         return owner is not None and owner[1] == name
 
-    owner_ended(same_name_alive)
+    ends_in_time(same_name_alive)
     if owner is None:
         return None
     owner_pid, owner_name = owner
