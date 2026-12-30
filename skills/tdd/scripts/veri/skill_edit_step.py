@@ -43,6 +43,19 @@ def _signature(graded, unit):
     return None
 
 
+def _id_complaints(issue_rows):
+    """The lines refusing the rows' IDs, none when they are sound."""
+    for row in issue_rows:
+        if not requirements.well_formed_row_id(skill_edit_rows.row_id(row)):
+            return ["Requirement row ID is none of <prefix><digits>, <prefix><next>"
+                    " or <prefix><digits><letters>" + skill_edit_rows.REWORD + ": " + skill_edit_rows.row_id(row)]
+    explicit = [skill_edit_rows.row_id(r) for r in issue_rows if not skill_edit_rows.row_id(r).endswith("<next>")]
+    for dup in explicit:
+        if explicit.count(dup) > 1:
+            return ["Requirement rows resolve to the same ID twice: " + dup]
+    return []
+
+
 def _complaints(argv):
     """The lines refusing the request, none when it is sound."""
     if len(argv) < 2:
@@ -55,15 +68,10 @@ def _complaints(argv):
     if refusal:
         return [refusal]
     issue_rows = skill_edit_rows.unit_rows(issue, unit)
-    for row in issue_rows:
-        if not requirements.well_formed_row_id(skill_edit_rows.row_id(row)):
-            return ["Requirement row ID is none of <prefix><digits>, <prefix><next>"
-                    " or <prefix><digits><letters>" + skill_edit_rows.REWORD + ": " + skill_edit_rows.row_id(row)]
-    explicit = [skill_edit_rows.row_id(r) for r in issue_rows if not skill_edit_rows.row_id(r).endswith("<next>")]
-    for dup in explicit:
-        if explicit.count(dup) > 1:
-            return ["Requirement rows resolve to the same ID twice: " + dup]
-    path = requirements.list_path(unit)
+    bad_ids = _id_complaints(issue_rows)
+    if bad_ids:
+        return bad_ids
+    path =requirements.list_path(unit)
     stated = "Requirement row %s" + skill_edit_rows.REWORD + " states the full text the unit already holds under %s"
     incoming = skill_edit_rows.IncomingRows(issue_rows, path, unit)
     duplicated = [stated % pair for pair in skill_edit_rows.duplicated_rewords(incoming)]
