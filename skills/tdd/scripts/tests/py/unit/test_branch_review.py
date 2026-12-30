@@ -237,3 +237,17 @@ def test_6600_passed_tip_leaves_the_tip_read_after_a_review_that_answers_leaf_co
 
     passed = wt / ".tdd" / "issue-12-branch-passed"
     assert (passed.read_text() if passed.exists() else None) == "fedcba9876543\n"
+
+
+def test_6600_passed_tip_returns_leaf_code_4_unchanged_as_the_stages_exit(monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "fedcba9876543\n", ""))
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+
+    result = branch_review.passed_tip(run, "abc1234def5678", lambda handed: (4, None), lambda *a: 0)
+
+    assert result == (None, 4)
