@@ -51,3 +51,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: the rejection lists every row that cannot be applied, not only the first ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
 - [x] fix what verify-branch rejected: UNPINNED: the rejection lists every file that owes a `CALLER_BREAK:` row, not only the first ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
 - [x] fix what verify-branch rejected: UNPINNED: `CALLER_BREAK:` and `KEPT_PIN:` count only at the start of a report line ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a `[retire-pins]` step is rejected when only a decorator of a kept pin changed (for example an added `@pytest.mark.skip`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
