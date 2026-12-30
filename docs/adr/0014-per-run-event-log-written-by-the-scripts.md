@@ -31,5 +31,8 @@ rather than failing. Tokens and dollars are per leaf: a conductor's own usage is
 only when it runs in print mode, and the metrics say which. The log is run state under
 the `.tdd/*` ignore rule and disappears with the worktree; the committed markdown summary
 is the durable record. Two words the metrics need are defined in the glossary and must not
-be merged: **rework** (rejected attempts a step recovered from) and **waste** (everything a
-bailed step spent, passing verdicts included).
+be merged: **rework** (the time and cost of the attempts judged `REJECT` that were not lost,
+whether or not the journal has the step's `step-done` line, an attempt number used again by a
+later launch being another attempt) and **waste** (the time and cost of the lost attempts, as
+call C1 of `specs/prd-068.md` says which attempts are lost, whether or not the step was
+finished later).

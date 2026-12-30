@@ -244,15 +244,17 @@ revise after a `REJECT` and every stuck retry.
 _Avoid_: try, iteration, retry (unqualified — that is the supervisor's word)
 
 **Rework**:
-What a step spent on attempts that were `REJECT`ed before it recovered and reached Step
-done — their time, tokens and cost, counted per phase. Kept apart from waste: rework
-bought the step, waste bought nothing.
+The time and cost of the attempts judged `REJECT` that were not lost, whether or not the
+journal has the step's `step-done` line, counted per phase. An attempt number used again by a
+later launch of the conductor is another attempt.
 _Avoid_: waste, retries
 
 **Waste**:
-Everything a bailed step spent. The bail reverts the step's uncommitted work, so every
-attempt in it — including phases whose verdict was `PASS`, such as a Red that passed
-before Green bailed — bought nothing. Committed earlier steps are never waste.
+The time and cost of the lost attempts, whether or not the step was finished later. An attempt
+of `red` (or a `red-…` phase), `pin` or `green` is lost when a launch of the conductor ends, by
+a `bail`, by a `stop` or by dying, and its step has had no `green` or `pin` `PASS`, nor a
+`verify-green-skipped` or `verify-pin-skipped` line, since that attempt. No other phase's
+attempt is ever lost.
 _Avoid_: rework, loss, cost (unqualified)
 
 **Metrics**:
