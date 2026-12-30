@@ -8,3 +8,7 @@
 - test-only | Duplicated Code: Extract Function — the two "returned exactly as given" `_6632` cases in skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py share the same import, call and assert lines; merge their parameter lists into one case or move the shared import and call into a helper
 ### build again what verify-branch rejected: UNPINNED: a claim id with lowercase ASCII letters before its last digit (e.g. `Ab1`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — fold `test_a_claim_id_with_lowercase_letters_before_its_last_digit_is_turned_6632` into the parametrize list of `test_a_line_whose_second_word_is_a_claim_word_has_its_first_two_words_swapped_6632` as a `("Ab1 TRACED a:1", "TRACED Ab1 a:1")` row
+### build again what verify-branch rejected: UNPINNED: a claim id with uppercase letters after its last digit (e.g. `S1A`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `test_skill_edit_trace.py`, the `claim_line` cases repeat the same import, `normalised` call and assert block, including the separate `Ab1` and `S1A` cases
+- test-only | Magic Literal: Replace Magic Literal — name the `("TRACED", "UNTRACED", "NOT-CODE")` tuple, written out in the `claim_line` cases of `test_skill_edit_trace.py`
+- test-only | Large Module: Move Function — `test_skill_edit_trace.py` is 418 lines; move the `claim_line` cases into their own `test_claim_line.py`
