@@ -77,3 +77,17 @@ def test_changed_sentences_around_an_unchanged_fence_return_whole_and_in_order_w
     changed = skill_edit_trace.changed_sentences(text.format("old", "old"), text.format("new", "new"))
 
     assert changed == ["The run reads the new file.", "The new flag is dropped."]
+
+
+@pytest.mark.parametrize("block", [
+    "## {} name",
+    "Run it with the {} flag:",
+    "- Pass the {} flag",
+], ids=["heading", "lead-in-line", "list"])
+def test_a_changed_block_with_no_full_stop_returns_without_the_unchanged_paragraph_after_it_6616(block):
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = block + "\n\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format("Old"), text.format("New"))
+
+    assert changed == [block.format("New")]
