@@ -13,6 +13,8 @@ COST_KEY = "total_cost_usd"
 OUTPUT_KEY = "output_tokens"
 
 DOLLARS = "$"
+DOLLAR_FIGURE = "$%.2f"
+UNPRICED = "unpriced"
 
 
 COMMENT_FAMILIES = [
@@ -96,7 +98,7 @@ def share_session_cost(turn_rows, opened, total):
             running += base + share
             cents = round(running * 100) - shown
             shown += cents
-            turn_rows[position][1] = "$%.2f" % (cents / 100)
+            turn_rows[position][1] = DOLLAR_FIGURE % (cents / 100)
         turn_rows.estimated = True
 
 
@@ -161,7 +163,7 @@ class ConductorLog:
         if model_family is None:
             opened["turns_of"].append([moment(record.get("timestamp")), own_output, None, None])
             opened["priced"] = False
-            turn_rows.append([str(len(turn_rows) + 1), "unpriced", str(context)])
+            turn_rows.append([str(len(turn_rows) + 1), UNPRICED, str(context)])
             return
         prices = PRICES[model_family]
         output_dollars = (usage.get(OUTPUT_KEY) or 0) * prices["output"] / 1e6
@@ -170,7 +172,7 @@ class ConductorLog:
         base_dollars = turn_dollars - output_dollars
         opened["turns_of"].append([moment(record.get("timestamp")), own_output, turn_dollars, base_dollars])
         opened["rows"].append((len(turn_rows), base_dollars))
-        turn_rows.append([str(len(turn_rows) + 1), "$%.2f" % base_dollars, str(context)])
+        turn_rows.append([str(len(turn_rows) + 1), DOLLAR_FIGURE % base_dollars, str(context)])
 
 
 def repeated_message(names, earlier, turn_rows, open_family_rows):
