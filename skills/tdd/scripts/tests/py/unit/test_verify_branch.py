@@ -400,7 +400,7 @@ def test_4709_a_step_only_quoting_branch_repair_in_its_prose_does_not_count_towa
     (wt / ".tdd" / "issue-12.md").write_text(
         "- [x] a gear meshes ⟦criterion 1⟧\n"
         "- [ ] document the `⟦branch-repair⟧` mark in `a.md` ⟦criterion 2⟧\n")
-    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    monkeypatch.setenv("VERI_BRANCH_REPAIRS", "1")
     calls = []
 
     def call(name, *args, **kw):
@@ -410,8 +410,9 @@ def test_4709_a_step_only_quoting_branch_repair_in_its_prose_does_not_count_towa
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
     monkeypatch.setattr(fused, "call", call)
     monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
-    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    assert "bail.sh" not in calls
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    mentions = (wt / ".tdd" / "issue-12.md").read_text().count("⟦branch-repair⟧")
+    assert (code, "bail.sh" in calls, mentions) == (1, False, 2)
 
 
 def test_4707_a_reject_whose_reason_holds_no_missing_test_line_still_appends_a_diff_checked_branch_repair_step_carrying_the_reason_committed_as_a_plan_commit(
