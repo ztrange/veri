@@ -60,3 +60,7 @@
 - [ ] fix what verify-branch rejected: UNPINNED: a tracked source file missing from the working tree leaves its figures out, names them on stderr and exits 0 (it currently crashes with exit 2) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the temporary folder holding the Python fast run's coverage data is removed afterwards ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the temporary folder holding the Go fast run's cover profile is removed afterwards ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `functions_tested` counts a function that ran and whose first statement is a decorated `def` or class (the behaviour is also wrong) ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a tracked source file missing from the working tree leaves its figures out, names them on stderr and exits 0 (it currently crashes with exit 2) ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the temporary folder holding the Python fast run's coverage data is removed afterwards ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the temporary folder holding the Go fast run's cover profile is removed afterwards ⟦branch-repair⟧ ⟦criterion 4⟧

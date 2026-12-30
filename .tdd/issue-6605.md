@@ -73,7 +73,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a failing `go tool cover` leaves `functions_tested` out and names it with its exit code ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a failing `go list` leaves `build_bytes` out with that failure as the reason, not "no main package" ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `requirements*.txt` and `requirements*.in` files in subfolders are matched by base name and counted ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `functions_tested` counts a function that ran and whose first statement is a decorated `def` or class (the behaviour is also wrong) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a tracked source file missing from the working tree leaves its figures out, names them on stderr and exits 0 (it currently crashes with exit 2) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the temporary folder holding the Python fast run's coverage data is removed afterwards ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the temporary folder holding the Go fast run's cover profile is removed afterwards ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `functions_tested` counts a function that ran and whose first statement is a decorated `def` or class (the behaviour is also wrong) ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a tracked source file missing from the working tree leaves its figures out, names them on stderr and exits 0 (it currently crashes with exit 2) ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the temporary folder holding the Python fast run's coverage data is removed afterwards ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the temporary folder holding the Go fast run's cover profile is removed afterwards ⟦branch-repair⟧ ⟦criterion 4⟧
