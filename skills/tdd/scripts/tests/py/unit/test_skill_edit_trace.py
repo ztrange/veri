@@ -198,3 +198,12 @@ def test_a_quoted_three_backtick_line_inside_an_unquoted_fence_does_not_close_it
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == ["``` > ``` x=4 ```"]
+
+
+def test_a_change_inside_a_blockquoted_fence_with_no_space_after_the_marker_returns_that_fence_alone_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n>```\n>x={}\n>```\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert [sentence.replace(">", "").split() for sentence in changed] == [["```", "x=4", "```"]]
