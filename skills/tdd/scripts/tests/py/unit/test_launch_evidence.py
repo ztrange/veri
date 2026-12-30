@@ -46,3 +46,24 @@ def test_red_unpassed_is_true_when_no_red_or_pin_pass_follows_the_red_launch(tmp
     monkeypatch.chdir(tmp_path)
 
     assert launch_evidence.red_unpassed("1") is True
+
+
+PASSED = {"event": "verdict", "phase": "red", "step": "1", "verdict": "PASS"}
+REJECTED = {**PASSED, "verdict": "REJECT"}
+
+
+@pytest.mark.parametrize("journal,unpassed", [
+    (records(LAUNCH, PASSED), False),
+    (records(LAUNCH, {**PASSED, "phase": "pin"}), False),
+    (records(LAUNCH, REJECTED, PASSED), False),
+    (records(LAUNCH, PASSED, {**LAUNCH, "phase": "pin"}), False),
+    (records(LAUNCH, PASSED, LAUNCH), True),
+    (records(LAUNCH, PASSED, REJECTED), True),
+], ids=["red-pass", "pin-pass", "pass-after-reject", "pin-launch-after-pass", "red-launch-after-pass",
+        "reject-after-pass"])
+def test_red_unpassed_follows_the_latest_red_launch_or_red_or_pin_verdict(tmp_path, monkeypatch, journal, unpassed):
+    (tmp_path / ".tdd").mkdir()
+    journal(tmp_path / ".tdd" / "events.jsonl")
+    monkeypatch.chdir(tmp_path)
+
+    assert launch_evidence.red_unpassed("1") is unpassed
