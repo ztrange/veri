@@ -103,3 +103,8 @@
 - Leaky Scope: Move Statements into Function — several module-level constants in `codebase_health.py` are used by one function only, such as `LINE_LIMITS`, `TEST_NAMES`, `PINNED_PACKAGE` and `GO_REQUIRE`
 - test-only | Duplicated Code: Extract Function — `test_codebase_health.py` repeats the write-the-fixture-files loop followed by the git answers across many cases, including this cycle's case, which also restates `answer_git` with one extra pytest answer
 - test-only | Large Module: Extract Class — `test_codebase_health.py` is 505 lines (limit 400)
+### `unit_tests` in a Python repository is the number of passed, skipped, xfailed and xpassed cases of a run of its fast command, the one `detect_test_command` resolves for the tier `fast`; medium, `process`, in `test_codebase_health_process.py` ⟦criterion 2⟧
+- Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` is over 30 non-blank lines; extract the per-file tally loop from the per-language figures
+- Deep Nesting: Extract Function — in `size_figures`, the `function_count` and `go_test_count` statements sit more than 3 blocks deep; move the per-file work into its own function
+- Magic Literal: Replace Magic Literal — `"dependencies"` and `"dependencies_direct"` are each written in 3 places in `skills/tdd/scripts/veri/codebase_health.py`; name each once
+- test-only | Duplicated Code: Extract Function — in `test_codebase_health_process.py`, the `STARTS_PYTEST_EXEMPT` entry, module import and `new_repo` setup is repeated in the two `unit_tests` cases and the two `total_tests` cases; move it into one fixture
