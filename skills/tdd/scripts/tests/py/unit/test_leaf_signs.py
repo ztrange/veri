@@ -336,3 +336,14 @@ def test_leaf_end_is_success_and_0_when_the_exit_code_file_holds_0_whatever_the_
     leaf = types.SimpleNamespace(poll=lambda: polled)
 
     assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(rcfile)) == ("success", "", "0")
+
+
+@pytest.mark.parametrize(
+    "held, rc", [("3\n", "3"), (" 0 ", " 0 "), ("0 ", "0 "), ("", "")],
+    ids=["3_and_a_newline", "0_in_spaces", "0_and_a_space", "empty"])
+def test_leaf_end_is_failure_and_the_text_for_any_other_exit_code_file(tmp_path, held, rc):
+    rcfile = tmp_path / "rc"
+    rcfile.write_text(held)
+    leaf = types.SimpleNamespace(poll=lambda: None)
+
+    assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(rcfile)) == ("failure", "", rc)
