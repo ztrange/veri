@@ -197,3 +197,16 @@ def test_6635_live_leaf_raises_overflowerror_for_a_pid_too_large_for_os_kill(tmp
 
     with pytest.raises(OverflowError):
         leaf_alive.live_leaf(str(ownerfile))
+
+
+def test_6635_live_leaf_answers_none_for_an_owner_with_no_name_when_the_file_named_only_dot_exit_exists(
+        tmp_path, monkeypatch):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("4242\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / ".exit").write_text("0\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) is None
