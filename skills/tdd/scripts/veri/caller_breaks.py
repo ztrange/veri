@@ -19,16 +19,16 @@ import run_start
 import surround_mutants
 
 MARK = "CALLER_BREAK:"
-BREAKS = os.path.join(".tdd", "caller-breaks.jsonl")
+BREAKS = run_dir.run_file("", "caller-breaks.jsonl")
 LOOK = "caller-breaks"
 LABEL = "verify"
-DIFF_REASON = os.path.join(".tdd", "verify-diff.reason")
+DIFF_REASON = run_dir.run_file("", "verify-diff.reason")
 DETACH = fused.script("detach-command.sh")
 
 
 def report_of(step_run):
     """The report of the step's leaf."""
-    with open(os.path.join(step_run.wt, ".tdd", step_run.values["leaf"] + ".out")) as f:
+    with open(run_dir.run_file(step_run.wt, step_run.values["leaf"] + ".out")) as f:
         return extract_result.extract(f.read())
 
 
@@ -104,7 +104,7 @@ def reject_unnoticed(step_run, reject, record):
     wt = step_run.wt
     caught = ": " + break_check.CAUGHT
     fused.wait_over(fused.call(DETACH, "wait", LOOK, cwd=wt)[0], LOOK, record)
-    with open(os.path.join(wt, ".tdd", LOOK + ".out")) as f:
+    with open(run_dir.run_file(wt, LOOK + ".out")) as f:
         answers = f.read().splitlines()
     for line in answers:
         if line.endswith(break_check.UNCHECKED):
@@ -147,4 +147,5 @@ def owing(n, wt, commits):
     for rev in (fused_step.branch_base(LABEL, wt, n), "HEAD"):
         changed &= paths("ls-tree", "-r", "-z", "--name-only", rev)
     return {path for path in changed
-            if not (path.startswith(".tdd/") or path.endswith(".md") or case_reader.is_test_path(path))}
+            if not (path.startswith(run_dir.run_file("", "")) or path.endswith(".md")
+                    or case_reader.is_test_path(path))}
