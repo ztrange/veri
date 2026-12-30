@@ -247,3 +247,12 @@ def test_a_line_starting_with_a_three_backtick_inline_code_span_opens_no_fence_6
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == ["``` x=4 ```"]
+
+
+def test_a_fence_opening_on_a_multi_digit_list_marker_line_is_read_as_a_fence_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "10. ```\n    ls\n    ```\n\n```\nx={}\n```\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["``` x=4 ```"]
