@@ -151,3 +151,11 @@ def test_a_changed_sentence_ending_in_an_exclamation_or_question_mark_returns_wi
     changed = skill_edit_trace.changed_sentences(text.format("old", "old"), text.format("new", "new"))
 
     assert changed == ["Never pass the new flag!", "Is the new file read?"]
+
+
+def test_a_fence_added_at_the_start_of_a_unit_returns_that_fence_alone_with_no_empty_piece_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+
+    changed = skill_edit_trace.changed_sentences("The CLI ignores it.", "```\nx=4\n```\n\nThe CLI ignores it.")
+
+    assert changed == ["``` x=4 ```"]
