@@ -48,7 +48,6 @@ class Exited(BaseException):
 
 def trapped_exits(monkeypatch):
     """The trap's group kills recorded and its os._exit raised as Exited, with the wall and awake clocks frozen."""
-    monkeypatch.setattr(supervise, "now", lambda: "1000")
     monkeypatch.setattr(leaf_watch, "now", lambda: "1000")
     monkeypatch.setattr(supervise, "awake_seconds", lambda: 1000.0)
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: 1000.0)
@@ -66,7 +65,7 @@ def a_launch(supervise, tmp_path):
     return supervise.Launch(name="exp-leaf", cmd=["true"], role="", model="",
                             leaf_env={"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")},
                             log=str(tmp_path / "log"), rcfile=str(tmp_path / "rc"), exitfile=str(tmp_path / "exit"),
-                            ownerfile="", retries="", watch=supervise.Watch(False, "1000", "180", "1", 0.0))
+                            ownerfile="", retries="", watch=leaf_watch.Watch(False, "1000", "180", "1", 0.0))
 
 
 def test_a_signal_after_a_failed_launch_exits_2_at_once_killing_nothing(tmp_path, monkeypatch, fake_processes):
