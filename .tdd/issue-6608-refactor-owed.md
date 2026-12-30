@@ -203,3 +203,4 @@ not-done | budget-spent | Long Function: Extract Function — `correct` in `skil
 - test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, share the repeated two-row issue body, the `VERI_GH_DRIVER`/`VERI_GH_JSON` clearing, the PATCH-body capture and the `no-verdict` line check
 - test-only | Large Module: Extract Class — `test_skill_edit_reword.py` is over 400 lines; split the GitHub-write cases from the leaf-answer cases
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes more than 4 parameters
+not-done | budget-spent | Long Function: Extract Function — `correct` in `skills/tdd/scripts/veri/skill_edit_reword.py` is 41 non-blank lines; extract the per-correction record-and-post body of its second loop
