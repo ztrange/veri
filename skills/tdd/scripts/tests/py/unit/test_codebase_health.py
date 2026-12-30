@@ -156,3 +156,28 @@ def test_functions_counts_every_function_and_method_of_the_go_code_files_and_non
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("functions")) == (0, 5)
+
+
+def test_functions_counts_the_go_functions_between_comment_openers_and_backticks_held_in_strings_runes_and_line_comments(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": "module example.test/m\n",
+        "main.go": ("package main\n"
+                    'var opener = "/*"\n'
+                    "func betweenStrings() {}\n"
+                    'var closer = "*/"\n'
+                    "var tick = '`'\n"
+                    "func betweenRunes() {}\n"
+                    "var tock = '`'\n"
+                    "// one ` backtick\n"
+                    "func afterLineComment() {}\n"
+                    "var raw = `text`\n"),
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions")) == (0, 3)

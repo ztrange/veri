@@ -14,7 +14,7 @@ USAGE = "usage: codebase-health.sh"
 SOURCE_SUFFIXES = (".py", ".go", ".sh", ".js", ".css")
 TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
 LINE_LIMITS = {"code": 400, "test": 1000}
-GO_UNDECLARING = re.compile(rb"/\*.*?\*/|`[^`]*`", re.DOTALL)
+GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|(["'`]).*?\1""", re.DOTALL)
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
 
 
