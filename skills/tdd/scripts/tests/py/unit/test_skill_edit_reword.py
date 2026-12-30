@@ -52,7 +52,7 @@ def test_an_untraced_row_of_an_issue_n_body_file_launches_develop_row_through_ru
 
 
 def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None, events=None,
-                          commands=None, untraced="A2", journal=False, late=()):
+                          commands=None, untraced="A2", journal=False, late=(), body_name="issue-7-body"):
     """Runs the step on `body` with the leaves faked: each row `untraced` names is traced UNTRACED, every other claim TRACED, and a leaf
     named in `answers` answers that, a list one item per launch. Returns (leaf, command, prompt) per launch; `ran`
     takes the step's (code, out, err), `events` each (event, fields) the step appends, `commands` the argv of each call
@@ -61,7 +61,7 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
     monkeypatch.chdir(tmp_path)
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n")
-    (tmp_path / "issue-7-body").write_text(body)
+    (tmp_path / body_name).write_text(body)
     step = importlib.import_module("veri.skill_edit_step")
     fused = importlib.import_module("veri.fused")
     launched, running = [], {}
@@ -101,7 +101,7 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
         run=lambda cmd, **kw: called(cmd, subprocess.CompletedProcess(cmd, 0, "abc1234\n", "")),
         PIPE=subprocess.PIPE))
 
-    result = run_cli(step, ["--added", "add A2", "issue-7-body", "unit.md"])
+    result = run_cli(step, ["--added", "add A2", body_name, "unit.md"])
     if ran is not None:
         ran.extend(result)
     return launched
@@ -1304,3 +1304,19 @@ def test_the_relaunch_event_of_a_row_leaf_with_no_answer_carries_issue_phase_ste
     lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     assert [(line.get("issue"), line.get("phase"), line.get("step"), line.get("actor"))
             for line in lines if line["event"] == "relaunch"] == [("7", "green", "3", "developer")]
+
+
+@pytest.mark.parametrize("body_name", ["xissue-7-body", "issue-7-body.bak"])
+def test_an_untraced_row_of_a_file_only_ending_or_starting_like_issue_n_body_launches_no_correction_leaf_and_exits_1_6608(
+        tmp_path, monkeypatch, run_cli, body_name):
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                                     {"develop-row": "CANNOT A2 no true text keeps the ask"}, ran,
+                                     body_name=body_name)
+
+    code, _, err = ran
+    said = any(line.startswith("skill-edit-step.sh: row-untraced:") for line in err.split("\n"))
+    assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")], code, said) == ([], 1, True), err
