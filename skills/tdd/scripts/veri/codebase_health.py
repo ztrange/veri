@@ -20,7 +20,7 @@ GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
 PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
 NAMED_PACKAGE = re.compile(r"^(\w[\w.-]*)", re.MULTILINE)
-GO_REQUIRE = re.compile(r"^require (?:\(([^)]*)\)|(.*))", re.MULTILINE)
+GO_REQUIRE = re.compile(r"^require (?:\(((?://.*|[^)])*)\)|(.*))", re.MULTILINE)
 GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
 GO_MODULE = re.compile(r" v\S+(.*)")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)

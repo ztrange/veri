@@ -428,3 +428,24 @@ def test_dependencies_of_a_go_require_block_are_its_modules_whatever_the_comment
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 2, 1)
+
+
+def test_dependencies_of_a_go_require_block_go_on_past_a_closing_parenthesis_in_the_comment_at_the_end_of_a_module_line(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": ("module example.test/m\n\n"
+                   "require (\n"
+                   "\texample.test/a v1.0.0 // indirect (see notes)\n"
+                   "\texample.test/b v1.0.0\n"
+                   "\texample.test/c v1.0.0 // indirect\n"
+                   ")\n"),
+        "main.go": "package main\nfunc main() {}\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 3, 1)
