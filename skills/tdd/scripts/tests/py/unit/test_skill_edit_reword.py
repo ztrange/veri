@@ -6,6 +6,8 @@ import re
 import subprocess
 import types
 
+import pytest
+
 HEADER = "| ID | Requirement | Why |\n|---|---|---|\n"
 ROW_TEXT = "The widget is round."
 REASON = "no code makes the widget round"
@@ -178,6 +180,23 @@ def test_a_develop_row_answer_with_both_a_row_and_a_cannot_line_and_the_retries_
     launched = _launched_by_the_step(
         tmp_path, monkeypatch, run_cli, body,
         {"develop-row": "CANNOT A2 no true text keeps the ask\nROW A2 The widget has round corners."}, ran)
+
+    code, _, err = ran
+    named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "develop-row" in line
+                for line in err.split("\n"))
+    assert ([name for name, _, _ in launched if name == "verify-row"], code, named) == ([], 2, True), err
+
+
+@pytest.mark.parametrize("word", ["ROW", "CANNOT"])
+def test_a_develop_row_answer_naming_another_id_and_the_retries_spent_exits_2_naming_develop_row_6608(
+        tmp_path, monkeypatch, run_cli, word):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(
+        tmp_path, monkeypatch, run_cli, body, {"develop-row": word + " A1 The widget has round corners."}, ran)
 
     code, _, err = ran
     named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "develop-row" in line
