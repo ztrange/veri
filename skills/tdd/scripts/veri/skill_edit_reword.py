@@ -2,13 +2,16 @@
 import os
 import re
 import sys
+import tempfile
 
 import event
 import fused
 import issue_body
 import prompt_template
+import requirements
 import tunables
 from extract_result import extract
+from github import gh_issue_edit, gh_issue_view
 from paths import SCRIPTS
 
 
@@ -31,6 +34,18 @@ def _issue_sections(path):
     return "\n".join("\n".join([heading, *lines[start:end]])
                      for heading in ("## Problem", "## Goal", issue_body.CRITERIA)
                      for start, end in issue_body.spans(body, heading))
+
+
+def _write_row(number, old, new):
+    """Writes issue <number>'s body, read now, back with <new> in place of each table row's Requirement cell <old>."""
+    lines = gh_issue_view(number, "body")[:-1].split("\n")
+    for i, line in enumerate(lines):
+        if line.startswith("|") and requirements.split_cells(line)[2] == old:
+            lines[i] = line.replace(old, new)
+    with tempfile.NamedTemporaryFile("w") as f:
+        f.write("\n".join(lines))
+        f.flush()
+        gh_issue_edit(number, f.name)
 
 
 def propose(request, line):
@@ -62,5 +77,8 @@ def propose(request, line):
     new = re.match(r"ROW \S+ (.+)", last)
     if new:
         verdict = _run_leaf("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))))
-        print(verdict.strip().split("\n")[-1], file=sys.stderr)
+        answer = verdict.strip().split("\n")[-1]
+        print(answer, file=sys.stderr)
+        if answer.split(" ")[0] == "PASS":
+            _write_row(re.search(r"\d+", os.path.basename(issue))[0], old, new[1])
     print(last, file=sys.stderr)

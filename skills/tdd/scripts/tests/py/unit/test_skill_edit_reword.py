@@ -262,3 +262,34 @@ def test_a_reject_answer_of_verify_row_exits_1_with_the_row_untraced_and_reject_
                if pathlib.Path(argv[0]).name not in ("git", "wait-leaf.sh")]
     assert (code, any(line.startswith("skill-edit-step.sh: row-untraced:") for line in lines), reject in lines,
             outward, (tmp_path / "issue-7-body").read_text()) == (1, True, True, [], body), err
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_a_pass_answer_of_verify_row_writes_the_github_body_read_again_with_only_the_row_cell_replaced_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes, newline):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    new_text = "The widget has round corners."
+    body = newline.join(["## Problem", "", ROW_TEXT, "", "## Requirements", "", "### unit.md", "",
+                         "| ID | Requirement | Why |", "|---|---|---|", "| A1 | The widget is blue. | because |",
+                         "| A2 | %s |   shape   |" % ROW_TEXT])
+    later = body + newline.join(["", "", "## Notes", "", "Added while the row was checked."])
+    written = []
+
+    def read(line, **kwargs):
+        on_github = later if (tmp_path / ".tdd" / "verify-row.log").exists() else body
+        return 0, json.dumps({"body": on_github}), ""
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        written.append(pathlib.Path(source[len("body=@"):]).read_bytes())
+        return 0, "{}", ""
+
+    processes = fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": read,
+                                        "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch},
+                                       default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"})
+
+    assert written == [later.replace("| A2 | %s |" % ROW_TEXT, "| A2 | %s |" % new_text).encode()]
