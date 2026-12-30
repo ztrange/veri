@@ -23,7 +23,14 @@ OWNER = "verify-branch"
 REASON = ".tdd/verify-branch.reason"
 USAGE = "usage: verify-branch.sh <n>"
 SUBJECT = "plan: verify-branch repair step"
-UNPINNED_RE = re.compile(r"^\s*(?:(?:[-*]|[0-9]+[.)])\s+)?(?=`?unpinned:)", re.IGNORECASE | re.ASCII)
+
+
+def list_prefix(label):
+    return re.compile(r"^\s*(?:(?:[-*]|[0-9]+[.)])\s+)?(?=`?%s:)" % label, re.IGNORECASE | re.ASCII)
+
+
+UNPINNED_RE = list_prefix("unpinned")
+MOVED_GAP_RE = list_prefix("moved_gap")
 
 
 class BranchRun(NamedTuple):
@@ -103,7 +110,7 @@ def read_reason(wt):
 
 
 def record_moved_gaps(n, wt):
-    gaps = [line for line in read_reason(wt).split("\n") if parse_verdict.BRANCH_RES[0].match(line)]
+    gaps = [MOVED_GAP_RE.sub("", line) for line in read_reason(wt).split("\n") if MOVED_GAP_RE.match(line)]
     path = os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n)
     if not gaps and not os.path.exists(path):
         return
