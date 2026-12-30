@@ -78,7 +78,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a `wait` turn is judged by the results logged before its message's first record, even when a result of its own first call is logged between its records (the code also gets this wrong) ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a reading command followed on a new line by a non-reading command is `other`, not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: reading commands joined by `&&`, `||` or `|` with a newline after the joiner are still `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a turn repeating a command that exited 3 is `wait` when that result is logged between its own turn's records and a later call's result follows (the code currently returns `other`) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a turn repeating a command that exited 3 is `wait` when that result is logged between its own turn's records and a later call's result follows (the code currently returns `other`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟂ refactor pending
 - [ ] fix what verify-branch rejected: UNPINNED: a turn whose only call is a non-Bash, non-reading tool (such as a lone Edit) after results that exited 0 is `other`, never `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a veri script line whose `$(…)` only reads files (not a veri script) is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a veri script run with a `2>&1` redirect is not split at the `&` and stays `next` ⟦passes-at-base⟧ ⟦branch-repair⟧

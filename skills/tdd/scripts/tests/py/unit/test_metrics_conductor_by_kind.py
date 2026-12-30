@@ -815,3 +815,16 @@ def test_6615_reading_commands_joined_by_and_or_or_pipe_with_a_newline_after_the
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 3, 300)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 3}
+
+
+def test_6615_an_exit_3_logged_between_its_turn_s_records_with_a_later_call_s_result_after_still_makes_a_repeat_wait(
+        tmp_path, monkeypatch, capsys, metrics):
+    awaiting = ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615"})
+    checking = ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/run-finished.sh 6615"})
+    first, second = calling(turn(1, 150), awaiting, checking)
+    repeating = calling(turn(2, 160), awaiting)
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [first, failed("t0", 3), second, answered("t1"), *repeating, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "wait": 1}
