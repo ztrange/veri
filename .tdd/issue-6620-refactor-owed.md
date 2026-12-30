@@ -7,3 +7,4 @@
 - test-only | Large Module: Extract Class — `test_verify_branch.py` is longer than 400 lines; split it by the behaviour under test
 taken | Magic Literal: Replace Magic Literal — name the stage string `"verify-branch"` (`verify_branch.py` lines 22, 47, 169) as one module constant; the plan's open ⟦criterion 3⟧ step already covers this
 applied | 621ad2177a40fc13c4935047b3dc11238c17edf0 | Magic Literal: Replace Magic Literal — name the stage string `"verify-branch"` (`verify_branch.py` lines 22, 47, 169) as one module constant; the plan's open ⟦criterion 3⟧ step already covers this	chore: record the structural pass's taken candidate (#6620)
+taken | Magic Literal: Replace Magic Literal — the stage name `verify-branch` is written out in `OWNER`, in `main`'s `fused_step.inputs` call and in `reject_branch`'s `bail.sh` call in `verify_branch.py`; use one constant (criterion 3; this code predates this cycle, so it is not applied here)
