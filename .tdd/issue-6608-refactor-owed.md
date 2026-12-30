@@ -213,3 +213,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"RE
 - test-only | Duplicated Code: Extract Function — the two-row issue body (`## Requirements`, `### unit.md`, HEADER, the A1 and A2 rows) and the `ran = []` after it recur across `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py`, including in the test this step added; a helper such as `_two_row_body()` would hold the body
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` is over 400 lines; split its cases by behaviour (proposal and verification, writing the correction)
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes more than 4 parameters
+not-done | budget-spent | Long Function: Extract Function — `correct` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; extract the loop that writes, journals and comments on each correction
