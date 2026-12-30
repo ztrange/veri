@@ -365,3 +365,30 @@ def test_a_verify_row_answer_with_no_pass_or_reject_line_is_relaunched_once_and_
             [fields for event, fields in events if event == "relaunch"],
             code, reject in err.split("\n")) == (
         ["develop-row", "verify-row", "verify-row"], [["cause=no-verdict"]], 1, True), err
+
+
+def test_a_verify_row_answer_with_both_a_reject_and_a_pass_line_and_the_retries_spent_exits_2_and_writes_nothing_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    written = []
+
+    def patch(line, **kwargs):
+        written.append(line)
+        return 0, "{}", ""
+
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.",
+                           "verify-row": "REJECT the new text drops the ask\nPASS true of the code"}, ran)
+
+    code, _, err = ran
+    named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "verify-row" in line
+                for line in err.split("\n"))
+    assert (code, named, len(written)) == (2, True, 0), err

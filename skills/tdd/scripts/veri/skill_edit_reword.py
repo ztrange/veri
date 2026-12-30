@@ -92,7 +92,8 @@ def propose(request, line):
     new = re.match(r"ROW \S+ (.+)", last)
     if new:
         lines = _leaf_lines("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))),
-                            lambda lines: lines[-1].split(" ")[0] in ("PASS", "REJECT"))
+                            lambda lines: lines[-1].split(" ")[0] in ("PASS", "REJECT")
+                            and not {"PASS", "REJECT"} <= {answered.split(" ")[0] for answered in lines})
         if not lines:
             return _no_verdict("verify-row", "PASS or REJECT")
         print(lines[-1], file=sys.stderr)
