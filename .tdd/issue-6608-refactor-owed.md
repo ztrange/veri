@@ -69,3 +69,7 @@
 - Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; move the PASS branch (read the held row, write it, map `NoAnswer` and a missing row to exit 2 and 1) into its own function. It is not duplication removal, so it is not applied here.
 - test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, the two `VERI_GH_DRIVER`/`VERI_GH_JSON` `delenv` lines and the two-row `body` literal recur across the GitHub-write cases, including this step's case; move that setup into a helper or fixture.
 - test-only | Large Module: Extract Class — `test_skill_edit_reword.py` is over 400 lines; split the cases for the GitHub body write into their own test file.
+### A `|` in the new text is written to the issue as `\|`, so the row still splits into its three cells: an in-process case ⟦criterion 2⟧
+- Long Function: Extract Function — in `skills/tdd/scripts/veri/skill_edit_reword.py`, `propose` is longer than 30 lines; move the verify-row, verdict and row-write branch into its own function
+- Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/skill_edit_reword.py`, name the answer words `ROW`, `CANNOT` and `PASS`, each written out 3 or more times
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py`, the pipe-escape case repeats the `written`/`patch`/`fake_processes.answers` block of the cell-only and next/reword cases (the LF/CRLF case has a bytes variant); move it into one helper in that file
