@@ -65,11 +65,10 @@ JOINERS = {"", "|", ";", "&&", "||"}
 
 REDIRECTS = {">": "/dev/null", ">&": r"\d"}
 
-ECHOES_STATUS = r"\becho\s.*\$\?"
-
 
 def printed_status(command, output):
     """None when `command` echoes no `$?`; else the code ending `output` when the echo ends `command`, or ""."""
+    ECHOES_STATUS = r"\becho\s.*\$\?"
     if not re.search(ECHOES_STATUS, command or ""):
         return None
     code = re.search(ECHOES_STATUS + r"\"?$", command) and re.search(r"\d+$", output)
