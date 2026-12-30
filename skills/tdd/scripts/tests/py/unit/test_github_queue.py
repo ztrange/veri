@@ -668,6 +668,21 @@ def test_close_landed_refuses_a_veri_joined_issue_trailer_naming_another_issue_t
     assert hub.posted == []
 
 
+def test_6594_dropping_the_queued_issue_of_a_title_leaves_other_titles_comments_and_ticks_unchanged_and_in_order(hub):
+    top, title = str(hub.root), "Replace the untested code #12 moved"
+    hub.queue.queue_issue(top, title + "0", "a longer title's\n", ["ready-for-agent"])
+    hub.queue.queue_comment(top, hub.queue.QueuedComment("12", "step-done", title))
+    hub.queue.queue_issue(top, title, "the older body\n", ["ready-for-agent"])
+    hub.queue.queue_tick(top, "12", 1)
+    hub.queue.queue_issue(top, title + " again", "another longer title's\n", ["ready-for-agent"])
+    queue = hub.root / ".tdd" / "github-queue"
+    before = queue.read_text().splitlines()
+
+    hub.queue.drop_issue(top, title)
+
+    assert queue.read_text().splitlines() == before[:2] + before[3:]
+
+
 def test_6345_replay_keeps_a_refused_issue_entry_and_every_later_one_in_order_exits_2_naming_it_by_its_title(
         hub, run_cli, monkeypatch):
     title = "Refactor candidates left by #7"
