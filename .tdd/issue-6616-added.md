@@ -12,7 +12,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a fence on a list-marker line with a multi-digit number (`10. `) is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose opening line is indented with a tab is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented with a tab is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a tilde fence longer than three tildes is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: a tilde fence longer than three tildes is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a fence after a list marker followed by more than one space is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a fence after a list marker followed by a tab is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] A fence that opens on a line with any other list marker is read as a fence, as after `- ` and `1. `: when the only change is inside a later ordinary fence with an unchanged paragraph directly below it, `changed_sentences` returns exactly that later fence (one parametrized unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`, a row each for `* `, `+ `, `1) ` and the nested `- - `). What verify-branch found: criterion 1 is unmet for fences on `* `, `+ ` or `1) ` marker lines ⟦added⟧ ⟦criterion 1⟧

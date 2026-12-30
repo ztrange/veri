@@ -88,6 +88,15 @@ def test_a_tilde_fence_holding_a_blank_line_with_no_blank_line_around_it_is_retu
     assert changed == ["~~~ echo Done. x=4 ~~~"]
 
 
+def test_a_change_inside_a_four_tilde_fence_holding_a_three_tilde_fence_returns_the_outer_fence_whole_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n~~~~\n~~~\nx={}\n~~~\n~~~~\n\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["~~~~ ~~~ x=4 ~~~ ~~~~"]
+
+
 def test_changed_sentences_around_an_unchanged_fence_return_whole_and_in_order_without_the_unchanged_ones_6616():
     skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
     text = "The run reads the\n{} file. It stops.\n\n```\nx=2\n```\n\nThe CLI ignores it. The {}\nflag is dropped."
