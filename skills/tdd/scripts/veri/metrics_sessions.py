@@ -27,6 +27,7 @@ CONTEXTS_KEY = "contexts"
 INPUT_KEY = "input"
 COMMAND_KEY = "command"
 TOOL_USE_ID_KEY = "tool_use_id"
+CONTENT_KEY = "content"
 
 DOLLARS = "$"
 DOLLAR_FIGURE = "$%.2f"
@@ -200,7 +201,7 @@ def share_session_cost(turn_rows, opened, total):
 
 
 def content_blocks(record, block_type):
-    return [block for block in (record.get(MESSAGE_KEY) or {}).get("content") or []
+    return [block for block in (record.get(MESSAGE_KEY) or {}).get(CONTENT_KEY) or []
             if isinstance(block, dict) and block.get(TYPE_KEY) == block_type]
 
 
@@ -268,12 +269,12 @@ class ConductorLog:
                 self.opened["exited_3"] = set()
             self.opened["exited_3"] |= {self.commands.get(block.get(TOOL_USE_ID_KEY)) for block in results
                                         if (block.get("is_error")
-                                            and str(block.get("content")).split("\n")[0] == "Exit code 3")
+                                            and str(block.get(CONTENT_KEY)).split("\n")[0] == "Exit code 3")
                                         or printed_status(self.commands.get(block.get(TOOL_USE_ID_KEY)),
-                                                          str(block.get("content"))) == "3"}
+                                                          str(block.get(CONTENT_KEY))) == "3"}
         if any(block.get("is_error")
                or printed_status(self.commands.get(block.get(TOOL_USE_ID_KEY)),
-                                 str(block.get("content"))) not in (None, "0")
+                                 str(block.get(CONTENT_KEY))) not in (None, "0")
                for block in results):
             self.turn_rows.not_next.add(self.next_position())
 
