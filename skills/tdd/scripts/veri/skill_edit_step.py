@@ -185,7 +185,8 @@ def _commit_phase(job, applied):
     return 0 if authored else 3
 
 
-def main(argv):
+def _parse_flags(argv):
+    """(flags, scope, the arguments left after them)."""
     flags = {ADDED_FLAG: None, CHANGE_FLAG: None}
     scope = []
     while len(argv) >= 4 and (argv[0] in flags or argv[0] == SCOPE_FLAG):
@@ -194,6 +195,11 @@ def main(argv):
         else:
             flags[argv[0]] = argv[1]
         argv = argv[2:]
+    return flags, scope, argv
+
+
+def main(argv):
+    flags, scope, argv = _parse_flags(argv)
     complaints = _complaints(argv)
     for complaint in complaints:
         print(complaint, file=sys.stderr)
