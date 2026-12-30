@@ -62,9 +62,17 @@ def start(step_run, reject):
     with open(os.path.join(wt, BREAKS), "w") as f:
         for _, row in rows:
             f.write(json.dumps(row) + "\n")
-    fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     tests = fused.call(fused.script("affected-suites.sh"), "%s~1..%s" % (commits[-1], commits[0]),
                        cwd=wt)[1].split()
+    command = command_after(n, wt, report, tests)
+    fused.checked(LABEL, DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
+                  *command, cwd=wt)
+    return True
+
+
+def command_after(n, wt, report, tests):
+    """The fast command, after the covering and kept pin files' own run where one command can name them."""
+    fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     command = run_line.argv(fast)
     kept = re.findall(r"^KEPT_PIN: (.+?)::", report, re.MULTILINE)
     paths = tests + kept
@@ -73,9 +81,7 @@ def start(step_run, reject):
         script = ('o=$(%s); r=$?; printf "%%s\\n" "$o"; [ $r = 0 ] || '
                   'printf "%%s\\n" "$o" | grep -qxF %s || exit $r; %s')
         command = ["sh", "-c", script % (shlex.join(changed), shlex.quote(run_line.NO_RESULT), shlex.join(command))]
-    fused.checked(LABEL, DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
-                  *command, cwd=wt)
-    return True
+    return command
 
 
 def row_of(wt, line):
