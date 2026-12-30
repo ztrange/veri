@@ -119,3 +119,21 @@ def test_6600_passed_tip_returns_the_tip_the_worktrees_passed_file_holds_with_no
                                       lambda *a: calls.append(("repair", a)))
 
     assert (result, calls) == (("abc1234def5678", None), [])
+
+
+def test_6600_passed_tip_returns_the_reviews_stage_exit_when_the_passed_file_holds_another_tip(tmp_path):
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".tdd" / "issue-12-branch-passed").write_text("0000000aaaaaaa\n")
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+    reviewed = []
+
+    def review(handed):
+        reviewed.append(handed)
+        return None, 3
+
+    result = branch_review.passed_tip(run, "abc1234def5678", review, lambda n, wt: 0)
+
+    assert (result, reviewed) == ((None, 3), [run])
