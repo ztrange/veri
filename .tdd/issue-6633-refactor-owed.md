@@ -56,3 +56,5 @@
 ### `leaf_signs.lock_waited(marker)` is True for a marker file that is empty or holds only whitespace, as an older leg writes it; one small parametrized case ⟦replacement⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — the `pid_file` stand-ins (`ps_field` and `caller_start`) and the marker path, repeated across the `lock_waited` cases in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, into one helper
 - test-only | Duplicated Code: Extract Function — the joining of one-block or record lines into log text with `json.dumps`, repeated across the `open_tool_call` cases in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, into one helper
+### `leaf_signs.lock_waited(marker)` is False for a marker that cannot be read, a missing file or a directory; one small parametrized case ⟦replacement⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `pid_file` import and the `ps_field` and `caller_start` monkeypatches repeated across the `lock_waited` cases in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py` could move into one helper
