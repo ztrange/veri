@@ -10,6 +10,7 @@ from metrics_pricing import usage_dollars
 from prices import PRICES, family
 
 COST_KEY = "total_cost_usd"
+OUTPUT_KEY = "output_tokens"
 
 DOLLARS = "$"
 
@@ -122,7 +123,7 @@ class ConductorLog:
         opened, turn_rows = self.opened, self.turn_rows
         session, record = result_session(record, self.sessions, len(opened["turns_of"]))
         self.sessions.append(session)
-        count_families(turn_rows, opened["families"], (record.get("usage") or {}).get("output_tokens"))
+        count_families(turn_rows, opened["families"], (record.get("usage") or {}).get(OUTPUT_KEY))
         share_session_cost(turn_rows, opened, record.get(COST_KEY))
         turn_rows.turns += closed_turns(opened["turns_of"], record, opened["priced"])
         self.end_session()
@@ -153,17 +154,17 @@ class ConductorLog:
         opened["session_id"] = record.get("session_id")
         model_name = message.get("model") or ""
         model_family = family(model_name)
-        opened["families"].append((names, model_family, usage.get("output_tokens") or 0))
+        opened["families"].append((names, model_family, usage.get(OUTPUT_KEY) or 0))
         context = sum((usage.get(key) or 0) for key in CONTEXT_KEYS)
         opened["contexts"].append(context)
-        own_output = usage.get("output_tokens") or 0
+        own_output = usage.get(OUTPUT_KEY) or 0
         if model_family is None:
             opened["turns_of"].append([moment(record.get("timestamp")), own_output, None, None])
             opened["priced"] = False
             turn_rows.append([str(len(turn_rows) + 1), "unpriced", str(context)])
             return
         prices = PRICES[model_family]
-        output_dollars = (usage.get("output_tokens") or 0) * prices["output"] / 1e6
+        output_dollars = (usage.get(OUTPUT_KEY) or 0) * prices["output"] / 1e6
         turn_dollars = usage_dollars(usage, prices)
         opened["cost"] += turn_dollars
         base_dollars = turn_dollars - output_dollars
@@ -235,7 +236,7 @@ def closed_turns(seen, result, priced):
     an even share of the rest of the result's cost, None when the session carries no price. A turn the result counts but
     no record showed is untimed, with no output or cost of its own (both shared over the turns shown), or all of them
     when none was shown."""
-    total, output = result.get(COST_KEY), (result.get("usage") or {}).get("output_tokens")
+    total, output = result.get(COST_KEY), (result.get("usage") or {}).get(OUTPUT_KEY)
     priced = priced and isinstance(total, (int, float))
     share = (total - sum(base for *_, base in seen)) / len(seen) if priced and seen else 0.0
     turns = [[at, own if output is None else output // len(seen), base + share if priced else None]
