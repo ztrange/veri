@@ -19,6 +19,7 @@ clock = time.monotonic
 NAME = "codebase-health.sh"
 USAGE = f"usage: {NAME}"
 GO_MOD = "go.mod"
+MISSING = "is missing from the working tree"
 PYTHON_SUFFIX = ".py"
 GO_SUFFIX = ".go"
 TOTAL_TESTS = "total_tests"
@@ -204,7 +205,7 @@ def package_count(key, names, files, package):
                 packages.update(re.sub(r"[-_.]+", "-", found).lower()
                                 for found in package.findall(requirements.read()))
         except FileNotFoundError:
-            left_out(key, f"{name} is missing from the working tree")
+            left_out(key, f"{name} {MISSING}")
             return {}
     return {key: len(packages)}
 
@@ -223,7 +224,7 @@ def go_dependencies():
         with open(GO_MOD) as go_mod:
             required = GO_REQUIRE.findall(GO_COMMENT_LINE.sub("", go_mod.read()))
     except FileNotFoundError:
-        return no_go_dependencies(f"{GO_MOD} is missing from the working tree")
+        return no_go_dependencies(f"{GO_MOD} {MISSING}")
     module_tails = [tail for block, line in required for tail in GO_MODULE.findall(block or line)]
     if any(line.startswith("(") for _, line in required):
         return no_go_dependencies(f"a require block in {GO_MOD} is never closed")
@@ -242,7 +243,7 @@ def go_entered(profile, names):
         with open(GO_MOD) as go_mod:
             module = re.search(r"^module\s+(\S+)", go_mod.read(), re.MULTILINE)[1]
     except FileNotFoundError:
-        return {}, {FUNCTIONS_TESTED: f"{GO_MOD} is missing from the working tree"}
+        return {}, {FUNCTIONS_TESTED: f"{GO_MOD} {MISSING}"}
     entered_in = collections.Counter(line.split(":")[0] for line in report.stdout.splitlines()
                                      if not line.endswith("\t0.0%"))
     return {FUNCTIONS_TESTED: sum(entered_in[f"{module}/{name}"] for name in names)}, {}
@@ -353,7 +354,7 @@ def tally_files(names, language):
     for kind, name in missing.items():
         for key in (f"{kind}_lines", f"{kind}_files_over"):
             del figures[key]
-            left_out(key, f"{name} is missing from the working tree")
+            left_out(key, f"{name} {MISSING}")
     return figures, functions, go_unit_tests, go_code_files, missing_go_test
 
 
@@ -372,7 +373,7 @@ def repository_figures(names):
     else:
         figures.setdefault(TOTAL_TESTS, 0)
         if missing_go_test:
-            reasons["unit_tests"] = "a tracked file is missing from the working tree"
+            reasons["unit_tests"] = f"a tracked file {MISSING}"
             left_out(TOTAL_TESTS, reasons["unit_tests"])
             figures = {key: value for key, value in figures.items() if key not in (TOTAL_TESTS, "unit_tests")}
         figures.update(go_dependencies())
