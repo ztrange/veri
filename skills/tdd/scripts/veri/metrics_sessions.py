@@ -225,7 +225,8 @@ class ConductorLog:
 
     def take_user(self, record):
         results = content_blocks(record, "tool_result")
-        self.opened["answered"] = True
+        if results:
+            self.opened["answered"] = True
         if any(block.get("is_error") for block in results):
             self.turn_rows.not_next.add(self.next_position())
 

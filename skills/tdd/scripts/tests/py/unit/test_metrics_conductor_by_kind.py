@@ -249,3 +249,17 @@ def test_6615_a_session_s_first_turn_running_only_a_veri_script_is_of_kind_other
         *running, result(4.0, 1, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_a_session_s_first_turn_running_only_a_veri_script_preceded_only_by_user_text_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = {"command": "/tmp/veri-snapshot-1/scripts/next-step.sh 6615"}
+    as_string = {"type": "user", "message": {"role": "user", "content": "solve issue 6615"}}
+    as_block = {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "solve issue 6615"}]}}
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        as_string, *calling(turn(1, 150), ("Bash", command)), result(3.0, 1, 100),
+        {"type": "system", "subtype": "init"},
+        as_block, *calling(turn(2, 160), ("Bash", command)), result(4.0, 1, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
