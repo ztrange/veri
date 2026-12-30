@@ -64,7 +64,6 @@ class Tally:
         self.unsettled = set()
         self.rejected = []
         self.recovered = set()
-        self.settled = set()
         self.tier_runs = {}
         self.total = dict.fromkeys(COST_COLUMNS, 0)
         self.conductor_lines = []
@@ -187,7 +186,7 @@ class Tally:
     def take_launch_end(self, line, attempt):
         self.thrown_away.update(self.unsettled)
 
-    def take_preflight_refused(self, line, attempt):
+    def take_clean_end(self, line, attempt):
         self.unsettled.clear()
 
     def take_structural_pass(self, line, attempt):
@@ -264,7 +263,6 @@ class Tally:
         self.take_switched_off(line, attempt)
 
     def settle(self, step):
-        self.settled.add(step)
         self.unsettled = {key for key in self.unsettled if key[0] != step}
 
     def take_grading(self, line, attempt):
@@ -342,7 +340,7 @@ class Tally:
         "conductor-start": take_launch_end,
         "stop": take_launch_end,
         "bail": take_launch_end,
-        "preflight-refused": take_preflight_refused,
+        **dict.fromkeys(("preflight-refused", "done"), take_clean_end),
         "refactor": take_refactor,
         **dict.fromkeys(CELL_MARKS, take_cell_mark),
     }
@@ -403,8 +401,7 @@ class Tally:
 
     def lost(self):
         """Per phase, the wall seconds and dollars of rejected attempts of steps that later finished (rework)
-        and of every attempt a stop, a bail or the next conductor start ended before a pass or of a step that never
-        finished (waste)."""
+        and of every attempt a stop, a bail or the next conductor start ended before a pass (waste)."""
         lost = {}
         for phase in self.counts:
             self.row_in(lost, phase, LOST_COLUMNS)
@@ -418,8 +415,8 @@ class Tally:
             if step in self.recovered:
                 lose(phase, attempt, REWORK_WALL, REWORK_COST)
         for key, attempt in self.attempts_spent.items():
-            step, phase, _attempt_no = key
-            if key in self.thrown_away or step not in self.recovered | self.settled:
+            _step, phase, _attempt_no = key
+            if key in self.thrown_away:
                 lose(phase, attempt, WASTE_WALL, WASTE_COST)
         return lost
 
