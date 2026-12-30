@@ -246,3 +246,23 @@ def test_total_tests_counts_every_top_level_go_test_function_of_the_test_files_w
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("total_tests")) == (0, 4)
+
+
+def test_total_tests_does_not_count_a_go_function_whose_name_goes_on_from_test_with_a_lowercase_letter(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": "module example.test/m\n",
+        "main_test.go": ("package main\n"
+                         "func Testimony() {}\n"
+                         "func Test(t *testing.T) {}\n"
+                         "func Test_x(t *testing.T) {}\n"
+                         "func Test1(t *testing.T) {}\n"),
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("total_tests")) == (0, 3)
