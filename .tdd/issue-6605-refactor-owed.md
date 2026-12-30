@@ -115,3 +115,8 @@
 - Leaky Scope: Move Statements into Function — `PYTEST_RAN` and `PYTEST_SUMMARY` are used only by `fast_run_figures`; `GO_REQUIRE`, `GO_COMMENT_LINE` and `GO_MODULE` only by `go_dependencies`; `GO_TEST` only by `go_test_count`
 - test-only | Duplicated Code: Extract Function — the pytest-starting cases in test_codebase_health_process.py repeat the `STARTS_PYTEST_EXEMPT` registration, module import and `new_repo` setup
 - test-only | Duplicated Code: Extract Function — the two `total_tests` cases in test_codebase_health_process.py write the same `test_cases.py` source
+### `unit_seconds` is the wall time of that one fast run in whole seconds, read from an injected clock ⟦criterion 2⟧
+- Long Function: Extract Function — the body of `size_figures` in `codebase_health.py` is over 30 lines; move the per-file tallying into its own function
+- Deep Nesting: Extract Function — in `size_figures`, `figures["functions"] += function_count(name)` sits more than 3 blocks deep (`for`, `if`, `if`, `try`); move the per-file counting out of the loop body
+- Magic Literal: Replace Magic Literal — `"go.mod"`, `".go"`, `".py"`, `"total_tests"`, `"functions"`, `"dependencies"` and `"dependencies_direct"` are each written out 3 or more times in `codebase_health.py`; name them as constants
+- test-only | Duplicated Code: Extract Function — in `test_codebase_health_process.py`, the new `unit_seconds` case repeats the setup of the earlier pytest-running cases (the `monkeypatch.setitem(STARTS_PYTEST_EXEMPT, …)` entry, the `codebase_health` import and `new_repo(tmp_path / "repo")`); move it into one fixture
