@@ -1,7 +1,7 @@
 """The price table and the helpers that read it."""
 
 
-def _opus_5_rates():
+def _opus_5_5_and_5_6_rates():
     return {
         "input": 4.00,
         "cache_read": 0.20,
@@ -12,8 +12,8 @@ def _opus_5_rates():
 
 
 PRICES = {
-    "claude-opus-5-5": _opus_5_rates(),
-    "claude-opus-5-6": _opus_5_rates(),
+    "claude-opus-5-5": _opus_5_5_and_5_6_rates(),
+    "claude-opus-5-6": _opus_5_5_and_5_6_rates(),
 }
 
 
