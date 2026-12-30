@@ -61,3 +61,4 @@ applied | 2aa706cfa5de28cfe31de1aac81000fec8ae66e8 | Long Function: Extract Func
 taken | Magic Literal: Replace Magic Literal — the event keys `"step"` and `"phase"` are written out many times across the `take_*` methods of `metrics_tally.py`
 applied | 8d35595dba714b1526febfd919248142bb4e45a7 | Magic Literal: Replace Magic Literal — the event keys `"step"` and `"phase"` are written out many times across the `take_*` methods of `metrics_tally.py`	refactor: name the event keys "step" and "phase" in metrics_tally (#6643)
 not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_tally.py` is 422 lines, over the 400-line threshold; move the waste and rework state and `lost` into their own class
+not-done | no-progress | Large Module: Extract Class — `metrics_tally.py` is 422 lines; move the lost-attempt tracking (`thrown_away`, `unsettled`, `rejected`, `recovered`, `lost`) into its own class and module
