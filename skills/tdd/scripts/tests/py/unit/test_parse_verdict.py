@@ -316,3 +316,15 @@ def test_issue_6593_a_branch_finding_with_a_multi_digit_list_number_is_kept_as_t
     text = f"{findings}\nVERDICT: PASS\nthe branch is clean.\n"
 
     assert parse_verdict.branch_verdict(text) == (0, f"{findings}\nthe branch is clean.", "")
+
+
+@pytest.mark.parametrize("prefix", ["", "unchecked", "  ", "- ", "* ", "1. ", "2) ", "`"],
+                         ids=["plain", "other-case", "leading-space", "dash", "star", "dot-number", "paren-number", "backtick"])
+def test_issue_6655_an_unchecked_line_before_the_verdict_is_kept_with_the_plain_reason_after_it(parse_verdict, prefix):
+    line = ("unchecked:" if prefix == "unchecked" else f"{prefix}UNCHECKED:") + " slugify rejects an empty string"
+    kept = f"{line.lstrip()}\nthe branch is clean."
+
+    answers = [parse_verdict.branch_verdict(f"{line}\nVERDICT: {word}\nthe branch is clean.\n")
+               for word in ("PASS", "REJECT")]
+
+    assert answers == [(0, kept, ""), (1, kept, "")]
