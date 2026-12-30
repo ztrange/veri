@@ -12,7 +12,11 @@ def open_tool_call(text, head_of):
     call, answered = None, set()
     for line in text.splitlines():
         try:
-            for block in json.loads(line)["message"]["content"]:
+            record = json.loads(line)
+            content = record["message"]["content"]
+            if record.get("type") == "tool_progress":
+                continue
+            for block in content:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
                     call = block
                 elif isinstance(block, dict) and block.get("type") == "tool_result":
