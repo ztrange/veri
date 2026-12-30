@@ -434,7 +434,7 @@ def test_a_claim_id_starting_with_a_digit_is_not_turned_6632():
     assert normalised == "1S1 TRACED a:1"
 
 
-def test_an_id_first_line_of_a_trace_answer_is_returned_as_written_beside_its_verb_first_form_6632():
+def test_an_id_first_line_of_a_trace_answer_is_returned_as_written_beside_its_turned_form_6632():
     skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
 
     answer = skill_edit_trace.trace_answer("S1   TRACED   a:1")
