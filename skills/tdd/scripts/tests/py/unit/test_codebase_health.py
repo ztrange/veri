@@ -201,6 +201,39 @@ def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree
     assert re.search(r"gone\.go|missing", named[0])
 
 
+def test_a_python_code_file_that_is_missing_or_does_not_parse_leaves_functions_tested_out_and_names_it_in_one_stderr_line(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    (tmp_path / "broken.py").write_text("def broken(:\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: fast tests: `./check.sh`\n")
+
+    def fast_run(line, **kwargs):
+        scratch = os.path.dirname(kwargs["env"]["COVERAGE_PROCESS_START"])
+        with open(os.path.join(scratch, "data.host.1"), "w") as data:
+            data.write("")
+        return 0, "1 passed in 0.01s\n", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    seen = {}
+
+    for unread, reason in (("gone.py", r"gone\.py|missing"), ("broken.py", r"broken\.py|pars|syntax")):
+        fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                                "git ls-files": (0, f"CLAUDE.md\0app.py\0{unread}\0", ""),
+                                "python3 -c": (0, "{}", ""),
+                                fast_in_a_shell: fast_run},
+                               default=(1, "", ""))
+
+        code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+        printed = json.loads(out or "{}")
+        named = [bool(re.search(reason, line)) for line in err.splitlines()
+                 if re.search(r"\bfunctions_tested\b", line)]
+        seen[unread] = (code, printed.get("unit_tests"), "functions_tested" in printed, named)
+
+    assert seen == dict.fromkeys(("gone.py", "broken.py"), (0, 1, False, [True]))
+
+
 def test_functions_counts_every_function_and_method_of_the_go_code_files_and_none_in_tests_raw_strings_or_block_comments(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {

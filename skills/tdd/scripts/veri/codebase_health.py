@@ -356,15 +356,15 @@ def repository_figures(names):
         figures.update(build_bytes(names))
     else:
         figures.setdefault(TOTAL_TESTS, 0)
-        if "functions" not in figures:
-            figures.pop(FUNCTIONS_TESTED, None)
-            reasons[FUNCTIONS_TESTED] = "a tracked file is missing from the working tree"
         if missing_go_test:
             reasons["unit_tests"] = "a tracked file is missing from the working tree"
             left_out(TOTAL_TESTS, reasons["unit_tests"])
             figures = {key: value for key, value in figures.items() if key not in (TOTAL_TESTS, "unit_tests")}
         figures.update(go_dependencies())
         figures.update(go_build_bytes())
+    if "functions" not in figures:
+        figures.pop(FUNCTIONS_TESTED, None)
+        reasons[FUNCTIONS_TESTED] = "a tracked code file does not parse or is missing"
     for key in RUN_KEYS:
         if key not in figures:
             left_out(key, reasons.get(key, "no fast test command gave it"))
