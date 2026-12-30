@@ -18,8 +18,10 @@ def relay(stream, terminal, collectors):
         collectors.records.extend(result_records([raw.decode(errors="replace")]))
 
         usage = assistant_usage(raw)
-        if usage is not None and not collectors.first_turn:
-            collectors.first_turn.append(usage)
+        if usage is not None:
+            if not collectors.first_turn:
+                collectors.first_turn.append(usage)
+            getattr(collectors, "take_turn", lambda record: None)(json.loads(raw))
 
 
 def assistant_usage(raw):

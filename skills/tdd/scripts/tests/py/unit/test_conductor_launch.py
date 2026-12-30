@@ -9,6 +9,8 @@ import shutil
 import signal
 import stat
 import sys
+import threading
+import time
 
 import pytest
 from test_run_conductor_launch_env import fake_the_boundaries
@@ -390,6 +392,61 @@ def test_6367_conduct_bails_needs_user_labels_and_comments_when_the_session_ends
     assert (events, labels, comments) == (
         [("usage", None), ("bail", "needs-user")], [(b"bail", "4242")],
         [("4242", launching.github.published("needs-user: the conductor stopped without a verdict.\n\n> all done"))])
+
+
+def assistant_record(message_id, **session):
+    usage = {"input_tokens": 100000, "output_tokens": 10000, "cache_read_input_tokens": 1000000}
+    return dict(session, type="assistant",
+                message={"id": message_id, "model": "claude-opus-5-5", "content": [], "usage": usage})
+
+
+@pytest.fixture
+def turn_lines_before_exit(launching, main_tree, monkeypatch, capfd, fake_processes):
+    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    run_state_of(main_tree).mkdir(parents=True)
+    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(launching, "verdict_posted", lambda issue: True)
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+
+    def turn_lines():
+        rows = map(json.loads, journal.read_text().splitlines()) if journal.exists() else []
+        return [row for row in rows if row["event"] == "conductor-turn"]
+
+    def conducted(records, awaited_session):
+        seen = []
+
+        def claude_that_waits_for_its_turn_line(line, **kwargs):
+            os.write(1, b"".join(json.dumps(record).encode() + b"\n" for record in records))
+            deadline = time.monotonic() + 1
+            while (awaited_session not in [row.get("session") for row in turn_lines()]
+                   and time.monotonic() < deadline):
+                threading.Event().wait(0.005)
+            seen.extend(turn_lines())
+            return 0, "", ""
+
+        fake_processes.answers({"claude": claude_that_waits_for_its_turn_line}, default=(0, "", ""))
+        launching.conduct(b"the prompt", "4242", {})
+        return seen
+
+    return conducted
+
+
+def test_6604_conduct_journals_a_conductor_turn_line_for_an_assistant_message_while_the_stream_is_still_open(
+        turn_lines_before_exit):
+    seen = turn_lines_before_exit([assistant_record("msg_1", session_id="4d1a")], "4d1a")
+
+    assert [(row["actor"], row["session"], int(row["num_turns"]), float(row["total_cost_usd"]))
+            for row in seen] == [("conductor", "4d1a", 1, pytest.approx(0.8))]
+
+
+def test_6604_conduct_journals_no_conductor_turn_line_for_an_assistant_record_naming_no_session_id(
+        turn_lines_before_exit, monkeypatch):
+    monkeypatch.delenv("VERI_EVENT_STRICT")
+    seen = turn_lines_before_exit([assistant_record("msg_1"), assistant_record("msg_2", session_id="4d1a")], "4d1a")
+
+    assert [row.get("session") for row in seen] == ["4d1a"]
 
 
 def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(

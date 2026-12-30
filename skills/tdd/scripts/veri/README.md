@@ -1399,7 +1399,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies`, `refuse_unpinned` and `refuse_stale`; `run_conductor` imports it.
 - `conductor_common`: the helpers `run-conductor.sh`'s stages share: `pid_file_path`, `record_path`, `released_path`, `is_registered_worktree`, `git` and `git_argv`; `run_conductor` imports it.
-- `conductor_relay`: the conductor's stream relay: `relay(stream, terminal, collectors)` copies the child's stdout to the terminal and feeds `collectors.results`, `records` and `unread`; `conductor_launch` imports it. In the stream it writes to the terminal, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.
+- `conductor_relay`: the conductor's stream relay: `relay(stream, terminal, collectors)` copies the child's stdout to the terminal and feeds `collectors.results`, `records` and `unread`, and hands each assistant record carrying usage to `collectors.take_turn`; `conductor_launch` imports it. In the stream it writes to the terminal, the values of the variables `VERI_REDACT_VARS` names, and no other token-shaped string, are written `[redacted]`.
 - `comment.sh`: post the run's Done or Bail comment on the issue.
 - `deny-ask-user.sh`: the `PreToolUse` hook that denies `AskUserQuestion`, naming P21.
 - `decision-log.sh`: record a judge's decision about no issue in `.tdd/decisions.jsonl` of the main working tree.
@@ -1591,6 +1591,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## metrics_sessions
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
 - `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics_fold.fold` calls it.
+- `ConductorLog`: the sessions and turns of a conductor's stream; `conductor_launch` prices a relayed turn with it.
 - `COST_KEY`, `DOLLARS`, `COMMENT_FAMILIES`: the cost key, the dollars column and the comment families `metrics` and `comment` read.
 
 ## role_state
