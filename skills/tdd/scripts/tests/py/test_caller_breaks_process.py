@@ -396,6 +396,44 @@ def test_6650_diff_step_reject_names_the_file_of_another_kind_and_not_the_markdo
 
 
 @pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
+def test_6650_diff_step_reject_names_a_file_whose_name_ends_in_md_or_contains_dot_md_without_being_markdown(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    files = ("build.cmd", "page.mdx", "notes.md.py")
+    replacement_group(wt, based={file: "old_strip\n" for file in files}, migrated={file: "strip\n" for file in files})
+    run_script = fused.run_script
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "CALLER_BREAK: app.py | %s | %s\nSUITE: make unit 2 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("VERI_POLL", "0.05")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    named = [file for file in files if file in text]
+    assert (code, named) == (1, list(files)), (text, out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
 def test_6574_diff_step_runs_no_break_check_when_every_caller_break_row_is_none(tmp_path, run_cli, monkeypatch):
     diff_step = importlib.import_module("veri.diff_step")
     fused = importlib.import_module("veri.fused")
