@@ -44,7 +44,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: with two or more corrected rows, every row's new text reaches the issue-body file, the spec copy and the unit's list, and each row gets its own `row-reworded` event and comment. The only two-row success case checks the GitHub body alone. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: on a `verify-row` REJECT, stderr prints the `verify-row` answer line before the `develop-row` line, as `propose_and_verify` states. Swapping the order turned no case red. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: an empty `VERI_NO_VERDICT_RETRIES` takes the default in the develop-row and verify-row retries (it currently raises) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: after a correction the step goes on with the new row text (`request.rows` updated) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: after a correction the step goes on with the new row text (`request.rows` updated) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `UNTRACED` sentences still go back to the author after the rows are corrected ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a rejected author attempt restores the files and keeps the corrected row in the unit's list ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: an issue-body file not named `issue-<n>-body` launches no correction leaf ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
