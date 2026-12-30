@@ -42,6 +42,32 @@ for path in glob.glob("data.*"):
         arcs[name] += data.arcs(name)
 json.dump(arcs, sys.stdout)
 """
+LINE_1_PLUGIN = "veri_codebase_health_line_1"
+LINE_1_CONFIG = f"plugins = {LINE_1_PLUGIN}\n"
+LINE_1_RECORDER = """
+import json, os
+from coverage import CoveragePlugin
+
+CALLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "calls")
+
+
+class Recorder(CoveragePlugin):
+    def __init__(self):
+        self.seen = set()
+
+    def dynamic_context(self, frame):
+        code = frame.f_code
+        call = (code.co_filename, code.co_name)
+        if code.co_firstlineno == 1 and code.co_name != "<module>" and call not in self.seen:
+            self.seen.add(call)
+            with open(CALLS, "a") as calls:
+                calls.write(json.dumps([os.path.realpath(code.co_filename), code.co_name]) + "\\n")
+
+
+def coverage_init(registry, options):
+    open(CALLS, "a").close()
+    registry.add_dynamic_context(Recorder())
+"""
 
 
 def is_test_file(name):
@@ -86,9 +112,25 @@ def python_total_tests():
     return {}
 
 
-def entered(function, arcs):
+def entered(function, arcs, line_1_calls):
     body = range(function.body[0].lineno, function.end_lineno + 1)
+    if body.start == 1:
+        return function.name in line_1_calls
     return any(start < 0 and end in body for start, end in arcs)
+
+
+def record_line_1_calls(scratch):
+    with open(os.path.join(scratch, LINE_1_PLUGIN + ".py"), "w") as plugin:
+        plugin.write(LINE_1_RECORDER)
+    return {"PYTHONPATH": os.pathsep.join(filter(None, [os.environ.get("PYTHONPATH"), scratch]))}
+
+
+def recorded_line_1_calls(scratch):
+    calls = {}
+    with open(os.path.join(scratch, "calls")) as recorded:
+        for path, function in map(json.loads, recorded):
+            calls.setdefault(path, set()).add(function)
+    return calls
 
 
 def measured_arcs(scratch):
@@ -102,22 +144,31 @@ def fast_run_figures(functions):
     command = detect_test_command.resolved("fast", "", ".")
     if command is None:
         return {}, {}
+    on_line_1 = any(function.body[0].lineno == 1 for found in functions.values() for function in found)
+    line_1_calls = {}
     with tempfile.TemporaryDirectory() as scratch:
         config = os.path.join(scratch, "coveragerc")
         with open(config, "w") as rc:
-            rc.write(COVERAGE_CONFIG.format(os.path.join(scratch, "data")))
+            rc.write(COVERAGE_CONFIG.format(os.path.join(scratch, "data")) + LINE_1_CONFIG * on_line_1)
+        import_path = record_line_1_calls(scratch) if on_line_1 else {}
         started = clock()
         run = subprocess.run(command, shell=True, capture_output=True,
-                             env={**os.environ, "COVERAGE_PROCESS_START": config})
+                             env={**os.environ, **import_path, "COVERAGE_PROCESS_START": config})
         seconds = int(clock() - started)
         if run.returncode:
             return {}, {}
         arcs, unread = measured_arcs(scratch)
+        if on_line_1 and not unread:
+            try:
+                line_1_calls = recorded_line_1_calls(scratch)
+            except FileNotFoundError:
+                unread = "coverage did not start in the fast run"
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
     figures = {"unit_seconds": seconds, **({"unit_tests": ran} if ran else {})}
     if unread:
         return figures, {"functions_tested": unread}
-    figures["functions_tested"] = sum(entered(function, arcs.get(os.path.abspath(name), ()))
+    figures["functions_tested"] = sum(entered(function, arcs.get(os.path.abspath(name), ()),
+                                              line_1_calls.get(os.path.realpath(name), ()))
                                       for name, found in functions.items() for function in found)
     return figures, {}
 

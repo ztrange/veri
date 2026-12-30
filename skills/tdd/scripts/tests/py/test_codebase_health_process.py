@@ -228,3 +228,24 @@ def test_functions_tested_counts_only_the_functions_whose_body_ran_in_the_fast_r
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 4, 1)
+
+
+@pytest.mark.process("git ls-files and a real pytest run by the fast command, with coverage.py watching an import")
+def test_functions_tested_leaves_out_a_never_called_one_line_function_on_line_1_of_an_imported_module(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "first_line.py").write_text("def never(): return 1\n\n\ndef called():\n    return 2\n")
+    (repo / "test_cases.py").write_text(
+        "import first_line\n\n\n"
+        "def test_calls_one():\n"
+        "    assert first_line.called() == 2\n")
+    commit_all(repo, "cases")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1)
