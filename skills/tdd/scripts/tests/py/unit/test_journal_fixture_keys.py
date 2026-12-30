@@ -59,12 +59,10 @@ def test_a_value_its_key_s_declared_format_rejects_is_a_problem_naming_file_line
 
 def test_an_undeclared_event_or_key_of_a_journal_line_is_a_problem():
     lines = ['{"ts": 1, "awake": 2, "issue": "7", "event": "comment", "kind": "red", "url": "u"}',
-             '{"ts": 1, "event": "comment", "colour": "red"}', '{"ts": 1, "event": "no-such-event"}']
+             '{"ts": 1, "event": "plan", "colour": "red"}', '{"ts": 1, "event": "no-such-event"}']
 
     assert undeclared(lines, "x.jsonl") == [
-        "x.jsonl:2 key 'colour' of event 'comment' is not declared; make its line  \"comment\": \"kind:(step-done|red"
-        "|verify-red|green|verify-green|refactor|verify-refactor|revise|verify-revised|plan|verify-plan|pin|retire"
-        "|resuming|done|bailed|stopped|test-change) url:url colour?:text\",",
+        "x.jsonl:2 key 'colour' of event 'plan' is not declared; make its line  \"plan\": \"steps:whole colour?:text\",",
         "x.jsonl:3 event 'no-such-event' is not declared; add  \"no-such-event\": \"\","]
 
 

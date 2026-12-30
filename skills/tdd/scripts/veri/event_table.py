@@ -23,12 +23,19 @@ Interface:
 import json
 import re
 
+NO_VERDICT_CAUSE = "cause=no-verdict"
 COMMON = ("ts", "awake", "issue", "actor", "phase", "step", "event", "attempt", "skill_commit")
 # whole: decimal digits only; decimal: digits with at most one `.`; url: starts https:// or http://;
 # pr: a url or issue#<digits>; sha: 7 to 40 lowercase hex digits; json: parses as JSON; text: any string.
 FORMATS = ("whole", "decimal", "url", "pr", "sha", "json", "text")
 CONTEXT = ("issue:whole,empty actor:text,empty phase:text,empty step:text,empty event:text attempt:whole,empty"
            " skill_commit:text,empty")
+
+
+def _comment_entry(key):
+    return ("kind:(step-done|red|verify-red|green|verify-green|refactor|verify-refactor|revise|verify-revised|plan"
+            "|verify-plan|pin|retire|resuming|done|bailed|stopped|test-change|row-reworded) " + key)
+
 
 EVENTS = {
     "adjudicated": "cause:(ci-timeout|ci-conflict|pr-ready-failed|report-missing|step-add-refused"
@@ -48,12 +55,9 @@ EVENTS = {
     "case-timeout": "nodeid:text workers:whole",
     "ci-flake": "head:sha run:whole files:text",
     "ci-rerun": "head:sha run:whole files:text",
-    "comment": "kind:(step-done|red|verify-red|green|verify-green|refactor|verify-refactor|revise|verify-revised|plan"
-               "|verify-plan|pin|retire"
-               "|resuming|done|bailed|stopped|test-change) url:url",
+    "comment": _comment_entry("url:url"),
     "comment-held": "kind:(red|verify-red|green|verify-green|refactor|verify-refactor)",
-    "comment-queued": "kind:(step-done|red|verify-red|green|verify-green|refactor|verify-refactor|revise"
-                      "|verify-revised|plan|verify-plan|pin|retire|resuming|done|bailed|stopped|test-change) key:text",
+    "comment-queued": _comment_entry("key:text"),
     "conductor-restart": "growth:whole knob:whole",
     "conductor-start": "pid:whole started:text,empty title:text,empty",
     "conductor-turn": "session:text num_turns:whole total_cost_usd:decimal",
@@ -96,6 +100,7 @@ EVENTS = {
     "resume-rebase": "from:sha rebased:sha",
     "retry": "cause:text name?:text",
     "revise": "budget:whole",
+    "row-reworded": "unit:text id:text old:text new:text",
     "run-alive": "name:text",
     "skill-edit-no-author": "unit:text",
     "skill-repin": "commit:sha",

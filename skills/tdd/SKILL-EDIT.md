@@ -31,4 +31,4 @@ A skill-edit step's unit may be a heading unit, `<file>#<heading>`: a section of
 
 `skill-edit-step.sh` runs the `trace-rows` leaf after the author's exit 0, and on the added-rows path that runs no author, in both cases before the grade. The leaf gets the rows and sentences the step changed, never the step's text or the author's report.
 
-When every line of the trace's answer is `TRACED` or `NOT-CODE`, the step goes on to the grade. An `UNTRACED` row bails `row-untraced`, exit 1. Otherwise an `UNTRACED` sentence goes back to the author with its line, spending one attempt of `VERI_SKILL_EDIT_BUDGET`. A missing or unparseable answer takes the no-verdict route.
+When every line of the trace's answer is `TRACED` or `NOT-CODE`, the step goes on to the grade. An `UNTRACED` row is corrected once by the runner itself, with a `develop-row` leaf's new text that a blind `verify-row` leaf passes, and bails `row-untraced`, exit 1, only when it cannot be. Otherwise an `UNTRACED` sentence goes back to the author with its line, spending one attempt of `VERI_SKILL_EDIT_BUDGET`. A missing or unparseable answer takes the no-verdict route.

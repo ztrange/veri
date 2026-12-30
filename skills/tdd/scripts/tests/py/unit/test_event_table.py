@@ -215,3 +215,15 @@ def test_5409_a_strict_conductor_start_without_title_is_refused_with_exit_2_and_
               ["pid=1", "started=Wed Dec  9 10:00:00 2026", "title=A run's journal = its \"title\""])]
 
     assert (codes, "title" in event_table.required("conductor-start")) == ([2, 0], True)
+
+
+def test_6608_the_table_requires_unit_id_old_and_new_on_row_reworded():
+    from veri import event_table
+
+    assert event_table.required("row-reworded") == {"unit", "id", "old", "new"}
+
+
+def test_6608_the_table_accepts_row_reworded_as_the_kind_of_comment_queued():
+    from veri import event_table
+
+    assert event_table.valid("comment-queued", "kind", "row-reworded")

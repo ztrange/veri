@@ -5,7 +5,9 @@ import re
 import sys
 
 import event
+import event_table
 import fused
+import skill_edit_reword
 import skill_edit_trace
 import tunables
 from paths import SCRIPTS
@@ -13,6 +15,14 @@ from paths import SCRIPTS
 TDD_DIR = ".tdd"
 TRACE_LEAF = "verify-trace-rows"
 TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
+
+
+class IssueRows(list):
+    """The (id, text) rows a step took from the issue-body file `issue`."""
+
+    def __init__(self, rows, issue):
+        super().__init__(rows)
+        self.issue = issue
 
 
 def _answer_text():
@@ -60,6 +70,25 @@ def _trace(request, settled, misses=((), ())):
     return [line for line in settled.values() if line.split()[0] == skill_edit_trace.UNTRACED]
 
 
+def _settle_untraced(request, answer):
+    """traced's result for `answer`, the trace's UNTRACED lines, once each untraced row is corrected."""
+    untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
+    corrections = []
+    for line in untraced_rows:
+        proposal = skill_edit_reword.propose_and_verify(request, line)
+        if proposal is None:
+            print("skill-edit-step.sh: row-untraced: the %s leaf traced no code for a row\n" % TRACE_LEAF
+                  + "\n".join(untraced_rows), file=sys.stderr)
+            return 1, []
+        if isinstance(proposal, int):
+            return proposal, []
+        corrections.append(proposal)
+    stop = skill_edit_reword.correct(request, corrections)
+    if stop:
+        return stop, []
+    return None, [line for line in answer if line not in untraced_rows]
+
+
 def traced(request):
     """(None, the UNTRACED sentence lines) when the trace lets the step go on, else (the exit code that ends it,
     [])."""
@@ -70,7 +99,7 @@ def traced(request):
     for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
         if answer is not None:
             break
-        event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
+        event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", [event_table.NO_VERDICT_CAUSE])
         answer = _trace(request, settled, _trace_misses(request.rows, request.sentences, settled))
     if answer is None:
         kinds = ("answered with two verdicts", "no line")
@@ -80,9 +109,4 @@ def traced(request):
         print("skill-edit-step.sh: no-verdict: the %s leaf's answer is not one line per claim" % TRACE_LEAF
               + named, file=sys.stderr)
         return 2, []
-    untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
-    if untraced_rows:
-        print("skill-edit-step.sh: row-untraced: the %s leaf traced no code for a row\n" % TRACE_LEAF
-              + "\n".join(untraced_rows), file=sys.stderr)
-        return 1, []
-    return None, answer
+    return _settle_untraced(request, answer)

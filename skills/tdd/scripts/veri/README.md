@@ -420,6 +420,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `EVENTS`, `CONTEXT_KEYS`: the table and the run context's string keys; `keys(event)`, `required(event)`: an event's keys in order and the required subset.
 - `format(event, key)`: `(format, empty allowed)`, the format a `FORMATS` name or a tuple of values; `valid(event, key, value)`: whether a value matches it; `stated(event, key)`: the format in `JOURNAL.md`'s words.
 - `declaring(event, key)`: the table line to write to declare `key` for `event` (`event` None: the `CONTEXT` line).
+- `NO_VERDICT_CAUSE`: the `cause=` argument of a `relaunch` or `verdict` event that got no verdict.
 
 ## pid_file
 - `number_in(file)`: the number on a pid file's first line, `None` when missing or malformed.
@@ -1154,6 +1155,13 @@ The outage file `.tdd/github-outage` of the main working tree, behind `github-ou
 - `git_operations_down(root)`: whether the file names Git Operations and neither Issues nor API Requests, so git cannot reach origin while GitHub's API still could.
 - `pull_requests_down(wt)`: whether the file in the main working tree above worktree <wt> names Pull Requests, so no draft PR can be opened (ON8).
 
+## comment_post
+The posting of one comment on a run's issue, for `comment` and `skill_edit_reword`.
+- `Comment(issue, kind, body)`: a comment to post.
+- `held_off(top)`: whether the queue hold in <top> stands, so a comment is queued with no GitHub call; False when <top> is None.
+- `post_and_record(comment, target=None)`: post it, to <target> when given, else with the run's held texts, or queue it while GitHub is down or refusing; either way it is journaled. 0, or 2 when the saved entries cannot be replayed; `github.NoAnswer` when GitHub gives no answer and it cannot be queued.
+- `queue(top, comment, taken=...)`: queue a `QueuedComment` GitHub did not take, print `queued <key>` and journal it.
+
 ## github_queue
 The issue writes a run queues while GitHub is down or refuses them, in `.tdd/github-queue` of the main working tree, behind `github-queue.sh replay` and `github-queue.sh close-landed <tip-sha>`.
 - `root(start=None)`: the main working tree the queue lives in, found from <start>; None when a linked worktree's gitdir cannot be read, so nothing is queued.
@@ -1343,6 +1351,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `skill_edit_files`: the file snapshots of a skill-edit step.
 - `skill_edit_scope`: whether a skill-edit attempt stayed in the step's scope.
 - `skill-edit-step.sh`: run a skill-edit step's author.
+- `skill_edit_reword`: the correction of an issue row the trace called untrue, by a `develop-row` leaf and a blind `verify-row` leaf.
 - `skill_edit_trace`: the changed sentences of a unit and the reading of the verify-trace-rows answer.
 - `skill_edit_tracing`: the verify-trace-rows leaf of a skill-edit step, its prompt, launch and the settling of its answers.
 - `stale-rows.sh`: requirements rows gone stale.
@@ -1380,6 +1389,7 @@ The file snapshots of a skill-edit step, for `skill_edit_step`, `skill_edit_atte
 ## skill_edit_tracing
 The verify-trace-rows leaf of a skill-edit step, for `skill_edit_step` and `skill_edit_attempts`.
 - `TraceRequest(unit, rows, sentences)`: the claims one trace is asked about.
+- `IssueRows(rows, issue)`: the `(id, text)` rows of a step as a list, with the issue-body file they came from as `issue`, for the correction of an `UNTRACED` row.
 - `traced(request)`: `(None, the UNTRACED sentence lines)` when the trace lets the step go on, else `(the exit code that ends it, [])`.
 
 ## skill_edit_trace
@@ -1397,6 +1407,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step`,
 - `issue_requirements_lines(issue)`, `unit_rows(issue, unit)`: the `(heading, line)` pairs of the issue's `## Requirements`, and the unit's rows under it, header left out.
 - `refusal(issue, unit)`, `malformed_row(rows)`: the words refusing the issue's table for the unit, and its first row of other than three cells; each `None` when sound.
 - `claimed(path, unit)`, `listed_texts(path, unit)`, `listed_ids(path, unit)`: what the list holds for the unit.
+- `with_requirement(line, new)`, `reword(path, unit, own, new)`: a table row with `new` as its Requirement cell, and that written to the unit's row `own` in the list.
 - `filled_sections(path)`: the names of the list's sections holding a row.
 - `IncomingRows(rows, path, unit)`: an issue's rows for a unit and the list they are checked against or written to.
 - `clashes(incoming)`, `duplicated_rewords(incoming)`, `foreign_rows(incoming)`: the rows the list refuses. A plain `<old> | (dropped)` row is a drop, not a clash. A row whose ID another section holds is refused when that section holds it with different text, and is a move when its ID, Requirement and Why are held there.
