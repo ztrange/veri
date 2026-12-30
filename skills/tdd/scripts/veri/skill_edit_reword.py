@@ -4,6 +4,7 @@ import pathlib
 import re
 import sys
 
+import comment
 import event
 import fused
 import issue_body
@@ -140,4 +141,8 @@ def propose(request, line):
                 return 1
             event.append_at(event.RunPlace(".", event.context(os.environ)), "row-reworded",
                             ["unit=" + request.unit, "id=" + row_id, "old=" + old, "new=" + new[1]])
+            number = re.search(r"\d+", os.path.basename(issue))[0]
+            text = "### ✏️ Row reworded — %s\n\nOld: %s\n\nNew: %s\n\n%s\n" % (
+                row_id, old, new[1], lines[-1].partition(" ")[2])
+            comment.post_and_record(comment.Comment(number, "row-reworded", text))
     print(last, file=sys.stderr)

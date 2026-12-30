@@ -567,3 +567,33 @@ def test_a_pass_answer_of_verify_row_writes_a_row_reworded_event_with_unit_list_
     lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     assert [(line.get("unit"), line.get("id"), line.get("old"), line.get("new"))
             for line in lines if line["event"] == "row-reworded"] == [("unit.md", "A2", ROW_TEXT, new_text)]
+
+
+def test_a_pass_answer_of_verify_row_posts_a_row_reworded_comment_with_id_old_new_text_and_reason_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    new_text = "The widget has round corners."
+    reason = "the corners are what the code rounds"
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    posted = []
+
+    def comment_on_github(number, text):
+        posted.append((str(number), text))
+        return "https://github.test/c/1\n"
+
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment", comment_on_github)
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS " + reason}, journal=True)
+
+    log = tmp_path / ".tdd" / "events.jsonl"
+    lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    assert ([(number, [part in text for part in ("A2", ROW_TEXT, new_text, reason)]) for number, text in posted],
+            [line.get("kind") for line in lines if line["event"] == "comment"]) == (
+        [("7", [True, True, True, True])], ["row-reworded"])

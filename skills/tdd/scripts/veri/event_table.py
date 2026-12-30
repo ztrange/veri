@@ -50,10 +50,11 @@ EVENTS = {
     "ci-rerun": "head:sha run:whole files:text",
     "comment": "kind:(step-done|red|verify-red|green|verify-green|refactor|verify-refactor|revise|verify-revised|plan"
                "|verify-plan|pin|retire"
-               "|resuming|done|bailed|stopped|test-change) url:url",
+               "|resuming|done|bailed|stopped|test-change|row-reworded) url:url",
     "comment-held": "kind:(red|verify-red|green|verify-green|refactor|verify-refactor)",
     "comment-queued": "kind:(step-done|red|verify-red|green|verify-green|refactor|verify-refactor|revise"
-                      "|verify-revised|plan|verify-plan|pin|retire|resuming|done|bailed|stopped|test-change) key:text",
+                      "|verify-revised|plan|verify-plan|pin|retire|resuming|done|bailed|stopped|test-change"
+                      "|row-reworded) key:text",
     "conductor-restart": "growth:whole knob:whole",
     "conductor-start": "pid:whole started:text,empty title:text,empty",
     "conductor-turn": "session:text num_turns:whole total_cost_usd:decimal",
