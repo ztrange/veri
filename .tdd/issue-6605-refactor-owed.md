@@ -75,3 +75,10 @@
 - test-only | Duplicated Code: Extract Function — the write-the-files loop, `answer_git` and `run_cli` sequence repeated across the cases of `test_codebase_health.py`, including this step's parametrized case, would move into one helper
 - test-only | Duplicated Code: Extract Function — the `printed = json.loads(...)` and `named = [line for line in err.splitlines() ...]` reading of a left-out key, repeated in the `functions`, `total_tests` and dependency cases of `test_codebase_health.py`, would move into one helper
 - test-only | Magic Literal: Replace Magic Literal — the full sha written out again in two cases of `test_codebase_health.py` would use the `SHA` constant
+### `dependencies` and `dependencies_direct` in a Go repository are the modules its root `go.mod` requires, in the block form and the one-line form alike, and those of them without `// indirect` ⟦criterion 1⟧
+- Deep Nesting: Extract Function — move the per-file function counting in `size_figures`, with its `try`/`except SyntaxError`, into its own function so no statement sits 4 blocks deep
+- Magic Literal: Replace Magic Literal — name `".py"`, `".go"` and `"go.mod"` once in `codebase_health.py`; each is written out 3 or more times
+- Leaky Scope: Move Statements into Function — `GO_REQUIRE`, `GO_COMMENT_LINE` and `GO_MODULE` are each used only by `go_dependencies`
+- Mysterious Name: Rename Variable — in `go_dependencies`, `comments` holds what follows each module's version (often empty) and is counted as the modules
+- test-only | Duplicated Code: Extract Function — the loop that writes `files` into `tmp_path`, then `answer_git` and `run_cli`, repeats across most cases in `test_codebase_health.py`, including the two Go dependency cases; one helper would hold it
+- test-only | Large Module: Move Function — `test_codebase_health.py` is 430 lines; move one family of cases (Go or dependency counts) into its own test file
