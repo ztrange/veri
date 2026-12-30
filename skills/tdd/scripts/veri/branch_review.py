@@ -1,6 +1,7 @@
 """The branch verifier's review of a run's branch."""
 import fused
 import fused_step
+import tunables
 
 STAGE = "1"
 
@@ -9,4 +10,5 @@ def start_reviewer(run, leaf, reason):
     base = fused_step.branch_base(STAGE, run.wt, run.n)
     fused.launch(STAGE, run.wt, leaf, "run-verdict.sh", "--fast-cmd", run.settled["fast_cmd"], "--branch-base",
                  base, "branch", ".tdd/issue-%s-spec.md" % run.n,
-                 env=None, out=reason, err=".tdd/verify-branch.err")
+                 env=tunables.with_values(VERI_TEST_CMD=run.settled["fast_cmd"], VERI_ISSUE=run.n),
+                 out=reason, err=".tdd/verify-branch.err")
