@@ -15,6 +15,6 @@ def open_tool_call(text, head_of):
             for block in json.loads(line)["message"]["content"]:
                 if block["type"] == "tool_use":
                     call = block
-        except (TypeError, ValueError):
+        except (KeyError, TypeError, ValueError):
             continue
     return None if call is None else f"{call['name']} (0s)"

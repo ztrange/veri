@@ -53,3 +53,12 @@ def test_open_tool_call_is_the_last_tool_use_when_a_block_of_another_type_follow
 )
 def test_open_tool_call_is_none_for_a_log_with_no_tool_use_block(text):
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    ['{"type": "system"}\n', '{"message": {}}\n', '{"message": {"content": [{}]}}\n'],
+    ids=["no_message", "no_content", "block_without_type"],
+)
+def test_open_tool_call_is_none_for_records_that_leave_out_what_it_reads(text):
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) is None
