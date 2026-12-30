@@ -1,7 +1,17 @@
 """Cases for codebase_health.py over real git repositories, so that "tracked" and "symbolic link" are git's own."""
 import importlib
 import json
+import os
+import subprocess
+import venv
+from pathlib import Path
 
+import _pytest
+import iniconfig
+import packaging
+import pluggy
+import py
+import pygments
 import pytest
 
 from conftest import STARTS_PYTEST_EXEMPT
@@ -271,3 +281,41 @@ def test_functions_tested_counts_a_function_that_ran_only_in_an_xdist_worker_of_
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1)
+
+
+def environment_with_pytest_and_no_coverage(path):
+    venv.EnvBuilder(with_pip=False, symlinks=True).create(path)
+    site = next(path.glob("lib/python*/site-packages"))
+    for module in (pytest, _pytest, pluggy, iniconfig, packaging, pygments, py):
+        found = Path(module.__file__)
+        source = found.parent if found.name == "__init__.py" else found
+        (site / source.name).symlink_to(source)
+    return path / "bin"
+
+
+@pytest.mark.process("git ls-files and a real pytest run by the python3 of an environment that has no coverage.py")
+def test_without_coverage_in_the_repositorys_environment_only_functions_tested_is_left_out_of_the_run_figures(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    bin_folder = environment_with_pytest_and_no_coverage(tmp_path / "env")
+    monkeypatch.setenv("PATH", f"{bin_folder}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    assert subprocess.run(["python3", "-c", "import coverage"], capture_output=True).returncode != 0
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "worked.py").write_text("\ndef called():\n    return 1\n")
+    (repo / "test_cases.py").write_text(
+        "import worked\n\n\n"
+        "def test_calls_one():\n"
+        "    assert worked.called() == 1\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    named = [key for key in ("unit_tests", "unit_seconds", "functions_tested")
+             for line in err.splitlines() if key in line]
+    assert (code, printed.get("unit_tests"), "unit_seconds" in printed,
+            printed.get("functions_tested", "left out"), named) == (0, 1, True, "left out", ["functions_tested"])

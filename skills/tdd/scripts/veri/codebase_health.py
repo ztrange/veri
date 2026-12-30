@@ -134,6 +134,8 @@ def recorded_line_1_calls(scratch):
 
 
 def measured_arcs(scratch):
+    if not any(name.startswith("data.") for name in os.listdir(scratch)):
+        return None, "coverage did not start in the fast run"
     read = subprocess.run(["python3", "-c", READ_ARCS], cwd=scratch, capture_output=True)
     if read.returncode:
         return None, f"reading the coverage data exited {read.returncode}"
