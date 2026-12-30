@@ -24,6 +24,8 @@ Interface:
   paths_holding_escaped(rev, needle)
                                 paths_holding's answer plus the files spelling `needle` with a backslash before
                                 any of its characters (git grep -E).
+  paths_changed(rev)            the repo-relative paths that differ between `rev`'s first parent and `rev`, a
+                                rename as both of its paths; OSError when git cannot compare them.
   subject(rev)                  `rev`'s commit subject plus its newline; "" when git cannot log.
   changed_test_files()          test files that differ from HEAD (changed, then untracked), repo-relative, in
                                 git's order; OSError ("git <diff|ls-files> failed: ...") when a listing fails,
@@ -172,6 +174,10 @@ def paths_holding_escaped(rev, needle):
 def _grep_paths(rev, kind, pattern):
     listed = git.git("grep", "-l", "-z", kind, "-e", pattern, rev, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     return [name.removeprefix(rev + ":") for name in os.fsdecode(listed.stdout).split("\0") if name]
+
+
+def paths_changed(rev):
+    return _out("diff-tree", "-r", "-z", "--name-only", rev + "~1", rev).split("\0")
 
 
 def subject(rev):
