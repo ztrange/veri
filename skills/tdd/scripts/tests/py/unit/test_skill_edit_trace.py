@@ -220,3 +220,12 @@ def test_a_longer_or_space_ended_closing_line_leaves_a_change_inside_its_fence_t
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == [fence]
+
+
+def test_a_backtick_line_with_trailing_text_inside_a_fence_does_not_close_it_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n```\n```sh\nx={}\n```\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["``` ```sh x=4 ```"]

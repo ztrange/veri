@@ -11,7 +11,8 @@ def _sentences(text):
     between fences split at each blank line and after each `.`, `!` or `?` that whitespace follows; whitespace runs
     collapsed."""
     sentences = []
-    parts = re.split(r"^[ \t]*(?:(>)[ \t]*|(?:[-*+]|\d+[.)])[ \t]+)*((`{3,}|~{3,}).*?^[ \t]*(?(1)(?:>[ \t]*)*)\3[`~]*)",
+    parts = re.split(r"^[ \t]*(?:(>)[ \t]*|(?:[-*+]|\d+[.)])[ \t]+)*"
+                     r"((`{3,}|~{3,}).*?^[ \t]*(?(1)(?:>[ \t]*)*)\3[`~]*(?=[ \t]*$))",
                      text, flags=re.DOTALL | re.MULTILINE)
     del parts[1::4]
     del parts[2::3]
