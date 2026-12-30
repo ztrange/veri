@@ -917,3 +917,31 @@ def test_4253_recover_lists_a_question_file_it_cannot_read_under_questions_only(
 
     assert (code, [_questions(out, heading) for heading in SECTIONS]) == (
         0, [[".tdd/questions/main-41.md", ".tdd/questions/main-60.md"], ["none"], ["none"]]), (out, err)
+
+
+def test_6604_recover_bailed_still_lists_a_run_when_only_conductor_turn_lines_follow_its_bail(tmp_path, monkeypatch, run_cli, fake_processes):
+    status = importlib.import_module("veri.status")
+    monkeypatch.setattr(status.run_dir, "main_tree", lambda **_: str(tmp_path))
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:acme/widgets.git\n')
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    runs = tmp_path / "home" / "runs" / "acme-widgets"
+    runs.mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    turn = {"event": "conductor-turn", "actor": "conductor", "session": "s1"}
+    events = [{"ts": 1793700000, "awake": 0, "event": "conductor-start", "pid": 2 ** 22 + 7, "started": "x"},
+              {"ts": 1793700050, "awake": 50, "event": "bail", "cause": "ci-red"},
+              dict(turn, ts=1793700060, awake=60, num_turns="4", total_cost_usd="1.00"),
+              dict(turn, ts=1793700070, awake=70, num_turns="5", total_cost_usd="1.25")]
+    (runs / "3700.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+
+    def run(args, *a, **k):
+        out = "[]" if args and args[0] == "gh" else ""
+        return 0, out, ""
+    _serve(fake_processes, run)
+
+    code, out, _ = run_cli(status, ["--recover", "dev"])
+
+    lines = [line.strip() for line in out.splitlines() if line.strip()]
+    bailed = lines[lines.index("Bailed") + 1:lines.index("PRs")]
+    assert (code, bailed) == (0, ["#3700 process"]), out

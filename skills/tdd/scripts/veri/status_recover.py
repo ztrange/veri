@@ -35,6 +35,7 @@ def recover_bailed():
     from classify_bail import CATEGORIES
     lines = []
     for path, events in journals():
+        events = [e for e in events if e.get("event") != "conductor-turn"]
         if events and events[-1].get("event") == "bail":
             cause = events[-1].get("cause", "")
             lines.append("%s %s" % (run_name(path), CATEGORIES.get(cause, cause)))
