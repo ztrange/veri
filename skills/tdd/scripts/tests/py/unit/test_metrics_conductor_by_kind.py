@@ -2,7 +2,8 @@
 import importlib
 
 import pytest
-from test_metrics_conductor_by_phase import WINDOWS, conductor, result, turn
+from test_metrics import table
+from test_metrics_conductor_by_phase import WINDOWS, conductor, markdown, result, turn
 
 
 @pytest.fixture
@@ -489,3 +490,20 @@ def test_6615_a_veri_script_run_after_a_call_whose_echoed_status_does_not_end_it
                        [*reading, answered("t0"), *echoing, printed, *running, result(3.0, 3, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1, "other": 1}
+
+
+def test_6615_the_report_prints_an_estimated_conductor_by_kind_table_its_figures_those_of_the_json(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    by_kind = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        *reading, result(3.0, 1, 100), turn(2, 160, model="mystery-1"), result(None, 1, 50)])["by_kind"]
+    out = markdown(metrics, capsys)
+
+    heading = "#### Conductor by kind of turn (estimated)"
+    assert heading in out.split("\n")
+    rows = [list(row.values()) for row in table(out, heading)]
+    assert sorted(rows) == sorted(
+        [kind, str(entry["turns"]), str(entry["output_tokens"]),
+         "unknown" if entry["cost_usd"] is None else "%.2f" % entry["cost_usd"]]
+        for kind, entry in by_kind.items())
+    assert {row[0]: row[3] == "unknown" for row in rows} == {"read": False, "other": True}
