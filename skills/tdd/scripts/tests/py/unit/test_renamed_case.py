@@ -131,3 +131,10 @@ def test_6574_a_js_case_with_its_title_on_the_line_after_the_call_is_read_and_re
 
     assert renamed_case.case_texts(old) == {"pins reader": (head + ",", body.removeprefix(",\n"))}
     assert renamed_case.renamed_to("pins reader", old, new, set()) == "renamed pin"
+
+
+def test_6574_a_renamed_js_case_with_an_escaped_quote_in_its_title_is_rename_detected_by_its_unescaped_name():
+    old = "it('it\\'s a', () => {\n  expect(1).toBe(1);\n});\n"
+    new = old.replace("s a'", "s b'")
+
+    assert renamed_case.renamed_to("it's a", old, new, set()) == "it's b"
