@@ -105,4 +105,6 @@ def author_attempts(job, verdict, snapshot):
             graded, said = 1, "FAIL: the author left the prose and the rows unchanged\n"
         if graded == 1:
             skill_edit_files.restore(before, *before)
+            for row_id, text in job.rows:
+                skill_edit_rows.reword(path, job.unit, row_id, text)
     return graded, said

@@ -152,5 +152,6 @@ def propose(request, line):
                       "old: %s new: %s" % (old, new[1]), file=sys.stderr)
                 return 2
             skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, row_id, new[1])
+            request.rows[request.rows.index((row_id, old))] = (row_id, new[1])
             return 0
     print(last, file=sys.stderr)

@@ -3873,3 +3873,53 @@ def test_an_untraced_sentence_beside_a_corrected_row_goes_back_to_the_author_wit
     reasons = [a[2] for a in case.launched]
     assert (code, len(case.launched), len(case.graded)) == (0, 2, 2), (code, out, err, reasons)
     assert sentence_line in reasons[1], reasons
+
+
+def test_the_author_attempt_after_a_corrected_row_and_a_rejected_grade_keeps_the_new_text_6608(
+        tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    old, new = "The widget is round.", "The widget has round corners."
+    head = "| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+    body = "## Requirements\n\n### unit.md\n\n" + head + "| A2 | %s | shape |\n" % old
+    listed, prompts, claimed = [], [], []
+
+    def author(*a):
+        listed.append((tmp_path / "REQUIREMENTS.md").read_text())
+        (tmp_path / "unit.md").write_text("The widget is painted a deep blue. Attempt %d.\n" % len(listed))
+        return 0
+
+    def leaf(prompt):
+        name = pathlib.Path(prompt).stem
+        if name == "develop-row":
+            return "ROW A2 " + new
+        if name == "verify-row":
+            return "PASS true of the code"
+        claims = dict(re.findall(r"^CLAIM (\S+) (.*)$", pathlib.Path(prompt).read_text(), re.M))
+        claimed.append(claims["A2"])
+        return "\n".join("UNTRACED A2 no code makes the widget round" if c == "A2" and len(claimed) == 1
+                         else "TRACED %s skills/widget.py:1" % c for c in claims)
+
+    case = skill_edit(listing="## unit.md\n\n" + head, issue=None,
+                      grade=[(1, "A2: FAIL - no\n"), (1, "A2: FAIL - still no\n"), (0, "")],
+                      author=author, guard=lambda unit, base, pins: [], trace=False)
+    leaf_launch = importlib.import_module("veri.leaf").launch
+
+    def launch(name, prompt, *args, env=None):
+        prompts.append(pathlib.Path(prompt).read_text())
+        return leaf_launch(name, prompt, *args, env=env)
+
+    monkeypatch.setattr(importlib.import_module("veri.leaf"), "launch", launch)
+    (tmp_path / "issue-7-body").write_text(body)
+    _fake_trace_leaf(monkeypatch, leaf)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+
+    code, out, err = run_cli(case.step, ["issue-7-body", "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "3"})
+
+    assert (code, len(prompts)) == (0, 2), (code, out, err)
+    assert (new in listed[1], old in listed[1], new in prompts[1], old in prompts[1], claimed[1:]) == (
+        True, False, True, False, [new]), (listed[1], prompts[1], claimed)
