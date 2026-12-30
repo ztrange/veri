@@ -3789,3 +3789,46 @@ def test_a_corrected_row_on_the_added_path_that_runs_no_author_is_graded_and_com
 
     assert (code, len(case.graded), [text.split("\n")[5:6] for text in committed]) == (
         3, 1, [["| A2 | The widget has round corners. | shape |"]]), (code, out, err)
+
+
+def test_a_corrected_row_after_an_author_attempt_is_graded_with_the_new_text_and_the_step_exits_0_6608(
+        tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    head = "| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+    body = "## Requirements\n\n### unit.md\n\n" + head + "| A2 | The widget is round. | shape |\n"
+    graded = []
+
+    def grade(*a):
+        graded.append((tmp_path / "REQUIREMENTS.md").read_text().split("\n")[5])
+        return (1, "A2: FAIL - no\n") if len(graded) == 1 else (0, "")
+
+    def author(*a):
+        (tmp_path / "unit.md").write_text("The widget is painted a deep blue. It has round corners.\n")
+        return 0
+
+    def leaf(prompt):
+        name = pathlib.Path(prompt).stem
+        if name == "develop-row":
+            return "ROW A2 The widget has round corners."
+        if name == "verify-row":
+            return "PASS true of the code"
+        claims = re.findall(r"^CLAIM (\S+)", pathlib.Path(prompt).read_text(), re.M)
+        return "\n".join("UNTRACED A2 no code makes the widget round" if c == "A2"
+                         else "TRACED %s skills/widget.py:1" % c for c in claims)
+
+    case = skill_edit(listing="## unit.md\n\n" + head, issue=None, grade=grade, author=author,
+                      guard=lambda unit, base, pins: [], trace=False)
+    (tmp_path / "issue-7-body").write_text(body)
+    _fake_trace_leaf(monkeypatch, leaf)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+
+    code, out, err = run_cli(case.step, ["issue-7-body", "unit.md"])
+
+    assert (code, len(case.launched), graded) == (
+        0, 1, ["| A2 | The widget is round. | shape |",
+               "| A2 | The widget has round corners. | shape |"]), (code, out, err)
