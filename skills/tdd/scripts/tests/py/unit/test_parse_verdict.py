@@ -328,3 +328,14 @@ def test_issue_6655_an_unchecked_line_before_the_verdict_is_kept_with_the_plain_
                for word in ("PASS", "REJECT")]
 
     assert answers == [(0, kept, ""), (1, kept, "")]
+
+
+@pytest.mark.parametrize("reviewed", ["REASON: criterion 2 is not met\nVERDICT: REJECT",
+                                      "VERDICT: REJECT — criterion 2 is not met"],
+                         ids=["reason-block-before", "reason-on-the-verdict-line"])
+def test_issue_6655_a_reject_reason_is_kept_when_only_unchecked_lines_follow_the_verdict_line(parse_verdict, reviewed):
+    unchecked = "UNCHECKED: slugify rejects an empty string\n- UNCHECKED: slugify trims dashes"
+
+    answer = parse_verdict.branch_verdict(f"{reviewed}\n{unchecked}\n")
+
+    assert answer == (1, f"criterion 2 is not met\n{unchecked}", "")
