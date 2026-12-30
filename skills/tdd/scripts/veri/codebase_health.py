@@ -95,10 +95,14 @@ def timed_run(command, added_env):
     return run, int(clock() - started)
 
 
-def fast_run_figures(functions):
+def with_fast_command(measure, *measured):
     command = detect_test_command.resolved("fast", "", ".")
     if command is None:
         return {}, {}
+    return measure(command, *measured)
+
+
+def fast_run_figures(command, functions):
     on_line_1 = any(function.body[0].lineno == 1 for found in functions.values() for function in found)
     line_1_calls = {}
     with tempfile.TemporaryDirectory() as scratch:
@@ -183,10 +187,7 @@ def go_entered(profile, names):
     return {FUNCTIONS_TESTED: sum(entered_in[f"{module}/{name}"] for name in names)}, {}
 
 
-def go_fast_run_figures(unit_tests, names):
-    command = detect_test_command.resolved("fast", "", ".")
-    if command is None:
-        return {}, {}
+def go_fast_run_figures(command, unit_tests, names):
     with tempfile.TemporaryDirectory() as scratch:
         profile = os.path.join(scratch, "profile")
         flags = f"{os.environ.get('GOFLAGS', '')} -coverpkg=./... -coverprofile={profile} -count=1"
@@ -297,8 +298,8 @@ def tally_files(names, language):
 def repository_figures(names):
     language = GO_SUFFIX if GO_MOD in names else PYTHON_SUFFIX
     figures, functions, go_unit_tests, go_code_files, missing_go_test = tally_files(names, language)
-    fast_figures, reasons = (fast_run_figures(functions) if language == PYTHON_SUFFIX
-                             else go_fast_run_figures(go_unit_tests, go_code_files))
+    fast_figures, reasons = (with_fast_command(fast_run_figures, functions) if language == PYTHON_SUFFIX
+                             else with_fast_command(go_fast_run_figures, go_unit_tests, go_code_files))
     figures.update(fast_figures)
     if language == PYTHON_SUFFIX:
         figures.pop(TOTAL_TESTS, None)
