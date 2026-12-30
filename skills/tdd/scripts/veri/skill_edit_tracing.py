@@ -100,9 +100,7 @@ def traced(request):
         if isinstance(proposal, int):
             return proposal, []
         corrections.append(proposal)
-    for line, correction in zip(untraced_rows, corrections, strict=True):
-        stop = skill_edit_reword.correct(request, *correction)
-        if stop:
-            return stop, []
-        answer.remove(line)
-    return None, answer
+    stop = skill_edit_reword.correct(request, corrections)
+    if stop:
+        return stop, []
+    return None, [line for line in answer if line not in untraced_rows]

@@ -691,3 +691,43 @@ def test_two_untraced_rows_where_only_the_first_can_be_corrected_exit_1_and_chan
     copies = [(tmp_path / "issue-7-body").read_text(), spec.read_text(), (tmp_path / "REQUIREMENTS.md").read_text()]
     assert (code, written, posted, [name for name, _ in events if name == "row-reworded"], copies) == (
         1, [], [], [], [body, body, "## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"]), err
+
+
+def test_two_passed_rows_with_the_second_gone_from_github_exit_1_and_change_nothing_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    second_text = "The widget is light."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+            + "| A2 | %s | shape |\n| A3 | %s | mass |\n" % (ROW_TEXT, second_text))
+    spec = tmp_path / ".tdd" / "issue-7-spec.md"
+    spec.parent.mkdir()
+    spec.write_text(body)
+    edited = body.replace(second_text, "The widget is heavy.")
+    written, posted, events, ran = [], [], [], []
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        written.append(pathlib.Path(source[len("body=@"):]).read_text())
+        return 0, "{}", ""
+
+    def comment_on_github(number, text):
+        posted.append(text)
+        return "https://github.test/c/1\n"
+
+    processes = fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7":
+             lambda line, **kw: (0, json.dumps({"body": written[-1] if written else edited}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment", comment_on_github)
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": ["ROW A2 The widget has round corners.",
+                                           "ROW A3 The widget weighs a gram."],
+                           "verify-row": "PASS true of the code"}, ran, events=events, untraced="A2 A3")
+
+    code, _, err = ran
+    said = any(line.startswith("skill-edit-step.sh: row-untraced:") for line in err.split("\n"))
+    copies = [(tmp_path / "issue-7-body").read_text(), spec.read_text(), (tmp_path / "REQUIREMENTS.md").read_text()]
+    assert (code, said, written, posted, [name for name, _ in events if name == "row-reworded"], copies) == (
+        1, True, [], [], [], [body, body, "## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"]), err

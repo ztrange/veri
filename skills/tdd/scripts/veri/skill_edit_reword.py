@@ -73,21 +73,15 @@ def _replaced(body, unit, read, new):
     return "\n".join(lines)
 
 
-def _write_row(issue, unit, read, new):
-    """Replaces the row's cell in the body of the issue that the file <issue> names, read now, then in that file
-    and in the run's captured spec, when it has one;
-    False, and nothing written, when GitHub's body holds no such row."""
-    number = re.search(r"\d+", os.path.basename(issue))[0]
-    body = _replaced(gh_issue_view(number, "body")[:-1], unit, read, new)
-    if body is None:
-        return False
+def _write_row(number, issue, unit, body, read, new):
+    """Writes <body>, which holds <new> in the row <read>, to the issue, then puts <new> in the file <issue> and in
+    the run's captured spec, when it has one."""
     replace_body(number, body)
     for path in (issue, ".tdd/issue-%s-spec.md" % number):
         if os.path.exists(path):
             with open(path, newline="") as f:
                 copy = f.read()
             pathlib.Path(path).write_text(_replaced(copy, unit, read, new))
-    return True
 
 
 def propose(request, line):
@@ -129,34 +123,49 @@ def propose(request, line):
     print(last, file=sys.stderr)
 
 
-def correct(request, row_id, old, new, why):
-    """Puts the passed text <new> in the issue, the event log, the issue's comments and the unit's list;
-    2 when GitHub gives no answer to the body's read or write, or the comment is neither confirmed nor queued,
-    1 when GitHub no longer holds the row, else None."""
+def _no_body():
+    print("skill-edit-step.sh: no-verdict: GitHub gave no answer for the issue body", file=sys.stderr)
+    return 2
+
+
+def correct(request, corrections):
+    """Puts each passed correction's text in the issue, the event log, the issue's comments and the unit's list;
+    2 when GitHub gives no answer to the body's read or a write, or a comment is neither confirmed nor queued,
+    1, and nothing changed, when GitHub's body, read first, no longer holds every row, else None."""
+    if not corrections:
+        return
     issue = request.rows.issue
-    rows = map(requirements.split_cells, skill_edit_rows.unit_rows(issue, request.unit))
-    held = [cells[1:4] for cells in rows if cells[2] == old]
-    read = min(held, key=lambda cells: cells[0] != row_id)
-    try:
-        written = _write_row(issue, request.unit, read, new)
-    except NoAnswer:
-        print("skill-edit-step.sh: no-verdict: GitHub gave no answer for the issue body", file=sys.stderr)
-        return 2
-    if not written:
-        print("skill-edit-step.sh: row-untraced: the row on GitHub is no longer the one the run read",
-              file=sys.stderr)
-        return 1
-    event.append_at(event.RunPlace(".", event.context(os.environ)), "row-reworded",
-                    ["unit=" + request.unit, "id=" + row_id, "old=" + old, "new=" + new])
     number = re.search(r"\d+", os.path.basename(issue))[0]
-    text = "### ✏️ Row reworded — %s\n\nOld: %s\n\nNew: %s\n\n%s\n" % (row_id, old, new, why)
+    rows = list(map(requirements.split_cells, skill_edit_rows.unit_rows(issue, request.unit)))
     try:
-        unrecorded = comment.post_and_record(comment.Comment(number, "row-reworded", text))
+        body = gh_issue_view(number, "body")[:-1]
     except NoAnswer:
-        unrecorded = 2
-    if unrecorded:
-        print("skill-edit-step.sh: no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
-              "old: %s new: %s" % (old, new), file=sys.stderr)
-        return 2
-    skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, row_id, new)
-    request.rows[request.rows.index((row_id, old))] = (row_id, new)
+        return _no_body()
+    writes = []
+    for row_id, old, new, _ in corrections:
+        held = [cells[1:4] for cells in rows if cells[2] == old]
+        read = min(held, key=lambda cells: cells[0] != row_id)
+        body = _replaced(body, request.unit, read, new)
+        if body is None:
+            print("skill-edit-step.sh: row-untraced: the row on GitHub is no longer the one the run read",
+                  file=sys.stderr)
+            return 1
+        writes.append((body, read))
+    for (row_id, old, new, why), (body, read) in zip(corrections, writes, strict=True):
+        try:
+            _write_row(number, issue, request.unit, body, read, new)
+        except NoAnswer:
+            return _no_body()
+        event.append_at(event.RunPlace(".", event.context(os.environ)), "row-reworded",
+                        ["unit=" + request.unit, "id=" + row_id, "old=" + old, "new=" + new])
+        text = "### ✏️ Row reworded — %s\n\nOld: %s\n\nNew: %s\n\n%s\n" % (row_id, old, new, why)
+        try:
+            unrecorded = comment.post_and_record(comment.Comment(number, "row-reworded", text))
+        except NoAnswer:
+            unrecorded = 2
+        if unrecorded:
+            print("skill-edit-step.sh: no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
+                  "old: %s new: %s" % (old, new), file=sys.stderr)
+            return 2
+        skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, row_id, new)
+        request.rows[request.rows.index((row_id, old))] = (row_id, new)
