@@ -183,3 +183,22 @@ def test_main_tree_from_files_answers_a_checkout_whose_git_file_names_the_reposi
                run_dir.main_tree_from_files(tmp_path / checkout / "src" / "deep")]
 
     assert (answers, started.argvs) == ([str(tmp_path / checkout)] * 2, [])
+
+
+@pytest.mark.parametrize("admin_exists", [False, True], ids=["missing-git-directory", "lost-commondir"])
+def test_main_tree_from_files_says_the_main_working_tree_of_a_git_file_naming_no_readable_commondir_cannot_be_found_6670(
+        tmp_path, admin_exists):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "main/.git/worktrees/linked"
+    if admin_exists:
+        admin.mkdir(parents=True)
+    (tmp_path / "linked" / "src").mkdir(parents=True)
+    (tmp_path / "linked" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "linked" / "src")
+
+    message = str(caught.value)
+    assert (type(caught.value), len(message.splitlines()), str(tmp_path / "linked") in message,
+            "main working tree" in message, "cannot be found" in message, str(admin / "commondir") in message) == (
+        FileNotFoundError, 1, True, True, True, True)

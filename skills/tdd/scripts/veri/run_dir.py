@@ -67,8 +67,12 @@ def main_tree_from_files(start=None):
             gitdir = os.path.join(directory, gitdir)
             if os.path.isdir(os.path.join(gitdir, "objects")):
                 return directory
-            with open(os.path.join(gitdir, "commondir")) as f:
-                common = os.path.join(gitdir, f.read().strip())
+            pointer = os.path.join(gitdir, "commondir")
+            try:
+                with open(pointer) as f:
+                    common = os.path.join(gitdir, f.read().strip())
+            except FileNotFoundError as error:
+                raise FileNotFoundError(f"{directory}: its main working tree cannot be found, no {pointer}") from error
             return os.path.dirname(os.path.normpath(common))
         parent = os.path.dirname(directory)
         if parent == directory:
