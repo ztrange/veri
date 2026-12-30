@@ -2798,3 +2798,25 @@ def test_6604_the_report_of_a_journal_whose_only_conductor_record_is_a_turn_line
 
     assert "Conductor own spending: $3.00 over 5 turns, in 1 sessions (estimate).\n" in out
     assert "this log carries no usage record of the conductor own" not in out
+
+
+def test_6644_a_run_with_no_conductor_cost_prints_one_rework_line_after_the_bail_and_switch_lines_and_before_caused_by(
+        tmp_path, monkeypatch, capsys, metrics):
+    def spent(step, ts, actor, attempt, dollars, **verdict):
+        return leaf(step, ts, actor, "green", attempt, 10, usage=cost(1, dollars, (1, 1, 1, 1)), **verdict)
+
+    write_log(tmp_path, spent("1", 100, "developer", 1, "0.40") + spent("1", 120, "verifier", 1, "0.10", verdict="REJECT")
+              + spent("1", 140, "developer", 2, "0.20") + spent("1", 160, "verifier", 2, "0.05", verdict="PASS")
+              + spent("2", 200, "developer", 1, "0.30")
+              + [{"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200},
+                 {"event": "vish-takeover", "mode": "fallback", "ts": 1790000300},
+                 {"event": "caused-by", "caused_by": "7", "ts": 1790000400}])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_LABEL", raising=False)
+
+    lines = render(metrics, capsys).split("\n")
+
+    at = lines.index("Lane: ready-for-agent")
+    assert lines[at:at + 5] == ["Lane: ready-for-agent", "Bail: 1790000200 stuck", "Switch to vish: 1790000300 fallback",
+                                "Rework: rejected=0.50 repairs=0.00 lost=0.30", "Caused by: #7"]
+    assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.50 repairs=0.00 lost=0.30"]
