@@ -336,6 +336,7 @@ def repository_figures(names):
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
         figures.update(build_bytes(names))
     else:
+        figures.setdefault(TOTAL_TESTS, 0)
         figures.update(go_dependencies())
         figures.update(go_build_bytes())
     for key in RUN_KEYS:

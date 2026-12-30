@@ -281,6 +281,19 @@ def test_total_tests_tells_a_lowercase_from_an_uppercase_letter_outside_ascii_af
     assert (code, json.loads(out or "{}").get("total_tests")) == (0, 1)
 
 
+def test_a_go_repository_with_no_tracked_test_go_file_has_total_tests_0_and_no_stderr_line_names_it(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = [line for line in err.splitlines() if re.search(r"\btotal_tests\b", line)]
+    assert (code, json.loads(out or "{}").get("total_tests"), named) == (0, 0, [])
+
+
 def test_a_python_repository_whose_pytest_collection_exits_non_zero_leaves_total_tests_out_and_names_it_in_one_stderr_line(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
