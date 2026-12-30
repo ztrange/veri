@@ -1,0 +1,1 @@
+- [ ] `Refusal.__repr__`, which nothing calls (every refusal `launch_plan` returns goes to `Refusal.perform`, and nothing formats one but a failing case's message), is deleted from `skills/tdd/scripts/veri/supervise.py`, so the next step moves `Refusal` without it; no other line of `supervise.py` changes and no test file changes ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
