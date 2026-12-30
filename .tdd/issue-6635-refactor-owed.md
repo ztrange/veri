@@ -14,3 +14,7 @@
 - test-only | Magic Literal: Replace Magic Literal — in `test_leaf_alive.py`, the pid `4242` is written out in 3 or more places.
 ### `live_leaf` still answers `(pid, name)` when line 2 holds a start time but `ps` gives none for the live pid; one parametrized case: `ps` exits non-zero, `ps` prints nothing, and there is no `ps` on the machine ⟦replacement⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_alive.py`, move the repeated arrange lines (import `veri.leaf_alive`, build `leaf.owner`, write its text, `chdir` to `tmp_path`) into one helper or fixture, with assertions and expected values unchanged
+### `live_leaf(ownerfile)`, given no root, answers None for a live pid when `.tdd/<name>.exit` exists under the current directory ⟦replacement⟧ ⟦criterion 1⟧
+- Duplicated Code: Extract Function — `skills/tdd/scripts/veri/leaf_owner.py` `still_alive_owner` repeats the body of `skills/tdd/scripts/veri/leaf_alive.py` `live_leaf`; have its callers use `live_leaf` and delete it. Left because `live_leaf` takes no `root` yet, so the swap would change behaviour
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_alive.py`, the cases repeat the import, owner-file write and `chdir` setup; move it into a shared helper or fixture
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_alive.py`, two cases repeat the fake `kill` that finds only one pid alive; share one helper
