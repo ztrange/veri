@@ -12,3 +12,7 @@ def start_reviewer(run, leaf, reason):
                  base, "branch", ".tdd/issue-%s-spec.md" % run.n,
                  env=tunables.with_values(VERI_TEST_CMD=run.settled["fast_cmd"], VERI_ISSUE=run.n),
                  out=reason, err=".tdd/verify-branch.err")
+
+
+def passed_tip(run, tip, review, repair):
+    return tip, None
