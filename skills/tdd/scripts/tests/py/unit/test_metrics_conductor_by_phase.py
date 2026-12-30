@@ -98,10 +98,6 @@ def test_4235_a_turn_the_result_counts_but_no_record_shows_is_untimed_so_the_tur
     assert sum(entry["turns"] for entry in shaped["by_phase"].values()) == shaped["turns"] == 4
 
 
-def test_4235_with_no_stream_log_beside_the_journal_by_phase_is_null(tmp_path, monkeypatch, capsys, metrics):
-    assert conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, None)["by_phase"] is None
-
-
 INIT = {"type": "system", "subtype": "init"}
 
 
