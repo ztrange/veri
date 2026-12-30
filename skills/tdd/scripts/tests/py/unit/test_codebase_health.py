@@ -297,3 +297,17 @@ def test_a_python_repository_whose_pytest_collection_exits_non_zero_leaves_total
     named = [line for line in err.splitlines() if re.search(r"\btotal_tests\b", line)]
     assert (code, {key: printed.get(key) for key in others}, "total_tests" in printed, len(named)) == (0, others, False, 1)
     assert re.search("collect|pytest", named[0], re.IGNORECASE)
+
+
+def test_a_python_repository_whose_pytest_collects_no_cases_exiting_5_has_total_tests_0_and_no_stderr_line_names_it(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "app.py\0", ""),
+                            "python3 -m pytest": (5, "\nno tests collected in 0.01s\n", "")},
+                           default=(1, "", ""))
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = [line for line in err.splitlines() if re.search(r"\btotal_tests\b", line)]
+    assert (code, json.loads(out or "{}").get("total_tests"), named) == (0, 0, [])
