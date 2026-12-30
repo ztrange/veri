@@ -406,7 +406,7 @@ class Tally:
         return tries
 
     def lost(self):
-        """Per phase, the wall seconds and dollars of rejected attempts of steps that later finished (rework)
+        """Per phase, the wall seconds and dollars of rejected attempts not thrown away (rework)
         and of every attempt a stop, a bail or the next conductor start ended before a pass (waste)."""
         lost = {}
         for phase in self.counts:
@@ -417,13 +417,15 @@ class Tally:
             row_of[wall_column] += attempt[WALL]
             row_of[cost_column] += attempt[DOLLARS]
 
-        for step, phase, attempt in self.rejected:
-            if step in self.recovered:
-                lose(phase, attempt, REWORK_WALL, REWORK_COST)
+        thrown = set()
         for attempts, thrown_away in self.earlier_launches + [(self.attempts_spent, self.thrown_away)]:
             for key, attempt in attempts.items():
                 _step, phase, _attempt_no = key
                 if key in thrown_away:
+                    thrown.add(id(attempt))
                     lose(phase, attempt, WASTE_WALL, WASTE_COST)
+        for _step, phase, attempt in self.rejected:
+            if id(attempt) not in thrown:
+                lose(phase, attempt, REWORK_WALL, REWORK_COST)
         return lost
 
