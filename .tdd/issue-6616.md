@@ -25,7 +25,7 @@
 - [x] A line of prose that starts with an inline code span in three backticks, opened and closed on that line, opens no fence: when the only change is inside a later fence with an unchanged paragraph directly below it, `changed_sentences` returns exactly that later fence (a unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`) ⟦added⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence on a list-marker line with a multi-digit number (`10. `) is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose opening line is indented with a tab is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented with a tab is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented with a tab is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ ⟂ retired already holds
 - [ ] fix what verify-branch rejected: UNPINNED: a tilde fence longer than three tildes is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a fence after a list marker followed by more than one space is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a fence after a list marker followed by a tab is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
