@@ -181,7 +181,7 @@ def append_at(place, event, fields=(), ts=None):
     if journal and (args[0] in METRICS_EVENTS or (args[0], context.get(b"actor")) == (b"usage", b"conductor")):
         write_metrics(top, os.fsdecode(context[ISSUE]), journal, run=local)
         run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, args[0])
-    elif journal and args[0] == b"run-alive":
+    elif journal and args[0] in (b"run-alive", b"conductor-turn"):
         run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, args[0])
     run_mirror.state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
     return 0

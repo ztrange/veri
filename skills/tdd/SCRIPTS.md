@@ -442,6 +442,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   never; a value that is not a whole number is named in one stderr line and read as 60), a `done` or `bail` always, and
   none while a GitHub outage holds git operations; the replacement's time is kept in the worktree's
   `.tdd/issue-<n>-run-record-replaced`, and a failed push is one stderr line and never changes its exit code.
+  A `conductor-turn` line replaces that record under the same limit and rewrites no metrics file.
   Each line written to a journal in `$VERI_HOME/runs/<owner>-<repo>/` also leaves `identity.json` there (`JOURNAL.md`),
   holding `repo` (`<owner>/<repo>`, the `origin` remote's slug) and `clones` (the absolute main-working-tree paths of the
   clones that wrote there, each added once), replaced whole by renaming a temporary file. When the file names a different
