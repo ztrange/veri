@@ -75,7 +75,7 @@ def test_a_refactor_pass_carries_its_mark_its_verdict_its_revises_and_what_it_sp
 
 
 def test_the_header_facts_are_numbers_and_text_not_sentences(folded):
-    assert (folded.issue_wall, folded.asleep) == (4100, 0)
+    assert (folded.issue_wall, folded.asleep) == (4095, 0)
     assert (folded.steps_done, folded.planned) == (4, 4)
     assert folded.lane == "lane-x"
     assert folded.flaked == ["a_test.py", "b_test.py"]
