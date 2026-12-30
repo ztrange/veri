@@ -176,14 +176,15 @@ def test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_fi
 
     code = comment_post.send_parts(comment_post.Comment("7", "red", own))
 
-    assert [body.splitlines()[0] for body in posted] == [
-        "saved 1", "saved 2", "saved 3", "saved 4", "saved 5", "green", "own"]
-    assert posted[5].startswith(first + "\n" + second) and "own" not in posted[5]
-    assert posted[6] == own
+    assert [body.splitlines()[0] for body in posted] == ["saved 1", "saved 2", "saved 3"]
+    left = [json.loads(line)["body"] for line in queue.entries_of(str(tmp_path))]
+    assert [body.splitlines()[0] for body in left] == ["saved 4", "saved 5", "green", "own"]
+    assert left[2].startswith(first + "\n" + second) and "own" not in left[2]
+    assert left[3].rpartition("\n")[0] == own
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"]) for e in events if e["event"].startswith("comment")] == [
-        ("comment-queued", "green"), ("comment", "red")]
-    assert held_at_each_post == [True] * 3 + [False] * 4 and not held.exists()
+        ("comment-queued", "green"), ("comment-queued", "red")]
+    assert held_at_each_post == [True] * 3 and not held.exists()
     assert code == 0
 
 
@@ -236,3 +237,28 @@ def test_a_part_with_no_answer_after_an_accepted_one_leaves_held_only_the_texts_
 
     assert posted[0] == sections[0][1]
     assert held_comments.held_sections(str(held)) == sections[1:]
+
+
+def test_a_part_after_one_queued_behind_saved_entries_is_queued_too_and_lands_no_further_entry(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    queue = comment_post.github_queue
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    held_comments.keep_held(str(held), [("green", "green\n" * 6000)])
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or URL)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(queue, "sleep", lambda seconds: None)
+    for n in range(1, 6):
+        queue.queue_comment(str(tmp_path), queue.QueuedComment("7", "red", "saved %d\n" % n))
+
+    code = comment_post.send_parts(comment_post.Comment("7", "red", "own\n" * 10000))
+
+    assert code == 0
+    assert [body.splitlines()[0] for body in posted] == ["saved 1", "saved 2", "saved 3"]
+    left = [json.loads(line)["body"].splitlines()[0] for line in queue.entries_of(str(tmp_path))]
+    assert left == ["saved 4", "saved 5", "green", "own"]
