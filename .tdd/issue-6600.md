@@ -21,7 +21,7 @@
 - [x] The pins of the replaced `reviewed_tip`, the cases of `skills/tdd/scripts/tests/py/unit/test_verify_branch_passed_pins.py`, are deleted, but for one kept for a caller's use of `branch_review.passed_tip` that no other case notices; the component's own cases are kept, `git grep -n reviewed_tip -- skills` prints nothing, and no production file changes ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
 - [x] apply the owed refactoring: Magic Literal: Replace Magic Literal — the issue spec path `.tdd/issue-%s-spec.md` is written out in `branch_review.start_reviewer` and as a separate `SPEC` constant or literal in several other modules; give it one definition that they all use; behaviour stays unchanged; a test file changes only to follow a name this refactoring moved or changed; no assertion line changes, not even to follow such a name; a refactoring that needs an assertion line changed is not started and nothing is committed ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: `branch_review.passed_tip` returns a review's leaf code other than 0, 1 or 2 (for example 4) unchanged as the stage's exit ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [x] build again what verify-branch rejected: UNPINNED: `branch_review.passed_tip` returns a review's leaf code other than 0, 1 or 2 (for example 4) unchanged as the stage's exit ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] build again what verify-branch rejected: UNPINNED: `branch_review.passed_tip` returns a review's leaf code other than 0, 1 or 2 (for example 4) unchanged as the stage's exit ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 
