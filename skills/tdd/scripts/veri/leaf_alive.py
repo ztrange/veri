@@ -27,7 +27,7 @@ def live_leaf(ownerfile, root=""):
     try:
         with open(ownerfile) as f:
             pid, *rest = f.readline().split(None, 1) or [""]
-            started = f.readline().strip()
+            started = f.readline().rstrip("\n")
     except OSError:
         return None
     name = "".join(rest).strip()
