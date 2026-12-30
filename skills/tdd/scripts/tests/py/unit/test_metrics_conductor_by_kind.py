@@ -421,3 +421,15 @@ def test_6615_a_turn_repeating_a_command_that_just_exited_3_beside_a_call_repeat
                        [*first, failed("t0", 3), *mixing, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
+def test_6615_a_non_zero_result_of_a_turn_s_own_first_call_logged_between_its_records_leaves_it_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    first, second = calling(turn(2, 160), ("Bash", {"command": "$S/next-step.sh 6615"}),
+                            ("Bash", {"command": "$S/event.sh step-start"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), first, failed("t0", 1), second, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
