@@ -486,6 +486,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   timestamp), one row per entry of `--json`'s `conductor.by_phase` giving the conductor's turns and cost there,
   `unknown` for a cost that cannot be priced; when no conductor log was read (`by_phase` is `null`), or the log holds
   no turn, there is no such table.
+  It holds a `#### Conductor by kind of turn (estimated)` table, its columns `kind`, `turns`, `output tokens` and `$`,
+  one row per entry of `--json`'s `conductor.by_kind`, `unknown` for a cost that cannot be priced; when no conductor
+  log was read (`by_kind` is `null`), or the log holds no turn, there is no such table.
   The report holds one line, `GitHub calls: <total>; largest kinds: <kind> <count>[, <kind> <count>…]`, naming the
   three largest kinds (equal counts in name order), read from the calls noted for issue `<n>` in this machine's call
   file (the `gh-calls.sh` entry); with none noted it is `GitHub calls: unknown`, never 0. A call noted with another
