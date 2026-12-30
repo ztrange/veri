@@ -791,3 +791,32 @@ def test_a_failure_to_read_the_coverage_data_leaves_functions_tested_out_and_nam
                        if re.search(r"\bfunctions_tested\b", line)]
     assert (code, printed.get("unit_tests"), printed.get("unit_seconds"), "functions_tested" in printed,
             exit_code_named) == (0, 1, 0, False, [True])
+
+
+def test_coverage_data_with_no_calls_file_of_the_line_1_plugin_leaves_functions_tested_out_and_names_it_with_a_reason(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    files = {"app.py": "def main(): return 0\n", "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+
+    def fast_run(line, **kwargs):
+        scratch = os.path.dirname(kwargs["env"]["COVERAGE_PROCESS_START"])
+        with open(os.path.join(scratch, "data.host.1"), "w") as data:
+            data.write("")
+        return 0, "1 passed in 0.01s\n", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "python3 -c": (0, "{}", ""),
+                            fast_in_a_shell: fast_run},
+                           default=(1, "", ""))
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    coverage_named = [bool(re.search(r"\bcoverage\b", line)) for line in err.splitlines()
+                      if re.search(r"\bfunctions_tested\b", line)]
+    assert (code, printed.get("unit_tests"), printed.get("unit_seconds"), "functions_tested" in printed,
+            coverage_named) == (0, 1, 0, False, [True])
