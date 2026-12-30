@@ -185,7 +185,7 @@ def repair(n, wt):
     rejected = "what verify-branch rejected: "
     repaired = {behaviour_key(ledger.body(step.text).removesuffix(ledger.trailing_markers(step.text))
                               .partition(rejected)[2])
-                for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)}
+                for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)} - {""}
     plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
     returned = [behaviour for behaviour in unpinned or [plain] if behaviour_key(behaviour) in repaired]
     if returned:

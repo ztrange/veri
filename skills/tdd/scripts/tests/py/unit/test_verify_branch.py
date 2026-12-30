@@ -3233,3 +3233,44 @@ def test_6620_a_repaired_text_ending_in_a_backtick_before_a_space_or_line_break_
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
     assert (code, bails, (wt / ".tdd" / "issue-12.md").read_text()) == (1, [("12", "branch-rejected")], before)
+
+
+@pytest.mark.parametrize("reason, held, appended", [
+    ("",
+     "- [x] When x happens ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧",
+     "- [ ] fix what verify-branch rejected: see .tdd/verify-branch.reason"
+     " ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"),
+    ("UNPINNED:\nVERDICT: REJECT\n",
+     "- [x] When x happens ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧",
+     "- [ ] fix what verify-branch rejected: UNPINNED: ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"),
+    ("UNPINNED:\nVERDICT: REJECT\n",
+     "- [x] fix what verify-branch rejected: UNPINNED: ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧",
+     "- [ ] fix what verify-branch rejected: UNPINNED: ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"),
+], ids=["empty-reason-hand-step", "empty-unpinned-hand-step", "empty-unpinned-repaired"])
+def test_6620_a_reject_with_an_empty_text_is_never_a_returned_behaviour_and_appends_its_repair_step(
+        monkeypatch, run_cli, tmp_path, reason, held, appended):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(reason)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    before = "- [x] a gear meshes ⟦criterion 1⟧\n%s\n" % held
+    (wt / ".tdd" / "issue-12.md").write_text(before)
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    calls = []
+
+    def call(name, *args, **kw):
+        calls.append(name.rsplit("/", 1)[-1])
+        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
+
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", call)
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+                        if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    after = (wt / ".tdd" / "issue-12.md").read_text()
+    assert (code, "bail.sh" in calls, after) == (1, False, before + appended + "\n")
