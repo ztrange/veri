@@ -33,8 +33,9 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   reply (`grade-prose.sh: safeguard stop:` on its stderr) → **process** failure. It is not
   `no-verdict`, so it is not in the transient `system` set: a relaunch is stopped again.
 - `row-untraced` — the ⟦skill-edit⟧ runner (`skill-edit-step.sh`) exited **1** because a
-  `trace-rows` leaf answered `UNTRACED` for a row of the issue → **process** failure (the
-  methodology spoke: the row is the issue's, and no author edit makes it true).
+  `trace-rows` leaf answered `UNTRACED` for a row of the issue, and the run could not correct
+  the row without changing what it asks for → **process** failure (the methodology spoke: the
+  row is the issue's, and no author edit makes it true).
 - `unreplaced-cases` — `unreplaced-cases.sh` exited **1** a second time, after the one correction
   leaf, naming `⟦replaces-case⟧` cases with no `REPLACES:` line — or exited **2**, no answer, on its first
   check and the adjudication (`Read` `<base directory>/ADJUDICATE.md`) did not route it to the correction
