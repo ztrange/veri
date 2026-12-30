@@ -730,3 +730,13 @@ def test_6615_a_log_that_was_read_but_holds_no_turn_prints_no_conductor_by_kind_
 
     assert "#### By phase" in out
     assert "Conductor by kind of turn" not in out
+
+
+def test_6615_the_conductor_by_kind_table_s_columns_are_headed_kind_turns_output_tokens_and_dollars(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    rows = table(markdown(metrics, capsys), "#### Conductor by kind of turn (estimated)")
+
+    assert list(rows[0]) == ["kind", "turns", "output tokens", "$"]
