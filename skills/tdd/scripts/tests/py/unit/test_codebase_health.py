@@ -1064,3 +1064,31 @@ def test_the_temporary_folder_of_the_python_fast_runs_coverage_data_is_removed_a
 
     left = [(("data.host.1" in names), os.path.exists(scratch)) for scratch, names in held.items()]
     assert (code, left) == (0, [(True, False)])
+
+
+def test_the_temporary_folder_of_the_go_fast_runs_cover_profile_is_removed_after_the_measurement(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+             "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    held = {}
+
+    def fast_run(line, **kwargs):
+        profile = re.search(r"-coverprofile=(\S+)", kwargs["env"]["GOFLAGS"])[1]
+        with open(profile, "w") as cover:
+            cover.write("mode: set\n")
+        held[os.path.dirname(profile)] = os.path.basename(profile)
+        return 0, "ok  \texample.test/m\t0.01s\n", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "go tool cover": (0, "example.test/m/main.go:2:\tmain\t100.0%\n", ""),
+                            fast_in_a_shell: fast_run},
+                           default=(1, "", ""))
+
+    code, _, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    left = [(bool(name), os.path.exists(scratch)) for scratch, name in held.items()]
+    assert (code, left) == (0, [(True, False)])
