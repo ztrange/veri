@@ -149,3 +149,37 @@ def test_a_finished_step_with_a_green_pass_and_no_step_done_line_has_no_waste(me
 
     waste = {phase: (row["waste wall s"], row["waste $"]) for phase, row in tally.lost().items()}
     assert waste == {"red": (0, 0), "green": (0, 0)}
+
+
+@pytest.mark.parametrize("phase", ["red", "red-repair", "pin", "green"])
+@pytest.mark.parametrize("ending", [
+    {"event": "stop", "mode": "now", "at": "unsettled"},
+    {"event": "bail", "cause": "killed-stuck"},
+], ids=lambda ending: ending["event"])
+def test_an_attempt_a_stop_or_bail_ended_before_a_pass_is_waste_though_a_later_launch_finished_the_step(
+        ending, phase, metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    def attempt(of_phase, number, secs, dollars):
+        leaf = {"step": "one", "phase": of_phase, "attempt": number, "actor": "developer"}
+        tally.take({"event": "launch", **leaf})
+        tally.take({"event": "exit", "status": "0", "secs": secs, **leaf})
+        tally.take({"event": "usage", "total_cost_usd": dollars, **leaf})
+
+    def passed(of_phase, number):
+        tally.take({"event": "verdict", "verdict": "PASS", "step": "one", "phase": of_phase, "attempt": number})
+
+    tally.take({"event": "step-start", "step": "one"})
+    attempt(phase, "1", "30", "0.5")
+    tally.take(ending)
+    tally.take({"event": "step-start", "step": "one"})
+    attempt(phase, "2", "70", "2.0")
+    passed(phase, "2")
+    if phase in ("red", "red-repair"):
+        attempt("green", "2", "110", "4.0")
+        passed("green", "2")
+    tally.take({"event": "step-done", "step": "one"})
+
+    waste = {name: (row["waste wall s"], row["waste $"]) for name, row in tally.lost().items()}
+    assert waste == {name: (30, 0.5) if name == phase else (0, 0) for name in waste}
+    assert phase in waste

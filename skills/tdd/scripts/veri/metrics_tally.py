@@ -60,6 +60,7 @@ class Tally:
         self.passes = {}
         self.open_passes = {}
         self.attempts_spent = {}
+        self.thrown_away = set()
         self.rejected = []
         self.recovered = set()
         self.green_passed = set()
@@ -181,6 +182,9 @@ class Tally:
         seconds = line.get("seconds")
         if seconds not in (None, ""):
             self.tier_runs.setdefault(line.get("tier") or UNKNOWN, []).append(str(seconds))
+
+    def take_launch_end(self, line, attempt):
+        self.thrown_away.update(key for key in self.attempts_spent if key[0] not in self.green_passed)
 
     def take_structural_pass(self, line, attempt):
         self.structural = line
@@ -320,6 +324,8 @@ class Tally:
         "adjudicated": take_adjudicated,
         "revise": take_revise,
         "reroute": take_reroute,
+        "stop": take_launch_end,
+        "bail": take_launch_end,
         "refactor": take_refactor,
         **dict.fromkeys(CELL_MARKS, take_cell_mark),
     }
@@ -380,7 +386,7 @@ class Tally:
 
     def lost(self):
         """Per phase, the wall seconds and dollars of rejected attempts of steps that later finished (rework)
-        and of every attempt of steps that never did (waste)."""
+        and of every attempt a stop or bail ended before a pass or of a step that never finished (waste)."""
         lost = {}
         for phase in self.counts:
             self.row_in(lost, phase, LOST_COLUMNS)
@@ -393,8 +399,9 @@ class Tally:
         for step, phase, attempt in self.rejected:
             if step in self.recovered:
                 lose(phase, attempt, REWORK_WALL, REWORK_COST)
-        for (step, phase, _attempt_no), attempt in self.attempts_spent.items():
-            if step not in self.recovered | self.green_passed:
+        for key, attempt in self.attempts_spent.items():
+            step, phase, _attempt_no = key
+            if key in self.thrown_away or step not in self.recovered | self.green_passed:
                 lose(phase, attempt, WASTE_WALL, WASTE_COST)
         return lost
 
