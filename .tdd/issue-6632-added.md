@@ -7,7 +7,7 @@
 - [x] remove the code of what verify-branch rejected: UNPINNED: `claim_line.normalised` decides the flip by the `claim_words` the caller passes, not by a fixed list ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: `claim_line.normalised` decides the flip by the `claim_words` the caller passes, not by a fixed list ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: a claim id with lowercase ASCII letters before its last digit (e.g. `Ab1`) is recognised ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] build again what verify-branch rejected: UNPINNED: a claim id with lowercase ASCII letters before its last digit (e.g. `Ab1`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] build again what verify-branch rejected: UNPINNED: a claim id with lowercase ASCII letters before its last digit (e.g. `Ab1`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] remove the code of what verify-branch rejected: UNPINNED: a claim id with uppercase letters after its last digit (e.g. `S1A`) is recognised ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] build again what verify-branch rejected: UNPINNED: a claim id with uppercase letters after its last digit (e.g. `S1A`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] remove the code of what verify-branch rejected: UNPINNED: a claim id with more than one letter after its last digit (e.g. `S1ab`) is recognised ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
