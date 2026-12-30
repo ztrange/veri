@@ -5,7 +5,7 @@ import os
 import subprocess
 
 import pytest
-from veri import supervise
+from veri import leaf_watch, supervise
 
 
 def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(tmp_path, monkeypatch, fake_processes):
@@ -49,7 +49,9 @@ class Exited(BaseException):
 def trapped_exits(monkeypatch):
     """The trap's group kills recorded and its os._exit raised as Exited, with the wall and awake clocks frozen."""
     monkeypatch.setattr(supervise, "now", lambda: "1000")
+    monkeypatch.setattr(leaf_watch, "now", lambda: "1000")
     monkeypatch.setattr(supervise, "awake_seconds", lambda: 1000.0)
+    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: 1000.0)
     killed = []
     monkeypatch.setattr(supervise.os, "killpg", lambda group, sig: killed.append((group, sig)))
 
