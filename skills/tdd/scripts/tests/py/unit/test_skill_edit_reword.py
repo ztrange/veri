@@ -123,6 +123,20 @@ def test_a_cannot_answer_of_develop_row_launches_no_verify_row_and_exits_1_with_
             cannot in lines) == ([], 1, True, True), err
 
 
+def test_a_cannot_line_of_develop_row_with_no_reason_is_taken_as_a_cannot_answer_and_exits_1_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, {"develop-row": "CANNOT A2"}, ran)
+
+    code, _, err = ran
+    assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")], code,
+            "CANNOT A2" in err.split("\n")) == (["develop-row"], 1, True), err
+
+
 def test_a_row_answer_of_develop_row_launches_verify_row_with_old_text_new_text_and_issue_sections_6608(
         tmp_path, monkeypatch, run_cli):
     new_text = "The widget has round corners."
