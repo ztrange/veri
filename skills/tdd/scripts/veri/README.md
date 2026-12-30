@@ -610,6 +610,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `leaf_launch_env`: what a leaf's environment holds: the allow-list, the cloud OAuth token and the environment built from them.
 - `leaf_launch_files`: the private git config and CA bundle a leaf is given, and the complaint of an OSError met making or launching it.
 - `launch_gates`: whether a leaf may launch. `launch_plan(argv)` answers a `Launch`, or the first gate's `Refusal` (`perform()` writes it and returns 2), its docstring the table of the twenty gates; `launch_refused(role, env, name, reason)`; the gates' groups `argument_refusal(argv)`, `settled_timeout(issue)`, `kill_poll_setting()`, `whole_number_settings()`, `input_refusal(argv, step, role, leaf_env)`, `evidence_refusal(name, step, issue, exitfile)`, `owner_refusal(name, ownerfile, exitfile)`, `snapshot_refusal(issue, name, role, leaf_env)` and `leaf_setup(name)`; `red_awaits_pass(step)`, `ledger_step(issue, step, **rule)`, `starts_with(reference, text)`, `ci_repair_step(issue, step)`, `step_text(issue, step)`, `whole_number_refusal(var, value)`, `snapshot_change(issue)`; and what a refusal is written with, `write_line(path, value)`, `tolerated(name, action, path, op, *args)` and `mark(role, env, *fields)`.
+- `leaf_alive`: whether the leaf an owner file names is alive.
 - `leaf_owner`: whether the leaf `.tdd/leaf.owner` names is alive, and the bounded wait for it to end.
 - `leaf_watch`: when a running leaf is stuck. `watch_leaf(holder, launch, leaf, clocks, alive_every)` watches it until it ends or is killed, `(status, reason, rc)`; `Watch` holds a launch's kill settings and `Clocks(log, waitfile, watch, t0, a0)` one attempt's kill windows; `how_it_ended(leaf, rcfile)`, `kill_stuck(launch, leaf, reason)`, `poll_setting()`, `pause(poll)`, `now()`, `mtime_of(path)`, `lock_waiting(marker)`; and the stream-log readers `log_growth(log, offset)`, `heartbeat_line(line)`, `command_head(command)` (cut at `TOOL_COMMAND_LIMIT`), `in_flight_tool(text)` and `log_in_flight_tool(log)`.
 - `leaf-launchable.sh`: probe whether a leaf can launch here.
@@ -685,6 +686,9 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `Watch`: a launch's kill settings. `Clocks(log, waitfile, watch, t0, a0)`: one attempt's kill windows.
 - `now()`: the wall clock an attempt's start is read from. `poll_setting()`: `VERI_POLL`, else `1`.
 - `log_in_flight_tool(log)`: the tool call in flight at the end of a leaf's stream log, which a retry's prompt names.
+
+## leaf_alive
+- `live_leaf(ownerfile)`: `(pid, name)`, both text, of a live owner, from line 1 of `ownerfile`: the pid as written, leading zeros kept, and the name the rest of the line, outer spaces stripped.
 
 ## leaf_owner
 - `still_alive_owner(ownerfile, root="")`: `(pid, name)` of the leaf `.tdd/leaf.owner` names while it is alive, the rule by which `supervise.sh` tells a live owner: it refuses a launch under another name at once, and one under the owner's own name only when the pid outlives the `owner_ended` wait; `None` once its `.tdd/<name>.exit` exists, its pid answers no `kill 0` or its start time differs. `fused.launch` refuses on it and `run_step` waits on it (#5044).
