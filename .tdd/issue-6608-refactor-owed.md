@@ -121,3 +121,8 @@
 - test-only | Long Function: Extract Function — `_launched_by_the_step` (41 lines) and the first `develop_row` case (31 lines) in the same file are over 30 lines.
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 10 parameters.
 - test-only | Large Module: Extract Class — `test_skill_edit_reword.py` is over 400 lines.
+### When two rows are `UNTRACED` and only the first can be corrected, the runner exits 1 with nothing written to GitHub, no `row-reworded` event and the run's copies unchanged: an in-process case ⟦criterion 3⟧
+- Long Function: Extract Function — `traced` in `skills/tdd/scripts/veri/skill_edit_tracing.py` has a body of 34 lines; move the propose-all-then-correct handling of the untraced rows into its own function
+- Long Parameter List: Introduce Parameter Object — `correct(request, row_id, old, new, why)` in `skills/tdd/scripts/veri/skill_edit_reword.py` takes 5 parameters; pass the tuple `propose` returns as one named value
+- test-only | Duplicated Code: Extract Function — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` repeats the GitHub fake setup (the two `delenv` lines, the `patch` closure reading `body=@`, and the `fake_processes.answers` pair) across many cases, including this run's two-row cases; move it into one helper, leaving assertions unchanged
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` is 693 lines; split the cases for the write on `PASS` into their own test file
