@@ -225,7 +225,7 @@ def wait_for_leaf(wt):
     """Wait until no live leaf owns <wt>, as `.tdd/leaf.owner` names it, saying `waited for leaf <name> (pid <p>)` on
     stdout when one was: a leaf an earlier call left running keeps its outputs, never truncated by a relaunch
     (#5044)."""
-    from supervise import still_alive_owner
+    from leaf_owner import still_alive_owner
     ownerfile = os.path.join(wt, ".tdd", "leaf.owner")
     owner = still_alive_owner(ownerfile, wt)
     if owner is None:

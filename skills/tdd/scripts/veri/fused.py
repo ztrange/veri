@@ -274,16 +274,16 @@ def approve_test_change(where, wt, n, cases, run=checked):
 def refused_by(where, wt):
     """Stop at <where> with exit 2 while `.tdd/leaf.owner` names a live leaf, as supervise.sh would refuse the launch,
     before a launch touches any file: a refused launch leaves every leaf output as it was (#5044)."""
-    from supervise import still_alive_owner
+    from leaf_owner import still_alive_owner
     owner = still_alive_owner(os.path.join(wt, ".tdd", "leaf.owner"), wt)
     if owner is not None:
         raise Stop(where, "leaf %s (pid %s) is still alive in this worktree" % (owner[1] or "?", owner[0]), 2)
 
 
 def await_finished_owner(where, wt, name):
-    """Wait, as `supervise.owner_ended` bounds it, for the process `.tdd/leaf.owner` names for <name> to exit, its
+    """Wait, as `leaf_owner.owner_ended` bounds it, for the process `.tdd/leaf.owner` names for <name> to exit, its
     `.exit` already written; Stop at <where> with exit 2 naming the leaf and its pid when it has not."""
-    from supervise import owner_ended
+    from leaf_owner import owner_ended
     try:
         with open(os.path.join(wt, ".tdd", "leaf.owner")) as f:
             fields = f.readline().split(None, 1)
