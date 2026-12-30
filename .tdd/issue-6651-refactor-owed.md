@@ -12,3 +12,7 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_comment_send_parts.py`, move the held-file setup (`held = pathlib.Path(held_comments.held_file())`, `held.parent.mkdir`, `held_comments.keep_held`) that both held-text cases repeat, including the one this step added, into one helper
 - test-only | Duplicated Code: Extract Function — in the same file, move the imports, `.git` creation and `chdir` that every case repeats into one fixture
 - test-only | Duplicated Code: Extract Function — in the same file, move the GitHub and sleep fakes and the five queued entries shared by the two saved-entry cases into one helper
+### `send_parts` given a target posts the comment's own text alone to that target, the held texts staying in the held file for the issue ⟦replacement⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the held-file setup (`held = pathlib.Path(held_comments.held_file())`, `held.parent.mkdir`, `held_comments.keep_held`) repeats in three cases of `test_comment_send_parts.py`; move it into one helper
+- test-only | Duplicated Code: Extract Function — the module imports, `.git` mkdir, `chdir` and `gh_issue_comment` recording stub repeat across the cases of `test_comment_send_parts.py`; move them into a fixture
+- test-only | Duplicated Code: Extract Function — the queue stubs and the loop saving five entries repeat in the two five-saved-entries cases of `test_comment_send_parts.py`; move them into one helper
