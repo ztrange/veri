@@ -214,3 +214,26 @@ def test_6600_passed_tip_returns_the_worktrees_stripped_head_after_a_review_that
     result = branch_review.passed_tip(run, "abc1234def5678", lambda handed: (0, None), lambda *a: 0)
 
     assert result == ("fedcba9876543", None)
+
+
+def test_6600_passed_tip_leaves_the_tip_read_after_a_review_that_answers_leaf_code_0_in_the_worktrees_passed_file(
+        monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+
+    def fake_run_script(name, *args, **_):
+        return 0, ("fedcba9876543\n" if (name, *args) == ("git", "rev-parse", "HEAD") else ""), ""
+
+    monkeypatch.setattr(fused, "run_script", fake_run_script)
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+
+    branch_review.passed_tip(run, "abc1234def5678", lambda handed: (0, None), lambda *a: 0)
+
+    passed = wt / ".tdd" / "issue-12-branch-passed"
+    assert (passed.read_text() if passed.exists() else None) == "fedcba9876543\n"
