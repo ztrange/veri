@@ -787,9 +787,13 @@ def test_6604_conduct_stops_waiting_for_a_turn_line_still_blocked_at_session_end
 
     fake_processes.answers({"claude": claude_that_exits_3}, default=(0, "", ""))
 
+    threads_before = set(threading.enumerate())
+
     code = launching.conduct(b"the prompt", "4242", {})
     returned_while_blocked = not unblocked.is_set()
     released.set()
+    for thread in set(threading.enumerate()) - threads_before:
+        thread.join(1)
 
     assert (returned_while_blocked, unblocked.wait(1), code) == (True, True, 3)
 
