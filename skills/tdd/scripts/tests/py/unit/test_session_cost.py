@@ -769,3 +769,5 @@ def test_a_malformed_stop_input_exits_0_with_at_most_one_stderr_line(tmp_path, r
 
     assert (code, out) == (0, "")
     assert len(err.splitlines()) <= 1
+    recorded = {path.name: path.read_text() for path in (home / "sessions").iterdir()}
+    assert recorded == ({"abc-123.jsonl": "{not json\n"} if malformed == "sessions-last-line-not-json" else {})
