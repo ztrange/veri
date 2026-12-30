@@ -74,6 +74,26 @@ def _regrade(job, snapshot):
     return None, grade(requirements.list_path(job.unit), job.unit)
 
 
+def _judge(job, snapshot, before, listing):
+    """(None, the verdict on one attempt), else (the exit code that ends the step, None); `listing` is the tree as
+    the author found it."""
+    file, path = skill_edit_rows.unit_file(job.unit), requirements.list_path(job.unit)
+    graded, said = job.guard()
+    if graded == 1:
+        _restore_stray(*listing, said)
+    if not graded:
+        graded, said = skill_edit_scope.scope_verdict(job, file, before)
+    if not graded:
+        stop, regraded = _regrade(job, snapshot)
+        if stop:
+            return stop, None
+        graded, said = regraded
+    if (job.change is not None and graded == 0
+            and all(skill_edit_files.read_existing([f]).get(f) == before.get(f) for f in (file, path))):
+        graded, said = 1, "FAIL: the author left the prose and the rows unchanged\n"
+    return None, (graded, said)
+
+
 def author_attempts(job, verdict, snapshot):
     """The (exit code, text) the author attempts leave, starting from `verdict`; the text is empty when an attempt
     ends the step early."""
@@ -89,20 +109,11 @@ def author_attempts(job, verdict, snapshot):
         tree, present = skill_edit_files.tree()
         if _author(job.unit, path, said):
             return 2, ""
-        graded, said = job.guard()
-        if graded == 1:
-            _restore_stray(tree, present, said)
-        if not graded:
-            graded, said = skill_edit_scope.scope_verdict(job, file, before)
-        if not graded:
-            stop, regraded = _regrade(job, snapshot)
-            if stop:
-                skill_edit_files.restore(before, *before)
-                return stop, ""
-            graded, said = regraded
-        if (job.change is not None and graded == 0
-                and all(skill_edit_files.read_existing([f]).get(f) == before.get(f) for f in (file, path))):
-            graded, said = 1, "FAIL: the author left the prose and the rows unchanged\n"
+        stop, judged = _judge(job, snapshot, before, (tree, present))
+        if stop:
+            skill_edit_files.restore(before, *before)
+            return stop, ""
+        graded, said = judged
         if graded == 1:
             skill_edit_files.restore(before, *before)
             for row_id, text in job.rows:
