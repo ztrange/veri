@@ -53,10 +53,10 @@ def _issue_sections(path):
                      for start, end in issue_body.spans(body, heading))
 
 
-def _write_row(number, unit, read, new):
-    """Writes issue <number>'s body, read now, back with <new> as the Requirement cell of the row under <unit>'s
-    heading whose ID, Requirement and Why are <read>; False, and nothing written, when it holds no such row."""
-    lines = gh_issue_view(number, "body")[:-1].split("\n")
+def _replaced(body, unit, read, new):
+    """<body> with <new> as the Requirement cell of the row under <unit>'s heading whose ID, Requirement and Why are
+    <read>; None when it holds no such row."""
+    lines = body.split("\n")
     at = [0]
 
     def feed():
@@ -66,11 +66,25 @@ def _write_row(number, unit, read, new):
     targets = [at[0] for heading, line in requirements.requirements_lines(feed())
                if skill_edit_rows.names_unit(heading, unit) and requirements.split_cells(line)[1:4] == read]
     if not targets:
-        return False
+        return None
     parts = re.split(r"(?<!\\)(\|)", lines[targets[0]])
     parts[4] = " %s " % new.replace("|", r"\|")
     lines[targets[0]] = "".join(parts)
-    replace_body(number, "\n".join(lines))
+    return "\n".join(lines)
+
+
+def _write_row(issue, unit, read, new):
+    """Replaces the row's cell in the body of the issue that the file <issue> names, read now, then in that file;
+    False, and nothing written, when GitHub's body holds no such row."""
+    number = re.search(r"\d+", os.path.basename(issue))[0]
+    body = _replaced(gh_issue_view(number, "body")[:-1], unit, read, new)
+    if body is None:
+        return False
+    replace_body(number, body)
+    with open(issue, newline="") as f:
+        copy = f.read()
+    with open(issue, "w") as f:
+        f.write(_replaced(copy, unit, read, new))
     return True
 
 
@@ -113,7 +127,7 @@ def propose(request, line):
             held = [cells[1:4] for cells in rows if cells[2] == old]
             read = min(held, key=lambda cells: cells[0] != row_id)
             try:
-                written = _write_row(re.search(r"\d+", os.path.basename(issue))[0], request.unit, read, new[1])
+                written = _write_row(issue, request.unit, read, new[1])
             except NoAnswer:
                 print("skill-edit-step.sh: no-verdict: GitHub gave no answer for the issue body", file=sys.stderr)
                 return 2
