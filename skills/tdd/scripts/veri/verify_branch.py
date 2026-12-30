@@ -23,6 +23,7 @@ OWNER = "verify-branch"
 REASON = ".tdd/verify-branch.reason"
 USAGE = "usage: verify-branch.sh <n>"
 SUBJECT = "plan: verify-branch repair step"
+REJECTED = "what verify-branch rejected: "
 
 
 def list_prefix(label):
@@ -182,17 +183,17 @@ def repair(n, wt):
     unpinned = [UNPINNED_RE.sub("", line) for line in reason.split("\n") if UNPINNED_RE.match(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
     repair_mark = "⟦branch-repair⟧"
-    repaired = {behaviour_key(step.text.removesuffix(ledger.trailing_markers(step.text)).partition(" rejected: ")[2])
+    repaired = {behaviour_key(step.text.removesuffix(ledger.trailing_markers(step.text)).partition(REJECTED)[2])
                 for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)}
     if repaired & {behaviour_key(behaviour) for behaviour in unpinned}:
         return reject_branch(n, wt)
-    templates = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ " + repair_mark]
+    templates = ["fix " + REJECTED + "%s ⟦passes-at-base⟧ " + repair_mark]
     if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
-        templates = ["remove the code of what verify-branch rejected: %s ⟦diff-checked⟧ " + repair_mark,
-                     "build again what verify-branch rejected: %s ⟦replacement⟧ " + repair_mark]
+        templates = ["remove the code of " + REJECTED + "%s ⟦diff-checked⟧ " + repair_mark,
+                     "build again " + REJECTED + "%s ⟦replacement⟧ " + repair_mark]
     plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
     steps = [template % ledger.unmarked(behaviour) for behaviour in unpinned for template in templates] or [
-        "fix what verify-branch rejected: %s ⟦diff-checked⟧ %s" % (
+        "fix " + REJECTED + "%s ⟦diff-checked⟧ %s" % (
             ledger.flat(plain) or "see .tdd/verify-branch.reason", repair_mark)]
     here = fused_step.StageRun("1", wt, n)
     code = fused_step.append_repair(here, steps, SUBJECT)
