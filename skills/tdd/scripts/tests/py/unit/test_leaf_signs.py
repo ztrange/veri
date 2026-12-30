@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import types
 
 import pytest
 
@@ -326,3 +327,12 @@ def test_tool_idleness_is_seen_unchanged_and_the_reason_past_the_window_when_eve
 
     assert leaf_signs.tool_idleness((100, 7), 750, 7, [b"\n", b"   \n"], 600) == (
         (100, 7), "no descendant CPU for 650s (VERI_TOOL_IDLE window 600s)")
+
+
+@pytest.mark.parametrize("polled", [None, 1], ids=["leaf_running", "leaf_ended"])
+def test_leaf_end_is_success_and_0_when_the_exit_code_file_holds_0_whatever_the_leaf_does(tmp_path, polled):
+    rcfile = tmp_path / "rc"
+    rcfile.write_text("0\n")
+    leaf = types.SimpleNamespace(poll=lambda: polled)
+
+    assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(rcfile)) == ("success", "", "0")
