@@ -171,7 +171,7 @@ def reject_branch(n, wt):
 
 
 def behaviour_key(behaviour):
-    return ledger.flat(re.sub("(?i)unpinned:", "", behaviour).strip("`"))
+    return ledger.flat(re.sub("(?i)unpinned:", "", behaviour).strip().strip("`"))
 
 
 def repair(n, wt):
