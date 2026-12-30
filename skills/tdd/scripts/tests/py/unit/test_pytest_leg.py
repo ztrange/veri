@@ -1146,8 +1146,16 @@ def test_4310_a_leg_waiting_for_a_free_core_writes_one_stderr_line_however_many_
     assert (code, len(polls), [(str(holder) in line, "16" in line) for line in err.splitlines()]) == (0, 3, [(True, True)])
 
 
-def test_4310_a_leg_waiting_for_a_free_core_holds_the_lock_wait_marker_so_lock_waiting_reports_it_and_the_marker_is_gone_once_pytest_starts(pytest_leg, run_cli, monkeypatch, tmp_path, started):
+def marker_holds_the_clocks(marker):
+    """Whether `Clocks.lock_wait`, reading <marker>, takes 100 s off a 100 s hard timeout."""
     import leaf_watch
+    watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
+    clocks = leaf_watch.Clocks(os.devnull, str(marker), watch, "1000", 1000)
+    clocks.lock_wait(1100, 1100)
+    return clocks.stuck_reason(1100, 1100, os.getpid()) == ""
+
+
+def test_4310_a_leg_waiting_for_a_free_core_holds_the_lock_wait_marker_so_lock_waiting_reports_it_and_the_marker_is_gone_once_pytest_starts(pytest_leg, run_cli, monkeypatch, tmp_path, started):
     monkeypatch.setattr(os, "cpu_count", lambda: 16)
     monkeypatch.setattr(os, "process_cpu_count", lambda: 16, raising=False)
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
@@ -1162,7 +1170,7 @@ def test_4310_a_leg_waiting_for_a_free_core_holds_the_lock_wait_marker_so_lock_w
     marker_at_start = []
 
     def death_during_the_poll_sleep(seconds):
-        waiting_while_polling.append(leaf_watch.lock_waiting(str(marker)))
+        waiting_while_polling.append(marker_holds_the_clocks(marker))
         blocker.unlink(missing_ok=True)
 
     def spy(args):
@@ -1597,7 +1605,6 @@ def test_4311_a_cap_4_leg_finding_no_free_core_waits_with_one_stderr_line_the_wa
     measured(16)
     import json
 
-    import leaf_watch
     monkeypatch.setattr(os, "cpu_count", lambda: 16)
     monkeypatch.setattr(os, "process_cpu_count", lambda: 16, raising=False)
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
@@ -1615,7 +1622,7 @@ def test_4311_a_cap_4_leg_finding_no_free_core_waits_with_one_stderr_line_the_wa
     polls = []
 
     def five_seconds_a_poll_then_death_on_the_second(seconds):
-        polls.append(leaf_watch.lock_waiting(str(marker)))
+        polls.append(marker_holds_the_clocks(marker))
         clock[0] += 5
         if len(polls) == 2:
             blocker.unlink()
@@ -1779,7 +1786,6 @@ def test_4419_with_no_record_on_macos_the_budget_is_the_physical_cores_not_the_l
 
 @pytest.mark.parametrize("cap", [[], ["--cap=4"], ["--subset"]], ids=["full", "unit", "subset"])
 def test_4419_a_leg_finding_1_worker_of_t_free_waits_with_the_marker_and_one_line_and_starts_only_once_2_are_free(pytest_leg, run_cli, monkeypatch, tmp_path, started, cap):
-    import leaf_watch
     on_cores(monkeypatch, 16)
     measured(8)
     legs = tmp_path / "legs"
@@ -1790,7 +1796,7 @@ def test_4419_a_leg_finding_1_worker_of_t_free_waits_with_the_marker_and_one_lin
     polls, seen = [], []
 
     def the_holder_drops_to_6_on_the_second_poll(seconds):
-        polls.append(leaf_watch.lock_waiting(str(marker)))
+        polls.append(marker_holds_the_clocks(marker))
         if len(polls) == 2:
             registered(blocker, 6)
 

@@ -4,6 +4,7 @@ import json
 import os
 import types
 
+import pid_file
 import pytest
 
 
@@ -37,6 +38,14 @@ def fake_clock(monkeypatch, leaf_watch, step, on_pause=lambda t: None):
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "pause", pause)
     return polls
+
+
+def waits_on(leaf_watch, marker):
+    """Whether `Clocks.lock_wait`, reading <marker>, takes 100 s off a 100 s hard timeout."""
+    watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
+    clocks = leaf_watch.Clocks(str(marker.parent / "log"), str(marker), watch, "1000", 1000)
+    clocks.lock_wait(1100, 1100)
+    return clocks.stuck_reason(1100, 1100, 4242) == ""
 
 
 def test_watch_has_a_tool_idle_window_of_600_unless_given_one(leaf_watch):
@@ -94,15 +103,20 @@ def test_command_head_is_the_first_line_cut_at_tool_command_limit_with_an_ellips
     assert leaf_watch.command_head("") == ""
 
 
-def test_in_flight_tool_is_the_last_tool_use_with_no_result_and_its_latest_elapsed_seconds(leaf_watch):
+def test_in_flight_tool_is_the_last_tool_use_with_no_result_and_its_latest_elapsed_seconds(tmp_path, leaf_watch):
+    def in_flight(text):
+        log = tmp_path / "log"
+        log.write_text(text)
+        return leaf_watch.log_in_flight_tool(str(log))
+
     call = tool_use("a", "Bash", command="make test\nsecond line")
     progress = {"type": "tool_progress", "parent_tool_use_id": "a", "elapsed_time_seconds": 42}
     result = {"message": {"content": [{"type": "tool_result", "tool_use_id": "a"}]}}
 
-    assert leaf_watch.in_flight_tool(stream(call, progress)) == "Bash: make test (42s)"
-    assert leaf_watch.in_flight_tool("not json\n[1]\n" + stream(tool_use("b", "Read"))) == "Read (0s)"
-    assert leaf_watch.in_flight_tool(stream(call, progress, result)) is None
-    assert leaf_watch.in_flight_tool("") is None
+    assert in_flight(stream(call, progress)) == "Bash: make test (42s)"
+    assert in_flight("not json\n[1]\n" + stream(tool_use("b", "Read"))) == "Read (0s)"
+    assert in_flight(stream(call, progress, result)) is None
+    assert in_flight("") is None
 
 
 def test_log_in_flight_tool_reads_the_log_and_is_none_when_it_cannot(tmp_path, leaf_watch):
@@ -145,9 +159,10 @@ def test_lock_waiting_holds_only_for_an_empty_marker_or_one_naming_a_live_waiter
             raise ProcessLookupError(pid)
 
     monkeypatch.setattr(leaf_watch.os, "kill", kill)
-    monkeypatch.setattr(leaf_watch, "same_start", lambda started, pid: (started, pid) == ("started", 4343))
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, pid: "started" if pid == 4343 else None)
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
 
-    assert leaf_watch.lock_waiting(str(marker)) is expected
+    assert waits_on(leaf_watch, marker) is expected
 
 
 @pytest.mark.parametrize("waiting, expected", [
@@ -155,7 +170,8 @@ def test_lock_waiting_holds_only_for_an_empty_marker_or_one_naming_a_live_waiter
     (True, ""),
 ], ids=["running", "waiting-for-the-lock"])
 def test_clocks_lock_wait_takes_the_wait_off_the_hard_timeout(monkeypatch, tmp_path, leaf_watch, waiting, expected):
-    monkeypatch.setattr(leaf_watch, "lock_waiting", lambda _marker: waiting)
+    if waiting:
+        (tmp_path / "wait").write_text("")
     watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
     clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, "1000", 1000)
 
@@ -166,7 +182,6 @@ def test_clocks_lock_wait_takes_the_wait_off_the_hard_timeout(monkeypatch, tmp_p
 
 def test_clocks_silence_window_leaves_out_a_suspension(monkeypatch, tmp_path, leaf_watch):
     monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: "1000")
-    monkeypatch.setattr(leaf_watch, "lock_waiting", lambda _marker: False)
     monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: None)
     watch = leaf_watch.Watch(True, "100000", "100", "1", 0.0)
     clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, "1000", 1000)
@@ -183,12 +198,31 @@ def test_clocks_silence_window_leaves_out_a_suspension(monkeypatch, tmp_path, le
     (None, 0, ("killed-external", "killed-external", "0")),
     (None, None, None),
 ], ids=["success", "failure", "killed-external", "running"])
-def test_how_it_ended_answers_from_the_exit_code_file_then_from_the_leaf(tmp_path, leaf_watch, rc, ended, expected):
+def test_how_it_ended_answers_from_the_exit_code_file_then_from_the_leaf(
+        monkeypatch, tmp_path, leaf_watch, rc, ended, expected):
+    class StillRunning(Exception):
+        pass
+
+    def first_pause(_t):
+        raise StillRunning
+
+    fake_clock(monkeypatch, leaf_watch, 1, first_pause)
+    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
     rcfile = tmp_path / "rc"
     if rc is not None:
         rcfile.write_text(rc)
 
-    assert leaf_watch.how_it_ended(a_leaf(ended), str(rcfile)) == expected
+    watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
+    launch = types.SimpleNamespace(name="exp-leaf", log=str(tmp_path / "log"), rcfile=str(rcfile), watch=watch)
+    holder = types.SimpleNamespace(seen={})
+    clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, "1000", 1000)
+
+    try:
+        answer = leaf_watch.watch_leaf(holder, launch, a_leaf(ended), clocks, 0)
+    except StillRunning:
+        answer = None
+
+    assert answer == expected
 
 
 @pytest.mark.parametrize("records, expected", [
