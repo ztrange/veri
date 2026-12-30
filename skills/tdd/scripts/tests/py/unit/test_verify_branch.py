@@ -2726,3 +2726,46 @@ def test_6593_a_pass_with_a_gap_whose_file_name_only_begins_with_none_lists_it_i
     monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     assert (code, [gap in body.split("\n") for body in bodies]) == (0, [True])
+
+
+def test_6593_a_line_with_a_multi_digit_list_number_is_read_as_the_plain_line_with_the_whole_number_stripped(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: pytest.fail("queued %s" % (a,)))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "run_script",
+                        lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "10. UNPINNED: a gear meshes\n10) UNPINNED: a spring recoils\nVERDICT: REJECT\n")
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    steps = (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1]
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "10. MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
+        "10) MOVED_GAP: lib/springs.py | recoil | a slack spring is refused\nVERDICT: PASS\n")
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    gaps = wt / ".tdd" / "issue-12-moved-gaps.md"
+    written = gaps.read_text() if gaps.exists() else ""
+    assert (steps, written) == (
+        ["- [ ] fix what verify-branch rejected: UNPINNED: %s ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧" % what
+         for what in ("a gear meshes", "a spring recoils")],
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #99\n"
+        "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused | #99\n")
