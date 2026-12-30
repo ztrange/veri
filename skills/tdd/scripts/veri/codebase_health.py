@@ -296,7 +296,7 @@ def count_file(name, kind, line_limit, figures):
     return 0 if GO_BUILD_LINE.search(text) else tests
 
 
-def size_figures(names):
+def repository_figures(names):
     source_suffixes = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
     code_kind = "code"
     line_limits = {code_kind: 400, "test": 1000}
@@ -349,7 +349,7 @@ def main(argv):
         return 3
     cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
     print(json.dumps({"commit": git.out("rev-parse", "HEAD"), "cores": cores,
-                      **size_figures(names)}))
+                      **repository_figures(names)}))
 
 
 if __name__ == "__main__":
