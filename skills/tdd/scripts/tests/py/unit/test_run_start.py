@@ -317,10 +317,13 @@ def test_6645_a_later_launch_writes_no_second_caused_by_event_when_the_last_one_
     (start.wt / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
     answers = {("capture-spec.sh", None): (0, "## What happened\n\nIt broke.\nCaused by: #7\n")}
 
+    path = Path(journal_files.journal_path(str(start.wt), "12"))
+
     first = start(answers=answers)[0]
+    with path.open("a") as journal:
+        journal.write('{"event": "plan"}\n')
     later = start(answers=answers)[0]
 
-    path = Path(journal_files.journal_path(str(start.wt), "12"))
     events = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
     assert (first, later, [e["caused_by"] for e in events if e["event"] == "caused-by"]) == (0, 0, ["7"])
 
