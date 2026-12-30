@@ -1,5 +1,6 @@
 """In-process cases for veri/leaf_signs.py: the signs that tell whether a running leaf is stuck."""
 import importlib
+import json
 
 import pytest
 
@@ -18,3 +19,12 @@ def test_poll_interval_is_1_when_veri_poll_is_unset_or_empty(monkeypatch, settin
         monkeypatch.setenv("VERI_POLL", setting)
 
     assert importlib.import_module("veri.leaf_signs").poll_interval() == "1"
+
+
+def test_open_tool_call_is_the_last_tool_use_as_its_name_and_0s_without_a_command_or_progress():
+    text = "".join(
+        json.dumps({"message": {"content": [{"type": "tool_use", "id": call_id, "name": name, "input": {}}]}}) + "\n"
+        for call_id, name in [("a", "Glob"), ("b", "Read")]
+    )
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
