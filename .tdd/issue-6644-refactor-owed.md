@@ -5,3 +5,7 @@
 - Mysterious Name: Rename Variable — in `Attempts.lost` (`skills/tdd/scripts/veri/metrics_attempts.py`), `thrown` now starts from `excluded`, so it also holds repair-step attempts that were never thrown away; rename it to say it holds attempts already counted
 - Large Module: Move Function — `skills/tdd/scripts/veri/metrics_print.py` is 401 lines, over the 400 limit; move one group of its printing functions to another module
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_metrics.py` is far over 400 lines; move the `Rework:` line cases to their own test file
+### A planned `⟦fixture-repair⟧` step, one without `⟦added⟧` beside it, is no repair step: its rejected attempt is in the `Rework:` line's `rejected`, and `repairs` is 0.00: one small case in `test_metrics.py` ⟦criterion 2⟧
+- Mysterious Name: Rename Variable — in `Attempts.lost` (skills/tdd/scripts/veri/metrics_attempts.py), `thrown` now starts from `excluded` (the repair attempts), so it holds attempts to skip and not only thrown-away ones; rename it to `counted`
+- test-only | Duplicated Code: Extract Function — the three `test_6644_*` cases in skills/tdd/scripts/tests/py/unit/test_metrics.py each define a near-identical nested `spent` leaf builder, differing in how the step text is built; extract one module-level helper
+- test-only | Large Module: Move Function — skills/tdd/scripts/tests/py/unit/test_metrics.py is far over 400 lines; move the `Rework:` line cases into their own test module
