@@ -581,3 +581,24 @@ def test_a_set_probe_timeout_reaches_every_probe_unchanged_whatever_all_tier_tim
     run_cli(legacy_functions, ["7"], env={"VERI_MUTATION_PROBE_TIMEOUT": limit}, cwd=tmp_path)
 
     assert reached == [limit, limit]
+
+
+def test_an_unset_probe_timeout_and_no_recorded_all_tier_time_give_every_probe_1800_seconds_6598(
+        tmp_path, run_cli, fake_processes, legacy_functions, monkeypatch):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    report = GOOD + "MUTATION: src/a.py | return 1 | return None\n"
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    reached = []
+
+    def unnoticed(line, env=None, **_):
+        reached.append((os.environ if env is None else env).get("VERI_MUTATION_PROBE_TIMEOUT"))
+        return 1, "", ""
+
+    with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": unnoticed})
+
+    run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert reached == ["1800", "1800"]

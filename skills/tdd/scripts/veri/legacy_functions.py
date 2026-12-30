@@ -1,15 +1,19 @@
 """legacy-functions.sh's reading of the develop-legacy leaf's report, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import os
 import re
 import sys
 
 import entry
 import extract_result
 import fused
+import tunables
 
 SCRIPT = "legacy-functions.sh"
 USAGE = "usage: legacy-functions.sh <n>"
 REPORT = ".tdd/develop-legacy.out"
+TIMEOUT_KNOB = "VERI_MUTATION_PROBE_TIMEOUT"
+DEFAULT_PROBE_SECONDS = 1800
 LINE = re.compile(r"^(FUNCTION|MUTATION|PROOF):[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)
 
 
@@ -41,7 +45,10 @@ def read_report(text):
 
 def probe(command, mutations):
     """The exit codes of <mutations>, each run through mutation-probe.sh with <command>."""
-    return [fused.run_script(fused.script("mutation-probe.sh"), *mutation, "--", "sh", "-c", command)[0]
+    env = None
+    if tunables.read(TIMEOUT_KNOB, None) is None:
+        env = {**os.environ, TIMEOUT_KNOB: str(DEFAULT_PROBE_SECONDS)}
+    return [fused.run_script(fused.script("mutation-probe.sh"), *mutation, "--", "sh", "-c", command, env=env)[0]
             for mutation in mutations]
 
 
