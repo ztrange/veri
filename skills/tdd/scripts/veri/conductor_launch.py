@@ -360,6 +360,8 @@ def record_conductor_usage(issue, records, first_turn):
             for key in ("cache_read_input_tokens", "cache_creation_input_tokens"):
                 if first_turn and key in first_turn[0]:
                     pairs.append("first_turn_%s=%s" % (key, first_turn[0][key]))
+            if "session_id" in records[-1]:
+                pairs.append("session=%s" % records[-1]["session_id"])
             event.mark_at(place, "usage", pairs)
 
 
