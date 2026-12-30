@@ -245,7 +245,7 @@ def function_count(name, functions, go_code_files):
             return go_function_count(name)
         functions[name] = python_functions(name)
         return len(functions[name])
-    except (SyntaxError, FileNotFoundError):
+    except (SyntaxError, FileNotFoundError, NotADirectoryError):
         return None
 
 
@@ -281,7 +281,7 @@ def tally_files(names, language):
         kind = "test" if is_test_file(name) else code_kind
         try:
             go_unit_tests += count_file(name, kind, line_limits[kind], figures)
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError):
             missing[kind] = name
             missing_go_test |= name.endswith(f"_test{GO_SUFFIX}")
         if kind != code_kind or not name.endswith(language):
