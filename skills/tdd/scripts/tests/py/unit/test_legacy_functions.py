@@ -597,3 +597,14 @@ def test_an_unset_probe_timeout_and_no_recorded_all_tier_time_give_every_probe_1
     run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert reached == ["1800", "1800"]
+
+
+def test_an_unset_probe_timeout_gives_every_probe_twice_the_baselines_all_tier_seconds_6598(
+        tmp_path, run_cli, fake_processes, legacy_functions, monkeypatch):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    reached = watch_probe_limits(tmp_path, fake_processes)
+    (tmp_path / ".tdd" / "issue-7-preflight").write_text("full=1200\n")
+
+    run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert reached == ["2400", "2400"]
