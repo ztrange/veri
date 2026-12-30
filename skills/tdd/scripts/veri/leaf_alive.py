@@ -37,7 +37,7 @@ def live_leaf(ownerfile, root=""):
         return None
     try:
         os.kill(int(pid), 0)
-    except (OSError, OverflowError):
+    except OSError:
         return None
     if started and (live := ps_field("lstart", pid)) and live != started:
         return None
