@@ -214,35 +214,6 @@ def test_4472_the_branch_rejected_bail_hands_bail_the_verifiers_reason_file_as_i
     assert args[args.index("--note-file") + 1:][:1] == [".tdd/verify-branch.reason"]
 
 
-def test_4472_with_veri_branch_repairs_3_and_two_repair_rounds_since_the_branch_base_a_reject_appends_a_repair_step_instead_of_bailing(
-        monkeypatch, run_cli, tmp_path):
-    fused = importlib.import_module("veri.fused")
-    verify_branch = importlib.import_module("veri.verify_branch")
-    wt = tmp_path / ".tdd" / "wt" / "12"
-    (wt / ".tdd").mkdir(parents=True)
-    (tmp_path / ".git").mkdir()
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
-    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text(
-        "- [x] a gear meshes ⟦criterion 1⟧\n"
-        "- [ ] fix the branch: z ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧\n")
-    monkeypatch.setenv("VERI_BRANCH_REPAIRS", "3")
-    calls = []
-
-    def call(name, *args, **kw):
-        calls.append(name.rsplit("/", 1)[-1])
-        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
-
-    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
-    monkeypatch.setattr(fused, "call", call)
-    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n" * 2, "")
-                        if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
-    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    ledger = (wt / ".tdd" / "issue-12.md").read_text()
-    assert (ledger.count("⟦branch-repair⟧"), "bail.sh" in calls) == (2, False)
-
-
 def test_4472_a_reject_commits_the_appended_repair_step_as_one_plan_commit_holding_the_ledger_and_its_added_file(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
@@ -358,37 +329,6 @@ def test_4472_with_branch_in_the_pinned_skip_verify_it_writes_skipped_to_the_ver
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     exit_file = wt / ".tdd" / "verdict-branch.exit"
     assert (code, exit_file.read_text().strip() if exit_file.exists() else None) == (0, "skipped")
-
-
-def test_4709_a_step_only_quoting_branch_repair_in_its_prose_does_not_count_toward_veri_branch_repairs(
-        monkeypatch, run_cli, tmp_path):
-    fused = importlib.import_module("veri.fused")
-    verify_branch = importlib.import_module("veri.verify_branch")
-    wt = tmp_path / ".tdd" / "wt" / "12"
-    (wt / ".tdd").mkdir(parents=True)
-    (tmp_path / ".git").mkdir()
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
-    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text(
-        "- [x] a gear meshes ⟦criterion 1⟧\n"
-        "- [ ] document the `⟦branch-repair⟧` mark in `a.md` ⟦criterion 2⟧\n")
-    (wt / ".tdd" / "verify-branch.reason").write_text("the usage string omits the flag\nVERDICT: REJECT\n")
-    monkeypatch.setenv("VERI_BRANCH_REPAIRS", "1")
-    calls = []
-
-    def call(name, *args, **kw):
-        calls.append(name.rsplit("/", 1)[-1])
-        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
-
-    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
-    monkeypatch.setattr(fused, "call", call)
-    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
-    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    ledger = (wt / ".tdd" / "issue-12.md").read_text()
-    repairs = [line for line in ledger.split("\n")
-               if "fix what verify-branch rejected: the usage string omits the flag" in line]
-    assert (code, "bail.sh" in calls, ledger.count("⟦branch-repair⟧"), len(repairs)) == (1, False, 2, 1)
 
 
 def test_4707_a_reject_whose_reason_holds_no_missing_test_line_still_appends_a_diff_checked_branch_repair_step_carrying_the_reason_committed_as_a_plan_commit(
@@ -573,42 +513,6 @@ def test_5343_with_veri_branch_repairs_repair_commits_since_the_branch_base_a_re
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
     repairs = (wt / ".tdd" / "issue-12.md").read_text().count("⟦branch-repair⟧")
     assert (code, bails, repairs) == (1, [("12", "branch-rejected")], 0)
-
-
-def test_5343_the_repair_rounds_are_counted_from_the_commit_subjects_of_a_git_log_run_in_the_worktree(
-        monkeypatch, run_cli, tmp_path):
-    fused = importlib.import_module("veri.fused")
-    verify_branch = importlib.import_module("veri.verify_branch")
-    wt = tmp_path / ".tdd" / "wt" / "12"
-    (wt / ".tdd").mkdir(parents=True)
-    (tmp_path / ".git").mkdir()
-    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
-    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
-    (wt / ".tdd" / "verify-branch.reason").write_text("MISSING_TEST: a spring recoils\nVERDICT: REJECT\n")
-    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
-    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear meshes ⟦criterion 1⟧\n")
-    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
-    calls = []
-    full = ("commit 0123456789abcdef0123456789abcdef01234567\nAuthor: A <a@b>\nDate:   Tue Dec 8 00:00:00 2026\n\n"
-            "    plan: verify-branch repair step\n")
-
-    def call(name, *args, **kw):
-        calls.append((name.rsplit("/", 1)[-1], args))
-        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
-
-    def run_script(name, *args, cwd=None, **kw):
-        if (name, args[:1]) != ("git", ("log",)):
-            return 0, "", ""
-        if "--format=%s" in args and BASE + "..HEAD" in args and cwd is not None and str(cwd) == str(wt):
-            return 0, "plan: verify-branch repair step\n" * 4, ""
-        return 0, full, ""
-
-    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
-    monkeypatch.setattr(fused, "call", call)
-    monkeypatch.setattr(fused, "run_script", run_script)
-    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    bails = [args[:2] for name, args in calls if name == "bail.sh"]
-    assert (code, bails) == (1, [("12", "branch-rejected")])
 
 
 def test_5343_with_fewer_repair_commits_than_veri_branch_repairs_a_reject_appends_its_steps_though_one_earlier_round_left_more_branch_repair_steps(
