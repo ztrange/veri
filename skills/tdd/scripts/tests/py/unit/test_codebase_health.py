@@ -406,3 +406,25 @@ def test_dependencies_of_a_go_repository_are_the_modules_its_root_go_mod_require
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 5, 2)
+
+
+def test_dependencies_of_a_go_require_block_are_its_modules_whatever_the_comment_lines_above_them_hold(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": ("module example.test/m\n\n"
+                   "require (\n"
+                   "\t// pinned (see notes)\n"
+                   "\t// stay on v1.2.0\n"
+                   "\texample.test/block v1.2.0\n"
+                   "\texample.test/block-indirect v0.3.0 // indirect\n"
+                   ")\n"),
+        "main.go": "package main\nfunc main() {}\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 2, 1)
