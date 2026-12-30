@@ -9,7 +9,7 @@ AT = datetime.datetime.fromisoformat(STAMP).timestamp()
 def one_turn():
     usage = {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100,
              "cache_creation_input_tokens": 0}
-    return [{"timestamp": STAMP, "message": {"id": "m1", "model": "claude-opus-4", "usage": usage}}]
+    return [{"timestamp": STAMP, "message": {"id": "m1", "model": "claude-opus-5-5", "usage": usage}}]
 
 
 def priced(since=None, until=None):
@@ -29,7 +29,7 @@ def test_a_turn_exactly_at_until_is_counted_and_one_after_it_is_not():
 def test_a_text_message_record_leaves_the_turns_cache_reads_and_dollars_unchanged_6067():
     price = importlib.import_module("veri.metrics_pricing").priced_turns
     denied = {"type": "system", "subtype": "permission_denied", "tool_name": "Bash", "message": "text"}
-    assert price([denied, *one_turn(), denied]) == (1, 100, 0.000675)
+    assert price([denied, *one_turn(), denied]) == (1, 100, 0.00016)
 
 
 def test_a_turn_of_an_unnamed_model_is_counted_with_its_cache_reads_and_adds_no_dollars_6623():

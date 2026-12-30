@@ -35,7 +35,7 @@ def stage(at, event, name, **fields):
     return mark(at, event, stage=name, **fields)
 
 
-def turn(number, at=None, model="claude-opus-4", output=7):
+def turn(number, at=None, model="claude-opus-5-5", output=7):
     record = {"type": "assistant", "message": {"id": "m%d" % number, "model": model, "content": [],
                                                "usage": {"input_tokens": 1000, "output_tokens": output}}}
     if at is not None:

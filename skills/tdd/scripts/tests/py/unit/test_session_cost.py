@@ -15,7 +15,7 @@ def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_lin
     (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
     usage = {"input_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}
     first = {"type": "assistant", "timestamp": "2026-11-06T12:00:00.000Z",
-             "message": {"id": "msg_1", "model": "claude-opus-4",
+             "message": {"id": "msg_1", "model": "claude-opus-5-6",
                          "usage": dict(usage, cache_read_input_tokens=1000000, output_tokens=20000)}}
     second = {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
               "message": {"id": "msg_2", "model": "claude-opus-5-5",
@@ -46,7 +46,7 @@ def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_lin
         "event": "session-cost", "session": "abc-123", "issues": "", "repo": "", "checkpoint": "stop"}
     assert before <= line["ts"] <= after
     turns, _cache_read, dollars = metrics_fold.session_spend(str(transcripts), "/vdev", None)
-    assert (turns, dollars) == (2, pytest.approx(7.4))
+    assert (turns, dollars) == (2, pytest.approx(5.0))
     assert (line["turns"], line["cost_usd"]) == (turns, pytest.approx(dollars))
 
 
@@ -648,7 +648,7 @@ def test_a_malformed_stop_input_exits_0_with_at_most_one_stderr_line(tmp_path, r
     (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
     usage = {"input_tokens": 1000, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}
     rows = [{"type": "user", "message": {"role": "user", "content": "/vdev"}},
-            {"type": "assistant", "message": {"id": "msg_1", "model": "claude-opus-4", "usage": usage}}]
+            {"type": "assistant", "message": {"id": "msg_1", "model": "claude-opus-5-5", "usage": usage}}]
     transcript = tmp_path / "abc-123.jsonl"
     text = "".join(json.dumps(row) + "\n" for row in rows)
     transcript.write_text(text + "{not json\n" if malformed == "transcript-non-json-line" else text)
