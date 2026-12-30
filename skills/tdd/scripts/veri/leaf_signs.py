@@ -3,4 +3,4 @@ import tunables
 
 
 def poll_interval():
-    return tunables.read("VERI_POLL")
+    return tunables.read("VERI_POLL", unless_empty="1")
