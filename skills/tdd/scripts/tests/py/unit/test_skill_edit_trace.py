@@ -1,6 +1,8 @@
 """In-process cases for veri/skill_edit_trace.py, the trace-answer reading of a skill-edit step."""
 import importlib
 
+import pytest
+
 
 def test_an_id_first_traced_line_with_no_file_and_line_is_no_answer_naming_that_claim_unanswered_5086():
     skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
@@ -16,3 +18,17 @@ def test_a_traced_line_whose_third_word_is_not_file_and_line_is_no_answer_naming
     misses = skill_edit_trace.trace_misses([("ON6", "x")], ["a"], "ON6 TRACED somewhere\nS1 NOT-CODE")[:2]
 
     assert misses == ([], ["ON6"])
+
+
+@pytest.mark.parametrize("text, fence", [
+    ("Run this:\n\n```\nx={}\n```\n\nThe CLI ignores it.", "``` x=4 ```"),
+    ("Run this:\n```\nx={}\n```\nThe CLI ignores it.", "``` x=4 ```"),
+    ("Run this:\n\n```\necho Done.\n\nx={}\n```\n\nThe CLI ignores it.", "``` echo Done. x=4 ```"),
+    ("- Run this:\n\n  ```\n  x={}\n  ```\n\nThe CLI ignores it.", "``` x=4 ```"),
+], ids=["blank-lines-around", "no-blank-lines", "blank-line-and-full-stop-inside", "indented-under-list-item"])
+def test_a_change_only_inside_a_code_fence_returns_that_fence_alone_6616(text, fence):
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == [fence]

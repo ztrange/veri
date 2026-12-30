@@ -7,9 +7,13 @@ CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
 
 
 def _sentences(text):
-    """The sentences of `text`: its whitespace runs collapsed, split after each `.`, `!` or `?` that whitespace
-    follows."""
-    return [s for s in re.split(r"(?<=[.!?])\s+", " ".join(text.split())) if s]
+    """The sentences of `text`: each code fence whole, and the text between fences split after each `.`, `!` or `?`
+    that whitespace follows; whitespace runs collapsed."""
+    sentences = []
+    for i, part in enumerate(re.split(r"(```.*?```)", text, flags=re.DOTALL)):
+        collapsed = " ".join(part.split())
+        sentences += [collapsed] if i % 2 else re.split(r"(?<=[.!?])\s+", collapsed)
+    return [s for s in sentences if s]
 
 
 def changed_sentences(before, after):
