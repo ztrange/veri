@@ -193,7 +193,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `list_path(unit)`: the `REQUIREMENTS.md` beside a unit.
 
 ## skill_edit_reword
-- `propose(request, line)`: for the trace's `UNTRACED` `line` on a row of the `TraceRequest`, writes `.tdd/develop-row.prompt` from `prompts/develop-row.md` and runs the `develop-row` leaf to its end; nothing when the request's `issue` is not named `issue-<n>-body`.
+- `propose(request, line)`: for the trace's `UNTRACED` `line` on a row of the `TraceRequest`, writes `.tdd/develop-row.prompt` from `prompts/develop-row.md` and runs the `develop-row` leaf to its end; nothing when the request's rows are no `IssueRows` of a file named `issue-<n>-body`.
 
 ## session_env
 - `strip_session_env(env)`: removes the Claude Code session variables, and values carrying a session id, from `env`.
@@ -1382,7 +1382,8 @@ The file snapshots of a skill-edit step, for `skill_edit_step`, `skill_edit_atte
 
 ## skill_edit_tracing
 The verify-trace-rows leaf of a skill-edit step, for `skill_edit_step` and `skill_edit_attempts`.
-- `TraceRequest(unit, rows, sentences, issue="")`: the claims one trace is asked about, and the step's issue-body file, for the correction of an `UNTRACED` row.
+- `TraceRequest(unit, rows, sentences)`: the claims one trace is asked about.
+- `IssueRows(rows, issue)`: the `(id, text)` rows of a step as a list, with the issue-body file they came from as `issue`, for the correction of an `UNTRACED` row.
 - `traced(request)`: `(None, the UNTRACED sentence lines)` when the trace lets the step go on, else `(the exit code that ends it, [])`.
 
 ## skill_edit_trace

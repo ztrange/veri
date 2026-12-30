@@ -8,9 +8,9 @@ from paths import SCRIPTS
 
 
 def propose(request, line):
-    """Launches the develop-row leaf on the row of the UNTRACED `line`; nothing when the request's issue is not named
-    issue-<n>-body."""
-    if not re.fullmatch(r"issue-\d+-body", os.path.basename(request.issue)):
+    """Launches the develop-row leaf on the row of the UNTRACED `line`; nothing when the request's rows come from no
+    file named issue-<n>-body."""
+    if not re.fullmatch(r"issue-\d+-body", os.path.basename(getattr(request.rows, "issue", ""))):
         return
     leaf = "develop-row"
     _, row_id, reason = line.split(None, 2)

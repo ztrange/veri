@@ -114,7 +114,8 @@ def _apply_rows(issue, unit):
     moved = skill_edit_rows.apply(issue, unit)
     _drop_graded_lines(graded_target, filled - skill_edit_rows.filled_sections(path))
     rows = [(i, t) for i, t in skill_edit_rows.listed_texts(path, unit).items() if texts.get(i) != t]
-    return types.SimpleNamespace(signed=signed, fresh=fresh, held=held, moved=moved, rows=rows)
+    return types.SimpleNamespace(signed=signed, fresh=fresh, held=held, moved=moved,
+                                 rows=skill_edit_tracing.IssueRows(rows, issue))
 
 
 def _grade_before_author(step, changed):
@@ -122,7 +123,7 @@ def _grade_before_author(step, changed):
     unit, added, change = step.unit, step.flags[ADDED_FLAG], step.flags[CHANGE_FLAG]
     path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
     if os.path.getsize(skill_edit_rows.unit_file(unit)):
-        request = skill_edit_tracing.TraceRequest(unit, changed.rows, [], step.issue)
+        request = skill_edit_tracing.TraceRequest(unit, changed.rows, [])
         stop = skill_edit_tracing.traced(request)[0] if added is not None and change is None else None
         if stop:
             step.undo()
@@ -171,7 +172,7 @@ def _author_phase(step, job, verdict, snapshot):
             sys.stderr.write("".join("skill-edit-step.sh: stray path: " + p for p in named.splitlines(True)))
             step.undo()
             return 2
-    graded, said = skill_edit_attempts.author_attempts(job, verdict, snapshot, step.issue)
+    graded, said = skill_edit_attempts.author_attempts(job, verdict, snapshot)
     if graded:
         step.undo()
         if graded == 1:

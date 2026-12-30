@@ -59,14 +59,14 @@ def _restore_stray(tree, present, named):
                                                       and not skip & set(os.path.normpath(n).split(os.sep)))])
 
 
-def _regrade(job, snapshot, issue=""):
+def _regrade(job, snapshot):
     """(None, the verdict on the authored unit) when the trace lets the step go on, else (the exit code that ends it,
     None)."""
     file = skill_edit_rows.unit_file(job.unit)
     authored = skill_edit_files.read_existing([file])
     sentences = skill_edit_trace.changed_sentences(skill_edit_files.unit_text_in(snapshot, job.unit),
                                                   skill_edit_files.unit_text_in(authored, job.unit))
-    stop, untraced = skill_edit_tracing.traced(skill_edit_tracing.TraceRequest(job.unit, job.rows, sentences, issue))
+    stop, untraced = skill_edit_tracing.traced(skill_edit_tracing.TraceRequest(job.unit, job.rows, sentences))
     if stop:
         return stop, None
     if untraced:
@@ -74,9 +74,9 @@ def _regrade(job, snapshot, issue=""):
     return None, grade(requirements.list_path(job.unit), job.unit)
 
 
-def author_attempts(job, verdict, snapshot, issue=""):
+def author_attempts(job, verdict, snapshot):
     """The (exit code, text) the author attempts leave, starting from `verdict`; the text is empty when an attempt
-    ends the step early. `issue` is the issue-body file an UNTRACED row is corrected from."""
+    ends the step early."""
     _change[0] = job.change
     graded, said = verdict
     file, path = skill_edit_rows.unit_file(job.unit), requirements.list_path(job.unit)
@@ -95,7 +95,7 @@ def author_attempts(job, verdict, snapshot, issue=""):
         if not graded:
             graded, said = skill_edit_scope.scope_verdict(job, file, before)
         if not graded:
-            stop, regraded = _regrade(job, snapshot, issue)
+            stop, regraded = _regrade(job, snapshot)
             if stop:
                 skill_edit_files.restore(before, *before)
                 return stop, ""

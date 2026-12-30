@@ -13,7 +13,15 @@ from paths import SCRIPTS
 
 TDD_DIR = ".tdd"
 TRACE_LEAF = "verify-trace-rows"
-TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences issue", defaults=("",))
+TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
+
+
+class IssueRows(list):
+    """The (id, text) rows a step took from the issue-body file `issue`."""
+
+    def __init__(self, rows, issue):
+        super().__init__(rows)
+        self.issue = issue
 
 
 def _answer_text():
