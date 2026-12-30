@@ -6,8 +6,9 @@
 #          none while the moved gaps are filed: call again, the reviewer is not relaunched);
 #          3 call again
 #
-# `UNPINNED: <behaviour>` blocks; `MOVED_GAP: <file> | <symbol> | <behaviour>` does not. A PASS
-# with an `UNPINNED:` line, or a REJECT with only `MOVED_GAP:` lines, is no verdict.
+# `UNPINNED: <behaviour>` blocks; `MOVED_GAP: <file> | <symbol> | <behaviour>` and
+# `UNCHECKED: <behaviour>` do not, and neither adds a repair step. A PASS with an `UNPINNED:`
+# line, or a REJECT with only `MOVED_GAP:` and `UNCHECKED:` lines, is no verdict.
 # A PASS with `MOVED_GAP:` lines writes `.tdd/issue-<n>-moved-gaps.md` and files or updates the
 # issue `Replace the untested code #<n> moved` (`legacy`, `candidate`, `filed-by:<lane>`),
 # queued instead on a secondary rate limit.
