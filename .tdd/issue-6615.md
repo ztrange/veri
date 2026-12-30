@@ -19,7 +19,7 @@
 - [x] a turn whose Bash command runs only a veri script, and ends in a newline or `;` or has a `;` inside a quoted argument, is `next`, not `other`, after results that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose Bash command runs only a veri script with a `|`, `&&` or newline inside a quoted argument, as `<path>/scripts/next-step.sh 'a | b'` does, is `next`, not `other`, after results that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn that runs only a veri script right after a tool result that exited non-zero with a code other than 3 is `other`, not `next` ⟦criterion 1⟧ ⟂ retired already holds
-- [x] a turn that runs only a veri script right after several tool results, one of them non-zero and the last exited 0, is `other`, not `next` ⟦criterion 1⟧ ⟂ refactor pending
+- [x] a turn that runs only a veri script right after several tool results, one of them non-zero and the last exited 0, is `other`, not `next` ⟦criterion 1⟧
 - [ ] a turn that runs only a veri script right after a different command exited 3, repeating nothing, is `other`, neither `wait` nor `next` ⟦criterion 1⟧
 - [ ] a turn that runs only a veri script with no tool result before it in its session, the session's first turn, is `other`, not `next`, a result of the session before it in the log not counting ⟦criterion 1⟧
 - [ ] a veri script named through the variable the skill sets, `$S/<name>.sh` or `"$S/<name>.sh"`, counts as a veri script, so a turn running only it after a result that exited 0 is `next` ⟦criterion 1⟧
