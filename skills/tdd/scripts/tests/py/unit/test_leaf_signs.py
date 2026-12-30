@@ -237,3 +237,10 @@ def test_lock_waited_is_true_for_an_empty_or_blank_marker_as_an_older_leg_writes
     marker.write_bytes(content)
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
+
+
+@pytest.mark.parametrize("name", ["missing", ""], ids=["missing_file", "directory"])
+def test_lock_waited_is_false_for_a_marker_that_cannot_be_read(tmp_path, name):
+    marker = tmp_path / name
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False

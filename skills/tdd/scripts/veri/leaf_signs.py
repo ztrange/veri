@@ -70,6 +70,6 @@ def lock_waited(marker):
             return False
         with contextlib.suppress(PermissionError):
             os.kill(int(pid), 0)
-    except (ValueError, ProcessLookupError, OverflowError):
+    except (ValueError, OSError, OverflowError):
         return False
     return same_start(started, int(pid))
