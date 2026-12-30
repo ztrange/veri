@@ -2,6 +2,7 @@
 import contextlib
 import json
 import os
+import re
 
 import tunables
 from pid_file import same_start
@@ -59,8 +60,12 @@ def open_tool_call(text, head_of):
 
 def lock_waited(marker):
     try:
-        with open(marker) as f:
-            pid, started = f.read().splitlines()
+        with open(marker, newline="") as f:
+            text = f.read()
+        pid, started = text.splitlines()
+        first = text.split("\n")[0].strip(" \t")
+        if not re.fullmatch(r"[0-9]+", first) or int(first) < 1:
+            return False
         with contextlib.suppress(PermissionError):
             os.kill(int(pid), 0)
     except (ValueError, ProcessLookupError, OverflowError):

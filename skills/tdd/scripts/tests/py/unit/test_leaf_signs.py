@@ -216,3 +216,16 @@ def test_lock_waited_is_true_when_kill_0_is_refused_permission_and_the_start_tim
     marker.write_text("4343\nstarted\n")
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
+
+
+@pytest.mark.parametrize("first_line", ["word", "0", "-1", "4343\r", ""],
+                         ids=["word", "zero", "negative", "carriage_return", "empty"])
+def test_lock_waited_is_false_for_a_first_line_that_is_no_pid_though_the_start_time_would_match(monkeypatch, tmp_path, first_line):
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_bytes(f"{first_line}\nstarted\n".encode())
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
