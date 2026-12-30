@@ -312,6 +312,26 @@ def test_a_python_repository_whose_pytest_collection_exits_non_zero_leaves_total
     assert re.search("collect|pytest", named[0], re.IGNORECASE)
 
 
+def test_a_python_repository_with_a_tracked_test_go_file_whose_pytest_collection_exits_non_zero_leaves_total_tests_out(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    files = {"app.py": "def main():\n    return 0\n",
+             "helper_test.go": "package main\nfunc TestOne(t *testing.T) {}\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+    others = {"commit": SHA, "cores": 2, "code_files": 1, "code_lines": 2, "test_files": 1, "test_lines": 2,
+              "code_files_over": 0, "test_files_over": 0, "functions": 1}
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [line for line in err.splitlines() if re.search(r"\btotal_tests\b", line)]
+    assert (code, {key: printed.get(key) for key in others}, printed.get("total_tests"), len(named)) == (
+        0, others, None, 1)
+    assert re.search("collect|pytest", named[0], re.IGNORECASE)
+
+
 def test_a_python_repository_whose_pytest_collects_no_cases_exiting_5_has_total_tests_0_and_no_stderr_line_names_it(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "app.py").write_text("def main():\n    return 0\n")

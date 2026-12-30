@@ -331,6 +331,7 @@ def repository_figures(names):
                              else go_fast_run_figures(go_unit_tests, go_code_files))
     figures.update(fast_figures)
     if language == PYTHON_SUFFIX:
+        figures.pop(TOTAL_TESTS, None)
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
