@@ -897,3 +897,48 @@ def test_6574_a_rewritten_kept_pin_with_its_title_on_the_line_after_the_call_is_
     reason = retire_pins.pins_left(str(wt), step_base, {(path, "pins reader")})
 
     assert (reason or "").startswith("REJECT:") and "%s::pins reader" % path in reason, reason
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+@pytest.mark.parametrize("path, name, source", [
+    pytest.param("tests/test_pins.py", "test_pins_reader",
+                 "def test_pins_reader(\n    tmp_path,\n):\n    assert read(1) == 1\n", id="def-parameters-on-lines"),
+    pytest.param("tests/test_pins.py", "test_pins_reader",
+                 "async def test_pins_reader(\n    tmp_path,\n):\n    assert read(1) == 1\n",
+                 id="async-def-parameters-on-lines"),
+    pytest.param("tests/pins_test.go", "TestPinsReader",
+                 "func TestPinsReader(\n\tt *testing.T,\n) {\n\tif read(1) != 1 {\n\t\tt.Fail()\n\t}\n}\n",
+                 id="go-parameters-on-lines"),
+    pytest.param("tests/pins.test.ts", "pins reader",
+                 "it('pins reader', () =>\n{\n  expect(read(1)).toBe(1)\n})\n", id="it-brace-on-next-line"),
+    pytest.param("tests/test_pins.py", "test_pins_reader",
+                 "class TestFirst:\n    def test_pins_reader(self):\n        assert read(1) == 1\n\n\n"
+                 "class TestSecond:\n    def test_pins_reader(self):\n        assert read(2) == 2\n",
+                 id="first-of-two-classes"),
+])
+def test_6574_a_kept_pin_rewritten_where_the_line_reader_misses_its_body_is_rejected(
+        tmp_path, monkeypatch, path, name, source):
+    retire_pins = importlib.import_module("veri.retire_pins")
+    wt = tmp_path / "repo"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    (wt / "tests" / "test_old.py").write_text(_case("test_old"))
+    commit(SURROUND, " ")
+    (wt / path).write_text(source)
+    step_base = commit(SURROUNDED, "x")
+    (wt / path).write_text(source.replace("read(1)", "1", 1))
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "rewrite the kept pin")
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    reason = retire_pins.pins_left(str(wt), step_base, {(path, name)})
+
+    assert (reason or "").startswith("REJECT:") and "%s::%s" % (path, name) in reason, reason
