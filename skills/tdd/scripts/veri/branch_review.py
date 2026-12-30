@@ -25,5 +25,4 @@ def passed_tip(run, tip, review, repair):
         return None, repair(run.n, run.wt)
     if halted or code:
         return None, halted or code
-    fused.checked(STAGE, "git", "rev-parse", "HEAD")
-    return None, code
+    return fused.checked(STAGE, "git", "rev-parse", "HEAD", cwd=run.wt).strip(), None
