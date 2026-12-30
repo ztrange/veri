@@ -1,0 +1,37 @@
+"""What `launch_proof.missing` answers for the proof a leaf lacks."""
+import json
+
+import pytest
+from veri import launch_proof
+
+import frozen_record
+
+LAUNCHED = {"event": "launch", "phase": "red", "step": "1"}
+PASSED = {"event": "verdict", "phase": "red", "step": "1", "verdict": "PASS"}
+
+
+@pytest.mark.parametrize("name, step, journal, marked, repairs", [
+    ("develop-red", "1", [], False, False),
+    ("verify-refactor", "1", [], False, False),
+    ("develop-green", "", [], False, False),
+    ("develop-green", "1", [LAUNCHED, PASSED], False, False),
+    ("develop-green", "1", [LAUNCHED], False, True),
+    ("verify-red", "1", [], True, False),
+    ("verify-green", "1", [], True, False),
+], ids=["develop-red", "verify-refactor", "green-empty-step", "green-passed-red", "green-ci-repair",
+        "verify-red-marked", "verify-green-marked"])
+def test_a_leaf_that_lacks_no_proof_is_answered_none(
+        tmp_path, monkeypatch, fake_processes, name, step, journal, marked, repairs):
+    fake_processes.answers({
+        "git check-ignore": (1, "", ""),
+        "git add": (0, "", ""),
+        "git write-tree": (0, "tree\n", ""),
+        "git rev-parse HEAD": (0, "head\n", ""),
+    })
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text("".join(json.dumps(record) + "\n" for record in journal))
+    monkeypatch.chdir(tmp_path)
+    if marked:
+        frozen_record.write_pass_marker("first", "tree")
+
+    assert launch_proof.missing(name, step, lambda: "first" if step else None, lambda: repairs) is None
