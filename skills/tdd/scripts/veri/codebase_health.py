@@ -51,19 +51,22 @@ def function_count(name):
     return sum(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) for node in ast.walk(tree))
 
 
+def left_out(key, reason):
+    print(f"{NAME}: {key} left out: {reason}", file=sys.stderr)
+
+
 def python_total_tests():
     collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "--verbosity=-1"], capture_output=True)
     if collection.returncode in (0, 5):
         return {"total_tests": sum(b"::" in line for line in collection.stdout.splitlines())}
-    print(f"{NAME}: total_tests left out: pytest collection exited {collection.returncode}",
-          file=sys.stderr)
+    left_out("total_tests", f"pytest collection exited {collection.returncode}")
     return {}
 
 
 def package_count(key, names, files, package):
     matched = [name for name in names if fnmatch.fnmatchcase(os.path.basename(name), files)]
     if not matched:
-        print(f"{NAME}: {key} left out: no tracked {files} file", file=sys.stderr)
+        left_out(key, f"no tracked {files} file")
         return {}
     packages = set()
     for name in matched:
@@ -94,7 +97,7 @@ def size_figures(names):
                     unparsed = name
     if unparsed:
         del figures["functions"]
-        print(f"{NAME}: functions left out: {unparsed} does not parse", file=sys.stderr)
+        left_out("functions", f"{unparsed} does not parse")
     if language == ".py":
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
