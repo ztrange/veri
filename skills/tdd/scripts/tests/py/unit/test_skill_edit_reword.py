@@ -52,18 +52,19 @@ def test_an_untraced_row_of_an_issue_n_body_file_launches_develop_row_through_ru
 
 
 def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None, events=None,
-                          commands=None, untraced="A2", journal=False):
+                          commands=None, untraced="A2", journal=False, late=()):
     """Runs the step on `body` with the leaves faked: each row `untraced` names is traced UNTRACED, every other claim TRACED, and a leaf
     named in `answers` answers that, a list one item per launch. Returns (leaf, command, prompt) per launch; `ran`
     takes the step's (code, out, err), `events` each (event, fields) the step appends, `commands` the argv of each call
-    the step makes through its own subprocess or fused.call; with `journal` the step's events are written, not faked."""
+    the step makes through its own subprocess or fused.call; with `journal` the step's events are written, not faked;
+    a leaf named in `late` has its log written only by the wait-leaf.sh call naming it."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n")
     (tmp_path / "issue-7-body").write_text(body)
     step = importlib.import_module("veri.skill_edit_step")
     fused = importlib.import_module("veri.fused")
-    launched = []
+    launched, running = [], {}
 
     def launch(where, wt, name, command, *args, env, out, err, clear=()):
         prompt = pathlib.Path(args[0]).read_text()
@@ -74,11 +75,18 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
         answer = given or "\n".join(
             "UNTRACED %s %s" % (c, REASON) if c in untraced.split() else "TRACED %s skills/widget.py:1" % c
             for c in re.findall(r"^CLAIM (\S+)", prompt, re.M))
-        pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
-            {"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
+        running[name] = json.dumps(
+            {"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n"
+        if name not in late:
+            finish(name)
+
+    def finish(name):
+        pathlib.Path(".tdd", name + ".log").write_text(running.pop(name))
 
     monkeypatch.setattr(fused, "launch", launch)
     def called(cmd, answer):
+        if pathlib.Path(str(cmd[0])).name == "wait-leaf.sh" and cmd[1] in running:
+            finish(cmd[1])
         if commands is not None:
             commands.append([str(part) for part in cmd])
         return answer
@@ -811,3 +819,18 @@ def test_a_pass_on_a_row_the_captured_spec_does_not_hold_as_read_still_records_e
     assert ([line["event"] for line in lines if line["event"] == "row-reworded"], posted,
             "| A2 | %s | shape |" % new_text in (tmp_path / "REQUIREMENTS.md").read_text(),
             spec.read_text()) == (["row-reworded"], ["7"], True, captured), ran
+
+
+def test_the_answers_of_develop_row_and_verify_row_are_read_only_after_wait_leaf_sh_returns_for_each_6608(
+        tmp_path, monkeypatch, run_cli):
+    reject = "REJECT the new text no longer asks for a round widget"
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.", "verify-row": reject}, ran,
+                          late=("develop-row", "verify-row"))
+
+    code, _, err = ran
+    assert (code, reject in err.split("\n")) == (1, True), err
