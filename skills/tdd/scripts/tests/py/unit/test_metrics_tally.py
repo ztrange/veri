@@ -186,8 +186,8 @@ def test_an_attempt_a_stop_or_bail_ended_before_a_pass_is_waste_though_a_later_l
     tally.take({"event": "step-done", "step": "one"})
 
     waste = {name: (row["waste wall s"], row["waste $"]) for name, row in tally.lost().items()}
-    assert waste == {name: (30, 0.5) if name == phase else (0, 0) for name in waste}
-    assert phase in waste
+    later = {"green": (0, 0)} if phase in ("red", "red-repair") else {}
+    assert waste == {**later, phase: (30, 0.5)}
 
 
 @pytest.mark.parametrize("phase, settling", [
