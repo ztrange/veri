@@ -286,7 +286,7 @@ def function_count(name, functions, go_code_files):
             return go_function_count(name)
         functions[name] = python_functions(name)
         return len(functions[name])
-    except SyntaxError:
+    except (SyntaxError, FileNotFoundError):
         return None
 
 
@@ -314,11 +314,15 @@ def tally_files(names, language):
     functions = {}
     go_unit_tests = 0
     go_code_files = []
+    missing = {}
     for name in names:
         if not name.endswith(source_suffixes) or os.path.islink(name):
             continue
         kind = "test" if is_test_file(name) else code_kind
-        go_unit_tests += count_file(name, kind, line_limits[kind], figures)
+        try:
+            go_unit_tests += count_file(name, kind, line_limits[kind], figures)
+        except FileNotFoundError:
+            missing[kind] = name
         if kind != code_kind or not name.endswith(language):
             continue
         found = function_count(name, functions, go_code_files)
@@ -328,7 +332,11 @@ def tally_files(names, language):
             figures["functions"] += found
     if unparsed:
         del figures["functions"]
-        left_out("functions", f"{unparsed} does not parse")
+        left_out("functions", f"{unparsed} does not parse or is missing")
+    for kind, name in missing.items():
+        for key in (f"{kind}_lines", f"{kind}_files_over"):
+            del figures[key]
+            left_out(key, f"{name} is missing from the working tree")
     return figures, functions, go_unit_tests, go_code_files
 
 

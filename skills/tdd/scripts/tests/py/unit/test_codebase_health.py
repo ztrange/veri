@@ -130,6 +130,21 @@ def test_a_python_code_file_that_does_not_parse_leaves_functions_out_and_names_i
     assert re.search("pars|syntax", named[0], re.IGNORECASE)
 
 
+def test_a_tracked_code_file_missing_from_the_working_tree_leaves_the_figures_read_from_it_out_names_them_and_exits_0(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    (tmp_path / "test_app.py").write_text("def test_main():\n    pass\n")
+    answer_git(fake_processes, ["app.py", "gone.py", "test_app.py"])
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    read_from_it = ("code_lines", "code_files_over", "functions")
+    assert (code, [key for key in read_from_it if key in printed],
+            [key for key in read_from_it if not re.search(rf"\b{key}\b", err)],
+            printed.get("test_lines"), printed.get("test_files_over")) == (0, [], [], 2, 0)
+
+
 def test_functions_counts_every_function_and_method_of_the_go_code_files_and_none_in_tests_raw_strings_or_block_comments(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {
