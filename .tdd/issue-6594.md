@@ -13,4 +13,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `github_queue.drop_issue` rewrites the queue only while holding `.tdd/github-queue.lock` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `github_queue.drop_issue` does nothing when the queue is emptied between its first check and taking the lock ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a direct create that GitHub accepts drops the queued `issue` entry even when a following label post fails, in `refactor_candidates.replace_or_create` (also unmet: the entry is kept and a replay restores the older body) ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `verify_branch.record_moved_gaps` drops the queued entry from the main tree of the run's worktree, not of the current directory ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: `verify_branch.record_moved_gaps` drops the queued entry from the main tree of the run's worktree, not of the current directory ⟦passes-at-base⟧ ⟦branch-repair⟧
