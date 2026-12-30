@@ -142,7 +142,7 @@ def holders(gaps, own_title, own_number):
 
     def holder(gap):
         fields = [field.strip() for field in gap.split(":", 1)[1].split("|")]
-        if len(fields) > 2:
+        if len(fields) > 2 and all(fields[:2]):
             for other in others:
                 if all(re.search(r"(?<![\w/.-])" + re.escape(name) + r"(?![/.-]?\w)", other["body"] or "")
                        for name in fields[:2]):
