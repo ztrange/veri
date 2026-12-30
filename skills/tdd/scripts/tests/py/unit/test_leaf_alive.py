@@ -210,3 +210,15 @@ def test_6635_live_leaf_answers_none_for_an_owner_with_no_name_when_the_file_nam
     monkeypatch.setattr(os, "kill", lambda pid, sig: None)
 
     assert leaf_alive.live_leaf(str(ownerfile)) is None
+
+
+def test_6635_live_leaf_answers_a_live_owner_whose_start_time_on_line_2_has_whitespace_around_the_one_ps_gives(
+        tmp_path, monkeypatch, fake_processes):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("4242 verify\n \t%s \t\n" % STARTED)
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"ps -o lstart= -p 4242": (0, STARTED + "\n", "")})
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) == ("4242", "verify")
