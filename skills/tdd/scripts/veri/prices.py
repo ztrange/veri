@@ -1,5 +1,16 @@
 """The price table and the helpers that read it."""
 
+
+def _opus_5_rates():
+    return {
+        "input": 4.00,
+        "cache_read": 0.20,
+        "cache_write_5m": 5.00,
+        "cache_write_1h": 8.00,
+        "output": 20.00,
+    }
+
+
 PRICES = {
     "opus": {
         "input": 15.00,
@@ -8,20 +19,8 @@ PRICES = {
         "cache_write_1h": 30.00,
         "output": 75.00,
     },
-    "claude-opus-5-5": {
-        "input": 4.00,
-        "cache_read": 0.20,
-        "cache_write_5m": 5.00,
-        "cache_write_1h": 8.00,
-        "output": 20.00,
-    },
-    "claude-opus-5-6": {
-        "input": 4.00,
-        "cache_read": 0.20,
-        "cache_write_5m": 5.00,
-        "cache_write_1h": 8.00,
-        "output": 20.00,
-    },
+    "claude-opus-5-5": _opus_5_rates(),
+    "claude-opus-5-6": _opus_5_rates(),
 }
 
 
