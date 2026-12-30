@@ -202,9 +202,10 @@ def go_dependencies():
 
 def go_fast_run_figures(unit_tests):
     command = detect_test_command.resolved("fast", "", ".")
+    started = clock()
     if subprocess.run(command, shell=True, capture_output=True).returncode:
         return {}
-    return {"unit_tests": unit_tests}
+    return {"unit_seconds": int(clock() - started), "unit_tests": unit_tests}
 
 
 def size_figures(names):
