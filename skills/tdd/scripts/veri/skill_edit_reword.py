@@ -36,7 +36,7 @@ def _issue_sections(path):
 def propose(request, line):
     """Launches the develop-row leaf on the row of the UNTRACED `line`, then the verify-row leaf on the text it
     answers with; prints the develop-row answer's last line to stderr;
-    2 when that line is neither a ROW nor a CANNOT line, else None;
+    2 when that line is neither a ROW nor a CANNOT line or the answer holds a line of each, else None;
     nothing when the request's rows come from no file named issue-<n>-body."""
     issue = getattr(request.rows, "issue", "")
     if not re.fullmatch(r"issue-\d+-body", os.path.basename(issue)):
@@ -47,11 +47,14 @@ def propose(request, line):
     for attempt in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
         if attempt:
             event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
-        last = _run_leaf("develop-row", pairs).strip().split("\n")[-1]
-        if last.startswith(("ROW ", "CANNOT ")):
+        lines = _run_leaf("develop-row", pairs).strip().split("\n")
+        last = lines[-1]
+        kinds = {answered.split(" ")[0] for answered in lines}
+        if last.startswith(("ROW ", "CANNOT ")) and not {"ROW", "CANNOT"} <= kinds:
             break
     else:
-        print("skill-edit-step.sh: no-verdict: the develop-row leaf answered no ROW or CANNOT line", file=sys.stderr)
+        print("skill-edit-step.sh: no-verdict: the develop-row leaf answered no single ROW or CANNOT line",
+              file=sys.stderr)
         return 2
     new = re.match(r"ROW \S+ (.+)", last)
     if new:
