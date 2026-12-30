@@ -93,10 +93,8 @@ def _commit_emptied(path, graded_target, unit):
     return 0
 
 
-def _before_author(issue, unit, flags, undo):
-    """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
-    step, None)."""
-    added, change = flags[ADDED_FLAG], flags[CHANGE_FLAG]
+def _apply_rows(issue, unit):
+    """Writes the issue's rows into the requirements list and says what that changed."""
     path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
     signed = _signature(skill_edit_files.read_existing([graded_target]).get(graded_target), unit)
     listed, texts = skill_edit_rows.listed_ids(path, unit), skill_edit_rows.listed_texts(path, unit)
@@ -108,7 +106,37 @@ def _before_author(issue, unit, flags, undo):
     moved = skill_edit_rows.apply(issue, unit)
     _drop_graded_lines(graded_target, filled - skill_edit_rows.filled_sections(path))
     rows = [(i, t) for i, t in skill_edit_rows.listed_texts(path, unit).items() if texts.get(i) != t]
-    if held and not skill_edit_rows.claimed(path, unit):
+    return types.SimpleNamespace(signed=signed, fresh=fresh, held=held, moved=moved, rows=rows)
+
+
+def _grade_before_author(unit, flags, changed, undo):
+    """(None, (graded, said)) for the unit as it stands, else (the exit code that ends the step, None)."""
+    added, change = flags[ADDED_FLAG], flags[CHANGE_FLAG]
+    path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
+    if os.path.getsize(skill_edit_rows.unit_file(unit)):
+        request = skill_edit_tracing.TraceRequest(unit, changed.rows, [])
+        stop = skill_edit_tracing.traced(request)[0] if added is not None and change is None else None
+        if stop:
+            undo()
+            return stop, None
+        graded, said = skill_edit_attempts.grade(path, unit)
+    else:
+        graded, said = 1, "FAIL: unit is empty\n"
+    if (added is not None and graded == 0 and change is None and not changed.fresh
+            and changed.signed == _signature(skill_edit_files.read_existing([graded_target]).get(graded_target), unit)):
+        print("added step graded PASS before any author ran, so no prose would change: " + added, file=sys.stderr)
+        undo()
+        return 2, None
+    return None, (graded, said)
+
+
+def _before_author(issue, unit, flags, undo):
+    """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
+    step, None)."""
+    added = flags[ADDED_FLAG]
+    path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
+    changed = _apply_rows(issue, unit)
+    if changed.held and not skill_edit_rows.claimed(path, unit):
         return _commit_emptied(path, graded_target, unit), None
     if not skill_edit_rows.claimed(path, unit):
         if added is not None:
@@ -117,21 +145,10 @@ def _before_author(issue, unit, flags, undo):
             undo()
             return 2, None
         return 3, None
-    if os.path.getsize(skill_edit_rows.unit_file(unit)):
-        request = skill_edit_tracing.TraceRequest(unit, rows, [])
-        stop = skill_edit_tracing.traced(request)[0] if added is not None and change is None else None
-        if stop:
-            undo()
-            return stop, None
-        graded, said = skill_edit_attempts.grade(path, unit)
-    else:
-        graded, said = 1, "FAIL: unit is empty\n"
-    if (added is not None and graded == 0 and change is None and not fresh
-            and signed == _signature(skill_edit_files.read_existing([graded_target]).get(graded_target), unit)):
-        print("added step graded PASS before any author ran, so no prose would change: " + added, file=sys.stderr)
-        undo()
-        return 2, None
-    return None, (moved, rows, graded, said)
+    stop, verdict = _grade_before_author(unit, flags, changed, undo)
+    if stop is not None:
+        return stop, None
+    return None, (changed.moved, changed.rows, *verdict)
 
 
 def _author_due(graded, change):
