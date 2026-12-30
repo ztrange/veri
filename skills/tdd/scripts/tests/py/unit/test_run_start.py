@@ -367,3 +367,18 @@ def test_6645_a_resume_writes_the_caused_by_event_too(start, monkeypatch, tmp_pa
     events = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
     assert (code, "run=resume" in out.splitlines(), [e["caused_by"] for e in events if e["event"] == "caused-by"]) == (
         0, True, ["7"])
+
+
+def test_6645_a_run_stopped_by_an_earlier_step_1_call_writes_no_caused_by_event(start, monkeypatch, tmp_path):
+    journal_files = importlib.import_module("veri.journal_files")
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("VERI_ACTOR", raising=False)
+    (start.wt / ".git").mkdir()
+    (start.wt / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+
+    code, out, err, fake = start(answers={
+        ("capture-spec.sh", None): (0, "## What happened\n\nIt broke.\nCaused by: #7\n"), ("git", "commit"): (1, "")})
+
+    path = Path(journal_files.journal_path(str(start.wt), "12"))
+    events = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    assert (code, [e for e in events if e["event"] == "caused-by"]) == (1, [])
