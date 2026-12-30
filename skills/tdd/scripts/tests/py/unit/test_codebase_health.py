@@ -497,6 +497,21 @@ def test_dependencies_count_a_python_package_once_however_its_requirements_files
     assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 2, 2)
 
 
+@pytest.mark.parametrize("line,expected",
+                         [("foo[bar]==1\n", 1), ("foo>=1\n", 0), ('foo; python_version == "3.12"\n', 0),
+                          ("foo  # ==1\n", 0)],
+                         ids=["extras", "no-pin", "marker-only", "comment-only"])
+def test_dependencies_count_a_python_requirements_line_only_when_it_pins_its_package(
+        codebase_health, run_cli, fake_processes, tmp_path, line, expected):
+    (tmp_path / "app.py").write_text("x\n")
+    (tmp_path / "requirements.txt").write_text(line)
+    answer_git(fake_processes, ["app.py", "requirements.txt"])
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("dependencies")) == (0, expected)
+
+
 def test_requirements_files_in_subfolders_are_matched_by_base_name_and_counted(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {
