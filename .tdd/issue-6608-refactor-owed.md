@@ -205,3 +205,4 @@ not-done | budget-spent | Long Function: Extract Function — `correct` in `skil
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes more than 4 parameters
 not-done | budget-spent | Long Function: Extract Function — `correct` in `skills/tdd/scripts/veri/skill_edit_reword.py` is 41 non-blank lines; extract the per-correction record-and-post body of its second loop
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"row-reworded"` event and comment kind, written out repeatedly in `skills/tdd/scripts/veri/skill_edit_reword.py`
+not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"REJECT"` verdict beside `_PASS` in `skills/tdd/scripts/veri/skill_edit_reword.py`, where it is written out three times
