@@ -37,7 +37,7 @@ def propose(request, line):
     """Launches the develop-row leaf on the row of the UNTRACED `line`, then the verify-row leaf on the text it
     answers with; prints the develop-row answer's last line to stderr;
     2 when that line is no ROW line with text or CANNOT line for the row's ID,
-    or the answer holds a line of each, else None;
+    or the answer holds a line of each, or two differing ROW lines for that ID, else None;
     nothing when the request's rows come from no file named issue-<n>-body."""
     issue = getattr(request.rows, "issue", "")
     if not re.fullmatch(r"issue-\d+-body", os.path.basename(issue)):
@@ -52,7 +52,8 @@ def propose(request, line):
         last = lines[-1]
         kinds = {answered.split(" ")[0] for answered in lines}
         asked = last.split(" ")[:2] in (["ROW", row_id], ["CANNOT", row_id]) and last != "ROW " + row_id
-        if asked and not {"ROW", "CANNOT"} <= kinds:
+        rows = {answered for answered in lines if answered.split(" ")[:2] == ["ROW", row_id]}
+        if asked and not {"ROW", "CANNOT"} <= kinds and len(rows) < 2:
             break
     else:
         print("skill-edit-step.sh: no-verdict: the develop-row leaf answered no single ROW or CANNOT line",
