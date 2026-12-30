@@ -39,6 +39,7 @@ from session_env import strip_session_env
 from skill_pin import carried_record
 
 BASELINE_TMPDIR = "VERI_BASELINE_TMPDIR"
+TURN_WAIT_SECONDS = 10
 
 
 def restore_carried_timeout(issue):
@@ -345,7 +346,7 @@ def conduct(text, issue, env, start=None):
         previous[signal.SIGTERM], previous[signal.SIGHUP] = unhandled, unhandled_hangup
     try:
         code = launch_and_relay(text, issue, env, Relaying(start or Start(), binary, collectors))
-        turns.shutdown()
+        concurrent.futures.wait([turns.submit(int)], timeout=TURN_WAIT_SECONDS)
         record_conductor_usage(issue, collectors.records, collectors.first_turn)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
