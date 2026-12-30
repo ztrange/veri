@@ -185,7 +185,7 @@ def test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_fi
     assert [(e["event"], e["kind"]) for e in events if e["event"].startswith("comment")] == [
         ("comment-queued", "green"), ("comment-queued", "red")]
     assert held_at_each_post == [True] * 3 and not held.exists()
-    assert code == 0
+    assert code == 2
 
 
 def test_a_held_text_too_long_alone_is_sent_as_consecutive_pieces_within_the_limit_that_join_to_it(monkeypatch, tmp_path):
@@ -262,3 +262,22 @@ def test_a_part_after_one_queued_behind_saved_entries_is_queued_too_and_lands_no
     assert [body.splitlines()[0] for body in posted] == ["saved 1", "saved 2", "saved 3"]
     left = [json.loads(line)["body"].splitlines()[0] for line in queue.entries_of(str(tmp_path))]
     assert left == ["saved 4", "saved 5", "green", "own"]
+
+
+def test_the_code_of_an_earlier_part_whose_comment_event_is_not_written_is_returned_over_the_last_parts_0(
+        monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    event = importlib.import_module("event")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    held_comments.keep_held(str(held), [("green", "green\n" * 6000)])
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: URL)
+    monkeypatch.setattr(event, "append_at", lambda place, name, fields: 2 if "kind=green" in fields else 0)
+
+    code = comment_post.send_parts(comment_post.Comment("7", "red", "own\n" * 10000))
+
+    assert code == 2
