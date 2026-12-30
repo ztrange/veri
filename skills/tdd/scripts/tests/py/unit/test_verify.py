@@ -2881,6 +2881,28 @@ def test_main_relaunches_a_branch_phase_reject_that_holds_only_leniently_written
         0, 2, [("relaunch", "no-verdict", None), ("verdict", None, "PASS")], b"every criterion is pinned\n")
 
 
+@pytest.mark.parametrize("lines", [
+    "UNCHECKED: an empty train raises\nUNCHECKED: a single gear turns\n",
+    "UNCHECKED: an empty train raises\nMOVED_GAP: lib/gears.py | turn | a single gear turns\n",
+], ids=["unchecked-alone", "beside-moved-gap"])
+def test_issue_6655_main_relaunches_a_branch_phase_reject_that_holds_only_unchecked_and_moved_gap_lines_as_no_verdict(
+        tmp_path, monkeypatch, capfdbinary, events, fake_processes, lines):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    supervised = answering_leaf(monkeypatch, fake_processes,
+                                f"VERDICT: REJECT\n{lines}".encode(),
+                                b"VERDICT: PASS\nevery criterion is pinned\n")
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
+    assert (code, len(supervised), marks, capfdbinary.readouterr().out) == (
+        0, 2, [("relaunch", "no-verdict", None), ("verdict", None, "PASS")], b"every criterion is pinned\n")
+
+
 def test_main_does_not_relaunch_a_green_phase_reject_that_holds_only_moved_gap_lines_6569(
         tmp_path, monkeypatch, capfdbinary, events, fake_processes):
     monkeypatch.chdir(tmp_path)
