@@ -198,7 +198,7 @@ def main(argv):
         return 2
     n = argv[0]
     CARRIED.clear()
-    wt = os.path.abspath(run_dir.worktree("", n))
+    wt = run_dir.worktree(run_dir.main_tree_from_files(), n)
     if not os.path.isdir(os.path.join(wt, ".tdd")):
         # Unmarked: the stage's lines would create the worktree's directory, which a stop before step 3 must not leave.
         # A conductor's launch has made it (its pid file) before preflight runs, so every launched preflight is marked.
