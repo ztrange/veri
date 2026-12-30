@@ -5,7 +5,6 @@ from typing import NamedTuple
 
 import entry
 import event
-import event_log
 import full_run_lock
 import launch_evidence
 import leaf_timeout
@@ -90,21 +89,6 @@ class Launch(NamedTuple):
     ownerfile: str
     retries: str
     watch: leaf_watch.Watch
-
-
-def red_awaits_pass(step):
-    last = None
-    try:
-        for rec in event_log.events(".", "launch", "verdict", skip_unreadable=True):
-            if str(rec.get("step")) != step or rec.get("phase") not in ("red", "pin"):
-                continue
-            if rec.get("event") == "launch" and rec.get("phase") == "red":
-                last = False
-            elif rec.get("event") == "verdict" and last is not None:
-                last = rec.get("verdict") == "PASS"
-    except OSError:
-        return False
-    return last is False
 
 
 def ledger_step(issue, step, **rule):
