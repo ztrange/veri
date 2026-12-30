@@ -17,3 +17,8 @@
 - Magic Literal: Replace Magic Literal — the phase names `"green"`, `"pin"` and `"refactor"` are each written out in 3 or more places in `skills/tdd/scripts/veri/metrics_tally.py`; name each once
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py`, the nested `attempt` helper in the new launch-died case repeats the ones in the stop/bail case and the after-`PASS` case, and the same `launch`, `exit` and `usage` takes are written inline in two other cases; lift one module-level helper
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py`, the same event-name list is written out in two `parametrize` decorators; share one module-level list
+### an attempt followed by a `preflight-refused` line and then a `conductor-start` line is not waste: a small case in `test_metrics_tally.py` ⟦added⟧ ⟦criterion 1⟧
+- Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_tally.py` is 425 lines, over the 400 limit; the attempt, waste and rework state with its handlers and `lost` could move to its own class and module
+- Long Function: Extract Function — `Tally.__init__` in `metrics_tally.py` has a 31-line body; the attempt-tracking attributes could be set up in their own method
+- Magic Literal: Replace Magic Literal — the event keys `"step"` and `"phase"` are written out many times across the `take_*` methods of `metrics_tally.py`
+- test-only | Duplicated Code: Extract Function — the `launch`/`exit`/`usage` trio of `take` calls in `test_metrics_tally.py` is repeated by local `attempt` helpers and inline in several tests, including this step's `preflight-refused` case; one module-level helper would serve them all
