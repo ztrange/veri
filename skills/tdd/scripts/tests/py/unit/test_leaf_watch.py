@@ -4,8 +4,9 @@ import json
 import os
 import types
 
-import pid_file
 import pytest
+
+import pid_file
 
 
 @pytest.fixture
