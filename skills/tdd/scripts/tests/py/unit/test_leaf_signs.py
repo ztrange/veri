@@ -282,3 +282,12 @@ def test_lock_waited_takes_all_of_the_second_line_up_to_a_newline_as_the_start_t
     marker.write_bytes(f"4343\n{second_line}\n".encode())
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is waited
+
+
+def test_lock_waited_raises_value_error_for_a_pid_of_more_digits_than_int_takes(tmp_path):
+    marker = tmp_path / "wait"
+    marker.write_text("9" * 5000 + "\nstarted\n")
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    with pytest.raises(ValueError):
+        leaf_signs.lock_waited(str(marker))

@@ -62,14 +62,20 @@ def lock_waited(marker):
     try:
         with open(marker, newline="", errors="replace") as f:
             text = f.read()
-        if not text.encode().strip():
-            return True
-        pid, _, *_ = text.splitlines()
-        first = text.split("\n")[0].strip(" \t")
-        if not re.fullmatch(r"[0-9]+", first) or int(first) < 1:
-            return False
-        with contextlib.suppress(PermissionError):
-            os.kill(int(pid), 0)
-    except (ValueError, OSError, OverflowError):
+    except OSError:
         return False
-    return same_start(text.split("\n")[1].strip(), int(pid))
+    if not text.encode().strip():
+        return True
+    lines = text.split("\n")
+    first = lines[0].strip(" \t")
+    if not re.fullmatch(r"[0-9]+", first):
+        return False
+    pid = int(first)
+    if pid < 1 or len(lines) < 2:
+        return False
+    try:
+        with contextlib.suppress(PermissionError):
+            os.kill(pid, 0)
+    except (OSError, OverflowError):
+        return False
+    return same_start(lines[1].strip(), pid)
