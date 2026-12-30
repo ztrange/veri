@@ -52,3 +52,10 @@ def test_5255_the_call_shapes_hold_only_the_run_place_writers():
     calls = journal_schema.CALLS
     assert ("event", "mark") not in calls and ("event", "append") not in calls
     assert ("event", "mark_at") in calls and ("event", "append_at") in calls
+
+
+def test_6634_a_bare_mark_call_is_walked_inside_launch_gates_and_in_no_unlisted_module():
+    source = '\nmark(role, env, "alpha", "one=1", f"two={two}")\n'
+
+    assert journal_schema.writer_calls(source, "launch_gates") == [(2, "alpha", ["one", "two"])]
+    assert journal_schema.writer_calls(source, "unlisted_module") == []
