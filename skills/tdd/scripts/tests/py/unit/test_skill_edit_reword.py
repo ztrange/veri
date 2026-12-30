@@ -114,3 +114,17 @@ def test_a_row_answer_of_develop_row_launches_verify_row_with_old_text_new_text_
     carried = [(command, [part in prompt for part in (ROW_TEXT, new_text, *sections)])
                for name, command, prompt in launched if name == "verify-row"]
     assert carried == [("run-leaf.sh", [True, True, True, True, True])]
+
+
+def test_the_verify_row_prompt_holds_neither_the_trace_reason_nor_a_develop_row_word_outside_its_row_line_6608(
+        tmp_path, monkeypatch, run_cli):
+    outside = ("Quokka", "narwhal", "axolotl", "pangolin")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    answer = "%s %s\n\n%s %s\nROW A2 The widget has round corners." % outside
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, {"develop-row": answer})
+
+    leaked = [[part for part in (REASON, *outside) if part in prompt]
+              for name, _, prompt in launched if name == "verify-row"]
+    assert leaked == [[]]
