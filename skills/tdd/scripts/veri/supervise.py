@@ -611,7 +611,7 @@ def launch_plan(argv):
     if isinstance(numbers, Refusal):
         return numbers
     heartbeat, tool_idle, retries = numbers
-    poll = tunables.read("VERI_POLL", unless_empty="1")
+    poll = leaf_watch.poll_setting()
     name = argv[0]
     if top := event.toplevel():
         os.chdir(top)

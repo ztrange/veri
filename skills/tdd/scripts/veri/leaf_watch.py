@@ -101,6 +101,10 @@ def log_in_flight_tool(log):
         return None
 
 
+def poll_setting():
+    return tunables.read("VERI_POLL", unless_empty="1")
+
+
 def pause(poll):
     try:
         secs = float(poll)

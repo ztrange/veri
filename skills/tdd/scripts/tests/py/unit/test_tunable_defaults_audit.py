@@ -26,10 +26,10 @@ EXEMPT = {
         "VERI_POLL, default 10 here, 1 elsewhere: two purposes, two defaults, declined",
     ("parallel_conductors.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
-    ("supervise.py", "VERI_POLL"):
+    ("leaf_watch.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
     ("wait_ci.py", "VERI_POLL"):
-        "VERI_POLL, default 10 here, 1 in supervise.py and wait_leaf.py: two purposes, declined",
+        "VERI_POLL, default 10 here, 1 in leaf_watch.py and wait_leaf.py: two purposes, declined",
     ("wait_leaf.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
     ("build_develop_prompt.py", "VERI_ISSUE"):
