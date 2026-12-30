@@ -71,6 +71,14 @@ VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"
 BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
 
 
+ECHOES_STATUS = r"\becho\s.*\$\?\"?$"
+
+
+def printed_failure(command, output):
+    """Whether `command` ends by echoing `$?` and the code that ends `output` is not 0."""
+    return bool(re.search(ECHOES_STATUS, command or "") and re.search(r"[1-9]\d*$", output))
+
+
 def only_reads(command):
     """Whether `command` runs only READING_COMMANDS and assignments, joined by JOINERS, redirected by REDIRECTS."""
     if "`" in command or "$(" in command:
@@ -259,7 +267,9 @@ class ConductorLog:
             self.opened["exited_3"] |= {self.commands.get(block.get("tool_use_id")) for block in results
                                         if block.get("is_error")
                                         and str(block.get("content")).split("\n")[0] == "Exit code 3"}
-        if any(block.get("is_error") for block in results):
+        if any(block.get("is_error")
+               or printed_failure(self.commands.get(block.get("tool_use_id")), str(block.get("content")))
+               for block in results):
             self.turn_rows.not_next.add(self.next_position())
 
     def add_turn(self, record, names, called):
