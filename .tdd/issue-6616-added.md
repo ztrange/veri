@@ -3,7 +3,7 @@
 - [x] A fence made of tildes is read as a fence: when the only change is inside it, `changed_sentences` returns exactly that fence and not the unchanged paragraph after it (a unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`). The flag: `_sentences` does not recognise a `~~~` fence, so a change inside one reports the unchanged paragraph after it ⟦added⟧ ⟦criterion 1⟧
 - [x] A changed four-backtick fence that holds a three-backtick fence is returned by `changed_sentences` whole, as one string (a unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`). The flag: `_sentences` splits a four-backtick fence at its inner three-backtick lines, so a change inside it returns `x=4` rather than the whole fence ⟦added⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose opening line is indented (under a list item) is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a tilde (`~~~`) fence is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a blank line holding only spaces or tabs splits paragraphs ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the text between fences is split after `!` and `?`, not only after `.` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
