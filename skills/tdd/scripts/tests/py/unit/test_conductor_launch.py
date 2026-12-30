@@ -792,3 +792,48 @@ def test_6604_conduct_stops_waiting_for_a_turn_line_still_blocked_at_session_end
     released.set()
 
     assert (returned_while_blocked, unblocked.wait(1), code) == (True, True, 3)
+
+
+def test_6604_conduct_never_writes_the_turn_lines_queued_behind_one_it_gave_up_on(
+        launching, main_tree, monkeypatch, capfd, fake_processes):
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    git_dir = run_state_of(main_tree).parent / ".git"
+    git_dir.mkdir(parents=True)
+    (git_dir / "HEAD").write_text("ref: refs/heads/tdd/4242-slug\n")
+    for config in (git_dir / "config", main_tree / ".git" / "config"):
+        config.write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+    monkeypatch.setattr(launching, "TURN_WAIT_SECONDS", 0.05)
+    blocked, released = threading.Event(), threading.Event()
+
+    def push_that_blocks_once(top, issue):
+        if not blocked.is_set():
+            blocked.set()
+            released.wait(5)
+
+    monkeypatch.setattr(importlib.import_module("run_records"), "push", push_that_blocks_once)
+    usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
+                           "cache_creation_input_tokens"), 5)
+    result = {"type": "result", "session_id": "4d1a", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 3,
+              "total_cost_usd": 0.5, "usage": usage}
+    records = [assistant_record("msg_%d" % number, session_id="4d1a") for number in (1, 2, 3)] + [result]
+
+    def claude_that_ends_its_session(line, **kwargs):
+        os.write(1, b"".join(json.dumps(record).encode() + b"\n" for record in records))
+        return 0, "", ""
+
+    fake_processes.answers({"claude": claude_that_ends_its_session}, default=(0, "", ""))
+    monkeypatch.setattr(launching, "verdict_posted", lambda issue: True)
+    threads_before = set(threading.enumerate())
+
+    launching.conduct(b"the prompt", "4242", {})
+    released.set()
+    for thread in set(threading.enumerate()) - threads_before:
+        thread.join(1)
+
+    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
+    rows = map(json.loads, journal.read_text().splitlines())
+    assert [(row["event"], row.get("num_turns")) for row in rows if row["event"] in ("conductor-turn", "usage")] == [
+        ("conductor-turn", "1"), ("usage", "3")]
