@@ -155,6 +155,22 @@ def test_the_verify_row_prompt_holds_neither_the_trace_reason_nor_a_develop_row_
     assert leaked == [[]]
 
 
+def test_the_verify_row_prompt_holds_nothing_of_the_issue_body_outside_its_problem_goal_and_criteria_6608(
+        tmp_path, monkeypatch, run_cli):
+    outside = ("Quokka", "narwhal", "axolotl", "pangolin")
+    body = ("%s\n\n## Problem\n\nWidgets roll.\n\n## Goal\n\nKeep them.\n\n## Acceptance criteria\n\n- [ ] They stay.\n\n"
+            "## Blocked by\n\n%s\n\n## Requirements\n\n### unit.md\n\n" % outside[:2] + HEADER
+            + "| A1 | The widget is blue. | %s |\n| A2 | %s | shape |\n\n## Notes\n\n%s\n" % (outside[2], ROW_TEXT, outside[3]))
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                                     {"develop-row": "ROW A2 The widget has round corners.",
+                                      "verify-row": "REJECT the new text is not true of the code"})
+
+    leaked = [[part for part in outside if part in prompt]
+              for name, _, prompt in launched if name == "verify-row"]
+    assert leaked == [[]]
+
+
 def test_a_develop_row_answer_with_no_row_or_cannot_line_and_the_retries_spent_exits_2_naming_develop_row_6608(
         tmp_path, monkeypatch, run_cli):
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
