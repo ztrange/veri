@@ -36,6 +36,8 @@ FIRST_TRY_KEYS = ("verified_steps", "first_try_pass", "revise_cycles")
 
 UNNAMED = "unnamed"
 
+Subject = collections.namedtuple("Subject", "phase step line")
+
 
 def reading(mark, clock, clocked):
     """The `clock` ("ts" or "awake") reading of an event mark; None when the mark is missing or, for
@@ -109,7 +111,8 @@ class Tally:
             (line.get("step", ""), line.get("phase", ""), line.get("attempt", ""), line.get("actor")))
         return re.sub(r"-[0-9]+$", "", name) if name else UNNAMED
 
-    def rows_for(self, phase, step, line):
+    def rows_for(self, subject):
+        phase, step, line = subject
         rows = [r for r in [self.model_row(line)] if r is not None]
         if phase:
             rows.append(self.row_in(self.counts, phase, PHASE_COLUMNS))
@@ -118,8 +121,8 @@ class Tally:
             rows.append(self.row_in(self.steps, step, STEP_COLUMNS))
         return rows
 
-    def add_seconds(self, phase, step, line, column, seconds):
-        for row_of in self.rows_for(phase, step, line):
+    def add_seconds(self, subject, column, seconds):
+        for row_of in self.rows_for(subject):
             row_of[column] += seconds
 
     def attempt_in(self, phase, step, attempt):
@@ -127,8 +130,9 @@ class Tally:
             return None
         return self.attempts_spent.setdefault((step, phase, attempt), {WALL: 0, DOLLARS: 0.0})
 
-    def add_cost(self, phase, step, line):
-        rows = self.rows_for(phase, step, line) + [self.total]
+    def add_cost(self, subject):
+        rows = self.rows_for(subject) + [self.total]
+        line = subject.line
         for heading, field in COSTS:
             reported = line.get(field) or 0
             amount = float(reported) if heading in MONEY else int(reported)
@@ -200,14 +204,14 @@ class Tally:
         launch = self.launched.get((step, phase, line.get("attempt", "")))
         awake = span(reading(launch, "awake", self.clocked), reading(line, "awake", self.clocked))
         seconds = int(awake if awake is not None else (line.get("secs") or 0))
-        self.add_seconds(phase, step, line, "wall s", seconds)
+        self.add_seconds(Subject(phase, step, line), "wall s", seconds)
         if attempt is not None:
             attempt[WALL] += seconds
         if phase == "refactor":
             self.open_pass(step)[WALL] += seconds
 
     def take_usage(self, line, attempt):
-        self.count_usage(line.get("phase", ""), line.get("step", ""), attempt, line)
+        self.count_usage(Subject(line.get("phase", ""), line.get("step", ""), line), attempt)
 
     def take_conductor_turn(self, line, attempt):
         self.last_turn_lines[line["session"]] = line
@@ -317,10 +321,10 @@ class Tally:
         **dict.fromkeys(CELL_MARKS, take_cell_mark),
     }
 
-    def count_usage(self, phase, step, attempt, line):
-        self.add_seconds(phase, step, line, "API s",
-                         int(line.get("duration_api_ms") or 0) // 1000)
-        self.add_cost(phase, step, line)
+    def count_usage(self, subject, attempt):
+        phase, step, line = subject
+        self.add_seconds(subject, "API s", int(line.get("duration_api_ms") or 0) // 1000)
+        self.add_cost(subject)
         dollars = float(line.get(COST_KEY) or 0)
         if attempt is not None:
             attempt[DOLLARS] += dollars
