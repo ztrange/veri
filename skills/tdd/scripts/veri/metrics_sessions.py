@@ -151,7 +151,8 @@ def count_families(turn_rows, open_turn_rows, result_output):
 
 
 def start_session(opened):
-    opened.update(rows=[], turns=0, cost=0.0, priced=True, contexts=[], turns_of=[], families=[], answered=False)
+    opened.update(rows=[], turns=0, cost=0.0, priced=True, contexts=[], turns_of=[], families=[], answered=False,
+                  exited_3=set())
 
 
 def result_session(record, sessions, shown_turns):
@@ -197,7 +198,7 @@ class ConductorLog:
 
     def __init__(self):
         self.sessions, self.turn_rows, self.opened, self.seen_ids = [], TurnRows(), {}, {}
-        self.calls = {}
+        self.calls, self.commands = {}, {}
         start_session(self.opened)
 
     def close_unended(self):
@@ -232,7 +233,9 @@ class ConductorLog:
         message = record.get(MESSAGE_KEY) or {}
         used = content_blocks(record, "tool_use")
         called = self.calls.setdefault(message.get(ID_KEY), [])
-        called.extend(call_kind(block) for block in used)
+        for block in used:
+            command = self.commands[block.get(ID_KEY)] = (block.get("input") or {}).get("command")
+            called.append("wait" if command in self.opened["exited_3"] else call_kind(block))
         calls = json.dumps([block.get("input") for block in used], ensure_ascii=False)
         names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
         if message.get(ID_KEY) is not None:
@@ -248,6 +251,8 @@ class ConductorLog:
         results = content_blocks(record, "tool_result")
         if results:
             self.opened["answered"] = True
+            self.opened["exited_3"] = {self.commands.get(block.get("tool_use_id")) for block in results
+                                       if str(block.get("content")).split("\n")[0] == "Exit code 3"}
         if any(block.get("is_error") for block in results):
             self.turn_rows.not_next.add(self.next_position())
 

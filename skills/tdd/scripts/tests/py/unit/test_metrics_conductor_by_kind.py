@@ -371,3 +371,15 @@ def test_6615_a_process_substitution_running_another_command_in_a_veri_script_li
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_a_turn_repeating_word_for_word_the_command_that_just_exited_3_is_of_kind_wait(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615"}
+    first = calling(turn(1, 150), ("Bash", command))
+    repeating = calling(turn(2, 160), ("Bash", command))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*first, failed("t0", 3), *repeating, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "wait": 1}

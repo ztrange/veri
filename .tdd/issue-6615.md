@@ -29,7 +29,7 @@
 - [x] a command substitution running only a veri script inside a veri script's line, as in `VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-7.md)" $S/event.sh step-start`, leaves the turn `next` ⟦criterion 1⟧
 - [x] a command substitution running any other command inside a veri script's line, such as `$(git rev-parse HEAD)`, makes the turn `other`, not `next` ⟦criterion 1⟧
 - [x] a turn whose veri script's line holds a process substitution running another command, as `$S/event.sh step-start <(git rev-parse HEAD)` does, is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
-- [ ] a turn whose every tool call repeats, word for word, a command whose result just before it exited 3 is of kind `wait` ⟦criterion 1⟧
+- [x] a turn whose every tool call repeats, word for word, a command whose result just before it exited 3 is of kind `wait` ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] a turn that repeats, word for word, a veri script whose result just before it exited 0 is `next`, not `wait` ⟦criterion 1⟧
 - [ ] a turn that repeats a command that has just exited 3 beside a tool call that repeats none is `other`, not `wait` ⟦criterion 1⟧
 - [ ] a message whose tool calls come in several records of one message id is one turn given one kind from all its calls: a reading call in one record and a veri script in the next make it one `other` turn ⟦criterion 1⟧
