@@ -405,6 +405,23 @@ def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_
     assert marks == [("usage", ["output_tokens=5", "first_turn_cache_read_input_tokens=3"])]
 
 
+def test_the_conductors_closing_usage_line_carries_the_session_of_its_result_record_and_a_leafs_gains_no_key(
+        launching, main_tree, fake_processes):
+    fake_processes.answers({}, default=(0, "", ""))
+    run_state_of(main_tree).parent.mkdir(parents=True)
+    usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
+                           "cache_creation_input_tokens"), 5)
+    record = {"type": "result", "session_id": "4d1a", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1,
+              "total_cost_usd": 0.5, "usage": usage}
+
+    launching.record_conductor_usage("4242", [record], [])
+
+    written = (run_state_of(main_tree) / "events.jsonl").read_text().splitlines()
+    closing = [(row["event"], row.get("session")) for row in map(json.loads, written)]
+    leaf_keys = [pair.partition("=")[0] for pair in launching.harvest_usage.usage_pairs(record)]
+    assert (closing, "session" in leaf_keys) == ([("usage", "4d1a")], False)
+
+
 @pytest.mark.parametrize("registered, branches, passed", [
     (True, "", True),
     (False, "refs/heads/tdd/4242-slug\n", True),

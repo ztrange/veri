@@ -126,7 +126,7 @@ EVENTS = {
              " output_tokens:whole cache_read_input_tokens:whole cache_creation_input_tokens:whole model:text,empty"
              " model_usage?:json first_turn_cache_creation_input_tokens?:whole"
              " first_turn_cache_read_input_tokens?:whole"
-             " first_turn_input_tokens?:whole name?:text",
+             " first_turn_input_tokens?:whole name?:text session?:text",
     "verdict": "verdict:(PASS|REJECT|malformed) reason:text,empty cause?:(no-verdict|verify-timeout)"
                " check?:(1|2|3|4|5) tree?:sha name?:text",
     "verify-branch-skipped": "reason:(switched-off)",
