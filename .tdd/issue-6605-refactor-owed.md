@@ -376,3 +376,6 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name the outp
 - Magic Literal: Replace Magic Literal — name the `"build_bytes"` key, written out repeatedly across `build_bytes` and `go_build_bytes` in `skills/tdd/scripts/veri/codebase_health.py`, as a constant like `TOTAL_TESTS`
 - test-only | Duplicated Code: Extract Function — the two no-`go`-executable cases at the end of `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` repeat the Go file set-up and the faked process answers; move that set-up into one helper
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` is longer than 400 lines; move the Go cases into their own test file
+### fix what verify-branch rejected: UNPINNED: CH4: a tracked dangling symlink under the shipped folder does not abort the measurement (currently exits 2) ⟦branch-repair⟧ ⟦criterion 4⟧
+- Magic Literal: Replace Magic Literal — the `"build_bytes"` key is written out repeatedly across `build_bytes` and `go_build_bytes` in skills/tdd/scripts/veri/codebase_health.py; name it once as a module constant, as `TOTAL_TESTS` and `FUNCTIONS_TESTED` are
+- test-only | Large Module: Extract Class — skills/tdd/scripts/tests/py/unit/test_codebase_health.py is longer than 400 lines; split its cases by the figure they cover
