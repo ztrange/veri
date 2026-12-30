@@ -134,6 +134,7 @@ class Fold:
     bails: list                 # every bail event in log order, as {cause, classification, phase, step}; a key the
                                 # event lacks is None
     bails_and_switches: list    # (label, ts, cause or mode) of every bail and vish-takeover event in log order
+    caused_by: object            # the issue number the last caused-by event names, or None
     issue_wall: object          # seconds summed over the launches, or None while the run has no ending
     asleep: object              # seconds of that span the machine was not running, or None
     steps_done: object          # steps recovered plus ticked full-suite lines, or the ledger's done steps when
@@ -328,6 +329,8 @@ def journal_fields(marks, models):
             "bails_and_switches": [(label, mark.get("ts"), mark.get(key)) for mark in marks
                                    for event, (label, key) in lane_events.items()
                                    if mark.get("event") == event and "ts" in mark],
+            "caused_by": next((mark.get("caused_by") for mark in reversed(marks) if mark.get("event") == "caused-by"),
+                              None),
             "flaked": [name for mark in marks if mark.get("event") == "suite-flake"
                        for name in str(mark.get("files", "")).split(",")],
             "model_knobs": dict({knob: tunables.read(knob) for knob in

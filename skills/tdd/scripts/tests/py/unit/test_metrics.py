@@ -192,6 +192,24 @@ def test_a_vish_takeover_prints_a_switch_line_among_the_bail_lines_after_lane_in
                                 "Bail: 1790000400 revise-exhausted"]
 
 
+def test_6645_the_report_prints_one_caused_by_line_from_the_last_event_between_the_bail_lines_and_suite_flakes(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP + [
+        {"event": "caused-by", "caused_by": "8", "ts": 1790000100},
+        {"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200},
+        {"event": "suite-flake", "files": "tests/a.py", "ts": 1790000300},
+        {"event": "caused-by", "caused_by": "7", "ts": 1790000400}])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_LABEL", raising=False)
+
+    lines = render(metrics, capsys).split("\n")
+
+    at = lines.index("Lane: ready-for-agent")
+    assert lines[at:at + 4] == ["Lane: ready-for-agent", "Bail: 1790000200 stuck", "Caused by: #7",
+                                "Suite flakes: tests/a.py."]
+    assert [line for line in lines if line.startswith("Caused by:")] == ["Caused by: #7"]
+
+
 def test_a_bail_or_vish_takeover_with_no_ts_prints_no_line_beside_the_ones_that_have_a_ts_6224(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP + [
         {"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200},
