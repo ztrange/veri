@@ -1254,3 +1254,29 @@ def test_a_step_with_no_untraced_row_to_correct_does_not_read_the_issue_body_fro
 
     code, _, err = ran
     assert (code, [argv for argv in processes.argvs if pathlib.Path(argv[0]).name == "gh"]) == (3, []), err
+
+
+def test_the_row_reworded_event_carries_issue_phase_step_and_actor_from_the_environment_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    monkeypatch.setenv("VERI_PHASE", "green")
+    monkeypatch.setenv("VERI_STEP", "3")
+    monkeypatch.setenv("VERI_ACTOR", "developer")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.", "verify-row": "PASS true of the code"},
+                          journal=True)
+
+    log = tmp_path / ".tdd" / "events.jsonl"
+    lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    assert [(line.get("issue"), line.get("phase"), line.get("step"), line.get("actor"))
+            for line in lines if line["event"] == "row-reworded"] == [("7", "green", "3", "developer")]
