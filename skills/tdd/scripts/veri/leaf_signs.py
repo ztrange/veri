@@ -82,4 +82,6 @@ def lock_waited(marker):
 
 
 def tool_idleness(seen, now, cpu, lines, window):
+    if now - seen[0] < window:
+        return seen, ""
     return seen, f"no descendant CPU for {now - seen[0]}s (VERI_TOOL_IDLE window {window}s)"

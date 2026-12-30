@@ -299,3 +299,9 @@ def test_tool_idleness_is_seen_unchanged_and_the_reason_once_no_cpu_change_and_n
 
     assert leaf_signs.tool_idleness((100, 7), now, 7, [], 600) == (
         (100, 7), f"no descendant CPU for {idle}s (VERI_TOOL_IDLE window 600s)")
+
+
+def test_tool_idleness_is_seen_unchanged_and_no_reason_one_second_short_of_the_window():
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, 7), 699, 7, [], 600) == ((100, 7), "")
