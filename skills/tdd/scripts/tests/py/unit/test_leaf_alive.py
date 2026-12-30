@@ -20,3 +20,19 @@ def test_6635_live_leaf_answers_the_pid_as_written_and_the_rest_of_the_line_as_t
     monkeypatch.setattr(os, "kill", kill)
 
     assert leaf_alive.live_leaf(str(ownerfile)) == ("0042", "verify  trace rows")
+
+
+def test_6635_live_leaf_answers_an_empty_name_for_a_live_pid_alone_on_one_line_with_no_start_time(
+        tmp_path, monkeypatch, fake_processes):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("4242\n")
+    monkeypatch.chdir(tmp_path)
+
+    def kill(pid, sig):
+        if (pid, sig) != (4242, 0):
+            raise ProcessLookupError(pid)
+
+    monkeypatch.setattr(os, "kill", kill)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) == ("4242", "")
