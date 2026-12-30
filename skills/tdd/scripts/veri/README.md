@@ -615,7 +615,6 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `supervise.sh`: the watchdog every leaf runs under. It gives each attempt's leaf `VERI_LEAF_DEADLINE`, the second on its awake clock at which that attempt's hard timeout ends it as reckoned at its start (a wait for the full-run lock moves the kill later, never the time given), or the earlier time it was itself started with.
 - `wait-leaf.sh`: wait for a detached leaf's completion file.
 - `leaf_tree_guard`: snapshot the repository before a verifier leaf or a supervised verdict, report what it changed and put it back.
-- `process_tree`: the leaf's process tree; `kill_tree(leaf, kill_poll)` and `end_seen(seen, kill_poll)` end it, `descendant_starts(pid)` and `tree_cpu_seconds(pid)` read it.
 - `production_snapshot`: `ProductionSnapshot()` holds the modified tracked non-test files a red leaf must not change; `restore()` puts them back, yielding each path written.
 
 ## context_limits
@@ -671,6 +670,10 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 ## leaf_role
 - `leaf_role(name)`: dict of `VERI_ACTOR`, `VERI_PHASE`, `VERI_ATTEMPT`; `None` after a stderr message for a bad name.
 - `is_revise(name)`: True for `revise-*` and `develop-exhausted`.
+
+## process_tree
+- The leaf's process tree. `kill_tree(leaf, kill_poll)` and `end_seen(seen, kill_poll)` end it, `descendant_starts(pid)` and `tree_cpu_seconds(pid)` read it.
+- `captured(*args)`: the CompletedProcess of one command, stdout captured and stderr dropped; `answered(*args)`: its stdout without trailing newlines, `None` when it fails.
 
 ## supervise
 - `still_alive_owner(ownerfile, root="")`: `(pid, name)` of the leaf `.tdd/leaf.owner` names while it is alive, the rule by which `supervise.sh` tells a live owner: it refuses a launch under another name at once, and one under the owner's own name only when the pid outlives the `owner_ended` wait; `None` once its `.tdd/<name>.exit` exists, its pid answers no `kill 0` or its start time differs. `fused.launch` refuses on it and `run_step` waits on it (#5044).
