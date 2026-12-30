@@ -313,3 +313,9 @@ def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_cpu_cha
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
     assert leaf_signs.tool_idleness((100, last_cpu), 750, cpu, [], 600) == ((750, cpu), "")
+
+
+def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_a_new_line_holds_text():
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, 7), 750, 7, [b"\n", b"working\n"], 600) == ((750, 7), "")

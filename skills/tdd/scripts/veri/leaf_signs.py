@@ -82,7 +82,7 @@ def lock_waited(marker):
 
 
 def tool_idleness(seen, now, cpu, lines, window):
-    if cpu is None or cpu != seen[1]:
+    if cpu is None or cpu != seen[1] or lines:
         return (now, cpu), ""
     if now - seen[0] < window:
         return seen, ""
