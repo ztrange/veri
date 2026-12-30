@@ -301,3 +301,13 @@ def test_a_changed_sentence_holding_a_full_stop_no_whitespace_follows_returns_wh
     changed = skill_edit_trace.changed_sentences(text.format("old"), text.format("new"))
 
     assert changed == ["Tag v1.2 holds the new flag."]
+
+
+@pytest.mark.parametrize("marker", [">\t", ">  ", "> > "], ids=["tab", "two-spaces", "nested-quote"])
+def test_a_change_inside_a_fence_behind_any_quote_marker_spacing_returns_that_fence_alone_6616(marker):
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n{0}```\n{0}x={1}\n{0}```\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(marker, 2), text.format(marker, 4))
+
+    assert [sentence.replace(">", "").split() for sentence in changed] == [["```", "x=4", "```"]]
