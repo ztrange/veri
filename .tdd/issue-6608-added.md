@@ -23,7 +23,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a corrected row under a `### <unit> (new)` heading is found and replaced ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a develop-row answer that repeats an identical `ROW` line is accepted ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a `CANNOT <id>` line with no reason is accepted as a CANNOT answer ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: after a verify-row REJECT, the develop-row answer line is also printed to stderr ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: after a verify-row REJECT, the develop-row answer line is also printed to stderr ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a non-zero return from posting the row-reworded comment, as opposed to a raised NoAnswer, exits 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a `### ✏️ Row reworded` comment is recognised as one of veri's own comments (`VERI_COMMENT_PREFIXES`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `row-reworded` is a valid `kind` of the `comment-queued` event ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
