@@ -336,3 +336,18 @@ def test_6645_a_later_launch_writes_a_caused_by_event_when_the_last_one_names_an
     path = Path(journal_files.journal_path(str(start.wt), "12"))
     events = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
     assert (codes, [e["caused_by"] for e in events if e["event"] == "caused-by"]) == ([0, 0, 0], ["7", "8", "7"])
+
+
+def test_6645_the_last_of_several_caused_by_lines_under_what_happened_is_the_one_written(start, monkeypatch, tmp_path):
+    journal_files = importlib.import_module("veri.journal_files")
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("VERI_ACTOR", raising=False)
+    (start.wt / ".git").mkdir()
+    (start.wt / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    body = "## What happened\n\nIt broke.\nCaused by: #7\nCaused by: #9\n"
+
+    code, out, err, fake = start(answers={("capture-spec.sh", None): (0, body)})
+
+    path = Path(journal_files.journal_path(str(start.wt), "12"))
+    events = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    assert (code, [e["caused_by"] for e in events if e["event"] == "caused-by"]) == (0, ["9"])
