@@ -296,7 +296,7 @@ def count_file(name, kind, line_limit, figures):
     return 0 if GO_BUILD_LINE.search(text) else tests
 
 
-def repository_figures(names):
+def tally_files(names, language):
     source_suffixes = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
     code_kind = "code"
     line_limits = {code_kind: 400, "test": 1000}
@@ -306,7 +306,6 @@ def repository_figures(names):
     functions = {}
     go_unit_tests = 0
     go_code_files = []
-    language = GO_SUFFIX if GO_MOD in names else PYTHON_SUFFIX
     for name in names:
         if not name.endswith(source_suffixes) or os.path.islink(name):
             continue
@@ -322,6 +321,12 @@ def repository_figures(names):
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
+    return figures, functions, go_unit_tests, go_code_files
+
+
+def repository_figures(names):
+    language = GO_SUFFIX if GO_MOD in names else PYTHON_SUFFIX
+    figures, functions, go_unit_tests, go_code_files = tally_files(names, language)
     fast_figures, reasons = (fast_run_figures(functions) if language == PYTHON_SUFFIX
                              else go_fast_run_figures(go_unit_tests, go_code_files))
     figures.update(fast_figures)
