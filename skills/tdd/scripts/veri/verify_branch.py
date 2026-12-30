@@ -56,31 +56,13 @@ def main(argv):
     marker = os.path.join(wt, ".tdd/issue-%s-branch-verified" % n)
     if os.path.exists(marker) and open(marker).read().strip() == tip:
         return 0
-    tip, halted = reviewed_tip(BranchRun(n, wt, settled), tip)
+    tip, halted = branch_review.passed_tip(BranchRun(n, wt, settled), tip, launch_and_wait, repair)
     if halted is not None:
         return halted
     record_moved_gaps(n, wt)
     with open(marker, "w") as f:
         f.write(tip + "\n")
     return 0
-
-
-def reviewed_tip(run, tip):
-    """(the tip that passed review, None), or (None, the stage's exit)."""
-    passed = os.path.join(run.wt, ".tdd/issue-%s-branch-passed" % run.n)
-    if os.path.exists(passed) and open(passed).read().strip() == tip:
-        return tip, None
-    code, halted = launch_and_wait(run)
-    if halted is not None:
-        return None, halted
-    if code == 1:
-        return None, repair(run.n, run.wt)
-    if code != 0:
-        return None, code
-    tip = fused.checked("1", "git", "rev-parse", "HEAD", cwd=run.wt).strip()
-    with open(passed, "w") as f:
-        f.write(tip + "\n")
-    return tip, None
 
 
 def launch_and_wait(run):
