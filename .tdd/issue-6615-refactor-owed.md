@@ -150,3 +150,4 @@ applied | a564360fef1a0060aa00e7d20feb6eca63ce4738 | Magic Literal: Replace Magi
 not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_sessions.py` is 412 lines, over the 400 limit; move the command classification (`only_reads`, `call_kind`, `printed_failure` and their patterns) into its own module
 taken | Leaky Scope: Move Statements into Function — `ECHOES_STATUS` in `metrics_sessions.py` is a module-level name used only by `printed_failure`
 applied | 148fb8b9d31eda6b03dd70e2e1c28dfafa151fbf | Leaky Scope: Move Statements into Function — `ECHOES_STATUS` in `metrics_sessions.py` is a module-level name used only by `printed_failure`	refactor: move ECHOES_STATUS into printed_status (#6615)
+taken | Magic Literal: Replace Magic Literal — the `"content"` key is written out three times in `metrics_sessions.py` (in `content_blocks` and twice in `ConductorLog.take_user`); name it as the other record keys are
