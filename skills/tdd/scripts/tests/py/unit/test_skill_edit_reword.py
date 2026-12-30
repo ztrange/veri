@@ -597,3 +597,36 @@ def test_a_pass_answer_of_verify_row_posts_a_row_reworded_comment_with_id_old_ne
     assert ([(number, [part in text for part in ("A2", ROW_TEXT, new_text, reason)]) for number, text in posted],
             [line.get("kind") for line in lines if line["event"] == "comment"]) == (
         [("7", [True, True, True, True])], ["row-reworded"])
+
+
+def test_no_answer_from_github_to_the_row_reworded_comment_not_queued_exits_2_with_old_and_new_text_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    new_text = "The widget has round corners."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    comment = importlib.import_module("veri.comment")
+
+    def refused(number, text):
+        raise comment.github.NoAnswer("")
+
+    monkeypatch.setattr(comment.github, "gh_issue_comment", refused)
+    monkeypatch.setattr(comment.github_queue, "down", lambda top: False)
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"}, ran,
+                          journal=True)
+
+    code, _, err = ran
+    said = [(ROW_TEXT in line, new_text in line) for line in err.split("\n")
+            if line.startswith("skill-edit-step.sh: no-verdict:")]
+    log = tmp_path / ".tdd" / "events.jsonl"
+    lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    assert (code, said, [line["event"] for line in lines if line["event"] == "row-reworded"]) == (
+        2, [(True, True)], ["row-reworded"]), err

@@ -144,5 +144,12 @@ def propose(request, line):
             number = re.search(r"\d+", os.path.basename(issue))[0]
             text = "### ✏️ Row reworded — %s\n\nOld: %s\n\nNew: %s\n\n%s\n" % (
                 row_id, old, new[1], lines[-1].partition(" ")[2])
-            comment.post_and_record(comment.Comment(number, "row-reworded", text))
+            try:
+                unrecorded = comment.post_and_record(comment.Comment(number, "row-reworded", text))
+            except NoAnswer:
+                unrecorded = 2
+            if unrecorded:
+                print("skill-edit-step.sh: no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
+                      "old: %s new: %s" % (old, new[1]), file=sys.stderr)
+                return 2
     print(last, file=sys.stderr)
