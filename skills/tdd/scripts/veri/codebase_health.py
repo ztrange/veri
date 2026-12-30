@@ -209,13 +209,13 @@ def go_dependencies():
     GO_MODULE = re.compile(r" v\S+(.*)")
     with open(GO_MOD) as go_mod:
         required = GO_REQUIRE.findall(GO_COMMENT_LINE.sub("", go_mod.read()))
-    comments = [comment for block, line in required for comment in GO_MODULE.findall(block or line)]
+    module_tails = [tail for block, line in required for tail in GO_MODULE.findall(block or line)]
     if any(line.startswith("(") for _, line in required):
         for key in ("dependencies", "dependencies_direct"):
             left_out(key, f"a require block in {GO_MOD} is never closed")
         return {}
-    return {"dependencies": len(comments),
-            "dependencies_direct": sum("// indirect" not in comment for comment in comments)}
+    return {"dependencies": len(module_tails),
+            "dependencies_direct": sum("// indirect" not in tail for tail in module_tails)}
 
 
 def go_entered(profile, names):
