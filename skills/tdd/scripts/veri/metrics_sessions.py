@@ -24,6 +24,8 @@ USAGE_KEY = "usage"
 TURNS_KEY = "turns"
 MESSAGE_KEY = "message"
 CONTEXTS_KEY = "contexts"
+INPUT_KEY = "input"
+COMMAND_KEY = "command"
 
 DOLLARS = "$"
 DOLLAR_FIGURE = "$%.2f"
@@ -104,13 +106,13 @@ def only_reads(command):
 def call_kind(block):
     """`next`, `read` or `other`: the kind a turn making only calls like this one is of."""
     if block.get("name") == "Bash":
-        command = (block.get("input") or {}).get("command") or ""
+        command = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY) or ""
         bare = re.sub(QUOTED, lambda quoted: re.sub("[;|&\n]", "_", quoted[0]), command).rstrip(";\n")
         if only_reads(command):
             return "read"
         parts = re.split(JOINED, bare)
         beside = [part for part in parts if not re.match(VERI_SCRIPT, part)]
-        substituted = [{"name": "Bash", "input": {"command": inner}}
+        substituted = [{"name": "Bash", INPUT_KEY: {COMMAND_KEY: inner}}
                        for inner in re.findall(r"\$\(([^()]*)\)", command)]
         runs_nothing = "`" not in command and len(re.findall(r"[$<>]\(", command)) == len(substituted) and all(
             call_kind(inner) == "next" for inner in substituted) and all(
@@ -234,9 +236,9 @@ class ConductorLog:
         used = content_blocks(record, "tool_use")
         called = self.calls.setdefault(message.get(ID_KEY), [])
         for block in used:
-            command = self.commands[block.get(ID_KEY)] = (block.get("input") or {}).get("command")
+            command = self.commands[block.get(ID_KEY)] = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY)
             called.append("wait" if command in self.opened["exited_3"] else call_kind(block))
-        calls = json.dumps([block.get("input") for block in used], ensure_ascii=False)
+        calls = json.dumps([block.get(INPUT_KEY) for block in used], ensure_ascii=False)
         names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
         if message.get(ID_KEY) is not None:
             if repeated_message(names, self.seen_ids.get(message[ID_KEY]), self.turn_rows, self.opened[FAMILIES_KEY]):
