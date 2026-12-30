@@ -28,7 +28,7 @@ def test_6615_a_turn_with_no_tool_call_is_the_only_kind_other_with_the_figures_b
         tmp_path, monkeypatch, capsys, metrics):
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [turn(1, 150), result(3.0, 1, 100)])
 
-    assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
 
 
 def test_6615_turns_the_result_counts_but_no_record_shows_are_unseen_and_by_kind_sums_to_by_phase(
