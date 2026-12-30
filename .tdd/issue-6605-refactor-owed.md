@@ -183,3 +183,10 @@
 - Magic Literal: Replace Magic Literal — the `"functions_tested"` key is written out at several places in `codebase_health.py`
 - test-only | Large Module: Extract Class — `tests/py/unit/test_codebase_health.py` is longer than 400 lines; split it by figure
 - out-of-bounds | Duplicated Code: Extract Function — `line_answer` in `ci_on_pr.py`, and the `try` / `answer_from_file` / `except Answer` blocks in `fails_at_base.py` and `worktree_setup.py`, could call `declared_in`; left because this cycle wrote none of them
+### `build_bytes` in a Python repository is the same when the folder its `CLAUDE.md` line `veri: shipped folder: <path>` names is written with a trailing slash, such as `skills/`, as without one, never 0 for a folder that holds tracked bytes; small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 3⟧
+- Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` is longer than 30 lines; extract the per-file counting loop into its own function
+- Deep Nesting: Extract Function — in `size_figures`, the statements under `for` / `if` / `if kind == "code"` / `try` / `if language` sit more than 3 blocks deep; extract the function counting of one code file
+- Repeated Switch: Extract Function — `size_figures` tests `language == ".py"` twice to choose the fast-run figures and then the remaining figures; choose once and extract the Python and Go figures into one function each
+- Magic Literal: Replace Magic Literal — name `"go.mod"`, `".py"` and `"functions_tested"`, each written out 3 or more times in `codebase_health.py`
+- test-only | Duplicated Code: Extract Function — the loop that writes the tracked files, followed by `answer_git`, is repeated at `test_codebase_health.py:614-617` (the earlier `build_bytes` case) and `:628-631` (this step's case); move it into one helper
+- test-only | Large Module: Move Function — `test_codebase_health.py` is 639 lines; move the Go or `build_bytes` cases to a test file of their own
