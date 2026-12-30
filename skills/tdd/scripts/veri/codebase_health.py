@@ -13,6 +13,9 @@ def main(argv):
     refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
+    if not any(name.endswith(".py") for name in git.tracked_files()):
+        print("codebase-health.sh: no tracked .py file, nothing to measure", file=sys.stderr)
+        return 3
     print(json.dumps({"commit": git.out("rev-parse", "HEAD")}))
 
 

@@ -25,3 +25,15 @@ def test_at_the_root_of_a_python_repository_prints_one_json_object_whose_commit_
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("commit")) == (0, sha)
+
+
+def test_in_a_repository_with_no_tracked_py_file_and_no_root_go_mod_prints_nothing_says_so_on_stderr_and_exits_3(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "README.md").write_text("# notes\n")
+    (tmp_path / "run.sh").write_text("echo run\n")
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "README.md\0run.sh\0", "")})
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, out, bool(err.strip())) == (3, "", True)
