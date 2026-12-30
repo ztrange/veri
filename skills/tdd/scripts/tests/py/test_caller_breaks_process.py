@@ -314,6 +314,45 @@ def test_6650_diff_step_goes_on_to_the_verdict_diff_when_the_only_file_with_no_c
 
 
 @pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
+def test_6650_diff_step_reject_names_the_file_of_another_kind_and_not_the_markdown_file_beside_it(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    replacement_group(
+        wt, based={"cli.py": APP % ("region", "old_strip", "old_strip"), "README.md": "region: old_strip\n"},
+        migrated={"cli.py": APP % ("component", "strip", "strip"), "README.md": "component: strip\n"})
+    run_script = fused.run_script
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "CALLER_BREAK: app.py | %s | %s\nSUITE: make unit 2 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("VERI_POLL", "0.05")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    named = [file for file in ("cli.py", "README.md") if file in text]
+    assert (code, named) == (1, ["cli.py"]), (text, out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh, every leaf and verifier faked")
 def test_6574_diff_step_runs_no_break_check_when_every_caller_break_row_is_none(tmp_path, run_cli, monkeypatch):
     diff_step = importlib.import_module("veri.diff_step")
     fused = importlib.import_module("veri.fused")
