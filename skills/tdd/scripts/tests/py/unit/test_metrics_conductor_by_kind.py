@@ -760,3 +760,14 @@ def test_6615_a_reading_command_other_than_cd_or_echo_beside_a_veri_script_makes
                        [*reading, answered("t0"), *mixing, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_sed_in_place_flags_combined_after_e_r_s_u_or_z_make_the_turn_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    flags = ["-Ei", "-ri", "-si", "-ui", "-zi"]
+    editing = [record for number, flag in enumerate(flags, start=1)
+               for record in calling(turn(number, 150), ("Bash", {"command": f"sed {flag} 's/a/b/' a.py"}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*editing, result(3.0, 5, 500)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 5}
