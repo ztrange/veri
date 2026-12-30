@@ -207,3 +207,16 @@ def test_a_change_inside_a_blockquoted_fence_with_no_space_after_the_marker_retu
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert [sentence.replace(">", "").split() for sentence in changed] == [["```", "x=4", "```"]]
+
+
+@pytest.mark.parametrize("closing, fence", [
+    ("````", "``` x=4 ````"),
+    ("```  ", "``` x=4 ```"),
+], ids=["longer-than-the-opening", "ending-in-spaces"])
+def test_a_longer_or_space_ended_closing_line_leaves_a_change_inside_its_fence_that_fence_alone_6616(closing, fence):
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n```\nx={}\n" + closing + "\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == [fence]
