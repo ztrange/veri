@@ -2,9 +2,12 @@
 (PRD 027.13)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
+import re
 import sys
 
+import event
 import fused
+import issue_body
 import run_dir
 import tunables
 
@@ -20,6 +23,15 @@ def preflight_file(n):
     in this directory's .tdd/ when called from the worktree."""
     under_main = run_dir.issue_file(run_dir.worktree("", n), n, "-preflight")
     return under_main if os.path.exists(under_main) else run_dir.issue_file(".", n, "-preflight")
+
+
+def mark_cause(wt, n, spec):
+    with open(os.path.join(wt, spec)) as f:
+        happened = issue_body.section(f.read(), "## What happened") or ""
+    causes = re.findall(r"^Caused by: #([0-9]+)", happened, re.M)
+    if causes:
+        context = event.context(tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
+        event.mark_at(event.RunPlace(wt, context), "caused-by", ["caused_by=" + causes[-1]])
 
 
 def main(argv):
@@ -55,6 +67,7 @@ def run(n, settled):
             raise fused.Stop("1.4", "tree-check", 1)
         fused.checked("1.4", "git", "add", ".gitignore", cwd=wt)
         fused.checked("1.4", "git", "commit", "-m", "chore: ignore veri run state (#%s)" % n, cwd=wt)
+    mark_cause(wt, n, spec)
     ledger = os.path.relpath(run_dir.ledger(".", n))
     resume = os.path.exists(os.path.join(wt, ledger))
     lines = ["run=" + ("resume" if resume else "fresh"), "spec=" + spec,

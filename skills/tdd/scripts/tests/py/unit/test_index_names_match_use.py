@@ -18,7 +18,6 @@ from test_veri_interface_index import (
 USED_ONLY_BY_TESTS = {
     "case_reader.js_title_pattern": "the public name wrong_test_route will import once its open PR lands (it reads the `_js_title_pattern` alias, KNOWN_REACHES in test_veri_interface_index.py)",
     "grade_prose.signature": "the stamp formula: the graded-signature pins and signer() call it, in the tree's own grade_prose.py",
-    "issue_body.section": "the text of a body's section, the suite's way to read what spans returns; callers use spans",
     "tests_frozen.check": "typed form of the `check` subcommand; the shim's main and the suite drive it",
     "tests_frozen.record": "typed form of the `record` subcommand; the shim's main and the suite drive it",
     "tunables.TABLE": "the table the tunable audits read; code reads it through get and resolve",
