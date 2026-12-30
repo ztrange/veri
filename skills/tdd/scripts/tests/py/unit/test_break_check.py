@@ -3614,6 +3614,7 @@ def test_6585_rows_that_change_the_same_text_are_applied_to_a_test_file_in_group
     code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
 
     assert sorted(file_runs) == [["first", "third"], ["fourth", "second"]], (out, err)
+    assert (code, out) == (0, "first: caught\nthird: caught\nsecond: caught\nfourth: caught\n"), err
 
 
 def test_6585_against_a_test_file_only_the_rows_of_a_group_that_is_not_green_there_are_run_alone(
