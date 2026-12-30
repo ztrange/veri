@@ -112,7 +112,7 @@ def test_4235_a_session_killed_before_its_result_then_a_resumed_one_counts_each_
 
     assert (shaped["turns"], shaped["sessions"]) == (5, 2)
     assert sum(entry["turns"] for entry in shaped["by_phase"].values()) == 5
-    assert round(shaped["by_phase"]["preflight"]["cost_usd"] + shaped["by_phase"]["baseline"]["cost_usd"], 6) < 3.0
+    assert round(shaped["by_phase"]["preflight"]["cost_usd"] + shaped["by_phase"]["baseline"]["cost_usd"], 6) == 2.0
 
 
 def test_4235_a_result_without_num_turns_counts_the_turns_its_session_showed(tmp_path, monkeypatch, capsys, metrics):
