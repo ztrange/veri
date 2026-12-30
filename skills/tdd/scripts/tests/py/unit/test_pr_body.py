@@ -329,3 +329,22 @@ def test_6655_main_ends_the_run_part_after_the_moved_gaps_with_one_bullet_per_un
         ["- UNCHECKED: the gears mesh", "- UNCHECKED: the spring recoils", "- UNCHECKED: the bell rings",
          "- UNCHECKED: the hand sweeps", "- UNCHECKED: the case shuts"],
         "\n\n" + notes)
+
+
+@pytest.mark.parametrize("reason", [
+    "every criterion is pinned\n",
+    "UNCHECKED: none\n",
+    "UNCHECKED: None.\nevery criterion is pinned\n",
+    "- unchecked: NONE\n",
+], ids=["no-unchecked-line", "none", "none-full-stop", "list-prefix-any-case"])
+def test_6655_main_writes_no_unchecked_section_when_the_reason_file_states_no_unchecked_behaviour(
+        run_cli, pr_body, fake_processes, tmp_path, reason):
+    written = fake_gh_pr_body(fake_processes, "")
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "verify-branch.reason").write_text(reason)
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    assert written == ["%s\nCloses #12 — ready\n\n%s" % (BEGIN, END)]
