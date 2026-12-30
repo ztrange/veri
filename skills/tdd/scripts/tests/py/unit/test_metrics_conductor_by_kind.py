@@ -109,6 +109,15 @@ def test_6615_a_turn_whose_reading_bash_command_redirects_output_to_a_file_is_of
     assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
 
 
+def test_6615_a_turn_whose_reading_bash_command_redirects_with_greater_ampersand_to_a_file_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    writing = calling(turn(1, 150), ("Bash", {"command": "cat a >& b"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*writing, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
 def test_6615_a_turn_of_reading_bash_commands_redirecting_only_to_dev_null_or_a_descriptor_is_of_kind_read(
         tmp_path, monkeypatch, capsys, metrics):
     commands = ["cat a.py 2>/dev/null", "grep -n pattern a.py 2>&1 | head -n 5", "ls /r >/dev/null"]
