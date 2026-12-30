@@ -15,7 +15,7 @@
 - [x] When one stream holds messages of two session ids, each session's `conductor-turn` lines carry that session's own totals, the second starting at one turn ⟦criterion 1⟧
 - [x] An assistant message that arrives after the run's worktree was removed writes no `conductor-turn` line and does not recreate the worktree directory
 - [x] A `conductor-turn` line that fails to be written (a short write that raises `SystemExit`) or fails to be published (the run record's push raises) leaves every later line of the conductor's stream relayed, the later messages' `conductor-turn` lines written and `conduct`'s exit code the conductor's own, one case over both failures ⟦criterion 3⟧
-- [x] While the write or publish of one `conductor-turn` line is blocked, the later lines of the conductor's stream still reach the terminal ⟦criterion 3⟧ ⟂ refactor pending
+- [x] While the write or publish of one `conductor-turn` line is blocked, the later lines of the conductor's stream still reach the terminal ⟦criterion 3⟧
 - [ ] A `conductor-turn` line still being written when the stream ends, and finished within the bound `conduct` waits for it, is in the journal ahead of the session's closing `usage` line ⟦criterion 3⟧
 - [ ] When the write or publish of a `conductor-turn` line is still blocked at the session's end, `conduct` stops waiting for it after a fixed bound (a module constant the case shortens, so it waits no real time) and returns the conductor's own exit code ⟦criterion 3⟧
 - [ ] Once `conduct` has given up on a blocked `conductor-turn` line, the turn lines still queued behind it are never written, so none of that session follows its closing `usage` line ⟦criterion 3⟧
