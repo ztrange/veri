@@ -458,6 +458,27 @@ def test_a_verify_row_answer_with_no_pass_or_reject_line_is_relaunched_once_and_
         ["develop-row", "verify-row", "verify-row"], [["cause=no-verdict"]], 1, True), err
 
 
+@pytest.mark.parametrize("leaf, launches", [
+    ("develop-row", ["develop-row", "develop-row", "develop-row", "verify-row"]),
+    ("verify-row", ["develop-row", "verify-row", "verify-row", "verify-row"])])
+def test_a_leaf_with_no_answer_twice_and_two_retries_is_launched_a_third_time_and_that_answer_is_taken_6608(
+        tmp_path, monkeypatch, run_cli, leaf, launches):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "2")
+    answers = {"develop-row": "ROW A2 The widget has round corners.",
+               "verify-row": "REJECT the new text is not true of the code"}
+    taken = answers[leaf]
+    answers[leaf] = ["The row reads fine to me.", "The row reads fine to me.", taken]
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran)
+
+    code, _, err = ran
+    assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")],
+            code, taken in err.split("\n")) == (launches, 1, True), err
+
+
 def test_a_verify_row_answer_with_both_a_reject_and_a_pass_line_and_the_retries_spent_exits_2_and_writes_nothing_6608(
         tmp_path, monkeypatch, run_cli, fake_processes):
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
