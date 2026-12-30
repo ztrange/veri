@@ -1,0 +1,2 @@
+### with no conductor log beside the journal, the JSON metrics object has the key `conductor.by_kind` and it is null (cases of this plan go in `unit/test_metrics_conductor_by_kind.py`, small, in-process) ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the `metrics` and `no_records_on_origin` fixtures in `skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py` repeat those in `unit/test_metrics_conductor_by_phase.py`; import them from there or move them to a shared helper under `tests/`
