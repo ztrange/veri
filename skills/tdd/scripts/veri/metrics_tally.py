@@ -59,11 +59,7 @@ class Tally:
         self.spent = {}
         self.passes = {}
         self.open_passes = {}
-        self.attempts_spent = {}
-        self.thrown_away = set()
-        self.unsettled = set()
-        self.earlier_launches = []
-        self.rejected = {}
+        self.init_lost_attempts()
         self.recovered = set()
         self.tier_runs = {}
         self.total = dict.fromkeys(COST_COLUMNS, 0)
@@ -82,6 +78,13 @@ class Tally:
         self.leaves = {}
         self.launch_names = {}
         self.revise_cycles = collections.Counter()
+
+    def init_lost_attempts(self):
+        self.attempts_spent = {}
+        self.thrown_away = set()
+        self.unsettled = set()
+        self.earlier_launches = []
+        self.rejected = {}
 
     def step_mark(self, step):
         return self.spent.setdefault(step, {})
