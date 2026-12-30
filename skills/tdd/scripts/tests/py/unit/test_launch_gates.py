@@ -142,7 +142,7 @@ def test_settled_timeout_is_the_environments_the_runs_pin_or_the_default(work_tr
     default = launch_gates.settled_timeout("")
     (work_tree / ".tdd" / "issue-7-timeout").write_text("45\n")
 
-    assert default == launch_gates.tunables.default("VERI_TIMEOUT")
+    assert default == "900"
     assert launch_gates.settled_timeout("7") == "45"
 
     monkeypatch.setenv("VERI_TIMEOUT", "60")
