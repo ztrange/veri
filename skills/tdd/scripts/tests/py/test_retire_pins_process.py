@@ -942,3 +942,28 @@ def test_6574_a_kept_pin_rewritten_where_the_line_reader_misses_its_body_is_reje
     reason = retire_pins.pins_left(str(wt), step_base, {(path, name)})
 
     assert (reason or "").startswith("REJECT:") and "%s::%s" % (path, name) in reason, reason
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+def test_6574_an_unchanged_kept_pin_with_an_escaped_quote_in_its_title_is_accepted(tmp_path, monkeypatch):
+    retire_pins = importlib.import_module("veri.retire_pins")
+    wt = tmp_path / "repo"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    (wt / "tests" / "test_old.py").write_text(_case("test_old"))
+    commit(SURROUND, " ")
+    (wt / "tests" / "pins.test.ts").write_text("it('it\\'s a', () => {\n  expect(read(1)).toBe(1)\n})\n")
+    step_base = commit(SURROUNDED, "x")
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    reason = retire_pins.pins_left(str(wt), step_base, {("tests/pins.test.ts", "it's a")})
+
+    assert reason is None

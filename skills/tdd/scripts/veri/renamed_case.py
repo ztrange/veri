@@ -1,11 +1,12 @@
 """Decides whether a pytest case was renamed: same text, another name on its def line."""
 import re
 
+from case_reader import unescaped
 from js_tests import CALL
 
 DEF = re.compile(r"^([ \t]*)(?:async[ \t]+)?def[ \t]+(test_\w+)")
 GO_FUNC = re.compile(r"^()func[ \t]+(Test\w+)")
-JS_CASE = re.compile(r"^([ \t]*)" + CALL + r"""(["'`])(.+?)\2""")
+JS_CASE = re.compile(r"^([ \t]*)" + CALL + r"""(["'`])((?:\\.|.)+?)\2""")
 
 
 def case_texts(source):
@@ -29,8 +30,10 @@ def case_texts(source):
         first = start
         while first and lines[first - 1].lstrip().startswith("@"):
             first -= 1
-        texts[found.group(found.lastindex)] = ("\n".join(lines[start:named + 1]),
-                                               "\n".join(lines[first:start] + lines[named + 1:end]).rstrip())
+        raw = found.group(found.lastindex)
+        title = unescaped(raw)
+        texts[title] = ("\n".join(lines[start:named + 1]).replace(raw, title, 1),
+                        "\n".join(lines[first:start] + lines[named + 1:end]).rstrip())
     return texts
 
 

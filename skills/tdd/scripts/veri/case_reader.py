@@ -63,7 +63,7 @@ def _def_ends(text):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
 
 
-def _unescaped(title):
+def unescaped(title):
     """The title a JS runner reports for a string literal's source spelling: the backslash before any character
     dropped, as JS does at runtime (`\\d` is `d`). cut_cases names cases by it."""
     return re.sub(r"\\(.)", r"\1", title)
@@ -71,7 +71,7 @@ def _unescaped(title):
 
 def _quotes_unescaped(title):
     """A source title with only the backslash before \\, ', " or ` undone: besides the source spelling itself, the
-    one spelling a test-quality finding may name a JS case by (#5425). Narrower than _unescaped, so a finding
+    one spelling a test-quality finding may name a JS case by (#5425). Narrower than unescaped, so a finding
     `\\d matches` never names the case `'d matches'`."""
     return re.sub(r"\\([\\'\"`])", r"\1", title)
 
@@ -222,12 +222,12 @@ def cut_cases(text):
         elif closed:
             body = text[start:closed]
         elif m.group(3):
-            raise UnclosedCase("the call of case %s never closes" % _unescaped(m.group(3)))
+            raise UnclosedCase("the call of case %s never closes" % unescaped(m.group(3)))
         else:
             ends_at = (b.end() for b in re.finditer("\n}", body) if not _within(skipped, start + b.start()))
             body = body[:next(ends_at, len(body))]
             body = _DECORATORS.sub("", body.rstrip()).rstrip()
-        cases.append((m.group(1) or _unescaped(m.group(3)), body))
+        cases.append((m.group(1) or unescaped(m.group(3)), body))
     return cases
 
 
