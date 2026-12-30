@@ -2509,3 +2509,43 @@ def test_6594_a_later_pass_with_no_moved_gap_left_drops_the_rate_limit_queued_en
     second = review("")
     github_queue.replay(str(tmp_path))
     assert (first, second, [issue["title"] for issue in issues]) == (0, 0, [])
+
+
+@pytest.mark.parametrize("already_open", [False, True], ids=["create", "body_update"])
+def test_6594_a_direct_moved_gaps_write_refused_for_another_reason_than_a_secondary_rate_limit_keeps_the_queued_entry(
+        monkeypatch, run_cli, tmp_path, already_open):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.setenv("VERI_LABEL", "ready-for-agent")
+    title = "Replace the untested code #12 moved"
+    found = [{"number": 40, "title": title, "url": "/issues/40", "body": "## Untested code\n"}] if already_open else []
+
+    def refused(*args, **kwargs):
+        raise github.NoAnswer("", "gh: Validation Failed (HTTP 422)")
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(found))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", refused)
+    monkeypatch.setattr(github, "gh_issue_edit", refused)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    github_queue.queue_issue(str(tmp_path), title, "## queued\n", ["legacy"])
+    queue = tmp_path / ".tdd" / "github-queue"
+    before = queue.read_text()
+
+    code, _, err = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+
+    assert (code, queue.read_text() if queue.exists() else None) == (2, before), err
