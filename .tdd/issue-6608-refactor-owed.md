@@ -32,3 +32,8 @@
 - test-only | Duplicated Code: Extract Function — in the same test file, move the repeated `code, _, err = ran` and `named = any(... "skill-edit-step.sh: no-verdict:" ...)` lines of the no-verdict cases into one helper
 - test-only | Duplicated Code: Extract Function — have the first case of that test file use `_launched_by_the_step` instead of repeating its setup and fakes
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 7 parameters
+### When `verify-row` answers `REJECT <reason>`, the runner exits 1, its stderr holding the `row-untraced:` line and the `REJECT` line, and makes no write to GitHub: an in-process case ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, build the repeated `## Requirements` body with rows A1 and A2 in one helper
+- test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, move the repeated exit-code and `named` no-verdict line check of the `develop-row` no-answer cases into one helper, keeping the assertion lines unchanged
+- test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, have the first case use `_launched_by_the_step` instead of its own copy of the fake `launch` and monkeypatch setup
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes eight parameters
