@@ -1,6 +1,8 @@
 """In-process cases for veri/run_start.py, the module run-start.sh is a shim over (PRD 027.13, #4024)."""
 import importlib
+import json
 import os
+from pathlib import Path
 
 import pytest
 
@@ -266,3 +268,20 @@ def test_4835_a_reused_full_tier_time_is_handed_to_leaf_timeout_as_reused_and_a_
     code, out, err, fake = start(preflight=False)
 
     assert (code, fake.calls[0][:2]) == (0, ("leaf-timeout.sh", ("0", "--full", "95", *tail)))
+
+
+def test_6645_a_caused_by_line_under_what_happened_is_written_to_the_journal_once_from_that_section_alone(
+        start, monkeypatch, tmp_path):
+    journal_files = importlib.import_module("veri.journal_files")
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("VERI_ACTOR", raising=False)
+    (start.wt / ".git").mkdir()
+    (start.wt / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    body = "## What happened\n\nIt broke.\nCaused by: #7\n\n## Environment\n\nCaused by: #8\n"
+
+    code, out, err, fake = start(answers={("capture-spec.sh", None): (0, body)})
+
+    path = Path(journal_files.journal_path(str(start.wt), "12"))
+    events = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    written = [(e["event"], e["issue"], e["actor"], e["caused_by"]) for e in events if e["event"] == "caused-by"]
+    assert (code, written) == (0, [("caused-by", "12", "conductor", "7")])
