@@ -2272,7 +2272,7 @@ def test_an_assistant_message_written_as_several_records_sharing_one_message_id_
 
     out = render(metrics, capsys)
 
-    assert "Dev session: 2 turns, 3000000 cache tokens read, $" in out
+    assert "Dev session: 2 turns, 3000000 cache tokens read, $0.60\n" in out
 
 
 def test_a_timestamped_dev_transcript_is_counted_whole_when_no_event_carries_a_ts_issue_3201(tmp_path, monkeypatch, capsys, metrics):
