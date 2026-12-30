@@ -1,2 +1,2 @@
 - [x] remove the code behind the surviving break skills/tdd/scripts/veri/branch_review.py | return None, halted or code | return None, code or halted ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
-- [ ] build the behaviour of the surviving break skills/tdd/scripts/veri/branch_review.py | return None, halted or code | return None, code or halted ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
+- [x] build the behaviour of the surviving break skills/tdd/scripts/veri/branch_review.py | return None, halted or code | return None, code or halted ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
