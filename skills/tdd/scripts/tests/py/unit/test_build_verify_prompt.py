@@ -3991,3 +3991,22 @@ def test_diff_prompt_of_a_retire_pins_step_lists_the_kept_pins_in_sorted_order_6
 
     assert (code, re.findall(r"tests/test_pins_\w\.py::test_pin_\w", out)) == (
         0, [f"{path}::{name}" for path, name in pins]), err
+
+
+def test_diff_prompt_of_a_retire_pins_step_judged_against_a_supersede_base_keeps_the_supersede_paragraph_6574(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt):
+    case_deletions = importlib.import_module("veri.case_deletions")
+    monkeypatch.setattr(case_deletions, "surround_added", set)
+    monkeypatch.setattr(case_deletions, "cases_at_commit", lambda sha: set())
+    spec = tmp_path / "spec.md"
+    spec.write_text("## Problem\n\nx\n")
+    supersede = (SCRIPTS / "prompts" / "_verify-diff-supersede.md").read_text()
+    retire = (SCRIPTS / "prompts" / "_verify-diff-retire-pins.md").read_text()
+
+    code, out, err = run_cli(build_verify_prompt, ["--step", "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧",
+                                                   "--fast-cmd", "make unit", "--supersede-base", "abcdef1",
+                                                   "--branch-base", "0123abc", "diff", str(spec), "4567def"],
+                             cwd=tmp_path)
+
+    assert (code, supersede.replace("{{SUPERSEDE_BASE}}", "abcdef1").strip("\n") in out,
+            retire.replace("{{KEPT_PINS}}", "none").strip("\n") in out) == (0, True, True), err
