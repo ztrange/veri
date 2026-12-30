@@ -206,8 +206,11 @@ def build_bytes(names):
         declared = detect_test_command.declared_in(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
         if declared is not None:
             folder = os.fsdecode(declared).rstrip("/") + "/"
-            return {"build_bytes": sum(os.lstat(name).st_size for name in names
-                                      if name.startswith(folder) and os.path.lexists(name))}
+            try:
+                return {"build_bytes": sum(os.lstat(name).st_size for name in names if name.startswith(folder))}
+            except FileNotFoundError as gone:
+                left_out("build_bytes", f"{gone.filename} {MISSING}")
+                return {}
     left_out("build_bytes", "CLAUDE.md names no shipped folder")
     return {}
 

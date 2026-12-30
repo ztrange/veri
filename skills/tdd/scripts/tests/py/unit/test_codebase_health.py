@@ -941,6 +941,26 @@ def test_build_bytes_of_a_python_repository_counts_a_tracked_symlink_as_the_link
     assert (code, json.loads(out or "{}").get("build_bytes")) == (0, 10 + link_sizes)
 
 
+def test_a_tracked_file_under_the_shipped_folder_missing_from_the_working_tree_leaves_build_bytes_out_and_names_it(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
+    (tmp_path / "app.py").write_text("x\n")
+    (tmp_path / "skills").mkdir()
+    (tmp_path / "skills" / "run.py").write_text("y\n" * 5)
+    (tmp_path / "skills" / "gone.md").write_text("z" * 60)
+    answer_git(fake_processes, ["CLAUDE.md", "app.py", "skills/run.py", "skills/gone.md"])
+    _, complete, _ = run_cli(codebase_health, [], cwd=tmp_path)
+    others = json.loads(complete)
+    del others["build_bytes"]
+    (tmp_path / "skills" / "gone.md").unlink()
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = [line for line in err.splitlines() if re.search(r"\bbuild_bytes\b", line)]
+    assert (code, json.loads(out or "{}"), len(named)) == (0, others, 1)
+    assert re.search(r"gone\.md|missing", named[0])
+
+
 def test_the_fast_run_keeps_the_callers_pythonpath_beside_the_folder_of_the_line_1_plugin(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     callers = [str(tmp_path / "lib"), str(tmp_path / "vendor")]
