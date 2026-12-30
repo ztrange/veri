@@ -337,12 +337,12 @@ def tally_files(names, language):
         for key in (f"{kind}_lines", f"{kind}_files_over"):
             del figures[key]
             left_out(key, f"{name} is missing from the working tree")
-    return figures, functions, go_unit_tests, go_code_files
+    return figures, functions, go_unit_tests, go_code_files, missing
 
 
 def repository_figures(names):
     language = GO_SUFFIX if GO_MOD in names else PYTHON_SUFFIX
-    figures, functions, go_unit_tests, go_code_files = tally_files(names, language)
+    figures, functions, go_unit_tests, go_code_files, missing = tally_files(names, language)
     fast_figures, reasons = (fast_run_figures(functions) if language == PYTHON_SUFFIX
                              else go_fast_run_figures(go_unit_tests, go_code_files))
     figures.update(fast_figures)
@@ -354,6 +354,10 @@ def repository_figures(names):
         figures.update(build_bytes(names))
     else:
         figures.setdefault(TOTAL_TESTS, 0)
+        if missing:
+            reasons["unit_tests"] = "a tracked file is missing from the working tree"
+            left_out(TOTAL_TESTS, reasons["unit_tests"])
+            figures = {key: value for key, value in figures.items() if key not in (TOTAL_TESTS, "unit_tests")}
         figures.update(go_dependencies())
         figures.update(go_build_bytes())
     for key in RUN_KEYS:
