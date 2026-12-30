@@ -2682,3 +2682,40 @@ def test_6593_a_numbered_or_bulleted_unpinned_line_appends_the_repair_step_the_p
     assert (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1] == [
         "- [ ] fix what verify-branch rejected: UNPINNED: a gear meshes "
         "⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"]
+
+
+@pytest.mark.parametrize("line", [
+    "1. MOVED_GAP: lib/gears.py | mesh | an empty train raises",
+    "2) MOVED_GAP: lib/gears.py | mesh | an empty train raises",
+    "- MOVED_GAP: lib/gears.py | mesh | an empty train raises",
+    "* MOVED_GAP: lib/gears.py | mesh | an empty train raises",
+])
+def test_6593_a_numbered_or_bulleted_moved_gap_line_shows_with_one_bullet_in_the_pull_request_bodys_moved_section(
+        monkeypatch, run_cli, tmp_path, line):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    pr_body = importlib.import_module("veri.pr_body")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(line + "\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: pytest.fail("queued %s" % (a,)))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    section = pr_body.moved_section(str(wt / ".tdd" / "body.md"), "Closes #12")
+    assert [row for row in section.split("\n") if "MOVED_GAP" in row] == [
+        "- MOVED_GAP: lib/gears.py | mesh | an empty train raises | #99"]
