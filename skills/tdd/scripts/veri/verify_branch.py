@@ -111,6 +111,7 @@ def read_reason(wt):
 
 def record_moved_gaps(n, wt):
     gaps = [MOVED_GAP_RE.sub("", line) for line in read_reason(wt).split("\n") if MOVED_GAP_RE.match(line)]
+    gaps = [gap for gap in gaps if gap.split(":", 1)[1].strip().lower() not in ("none", "none.")]
     path = os.path.join(wt, ".tdd/issue-%s-moved-gaps.md" % n)
     if not gaps and not os.path.exists(path):
         return
