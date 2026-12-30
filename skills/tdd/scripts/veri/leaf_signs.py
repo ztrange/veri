@@ -64,7 +64,7 @@ def lock_waited(marker):
             text = f.read()
         if not text.encode().strip():
             return True
-        pid, started, *_ = text.splitlines()
+        pid, _, *_ = text.splitlines()
         first = text.split("\n")[0].strip(" \t")
         if not re.fullmatch(r"[0-9]+", first) or int(first) < 1:
             return False
@@ -72,4 +72,4 @@ def lock_waited(marker):
             os.kill(int(pid), 0)
     except (ValueError, OSError, OverflowError):
         return False
-    return same_start(started.strip(), int(pid))
+    return same_start(text.split("\n")[1].strip(), int(pid))

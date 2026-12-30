@@ -268,3 +268,17 @@ def test_lock_waited_is_true_for_a_waiter_whose_marker_has_a_line_that_is_not_ut
     marker.write_bytes(b"4343\nstarted\n\xff\n")
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
+
+
+@pytest.mark.parametrize("second_line, waited", [("started\rmore", False), ("\rstarted", True),
+                                                 ("started\fmore", False), ("\fstarted", True)],
+                         ids=["cr_then_text", "cr_first", "ff_then_text", "ff_first"])
+def test_lock_waited_takes_all_of_the_second_line_up_to_a_newline_as_the_start_time(monkeypatch, tmp_path, second_line, waited):
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_bytes(f"4343\n{second_line}\n".encode())
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is waited
