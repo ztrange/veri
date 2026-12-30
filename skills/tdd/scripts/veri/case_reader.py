@@ -46,8 +46,10 @@ def is_js_test_file(name, root=""):
     return in_tests and re.search(JS_EXT, name) is not None
 
 
+JS_TITLE = r"""(["'`])((?:\\.|.)+?)"""
+
 CASE_HEAD = _CASE = re.compile(
-    r"^\s*(?:(?:async\s+)?def\s+(?=test)|func\s+(?=Test))(\w+)|^\s*" + CALL + r"([\"'`])((?:\\.|.)+?)\2", re.M)
+    r"^\s*(?:(?:async\s+)?def\s+(?=test)|func\s+(?=Test))(\w+)|^\s*" + CALL + JS_TITLE + r"\2", re.M)
 
 
 _DECORATORS = re.compile(r"(?:\n[ \t]*(?:@[^\n]*)?)+\Z")

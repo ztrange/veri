@@ -1,12 +1,12 @@
 """Decides whether a pytest case was renamed: same text, another name on its def line."""
 import re
 
-from case_reader import unescaped
+from case_reader import JS_TITLE, unescaped
 from js_tests import CALL
 
 DEF = re.compile(r"^([ \t]*)(?:async[ \t]+)?def[ \t]+(test_\w+)")
 GO_FUNC = re.compile(r"^()func[ \t]+(Test\w+)")
-JS_CASE = re.compile(r"^([ \t]*)" + CALL + r"""(["'`])((?:\\.|.)+?)\2""")
+JS_CASE = re.compile(r"^([ \t]*)" + CALL + JS_TITLE + r"\2")
 
 
 def case_texts(source):

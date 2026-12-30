@@ -12,7 +12,7 @@ import ledger
 import renamed_case
 import run_dir
 import tests_frozen_rerecord
-from case_reader import is_js_test_file, is_test_file, unescaped
+from case_reader import JS_TITLE, is_js_test_file, is_test_file, unescaped
 from js_tests import CALL
 
 _HEAD = "HEAD"
@@ -23,7 +23,7 @@ def case_pattern(name):
     case_patterns = (
         ("_test.go", r"^func[ \t]+(Test\w+)"),
     )
-    js_case_pattern = r"^[ \t]*" + CALL + r"([\"'`])((?:\\.|.)+?)\1"
+    js_case_pattern = r"^[ \t]*" + CALL + JS_TITLE + r"\1"
     py_case_pattern = r"^[ \t]*(?:async[ \t]+)?def[ \t]+(test_\w+)"
     for suffix, pattern in case_patterns:
         if name.endswith(suffix):
