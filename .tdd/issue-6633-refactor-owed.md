@@ -26,3 +26,7 @@
 ### `leaf_signs.open_tool_call(text, head_of)` raises `TypeError` for a log with a `tool_result` block whose `tool_use_id` is a list, the odd behaviour of the old code kept; one small case in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py` ⟦replacement⟧ ⟦added⟧ ⟦criterion 2⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, move the repeated `"".join(json.dumps({"message": {"content": [...]}}) + "\n" for ...)` log builder into one helper
 - test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, name the `"veri.leaf_signs"` module string that the cases repeat
+### `leaf_signs.open_tool_call(text, head_of)` puts `: ` and `head_of(command)` after the name of a call whose input holds a text `command`, as in `Bash: make test (0s)`; one small case ⟦replacement⟧ ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name the `"type"` record key, written out 3 times in `open_tool_call` in `skills/tdd/scripts/veri/leaf_signs.py`
+- test-only | Duplicated Code: Extract Function — build the `"".join(json.dumps(...) for block in [...])` log text, repeated in several cases of `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, in one helper
+- test-only | Magic Literal: Replace Magic Literal — name the `"veri.leaf_signs"` module string, or import the module through one helper, in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`
