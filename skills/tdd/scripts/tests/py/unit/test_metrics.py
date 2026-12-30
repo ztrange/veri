@@ -1586,7 +1586,7 @@ def test_issue_4599_a_session_woken_again_under_the_same_session_id_is_priced_at
 
 def test_issue_1868_a_report_with_a_conductor_session_lacking_a_result_record_says_its_own_spending_is_estimated_for_want_of_output_tokens(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
-    turn = {"type": "assistant", "message": {"usage": {"input_tokens": 10, "output_tokens": 5}}}
+    turn = {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": {"input_tokens": 10, "output_tokens": 5}}}
     sessions = [{"type": "system", "subtype": "init"}, turn]
     (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in sessions))
     monkeypatch.chdir(tmp_path)
@@ -1599,7 +1599,7 @@ def test_issue_1868_a_report_with_a_conductor_session_lacking_a_result_record_sa
 
 def test_main_counts_a_still_running_conductor_session_from_its_assistant_messages_and_their_usage(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
-    turn = {"type": "assistant", "message": {"usage": {"input_tokens": 10, "output_tokens": 500,
+    turn = {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": {"input_tokens": 10, "output_tokens": 500,
                                                        "cache_read_input_tokens": 120000,
                                                        "cache_creation_input_tokens": 2000}}}
     sessions = [{"type": "system", "subtype": "init"},
@@ -1610,7 +1610,7 @@ def test_main_counts_a_still_running_conductor_session_from_its_assistant_messag
 
     out = render(metrics, capsys)
 
-    assert re.search(r"Conductor own spending: \$2\.02 over 43 turns, in 2 sessions[^\n]*\.\n", out)
+    assert re.search(r"Conductor own spending: \$1\.38 over 43 turns, in 2 sessions[^\n]*\.\n", out)
 
 
 def test_main_counts_a_finished_conductor_session_once_from_its_result_record_and_not_again_from_its_assistant_messages(tmp_path, monkeypatch, capsys, metrics):
@@ -1675,7 +1675,7 @@ def test_main_lists_the_conductor_dollars_and_context_size_of_each_turn_in_turn_
     usages = [{"input_tokens": 10, "cache_read_input_tokens": 120000, "cache_creation_input_tokens": 2000},
               {"input_tokens": 5, "cache_read_input_tokens": 160000, "cache_creation_input_tokens": 0},
               {"input_tokens": 0, "cache_read_input_tokens": 200000, "cache_creation_input_tokens": 0}]
-    turns = [{"type": "assistant", "message": {"usage": usage}} for usage in usages]
+    turns = [{"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": usage}} for usage in usages]
     sessions = [{"type": "system", "subtype": "init"}, turns[0], turns[1],
                 {"type": "result", "total_cost_usd": 0.46, "num_turns": 2},
                 {"type": "system", "subtype": "init"}, turns[2],
@@ -1687,7 +1687,7 @@ def test_main_lists_the_conductor_dollars_and_context_size_of_each_turn_in_turn_
 
     assert "\n#### Conductor per turn\n" in out
     assert cells(out, "#### Conductor per turn", ["dollars", "context"]) == {
-        "1": ["$0.22", "122010"], "2": ["$0.24", "160005"], "3": ["$0.30", "200000"]}
+        "1": ["$0.23", "122010"], "2": ["$0.23", "160005"], "3": ["$0.30", "200000"]}
 
 
 def test_issue_1815_a_conductor_turn_with_both_one_hour_and_five_minute_cache_writes_prices_each_at_its_own_rate(tmp_path, monkeypatch, capsys, metrics):
@@ -1695,25 +1695,25 @@ def test_issue_1815_a_conductor_turn_with_both_one_hour_and_five_minute_cache_wr
     usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0,
              "cache_creation_input_tokens": 2000000,
              "cache_creation": {"ephemeral_1h_input_tokens": 1000000, "ephemeral_5m_input_tokens": 1000000}}
-    sessions = [{"type": "system", "subtype": "init"}, {"type": "assistant", "message": {"usage": usage}}]
+    sessions = [{"type": "system", "subtype": "init"}, {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": usage}}]
     (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in sessions))
     monkeypatch.chdir(tmp_path)
 
     out = render(metrics, capsys)
 
-    assert cells(out, "#### Conductor per turn", ["dollars"]) == {"1": ["$48.75"]}
+    assert cells(out, "#### Conductor per turn", ["dollars"]) == {"1": ["$13.00"]}
     line = next(line for line in out.splitlines() if line.startswith("Conductor own spending:"))
-    assert re.fullmatch(r"Conductor own spending: \$48\.75 over 1 turns, in 1 sessions\W.*estimate\W*", line, re.I)
+    assert re.fullmatch(r"Conductor own spending: \$13\.00 over 1 turns, in 1 sessions\W.*estimate\W*", line, re.I)
 
 
 def test_issue_1815_a_conductor_turn_is_priced_from_the_price_table(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     for rate, dollars in {"input": 1.0, "output": 2.0, "cache_read": 3.0, "cache_write_5m": 4.0, "cache_write_1h": 5.0}.items():
-        monkeypatch.setitem(importlib.import_module("prices").PRICES["opus"], rate, dollars)
+        monkeypatch.setitem(importlib.import_module("prices").PRICES["claude-opus-5-5"], rate, dollars)
     usage = {"input_tokens": 1000000, "cache_read_input_tokens": 1000000,
              "cache_creation_input_tokens": 2000000,
              "cache_creation": {"ephemeral_1h_input_tokens": 1000000, "ephemeral_5m_input_tokens": 1000000}}
-    sessions = [{"type": "system", "subtype": "init"}, {"type": "assistant", "message": {"usage": usage}}]
+    sessions = [{"type": "system", "subtype": "init"}, {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": usage}}]
     (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in sessions))
     monkeypatch.chdir(tmp_path)
 
@@ -1735,7 +1735,7 @@ def test_main_says_the_conductor_spend_is_missing_rather_than_zero_when_neither_
 
 def test_conductor_sessions_counts_a_message_repeated_across_assistant_records_once_1859(tmp_path, metrics):
     def block(message_id, cache_read):
-        return {"type": "assistant", "message": {"id": message_id, "usage": {"cache_read_input_tokens": cache_read}}}
+        return {"type": "assistant", "message": {"id": message_id, "model": "claude-opus-5-5", "usage": {"cache_read_input_tokens": cache_read}}}
 
     records = [{"type": "system", "subtype": "init"},
                block("msg_a", 100000), block("msg_a", 100000), block("msg_a", 100000), block("msg_b", 100000)]
@@ -1744,7 +1744,7 @@ def test_conductor_sessions_counts_a_message_repeated_across_assistant_records_o
     sessions, turn_rows = metrics.conductor_sessions("108", str(tmp_path / "events.jsonl"))
 
     assert [session["num_turns"] for session in sessions] == [2]
-    assert [session["total_cost_usd"] for session in sessions] == pytest.approx([0.30])
+    assert [session["total_cost_usd"] for session in sessions] == pytest.approx([0.04])
     assert len(turn_rows) == 2
 
 
@@ -1817,9 +1817,9 @@ def test_issue_1868_a_finished_conductor_sessions_per_turn_dollars_sum_to_its_re
 def test_issue_1868_a_conductor_session_still_open_prices_each_turn_without_its_assistant_records_output_tokens(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     for rate, dollars in {"input": 1.0, "output": 2.0}.items():
-        monkeypatch.setitem(importlib.import_module("prices").PRICES["opus"], rate, dollars)
+        monkeypatch.setitem(importlib.import_module("prices").PRICES["claude-opus-5-5"], rate, dollars)
     usage = {"input_tokens": 1000000, "output_tokens": 1000000}
-    sessions = [{"type": "system", "subtype": "init"}, {"type": "assistant", "message": {"usage": usage}}]
+    sessions = [{"type": "system", "subtype": "init"}, {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": usage}}]
     (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in sessions))
     monkeypatch.chdir(tmp_path)
 
@@ -2395,7 +2395,7 @@ def test_the_comment_family_table_prices_a_modelless_turn_as_opus_and_leaves_a_t
                                                                "input": {"command": "gh issue comment 108 --body '%s'" % body}}])}
 
     records = [{"type": "system", "subtype": "init"},
-               turn({}, 10000, "🟢 Green: step 1"),
+               turn({"model": "claude-opus-5-5"}, 10000, "🟢 Green: step 1"),
                turn({"model": "mystery-model-9"}, 10000, "🔎 verify-green: PASS"),
                {"type": "result", "total_cost_usd": 1.0, "num_turns": 2}]
     (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in records))
@@ -2404,7 +2404,7 @@ def test_the_comment_family_table_prices_a_modelless_turn_as_opus_and_leaves_a_t
     out = render(metrics, capsys)
 
     rows = {row["family"]: (row["turns"], row["dollars"]) for row in table(out, "#### Conductor comments, by family")}
-    assert (rows["🟢 Green"], rows["🔎 verify-green"]) == (("1", "$0.75"), ("1", "$0.00"))
+    assert (rows["🟢 Green"], rows["🔎 verify-green"]) == (("1", "$0.20"), ("1", "$0.00"))
 
 
 def test_the_comment_family_table_counts_a_message_written_as_several_records_once_with_output_tokens_split_from_the_result_total(tmp_path, monkeypatch, capsys, metrics):
@@ -2525,7 +2525,7 @@ def test_issue_3288_a_later_record_after_the_flushing_result_counts_a_new_family
 def test_issue_3288_a_message_id_reused_in_the_next_session_counts_as_a_new_turn_while_a_duplicate_inside_an_open_turn_merges(tmp_path, metrics):
     def record(message_id, command=None):
         content = [] if command is None else [{"type": "tool_use", "name": "Bash", "input": {"command": command}}]
-        return {"type": "assistant", "message": {"id": message_id, "content": content, "usage": {"output_tokens": 10}}}
+        return {"type": "assistant", "message": {"id": message_id, "model": "claude-opus-5-5", "content": content, "usage": {"output_tokens": 10}}}
 
     result = {"type": "result", "usage": {"output_tokens": 10}}
     green = "gh issue comment 1 --body '🟢 Green'"
@@ -2548,7 +2548,7 @@ def test_issue_3288_a_message_id_reused_in_the_next_session_counts_as_a_new_turn
 def test_issue_3288_a_reused_id_carrying_comment_names_opens_a_new_turn_while_a_later_name_less_record_of_a_flushed_id_is_a_duplicate(tmp_path, metrics):
     def record(command=None):
         content = [] if command is None else [{"type": "tool_use", "name": "Bash", "input": {"command": command}}]
-        return {"type": "assistant", "message": {"id": "m1", "content": content, "usage": {"output_tokens": 10}}}
+        return {"type": "assistant", "message": {"id": "m1", "model": "claude-opus-5-5", "content": content, "usage": {"output_tokens": 10}}}
 
     result = {"type": "result", "usage": {"output_tokens": 10}}
     green = "gh issue comment 1 --body '🟢 Green'"
@@ -2581,7 +2581,7 @@ def test_issue_3288_a_reused_id_with_the_same_comment_names_opens_a_new_turn_whi
 
 
 def test_issue_3288_a_reused_name_less_id_opens_a_new_turn_of_its_own_session(tmp_path, metrics):
-    record = {"type": "assistant", "message": {"id": "m1", "content": [], "usage": {"output_tokens": 10}}}
+    record = {"type": "assistant", "message": {"id": "m1", "model": "claude-opus-5-5", "content": [], "usage": {"output_tokens": 10}}}
     result = {"type": "result", "usage": {"output_tokens": 10}}
     records = [record, result, record, result]
     (tmp_path / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in records))
