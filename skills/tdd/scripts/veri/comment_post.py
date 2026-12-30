@@ -34,6 +34,10 @@ def post_and_record(comment, target=None):
     return send(Comment(issue, kind, joined(last)), taken=functools.partial(keep_held, held))
 
 
+def send_parts(comment, target=None):
+    return deliver(Delivery(str, target, None, queued=[]), comment, taken=lambda: None)
+
+
 def deliver(delivery, comment, taken):
     """Post one comment or queue it, and journal it; calling <taken> once either has it. Saved entries go first, at most
     <limit> of them; when some stay, the comment is queued and its kind added to <queued>, which queues the next too."""
