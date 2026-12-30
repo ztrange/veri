@@ -270,14 +270,14 @@ def test_6645_a_caused_by_line_under_what_happened_is_written_to_the_journal_onc
     monkeypatch.delenv("VERI_ACTOR", raising=False)
     (start.wt / ".git").mkdir()
     (start.wt / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
-    body = "## What happened\n\nIt broke.\nCaused by: #7\n\n## Environment\n\nCaused by: #8\n"
+    body = "## What happened\n\nIt broke.\nCaused by: #6645\n\n## Environment\n\nCaused by: #8\n"
 
     code, out, err, fake = start(answers={("capture-spec.sh", None): (0, body)})
 
     path = Path(journal_files.journal_path(str(start.wt), "12"))
     events = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
     written = [(e["event"], e["issue"], e["actor"], e["caused_by"]) for e in events if e["event"] == "caused-by"]
-    assert (code, written) == (0, [("caused-by", "12", "conductor", "7")])
+    assert (code, written) == (0, [("caused-by", "12", "conductor", "6645")])
 
 
 @pytest.mark.parametrize("body", [
