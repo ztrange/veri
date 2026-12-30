@@ -3893,3 +3893,22 @@ def test_6585_a_budget_that_ends_during_the_commands_run_of_the_first_group_leav
 
     answers = ["first: unchecked", "fourth: unchecked", "second: unchecked", "third: unchecked"]
     assert (code, sorted(out.splitlines())) == (2, answers), err
+
+
+def test_6585_a_group_whose_command_run_exits_0_is_unpinned_though_its_output_holds_an_error_line(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
+
+    def green_with_an_error_line(line, **kwargs):
+        broken = row["new"] in (tmp_path / "one.py").read_text()
+        return (0, "ERROR tests/test_other.py\n" if broken else "", "")
+
+    fake_processes.answers({}, default=green_with_an_error_line)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert (code, out) == (1, "first: unpinned\n"), err
