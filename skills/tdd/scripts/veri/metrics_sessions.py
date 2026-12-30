@@ -60,16 +60,7 @@ PUNCTUATION = "();<>|&\n"
 
 JOINERS = {"", "|", ";", "&&", "||"}
 
-JOINED = r"\s*(?:;|&&|&\s|\|\|?|\n)\s*"
-
 REDIRECTS = {">": "/dev/null", ">&": r"\d"}
-
-QUOTED = r"'[^']*'|\"[^\"]*\""
-
-VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{{S\}})/[\w-]+\.sh"
-
-BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
-
 
 ECHOES_STATUS = r"\becho\s.*\$\?"
 
@@ -118,22 +109,31 @@ def may_follow(name, word):
     return not (name == "sed" and re.match(r"-[nErsuz]*i|--in-place", word))
 
 
+def runs_only_veri_scripts(command):
+    """Whether `command` runs a veri script and, beside those, only what picks no command of its own."""
+    QUOTED = r"'[^']*'|\"[^\"]*\""
+    JOINED = r"\s*(?:;|&&|&\s|\|\|?|\n)\s*"
+    VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{{S\}})/[\w-]+\.sh"
+    BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
+    bare = re.sub(QUOTED, lambda quoted: re.sub("[;|&\n]", "_", quoted[0]), command).rstrip(";\n")
+    parts = re.split(JOINED, bare)
+    beside = [part for part in parts if not re.match(VERI_SCRIPT, part)]
+    substituted = [{"name": "Bash", INPUT_KEY: {COMMAND_KEY: inner}}
+                   for inner in re.findall(r"\$\(([^()]*)\)", command)]
+    runs_nothing = "`" not in command and len(re.findall(r"[$<>]\(", command)) == len(substituted) and all(
+        call_kind(inner) == "next" for inner in substituted) and all(
+        re.fullmatch(BESIDE_VERI_SCRIPT, part) and only_reads(part) for part in beside)
+    return runs_nothing and len(beside) < len(parts)
+
+
 def call_kind(block):
     """`next`, `read` or `other`: the kind a turn making only calls like this one is of."""
     READING_TOOLS = {"Read", "Grep", "Glob"}
     if block.get("name") == "Bash":
         command = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY) or ""
-        bare = re.sub(QUOTED, lambda quoted: re.sub("[;|&\n]", "_", quoted[0]), command).rstrip(";\n")
         if only_reads(command):
             return "read"
-        parts = re.split(JOINED, bare)
-        beside = [part for part in parts if not re.match(VERI_SCRIPT, part)]
-        substituted = [{"name": "Bash", INPUT_KEY: {COMMAND_KEY: inner}}
-                       for inner in re.findall(r"\$\(([^()]*)\)", command)]
-        runs_nothing = "`" not in command and len(re.findall(r"[$<>]\(", command)) == len(substituted) and all(
-            call_kind(inner) == "next" for inner in substituted) and all(
-            re.fullmatch(BESIDE_VERI_SCRIPT, part) and only_reads(part) for part in beside)
-        return "next" if runs_nothing and len(beside) < len(parts) else "other"
+        return "next" if runs_only_veri_scripts(command) else "other"
     return "read" if block.get("name") in READING_TOOLS else "other"
 
 
