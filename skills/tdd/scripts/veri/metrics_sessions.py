@@ -107,7 +107,7 @@ class TurnRows(list):
         self.turns = []         # [epoch seconds or None, output tokens, dollars or None] per turn, for by_phase
         self.unseen = set()
         self.calls = {}         # position in turns -> the kind of each of that turn's tool calls, for by_kind
-        self.after_failure = set()
+        self.not_next = set()
         self.families = {name: [0, 0, 0.0] for name in [n for n, _ in COMMENT_FAMILIES] + [FAMILIES_TOTAL]}
 
 
@@ -130,7 +130,7 @@ def count_families(turn_rows, open_turn_rows, result_output):
 
 
 def start_session(opened):
-    opened.update(rows=[], turns=0, cost=0.0, priced=True, contexts=[], turns_of=[], families=[])
+    opened.update(rows=[], turns=0, cost=0.0, priced=True, contexts=[], turns_of=[], families=[], answered=False)
 
 
 def result_session(record, sessions, shown_turns):
@@ -224,14 +224,18 @@ class ConductorLog:
         return len(self.turn_rows.turns) + len(self.opened["turns_of"])
 
     def take_user(self, record):
-        if any(block.get("is_error") for block in content_blocks(record, "tool_result")):
-            self.turn_rows.after_failure.add(self.next_position())
+        results = content_blocks(record, "tool_result")
+        self.opened["answered"] = True
+        if any(block.get("is_error") for block in results):
+            self.turn_rows.not_next.add(self.next_position())
 
     def add_turn(self, record, names, called):
         opened, turn_rows = self.opened, self.turn_rows
         message = record.get("message") or {}
         usage = message.get("usage") or {}
         turn_rows.calls[self.next_position()] = called
+        if not opened["answered"]:
+            turn_rows.not_next.add(self.next_position())
         opened["turns"] += 1
         opened["session_id"] = record.get("session_id")
         model_name = message.get("model") or ""

@@ -237,3 +237,15 @@ def test_6615_a_veri_script_run_repeating_nothing_right_after_another_command_ex
                        [*reading, failed("t0", 3), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_a_session_s_first_turn_running_only_a_veri_script_is_of_kind_other_whatever_the_session_before_answered(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/next-step.sh 6615"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        *reading, answered("t0"), result(3.0, 1, 100), {"type": "system", "subtype": "init"},
+        *running, result(4.0, 1, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
