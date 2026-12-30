@@ -178,12 +178,11 @@ def test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_fi
 
     assert [body.splitlines()[0] for body in posted] == ["saved 1", "saved 2", "saved 3"]
     left = [json.loads(line)["body"] for line in queue.entries_of(str(tmp_path))]
-    assert [body.splitlines()[0] for body in left] == ["saved 4", "saved 5", "green", "own"]
+    assert [body.splitlines()[0] for body in left] == ["saved 4", "saved 5", "green"]
     assert left[2].startswith(first + "\n" + second) and "own" not in left[2]
-    assert left[3].rpartition("\n")[0] == own
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"]) for e in events if e["event"].startswith("comment")] == [
-        ("comment-queued", "green"), ("comment-queued", "red")]
+        ("comment-queued", "green")]
     assert held_at_each_post == [True] * 3 and not held.exists()
     assert code == 2
 
@@ -281,3 +280,23 @@ def test_the_code_of_an_earlier_part_whose_comment_event_is_not_written_is_retur
     code = comment_post.send_parts(comment_post.Comment("7", "red", "own\n" * 10000))
 
     assert code == 2
+
+
+def test_no_later_part_is_sent_once_the_first_of_three_parts_has_failed(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    event = importlib.import_module("event")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    first = "green\n" * 8000
+    held_comments.keep_held(str(held), [("green", first), ("refactor", "tidy\n" * 10000)])
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or URL)
+    monkeypatch.setattr(event, "append_at", lambda place, name, fields: 2 if "kind=green" in fields else 0)
+
+    comment_post.send_parts(comment_post.Comment("7", "red", "own\n" * 10000))
+
+    assert posted == [first]
