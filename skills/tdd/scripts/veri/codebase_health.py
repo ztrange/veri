@@ -2,6 +2,7 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
 import collections
+import contextlib
 import fnmatch
 import json
 import os
@@ -71,22 +72,39 @@ def left_out(key, reason):
     print(f"{NAME}: {key} left out: {reason}", file=sys.stderr)
 
 
+@contextlib.contextmanager
+def reading(source, reasons, *keys):
+    try:
+        yield
+    except (OSError, ValueError) as error:
+        if isinstance(error, (FileNotFoundError, NotADirectoryError)):
+            reason = f"{error.filename or source} {MISSING}"
+        else:
+            reason = f"{source}: {error}"
+        reasons.update(dict.fromkeys(keys, reason))
+
+
 def writing_no_files():
     return {"PYTHONDONTWRITEBYTECODE": "1",
             "PYTEST_ADDOPTS": "-p no:cacheprovider"}
 
 
-def python_total_tests():
-    collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "--verbosity=-1"], capture_output=True,
-                                env={**os.environ, **writing_no_files()})
+def python_total_tests(reasons):
+    collection = None
+    with reading("pytest collection", reasons, TOTAL_TESTS):
+        collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "--verbosity=-1"],
+                                    capture_output=True, env={**os.environ, **writing_no_files()})
+    if collection is None:
+        return {}
     if collection.returncode in (0, 5):
         return {TOTAL_TESTS: sum(b"::" in line for line in collection.stdout.splitlines())}
     left_out(TOTAL_TESTS, f"pytest collection exited {collection.returncode}")
     return {}
 
 
-def failed_run(returncode):
-    return {}, dict.fromkeys(RUN_KEYS, f"the fast command exited {returncode}")
+def failed_run(returncode, reasons):
+    reasons.update(dict.fromkeys(RUN_KEYS, f"the fast command exited {returncode}"))
+    return {}
 
 
 def timed_run(command, added_env):
@@ -95,14 +113,15 @@ def timed_run(command, added_env):
     return run, int(clock() - started)
 
 
-def with_fast_command(measure, *measured):
-    command = detect_test_command.resolved("fast", "", ".")
-    if command is None:
-        return {}, {}
-    return measure(command, *measured)
+def with_fast_command(reasons, measure, *measured):
+    with reading("the fast run", reasons, *RUN_KEYS):
+        command = detect_test_command.resolved("fast", "", ".")
+        if command is not None:
+            return measure(command, reasons, *measured)
+    return {}
 
 
-def fast_run_figures(command, functions):
+def fast_run_figures(command, reasons, functions):
     on_line_1 = any(function.body[0].lineno == 1 for found in functions.values() for function in found)
     line_1_calls = {}
     with tempfile.TemporaryDirectory() as scratch:
@@ -114,40 +133,37 @@ def fast_run_figures(command, functions):
                        if on_line_1 else {})
         run, seconds = timed_run(command, {**writing_no_files(), **import_path, "COVERAGE_PROCESS_START": config})
         if run.returncode:
-            return failed_run(run.returncode)
-        arcs, unread = python_coverage.measured_arcs(scratch)
-        if on_line_1 and not unread:
-            try:
-                line_1_calls = python_coverage.recorded_line_1_calls(scratch)
-            except FileNotFoundError:
-                unread = "coverage did not start in the fast run"
+            return failed_run(run.returncode, reasons)
+        arcs, unread = {}, None
+        with reading("the coverage data", reasons, FUNCTIONS_TESTED):
+            arcs, unread = python_coverage.measured_arcs(scratch)
+            if on_line_1 and not unread:
+                try:
+                    line_1_calls = python_coverage.recorded_line_1_calls(scratch)
+                except FileNotFoundError:
+                    unread = "coverage did not start in the fast run"
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
     figures = {"unit_seconds": seconds, **({"unit_tests": ran} if ran else {})}
     if unread:
-        return figures, {FUNCTIONS_TESTED: unread}
+        reasons[FUNCTIONS_TESTED] = unread
+        return figures
     figures[FUNCTIONS_TESTED] = sum(python_coverage.entered(function, arcs.get(os.path.abspath(name), ()),
                                                             line_1_calls.get(os.path.realpath(name), ()))
                                     for name, found in functions.items() for function in found)
-    return figures, {}
+    return figures
 
 
-def package_count(key, names, files, package):
+def package_count(key, reasons, names, files, package):
     matched = [name for name in names if fnmatch.fnmatchcase(os.path.basename(name), files)]
     if not matched:
         left_out(key, f"no tracked {files} file")
         return {}
     packages = set()
     for name in matched:
-        try:
+        with reading(name, reasons, key):
             with open(name, encoding="utf-8") as requirements:
                 packages.update(re.sub(r"[-_.]+", "-", found).lower()
                                 for found in package.findall(requirements.read()))
-        except (FileNotFoundError, NotADirectoryError):
-            left_out(key, f"{name} {MISSING}")
-            return {}
-        except UnicodeDecodeError:
-            left_out(key, f"{name} is not UTF-8")
-            return {}
     return {key: len(packages)}
 
 
@@ -157,15 +173,16 @@ def no_go_dependencies(reason):
     return {}
 
 
-def go_dependencies():
+def go_dependencies(reasons):
     GO_REQUIRE = re.compile(r"^require (?:\(((?://.*$|[^)/]|/(?!/))*)\)|(.*))", re.MULTILINE)
     GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
     GO_MODULE = re.compile(r" v\S+(.*)")
-    try:
+    required = None
+    with reading(GO_MOD, reasons, "dependencies", "dependencies_direct"):
         with open(GO_MOD) as go_mod:
             required = GO_REQUIRE.findall(GO_COMMENT_LINE.sub("", go_mod.read()))
-    except FileNotFoundError:
-        return no_go_dependencies(f"{GO_MOD} {MISSING}")
+    if required is None:
+        return {}
     module_tails = [tail for block, line in required for tail in GO_MODULE.findall(block or line)]
     if any(line.startswith("(") for _, line in required):
         return no_go_dependencies(f"a require block in {GO_MOD} is never closed")
@@ -173,52 +190,50 @@ def go_dependencies():
             "dependencies_direct": sum("// indirect" not in tail for tail in module_tails)}
 
 
-def go_entered(profile, names):
-    try:
-        report = subprocess.run(["go", "tool", "cover", f"-func={profile}"], capture_output=True, text=True)
-    except FileNotFoundError:
-        return {}, {FUNCTIONS_TESTED: "no go executable"}
-    if report.returncode:
-        return {}, {FUNCTIONS_TESTED: f"go tool cover exited {report.returncode}"}
-    try:
+def go_entered(profile, reasons, names):
+    with reading("go tool cover", reasons, FUNCTIONS_TESTED):
+        try:
+            report = subprocess.run(["go", "tool", "cover", f"-func={profile}"], capture_output=True, text=True)
+        except FileNotFoundError:
+            reasons[FUNCTIONS_TESTED] = "no go executable"
+            return {}
+        if report.returncode:
+            reasons[FUNCTIONS_TESTED] = f"go tool cover exited {report.returncode}"
+            return {}
         with open(GO_MOD) as go_mod:
             module = re.search(r"^module\s+(\S+)", go_mod.read(), re.MULTILINE)[1]
-    except FileNotFoundError:
-        return {}, {FUNCTIONS_TESTED: f"{GO_MOD} {MISSING}"}
-    entered_in = collections.Counter(line.split(":")[0] for line in report.stdout.splitlines()
-                                     if not line.endswith("\t0.0%"))
-    return {FUNCTIONS_TESTED: sum(entered_in[f"{module}/{name}"] for name in names)}, {}
+        entered_in = collections.Counter(line.split(":")[0] for line in report.stdout.splitlines()
+                                         if not line.endswith("\t0.0%"))
+        return {FUNCTIONS_TESTED: sum(entered_in[f"{module}/{name}"] for name in names)}
+    return {}
 
 
-def go_fast_run_figures(command, unit_tests, names):
+def go_fast_run_figures(command, reasons, unit_tests, names):
     with tempfile.TemporaryDirectory() as scratch:
         profile = os.path.join(scratch, "profile")
         flags = f"{os.environ.get('GOFLAGS', '')} -coverpkg=./... -coverprofile={profile} -count=1"
         run, seconds = timed_run(command, {"GOFLAGS": flags})
         if run.returncode:
-            return failed_run(run.returncode)
-        tested, reasons = go_entered(profile, names)
-        return {"unit_seconds": seconds, "unit_tests": unit_tests, **tested}, reasons
+            return failed_run(run.returncode, reasons)
+        tested = go_entered(profile, reasons, names)
+        return {"unit_seconds": seconds, "unit_tests": unit_tests, **tested}
 
 
-def build_bytes(names):
-    if os.path.isfile(detect_test_command.CLAUDE_MD):
-        declared = detect_test_command.declared_in(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
-        if declared is not None:
-            folder = os.fsdecode(declared).rstrip("/") + "/"
-            try:
+def build_bytes(names, reasons):
+    with reading("a file the shipped folder is read from", reasons, "build_bytes"):
+        if os.path.isfile(detect_test_command.CLAUDE_MD):
+            declared = detect_test_command.declared_in(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
+            if declared is not None:
+                folder = os.fsdecode(declared).rstrip("/") + "/"
                 return {"build_bytes": sum(os.lstat(name).st_size for name in names if name.startswith(folder))}
-            except (FileNotFoundError, NotADirectoryError) as gone:
-                left_out("build_bytes", f"{gone.filename} {MISSING}")
-                return {}
-    left_out("build_bytes", "CLAUDE.md names no shipped folder")
+        left_out("build_bytes", "CLAUDE.md names no shipped folder")
     return {}
 
 
-def go_build_bytes():
+def go_build_bytes(reasons):
     main_packages = '{{if eq .Name "main"}}{{.ImportPath}}{{end}}'
     pattern = "./cmd/..." if os.path.isdir("cmd") else "./..."
-    with tempfile.TemporaryDirectory() as scratch:
+    with reading("the built programs", reasons, "build_bytes"), tempfile.TemporaryDirectory() as scratch:
         try:
             listed = subprocess.run(["go", "list", "-f", main_packages, pattern],
                                     capture_output=True, check=True)
@@ -236,6 +251,7 @@ def go_build_bytes():
             left_out("build_bytes", "no main package")
             return {}
         return {"build_bytes": sum(os.path.getsize(program) for program in programs)}
+    return {}
 
 
 def function_count(name, functions, go_code_files):
@@ -245,7 +261,7 @@ def function_count(name, functions, go_code_files):
             return go_function_count(name)
         functions[name] = python_functions(name)
         return len(functions[name])
-    except (SyntaxError, FileNotFoundError, NotADirectoryError):
+    except SyntaxError:
         return None
 
 
@@ -263,70 +279,59 @@ def count_file(name, kind, line_limit, figures):
     return 0 if GO_BUILD_LINE.search(text) else tests
 
 
-def tally_files(names, language):
+def tally_files(names, language, reasons):
     source_suffixes = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
     code_kind = "code"
     line_limits = {code_kind: 400, "test": 1000}
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
-    unparsed = None
     functions = {}
     go_unit_tests = 0
     go_code_files = []
-    missing = {}
-    missing_go_test = False
     for name in names:
         if not name.endswith(source_suffixes) or os.path.islink(name):
             continue
         kind = "test" if is_test_file(name) else code_kind
-        try:
+        lost = (f"{kind}_lines", f"{kind}_files_over")
+        if language == GO_SUFFIX and name.endswith(f"_test{GO_SUFFIX}"):
+            lost += (TOTAL_TESTS, "unit_tests")
+        with reading(name, reasons, *lost):
             go_unit_tests += count_file(name, kind, line_limits[kind], figures)
-        except (FileNotFoundError, NotADirectoryError):
-            missing[kind] = name
-            missing_go_test |= name.endswith(f"_test{GO_SUFFIX}")
         if kind != code_kind or not name.endswith(language):
             continue
-        found = function_count(name, functions, go_code_files)
-        if found is None:
-            unparsed = name
-        else:
-            figures["functions"] += found
-    if unparsed:
-        del figures["functions"]
-        left_out("functions", f"{unparsed} does not parse or is missing")
-    for kind, name in missing.items():
-        for key in (f"{kind}_lines", f"{kind}_files_over"):
-            del figures[key]
-            left_out(key, f"{name} {MISSING}")
-    return figures, functions, go_unit_tests, go_code_files, missing_go_test
+        with reading(name, reasons, "functions"):
+            found = function_count(name, functions, go_code_files)
+            if found is None:
+                reasons["functions"] = f"{name} does not parse"
+            else:
+                figures["functions"] += found
+    return figures, functions, go_unit_tests, go_code_files
 
 
 def repository_figures(names):
     language = GO_SUFFIX if GO_MOD in names else PYTHON_SUFFIX
-    figures, functions, go_unit_tests, go_code_files, missing_go_test = tally_files(names, language)
-    fast_figures, reasons = (with_fast_command(fast_run_figures, functions) if language == PYTHON_SUFFIX
-                             else with_fast_command(go_fast_run_figures, go_unit_tests, go_code_files))
-    figures.update(fast_figures)
+    reasons = {}
+    figures, functions, go_unit_tests, go_code_files = tally_files(names, language, reasons)
+    figures.update(with_fast_command(reasons, fast_run_figures, functions) if language == PYTHON_SUFFIX
+                   else with_fast_command(reasons, go_fast_run_figures, go_unit_tests, go_code_files))
     if language == PYTHON_SUFFIX:
         figures.pop(TOTAL_TESTS, None)
-        figures.update(python_total_tests())
-        figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
-        figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
-        figures.update(build_bytes(names))
+        figures.update(python_total_tests(reasons))
+        figures.update(package_count("dependencies", reasons, names, "requirements*.txt", PINNED_PACKAGE))
+        figures.update(package_count("dependencies_direct", reasons, names, "requirements*.in", NAMED_PACKAGE))
+        figures.update(build_bytes(names, reasons))
     else:
         figures.setdefault(TOTAL_TESTS, 0)
-        if missing_go_test:
-            reasons["unit_tests"] = f"a tracked file {MISSING}"
-            left_out(TOTAL_TESTS, reasons["unit_tests"])
-            figures = {key: value for key, value in figures.items() if key not in (TOTAL_TESTS, "unit_tests")}
-        figures.update(go_dependencies())
-        figures.update(go_build_bytes())
-    if "functions" not in figures:
-        figures.pop(FUNCTIONS_TESTED, None)
-        reasons[FUNCTIONS_TESTED] = "a tracked code file does not parse or is missing"
+        figures.update(go_dependencies(reasons))
+        figures.update(go_build_bytes(reasons))
+    if "functions" in reasons:
+        reasons[FUNCTIONS_TESTED] = reasons["functions"]
+    figures = {key: value for key, value in figures.items() if key not in reasons}
     for key in RUN_KEYS:
         if key not in figures:
-            left_out(key, reasons.get(key, "no fast test command gave it"))
+            reasons.setdefault(key, "no fast test command gave it")
+    for key, reason in reasons.items():
+        left_out(key, reason)
     return figures
 
 
