@@ -1,4 +1,5 @@
 """The correction of an issue row the trace called untrue."""
+import collections
 import os
 import pathlib
 import re
@@ -22,6 +23,8 @@ from paths import SCRIPTS
 _ROW = "ROW"
 _CANNOT = "CANNOT"
 _PASS = "PASS"
+
+_Rewording = collections.namedtuple("_Rewording", "unit read new")
 
 
 def _run_leaf(leaf, pairs):
@@ -61,9 +64,10 @@ def _issue_sections(path):
                      for start, end in issue_body.spans(body, heading))
 
 
-def _replaced(body, unit, read, new):
-    """<body> with <new> as the Requirement cell of the row under <unit>'s heading whose ID, Requirement and Why are
-    <read>; None when it holds no such row."""
+def _replaced(body, rewording):
+    """<body> with the new text as the Requirement cell of the row under the unit's heading whose ID, Requirement and
+    Why are those read; None when it holds no such row."""
+    unit, read, new = rewording
     lines = body.split("\n")
     at = [0]
 
@@ -79,15 +83,15 @@ def _replaced(body, unit, read, new):
     return "\n".join(lines)
 
 
-def _write_row(number, issue, unit, body, read, new):
-    """Writes <body>, which holds <new> in the row <read>, to the issue, then puts <new> in the file <issue> and in
-    the run's captured spec, when it has one."""
+def _write_row(number, issue, body, rewording):
+    """Writes <body>, which holds the new text in the row read, to the issue, then puts that text in the file
+    <issue> and in the run's captured spec, when it has one."""
     replace_body(number, body)
     for path in (issue, ".tdd/issue-%s-spec.md" % number):
         if os.path.exists(path):
             with open(path, newline="") as f:
                 copy = f.read()
-            pathlib.Path(path).write_text(_replaced(copy, unit, read, new))
+            pathlib.Path(path).write_text(_replaced(copy, rewording))
 
 
 def _developed(unit, row_id, old, reason):
@@ -160,15 +164,16 @@ def correct(request, corrections):
     for row_id, old, new, _ in corrections:
         held = [cells[1:4] for cells in rows if cells[2] == old]
         read = min(held, key=lambda cells: cells[0] != row_id)
-        body = _replaced(body, request.unit, read, new)
+        rewording = _Rewording(request.unit, read, new)
+        body = _replaced(body, rewording)
         if body is None:
             print("skill-edit-step.sh: row-untraced: the row on GitHub is no longer the one the run read",
                   file=sys.stderr)
             return 1
-        writes.append((body, read))
-    for (row_id, old, new, why), (body, read) in zip(corrections, writes, strict=True):
+        writes.append((body, rewording))
+    for (row_id, old, new, why), (body, rewording) in zip(corrections, writes, strict=True):
         try:
-            _write_row(number, issue, request.unit, body, read, new)
+            _write_row(number, issue, body, rewording)
         except NoAnswer:
             return _no_body()
         event.append_at(event.RunPlace(".", event.context(os.environ)), "row-reworded",
