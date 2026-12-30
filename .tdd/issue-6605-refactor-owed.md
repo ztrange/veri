@@ -427,3 +427,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — in `codebase_
 not-done | budget-spent | Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` has a 33-line body; move the trailing block that drops and names `functions` and the missing files' line figures into its own function
 not-done | budget-spent | Mysterious Name: Rename Variable — `unparsed` in `tally_files` now also holds a file missing from the working tree; rename it to `uncounted`
 not-done | budget-spent | Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` is over 30 non-blank lines; extract the block that drops and names the unavailable `functions`, line and over-limit figures after the loop
+not-done | budget-spent | Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` is longer than 30 lines; extract the per-file loop or the reporting of left-out figures
