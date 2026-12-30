@@ -428,3 +428,4 @@ not-done | budget-spent | Long Function: Extract Function — `tally_files` in `
 not-done | budget-spent | Mysterious Name: Rename Variable — `unparsed` in `tally_files` now also holds a file missing from the working tree; rename it to `uncounted`
 not-done | budget-spent | Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` is over 30 non-blank lines; extract the block that drops and names the unavailable `functions`, line and over-limit figures after the loop
 not-done | budget-spent | Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` is longer than 30 lines; extract the per-file loop or the reporting of left-out figures
+not-done | budget-spent | Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` has more than 30 lines in its body. Move the handling of unparsed and missing files after the loop into its own function.
