@@ -71,7 +71,7 @@ def is_finding(line, labels):
     return any(label.match(line) for label in labels)
 
 
-def only_moved_gaps(reason):
+def only_non_findings(reason):
     lines = [line for line in reason.split("\n") if line.strip(SPACE)]
     return bool(lines) and all(BRANCH_RES[0].match(line) for line in lines)
 
@@ -118,7 +118,7 @@ def verdict(text):
 
 def branch_verdict(text):
     """`verdict` for the `branch` phase, keeping its `MOVED_GAP:`, `UNCHECKED:` and `UNPINNED:` lines in the reason."""
-    return read_verdict(text, FINDING_RES + BRANCH_RES, only_moved_gaps)
+    return read_verdict(text, FINDING_RES + BRANCH_RES, only_non_findings)
 
 
 def read_verdict(text, labels, only_gaps):

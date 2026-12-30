@@ -163,7 +163,7 @@ def undo_change(leaf, guard, found):
 def contradicts_its_lines(leaf, code, reason):
     return leaf == "verify-branch" and (
         code == 0 and any(map(parse_verdict.BRANCH_RES[1].match, reason.split("\n")))
-        or code == 1 and parse_verdict.only_moved_gaps(reason))
+        or code == 1 and parse_verdict.only_non_findings(reason))
 
 
 def read_reply(leaf, out):
