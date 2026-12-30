@@ -86,3 +86,7 @@ not-done | transform-rejected | in-step | skills/tdd/scripts/veri/leaf_signs.py,
 - Long Parameter List: Introduce Parameter Object — `tool_idleness(seen, now, cpu, lines, window)` in `skills/tdd/scripts/veri/leaf_signs.py` takes 5 parameters. The plan fixes this signature and the frozen cases' assertion lines call it, so a refactor cannot change it.
 - test-only | Duplicated Code: Extract Function — in `test_leaf_signs.py`, the `pid_file` import and the `os.kill`, `ps_field` and `caller_start` monkeypatches repeated across the `lock_waited` cases could move into one helper.
 - test-only | Magic Literal: Replace Magic Literal — in `test_leaf_signs.py`, `"veri.leaf_signs"` is written out in nearly every case and could be imported through one helper.
+### `leaf_signs.leaf_end(leaf, rcfile)` returns `("success", "", "0")` when the exit-code file holds `0` and a newline, whatever the leaf's own state; one small case ⟦replacement⟧ ⟦criterion 1⟧
+- Long Parameter List: Introduce Parameter Object — `tool_idleness(seen, now, cpu, lines, window)` in `leaf_signs.py` takes 5 parameters; grouping the reading (`now`, `cpu`) would bring it to 4, but the existing cases call the current signature
+- test-only | Duplicated Code: Extract Function — the `lock_waited` cases in `test_leaf_signs.py` repeat the same `ps_field` and `caller_start` monkeypatch lines and marker setup; move them into one helper
+- test-only | Magic Literal: Replace Magic Literal — `"veri.leaf_signs"` is written out in most cases of `test_leaf_signs.py`
