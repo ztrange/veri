@@ -153,3 +153,26 @@ def test_6635_ends_in_time_answers_true_at_the_first_false_ask_having_asked_at_o
 
     assert leaf_alive.ends_in_time(alive) is True
     assert asked_at_ms == [0, 100, 200, 300]
+
+
+def test_6635_ends_in_time_answers_false_at_the_first_ask_30_seconds_or_more_after_the_start_and_asks_no_more(
+        monkeypatch):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    now_ms = [0]
+    asked_at_ms = []
+
+    def sleep(seconds):
+        now_ms[0] += round(seconds * 1000)
+        if now_ms[0] > 60_000:
+            pytest.fail("still waiting %d ms after the start" % now_ms[0])
+
+    def alive():
+        asked_at_ms.append(now_ms[0])
+        return True
+
+    monkeypatch.setattr(time, "monotonic", lambda: now_ms[0] / 1000)
+    monkeypatch.setattr(time, "sleep", sleep)
+
+    assert leaf_alive.ends_in_time(alive) is False
+    assert asked_at_ms == list(range(0, 30_001, 100))
+    assert leaf_alive.OWNER_EXIT_WAIT == 30.0

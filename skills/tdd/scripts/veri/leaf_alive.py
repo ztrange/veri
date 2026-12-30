@@ -6,10 +6,16 @@ import time
 import run_dir
 from pid_file import ps_field
 
+OWNER_EXIT_WAIT = 30.0
+
 
 def ends_in_time(alive):
-    """True once `alive()` is false, asked at once and then every 0.1 s."""
+    """True once `alive()` is false, asked at once and then every 0.1 s.
+    False if it is still true at the first ask OWNER_EXIT_WAIT seconds or more after the start."""
+    deadline = time.monotonic() + OWNER_EXIT_WAIT
     while alive():
+        if time.monotonic() >= deadline:
+            return False
         time.sleep(0.1)
     return True
 
