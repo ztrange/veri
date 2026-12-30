@@ -54,8 +54,6 @@ FAMILIES_TOTAL = "Total"
 
 CONTEXT_KEYS = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
 
-READING_TOOLS = {"Read", "Grep", "Glob"}
-
 READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
 
 PUNCTUATION = "();<>|&\n"
@@ -118,6 +116,7 @@ def only_reads(command):
 
 def call_kind(block):
     """`next`, `read` or `other`: the kind a turn making only calls like this one is of."""
+    READING_TOOLS = {"Read", "Grep", "Glob"}
     if block.get("name") == "Bash":
         command = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY) or ""
         bare = re.sub(QUOTED, lambda quoted: re.sub("[;|&\n]", "_", quoted[0]), command).rstrip(";\n")
