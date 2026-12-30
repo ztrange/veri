@@ -96,7 +96,8 @@ def cases_added(group, n, at="HEAD"):
     case_needles = ("def test_", "func Test", "t(")
     return sorted({f"{path}::{case}" if path.endswith(".py") else path
                    for step in group for sha in case_history.step_commits(step, n)
-                   for needle in case_needles for path in case_history.paths_holding(sha, needle)
+                   for changed in [set(case_history.paths_changed(sha))]
+                   for needle in case_needles for path in changed.intersection(case_history.paths_holding(sha, needle))
                    for case in (case_names(sha, path) - case_names(sha + "~1", path)) & case_names(at, path)})
 
 

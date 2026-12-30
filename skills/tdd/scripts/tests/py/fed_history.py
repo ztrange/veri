@@ -35,7 +35,7 @@ from case_reader import cut_cases, is_js_test_file, is_test_path
 ANSWERED = ("toplevel", "has_rev", "current_branch", "text_at", "cases_at", "revisions",
             "first_revision_with", "changed_test_files", "commit_of", "step_commits", "subject", "default_branch",
             "paths_at", "changed_files",
-            "paths_holding", "paths_holding_escaped")
+            "paths_holding", "paths_holding_escaped", "paths_changed")
 REV = re.compile(r"^(?P<name>[^~^]+)(?:~(?P<back>\d+)|(?P<parent>\^))?$")
 
 
@@ -132,6 +132,10 @@ class FedHistory:
 
     def paths_holding(self, rev, needle):
         return sorted(path for path, text in self.tree(rev).items() if needle in text)
+
+    def paths_changed(self, rev):
+        before, after = self.tree(rev + "~1"), self.tree(rev)
+        return sorted(path for path in set(before) | set(after) if before.get(path) != after.get(path))
 
     def paths_holding_escaped(self, rev, needle):
         return sorted(path for path, text in self.tree(rev).items()

@@ -1711,3 +1711,43 @@ def test_6647_cases_added_answers_nothing_for_a_steps_commit_that_only_edits_a_c
     answered = replacement_proof.cases_added([step], "7")
 
     assert answered == []
+
+
+def test_6647_cases_added_reads_no_file_the_steps_commit_did_not_change(
+    tmp_path, monkeypatch, fed_commits
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    case_history = importlib.import_module("case_history")
+    step = "the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧"
+    repo = fed_commits(branch="tdd/7-x")
+    ledger = tmp_path / ".tdd" / "issue-7.md"
+    ledger.parent.mkdir()
+    ledger.write_text(f"- [ ] {step}\n", encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_held.py").write_text(pytest_cases("old"), encoding="utf-8")
+    (tmp_path / "tests" / "test_untouched.py").write_text(pytest_cases("other"), encoding="utf-8")
+    (tmp_path / "notes.md").write_text("Call print(x) to see it.\n", encoding="utf-8")
+    repo.add(".tdd/issue-7.md", "tests/test_held.py", "tests/test_untouched.py", "notes.md")
+    repo.commit("plan")
+    (tmp_path / "tests" / "test_held.py").write_text(pytest_cases("old", "new"), encoding="utf-8")
+    ledger.write_text(f"- [x] {step}\n", encoding="utf-8")
+    repo.add(".tdd/issue-7.md", "tests/test_held.py")
+    repo.commit("feat: the step")
+    read = set()
+
+    def spy_on(name):
+        real = getattr(case_history, name)
+
+        def spy(rev, path, *args, **kwargs):
+            read.add(path)
+            return real(rev, path, *args, **kwargs)
+
+        monkeypatch.setattr(case_history, name, spy)
+
+    spy_on("text_at")
+    spy_on("cases_at")
+    monkeypatch.chdir(tmp_path)
+
+    answered = replacement_proof.cases_added([step], "7")
+
+    assert (answered, sorted(read & {"tests/test_untouched.py", "notes.md"})) == (["tests/test_held.py::test_new"], [])
