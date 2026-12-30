@@ -10,7 +10,7 @@ import sys
 import time
 
 import pytest
-from veri import leaf_watch
+from veri import launch_gates, leaf_watch
 
 from conftest import SCRIPTS, fake_clock, supervised
 from leaf_waits import leaf_left, leaf_started
@@ -2715,7 +2715,7 @@ def test_main_refuses_a_launch_while_the_leaf_recorded_in_leaf_owner_is_alive_an
 
         return (code, out, err.decode().splitlines()[-1:], read(f"{name}.exit"), read(f"{name}.pid"),
                 read("leaf.owner"), sorted(set(probed)) if same_name else probed,
-                ["git", "-C", supervise.HERE, "rev-parse", "HEAD"] in calls,
+                ["git", "-C", launch_gates.HERE, "rev-parse", "HEAD"] in calls,
                 [(r["event"], r["actor"], r["name"]) for r in events.records(work)])
 
     answers = {
@@ -3816,8 +3816,6 @@ def test_cli_records_the_skill_clones_own_head_in_a_launch_events_skill_commit_a
 
     def launch_commit(arm, here):
         clean_env(monkeypatch)
-        launch_gates = importlib.import_module("veri.launch_gates")
-        monkeypatch.setattr(supervise, "HERE", str(here))
         monkeypatch.setattr(launch_gates, "HERE", str(here))
         work = tmp_path / arm
         work.mkdir()
@@ -4987,7 +4985,7 @@ def test_cli_refuses_a_verify_red_or_verify_green_launch_whose_veri_step_is_unse
 
 
 def a_develop_red_launch(supervise, env, watch):
-    return supervise.Launch(name="develop-red", cmd=["leaf"], role="", model="", leaf_env=env,
+    return launch_gates.Launch(name="develop-red", cmd=["leaf"], role="", model="", leaf_env=env,
                             log=".tdd/develop-red.log", rcfile=".tdd/develop-red.rc", exitfile="", ownerfile="",
                             retries="", watch=watch)
 
@@ -5041,7 +5039,7 @@ def test_an_empty_veri_tool_idle_leaves_a_heartbeat_only_leaf_alive_until_the_60
     monkeypatch.setenv("VERI_TOOL_IDLE", "")
     monkeypatch.setenv("VERI_TIMEOUT", "100000")
     fake_git_only(monkeypatch, tmp_path)
-    plan = supervise.launch_plan(["develop-red", "leaf"])
+    plan = launch_gates.launch_plan(["develop-red", "leaf"])
     clock = {"t": 1000}
     kills = []
 

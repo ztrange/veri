@@ -5,7 +5,7 @@ import os
 import subprocess
 
 import pytest
-from veri import leaf_watch, supervise
+from veri import launch_gates, leaf_watch, supervise
 
 
 def test_signals_arriving_during_launch_are_held_then_kill_the_leaf_and_exit_2(tmp_path, monkeypatch, fake_processes):
@@ -62,7 +62,7 @@ def trapped_exits(monkeypatch):
 
 
 def a_launch(supervise, tmp_path):
-    return supervise.Launch(name="exp-leaf", cmd=["true"], role="", model="",
+    return launch_gates.Launch(name="exp-leaf", cmd=["true"], role="", model="",
                             leaf_env={"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")},
                             log=str(tmp_path / "log"), rcfile=str(tmp_path / "rc"), exitfile=str(tmp_path / "exit"),
                             ownerfile="", retries="", watch=leaf_watch.Watch(False, "1000", "180", "1", 0.0))

@@ -42,7 +42,6 @@ def test_supervise_takes_a_numeric_variable_only_of_ascii_digits(monkeypatch, tm
     supervise = module("supervise")
     launch_gates = module("launch_gates")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(supervise, "answered", lambda *args: None)
     monkeypatch.setattr(launch_gates, "answered", lambda *args: None)
     for var in ("VERI_ISSUE", "VERI_TIMEOUT", "VERI_HEARTBEAT", "VERI_STUCK_RETRIES"):
         monkeypatch.delenv(var, raising=False)

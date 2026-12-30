@@ -1,4 +1,4 @@
-"""supervise.launch_plan: whether a leaf may launch, answered as a value, one case per gate.
+"""launch_gates.launch_plan: whether a leaf may launch, answered as a value, one case per gate.
 
 A refusal is returned, not performed: no case finds an `.exit` file or an event on disk after launch_plan.
 """
@@ -22,14 +22,14 @@ REFUSING = "supervise: refusing to launch {}: {}"
 
 
 def run_from(skill, monkeypatch):
-    """supervise as it runs from <skill>/scripts/veri/, this file's `supervise` for the case."""
+    """launch_gates as it runs from <skill>/scripts/veri/, this file's `launch_gates` for the case."""
     (skill / "scripts" / "veri").mkdir(parents=True, exist_ok=True)
-    copy = skill / "scripts" / "veri" / "supervise.py"
-    shutil.copy(supervise.__file__, copy)
-    spec = importlib.util.spec_from_file_location("supervise_from_skill", copy)
+    copy = skill / "scripts" / "veri" / "launch_gates.py"
+    shutil.copy(launch_gates.__file__, copy)
+    spec = importlib.util.spec_from_file_location("launch_gates_from_skill", copy)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    monkeypatch.setattr(THIS, "supervise", module)
+    monkeypatch.setattr(THIS, "launch_gates", module)
     return module
 
 
@@ -44,7 +44,7 @@ def work_tree(tmp_path, monkeypatch, tmp_path_factory):
 
 def shape(plan):
     """(stderr lines, exit code, `.exit` written?, journal fields or None)."""
-    assert isinstance(plan, supervise.Refusal), plan
+    assert isinstance(plan, launch_gates.Refusal), plan
     return plan.lines, plan.code, plan.exit_file is not None, plan.journal and plan.journal[2]
 
 
@@ -63,14 +63,14 @@ def hand_exit(name, reason):
 def test_gate_1_no_argument_or_an_empty_name_refuses_with_the_usage_line_alone(work_tree, fake_processes):
     fake = fake_processes.answers({})
 
-    assert [shape(supervise.launch_plan(argv)) for argv in ([], [""])] == [((supervise.USAGE,), 2, False, None)] * 2
+    assert [shape(launch_gates.launch_plan(argv)) for argv in ([], [""])] == [((supervise.USAGE,), 2, False, None)] * 2
     assert fake.calls == [] and os.listdir(work_tree) == [".git"]
 
 
 def test_gate_2_a_name_alone_refuses_missing_cmd_then_the_usage_line(work_tree, fake_processes):
     fake_processes.answers({})
 
-    assert shape(supervise.launch_plan(["develop-red"])) == (("supervise: missing <cmd>", supervise.USAGE), 2, False, None)
+    assert shape(launch_gates.launch_plan(["develop-red"])) == (("supervise: missing <cmd>", supervise.USAGE), 2, False, None)
 
 
 def test_gate_3_a_non_numeric_veri_timeout_refuses_before_any_process(work_tree, monkeypatch, fake_processes):
@@ -78,7 +78,7 @@ def test_gate_3_a_non_numeric_veri_timeout_refuses_before_any_process(work_tree,
     monkeypatch.setenv("VERI_ISSUE", "7")
     fake = fake_processes.answers({})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == (
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == (
         ("supervise: VERI_TIMEOUT is not a number: 'soon'",), 2, False, None)
     assert fake.calls == []
 
@@ -96,7 +96,7 @@ def test_gates_4_and_5_the_runs_timeout_pin_found_through_the_toplevel_must_be_a
     pin.write_text(pinned + "\n")
     fake = fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{work_tree}\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == ((line.format(pin),), 2, False, None)
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == ((line.format(pin),), 2, False, None)
     assert fake.calls == ["git rev-parse --show-toplevel"]
 
 
@@ -111,7 +111,7 @@ def test_gates_6_to_9_a_bad_window_tunable_refuses_with_its_line_and_no_side_eff
     monkeypatch.setenv(var, value)
     fake = fake_processes.answers({})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == ((line,), 2, False, None)
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == ((line,), 2, False, None)
     assert fake.calls == [] and os.listdir(work_tree) == [".git"]
 
 
@@ -120,7 +120,7 @@ def test_gates_7_to_9_are_tried_in_order_so_the_first_bad_tunable_is_named(work_
         monkeypatch.setenv(var, "x")
     fake_processes.answers({})
 
-    assert supervise.launch_plan(["develop-red", "true"]).lines == ("supervise: VERI_HEARTBEAT is not a number: 'x'",)
+    assert launch_gates.launch_plan(["develop-red", "true"]).lines == ("supervise: VERI_HEARTBEAT is not a number: 'x'",)
 
 
 def test_gate_10_veri_step_set_but_empty_refuses_with_exit_and_a_launch_refused_event(
@@ -128,14 +128,14 @@ def test_gate_10_veri_step_set_but_empty_refuses_with_exit_and_a_launch_refused_
     monkeypatch.setenv("VERI_STEP", "")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == launch_refused("develop-red", "VERI_STEP is set but empty")
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == launch_refused("develop-red", "VERI_STEP is set but empty")
     assert nothing_written(work_tree)
 
 
 def test_gate_11_an_empty_step_argument_refuses_with_exit_and_a_launch_refused_event(work_tree, fake_processes):
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    assert shape(supervise.launch_plan(["verdict-red", "x.sh", "--step", ""])) == launch_refused("verdict-red", "--step is empty")
+    assert shape(launch_gates.launch_plan(["verdict-red", "x.sh", "--step", ""])) == launch_refused("verdict-red", "--step is empty")
 
 
 def test_gates_12_to_14_run_leaf_without_a_usable_prompt_refuse_with_exit_and_a_launch_refused_event(
@@ -143,7 +143,7 @@ def test_gates_12_to_14_run_leaf_without_a_usable_prompt_refuse_with_exit_and_a_
     fake_processes.answers({HEAD: (0, "abc\n", "")})
     (work_tree / "empty.md").write_text("")
 
-    assert [shape(supervise.launch_plan(["develop-red", "/s/run-leaf.sh", *prompt]))
+    assert [shape(launch_gates.launch_plan(["develop-red", "/s/run-leaf.sh", *prompt]))
             for prompt in ([], ["gone.md"], ["empty.md"])] == [
         launch_refused("develop-red", "run-leaf.sh was given no prompt argument"),
         launch_refused("develop-red", "the prompt file gone.md does not exist"),
@@ -158,7 +158,7 @@ def test_gate_15_a_pending_stop_refuses_with_exit_and_a_launch_refused_event(wor
     (work_tree / ".tdd" / "stop").write_text(mode + "\n")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == launch_refused("develop-red", f"a stop ({mode}) is pending")
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == launch_refused("develop-red", f"a stop ({mode}) is pending")
 
 
 def test_gate_16_develop_green_after_an_unpassed_red_refuses_with_exit_and_no_event(work_tree, monkeypatch, fake_processes):
@@ -167,7 +167,7 @@ def test_gate_16_develop_green_after_an_unpassed_red_refuses_with_exit_and_no_ev
     (work_tree / ".tdd" / "events.jsonl").write_text(json.dumps({"event": "launch", "step": "1", "phase": "red"}) + "\n")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-green", "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan(["develop-green", "true"])) == hand_exit(
         "develop-green", "step 1 has no verify-red PASS after its latest red leaf")
 
 
@@ -175,7 +175,7 @@ def test_gate_17_a_verifier_whose_work_tree_hash_fails_refuses_with_exit_and_no_
     fake_processes.answers({HEAD: (0, "abc\n", ""), "git check-ignore": (1, "", ""), "git add": (0, "", ""),
                             "git write-tree": (128, "", "")})
 
-    assert shape(supervise.launch_plan(["verify-red", "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan(["verify-red", "true"])) == hand_exit(
         "verify-red", "the work-tree hash could not be computed")
     assert nothing_written(work_tree)
 
@@ -185,7 +185,7 @@ def test_gate_18_a_verifier_without_a_current_pass_marker_refuses_with_exit_and_
     fake_processes.answers({HEAD: (0, "abc\n", ""), "git check-ignore": (1, "", ""), "git add": (0, "", ""),
                             "git write-tree": (0, "tree\n", "")})
 
-    assert shape(supervise.launch_plan([name, "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan([name, "true"])) == hand_exit(
         name, "step (unset) has no current check-earlier pass marker (run tests-frozen.sh check-earlier first)")
 
 
@@ -198,7 +198,7 @@ def test_gate_19_a_live_other_leaf_refuses_with_exit_and_no_event(work_tree, fak
     live_owner(work_tree, "develop-red")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    assert shape(supervise.launch_plan(["revise-red", "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan(["revise-red", "true"])) == hand_exit(
         "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
 
 
@@ -207,7 +207,7 @@ def test_gate_19_a_live_leaf_of_the_same_name_refuses_without_writing_its_exit(w
     live_owner(work_tree, "develop-red")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == (
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == (
         (REFUSING.format("develop-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree"),),
         2, False, None)
 
@@ -227,9 +227,9 @@ def test_gate_19_a_same_name_leaf_whose_pid_ends_within_the_bound_launches_6025(
     (work_tree / ".tdd" / "leaf.owner").write_text("4242 develop-red\n")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    plan = supervise.launch_plan(["develop-red", "true"])
+    plan = launch_gates.launch_plan(["develop-red", "true"])
 
-    assert isinstance(plan, supervise.Launch), plan
+    assert isinstance(plan, launch_gates.Launch), plan
 
 
 def test_gate_19_a_same_name_leaf_whose_pid_outlives_the_bound_is_refused_without_its_exit_6025(
@@ -256,7 +256,7 @@ def test_gate_19_a_same_name_leaf_whose_pid_outlives_the_bound_is_refused_withou
     (work_tree / ".tdd" / "leaf.owner").write_text("4242 develop-red\n")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == (
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == (
         (REFUSING.format("develop-red", "leaf develop-red (pid 4242) is still alive in this worktree"),),
         2, False, None)
     assert nothing_written(work_tree)
@@ -270,9 +270,9 @@ def test_gate_19_a_leaf_owner_whose_pid_is_alive_under_another_start_time_refuse
     (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\nMon Jan  1 00:00:00 2024\n")
     fake_processes.answers({HEAD: (0, "abc\n", ""), LSTART: (0, "Thu Nov 11 09:00:00 2026\n", "")})
 
-    plan = supervise.launch_plan(["revise-red", "true"])
+    plan = launch_gates.launch_plan(["revise-red", "true"])
 
-    assert isinstance(plan, supervise.Launch), plan
+    assert isinstance(plan, launch_gates.Launch), plan
 
 
 def test_gate_19_a_leaf_owner_whose_pid_is_alive_under_the_same_start_time_refuses_3988(work_tree, fake_processes):
@@ -280,7 +280,7 @@ def test_gate_19_a_leaf_owner_whose_pid_is_alive_under_the_same_start_time_refus
     (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\nThu Nov 11 09:00:00 2026\n")
     fake_processes.answers({HEAD: (0, "abc\n", ""), LSTART: (0, "Thu Nov 11 09:00:00 2026\n", "")})
 
-    assert shape(supervise.launch_plan(["revise-red", "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan(["revise-red", "true"])) == hand_exit(
         "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
 
 
@@ -289,7 +289,7 @@ def test_gate_19_a_leaf_owner_with_no_start_time_line_whose_pid_is_alive_refuses
     (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\n")
     fake_processes.answers({HEAD: (0, "abc\n", ""), LSTART: (0, "Thu Nov 11 09:00:00 2026\n", "")})
 
-    assert shape(supervise.launch_plan(["revise-red", "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan(["revise-red", "true"])) == hand_exit(
         "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
 
 
@@ -298,7 +298,7 @@ def test_gate_19_a_leaf_owner_whose_live_pids_start_time_ps_cannot_read_refuses_
     (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\nMon Jan  1 00:00:00 2024\n")
     fake_processes.answers({HEAD: (0, "abc\n", ""), LSTART: (1, "", "")})
 
-    assert shape(supervise.launch_plan(["revise-red", "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan(["revise-red", "true"])) == hand_exit(
         "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
 
 
@@ -307,7 +307,7 @@ def test_a_stop_and_an_empty_prompt_report_the_earlier_gate(work_tree, fake_proc
     (work_tree / ".tdd" / "stop").write_text("now\n")
     fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    assert supervise.launch_plan(["develop-red", "run-leaf.sh"]).lines == (
+    assert launch_gates.launch_plan(["develop-red", "run-leaf.sh"]).lines == (
         REFUSING.format("develop-red", "run-leaf.sh was given no prompt argument"),)
 
 
@@ -319,9 +319,9 @@ def test_every_gate_passed_answers_the_settings_the_attempt_loop_reads(work_tree
     monkeypatch.setenv("VERI_STUCK_RETRIES", "3")
     fake = fake_processes.answers({HEAD: (0, "abc\n", "")})
 
-    plan = supervise.launch_plan(["develop-red", "true", "x"])
+    plan = launch_gates.launch_plan(["develop-red", "true", "x"])
 
-    assert isinstance(plan, supervise.Launch)
+    assert isinstance(plan, launch_gates.Launch)
     assert (plan.name, plan.cmd, plan.retries, plan.log, plan.exitfile, plan.ownerfile) == (
         "develop-red", ["true", "x"], "3", ".tdd/develop-red.log", ".tdd/develop-red.exit", ".tdd/leaf.owner")
     assert (plan.watch.watched, plan.watch.timeout, plan.watch.heartbeat) == (True, "60", "30")
@@ -333,12 +333,10 @@ def test_perform_writes_exit_then_the_event_then_stderr_and_returns_2(work_tree,
     fake_processes.answers({})
     (work_tree / ".tdd").mkdir()
     seen = []
-    monkeypatch.setattr(supervise, "mark", lambda role, env, *fields: seen.append(
-        (role, fields, (work_tree / ".tdd" / "x.exit").read_text(), capsys.readouterr().err)))
     monkeypatch.setattr(launch_gates, "mark", lambda role, env, *fields: seen.append(
         (role, fields, (work_tree / ".tdd" / "x.exit").read_text(), capsys.readouterr().err)))
 
-    code = supervise.launch_refused("", {}, "x", "why").perform()
+    code = launch_gates.launch_refused("", {}, "x", "why").perform()
 
     assert (code, seen, capsys.readouterr().err) == (
         2, [("actor=supervisor", ("launch-refused", "name=x", "reason=why"), "2\n", "")],
@@ -355,12 +353,11 @@ def test_gate_18_a_step_reference_of_zero_names_no_step_like_one_past_the_ledger
     ledger_of(work_tree, "first", "second")
     monkeypatch.setenv("VERI_ISSUE", "7")
     monkeypatch.setenv("VERI_STEP", reference)
-    monkeypatch.setattr(supervise, "pass_marker_current", lambda text: True)
     monkeypatch.setattr(launch_gates, "pass_marker_current", lambda text: True)
     fake_processes.answers({TOP: (1, "", ""), HEAD: (0, "abc\n", ""), "git check-ignore": (1, "", ""), "git add": (0, "", ""),
                             "git write-tree": (0, "tree\n", "")})
 
-    assert shape(supervise.launch_plan(["verify-red", "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan(["verify-red", "true"])) == hand_exit(
         "verify-red", f"step {reference} has no current check-earlier pass marker (run tests-frozen.sh check-earlier first)")
 
 
@@ -371,7 +368,7 @@ def test_gate_16_a_step_reference_of_zero_is_no_ci_repair_step_even_when_the_las
     monkeypatch.setenv("VERI_STEP", "0")
     fake_processes.answers({TOP: (1, "", ""), HEAD: (0, "abc\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-green", "true"])) == hand_exit(
+    assert shape(launch_gates.launch_plan(["develop-green", "true"])) == hand_exit(
         "develop-green", "step 0 has no verify-red PASS after its latest red leaf")
 
 
@@ -396,7 +393,7 @@ def test_gate_20_a_snapshot_file_edited_since_its_digest_refuses_naming_it_with_
     (snapshot / "scripts" / "status.sh").write_text("echo edited\n")
     fake_processes.answers({HEAD: (0, "abc\n", ""), TOP: (0, f"{work_tree}\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == launch_refused(
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == launch_refused(
         "develop-red", f"the skill snapshot {snapshot / 'scripts' / 'status.sh'} changed since extraction")
 
 
@@ -406,7 +403,7 @@ def test_gate_20_an_unpinned_run_launches_from_an_edited_snapshot_3964(tmp_path,
     monkeypatch.setenv("VERI_SKILL_UNPINNED", "1")
     fake_processes.answers({HEAD: (0, "abc\n", ""), TOP: (0, f"{work_tree}\n", "")})
 
-    assert isinstance(supervise.launch_plan(["develop-red", "true"]), supervise.Launch)
+    assert isinstance(launch_gates.launch_plan(["develop-red", "true"]), launch_gates.Launch)
 
 
 @pytest.mark.parametrize("gone", ["marker", "digest"])
@@ -417,7 +414,7 @@ def test_gate_20_a_snapshot_run_whose_marker_or_digest_file_is_gone_refuses_3964
     (snapshot / ".veri-snapshot" if gone == "marker" else digest).unlink()
     fake_processes.answers({HEAD: (0, "abc\n", ""), TOP: (0, f"{work_tree}\n", "")})
 
-    assert shape(supervise.launch_plan(["develop-red", "true"])) == launch_refused("develop-red", {
+    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == launch_refused("develop-red", {
         "marker": f"the skill snapshot {snapshot / '.veri-snapshot'} changed since extraction",
         "digest": f"the skill snapshot {snapshot} has no recorded digest {digest}"}[gone])
 
@@ -430,7 +427,7 @@ def test_gate_20_a_digest_file_it_cannot_parse_refuses_with_a_launch_refused_eve
     (work_tree / ".tdd" / "issue-7-snapshot-digest").write_bytes(recorded)
     fake_processes.answers({HEAD: (0, "abc\n", ""), TOP: (0, f"{work_tree}\n", "")})
 
-    lines, code, exit_written, journal = shape(supervise.launch_plan(["develop-red", "true"]))
+    lines, code, exit_written, journal = shape(launch_gates.launch_plan(["develop-red", "true"]))
 
     assert (lines[0].startswith(REFUSING.format("develop-red", f"the skill snapshot {snapshot} could not be checked: ")),
             code, exit_written, journal[0]) == (True, 2, True, "launch-refused")
@@ -517,4 +514,4 @@ def test_an_input_tripping_two_gates_is_refused_with_the_earlier_gates_lines(
         HEAD: (0, "abc\n", ""), TOP: (0, f"{work_tree}\n", ""), "git check-ignore": (1, "", ""), "git add": (0, "", ""),
         "git write-tree": (128, "", "") if tree is None else (0, tree, "")})
 
-    assert supervise.launch_plan(argv).lines == lines
+    assert launch_gates.launch_plan(argv).lines == lines
