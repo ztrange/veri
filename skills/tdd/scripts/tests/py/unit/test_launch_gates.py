@@ -132,8 +132,10 @@ def test_whole_number_refusal_refuses_what_is_not_ascii_digits():
 
 
 def test_argument_refusal_is_gates_1_and_2_with_the_usage_line_supervise_holds():
+    usage = "usage: supervise.sh <name> <cmd> [args...]"
+    assert supervise.USAGE == usage
     assert [launch_gates.argument_refusal(argv).lines for argv in ([], [""], ["x"])] == [
-        (supervise.USAGE,), (supervise.USAGE,), ("supervise: missing <cmd>", supervise.USAGE)]
+        (usage,), (usage,), ("supervise: missing <cmd>", usage)]
     assert launch_gates.argument_refusal(["x", "true"]) is None
 
 
