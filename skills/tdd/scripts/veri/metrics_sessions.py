@@ -177,7 +177,6 @@ class ConductorLog:
     def __init__(self):
         self.sessions, self.turn_rows, self.opened, self.seen_ids = [], TurnRows(), {}, {}
         self.calls = {}
-        self.failed = False
         start_session(self.opened)
 
     def close_unended(self):
@@ -221,17 +220,18 @@ class ConductorLog:
             self.seen_ids[message["id"]] = names
         self.add_turn(record, names, called)
 
+    def next_position(self):
+        return len(self.turn_rows.turns) + len(self.opened["turns_of"])
+
     def take_user(self, record):
-        self.failed = any(block.get("is_error") for block in content_blocks(record, "tool_result"))
+        if any(block.get("is_error") for block in content_blocks(record, "tool_result")):
+            self.turn_rows.after_failure.add(self.next_position())
 
     def add_turn(self, record, names, called):
         opened, turn_rows = self.opened, self.turn_rows
         message = record.get("message") or {}
         usage = message.get("usage") or {}
-        position = len(turn_rows.turns) + len(opened["turns_of"])
-        turn_rows.calls[position] = called
-        if self.failed:
-            turn_rows.after_failure.add(position)
+        turn_rows.calls[self.next_position()] = called
         opened["turns"] += 1
         opened["session_id"] = record.get("session_id")
         model_name = message.get("model") or ""
