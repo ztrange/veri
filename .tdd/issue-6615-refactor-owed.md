@@ -97,3 +97,4 @@
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py` is 509 lines; move the report-table case or cases into their own test file
 taken | Mysterious Name: Rename Variable — `BY_PHASE_KEYS` in `skills/tdd/scripts/veri/metrics_fold.py` now names the keys of both the per-phase and per-kind turn totals; rename it to `TURN_TOTAL_KEYS`, including its comment references
 not-done | uncovered | Mysterious Name: Rename Variable — `BY_PHASE_KEYS` in `skills/tdd/scripts/veri/metrics_fold.py` now names the keys of both the per-phase and per-kind turn totals; rename it to `TURN_TOTAL_KEYS`, including its comment references
+taken | Mysterious Name: Rename Variable — in `closed_turns` (`skills/tdd/scripts/veri/metrics_sessions.py`), rename the local `unseen` to `counted_turns`, since it holds the result's `num_turns` and not the turns no record shows
