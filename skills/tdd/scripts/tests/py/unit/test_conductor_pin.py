@@ -243,8 +243,8 @@ def extracting(pin, monkeypatch, status):
 def launching(pin, monkeypatch, probe):
     launches = []
 
-    def launch(base, issue, commit, **kwargs):
-        launches.append((issue, commit, kwargs))
+    def launch(base, issue, commit, handover):
+        launches.append((issue, commit, {"claim": handover.claim, **handover.exports}))
         return probe(base)
 
     monkeypatch.setattr(pin.conductor_launch, "launch", launch)
@@ -306,7 +306,7 @@ def test_snapshot_run_stage_of_a_relaunch_waits_out_the_earlier_launch_and_keeps
             skill.write(commit)
         return 0
 
-    def launch(base, issue, commit, **kwargs):
+    def launch(base, issue, commit, handover):
         if commit == "first":
             conductor_ended.set()
             return 3
@@ -361,7 +361,7 @@ def test_snapshot_run_stage_of_a_launch_arriving_before_the_first_locks_its_snap
             skill.write(commit)
         return 0
 
-    def launch(base, issue, commit, **kwargs):
+    def launch(base, issue, commit, handover):
         seen[commit] = (sorted(os.listdir(base)), pathlib.Path(base, "SKILL.md").read_text())
         return 0
 
@@ -415,7 +415,7 @@ def test_snapshot_run_stage_of_two_launches_that_both_see_the_lock_free_leaves_e
             skill.write(commit)
         return 0
 
-    def launch(base, issue, commit, **kwargs):
+    def launch(base, issue, commit, handover):
         seen[commit] = (sorted(os.listdir(base)), pathlib.Path(base, "SKILL.md").read_text())
         if commit == "first":
             arrived.set()

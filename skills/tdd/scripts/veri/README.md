@@ -1634,7 +1634,8 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `git(base, *args, **kwargs)`, `git_argv(base, *args)`: git run in `<base>`, and its argument list.
 
 ## conductor_launch
-- `launch(base, issue, commit, claim=None, **exports)`: the conductor's launch from `<base>` and what follows its exit.
+- `launch(base, issue, commit, handover=NO_HANDOVER)`: the conductor's launch from `<base>` and what follows its exit.
+- `Handover(claim, exports)`: the launch's claim on the issue and the settings it exports to the conductor; `conductor_pin` and `run_conductor` build one.
 - `pinned_tmpdir()`, `restore_carried_timeout(issue)`: the pinned temporary directory, and the restoring of the carried timeout pin.
 - `BASELINE_TMPDIR`: the name of the setting holding the baseline's temporary directory; `preflight` reads it.
 
