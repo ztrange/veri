@@ -735,3 +735,30 @@ def test_a_tracked_dangling_symlink_under_the_shipped_folder_does_not_abort_the_
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("commit")) == (0, SHA)
+
+
+def test_the_fast_run_keeps_the_callers_pythonpath_beside_the_folder_of_the_line_1_plugin(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    callers = [str(tmp_path / "lib"), str(tmp_path / "vendor")]
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(callers))
+    files = {"app.py": "def main(): return 0\n", "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    seen = []
+
+    def fast_run(line, **kwargs):
+        entries = kwargs["env"]["PYTHONPATH"].split(os.pathsep)
+        plugin = "veri_codebase_health_line_1.py"
+        seen.append(([entry for entry in entries if entry in callers],
+                     sum(os.path.isfile(os.path.join(entry, plugin)) for entry in entries)))
+        return 0, "", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: fast_run},
+                           default=(1, "", ""))
+
+    code, _, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, seen) == (0, [(callers, 1)])
