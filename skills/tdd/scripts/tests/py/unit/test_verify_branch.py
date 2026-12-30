@@ -2619,3 +2619,40 @@ def test_6593_a_gap_named_by_no_open_legacy_issue_but_the_runs_own_is_listed_in_
     gaps = wt / ".tdd" / "issue-12-moved-gaps.md"
     written = gaps.read_text() if gaps.exists() else ""
     assert (code, [gap in body for body in bodies], written) == (0, [True], gap + " | #99\n")
+
+
+@pytest.mark.parametrize("gap, other_body", [
+    ("MOVED_GAP: a.py | | module-level code", "Replace the untested code in a.py by a component built with TDD.\n"),
+    ("MOVED_GAP:  | mesh | an empty train raises", "Replace mesh by a component built with TDD.\n"),
+], ids=["empty symbol", "empty file"])
+def test_6593_a_gap_with_an_empty_file_or_symbol_is_not_held_by_a_legacy_issue_naming_its_other_part_and_is_listed_whole(
+        monkeypatch, run_cli, tmp_path, gap, other_body):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(gap + "\nVERDICT: PASS\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    others = json.dumps([{"number": 40, "title": "Replace the untested gear code", "labels": [{"name": "legacy"}],
+                          "body": other_body}])
+    bodies = []
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
+    monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
+    monkeypatch.setattr(github_queue, "queue_issue", lambda *a: pytest.fail("queued %s" % (a,)))
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
+    code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    gaps = wt / ".tdd" / "issue-12-moved-gaps.md"
+    written = gaps.read_text() if gaps.exists() else ""
+    assert (code, [gap in body.split("\n") for body in bodies], written) == (0, [True], gap + " | #99\n")
