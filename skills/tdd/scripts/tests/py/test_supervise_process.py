@@ -3816,7 +3816,9 @@ def test_cli_records_the_skill_clones_own_head_in_a_launch_events_skill_commit_a
 
     def launch_commit(arm, here):
         clean_env(monkeypatch)
+        launch_gates = importlib.import_module("veri.launch_gates")
         monkeypatch.setattr(supervise, "HERE", str(here))
+        monkeypatch.setattr(launch_gates, "HERE", str(here))
         work = tmp_path / arm
         work.mkdir()
         code, _, _ = run_cli(supervise, ["develop-red", "sh", "-c", "echo leaf"], cwd=work, env=REAL_LEAF_ENV)

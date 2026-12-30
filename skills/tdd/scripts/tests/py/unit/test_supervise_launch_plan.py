@@ -10,7 +10,7 @@ import sys
 import time
 
 import pytest
-from veri import supervise
+from veri import launch_gates, supervise
 
 from conftest import fake_clock
 
@@ -335,6 +335,8 @@ def test_perform_writes_exit_then_the_event_then_stderr_and_returns_2(work_tree,
     seen = []
     monkeypatch.setattr(supervise, "mark", lambda role, env, *fields: seen.append(
         (role, fields, (work_tree / ".tdd" / "x.exit").read_text(), capsys.readouterr().err)))
+    monkeypatch.setattr(launch_gates, "mark", lambda role, env, *fields: seen.append(
+        (role, fields, (work_tree / ".tdd" / "x.exit").read_text(), capsys.readouterr().err)))
 
     code = supervise.launch_refused("", {}, "x", "why").perform()
 
@@ -354,6 +356,7 @@ def test_gate_18_a_step_reference_of_zero_names_no_step_like_one_past_the_ledger
     monkeypatch.setenv("VERI_ISSUE", "7")
     monkeypatch.setenv("VERI_STEP", reference)
     monkeypatch.setattr(supervise, "pass_marker_current", lambda text: True)
+    monkeypatch.setattr(launch_gates, "pass_marker_current", lambda text: True)
     fake_processes.answers({TOP: (1, "", ""), HEAD: (0, "abc\n", ""), "git check-ignore": (1, "", ""), "git add": (0, "", ""),
                             "git write-tree": (0, "tree\n", "")})
 

@@ -6,7 +6,7 @@ import signal
 import subprocess
 
 import pytest
-from veri import leaf_watch
+from veri import launch_gates, leaf_watch
 
 import process_fakes
 
@@ -150,6 +150,7 @@ def watched_leaf_under_tool_idle(monkeypatch, tmp_path, supervise, run_cli, fake
             rcfile.write_text("0\n")
 
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -265,6 +266,7 @@ def test_now_with_veri_wall_clock_set_runs_that_command_split_on_spaces_and_retu
               VERI_WALL_CLOCK="plain --at", VERI_AWAKE_CLOCK="awake")
 
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(os, "killpg", lambda *_: None)
     monkeypatch.setattr(os, "kill", lambda *_: None)
     monkeypatch.setattr(supervise.time, "sleep", lambda _s: None)
@@ -313,7 +315,9 @@ def test_a_red_leafs_edit_to_the_pytest_leg_is_restored_with_a_production_file_r
     leaf_launched(monkeypatch, fake_processes, {"git ls-files -m -z": (0, f"{leg}\0{module}\0", "")}, edit_and_finish)
     events = []
     monkeypatch.setattr(supervise, "mark", lambda role, env, *fields: events.append(fields))
+    monkeypatch.setattr(launch_gates, "mark", lambda role, env, *fields: events.append(fields))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(supervise, "drop_records", lambda *_args: None)
     monkeypatch.setattr(os, "killpg", lambda *_: None)
     monkeypatch.setattr(os, "kill", lambda *_: None)
@@ -372,6 +376,7 @@ def marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, ma
 
     pid_file = importlib.import_module("veri.pid_file")
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -394,6 +399,7 @@ def test_the_exit_events_secs_leaves_out_the_time_the_leaf_waited_for_the_full_r
         monkeypatch, tmp_path, supervise, run_cli, fake_processes):
     marked = []
     monkeypatch.setattr(supervise, "mark", lambda role, env, *fields: marked.append(fields))
+    monkeypatch.setattr(launch_gates, "mark", lambda role, env, *fields: marked.append(fields))
 
     marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, "4343\nMon Nov 16 10:00:00 2026\n",
                    started="Mon Nov 16 10:00:00 2026")
@@ -438,6 +444,7 @@ def test_a_developer_leaf_killed_at_the_hard_timeout_is_retried_under_the_origin
     monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
     fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -474,6 +481,7 @@ def test_a_verifier_killed_at_the_hard_timeout_is_retried_under_twice_the_origin
     monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
     fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -515,6 +523,7 @@ def test_each_attempts_leaf_gets_in_veri_leaf_deadline_the_awake_second_its_own_
     monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
     fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -551,6 +560,7 @@ def test_each_attempts_leaf_gets_the_supervisors_own_earlier_veri_leaf_deadline_
     monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
     fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -583,6 +593,7 @@ def test_a_supervisors_own_veri_leaf_deadline_of_zero_is_the_earlier_time_each_a
     monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
     fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -620,6 +631,7 @@ def test_a_killed_stuck_verdict_on_a_tree_that_cannot_be_snapshotted_is_still_re
     monkeypatch.setattr(supervise.leaf_tree_guard, "snapshot",
                         lambda: supervise.leaf_tree_guard.Unreadable("Permission denied"))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -660,6 +672,7 @@ def test_a_verifier_leaf_killed_for_silence_or_idleness_is_retried_under_the_ori
     monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
     fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -700,6 +713,7 @@ def test_a_verifier_leafs_second_retry_after_a_hard_timeout_then_a_silence_kill_
     monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
     fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
@@ -748,6 +762,8 @@ def test_a_verifier_needing_one_and_a_half_limits_returns_its_verdict_on_a_retry
     monkeypatch.setattr(process_fakes.FakePopen, "wait", lambda self, timeout=None: 0)
     fake_processes.answers({"sh -c": launch}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "answered",
+                        lambda *args: str(tmp_path) if args[-1] == "--show-toplevel" else None)
+    monkeypatch.setattr(launch_gates, "answered",
                         lambda *args: str(tmp_path) if args[-1] == "--show-toplevel" else None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
@@ -841,6 +857,7 @@ def killed_with_tree(monkeypatch, tmp_path, supervise, run_cli, fake_processes, 
         raise SystemExit(code)
 
     monkeypatch.setattr(supervise, "answered", lambda *_args: None)
+    monkeypatch.setattr(launch_gates, "answered", lambda *_args: None)
     monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
