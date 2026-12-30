@@ -132,3 +132,9 @@
 - Leaky Scope: Move Statements into Function — move the module-level constants that only one function uses (for example `LINE_LIMITS`, `COVERAGE_CONFIG`, `READ_ARCS`) into those functions in `codebase_health.py`
 - test-only | Duplicated Code: Extract Function — the `STARTS_PYTEST_EXEMPT` setitem and `import_module("veri.codebase_health")` preamble repeated across the cases in `test_codebase_health_process.py`, this step's case included
 - test-only | Duplicated Code: Extract Function — the repeated commit, `run_cli`, `json.loads(out or "{}")` and assert tail of the cases in `test_codebase_health_process.py`
+### `unit_tests` in a Go repository whose fast command succeeds is the number of top-level `Test` functions (`TestMain` is not one) in its `_test.go` files that have no `//go:build` line ⟦criterion 2⟧
+- Deep Nesting: Extract Function — in `size_figures` (`skills/tdd/scripts/veri/codebase_health.py`), move the `_test.go` reading and counting of `total_tests` and `go_unit_tests` into a helper, since `go_unit_tests += tests` sits four blocks deep
+- Long Function: Extract Function — split `size_figures` in `skills/tdd/scripts/veri/codebase_health.py`, which is well over 30 lines, by separating the per-file tally from the per-language figures
+- Long Function: Extract Function — split `fast_run_figures` in `skills/tdd/scripts/veri/codebase_health.py`, separating the coverage setup and run from the counting of figures
+- test-only | Duplicated Code: Extract Function — the loop that makes parent folders and writes each fixture file, repeated in the new Go `unit_tests` case and in earlier cases of `test_codebase_health.py`, could be one helper
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` is over 400 lines, and its Go cases could move to their own test file
