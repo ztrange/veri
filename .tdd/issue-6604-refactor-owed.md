@@ -54,3 +54,4 @@
 - test-only | Long Function: Extract Function — `test_6604_conduct_never_writes_the_turn_lines_queued_behind_one_it_gave_up_on` has a body over 30 lines; the shared setup fixture would shorten it
 - test-only | Large Module: Extract Class — `test_conductor_launch.py` is 839 lines; move the `conductor-turn` cases into their own test file
 taken | Data Clumps: Introduce Parameter Object — `phase`, `step` and `line` travel together through `rows_for`, `add_seconds`, `add_cost` and `count_usage` in `skills/tdd/scripts/veri/metrics_tally.py` (code this cycle did not write)
+applied | c73468451f5c8c5d6ca770f589ee98d2b996792e | Data Clumps: Introduce Parameter Object — `phase`, `step` and `line` travel together through `rows_for`, `add_seconds`, `add_cost` and `count_usage` in `skills/tdd/scripts/veri/metrics_tally.py` (code this cycle did not write)	refactor: pass phase, step and line as one Subject in the metrics tally (#6604)
