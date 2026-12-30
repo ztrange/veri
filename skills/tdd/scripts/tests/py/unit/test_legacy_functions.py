@@ -637,3 +637,17 @@ def test_an_unset_probe_timeout_gives_every_probe_twice_the_latest_green_all_tie
     run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert reached == ["3000", "3000"]
+
+
+def test_a_baseline_longer_than_the_latest_green_all_tier_run_sets_every_probes_limit_6598(
+        tmp_path, run_cli, fake_processes, legacy_functions, monkeypatch):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    reached = watch_probe_limits(tmp_path, fake_processes)
+    (tmp_path / ".tdd" / "issue-7-preflight").write_text("full=2000\n")
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"test-run","tier":"all","suites":"","seconds":1000,"status":0}\n'
+    )
+
+    run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert reached == ["4000", "4000"]
