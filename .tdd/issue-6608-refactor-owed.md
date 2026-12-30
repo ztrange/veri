@@ -13,3 +13,8 @@
 - test-only | Duplicated Code: Extract Function — several cases in `test_skill_edit_reword.py` build the same issue body of `## Requirements`, the header and rows A1 and A2; extract a body builder.
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 7 parameters, including the `ran` and `events` output collectors.
 - test-only | Long Function: Extract Function — `_launched_by_the_step` is over 30 lines; move the leaf and collaborator fakes into their own helper.
+### A `develop-row` answer holding both a `ROW` and a `CANNOT` line for the asked ID is no answer and takes the same no-verdict route: an in-process case with the budget at 0 ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, the two "retries spent exits 2" cases repeat the same budget, body, run and `no-verdict:` line check; move that into one helper, keeping each assertion and its literal expected values in the case
+- test-only | Duplicated Code: Extract Function — the `## Requirements` body with rows A1 and A2 is written out in several cases of `test_skill_edit_reword.py`; build it in one helper
+- test-only | Duplicated Code: Extract Function — the first case of `test_skill_edit_reword.py` repeats the setup and fakes of `_launched_by_the_step`; have it call the helper, leaving its assertion unchanged
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 7 parameters
