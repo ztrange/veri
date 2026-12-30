@@ -142,6 +142,11 @@ def resolved(tier, issue, root, claude_md=None):
     return None
 
 
+def issue_line(root):
+    command = resolved("all", "", root)
+    return "" if command is None else "\nTest command: %s\n" % os.fsdecode(command)
+
+
 def option(args, flag):
     if args[:1] != [flag]:
         return "", args

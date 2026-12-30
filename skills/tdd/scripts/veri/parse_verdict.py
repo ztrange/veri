@@ -18,6 +18,14 @@ REASON_RE = labelled("reason")
 MISSING_TEST_RE = labelled("missing_test")
 TEST_TEXT_RE = labelled("test_text")
 UNPINNED_RE = labelled("unpinned")
+FINDING_RES = (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE)
+
+
+def lenient(label):
+    return re.compile(f"^[{SPACE}]*(?:[-*][{SPACE}]+)?`?{label}:", re.IGNORECASE | re.ASCII)
+
+
+BRANCH_RES = (lenient("moved_gap"), lenient("unpinned"))
 FLAGS_RE = labelled("flags")
 FENCE_RE = re.compile(f"^[{SPACE}]*(```|~~~)[{SPACE}]*$")
 UPPER = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
@@ -59,11 +67,20 @@ def following_reason(rest):
     return "".join(f"{line}\n" for line in rest)
 
 
-def is_finding(line):
-    return any(label.match(line) for label in (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE))
+def is_finding(line, labels):
+    return any(label.match(line) for label in labels)
 
 
-def preceding_reason(before):
+def only_moved_gaps(reason):
+    lines = [line for line in reason.split("\n") if line.strip(SPACE)]
+    return bool(lines) and all(BRANCH_RES[0].match(line) for line in lines)
+
+
+def never_only_gaps(_reason):
+    return False
+
+
+def preceding_reason(before, labels):
     kept = []
     in_block = False
     for line in before:
@@ -71,7 +88,7 @@ def preceding_reason(before):
         if match:
             kept.append(match.group(1))
             in_block = True
-        elif is_finding(line):
+        elif is_finding(line, labels):
             kept.append(line)
         elif in_block and not FLAGS_RE.match(line):
             kept.append(line)
@@ -96,6 +113,15 @@ def verdict(text):
     its trailing newline ("" on code 2). `err` is the stderr line, newline included
     ("" unless code 2).
     """
+    return read_verdict(text, FINDING_RES, never_only_gaps)
+
+
+def branch_verdict(text):
+    """`verdict` for the `branch` phase, whose `MOVED_GAP:` and `UNPINNED:` lines are kept in the reason."""
+    return read_verdict(text, FINDING_RES + BRANCH_RES, only_moved_gaps)
+
+
+def read_verdict(text, labels, only_gaps):
     lines = read_lines(text)
     vidx = last_verdict(lines)
     if vidx < 0:
@@ -105,12 +131,16 @@ def verdict(text):
     word = token.translate(UPPER)
     if word not in CODES:
         return 2, "", f"parse-verdict: unrecognised verdict word '{word}'\n"
-    after = following_reason(lines[vidx + 1:]).rstrip(SPACE) or inline_reason(tail, token)
-    if after:
-        kept = [line for line in lines[:vidx] if is_finding(line)]
+    following = following_reason(lines[vidx + 1:]).rstrip(SPACE)
+    inline = inline_reason(tail, token)
+    after = following or inline
+    if inline and only_gaps(following):
+        after = f"{inline}\n{following}"
+    if after and not only_gaps(after):
+        kept = [line for line in lines[:vidx] if is_finding(line, labels)]
         reason = "\n".join([*kept, after])
     else:
-        reason = preceding_reason(lines[:vidx])
+        reason = f"{preceding_reason(lines[:vidx], labels)}\n{after}"
     return CODES[word], drop_closing_fence(reason.strip(SPACE)), ""
 
 

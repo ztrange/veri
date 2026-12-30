@@ -25,6 +25,15 @@ def draft_args(base, branch, title, body):
             "-f", "title=" + title, "-f", "body=" + body, "-q", ".html_url")
 
 
+def moved_section(body_file, text):
+    issue = re.search(r"Closes #(\d+)", text)
+    path = issue and os.path.join(os.path.dirname(body_file), "issue-%s-moved-gaps.md" % issue[1])
+    if not path or not os.path.exists(path):
+        return ""
+    with open(path) as f:
+        return "\n## Untested code this run only moved\n\n" + "".join("- %s\n" % gap for gap in f.read().splitlines())
+
+
 def main(argv):
     if len(argv) != 2:
         print(USAGE, file=sys.stderr)
@@ -36,7 +45,8 @@ def main(argv):
         return 2
     current = json.loads(read.stdout)["body"] or ""
     with open(argv[1]) as f:
-        mine = BEGIN + "\n" + f.read() + "\n" + END
+        text = f.read()
+    mine = BEGIN + "\n" + text + moved_section(argv[1], text) + "\n" + END
     pattern = re.compile(re.escape(BEGIN) + ".*?" + re.escape(END), re.S)
     body, replaced = pattern.subn(lambda _: mine, current)
     if not replaced:

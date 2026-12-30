@@ -203,3 +203,99 @@ def test_main_writes_no_local_path_host_or_account_name_in_the_lint_section_or_a
     sent = written[0].lower() if written else ""
     assert (code, err, [leak for leak in (str(tmp_path).lower(), "/var/folders/", "zorblat-mbp", "home-of-zorblat")
                         if leak in sent], "`make lint` exited 1." in sent) == (0, "", [], True)
+
+
+def test_6569_main_with_a_moved_gaps_file_beside_the_body_file_ends_the_run_part_with_every_gap_and_the_issue_naming_it(
+        run_cli, pr_body, fake_processes, tmp_path):
+    notes = "## Review notes\n\n- appended later\n"
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s\n\n%s" % (BEGIN, END, notes))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n\n## Summary\n\nthe gears moved\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n"
+        "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused | #99\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    run_part, _, rest = written[0].partition(END)
+    before, _, section = run_part.partition("\n## Untested code this run only moved\n")
+    listed = [[any(all(part in line for part in (*gap, issue)) for line in section.split("\n"))
+               for gap, issue in ((("lib/gears.py", "mesh", "an empty train raises"), "#40"),
+                                  (("lib/springs.py", "recoil", "a slack spring is refused"), "#99"))]]
+    assert ("the gears moved" in before, listed, "\n## " in section, rest) == (
+        True, [[True, True]], False, "\n\n" + notes)
+
+
+def test_6569_main_with_the_green_half_body_file_beside_a_moved_gaps_file_ends_the_run_part_with_the_section(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s" % (BEGIN, END))
+    run_dir = tmp_path / ".tdd"
+    run_dir.mkdir()
+    (run_dir / "green-half-pr-body.md").write_text(
+        "Closes #12 — work in progress: 2 of 3 steps done. The ledger .tdd/issue-12.md is the source of truth.\n")
+    (run_dir / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n")
+
+    code, out, err = run_cli(pr_body, ["42", ".tdd/green-half-pr-body.md"], cwd=str(tmp_path))
+
+    assert code == 0, err
+    _, heading, section = written[0].partition(END)[0].partition("\n## Untested code this run only moved\n")
+    listed = any(all(part in line for part in ("lib/gears.py", "mesh", "an empty train raises", "#40"))
+                 for line in section.split("\n"))
+    assert (bool(heading), listed) == (True, True)
+
+
+def test_6569_main_with_a_gap_whose_issue_is_only_queued_lists_it_in_the_section_as_named_by_a_queued_issue(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s" % (BEGIN, END))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | a queued issue\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    section = written[0].partition(END)[0].partition("\n## Untested code this run only moved\n")[2]
+    named = [("queued issue" in line, "#" in line) for line in section.split("\n") if "an empty train raises" in line]
+    assert named == [(True, False)]
+
+
+def test_6569_main_a_second_write_over_a_body_holding_the_moved_gaps_section_leaves_it_there_once(
+        run_cli, pr_body, fake_processes, tmp_path):
+    notes = "## Review notes\n\n- appended later\n"
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n")
+    first = fake_gh_pr_body(fake_processes, "")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    second = fake_gh_pr_body(fake_processes, first[0] + "\n\n" + notes)
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    assert (second[0].count("## Untested code this run only moved"), second[0].count("an empty train raises"),
+            notes in second[0]) == (1, 1, True)
+
+
+def test_6569_main_writes_each_gap_of_the_moved_gaps_section_as_its_own_dash_bullet(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s" % (BEGIN, END))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n"
+        "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused | #99\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    section = written[0].partition(END)[0].partition("\n## Untested code this run only moved\n")[2]
+    bullets = [(line[:2], "an empty train raises" in line, "a slack spring is refused" in line)
+               for line in section.split("\n") if line]
+    assert bullets == [("- ", True, False), ("- ", False, True)]

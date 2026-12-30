@@ -159,6 +159,24 @@ def undo_change(leaf, guard, found):
     return (None, diff) if guard.restore(found) else (2, None)
 
 
+def contradicts_its_lines(leaf, code, reason):
+    return leaf == "verify-branch" and (
+        code == 0 and any(map(parse_verdict.BRANCH_RES[1].match, reason.split("\n")))
+        or code == 1 and parse_verdict.only_moved_gaps(reason))
+
+
+def read_reply(leaf, out):
+    """One reply as (code, reason, no_verdict), its parse complaint on stderr."""
+    read = parse_verdict.branch_verdict if leaf == "verify-branch" else parse_verdict.verdict
+    code, reason, err = parse(without_checks(out) if leaf == "verify-green" else out, read)
+    if err:
+        entry.write(sys.stderr, err.removesuffix("\n"))
+    contradicted = contradicts_its_lines(leaf, code, reason)
+    if contradicted:
+        code = 2
+    return code, reason, contradicted or (code == 2 and "no VERDICT: line found" in err)
+
+
 def judged_reply(leaf, command, guard, retries):
     """Launches the leaf until its reply stands: an exit code when none does, else
     (role, stdout, code, reason, no_verdict, probe_timed_out)."""
@@ -181,10 +199,7 @@ def judged_reply(leaf, command, guard, retries):
             relaunches += 1
             mark(role, "relaunch", "cause=tree-change")
             continue
-        code, reason, err = parse(without_checks(launched.stdout) if leaf == "verify-green" else launched.stdout)
-        if err:
-            entry.write(sys.stderr, err.removesuffix("\n"))
-        no_verdict = code == 2 and "no VERDICT: line found" in err
+        code, reason, no_verdict = read_reply(leaf, launched.stdout)
         probe_timed_out = no_verdict and b"outlived VERI_MUTATION_PROBE_TIMEOUT" in launched.stdout
         if not no_verdict or probe_timed_out or relaunches >= retries:
             return role, launched.stdout, code, reason, no_verdict, probe_timed_out
@@ -323,8 +338,8 @@ def without_checks(out):
     return b"\n".join(line for line in out.split(b"\n") if not CHECK_RE.match(line.replace(b"\0", b"")))
 
 
-def parse(out):
-    return parse_verdict.verdict(out.replace(b"\0", b"").decode("utf-8", "surrogateescape"))
+def parse(out, read):
+    return read(out.replace(b"\0", b"").decode("utf-8", "surrogateescape"))
 
 
 if __name__ == "__main__":
