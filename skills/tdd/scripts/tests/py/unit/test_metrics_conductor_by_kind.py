@@ -256,6 +256,18 @@ def test_6615_a_turn_whose_bash_command_joins_a_veri_script_and_git_status_by_a_
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
 
 
+def test_6615_a_veri_script_piped_by_one_or_two_bars_into_another_command_is_of_kind_other_not_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    script = "/tmp/veri-snapshot-1/scripts/next-step.sh 6615"
+    records = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    for number, command in enumerate([script + " | git status", script + " || git status"], start=2):
+        records += [answered("t0"), *calling(turn(number, 150 + 10 * number), ("Bash", {"command": command}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 2}
+
+
 def test_6615_a_veri_script_run_ending_in_a_newline_or_semicolon_or_quoting_a_semicolon_is_of_kind_next(
         tmp_path, monkeypatch, capsys, metrics):
     script = "/tmp/veri-snapshot-1/scripts/next-step.sh 6615"

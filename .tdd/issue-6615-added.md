@@ -44,7 +44,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: `sed` with a combined in-place flag such as `-ni` is `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `sed --in-place` is `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: only `sed`'s `-i` disqualifies a command; `-i` on another reading command, such as `grep -i`, stays `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a veri script piped (`|` or `||`) into another command is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a veri script piped (`|` or `||`) into another command is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a veri script followed on a new line by another command is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: only a `.sh` file counts as a veri script ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a `cd` or `echo` beside a veri script that writes to a file makes the turn `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
