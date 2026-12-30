@@ -10,6 +10,9 @@ def unusable(argv, step):
         return "VERI_STEP is set but empty"
     if "--step" in argv and argv[argv.index("--step") + 1:][:1] == [""]:
         return "--step is empty"
-    if os.path.basename(argv[1]) == "run-leaf.sh" and len(argv) < 3:
-        return "run-leaf.sh was given no prompt argument"
+    if os.path.basename(argv[1]) == "run-leaf.sh":
+        if len(argv) < 3:
+            return "run-leaf.sh was given no prompt argument"
+        if not os.path.exists(argv[2]):
+            return f"the prompt file {argv[2]} does not exist"
     return None
