@@ -21,6 +21,7 @@ USAGE = f"usage: {NAME}"
 GO_MOD = "go.mod"
 PYTHON_SUFFIX = ".py"
 GO_SUFFIX = ".go"
+TOTAL_TESTS = "total_tests"
 FUNCTIONS_TESTED = "functions_tested"
 RUN_KEYS = ("unit_tests", "unit_seconds", FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
@@ -75,7 +76,7 @@ def coverage_init(registry, options):
 
 
 def is_test_file(name):
-    test_names = ("test_*.py", "*_test.go", "conftest.py")
+    test_names = (f"test_*{PYTHON_SUFFIX}", f"*_test{GO_SUFFIX}", f"conftest{PYTHON_SUFFIX}")
     *folders, base = name.split("/")
     return (any(fnmatch.fnmatchcase(base, pattern) for pattern in test_names)
             or "tests" in folders or "testdata" in folders)
@@ -118,8 +119,8 @@ def python_total_tests():
     collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "--verbosity=-1"], capture_output=True,
                                 env={**os.environ, **writing_no_files()})
     if collection.returncode in (0, 5):
-        return {"total_tests": sum(b"::" in line for line in collection.stdout.splitlines())}
-    left_out("total_tests", f"pytest collection exited {collection.returncode}")
+        return {TOTAL_TESTS: sum(b"::" in line for line in collection.stdout.splitlines())}
+    left_out(TOTAL_TESTS, f"pytest collection exited {collection.returncode}")
     return {}
 
 
@@ -286,12 +287,12 @@ def count_file(name, kind, line_limit, figures):
     count = line_count(name)
     figures[kind + "_lines"] += count
     figures[kind + "_files_over"] += count > line_limit
-    if not name.endswith("_test.go"):
+    if not name.endswith(f"_test{GO_SUFFIX}"):
         return 0
     with open(name, "rb") as source:
         text = source.read()
     tests = go_test_count(text)
-    figures["total_tests"] = figures.get("total_tests", 0) + tests
+    figures[TOTAL_TESTS] = figures.get(TOTAL_TESTS, 0) + tests
     return 0 if GO_BUILD_LINE.search(text) else tests
 
 
