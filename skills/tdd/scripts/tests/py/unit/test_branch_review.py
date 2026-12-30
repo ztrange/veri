@@ -100,3 +100,22 @@ def test_6600_start_reviewer_gives_the_leaf_the_callers_environment_with_the_fas
     branch_review.start_reviewer(run, "verdict-branch", ".tdd/verify-branch.reason")
 
     assert environments == [{"CALLERS_OWN": "kept", "VERI_TEST_CMD": "make unit", "VERI_ISSUE": "12"}]
+
+
+def test_6600_passed_tip_returns_the_tip_the_worktrees_passed_file_holds_with_no_review_and_no_repair(
+        monkeypatch, tmp_path):
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".tdd" / "issue-12-branch-passed").write_text("abc1234def5678\n")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    calls = []
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+
+    result = branch_review.passed_tip(run, "abc1234def5678", lambda *a: calls.append(("review", a)),
+                                      lambda *a: calls.append(("repair", a)))
+
+    assert (result, calls) == (("abc1234def5678", None), [])
