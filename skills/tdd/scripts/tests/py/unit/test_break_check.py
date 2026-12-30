@@ -3854,3 +3854,42 @@ def test_6585_a_held_rows_no_answer_line_is_printed_before_another_red_group_is_
     run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert flushed_as_the_first_half_ran == [b"held: no-answer\n"]
+
+
+def test_6585_a_budget_that_ends_during_the_commands_run_of_the_first_group_leaves_both_rows_of_the_second_unchecked(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    texts = {"first": "price + tax", "second": "tax + tip", "third": "width * height", "fourth": "height * depth"}
+    files = {"first": "one.py", "second": "one.py", "third": "two.py", "fourth": "two.py"}
+    (tmp_path / "one.py").write_bytes(b"total = price + tax + tip\n")
+    (tmp_path / "two.py").write_bytes(b"area = width * height * depth\n")
+    rows = [{"name": name, "file": files[name], "old": text, "new": f"<{name}>"} for name, text in texts.items()]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    now = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+
+    def no_broken_run_returns(line, **kwargs):
+        if line.startswith("git "):
+            return (0, f"{tmp_path}\n", "")
+        broken = any(f"<{name}>" in (tmp_path / files[name]).read_text() for name in texts)
+        return HANGS if broken else (0, "", "")
+
+    fake = fake_processes.answers({}, default=no_broken_run_returns)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    communicate = FakePopen.communicate
+
+    def passing_the_time_it_waits(child, input=None, timeout=None):
+        if child.poll() is None:
+            now[0] += timeout
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", passing_the_time_it_waits)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(
+        break_check, ["breaks.jsonl", "--", "run-the-tests"],
+        env={"VERI_BREAK_CHECK_BUDGET": "100", "VERI_MUTATION_PROBE_TIMEOUT": "600"}, cwd=tmp_path
+    )
+
+    answers = ["first: unchecked", "fourth: unchecked", "second: unchecked", "third: unchecked"]
+    assert (code, sorted(out.splitlines())) == (2, answers), err
