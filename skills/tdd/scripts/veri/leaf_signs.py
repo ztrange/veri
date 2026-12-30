@@ -90,6 +90,8 @@ def tool_idleness(seen, now, cpu, lines, window):
 
 
 def leaf_end(leaf, rcfile):
+    if not os.path.isfile(rcfile):
+        return "killed-external", "killed-external", "0"
     with open(rcfile) as f:
         rc = f.read().rstrip("\n")
     return "success" if rc == "0" else "failure", "", rc

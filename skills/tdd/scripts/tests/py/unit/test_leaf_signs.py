@@ -347,3 +347,10 @@ def test_leaf_end_is_failure_and_the_text_for_any_other_exit_code_file(tmp_path,
     leaf = types.SimpleNamespace(poll=lambda: None)
 
     assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(rcfile)) == ("failure", "", rc)
+
+
+def test_leaf_end_is_killed_external_and_0_when_the_leaf_has_ended_and_there_is_no_exit_code_file(tmp_path):
+    leaf = types.SimpleNamespace(poll=lambda: 0)
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.leaf_end(leaf, str(tmp_path / "rc")) == ("killed-external", "killed-external", "0")
