@@ -2,6 +2,7 @@
 import collections
 import re
 
+from metrics_attempts import Attempts
 from metrics_print import (
     CELL_MARKS,
     COST_COLUMNS,
@@ -11,17 +12,12 @@ from metrics_print import (
     KIND,
     LAUNCH_COLUMNS,
     LEAVES,
-    LOST_COLUMNS,
     MONEY,
     PHASE_COLUMNS,
-    REWORK_COST,
-    REWORK_WALL,
     STEP_COUNTS,
     TIMES,
     UNKNOWN,
     WALL,
-    WASTE_COST,
-    WASTE_WALL,
 )
 from metrics_runs import span
 from metrics_sessions import COST_KEY, DOLLARS
@@ -65,7 +61,7 @@ class Tally:
         self.spent = {}
         self.passes = {}
         self.open_passes = {}
-        self.init_lost_attempts()
+        self.attempts = Attempts()
         self.recovered = set()
         self.tier_runs = {}
         self.total = dict.fromkeys(COST_COLUMNS, 0)
@@ -85,12 +81,9 @@ class Tally:
         self.launch_names = {}
         self.revise_cycles = collections.Counter()
 
-    def init_lost_attempts(self):
-        self.attempts_spent = {}
-        self.thrown_away = set()
-        self.unsettled = set()
-        self.earlier_launches = []
-        self.rejected = {}
+    @property
+    def attempts_spent(self):
+        return self.attempts.attempts_spent
 
     def step_mark(self, step):
         return self.spent.setdefault(step, {})
@@ -137,11 +130,6 @@ class Tally:
         for row_of in self.rows_for(subject):
             row_of[column] += seconds
 
-    def attempt_in(self, phase, step, attempt):
-        if not phase or not step:
-            return None
-        return self.attempts_spent.setdefault((step, phase, attempt), {WALL: 0, DOLLARS: 0.0})
-
     def add_cost(self, subject):
         rows = self.rows_for(subject) + [self.total]
         line = subject.line
@@ -176,7 +164,7 @@ class Tally:
         if event == "test-run":
             self.take_test_run(line)
             return
-        attempt = self.attempt_in(phase, step, line.get("attempt", ""))
+        attempt = self.attempts.attempt_in(phase, step, line.get("attempt", ""))
         taker = self.TAKERS.get(event)
         if taker is not None and taker(self, line, attempt):
             return
@@ -193,16 +181,14 @@ class Tally:
         if seconds not in (None, ""):
             self.tier_runs.setdefault(line.get("tier") or UNKNOWN, []).append(str(seconds))
 
-    def take_launch_end(self, line, attempt):
-        self.thrown_away.update(self.unsettled)
+    def take_run_end(self, line, attempt):
+        self.attempts.take_launch_end()
 
     def take_launch_start(self, line, attempt):
-        self.take_launch_end(line, attempt)
-        self.earlier_launches.append((self.attempts_spent, self.thrown_away))
-        self.attempts_spent, self.thrown_away = {}, set()
+        self.attempts.take_launch_start()
 
     def take_clean_end(self, line, attempt):
-        self.unsettled.clear()
+        self.attempts.take_clean_end()
 
     def take_structural_pass(self, line, attempt):
         self.structural = line
@@ -219,7 +205,7 @@ class Tally:
         attempt_no = line.get("attempt", "")
         self.launched[(step, phase, attempt_no)] = line
         if phase in ("red", PIN, GREEN) or phase.startswith("red-"):
-            self.unsettled.add((step, phase, attempt_no))
+            self.attempts.open((step, phase, attempt_no))
         self.launch_names[(step, phase, attempt_no, line.get("actor"))] = line.get("name", "")
         self.step_mark(step).setdefault("leaf phases", set()).add(phase)
 
@@ -250,9 +236,9 @@ class Tally:
         if phase == PIN and word == "PASS" and step:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
-            self.rejected[id(attempt)] = (phase, attempt)
+            self.attempts.reject(phase, attempt)
         if phase in (GREEN, PIN) and word == "PASS":
-            self.settle(step)
+            self.attempts.settle(step)
         if phase == GREEN and word == "REJECT":
             self.green_rejects.append(
                 [step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")])
@@ -274,11 +260,8 @@ class Tally:
             self.switched_off_by[skipped] = self.switched_off_by.get(skipped, 0) + 1
 
     def take_settling_skip(self, line, attempt):
-        self.settle(line.get(STEP))
+        self.attempts.settle(line.get(STEP))
         self.take_switched_off(line, attempt)
-
-    def settle(self, step):
-        self.unsettled = {key for key in self.unsettled if key[0] != step}
 
     def take_grading(self, line, attempt):
         gradings = self.gradings
@@ -353,8 +336,8 @@ class Tally:
         "revise": take_revise,
         "reroute": take_reroute,
         "conductor-start": take_launch_start,
-        "stop": take_launch_end,
-        "bail": take_launch_end,
+        "stop": take_run_end,
+        "bail": take_run_end,
         **dict.fromkeys(("preflight-refused", "done"), take_clean_end),
         REFACTOR: take_refactor,
         **dict.fromkeys(CELL_MARKS, take_cell_mark),
@@ -415,26 +398,4 @@ class Tally:
         return tries
 
     def lost(self):
-        """Per phase, the wall seconds and dollars of rejected attempts not thrown away (rework)
-        and of every attempt a stop, a bail or the next conductor start ended before a pass (waste)."""
-        lost = {}
-        for phase in self.counts:
-            self.row_in(lost, phase, LOST_COLUMNS)
-
-        def lose(phase, attempt, wall_column, cost_column):
-            row_of = self.row_in(lost, phase, LOST_COLUMNS)
-            row_of[wall_column] += attempt[WALL]
-            row_of[cost_column] += attempt[DOLLARS]
-
-        thrown = set()
-        for attempts, thrown_away in self.earlier_launches + [(self.attempts_spent, self.thrown_away)]:
-            for key, attempt in attempts.items():
-                _step, phase, _attempt_no = key
-                if key in thrown_away:
-                    thrown.add(id(attempt))
-                    lose(phase, attempt, WASTE_WALL, WASTE_COST)
-        for phase, attempt in self.rejected.values():
-            if id(attempt) not in thrown:
-                lose(phase, attempt, REWORK_WALL, REWORK_COST)
-        return lost
-
+        return self.attempts.lost(self.counts)
