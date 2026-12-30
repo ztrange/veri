@@ -434,3 +434,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — `"functions"`
 not-done | budget-spent | Leaky Scope: Move Statements into Function — module constants used by only one function, such as `GO_DECLARATION`, `GO_TEST`, `GO_BUILD_LINE`, `PYTEST_RAN`, `PYTEST_SUMMARY` and `COVERAGE_CONFIG`, could move into that function.
 not-done | budget-spent | Long Function: Extract Function — move the per-file loop or the left-out reporting out of `tally_files` in `codebase_health.py` (35 non-blank lines)
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"functions"` key in `codebase_health.py` as a constant, as `FUNCTIONS_TESTED` is
+not-done | budget-spent | Long Function: Extract Function — the body of `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` is over 30 non-blank lines; extract the reporting of unparsed and missing files that follows the loop
