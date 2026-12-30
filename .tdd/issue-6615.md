@@ -39,7 +39,7 @@
 - [x] a call that ends by echoing `$?`, as `$S/run-step.sh 7; echo "exit=$?"` does, counts as having exited with the code it printed, not with the 0 of the `echo`: a veri script run after one that printed `exit=1` is `other`, not `next` ⟦criterion 1⟧
 - [x] a veri script run right after a call that ended by echoing `$?` and printed `exit=0` is `next` ⟦criterion 1⟧
 - [x] a turn that repeats, word for word, a call that ended by echoing `$?` and printed `exit=3` is `wait` ⟦criterion 1⟧
-- [ ] a call that echoes `$?` where the code it printed cannot be read back from the end of its output counts as neither exited 0 nor exited 3, so a veri script run right after it is `other` ⟦criterion 1⟧
+- [x] a call that echoes `$?` where the code it printed cannot be read back from the end of its output counts as neither exited 0 nor exited 3, so a veri script run right after it is `other` ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] the markdown report `metrics.sh <n>` prints a table headed exactly `#### Conductor by kind of turn (estimated)`, one row per entry of `conductor.by_kind` with its turns, output tokens and dollars as the JSON gives them, `unknown` for a null cost ⟦criterion 3⟧
 - [ ] with `conductor.by_kind` null the markdown report prints no `Conductor by kind of turn` table ⟦criterion 3⟧
 - [ ] `skills/tdd/PUBLISHED.md` has rows for `conductor.by_kind`, its entries and their `turns`, `output_tokens` and `cost_usd`, saying when each is null; it states the four kinds, the first that fits, and `unseen`, how an echoed `$?` is read, and that `other` is the most judgment can account for, not a count of judgment, since some of it is routine too ⟦diff-checked⟧ ⟦criterion 4⟧

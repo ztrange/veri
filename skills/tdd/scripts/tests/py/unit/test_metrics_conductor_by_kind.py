@@ -475,3 +475,17 @@ def test_6615_a_turn_repeating_word_for_word_a_call_that_echoed_its_status_and_p
                        [*first, printed, *repeating, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "wait": 1}
+
+
+def test_6615_a_veri_script_run_after_a_call_whose_echoed_status_does_not_end_its_output_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    echoing = calling(turn(2, 160), ("Bash", {"command": '$S/run-step.sh 7; echo "exit=$? (run-step)"'}))
+    running = calling(turn(3, 170), ("Bash", {"command": "$S/next-step.sh 7"}))
+    printed = {"type": "user", "message": {"role": "user", "content": [
+        {"tool_use_id": "t0", "type": "tool_result", "content": "step failed\nexit=1 (run-step)", "is_error": False}]}}
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *echoing, printed, *running, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1, "other": 1}

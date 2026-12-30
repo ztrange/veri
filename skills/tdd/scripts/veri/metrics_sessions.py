@@ -73,13 +73,15 @@ VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"
 BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
 
 
-ECHOES_STATUS = r"\becho\s.*\$\?\"?$"
+ECHOES_STATUS = r"\becho\s.*\$\?"
 
 
 def printed_status(command, output):
-    """The code that ends `output` when `command` ends by echoing `$?`, else None."""
-    code = re.search(ECHOES_STATUS, command or "") and re.search(r"\d+$", output)
-    return code[0] if code else None
+    """None when `command` echoes no `$?`; else the code ending `output` when the echo ends `command`, or ""."""
+    if not re.search(ECHOES_STATUS, command or ""):
+        return None
+    code = re.search(ECHOES_STATUS + r"\"?$", command) and re.search(r"\d+$", output)
+    return code[0] if code else ""
 
 
 def only_reads(command):
