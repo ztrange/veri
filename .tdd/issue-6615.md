@@ -11,7 +11,7 @@
 - [x] a turn whose every tool call is a Bash command made only of `cat`, `head`, `tail`, `sed` without `-i`, `grep`, `ls`, `wc`, `cut`, `cd`, `echo`, `printf` and variable assignments, joined by pipes, `;`, `&&`, `||` or newlines, is of kind `read` ⟦criterion 1⟧
 - [x] a turn whose Bash command also runs a command outside that list, as `cat a; git commit -m x` does, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose Bash command is made of those reading commands but redirects output to a file, as `cat a > b` does, is `other`, not `read` ⟦criterion 1⟧
-- [x] a turn whose Bash command is made of those reading commands and redirects only to `/dev/null` or another descriptor, as `2>/dev/null` and `2>&1` do, is still `read` ⟦criterion 1⟧ ⟂ refactor pending
+- [x] a turn whose Bash command is made of those reading commands and redirects only to `/dev/null` or another descriptor, as `2>/dev/null` and `2>&1` do, is still `read` ⟦criterion 1⟧
 - [ ] a turn whose Bash command edits a file in place with `sed -i` is `other`, not `read` ⟦criterion 1⟧
 - [ ] a turn whose reading command holds a command substitution, such as `cat "$(git ls-files)"`, is `other`, not `read` ⟦criterion 1⟧
 - [ ] a turn whose every tool call is a Bash command running only a veri script, named by its path under the skill's `scripts/` directory (`<path>/scripts/<name>.sh`), right after a tool result that exited 0, is of kind `next` ⟦criterion 1⟧
