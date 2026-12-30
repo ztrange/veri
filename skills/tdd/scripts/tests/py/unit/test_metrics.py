@@ -567,13 +567,15 @@ def test_refactor_totals_sum_every_pass_of_a_step_not_just_the_last(tmp_path, mo
                           "stopped": "budget"},
                          {"event": "refactor", "step": "1", "pass": "2", "transforms": "0", "budget": "3",
                           "stopped": "nothing-left"},
-                         {"event": "step-done", "step": "1", "ts": 160}])
+                         {"event": "step-done", "step": "1", "ts": 160},
+                         {"event": "structural-pass", "transforms": "0", "budget": "3",
+                          "stopped": "nothing-structural"}])
     monkeypatch.chdir(tmp_path)
 
     out = render(metrics, capsys)
 
     assert "#### Refactor totals" in out.split("\n")
-    assert out.index("#### Structural pass") < out.index("#### Refactor totals") if "#### Structural pass" in out else True
+    assert out.index("#### Structural pass") < out.index("#### Refactor totals")
     assert [row for row in table(out, "#### Refactor totals") if row["step"] != "issue"] == [
         {"step": "1", "passes": "2", "transforms": "2", "landed nothing": "1",
          "stopped": "budget 1, nothing-left 1"}]
