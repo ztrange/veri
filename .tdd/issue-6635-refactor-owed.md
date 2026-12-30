@@ -47,3 +47,5 @@ not-done | out-of-bounds | Duplicated Code: Extract Function — the `try` / `os
 - test-only | Duplicated Code: Extract Function — in `test_leaf_alive.py`, move the repeated import, owner-file write and `chdir` setup of the `live_leaf` cases into one helper
 - test-only | Duplicated Code: Extract Function — in `test_leaf_alive.py`, share the `kill` fake that raises `ProcessLookupError` for any other pid, written out in the first two cases
 - test-only | Magic Literal: Replace Magic Literal — name the owner line `"4242 verify\n"`, written out 3 or more times in `test_leaf_alive.py`
+### build again what verify-branch rejected: UNPINNED: `live_leaf` strips surrounding whitespace from the start time on line 2 before comparing it with `ps` (stripping only the newline leaves every case green) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `live_leaf` cases in `skills/tdd/scripts/tests/py/unit/test_leaf_alive.py`, including this cycle's whitespace case, repeat the same setup (import, write the owner file, chdir, fake `os.kill`), which could move into a shared helper with expected values left literal
