@@ -110,3 +110,15 @@ def test_a_changed_fence_between_two_changed_paragraphs_returns_between_their_ch
     changed = skill_edit_trace.changed_sentences(text.format("old", 2, "old"), text.format("new", 4, "new"))
 
     assert changed == ["Run the new script:", "``` x=4 ```", "The new flag is dropped."]
+
+
+@pytest.mark.parametrize("text", [
+    "- ```\n  ls\n  ```\n\n```\nx={}\n```\nThe CLI ignores it.",
+    "1. ```\n   ls\n   ```\n\n```\nx={}\n```\nThe CLI ignores it.",
+], ids=["bullet-marker", "number-marker"])
+def test_a_fence_opening_on_a_list_marker_line_leaves_a_change_inside_a_later_fence_that_fence_alone_6616(text):
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["``` x=4 ```"]

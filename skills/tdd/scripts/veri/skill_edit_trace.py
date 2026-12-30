@@ -7,10 +7,11 @@ CLAIM_WORDS = TRACED, UNTRACED, NOT_CODE = ("TRACED", "UNTRACED", "NOT-CODE")
 
 
 def _sentences(text):
-    """The sentences of `text`: each code fence that opens a line whole, and the text between fences split at each
-    blank line and after each `.`, `!` or `?` that whitespace follows; whitespace runs collapsed."""
+    """The sentences of `text`: each code fence that opens a line or follows its list marker whole, and the text
+    between fences split at each blank line and after each `.`, `!` or `?` that whitespace follows; whitespace runs
+    collapsed."""
     sentences = []
-    parts = re.split(r"^[ \t]*((`{3,}|~{3,}).*?^[ \t]*\2)", text, flags=re.DOTALL | re.MULTILINE)
+    parts = re.split(r"^[ \t]*(?:(?:-|\d+\.)[ \t]+)?((`{3,}|~{3,}).*?^[ \t]*\2)", text, flags=re.DOTALL | re.MULTILINE)
     del parts[2::3]
     for i, part in enumerate(parts):
         pieces = [part] if i % 2 else re.split(r"(?<=[.!?])\s+|\n\s*\n", part)
