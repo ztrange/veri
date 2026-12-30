@@ -26,6 +26,7 @@ MESSAGE_KEY = "message"
 CONTEXTS_KEY = "contexts"
 INPUT_KEY = "input"
 COMMAND_KEY = "command"
+TOOL_USE_ID_KEY = "tool_use_id"
 
 DOLLARS = "$"
 DOLLAR_FIGURE = "$%.2f"
@@ -265,13 +266,13 @@ class ConductorLog:
             self.opened["answered"] = True
             if self.opened.pop("results_over", False):
                 self.opened["exited_3"] = set()
-            self.opened["exited_3"] |= {self.commands.get(block.get("tool_use_id")) for block in results
+            self.opened["exited_3"] |= {self.commands.get(block.get(TOOL_USE_ID_KEY)) for block in results
                                         if (block.get("is_error")
                                             and str(block.get("content")).split("\n")[0] == "Exit code 3")
-                                        or printed_status(self.commands.get(block.get("tool_use_id")),
+                                        or printed_status(self.commands.get(block.get(TOOL_USE_ID_KEY)),
                                                           str(block.get("content"))) == "3"}
         if any(block.get("is_error")
-               or printed_status(self.commands.get(block.get("tool_use_id")),
+               or printed_status(self.commands.get(block.get(TOOL_USE_ID_KEY)),
                                  str(block.get("content"))) not in (None, "0")
                for block in results):
             self.turn_rows.not_next.add(self.next_position())
