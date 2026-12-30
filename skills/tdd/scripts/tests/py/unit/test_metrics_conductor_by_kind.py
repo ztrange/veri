@@ -279,6 +279,17 @@ def test_6615_a_veri_script_piped_by_one_or_two_bars_into_another_command_is_of_
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 2}
 
 
+def test_6615_a_turn_running_a_file_under_scripts_that_is_not_a_sh_file_is_of_kind_other_not_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/grade.py 6615"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *running, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
 def test_6615_a_veri_script_run_ending_in_a_newline_or_semicolon_or_quoting_a_semicolon_is_of_kind_next(
         tmp_path, monkeypatch, capsys, metrics):
     script = "/tmp/veri-snapshot-1/scripts/next-step.sh 6615"
