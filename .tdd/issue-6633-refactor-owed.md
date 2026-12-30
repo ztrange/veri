@@ -12,3 +12,5 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, the two cases that build a multi-record log repeat the same `"".join(json.dumps({"message": {"content": [...]}}) + "\n" for ...)` expression; extract a log-building helper
 - test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, name the `"veri.leaf_signs"` module string, written out in every case, once
 - test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, name the `"VERI_POLL"` string, written three times, once
+### `leaf_signs.open_tool_call(text, head_of)` returns `None (0s)` for a last `tool_use` block that has no `name`, as the old code prints it; one small case in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py` ⟦replacement⟧ ⟦added⟧ ⟦criterion 2⟧
+- test-only | Magic Literal: Replace Magic Literal — name `"veri.leaf_signs"` once in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, where it is written out in every case that imports the module
