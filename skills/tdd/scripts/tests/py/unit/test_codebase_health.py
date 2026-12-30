@@ -1,5 +1,6 @@
 """In-process cases for veri/codebase_health.py, the module codebase-health.sh is a shim over (#6605, PRD 066.1)."""
 import importlib
+import json
 
 import pytest
 
@@ -13,3 +14,14 @@ def test_any_argument_prints_the_usage_line_on_stderr_and_nothing_on_stdout_and_
     code, out, err = run_cli(codebase_health, ["extra"])
 
     assert (code, out, "usage: codebase-health.sh" in err.splitlines()) == (2, "", True)
+
+
+def test_at_the_root_of_a_python_repository_prints_one_json_object_whose_commit_is_the_full_sha_of_head(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    fake_processes.answers({"git rev-parse HEAD": (0, sha + "\n", ""), "git ls-files": (0, "app.py\0", "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("commit")) == (0, sha)
