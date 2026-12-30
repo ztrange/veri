@@ -12,13 +12,6 @@ def _opus_5_rates():
 
 
 PRICES = {
-    "opus": {
-        "input": 15.00,
-        "cache_read": 1.50,
-        "cache_write_5m": 18.75,
-        "cache_write_1h": 30.00,
-        "output": 75.00,
-    },
     "claude-opus-5-5": _opus_5_rates(),
     "claude-opus-5-6": _opus_5_rates(),
 }
