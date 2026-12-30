@@ -96,3 +96,10 @@
 - test-only | Duplicated Code: Extract Function — in `test_codebase_health.py`, the unclosed-block case repeats the stderr-line filter by key (`named = [line for line in err.splitlines() if re.search(...)]`) from the `functions`, `total_tests` and missing-requirements cases; it is a single line at each site, so only part of the surrounding block matches
 - test-only | Large Module: Extract Class — `test_codebase_health.py` is 480 lines, over 400; split the dependency cases into their own test file
 - test-only | Magic Literal: Replace Magic Literal — the 40-character sha is written out in `SHA` and again inside two cases of `test_codebase_health.py`; use `SHA`
+### in a repository for which `detect_test_command` resolves no command for the tier `fast`, `unit_tests`, `unit_seconds` and `functions_tested` are left out and named on stderr with that reason, and every other figure is printed, exit 0 ⟦criterion 4⟧
+- Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` has a 31-line body (limit 30), pushed over by this cycle's two lines; move the per-file tally loop into its own function
+- Deep Nesting: Extract Function — the `figures["total_tests"]` statement in `size_figures` sits 4 blocks deep (for, if, if, with); move the per-file work into a function
+- Magic Literal: Replace Magic Literal — `".py"`, `".go"` and `"go.mod"` are each written out in 3 or more places in `codebase_health.py`
+- Leaky Scope: Move Statements into Function — several module-level constants in `codebase_health.py` are used by one function only, such as `LINE_LIMITS`, `TEST_NAMES`, `PINNED_PACKAGE` and `GO_REQUIRE`
+- test-only | Duplicated Code: Extract Function — `test_codebase_health.py` repeats the write-the-fixture-files loop followed by the git answers across many cases, including this cycle's case, which also restates `answer_git` with one extra pytest answer
+- test-only | Large Module: Extract Class — `test_codebase_health.py` is 505 lines (limit 400)
