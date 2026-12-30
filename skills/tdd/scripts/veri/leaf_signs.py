@@ -78,7 +78,8 @@ def lock_waited(marker):
             os.kill(pid, 0)
     except (OSError, OverflowError):
         return False
-    return same_start(lines[1].strip(), pid)
+    started = lines[1].strip()
+    return bool(started) and same_start(started, pid)
 
 
 def tool_idleness(seen, now, cpu, lines, window):

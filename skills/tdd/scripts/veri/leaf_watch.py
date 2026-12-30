@@ -94,7 +94,7 @@ def in_flight_tool(text):
 
 
 def log_in_flight_tool(log):
-    """`leaf_signs.open_tool_call` over the log at `log`, None when it cannot be read (read_log already reports that)."""
+    """`leaf_signs.open_tool_call` over the log at `log`, None when unreadable (read_log already reports that)."""
     try:
         with open(log, "rb") as f:
             return leaf_signs.open_tool_call(f.read().decode("utf-8", errors="replace"), command_head)
