@@ -29,7 +29,6 @@ NAMED_PACKAGE = re.compile(r"^(\w[\w.-]*)", re.MULTILINE)
 GO_REQUIRE = re.compile(r"^require (?:\(((?://.*$|[^)/]|/(?!/))*)\)|(.*))", re.MULTILINE)
 GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
 GO_MODULE = re.compile(r" v\S+(.*)")
-GO_MODULE_PATH = re.compile(r"^module\s+(\S+)", re.MULTILINE)
 PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
 PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
@@ -215,7 +214,7 @@ def go_entered(profile, names):
     if report.returncode:
         return {}, {"functions_tested": f"go tool cover exited {report.returncode}"}
     with open("go.mod") as go_mod:
-        module = GO_MODULE_PATH.search(go_mod.read())[1]
+        module = re.search(r"^module\s+(\S+)", go_mod.read(), re.MULTILINE)[1]
     entered_in = collections.Counter(line.split(":")[0] for line in report.stdout.splitlines()
                                      if not line.endswith("\t0.0%"))
     return {"functions_tested": sum(entered_in[f"{module}/{name}"] for name in names)}, {}
