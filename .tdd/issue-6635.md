@@ -7,7 +7,7 @@
 - [x] `live_leaf` answers None when the owner file cannot be opened; one parametrized case: no such file, and a directory in its place ⟦replacement⟧ ⟦criterion 1⟧
 - [x] `live_leaf` answers None when the first field of the owner file is not a positive decimal number in ASCII digits; one parametrized case: an empty file, `0`, `-5`, `+5`, `1_0` and `abc`, the pid probe faked so that it finds every pid alive ⟦replacement⟧ ⟦criterion 1⟧
 - [x] `live_leaf` answers None when the pid probe (`kill 0`) raises an OSError; one parametrized case: ProcessLookupError, and PermissionError, which the old code also reads as gone ⟦replacement⟧ ⟦criterion 1⟧
-- [x] `live_leaf` answers None when the start time on line 2 differs from the one `ps` gives for the live pid ⟦replacement⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] `live_leaf` answers None when the start time on line 2 differs from the one `ps` gives for the live pid ⟦replacement⟧ ⟦criterion 1⟧
 - [ ] `live_leaf` still answers `(pid, name)` when line 2 holds a start time but `ps` gives none for the live pid; one parametrized case: `ps` exits non-zero, `ps` prints nothing, and there is no `ps` on the machine ⟦replacement⟧ ⟦criterion 1⟧
 - [ ] `live_leaf(ownerfile)`, given no root, answers None for a live pid when `.tdd/<name>.exit` exists under the current directory ⟦replacement⟧ ⟦criterion 1⟧
 - [ ] `live_leaf(ownerfile, root)` looks for `.tdd/<name>.exit` under the given root and not under the current directory: in one case, a live leaf whose `.exit` is only under the current directory is still answered as `(pid, name)`, and one whose `.exit` is only under the root is None ⟦replacement⟧ ⟦criterion 1⟧
