@@ -234,10 +234,9 @@ def go_fast_run_figures(unit_tests, names):
 
 def build_bytes(names):
     if os.path.isfile(detect_test_command.CLAUDE_MD):
-        try:
-            detect_test_command.answer_from_file(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
-        except detect_test_command.Answer as declared:
-            folder = os.fsdecode(declared.command) + "/"
+        declared = detect_test_command.declared_in(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
+        if declared is not None:
+            folder = os.fsdecode(declared) + "/"
             return {"build_bytes": sum(os.path.getsize(name) for name in names if name.startswith(folder))}
     left_out("build_bytes", "CLAUDE.md names no shipped folder")
     return {}
