@@ -51,7 +51,7 @@
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py::test_6615_a_turn_whose_every_tool_call_is_read_grep_or_glob_is_of_kind_read: the expected figures are the code's own `by_phase` entry, not literals; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] the `metrics.sh` entry of `skills/tdd/SCRIPTS.md` names the `#### Conductor by kind of turn (estimated)` table, its columns and when there is none, beside its words on the by-phase table ⟦diff-checked⟧
 - [x] fix what verify-branch rejected: UNPINNED: a `$?` that is not echoed (no `echo` before it) does not make the call's status read from its output (`printed_status`) ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: an echoed `$?` that does not end the command reads as unreadable even when the output ends in digits ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: an echoed `$?` that does not end the command reads as unreadable even when the output ends in digits ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the echoed code is the number ending the output, not the first number in it ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a reading command redirecting with `>&` to a file rather than a descriptor is `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a reading command holding a backtick substitution is `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
