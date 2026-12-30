@@ -98,3 +98,8 @@
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes more than 4 parameters
 - test-only | Duplicated Code: Extract Function — the fake GitHub read and PATCH setup, with the `patch` closure that captures the written body, repeats across the PASS cases
 - test-only | Duplicated Code: Extract Function — the check for a `skill-edit-step.sh: no-verdict:` line naming the leaf repeats across the no-verdict cases
+### When GitHub gives no answer to that comment and it is not queued, the runner exits 2 with a `no-verdict:` line holding the old and the new text, the `row-reworded` event already written: an in-process case
+- Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is well over 30 lines; extract the PASS branch (write the row, append the `row-reworded` event, post the comment) into its own function
+- test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, the comment-posting case and the new no-answer case repeat the same env setup, body and fake `gh` answers; the events-log read is also repeated in three cases
+- test-only | Large Module: Move Function — `test_skill_edit_reword.py` is longer than 400 lines; move the cases for the `PASS` write into their own test file, with the shared helper under `tests/`
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes more than 4 parameters
