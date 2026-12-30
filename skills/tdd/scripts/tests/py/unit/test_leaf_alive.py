@@ -89,3 +89,17 @@ def test_6635_live_leaf_answers_none_when_the_start_time_on_line_2_differs_from_
     monkeypatch.setattr(os, "kill", lambda pid, sig: None)
 
     assert leaf_alive.live_leaf(str(ownerfile)) is None
+
+
+@pytest.mark.parametrize("ps_answer", [(1, "", ""), (0, "", ""), FileNotFoundError],
+                         ids=["ps exits non-zero", "ps prints nothing", "no ps"])
+def test_6635_live_leaf_still_answers_a_live_owner_with_a_start_time_on_line_2_when_ps_gives_none_for_its_pid(
+        tmp_path, monkeypatch, fake_processes, ps_answer):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("4242 verify\n%s\n" % STARTED)
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"ps -o lstart= -p 4242": ps_answer})
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) == ("4242", "verify")
