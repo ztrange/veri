@@ -20,3 +20,5 @@
 - [ ] a turn that repeats, word for word, a veri script whose result just before it exited 0 is `next`, not `wait` ⟦criterion 1⟧
 - [ ] a veri script run right after a call that ended by echoing `$?` and printed `exit=0` is `next` ⟦criterion 1⟧
 - [ ] a turn that repeats, word for word, a call that ended by echoing `$?` and printed `exit=3` is `wait` ⟦criterion 1⟧
+- [ ] a turn with a non-reading tool call beside a reading one, such as an Edit beside a Read, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
+- [ ] a turn whose Bash command also runs a command outside that list, as `cat a; git commit -m x` does, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
