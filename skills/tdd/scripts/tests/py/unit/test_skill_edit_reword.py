@@ -392,3 +392,37 @@ def test_a_verify_row_answer_with_both_a_reject_and_a_pass_line_and_the_retries_
     named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "verify-row" in line
                 for line in err.split("\n"))
     assert (code, named, len(written)) == (2, True, 0), err
+
+
+@pytest.mark.parametrize("was, now", [
+    ("| A2 |", "| A9 |"),
+    (ROW_TEXT, "The widget is oval."),
+    ("| shape |", "| outline |"),
+    ("| A2 | %s | shape |\n" % ROW_TEXT, ""),
+    ("| A2 | %s | shape |\n" % ROW_TEXT,
+     "\n### other.md\n\n" + HEADER + "| A2 | %s | shape |\n" % ROW_TEXT),
+], ids=["id_edited", "requirement_edited", "why_edited", "row_gone", "row_under_another_heading"])
+def test_a_pass_answer_of_verify_row_on_a_row_github_no_longer_holds_writes_nothing_and_exits_1_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes, was, now):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    written, ran = [], []
+
+    def patch(line, **kwargs):
+        written.append(line)
+        return 0, "{}", ""
+
+    fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body.replace(was, now)}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.",
+                           "verify-row": "PASS true of the code"}, ran)
+
+    code, _, err = ran
+    said = any(line.startswith("skill-edit-step.sh: row-untraced:") and "GitHub" in line
+               for line in err.split("\n"))
+    assert (code, len(written), said) == (1, 0, True), err

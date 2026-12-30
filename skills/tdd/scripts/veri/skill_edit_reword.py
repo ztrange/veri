@@ -8,6 +8,7 @@ import fused
 import issue_body
 import prompt_template
 import requirements
+import skill_edit_rows
 import tunables
 from extract_result import extract
 from github import gh_issue_view
@@ -52,24 +53,33 @@ def _issue_sections(path):
                      for start, end in issue_body.spans(body, heading))
 
 
-def _write_row(number, row_id, old, new):
-    """Writes issue <number>'s body, read now, back with <new> as the Requirement cell of one table row holding <old>,
-    the row of <row_id> before any other."""
+def _write_row(number, unit, read, new):
+    """Writes issue <number>'s body, read now, back with <new> as the Requirement cell of the row under <unit>'s
+    heading whose ID, Requirement and Why are <read>; False, and nothing written, when it holds no such row."""
     lines = gh_issue_view(number, "body")[:-1].split("\n")
-    held = [i for i, line in enumerate(lines)
-            if line.startswith("|") and requirements.split_cells(line)[2] == old]
-    target = min(held, key=lambda i: requirements.split_cells(lines[i])[1] != row_id)
-    parts = re.split(r"(?<!\\)(\|)", lines[target])
+    at = [0]
+
+    def feed():
+        for at[0], line in enumerate(lines):
+            yield line
+
+    targets = [at[0] for heading, line in requirements.requirements_lines(feed())
+               if skill_edit_rows.names_unit(heading, unit) and requirements.split_cells(line)[1:4] == read]
+    if not targets:
+        return False
+    parts = re.split(r"(?<!\\)(\|)", lines[targets[0]])
     parts[4] = " %s " % new
-    lines[target] = "".join(parts)
+    lines[targets[0]] = "".join(parts)
     replace_body(number, "\n".join(lines))
+    return True
 
 
 def propose(request, line):
     """Launches the develop-row leaf on the row of the UNTRACED `line`, then the verify-row leaf on the text it
     answers with; prints the last line of each answer to stderr, the verify-row one first;
     2 when that line is no ROW line with text or CANNOT line for the row's ID,
-    or the answer holds a line of each, or two differing ROW lines for that ID, else None;
+    or the answer holds a line of each, or two differing ROW lines for that ID,
+    1 when GitHub no longer holds the row a passed text would replace, else None;
     nothing when the request's rows come from no file named issue-<n>-body."""
     issue = getattr(request.rows, "issue", "")
     if not re.fullmatch(r"issue-\d+-body", os.path.basename(issue)):
@@ -98,5 +108,11 @@ def propose(request, line):
             return _no_verdict("verify-row", "PASS or REJECT")
         print(lines[-1], file=sys.stderr)
         if lines[-1].split(" ")[0] == "PASS":
-            _write_row(re.search(r"\d+", os.path.basename(issue))[0], row_id, old, new[1])
+            rows = map(requirements.split_cells, skill_edit_rows.unit_rows(issue, request.unit))
+            held = [cells[1:4] for cells in rows if cells[2] == old]
+            read = min(held, key=lambda cells: cells[0] != row_id)
+            if not _write_row(re.search(r"\d+", os.path.basename(issue))[0], request.unit, read, new[1]):
+                print("skill-edit-step.sh: row-untraced: the row on GitHub is no longer the one the run read",
+                      file=sys.stderr)
+                return 1
     print(last, file=sys.stderr)
