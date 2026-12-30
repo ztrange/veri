@@ -105,7 +105,7 @@ def record_moved_gaps(n, wt):
     lane = tunables.lane_of(tunables.get("VERI_LABEL")) or "main"
     labels = ("legacy", "candidate", "filed-by:" + lane)
     title = "Replace the untested code #%s moved" % n
-    named = holders(gaps, title)
+    named = holders(gaps, title, n)
     left = [gap for gap, number in zip(gaps, named, strict=True) if number is None]
     body = moved_gaps_body(n, wt, left) if left else "No untested code that #%s moved is left to list.\n" % n
     existing = github_queue.open_titled(title)
@@ -127,11 +127,11 @@ def record_moved_gaps(n, wt):
         os.remove(path)
 
 
-def holders(gaps, own_title):
+def holders(gaps, own_title, own_number):
     """Per gap, the number of the other open `legacy` issue that names it, or None."""
     listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:legacy",
                                              "--limit", "1000", "--json", "number,title,body"))
-    others = [other for other in listed if other["title"] != own_title]
+    others = [other for other in listed if other["title"] != own_title and str(other["number"]) != own_number]
 
     def holder(gap):
         fields = [field.strip() for field in gap.split(":", 1)[1].split("|")]
