@@ -53,7 +53,7 @@ def test_an_untraced_row_of_an_issue_n_body_file_launches_develop_row_through_ru
 
 def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None, events=None,
                           commands=None, untraced="A2", journal=False):
-    """Runs the step on `body` with the leaves faked: row `untraced` is traced UNTRACED, every other claim TRACED, and a leaf
+    """Runs the step on `body` with the leaves faked: each row `untraced` names is traced UNTRACED, every other claim TRACED, and a leaf
     named in `answers` answers that, a list one item per launch. Returns (leaf, command, prompt) per launch; `ran`
     takes the step's (code, out, err), `events` each (event, fields) the step appends, `commands` the argv of each call
     the step makes through its own subprocess or fused.call; with `journal` the step's events are written, not faked."""
@@ -72,7 +72,7 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
         if isinstance(given, list):
             given = given.pop(0)
         answer = given or "\n".join(
-            "UNTRACED %s %s" % (c, REASON) if c == untraced else "TRACED %s skills/widget.py:1" % c
+            "UNTRACED %s %s" % (c, REASON) if c in untraced.split() else "TRACED %s skills/widget.py:1" % c
             for c in re.findall(r"^CLAIM (\S+)", prompt, re.M))
         pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
             {"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
@@ -630,3 +630,29 @@ def test_no_answer_from_github_to_the_row_reworded_comment_not_queued_exits_2_wi
     lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     assert (code, said, [line["event"] for line in lines if line["event"] == "row-reworded"]) == (
         2, [(True, True)], ["row-reworded"]), err
+
+
+def test_two_untraced_rows_that_verify_row_both_passes_have_both_cells_replaced_in_the_issue_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    second_text = "The widget is light."
+    new_texts = ("The widget has round corners.", "The widget weighs a gram.")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+            + "| A2 | %s | shape |\n| A3 | %s | mass |\n" % (ROW_TEXT, second_text))
+    on_github = [body]
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        on_github.append(pathlib.Path(source[len("body=@"):]).read_text())
+        return 0, "{}", ""
+
+    processes = fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7": lambda line, **kw: (0, json.dumps({"body": on_github[-1]}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": ["ROW A2 " + new_texts[0], "ROW A3 " + new_texts[1]],
+                           "verify-row": "PASS true of the code"}, untraced="A2 A3")
+
+    assert on_github[-1] == body.replace(ROW_TEXT, new_texts[0]).replace(second_text, new_texts[1])

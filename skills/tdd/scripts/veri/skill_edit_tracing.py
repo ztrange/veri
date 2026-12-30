@@ -90,12 +90,13 @@ def traced(request):
               + named, file=sys.stderr)
         return 2, []
     untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
-    if untraced_rows:
+    while untraced_rows:
         stop = skill_edit_reword.propose(request, untraced_rows[0])
         if stop:
             return stop, []
-        if stop == 0:
-            answer.remove(untraced_rows.pop(0))
+        if stop is None:
+            break
+        answer.remove(untraced_rows.pop(0))
     if untraced_rows:
         print("skill-edit-step.sh: row-untraced: the %s leaf traced no code for a row\n" % TRACE_LEAF
               + "\n".join(untraced_rows), file=sys.stderr)

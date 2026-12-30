@@ -32,7 +32,7 @@
 - [x] On the author path, a corrected row lets the step go on: the grade after that author attempt runs with the unit's list holding the new text, and the step exits 0: an in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` ⟦criterion 2⟧
 - [x] When the same trace answer holds an `UNTRACED` sentence beside the corrected row, that sentence goes back to the author with its line, as it does with no untraced row: an in-process case ⟦criterion 2⟧
 - [x] After a corrected row and a rejected grade, the next author attempt keeps the new text: the unit's list, the author's prompt and the next trace's claim all hold it, none the old text: an in-process case ⟦criterion 2⟧
-- [ ] When two rows are `UNTRACED` and `verify-row` passes both, both cells are replaced in the issue: an in-process case ⟦criterion 2⟧
+- [x] When two rows are `UNTRACED` and `verify-row` passes both, both cells are replaced in the issue: an in-process case ⟦criterion 2⟧ ⟂ refactor pending
 - [ ] When two rows are `UNTRACED` and only the first can be corrected, the runner exits 1 with nothing written to GitHub, no `row-reworded` event and the run's copies unchanged: an in-process case ⟦criterion 3⟧
 - [ ] When a `row-reworded` event of the run's own journal already names the `UNTRACED` row, its unit and list ID, the runner exits 1 with the `row-untraced:` line saying it was already corrected, and launches no `develop-row` leaf: an in-process case ⟦criterion 3⟧
 - [ ] A `row-reworded` event of the run that names another row of the unit, or the same ID under another unit, does not stop the correction: `develop-row` is launched: an in-process case parametrized over the two ⟦criterion 3⟧
