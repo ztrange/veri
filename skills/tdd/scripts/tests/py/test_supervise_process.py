@@ -168,7 +168,9 @@ def run_queued_leaf_past_window(tmp_path, limits, own_session=False):
 def test_2380_a_leaf_queued_on_the_full_suite_lock_past_the_hard_timeout_is_not_killed_stuck(tmp_path):
     code, err = run_queued_leaf_past_window(tmp_path, {"VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600"})
 
-    assert code == 0, err
+    ticks = tmp_path / "state" / "ticks"
+    queued_past_timeout = ticks.exists() and int(ticks.read_text()) > 2
+    assert (code, queued_past_timeout) == (0, True), err
 
 
 @pytest.mark.process("supervise.sh runs a real leaf whose full run queues silently behind a lock the test holds until the injected clock passes VERI_HEARTBEAT")
