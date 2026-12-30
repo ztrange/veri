@@ -23,13 +23,6 @@ def red_under_mutation(fake_processes, target, seen=None):
     return fake_processes.answers({}, default=exit_code)
 
 
-def test_main_with_no_argument_prints_the_usage_line_and_exits_2(run_cli, mutation_probe):
-    code, out, err = run_cli(mutation_probe, [])
-    assert code == 2
-    assert out == ""
-    assert "mutation-probe.sh <file> <old> <new> -- <command…>" in err
-
-
 @pytest.mark.parametrize(
     "args",
     [[], ["alpha"], ["alpha", "beta"], ["alpha", "beta", "true"], ["alpha", "beta", "--"]],
