@@ -17,4 +17,4 @@ def open_tool_call(text, head_of):
                     call = block
         except (KeyError, TypeError, ValueError):
             continue
-    return None if call is None else f"{call['name']} (0s)"
+    return None if call is None else f"{call.get('name')} (0s)"

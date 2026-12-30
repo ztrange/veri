@@ -69,3 +69,9 @@ def test_open_tool_call_is_the_last_tool_use_after_an_unreadable_block_in_the_sa
     text = json.dumps({"message": {"content": [before, {"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}}) + "\n"
 
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
+
+
+def test_open_tool_call_is_none_and_0s_for_a_last_tool_use_block_that_has_no_name():
+    text = json.dumps({"message": {"content": [{"type": "tool_use", "id": "a", "input": {}}]}}) + "\n"
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "None (0s)"
