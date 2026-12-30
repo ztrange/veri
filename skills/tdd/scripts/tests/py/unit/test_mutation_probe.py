@@ -68,11 +68,13 @@ def test_main_exits_1_naming_the_green_suite_when_the_command_still_passes_under
     run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
 ):
     target = tmp_path / "target.txt"
-    target.write_text("alpha\n")
+    target.write_text("alpha\nunwatched\n")
     fake_processes.answers({}, default=(0, "", ""))
     code, out, err = run_cli(mutation_probe, [str(target), "alpha", "beta", "--", "true"])
     assert code == 1
     assert "stayed green under the mutation" in err
+    restored = "alpha\nunwatched\n"
+    assert target.read_text() == restored
 
 
 def test_main_leaves_the_file_byte_identical_and_no_copy_beside_it_when_the_suite_goes_red(
