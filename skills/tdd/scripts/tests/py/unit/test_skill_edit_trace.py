@@ -358,3 +358,18 @@ def test_an_unquoted_three_backtick_line_inside_a_blockquoted_fence_does_not_clo
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert [sentence.replace(">", "").split() for sentence in changed] == [["```", "```", "x=4", "```"]]
+
+
+@pytest.mark.parametrize("line", [
+    "S1 traced a:1",
+    "TRACED S1 a:1",
+    "  S1  traced  x",
+    "S1",
+    "",
+], ids=["lower-case-claim-word", "already-verb-first", "spaced-out", "one-word", "empty"])
+def test_a_line_whose_second_word_is_no_claim_word_is_returned_exactly_as_given_6632(line):
+    claim_line = importlib.import_module("veri.claim_line")
+
+    normalised = claim_line.normalised(line, ("TRACED", "UNTRACED", "NOT-CODE"))
+
+    assert normalised == line
