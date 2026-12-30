@@ -103,3 +103,9 @@
 - test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, the comment-posting case and the new no-answer case repeat the same env setup, body and fake `gh` answers; the events-log read is also repeated in three cases
 - test-only | Large Module: Move Function — `test_skill_edit_reword.py` is longer than 400 lines; move the cases for the `PASS` write into their own test file, with the shared helper under `tests/`
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes more than 4 parameters
+### On the added-rows path that runs no author, a corrected row lets the step go on: the grade runs and the commit is made with the unit's list holding the new text, exit 3: an in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` ⟦criterion 2⟧
+- Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is well over 30 lines; move the `PASS` branch (pick the row that was read, write it, write the event, post the comment, reword the list) into its own function
+- Long Function: Extract Function — `traced` in `skills/tdd/scripts/veri/skill_edit_tracing.py` is over 30 lines, and this step added to it; move the handling of untraced rows after the trace answers into its own function
+- Magic Literal: Replace Magic Literal — name the `"ROW"`, `"PASS"` and `"row-reworded"` strings, each written out 3 or more times in `skills/tdd/scripts/veri/skill_edit_reword.py`
+- Data Clumps: Introduce Parameter Object — `unit`, `read` and `new` travel together through `_replaced` and `_write_row` in `skills/tdd/scripts/veri/skill_edit_reword.py`
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` is over 400 lines; move the trace and row-correction cases into their own test file
