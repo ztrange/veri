@@ -2899,3 +2899,14 @@ def test_6644_of_two_plan_reviews_of_one_attempt_number_the_rejected_one_alone_i
     lines = render(metrics, capsys).split("\n")
 
     assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.40 repairs=0.00 lost=0.00"]
+
+
+def test_6644_a_rejected_plan_review_naming_no_step_adds_nothing_to_the_plan_row_of_rework_and_waste_by_phase(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, leaf("", 100, "verifier", "plan", 1, 10, usage=cost(1, "0.40", (1, 1, 1, 1)), verdict="REJECT"))
+    monkeypatch.chdir(tmp_path)
+
+    rows = cells(render(metrics, capsys), "#### Rework and waste, by phase",
+                 ["rework wall s", "rework $", "waste wall s", "waste $"])
+
+    assert rows["plan"] == ["0", "0.00", "0", "0.00"]

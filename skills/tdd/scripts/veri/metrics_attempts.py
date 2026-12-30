@@ -23,6 +23,7 @@ class Attempts:
         self.unsettled = set()
         self.earlier_launches = []
         self.rejected = {}
+        self.rejected_without_step = []
 
     def attempt_in(self, phase, step, attempt):
         if not phase:
@@ -37,9 +38,10 @@ class Attempts:
 
     def reject(self, key, attempt):
         step, phase, _attempt_no = key
-        self.rejected[id(attempt)] = (phase, attempt)
-        if not step:
-            del self.attempts_spent[key]
+        if step:
+            self.rejected[id(attempt)] = (phase, attempt)
+        else:
+            self.rejected_without_step.append(self.attempts_spent.pop(key))
 
     def take_launch_end(self):
         self.thrown_away.update(self.unsettled)
@@ -60,7 +62,8 @@ class Attempts:
         repairs = {id(attempt): attempt[DOLLARS] for attempts, _thrown_away in self.launches()
                    for (step, _phase, _attempt_no), attempt in attempts.items() if is_repair(step)}
         rows = self.lost((), excluded=repairs).values()
-        return {"rejected": sum(row[REWORK_COST] for row in rows), "repairs": sum(repairs.values()),
+        without_step = sum(attempt[DOLLARS] for attempt in self.rejected_without_step)
+        return {"rejected": sum(row[REWORK_COST] for row in rows) + without_step, "repairs": sum(repairs.values()),
                 "lost": sum(row[WASTE_COST] for row in rows)}
 
     def lost(self, phases, excluded=()):
