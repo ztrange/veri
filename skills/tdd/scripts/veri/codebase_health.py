@@ -139,7 +139,7 @@ def package_count(key, names, files, package):
     packages = set()
     for name in matched:
         try:
-            with open(name) as requirements:
+            with open(name, encoding="utf-8") as requirements:
                 packages.update(re.sub(r"[-_.]+", "-", found).lower()
                                 for found in package.findall(requirements.read()))
         except FileNotFoundError:

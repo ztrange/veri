@@ -578,6 +578,24 @@ def test_a_tracked_requirements_file_that_is_not_utf_8_leaves_its_dependency_cou
     assert re.search(r"utf-?8|decode", named[0], re.IGNORECASE)
 
 
+def test_a_utf_16_requirements_file_is_left_out_where_the_locale_encoding_is_latin_1(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    def open_under_latin_1(file, mode="r", *args, **kwargs):
+        if "b" not in mode and not args[1:] and kwargs.get("encoding") in (None, "locale"):
+            kwargs["encoding"] = "latin-1"
+        return open(file, mode, *args, **kwargs)
+
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    (tmp_path / "requirements.in").write_bytes("alpha==1.0\n".encode("utf-16"))
+    answer_git(fake_processes, ["app.py", "requirements.in"])
+    monkeypatch.setattr(codebase_health, "open", open_under_latin_1, raising=False)
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = [line for line in err.splitlines() if re.search(r"\bdependencies_direct\b", line)]
+    assert (code, "dependencies_direct" in json.loads(out or "{}"), len(named)) == (0, False, 1)
+
+
 def test_dependencies_of_a_go_repository_are_the_modules_its_root_go_mod_requires_and_direct_ones_those_not_indirect(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {
