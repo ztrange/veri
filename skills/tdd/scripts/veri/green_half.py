@@ -22,7 +22,7 @@ from ledger import handed_out
 
 NAME = "green-half"
 USAGE = "usage: green-half.sh <n>"
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.spec("", "%s")
 LEDGER = run_dir.ledger("", "%s")
 
 # The $S/ scripts this call makes, in the order each is first made (git and gh aside); unit/test_green_half.py fails

@@ -3,6 +3,7 @@ import re
 
 import issue_body
 import requirements
+import run_dir
 from ledger import CRITERION_TAG, STEP_RE, is_skill_edit, ledger_steps, unit_of
 from ledger import body as step_body
 
@@ -22,7 +23,7 @@ def sibling(path, suffix):
 
 
 def spec_path(path):
-    return sibling(path, "-spec.md")
+    return sibling(path, run_dir.SPEC_SUFFIX)
 
 
 def spec_criteria(path):

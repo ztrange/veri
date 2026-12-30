@@ -162,7 +162,7 @@ def post_plan(issue):
     steps = read_steps(issue)
     with tempfile.TemporaryDirectory() as scratch:
         if held_off(github_queue.root()):
-            body_file = run_dir.issue_file(".", issue, "-spec.md")
+            body_file = run_dir.spec(".", issue)
         else:
             body_file = os.path.join(scratch, "body")
             with open(body_file, "w") as f:

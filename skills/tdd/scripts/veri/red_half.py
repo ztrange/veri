@@ -21,7 +21,7 @@ from ledger import handed_out
 NAME = "red-half"
 RED_1, RED_2, RED_3 = "1", "2", "3"
 USAGE = "usage: red-half.sh <n>"
-SPEC = ".tdd/issue-%s-spec.md"
+SPEC = run_dir.spec("", "%s")
 # The step's start: the HEAD its Red leaf launched on, holds-step.sh's <step-start-sha> on a HOLDS (PRD 044 D9).
 STEP_START = ".tdd/issue-%s-step-start"
 LEDGER = run_dir.ledger("", "%s")

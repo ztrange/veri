@@ -45,7 +45,7 @@ def main(argv):
         sys.stderr.write(USAGE + "\n")
         return 2
     n = argv[0]
-    got = fused_step.inputs(OWNER, n, ".tdd/issue-%s-spec.md")
+    got = fused_step.inputs(OWNER, n, run_dir.spec("", "%s"))
     if got is None:
         return 2
     settled, wt = got

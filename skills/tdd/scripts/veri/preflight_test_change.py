@@ -150,9 +150,9 @@ def locked_cases(wt, ledger):
 def launch_test_change(refused):
     n, wt = refused.n, refused.wt
     base = recorded_base(n, wt, run_dir.main_tree_from_files(wt))
-    if not os.path.exists(run_dir.issue_file(wt, n, fused.SPEC_SUFFIX)):
+    if not os.path.exists(run_dir.spec(wt, n)):
         fused.checked(SET_UP_STEP, script("capture-spec.sh"), n, cwd=wt,
-                      out=run_dir.issue_file("", n, fused.SPEC_SUFFIX))
+                      out=run_dir.spec("", n))
     pinned_scripts.hand_to_leaf_user(wt)
     fused.start_test_change(SET_UP_STEP, wt, n, base, refused.cases, tunables.with_values(VERI_ISSUE=n))
 
