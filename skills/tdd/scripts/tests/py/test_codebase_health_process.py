@@ -540,3 +540,48 @@ def test_build_bytes_of_a_go_repository_with_no_main_package_is_left_out_and_nam
 
     named = [line for line in err.splitlines() if "build_bytes" in line]
     assert (code, json.loads(out or "{}").get("build_bytes", "left out"), len(named)) == (0, "left out", 1)
+
+
+def tree_bytes(root):
+    return {str(path.relative_to(root)): path.read_bytes() if path.is_file() else None
+            for path in root.rglob("*") if path.relative_to(root).parts[0] != ".git"}
+
+
+@pytest.mark.process("git ls-files and a whole measurement, its real test run and build, over a tree it must not touch")
+@pytest.mark.parametrize("language", ["python", "go"])
+def test_a_whole_measurement_leaves_the_working_tree_as_it_was_ignored_and_untracked_files_included(
+        tmp_path, run_cli, monkeypatch, request, language):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    for name in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX", "PYTEST_ADDOPTS", "GOFLAGS"):
+        monkeypatch.delenv(name, raising=False)
+    repo = new_repo(tmp_path / "repo")
+    sources = {
+        "python": {
+            "CLAUDE.md": "veri: fast tests: `python3 -m pytest`\n",
+            "worked.py": "def called():\n    return 1\n",
+            "test_cases.py": "import worked\n\n\ndef test_calls_one():\n    assert worked.called() == 1\n",
+        },
+        "go": {
+            "CLAUDE.md": "veri: fast tests: `go test ./...`\n",
+            "go.mod": "module example.test/m\n\ngo 1.21\n",
+            "lib/lib.go": "package lib\n\nfunc Own() int {\n\treturn 1\n}\n",
+            "lib/lib_test.go": 'package lib\n\nimport "testing"\n\nfunc TestOwn(t *testing.T) {\n\tOwn()\n}\n',
+            "cmd/one/main.go": "package main\n\nfunc main() {}\n",
+        },
+    }[language]
+    for name, text in {**sources, ".gitignore": "ignored/\n"}.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "tree")
+    (repo / "ignored").mkdir()
+    (repo / "ignored" / "kept.bin").write_bytes(b"\x00ignored")
+    (repo / "untracked.txt").write_text("untracked\n")
+    before = tree_bytes(repo)
+
+    code, _, _ = run_cli(codebase_health, [], cwd=repo)
+
+    after = tree_bytes(repo)
+    changed = sorted(name for name in before.keys() | after.keys() if before.get(name, "absent") != after.get(name, "absent"))
+    assert (code, changed) == (0, [])

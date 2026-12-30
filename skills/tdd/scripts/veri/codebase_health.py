@@ -107,8 +107,14 @@ def left_out(key, reason):
     print(f"{NAME}: {key} left out: {reason}", file=sys.stderr)
 
 
+def writing_no_files():
+    return {"PYTHONDONTWRITEBYTECODE": "1",
+            "PYTEST_ADDOPTS": "-p no:cacheprovider"}
+
+
 def python_total_tests():
-    collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "--verbosity=-1"], capture_output=True)
+    collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "--verbosity=-1"], capture_output=True,
+                                env={**os.environ, **writing_no_files()})
     if collection.returncode in (0, 5):
         return {"total_tests": sum(b"::" in line for line in collection.stdout.splitlines())}
     left_out("total_tests", f"pytest collection exited {collection.returncode}")
@@ -166,7 +172,7 @@ def fast_run_figures(functions):
         with open(config, "w") as rc:
             rc.write(COVERAGE_CONFIG.format(os.path.join(scratch, "data")) + LINE_1_CONFIG * on_line_1)
         import_path = record_line_1_calls(scratch) if on_line_1 else {}
-        run, seconds = timed_run(command, {**import_path, "COVERAGE_PROCESS_START": config})
+        run, seconds = timed_run(command, {**writing_no_files(), **import_path, "COVERAGE_PROCESS_START": config})
         if run.returncode:
             return failed_run(run.returncode)
         arcs, unread = measured_arcs(scratch)
