@@ -214,3 +214,4 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"RE
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` is over 400 lines; split its cases by behaviour (proposal and verification, writing the correction)
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes more than 4 parameters
 not-done | budget-spent | Long Function: Extract Function — `correct` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; extract the loop that writes, journals and comments on each correction
+not-done | budget-spent | Magic Literal: Replace Magic Literal — `"REJECT"` is written out three times in `propose_and_verify` in `skill_edit_reword.py`; name it beside `_PASS`
