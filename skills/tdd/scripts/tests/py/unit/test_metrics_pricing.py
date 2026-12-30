@@ -30,3 +30,13 @@ def test_a_text_message_record_leaves_the_turns_cache_reads_and_dollars_unchange
     price = importlib.import_module("veri.metrics_pricing").priced_turns
     denied = {"type": "system", "subtype": "permission_denied", "tool_name": "Bash", "message": "text"}
     assert price([denied, *one_turn(), denied]) == (1, 100, 0.000675)
+
+
+def test_a_turn_of_an_unnamed_model_is_counted_with_its_cache_reads_and_adds_no_dollars_6623():
+    price = importlib.import_module("veri.metrics_pricing").priced_turns
+    usage = {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100,
+             "cache_creation_input_tokens": 0}
+    rows = [{"message": {"id": "m1", "model": "claude-mystery-9", "usage": usage}},
+            {"message": {"id": "m2", "model": "claude-opus-5-6", "usage": usage}}]
+    turns, cache_read, dollars = price(rows)
+    assert (turns, cache_read, round(dollars, 9)) == (2, 200, 0.00016)
