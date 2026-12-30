@@ -971,6 +971,27 @@ def test_6574_a_caller_break_row_that_cannot_be_applied_rejects_the_step_before_
         1, False, [], True, True), (out, err)
 
 
+def test_6574_the_rejection_lists_every_caller_break_row_that_cannot_be_applied(diff, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / "app.py").write_text("one = strip(a)\n")
+    rows = ["CALLER_BREAK: app.py | strip(q) | strip(z)", "CALLER_BREAK: gone.py | strip(a) | strip(z)"]
+    (diff.wt / ".tdd" / "develop-diff.out").write_text("%s\n%s\nSUITE: make unit 1 passed\n" % tuple(rows))
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    code, out, err, _ = diff(step=step, answers={("git", "rev-list"): (0, STEP_BASE + "\n"),
+                                                 ("detach-command.sh", "wait"): (3, "")})
+
+    reason = diff.wt / ".tdd" / "verify-diff.reason"
+    listed = [row for row in rows if reason.exists() and row in reason.read_text()]
+    assert (code, listed) == (1, rows), (out, err)
+
+
 def test_6574_an_unchecked_caller_break_row_is_printed_and_the_step_goes_on_to_the_verdict_diff(diff, monkeypatch):
     case_history = importlib.import_module("veri.case_history")
     retire_pins = importlib.import_module("veri.retire_pins")
