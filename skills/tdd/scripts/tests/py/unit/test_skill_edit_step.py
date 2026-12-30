@@ -3926,3 +3926,41 @@ def test_the_author_attempt_after_a_corrected_row_and_a_rejected_grade_keeps_the
     assert (code, len(prompts)) == (0, 2), (code, out, err)
     assert (new in listed[1], old in listed[1], new in prompts[1], old in prompts[1], claimed[1:]) == (
         True, False, True, False, [new]), (listed[1], prompts[1], claimed)
+
+
+def test_an_author_attempt_leaving_the_prose_and_rows_unchanged_fails_when_its_trace_or_an_earlier_one_corrected_a_row_6608(
+        tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    head = "| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+    body = "## Requirements\n\n### unit.md\n\n" + head + "| A2 | The widget is round. | shape |\n"
+    traces = []
+
+    def leaf(prompt):
+        name = pathlib.Path(prompt).stem
+        if name == "develop-row":
+            return "ROW A2 The widget has round corners."
+        if name == "verify-row":
+            return "PASS true of the code"
+        claims = re.findall(r"^CLAIM (\S+)", pathlib.Path(prompt).read_text(), re.M)
+        traces.append(claims)
+        return "\n".join("UNTRACED A2 no code makes the widget round" if c == "A2" and len(traces) == 1
+                         else "TRACED %s skills/widget.py:1" % c for c in claims)
+
+    case = skill_edit(listing="## unit.md\n\n" + head, issue=None, grade=(0, ""),
+                      guard=lambda unit, base, pins: [], trace=False)
+    (tmp_path / "issue-7-body").write_text(body)
+    _fake_trace_leaf(monkeypatch, leaf)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+
+    code, out, err = run_cli(case.step, ["--change", "round the widget", "issue-7-body", "unit.md"],
+                             env={"VERI_SKILL_EDIT_BUDGET": "2"})
+
+    failed = "FAIL: the author left the prose and the rows unchanged"
+    commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
+    assert (code, len(case.launched), len(commits)) == (1, 2, 0), (code, out, err)
+    assert (failed in case.launched[1][2], failed in out) == (True, True), (case.launched, out)

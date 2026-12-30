@@ -74,22 +74,23 @@ def _regrade(job, snapshot):
     return None, grade(requirements.list_path(job.unit), job.unit)
 
 
-def _judge(job, snapshot, before, listing):
+def _judge(job, snapshot, before, given, listing):
     """(None, the verdict on one attempt), else (the exit code that ends the step, None); `listing` is the tree as
-    the author found it."""
+    the author found it and `given` the unit and list
+    as that attempt got them."""
     file, path = skill_edit_rows.unit_file(job.unit), requirements.list_path(job.unit)
     graded, said = job.guard()
     if graded == 1:
         _restore_stray(*listing, said)
     if not graded:
         graded, said = skill_edit_scope.scope_verdict(job, file, before)
+    unchanged = all(skill_edit_files.read_existing([f]).get(f) == given.get(f) for f in (file, path))
     if not graded:
         stop, regraded = _regrade(job, snapshot)
         if stop:
             return stop, None
         graded, said = regraded
-    if (job.change is not None and graded == 0
-            and all(skill_edit_files.read_existing([f]).get(f) == before.get(f) for f in (file, path))):
+    if job.change is not None and graded == 0 and unchanged:
         graded, said = 1, "FAIL: the author left the prose and the rows unchanged\n"
     return None, (graded, said)
 
@@ -107,9 +108,10 @@ def author_attempts(job, verdict, snapshot):
         _attempt[0] = attempt
         _pins[0] = job.pins
         tree, present = skill_edit_files.tree()
+        given = skill_edit_files.read_existing([file, path])
         if _author(job.unit, path, said):
             return 2, ""
-        stop, judged = _judge(job, snapshot, before, (tree, present))
+        stop, judged = _judge(job, snapshot, before, given, (tree, present))
         if stop:
             skill_edit_files.restore(before, *before)
             return stop, ""
