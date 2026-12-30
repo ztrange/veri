@@ -557,6 +557,32 @@ def test_6625_a_turn_with_tokens_on_a_model_the_price_table_does_not_hold_record
     assert (line["turns"], line["cost_usd"]) == (len(models), None)
 
 
+def test_6625_a_stop_payload_whose_unpriced_session_has_the_last_recorded_null_cost_and_turns_appends_nothing(
+        tmp_path, run_cli):
+    session_cost = importlib.import_module("veri.session_cost")
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
+    usage = {"input_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 1000}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
+            {"type": "assistant", "timestamp": "2026-11-07T12:00:00.000Z",
+             "message": {"id": "msg_1", "model": "claude-mystery-9", "usage": usage}}]
+    transcript = tmp_path / "abc-123.jsonl"
+    transcript.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    home = tmp_path / "home"
+    record = home / "sessions" / "abc-123.jsonl"
+    record.parent.mkdir(parents=True)
+    recorded = json.dumps({"event": "session-cost", "session": "abc-123", "turns": 1, "cost_usd": None,
+                           "checkpoint": "stop"}) + "\n"
+    record.write_text(recorded)
+    payload = {"session_id": "abc-123", "transcript_path": str(transcript), "cwd": str(clone)}
+
+    code, out, err = run_cli(session_cost, [], stdin=json.dumps(payload), env={"VERI_HOME": str(home)})
+
+    assert (code, out, err) == (0, "", "")
+    assert record.read_text() == recorded
+
+
 def test_a_stop_payload_whose_transcript_holds_no_priced_usage_appends_nothing_and_creates_no_file(tmp_path, run_cli):
     session_cost = importlib.import_module("veri.session_cost")
     clone = tmp_path / "clone"
