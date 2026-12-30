@@ -6,6 +6,7 @@ import sys
 
 import comment
 import event
+import event_log
 import fused
 import issue_body
 import prompt_template
@@ -90,11 +91,16 @@ def propose(request, line):
     first; (row ID, old text, new text, the verify-row reason) for a passed text,
     2 when that line is no ROW line with text or CANNOT line for the row's ID,
     or the answer holds a line of each, or two differing ROW lines for that ID, else None;
-    None, and no leaf launched, when the request's rows come from no file named issue-<n>-body."""
+    None, and no leaf launched, when the request's rows come from no file named issue-<n>-body;
+    1, and no leaf launched, when the run's journal has a row-reworded event for the unit and row ID."""
     issue = getattr(request.rows, "issue", "")
     if not re.fullmatch(r"issue-\d+-body", os.path.basename(issue)):
         return
     _, row_id, reason = line.split(None, 2)
+    if any((e.get("unit"), e.get("id")) == (request.unit, row_id) for e in event_log.events(".", "row-reworded")):
+        print("skill-edit-step.sh: row-untraced: the row %s of %s was already corrected in this run"
+              % (row_id, request.unit), file=sys.stderr)
+        return 1
     old = dict(request.rows)[row_id]
     pairs = ((b"UNIT", request.unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason))
 
