@@ -17,7 +17,7 @@ import threading
 import conductor_common
 import event
 import github
-import harvest_usage
+import harvest_usage  # noqa: F401
 import journal_files
 import leaf_launch_env
 import leg_tmpdir
@@ -31,6 +31,7 @@ import run_leaf
 import run_mirror
 import run_pins
 import tunables
+from conductor_journal import journal_turn, record_conductor_usage, start_writer
 from conductor_relay import relay
 from context_limits import context_limits
 from issue_thread import closed, run_worktree, verdict_posted
@@ -231,34 +232,6 @@ def install_handlers(collectors, terminated):
         (signal.SIGHUP, lambda *_: None))}
 
 
-def journal_turn(issue, logs, record):
-    if "session_id" in record and os.path.isdir(run_worktree(issue)):
-        log = logs[record["session_id"]]
-        turns = log.opened["turns"]
-        log.take_assistant(record)
-        if log.opened["turns"] == turns:
-            return
-        place = event.RunPlace(run_worktree(issue),
-                               event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
-        with contextlib.suppress(SystemExit):
-            event.mark_at(place, "conductor-turn", ["session=%s" % record["session_id"],
-                                                    "num_turns=%d" % log.opened["turns"],
-                                                    "total_cost_usd=%s" % log.opened["cost"]])
-
-
-def write_after(earlier, abandoned, write):
-    for writer in earlier:
-        writer.join()
-    if not abandoned.is_set():
-        write()
-
-
-def start_writer(latest, abandoned, write):
-    writer = threading.Thread(target=write_after, args=(latest[:], abandoned, write))
-    writer.start()
-    latest[:] = [writer]
-
-
 def launch_and_relay(text, issue, env, relaying):
     (claim, _), _, collectors = relaying
     with token_file_removed_on_error(issue):
@@ -387,20 +360,6 @@ def exit_status(issue, code, collectors, terminated):
         if failed is not None:
             return failed
     return 141 if code == 0 and collectors.unread else code
-
-
-def record_conductor_usage(issue, records, first_turn):
-    if records and "usage" in records[-1] and os.path.isdir(run_worktree(issue)):
-        with contextlib.suppress(SystemExit):
-            place = event.RunPlace(run_worktree(issue),
-                                   event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
-            pairs = harvest_usage.usage_pairs(records[-1])
-            for key in ("cache_read_input_tokens", "cache_creation_input_tokens"):
-                if first_turn and key in first_turn[0]:
-                    pairs.append("first_turn_%s=%s" % (key, first_turn[0][key]))
-            if "session_id" in records[-1]:
-                pairs.append("session=%s" % records[-1]["session_id"])
-            event.mark_at(place, "usage", pairs)
 
 
 def past_preflight(issue):
