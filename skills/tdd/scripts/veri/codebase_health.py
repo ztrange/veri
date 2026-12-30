@@ -11,6 +11,7 @@ import git
 USAGE = "usage: codebase-health.sh"
 SOURCE_SUFFIXES = (".py", ".go", ".sh", ".js", ".css")
 TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
+LINE_LIMITS = {"code": 400, "test": 1000}
 
 
 def is_test_file(name):
@@ -25,12 +26,15 @@ def line_count(name):
 
 
 def size_figures(names):
-    figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0}
+    figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
+               "code_files_over": 0, "test_files_over": 0}
     for name in names:
         if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
             kind = "test" if is_test_file(name) else "code"
             figures[kind + "_files"] += 1
-            figures[kind + "_lines"] += line_count(name)
+            count = line_count(name)
+            figures[kind + "_lines"] += count
+            figures[kind + "_files_over"] += count > LINE_LIMITS[kind]
     return figures
 
 
