@@ -45,3 +45,4 @@
 taken | Magic Literal: Replace Magic Literal — the phase names `"green"`, `"pin"` and `"refactor"` are each written out in 3 or more places in `skills/tdd/scripts/veri/metrics_tally.py`; name each once
 not-done | transform-rejected | Magic Literal: Replace Magic Literal — the phase names `"green"`, `"pin"` and `"refactor"` are each written out in 3 or more places in `skills/tdd/scripts/veri/metrics_tally.py`; name each once
 taken | Long Function: Extract Function — `Tally.__init__` in `skills/tdd/scripts/veri/metrics_tally.py` has a 31-line body; set up the lost-attempt attributes in their own method
+applied | f3f68e879d3c489f3b5824333c450959c89d58ea | Long Function: Extract Function — `Tally.__init__` in `skills/tdd/scripts/veri/metrics_tally.py` has a 31-line body; set up the lost-attempt attributes in their own method	refactor: set up Tally's lost-attempt attributes in init_lost_attempts (#6643)
