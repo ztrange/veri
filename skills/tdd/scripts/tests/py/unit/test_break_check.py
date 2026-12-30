@@ -3821,3 +3821,36 @@ def test_6585_a_groups_answers_are_printed_before_the_next_groups_run_of_the_com
     run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
 
     assert flushed_as_the_second_group_ran == [b"first: unpinned\nsecond: unpinned\n"]
+
+
+def test_6585_a_held_rows_no_answer_line_is_printed_before_another_red_group_is_halved_under_the_command(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    (tmp_path / "two.py").write_bytes(b"kept\n")
+    rows = [
+        {"name": "first", "file": "one.py", "old": "kept", "new": "broken"},
+        {"name": "second", "file": "two.py", "old": "kept", "new": "broken"},
+        {"name": "held", "file": "one.py", "old": "kept", "new": "unloadable"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    flushed = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(flushed, encoding="utf-8"))
+    flushed_as_the_first_half_ran = []
+
+    def red_on_first_and_unloaded_on_held(line, **kwargs):
+        one, two = (tmp_path / "one.py").read_bytes(), (tmp_path / "two.py").read_bytes()
+        if one == b"unloadable\n":
+            return NOT_LOADED
+        if (one, two) == (b"broken\n", b"kept\n"):
+            flushed_as_the_first_half_ran.append(flushed.getvalue())
+        return (int(one == b"broken\n"), "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_on_first_and_unloaded_on_held
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert flushed_as_the_first_half_ran == [b"held: no-answer\n"]
