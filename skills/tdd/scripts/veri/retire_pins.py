@@ -30,6 +30,18 @@ def _bodies(rev, case):
     return [body for held, body in case_reader.cut_cases(case_history.text_at(rev, path)) if held == name]
 
 
+def _rewritten_pins(base, kept):
+    """(the <kept> pins whose body changed since <base>, None), or (None, the REJECT reason of one unreadable)."""
+    rewritten = set(case_deletions.not_moved(kept, kept, base))
+    for case in sorted(kept):
+        try:
+            if _bodies(base, case) != _bodies("HEAD", case):
+                rewritten.add(case)
+        except case_reader.UnclosedCase as error:
+            return None, "REJECT: kept pin %s cannot be read: %s\n" % (case_deletions.CASE_ID % case, error)
+    return rewritten, None
+
+
 def pins_left(wt, base, kept=frozenset()):
     """The REJECT reason of a ⟦retire-pins⟧ step whose commits since <base> left a Surround case or test file, or
     removed any other case; else None. The (path, case) pairs of <kept> may stay."""
@@ -41,13 +53,9 @@ def pins_left(wt, base, kept=frozenset()):
         left = sorted((added & held - kept) | {case for case in held - before if case[1] in names} | set(renamed))
         emptied = sorted(case_deletions.surround_added_test_files() - {path for path, _ in held})
         gone = case_deletions.not_moved(before - held - added, held - before, base)
-        rewritten = set(case_deletions.not_moved(kept, kept, base))
-        for case in sorted(kept):
-            try:
-                if _bodies(base, case) != _bodies("HEAD", case):
-                    rewritten.add(case)
-            except case_reader.UnclosedCase as error:
-                return "REJECT: kept pin %s cannot be read: %s\n" % (case_deletions.CASE_ID % case, error)
+        rewritten, unreadable = _rewritten_pins(base, kept)
+        if unreadable:
+            return unreadable
     unknown = sorted(kept - (added & held))
     if unknown:
         return ("REJECT: KEPT_PIN: lines name no pin at HEAD: %s\n"
