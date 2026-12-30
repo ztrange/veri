@@ -23,6 +23,7 @@ from paths import SCRIPTS
 _ROW = "ROW"
 _CANNOT = "CANNOT"
 _PASS = "PASS"
+_PREFIX = "skill-edit-step.sh: "
 
 _Rewording = collections.namedtuple("_Rewording", "unit read new")
 
@@ -51,7 +52,7 @@ def _leaf_lines(leaf, pairs, answers):
 
 
 def _no_verdict(leaf, wanted):
-    print("skill-edit-step.sh: no-verdict: the %s leaf answered no %s line" % (leaf, wanted), file=sys.stderr)
+    print(_PREFIX + "no-verdict: the %s leaf answered no %s line" % (leaf, wanted), file=sys.stderr)
     return 2
 
 
@@ -121,7 +122,7 @@ def propose_and_verify(request, line):
         return
     _, row_id, reason = line.split(None, 2)
     if any((e.get("unit"), e.get("id")) == (request.unit, row_id) for e in event_log.events(".", "row-reworded")):
-        print("skill-edit-step.sh: row-untraced: the row %s of %s was already corrected in this run"
+        print(_PREFIX + "row-untraced: the row %s of %s was already corrected in this run"
               % (row_id, request.unit), file=sys.stderr)
         return 1
     old = dict(request.rows)[row_id]
@@ -143,7 +144,7 @@ def propose_and_verify(request, line):
 
 
 def _no_body():
-    print("skill-edit-step.sh: no-verdict: GitHub gave no answer for the issue body", file=sys.stderr)
+    print(_PREFIX + "no-verdict: GitHub gave no answer for the issue body", file=sys.stderr)
     return 2
 
 
@@ -167,7 +168,7 @@ def correct(request, corrections):
         rewording = _Rewording(request.unit, read, new)
         body = _replaced(body, rewording)
         if body is None:
-            print("skill-edit-step.sh: row-untraced: the row on GitHub is no longer the one the run read",
+            print(_PREFIX + "row-untraced: the row on GitHub is no longer the one the run read",
                   file=sys.stderr)
             return 1
         writes.append((body, rewording))
@@ -184,7 +185,7 @@ def correct(request, corrections):
         except NoAnswer:
             unrecorded = 2
         if unrecorded:
-            print("skill-edit-step.sh: no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
+            print(_PREFIX + "no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
                   "old: %s new: %s" % (old, new), file=sys.stderr)
             return 2
         skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, row_id, new)
