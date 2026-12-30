@@ -54,7 +54,7 @@ READING_TOOLS = {"Read", "Grep", "Glob"}
 
 READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
 
-VERI_SCRIPT = r"(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{S\})/[\w-]+\.sh"
+VERI_SCRIPT = r"(?:\w+=\S*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{S\})/[\w-]+\.sh"
 
 PUNCTUATION = "();<>|&\n"
 

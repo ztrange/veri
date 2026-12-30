@@ -287,3 +287,14 @@ def test_6615_a_veri_script_named_with_only_the_s_variable_quoted_or_in_braces_i
                        [*reading, answered("t0"), *quoted, answered("t0"), *braced, result(3.0, 3, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 2}
+
+
+def test_6615_a_veri_script_run_with_environment_assignments_in_front_is_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": "VERI_ISSUE=7 /tmp/veri-snapshot-1/scripts/event.sh step-start"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *running, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
