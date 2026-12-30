@@ -108,3 +108,10 @@
 - Deep Nesting: Extract Function — in `size_figures`, the `function_count` and `go_test_count` statements sit more than 3 blocks deep; move the per-file work into its own function
 - Magic Literal: Replace Magic Literal — `"dependencies"` and `"dependencies_direct"` are each written in 3 places in `skills/tdd/scripts/veri/codebase_health.py`; name each once
 - test-only | Duplicated Code: Extract Function — in `test_codebase_health_process.py`, the `STARTS_PYTEST_EXEMPT` entry, module import and `new_repo` setup is repeated in the two `unit_tests` cases and the two `total_tests` cases; move it into one fixture
+### in a Python repository whose fast command exits 0 but reports no pytest case counts, such as `python3 -m unittest`, `unit_tests` is left out and named with its reason in one stderr line, never 0, exit 0; medium, `process`, in `test_codebase_health_process.py` ⟦criterion 4⟧
+- Long Function: Extract Function — `size_figures` in codebase_health.py is over 30 lines; extract the per-file tallying loop from the language-specific figures
+- Deep Nesting: Extract Function — the `try` body in `size_figures` sits more than 3 blocks deep; extract the per-file tally
+- Magic Literal: Replace Magic Literal — `"total_tests"`, `"dependencies"`, `"dependencies_direct"`, `".go"`, `".py"` and `"go.mod"` are each written out 3 or more times in codebase_health.py
+- Leaky Scope: Move Statements into Function — `PYTEST_RAN` and `PYTEST_SUMMARY` are used only by `fast_run_figures`; `GO_REQUIRE`, `GO_COMMENT_LINE` and `GO_MODULE` only by `go_dependencies`; `GO_TEST` only by `go_test_count`
+- test-only | Duplicated Code: Extract Function — the pytest-starting cases in test_codebase_health_process.py repeat the `STARTS_PYTEST_EXEMPT` registration, module import and `new_repo` setup
+- test-only | Duplicated Code: Extract Function — the two `total_tests` cases in test_codebase_health_process.py write the same `test_cases.py` source
