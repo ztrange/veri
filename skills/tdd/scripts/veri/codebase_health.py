@@ -162,7 +162,7 @@ def package_count(key, reasons, names, files, package):
     for name in matched:
         with reading(name, reasons, key):
             with open(name, encoding="utf-8") as requirements:
-                packages.update(re.sub(r"[-_.]+", "-", found).lower()
+                packages.update(found if "://" in found else re.sub(r"[-_.]+", "-", found).lower()
                                 for found in package.findall(requirements.read()))
     return {key: len(packages)}
 

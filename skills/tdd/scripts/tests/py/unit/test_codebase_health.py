@@ -543,6 +543,17 @@ def test_dependencies_direct_counts_each_python_requirement_given_only_as_a_url_
     assert (code, json.loads(out or "{}").get("dependencies_direct")) == (0, 2)
 
 
+def test_dependencies_direct_counts_two_python_urls_that_differ_only_in_an_underscore_and_a_hyphen_as_two(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "app.py").write_text("x\n")
+    (tmp_path / "requirements.in").write_text("git+https://example.test/a_b.git\ngit+https://example.test/a-b.git\n")
+    answer_git(fake_processes, ["app.py", "requirements.in"])
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("dependencies_direct")) == (0, 2)
+
+
 @pytest.mark.parametrize("present,missing_key,present_key",
                          [("requirements.in", "dependencies", "dependencies_direct"),
                           ("requirements.txt", "dependencies_direct", "dependencies")],
