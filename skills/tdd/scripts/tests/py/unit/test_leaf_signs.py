@@ -354,3 +354,19 @@ def test_leaf_end_is_killed_external_and_0_when_the_leaf_has_ended_and_there_is_
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
     assert leaf_signs.leaf_end(leaf, str(tmp_path / "rc")) == ("killed-external", "killed-external", "0")
+
+
+@pytest.mark.parametrize("polled, written", [(None, False), (0, True)],
+                         ids=["leaf_running", "file_appears_while_polled"])
+def test_leaf_end_is_none_while_the_leaf_runs_or_when_the_exit_code_file_appears_as_it_is_polled(
+        tmp_path, polled, written):
+    rcfile = tmp_path / "rc"
+
+    def poll():
+        if written:
+            rcfile.write_text("0\n")
+        return polled
+
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.leaf_end(types.SimpleNamespace(poll=poll), str(rcfile)) is None
