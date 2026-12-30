@@ -226,6 +226,22 @@ def test_main_3721_files_a_cover_issue_whose_last_line_is_the_test_command_of_th
     assert body.rstrip("\n").split("\n")[-1] == "Test command: make everything"
 
 
+def test_6569_an_all_tier_test_command_holding_bytes_that_are_not_utf_8_is_carried_into_the_filed_issues_test_command_line(
+        cover_report, monkeypatch, tmp_path, coverage_blocker):
+    (tmp_path / "CLAUDE.md").write_bytes(b"veri: fast tests: `make quick`\nveri: all tests: `make every\xffthing`\n")
+    created = []
+    monkeypatch.setattr(coverage_blocker, "gh_rest_list", lambda path: "[]")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_create",
+                        lambda title, text, *extra, **fields: created.append(text) or "https://github.com/owner/name/issues/77\n")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_view", lambda n, field: "## Problem\n\nx")
+    monkeypatch.setattr(coverage_blocker, "gh_issue_edit", lambda n, path: None)
+
+    code = coverage_blocker.main(["60"])
+
+    lines = [os.fsencode(line) for body in created for line in body.split("\n") if line.startswith("Test command:")]
+    assert (code, lines) == (0, [b"Test command: make every\xffthing"])
+
+
 def test_main_3721_files_a_cover_issue_carrying_filed_by_the_lane_after_the_last_colon_of_the_label_or_main(
         cover_report, monkeypatch, tmp_path, coverage_blocker):
     monkeypatch.chdir(tmp_path)
