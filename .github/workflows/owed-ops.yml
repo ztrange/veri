@@ -11,8 +11,10 @@ on:
 permissions:
   contents: read
 
-# One group per repository, never cancelling: a run that starts while another
-# drains queues behind it, so two drains never answer the same owed lines twice.
+# Drains share one group, so two never answer the same owed lines twice. A newer
+# run in the group replaces a waiting one, harmless between drains since the newer
+# reads every owed line. A skipped run gets its own group, so it never replaces a
+# waiting drain.
 # The fast-tier test skills/tdd/scripts/tests/py/unit/test_owed_ops_workflow.py reads
 # this file and fails without the `group:` key or `cancel-in-progress: false`.
 concurrency:
