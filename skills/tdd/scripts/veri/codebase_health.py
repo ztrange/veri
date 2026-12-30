@@ -35,6 +35,7 @@ def function_count(name):
 def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
+    unparsed = None
     for name in names:
         if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
             kind = "test" if is_test_file(name) else "code"
@@ -43,7 +44,13 @@ def size_figures(names):
             figures[kind + "_lines"] += count
             figures[kind + "_files_over"] += count > LINE_LIMITS[kind]
             if kind == "code" and name.endswith(".py"):
-                figures["functions"] += function_count(name)
+                try:
+                    figures["functions"] += function_count(name)
+                except SyntaxError:
+                    unparsed = name
+    if unparsed:
+        del figures["functions"]
+        print(f"codebase-health.sh: functions left out: {unparsed} does not parse", file=sys.stderr)
     return figures
 
 

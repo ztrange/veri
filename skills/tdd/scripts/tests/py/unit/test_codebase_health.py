@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import re
 
 import pytest
 
@@ -104,3 +105,24 @@ def test_functions_counts_every_def_and_async_def_of_the_python_code_files_and_n
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("functions")) == (0, 5)
+
+
+def test_a_python_code_file_that_does_not_parse_leaves_functions_out_and_names_it_with_its_reason_in_one_stderr_line(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    files = {"app.py": "def main():\n    return 0\n", "broken.py": "def broken(:\n",
+             "test_app.py": "def test_main():\n    pass\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, sha + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+    others = {"commit": sha, "cores": 2, "code_files": 2, "code_lines": 3, "test_files": 1, "test_lines": 2,
+              "code_files_over": 0, "test_files_over": 0}
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [line for line in err.splitlines() if re.search(r"\bfunctions\b", line)]
+    assert (code, {key: printed.get(key) for key in others}, "functions" in printed, len(named)) == (0, others, False, 1)
+    assert re.search("pars|syntax", named[0], re.IGNORECASE)
