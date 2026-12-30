@@ -45,3 +45,12 @@ def test_a_green_leaf_over_an_unpassed_red_is_answered_the_missing_verify_red(tm
 
     assert launch_proof.missing(name, "1", lambda: "first", lambda: False) == \
         "step 1 has no verify-red PASS after its latest red leaf"
+
+
+def test_a_green_leaf_with_an_empty_step_is_answered_none_over_an_unpassed_red_of_the_empty_step(
+        tmp_path, monkeypatch):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(json.dumps({**LAUNCHED, "step": ""}) + "\n")
+    monkeypatch.chdir(tmp_path)
+
+    assert launch_proof.missing("develop-green", "", lambda: None, lambda: False) is None
