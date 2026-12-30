@@ -523,3 +523,25 @@ def test_a_pass_answer_of_verify_row_replaces_only_the_row_cell_in_the_issue_bod
 
     assert (tmp_path / "issue-7-body").read_bytes() == body.replace(
         "| A2 | %s |" % ROW_TEXT, "| A2 | %s |" % new_text).encode()
+
+
+def test_a_pass_answer_of_verify_row_replaces_only_the_row_cell_in_the_captured_spec_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    new_text = "The widget has round corners."
+    body = "\r\n".join(["## Problem", "", ROW_TEXT, "", "## Requirements", "", "### unit.md", "",
+                        "| ID | Requirement | Why |", "|---|---|---|", "| A1 | The widget is blue. | because |",
+                        "| A2 | %s |   shape   |" % ROW_TEXT])
+    captured = body + "\n\n## Bug\n\n- What happened\n"
+    spec = tmp_path / ".tdd" / "issue-7-spec.md"
+    spec.parent.mkdir()
+    spec.write_bytes(captured.encode())
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"})
+
+    assert spec.read_bytes() == captured.replace("| A2 | %s |" % ROW_TEXT, "| A2 | %s |" % new_text).encode()

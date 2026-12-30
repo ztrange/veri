@@ -1,5 +1,6 @@
 """The correction of an issue row the trace called untrue."""
 import os
+import pathlib
 import re
 import sys
 
@@ -74,17 +75,19 @@ def _replaced(body, unit, read, new):
 
 
 def _write_row(issue, unit, read, new):
-    """Replaces the row's cell in the body of the issue that the file <issue> names, read now, then in that file;
+    """Replaces the row's cell in the body of the issue that the file <issue> names, read now, then in that file
+    and in the run's captured spec, when it has one;
     False, and nothing written, when GitHub's body holds no such row."""
     number = re.search(r"\d+", os.path.basename(issue))[0]
     body = _replaced(gh_issue_view(number, "body")[:-1], unit, read, new)
     if body is None:
         return False
     replace_body(number, body)
-    with open(issue, newline="") as f:
-        copy = f.read()
-    with open(issue, "w") as f:
-        f.write(_replaced(copy, unit, read, new))
+    for path in (issue, ".tdd/issue-%s-spec.md" % number):
+        if os.path.exists(path):
+            with open(path, newline="") as f:
+                copy = f.read()
+            pathlib.Path(path).write_text(_replaced(copy, unit, read, new))
     return True
 
 
