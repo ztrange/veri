@@ -24,6 +24,7 @@ _ROW = "ROW"
 _CANNOT = "CANNOT"
 _PASS = "PASS"
 _PREFIX = "skill-edit-step.sh: "
+_NO_VERDICT = _PREFIX + "no-verdict: "
 
 _Rewording = collections.namedtuple("_Rewording", "unit read new")
 
@@ -52,7 +53,7 @@ def _leaf_lines(leaf, pairs, answers):
 
 
 def _no_verdict(leaf, wanted):
-    print(_PREFIX + "no-verdict: the %s leaf answered no %s line" % (leaf, wanted), file=sys.stderr)
+    print(_NO_VERDICT + "the %s leaf answered no %s line" % (leaf, wanted), file=sys.stderr)
     return 2
 
 
@@ -144,7 +145,7 @@ def propose_and_verify(request, line):
 
 
 def _no_body():
-    print(_PREFIX + "no-verdict: GitHub gave no answer for the issue body", file=sys.stderr)
+    print(_NO_VERDICT + "GitHub gave no answer for the issue body", file=sys.stderr)
     return 2
 
 
@@ -185,7 +186,7 @@ def correct(request, corrections):
         except NoAnswer:
             unrecorded = 2
         if unrecorded:
-            print(_PREFIX + "no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
+            print(_NO_VERDICT + "the row-reworded comment was not confirmed on GitHub or queued; "
                   "old: %s new: %s" % (old, new), file=sys.stderr)
             return 2
         skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, row_id, new)
