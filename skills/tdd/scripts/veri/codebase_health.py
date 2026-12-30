@@ -219,7 +219,10 @@ def go_dependencies():
 
 
 def go_entered(profile, names):
-    report = subprocess.run(["go", "tool", "cover", f"-func={profile}"], capture_output=True, text=True)
+    try:
+        report = subprocess.run(["go", "tool", "cover", f"-func={profile}"], capture_output=True, text=True)
+    except FileNotFoundError:
+        return {}, {FUNCTIONS_TESTED: "no go executable"}
     if report.returncode:
         return {}, {FUNCTIONS_TESTED: f"go tool cover exited {report.returncode}"}
     with open(GO_MOD) as go_mod:

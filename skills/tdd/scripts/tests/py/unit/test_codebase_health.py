@@ -694,3 +694,31 @@ def test_a_go_measurement_with_no_go_executable_leaves_out_the_figures_needing_i
 
     named = {key: len([line for line in err.splitlines() if re.search(rf"\b{key}\b", line)]) for key in absent}
     assert (code, json.loads(out or "{}"), named) == (0, others, dict.fromkeys(absent, 1))
+
+
+def test_a_go_repository_whose_fast_command_exits_0_with_no_go_executable_leaves_functions_tested_out_and_names_it(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+             "main_test.go": "package main\nfunc TestOne(t *testing.T) {}\n",
+             "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (0, "", ""),
+                            "go ": FileNotFoundError(2, "No such file or directory", "go")},
+                           default=(1, "", ""))
+    others = {"commit": SHA, "cores": 2, "unit_tests": 1, "unit_seconds": 0, "total_tests": 1, "functions": 1,
+              "code_files": 1, "code_lines": 2, "test_files": 1, "test_lines": 2, "code_files_over": 0,
+              "test_files_over": 0, "dependencies": 0, "dependencies_direct": 0}
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = {key: [line for line in err.splitlines() if re.search(rf"\b{key}\b", line)]
+             for key in ("functions_tested", "build_bytes")}
+    assert (code, json.loads(out or "{}"), {key: len(lines) for key, lines in named.items()}) == (
+        0, others, {"functions_tested": 1, "build_bytes": 1})
+    assert re.search(r"\bgo\b", named["functions_tested"][0])
