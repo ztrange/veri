@@ -62,6 +62,8 @@ def lock_waited(marker):
     try:
         with open(marker, newline="") as f:
             text = f.read()
+        if not text.encode().strip():
+            return True
         pid, started = text.splitlines()
         first = text.split("\n")[0].strip(" \t")
         if not re.fullmatch(r"[0-9]+", first) or int(first) < 1:
