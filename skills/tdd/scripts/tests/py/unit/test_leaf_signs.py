@@ -244,3 +244,16 @@ def test_lock_waited_is_false_for_a_marker_that_cannot_be_read(tmp_path, name):
     marker = tmp_path / name
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
+
+
+@pytest.mark.parametrize("rest", [" \tstarted\t \n", "started\nmore\n", "started\n\n\n"],
+                         ids=["spaces_and_tabs_around_start_time", "more_lines", "blank_lines"])
+def test_lock_waited_is_true_for_a_padded_start_time_or_one_that_more_lines_follow(monkeypatch, tmp_path, rest):
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_text(f"4343\n{rest}")
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
