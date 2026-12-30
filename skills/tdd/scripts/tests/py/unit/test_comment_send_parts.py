@@ -33,3 +33,24 @@ def test_the_url_of_a_step_done_comment_is_journaled_without_its_trailing_newlin
     assert code == 0
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"], e["url"]) for e in events] == [("comment", "step-done", "https://x/1")]
+
+
+def test_of_five_saved_entries_three_are_landed_and_the_comment_is_queued_behind_the_other_two(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    queue = comment_post.github_queue
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or URL)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(queue, "sleep", lambda seconds: None)
+    for n in range(1, 6):
+        queue.queue_comment(str(tmp_path), queue.QueuedComment("7", "red", "saved %d\n" % n))
+
+    code = comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"))
+
+    assert code == 0
+    assert [body.splitlines()[0] for body in posted] == ["saved 1", "saved 2", "saved 3"]
+    left = [json.loads(line)["body"].splitlines()[0] for line in queue.entries_of(str(tmp_path))]
+    assert left == ["saved 4", "saved 5", "the body"]

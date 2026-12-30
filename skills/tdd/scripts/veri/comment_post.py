@@ -36,7 +36,7 @@ def post_and_record(comment, target=None):
 
 def send_parts(comment, target=None):
     journaled_url = operator.methodcaller("rstrip", "\n") if comment.kind == "step-done" else str
-    return deliver(Delivery(journaled_url, target, None, queued=[]), comment, taken=lambda: None)
+    return deliver(Delivery(journaled_url, target, 3, queued=[]), comment, taken=lambda: None)
 
 
 def deliver(delivery, comment, taken):
