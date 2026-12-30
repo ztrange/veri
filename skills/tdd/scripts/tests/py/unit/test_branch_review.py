@@ -152,3 +152,20 @@ def test_6600_passed_tip_returns_exit_2_with_no_repair_when_there_is_no_passed_f
                                       lambda *a: repairs.append(a))
 
     assert (result, repairs) == ((None, 2), [])
+
+
+def test_6600_passed_tip_returns_what_repair_answers_for_the_run_when_the_review_answers_leaf_code_1(tmp_path):
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+    repairs = []
+
+    def repair(n, worktree):
+        repairs.append((n, worktree))
+        return 0
+
+    result = branch_review.passed_tip(run, "abc1234def5678", lambda handed: (1, None), repair)
+
+    assert (result, repairs) == ((None, 0), [("12", str(wt))])
