@@ -221,3 +221,9 @@ def test_6608_the_table_requires_unit_id_old_and_new_on_row_reworded():
     from veri import event_table
 
     assert event_table.required("row-reworded") == {"unit", "id", "old", "new"}
+
+
+def test_6608_the_table_accepts_row_reworded_as_the_kind_of_comment_queued():
+    from veri import event_table
+
+    assert event_table.valid("comment-queued", "kind", "row-reworded")
