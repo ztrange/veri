@@ -1,0 +1,2 @@
+### On a PASS, a gap whose file and symbol are named by no open `legacy` issue but the run's own issue `<n>` is listed in the issue the run files, not recorded as held by `#<n>` (a unit case in `tests/py/unit/test_verify_branch.py`, with a faked open `legacy` issue numbered `<n>`) ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — move the worktree setup and the GitHub and `fused` fakes that the new `test_6593_…` case shares with the `test_6569_…` moved-gap cases in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` into shared helpers
