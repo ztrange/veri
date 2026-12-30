@@ -27,7 +27,6 @@ def test_owed_ops_workflow_pins_triggers_schedule_condition_permissions_prune_an
         "issue_comment:", "types:", "- created", "workflow_dispatch:", "schedule:", '- cron: "17 4 * * *"',
     ]
     assert block(lines, "permissions:") == ["contents: read"]
-    assert block(lines, "concurrency:") == ["group: owed-ops", "cancel-in-progress: false"]
     condition = re.search(r"^    if:\s*(.+?)\s*$", text, re.M).group(1)
     assert condition == (
         "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || "
@@ -35,6 +34,13 @@ def test_owed_ops_workflow_pins_triggers_schedule_condition_permissions_prune_an
         "&& (github.event.comment.author_association == 'OWNER' "
         "|| github.event.comment.author_association == 'COLLABORATOR'))"
     )
+    assert [line for line in lines if line.strip().startswith("concurrency:")] == ["concurrency:"]
+    group, cancel = block(lines, "concurrency:")
+    assert cancel == "cancel-in-progress: false"
+    own_group = r"(format\('[^']*\{0\}[^']*', github\.run_id\)|github\.run_id)"
+    assert re.fullmatch(
+        r"group: \$\{\{ \(" + re.escape(condition) + r"\) && 'owed-ops' \|\| " + own_group + r" \}\}", group
+    ), group
     assert block(lines, "    permissions:") == ["contents: write", "issues: write"]
     prune = block(lines, "      - run: skills/tdd/scripts/owed-ops.sh prune || [ $? -eq 3 ]".replace("      - run", "      - run"))
     assert prune == [

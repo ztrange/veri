@@ -16,7 +16,7 @@ permissions:
 # The fast-tier test skills/tdd/scripts/tests/py/unit/test_owed_ops_workflow.py reads
 # this file and fails without the `group:` key or `cancel-in-progress: false`.
 concurrency:
-  group: owed-ops
+  group: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, 'veri-owed:') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'COLLABORATOR'))) && 'owed-ops' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
