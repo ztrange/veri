@@ -1,5 +1,7 @@
 """veri.snapshot_drift, called directly: whether the skill snapshot a run's leaves launch from has changed."""
 import importlib
+import json
+import os
 
 import pytest
 from veri import pinned_scripts, run_pins, tree_digest
@@ -96,3 +98,43 @@ def test_drift_names_the_main_trees_digest_file_when_the_run_recorded_none(tmp_p
     answer = snapshot_drift.drift("7", str(snapshot / "scripts"))
 
     assert answer == f"the skill snapshot {snapshot} has no recorded digest {main / '.tdd' / 'issue-7-snapshot-digest'}"
+
+
+TOO_DEEP = "[" * 100_000
+
+
+def too_deep_text():
+    with pytest.raises(RecursionError) as raised:
+        json.loads(TOO_DEEP)
+    return str(raised.value)
+
+
+@pytest.mark.parametrize("plant, error_text", [
+    (lambda digest, scripts: digest.write_bytes(b"\xff"),
+     lambda digest, scripts: "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"),
+    (lambda digest, scripts: digest.write_text("{}\n"),
+     lambda digest, scripts: "not a snapshot digest"),
+    (lambda digest, scripts: digest.write_text(TOO_DEEP),
+     lambda digest, scripts: too_deep_text()),
+    (lambda digest, scripts: digest.mkdir(),
+     lambda digest, scripts: f"[Errno 21] Is a directory: '{digest}'"),
+    (lambda digest, scripts: (digest.write_text("[]\n"), os.mkfifo(scripts / "pipe")),
+     lambda digest, scripts: f"[Errno 22] neither a file, a directory nor a symlink: '{scripts / 'pipe'}'"),
+], ids=["digest-not-utf-8", "digest-no-digest", "digest-nested-too-deep", "digest-a-directory", "snapshot-holds-a-fifo"])
+def test_drift_says_why_the_snapshot_could_not_be_checked(tmp_path, monkeypatch, plant, error_text):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_SKILL_UNPINNED", raising=False)
+    snapshot = tmp_path / (pinned_scripts.SNAPSHOT_PREFIX + "x")
+    scripts = snapshot / "scripts"
+    scripts.mkdir(parents=True)
+    digest = tmp_path / ".tdd" / "issue-7-snapshot-digest"
+    plant(digest, scripts)
+
+    snapshot_drift = importlib.import_module("veri.snapshot_drift")
+
+    answer = snapshot_drift.drift("7", str(scripts))
+
+    assert answer.startswith(f"the skill snapshot {snapshot} could not be checked: ")
+    assert answer.endswith(error_text(digest, scripts))
