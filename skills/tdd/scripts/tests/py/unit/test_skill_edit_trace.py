@@ -41,3 +41,12 @@ def test_a_mid_line_mention_of_three_backticks_above_a_fence_leaves_a_change_ins
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == ["``` x=4 ```"]
+
+
+def test_a_change_inside_a_four_backtick_fence_holding_a_three_backtick_fence_returns_the_outer_fence_whole_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n````\n```\nx={}\n```\n````\n\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["```` ``` x=4 ``` ````"]

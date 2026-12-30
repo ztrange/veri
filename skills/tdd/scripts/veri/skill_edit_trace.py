@@ -10,7 +10,9 @@ def _sentences(text):
     """The sentences of `text`: each code fence that opens a line whole, and the text between fences split after each
     `.`, `!` or `?` that whitespace follows; whitespace runs collapsed."""
     sentences = []
-    for i, part in enumerate(re.split(r"^[ \t]*(```.*?```)", text, flags=re.DOTALL | re.MULTILINE)):
+    parts = re.split(r"^[ \t]*((`{3,}).*?\2)", text, flags=re.DOTALL | re.MULTILINE)
+    del parts[2::3]
+    for i, part in enumerate(parts):
         collapsed = " ".join(part.split())
         sentences += [collapsed] if i % 2 else re.split(r"(?<=[.!?])\s+", collapsed)
     return [s for s in sentences if s]
