@@ -77,24 +77,25 @@ def test_a_repair_reroute_keeps_the_revise_count_and_budget_its_step_and_phase_a
 
 
 @pytest.mark.parametrize("step", ["one", ""], ids=["step", "no step"])
-@pytest.mark.parametrize("event", [
-    "step-start", "step-done", "test-run", "structural-pass", "pin", "launch", "exit", "usage", "verdict",
-    "verify-refactor-skipped", "verify-branch-skipped", "verify-diff-skipped", "verify-green-skipped",
-    "verify-pin-skipped", "verify-red-skipped", "grading", "adjudicated", "revise", "reroute", "refactor",
-    "step-over-budget", "step-split", "retry", "relaunch", "bail",
+@pytest.mark.parametrize("event, counted", [
+    ("step-start", {}), ("step-done", {}), ("test-run", {}), ("structural-pass", {}), ("pin", {}),
+    ("launch", {"attempts": 1}), ("exit", {"kills": 1}), ("usage", {}), ("verdict", {"PASS": 1}),
+    ("verify-refactor-skipped", {}), ("verify-branch-skipped", {}), ("verify-diff-skipped", {}),
+    ("verify-green-skipped", {}), ("verify-pin-skipped", {}), ("verify-red-skipped", {}), ("grading", {}),
+    ("adjudicated", {}), ("revise", {}), ("reroute", {}), ("refactor", {}), ("step-over-budget", {}),
+    ("step-split", {}), ("retry", {"retries": 1}), ("relaunch", {"no-verdict": 1}), ("bail", {}),
 ])
-def test_take_hands_count_event_every_event_but_the_ones_it_returns_early_on(event, step, metrics_tally,
-                                                                             monkeypatch):
+def test_take_counts_a_launch_verdict_kill_retry_or_no_verdict_relaunch_under_its_phase_and_step(
+        event, counted, step, metrics_tally):
     tally = metrics_tally.Tally({}, False)
-    calls = []
-    monkeypatch.setattr(tally, "count_event", lambda *args: calls.append(args))
-    line = {"event": event, "step": step, "phase": "green"}
 
-    tally.take(line)
+    tally.take({"event": event, "step": step, "phase": "green", "verdict": "PASS", "status": "2",
+                "cause": "no-verdict"})
 
-    returns_early = event == "test-run" or bool(step) and event in (
-        "step-start", "step-done", "revise", "refactor", "step-over-budget", "step-split")
-    assert calls == ([] if returns_early else [(event, step, "green", line)])
+    by_phase, by_step = ({key: {column: row[column] for column in metrics_tally.STEP_COUNTS if row.get(column)}
+                          for key, row in table.items()} for table in (tally.counts, tally.steps))
+    in_phase = {column: n for column, n in counted.items() if column not in ("retries", "no-verdict")}
+    assert (by_phase.get("green", {}), by_step.get(step, {})) == (in_phase, counted if step else {})
 
 
 @pytest.mark.parametrize("event", [
