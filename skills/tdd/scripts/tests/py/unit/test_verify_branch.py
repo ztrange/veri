@@ -2528,3 +2528,47 @@ def test_6594_a_later_passs_direct_write_of_the_moved_gaps_issue_drops_the_rate_
     github_queue.replay(str(tmp_path))
     assert (first, second, [("lib/gears.py" in issue["body"], "lib/springs.py" in issue["body"])
                             for issue in issues]) == (0, 0, [(False, True)])
+
+
+def test_6594_a_later_pass_with_no_moved_gap_left_drops_the_rate_limit_queued_entry_so_a_replay_files_nothing(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    github = importlib.import_module("github")
+    github_queue = importlib.import_module("github_queue")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.setenv("VERI_LABEL", "ready-for-agent")
+    issues = []
+    limited, tip = [True], ["a" * 40]
+
+    def create(title, body, *labels):
+        if limited[0]:
+            raise github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
+        issues.append({"number": 40, "title": title, "url": "/issues/40", "body": body})
+        return "/issues/40"
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(issues))
+    monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
+    monkeypatch.setattr(github, "gh_issue_create", create)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, tip[0] + "\n", "")
+                        if a[:2] == ("git", "rev-parse") else (0, "", ""))
+    monkeypatch.setattr(fused, "call", fused.run_script)
+
+    def review(reason):
+        (wt / ".tdd" / "verify-branch.reason").write_text(reason + "VERDICT: PASS\n")
+        return run_cli(verify_branch, ["12"], cwd=str(tmp_path))[0]
+
+    first = review("MOVED_GAP: lib/gears.py | mesh | an empty train raises\n")
+    limited[0], tip[0] = False, "b" * 40
+    second = review("")
+    github_queue.replay(str(tmp_path))
+    assert (first, second, [issue["title"] for issue in issues]) == (0, 0, [])
