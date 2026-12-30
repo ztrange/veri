@@ -4,3 +4,6 @@
 - Leaky Scope: Move Statements into Function — `SOURCE_SUFFIXES` (used only by `size_figures`) and `TEST_NAMES` (used only by `is_test_file`) in `skills/tdd/scripts/veri/codebase_health.py` could move into those functions
 - test-only | Magic Literal: Replace Magic Literal — `lines(100)` is written for three ignored files in `SOURCES` in `skills/tdd/scripts/tests/py/test_codebase_health_process.py`
 - test-only | Leaky Scope: Move Statements into Function — `SOURCES` in `skills/tdd/scripts/tests/py/test_codebase_health_process.py` is used by one test only
+### `code_files_over` counts the code files longer than 400 lines and `test_files_over` the test files longer than 1,000, a file of exactly 400 or 1,000 lines not counted; one case over a tree holding a file at each limit and one a line past it ⟦criterion 1⟧
+- test-only | Magic Literal: Replace Magic Literal — name the 40-character sha written out in three cases of `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` as one module-level constant
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py`, move the repeated `fake_processes.answers` (`git rev-parse HEAD` and `git ls-files`) and `run_cli` setup of the Python-repository, neither-language and files-over cases into one helper, leaving their assertion lines as they are
