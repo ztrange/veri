@@ -4,3 +4,6 @@
 - Mysterious Name: Rename Variable — `BY_PHASE_KEYS` in `skills/tdd/scripts/veri/metrics_fold.py` now names the keys of both the per-phase and per-kind turn totals; rename it to `TURN_TOTAL_KEYS`, including its comment references
 ### a turn the session's result record counts but no record shows is counted under `unseen`, so the turns of `conductor.by_kind` sum to those of `conductor.by_phase` ⟦criterion 2⟧
 - Mysterious Name: Rename Variable — in `closed_turns` (`skills/tdd/scripts/veri/metrics_sessions.py`), rename the local `unseen` to `counted_turns`, since it holds the result's `num_turns` and not the turns no record shows
+### a turn whose every tool call is the Read, Grep or Glob tool is of kind `read` ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `READING_TOOLS` in `skills/tdd/scripts/veri/metrics_fold.py` is used only by `conductor_by_kind`; move it into that function
+- test-only | Duplicated Code: Extract Function — the `metrics` and `no_records_on_origin` fixtures in `skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py` repeat those in `test_metrics_conductor_by_phase.py`; import them or share them from one place
