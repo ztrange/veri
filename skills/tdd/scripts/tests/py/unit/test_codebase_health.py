@@ -327,8 +327,8 @@ def test_a_python_repository_with_a_tracked_test_go_file_whose_pytest_collection
 
     printed = json.loads(out or "{}")
     named = [line for line in err.splitlines() if re.search(r"\btotal_tests\b", line)]
-    assert (code, {key: printed.get(key) for key in others}, printed.get("total_tests"), len(named)) == (
-        0, others, None, 1)
+    assert (code, {key: printed.get(key) for key in others}, "total_tests" in printed, len(named)) == (
+        0, others, False, 1)
     assert re.search("collect|pytest", named[0], re.IGNORECASE)
 
 
