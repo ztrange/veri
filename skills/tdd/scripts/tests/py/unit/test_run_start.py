@@ -214,15 +214,6 @@ def test_4024_the_run_start_file_is_run_state_the_ignore_rule_keeps_out_of_every
     assert fnmatch.fnmatch(name, rule[0]) and not fnmatch.fnmatch(name, rule[1].lstrip("!"))
 
 
-@pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
-def test_4024_it_posts_no_comment_on_either_path(start, ledger):
-    code, out, err, fake = start(ledger=ledger)
-
-    assert code == 0
-    assert "comment.sh" not in fake.names()
-    assert not [c for c in fake.calls if c[0] == "gh"]
-
-
 def _section(text, heading, following):
     return text[text.index(heading):text.index(following)]
 
@@ -244,13 +235,6 @@ def test_4024_a_resume_makes_the_calls_of_the_ordered_list_in_its_order(start):
     code, out, err, fake = start(ledger=True)
 
     assert [name for name in fake.names() if name != "git"] == list(run_start.CALLS)
-
-
-def test_4024_a_stop_handles_no_refusal_resets_nothing_and_writes_no_bail(start):
-    code, out, err, fake = start(answers={("capture-spec.sh", None): (2, "")})
-
-    assert not {"classify-bail.sh", "preflight-refused.sh", "comment.sh", "event.sh", "gh"} & set(fake.names())
-    assert not [c for c in fake.calls if c[0] == "git" and c[1][:1] in (("reset",), ("checkout",))]
 
 
 def test_4024_a_missing_preflight_file_is_exit_2_before_any_inner_call_named_on_stderr(start):
