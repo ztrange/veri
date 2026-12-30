@@ -416,3 +416,11 @@ def test_a_claim_id_with_uppercase_letters_after_its_last_digit_is_turned_6632()
     normalised = claim_line.normalised("S1A TRACED a:1", ("TRACED", "UNTRACED", "NOT-CODE"))
 
     assert normalised == "TRACED S1A a:1"
+
+
+def test_a_claim_id_with_more_than_one_letter_after_its_last_digit_is_turned_6632():
+    claim_line = importlib.import_module("veri.claim_line")
+
+    normalised = claim_line.normalised("S1ab TRACED a:1", ("TRACED", "UNTRACED", "NOT-CODE"))
+
+    assert normalised == "TRACED S1ab a:1"
