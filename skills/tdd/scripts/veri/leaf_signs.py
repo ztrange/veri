@@ -9,12 +9,14 @@ def poll_interval():
 
 
 def open_tool_call(text, head_of):
-    call = None
+    call, answered = None, set()
     for line in text.splitlines():
         try:
             for block in json.loads(line)["message"]["content"]:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
                     call = block
+                elif isinstance(block, dict):
+                    answered.add(block.get("tool_use_id"))
         except (KeyError, TypeError, ValueError):
             continue
-    return None if call is None else f"{call.get('name')} (0s)"
+    return None if call is None or call.get("id") in answered else f"{call.get('name')} (0s)"

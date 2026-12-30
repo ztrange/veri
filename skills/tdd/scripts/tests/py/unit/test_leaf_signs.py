@@ -75,3 +75,16 @@ def test_open_tool_call_is_none_and_0s_for_a_last_tool_use_block_that_has_no_nam
     text = json.dumps({"message": {"content": [{"type": "tool_use", "id": "a", "input": {}}]}}) + "\n"
 
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "None (0s)"
+
+
+def test_open_tool_call_is_none_when_a_tool_result_answers_the_last_call_and_an_earlier_one_is_unanswered():
+    text = "".join(
+        json.dumps({"message": {"content": [block]}}) + "\n"
+        for block in [
+            {"type": "tool_use", "id": "a", "name": "Glob", "input": {}},
+            {"type": "tool_use", "id": "b", "name": "Read", "input": {}},
+            {"type": "tool_result", "tool_use_id": "b"},
+        ]
+    )
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) is None
