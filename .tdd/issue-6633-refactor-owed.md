@@ -73,3 +73,7 @@
 - test-only | Duplicated Code: Extract Function — the same `pid_file` fakes (`ps_field` and `caller_start`, with `os.kill`) are set up in several `lock_waited` cases in `test_leaf_signs.py`; move them into one helper
 - test-only | Magic Literal: Replace Magic Literal — `"veri.leaf_signs"` is written out in nearly every case of `test_leaf_signs.py`
 not-done | transform-rejected | in-step | skills/tdd/scripts/veri/leaf_signs.py,skills/tdd/scripts/tests/py/unit/test_leaf_signs.py | Long Parameter List: Introduce Parameter Object — `tool_idleness` takes 5 parameters (`seen, now, cpu, lines, window`); not applied because the step fixes that signature
+### `leaf_signs.tool_idleness(seen, now, cpu, lines, window)` returns `seen` unchanged and an empty reason one second short of the window; one small case ⟦replacement⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, move the `pid_file` stand-ins (`os.kill`, `ps_field`, `caller_start`) that the `lock_waited` cases repeat into one helper
+- test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, name the `"veri.leaf_signs"` module string, written out in nearly every case, once
+not-done | transform-rejected | in-step | skills/tdd/scripts/veri/leaf_signs.py,skills/tdd/scripts/tests/py/unit/test_leaf_signs.py | Long Parameter List: Introduce Parameter Object — `tool_idleness` takes 5 parameters (`seen, now, cpu, lines, window`); not applied because the plan's steps fix that signature
