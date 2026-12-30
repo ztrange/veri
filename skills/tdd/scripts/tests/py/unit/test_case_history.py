@@ -157,6 +157,12 @@ def test_paths_at_is_empty_when_git_cannot_list_even_if_it_printed_paths(case_hi
     assert case_history.paths_at("abc", "cmd/x") == []
 
 
+def test_paths_changed_raises_oserror_when_git_cannot_compare_the_two_revisions_6647(case_history, runs):
+    runs({("diff-tree", "-r", "-z", "--name-only", "abc~1", "abc"): (128, b"", b"fatal: bad object abc\n")})
+    with pytest.raises(OSError, match=r"^git diff-tree .* failed: fatal: bad object abc$"):
+        case_history.paths_changed("abc")
+
+
 def test_subject_is_the_first_line_of_the_commit_message(case_history, runs):
     runs({("log", "-1", "--format=%s", "abc"): (0, b"refactor: tidy\n", b"")})
     assert case_history.subject("abc") == "refactor: tidy\n"
