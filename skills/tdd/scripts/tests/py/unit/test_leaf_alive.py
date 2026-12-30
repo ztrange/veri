@@ -1,0 +1,22 @@
+"""`leaf_alive.live_leaf`: the leaf an owner file names while it is alive, with `ps` and the pid probe faked."""
+import importlib
+import os
+
+STARTED = "Wed Dec 30 10:00:00 2026"
+
+
+def test_6635_live_leaf_answers_the_pid_as_written_and_the_rest_of_the_line_as_the_name_of_a_live_owner(
+        tmp_path, monkeypatch, fake_processes):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("0042   verify  trace rows  \n%s\n" % STARTED)
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({"ps -o lstart= -p 42": (0, STARTED + "\n", "")})
+
+    def kill(pid, sig):
+        if (pid, sig) != (42, 0):
+            raise ProcessLookupError(pid)
+
+    monkeypatch.setattr(os, "kill", kill)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) == ("0042", "verify  trace rows")
