@@ -328,6 +328,14 @@ def test_a_waiter_whose_start_time_cannot_be_read_now_is_not_waiting(world, answ
     assert_waiting(world, False)
 
 
+@pytest.mark.parametrize("marker", [b"777", b"777\n", b"777\n  \n"], ids=["no start line", "empty", "blank"])
+def test_a_marker_with_no_start_time_is_not_waiting_even_when_ps_says_nothing_for_its_pid(world, marker):
+    world.lstart = lambda line, **_: (0, "", "")
+    waiting_over(world, marker)
+
+    assert_waiting(world, False)
+
+
 def test_a_start_time_recorded_in_the_callers_own_environment_still_counts_as_waiting(world):
     world.lstart = lambda line, **kw: (0, "pinned\n" if "env" in kw else f"{START}\n", "")
     waiting_over(world, marker_for(b"777"))
