@@ -14,7 +14,7 @@
 - [x] remove the code of what verify-branch rejected: UNPINNED: a claim id with uppercase letters after its last digit (e.g. `S1A`) is recognised ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: a claim id with uppercase letters after its last digit (e.g. `S1A`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: a claim id with more than one letter after its last digit (e.g. `S1ab`) is recognised ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [x] build again what verify-branch rejected: UNPINNED: a claim id with more than one letter after its last digit (e.g. `S1ab`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] build again what verify-branch rejected: UNPINNED: a claim id with more than one letter after its last digit (e.g. `S1ab`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 

@@ -12,3 +12,7 @@
 - test-only | Duplicated Code: Extract Function — in `test_skill_edit_trace.py`, the `claim_line` cases repeat the same import, `normalised` call and assert block, including the separate `Ab1` and `S1A` cases
 - test-only | Magic Literal: Replace Magic Literal — name the `("TRACED", "UNTRACED", "NOT-CODE")` tuple, written out in the `claim_line` cases of `test_skill_edit_trace.py`
 - test-only | Large Module: Move Function — `test_skill_edit_trace.py` is 418 lines; move the `claim_line` cases into their own `test_claim_line.py`
+### build again what verify-branch rejected: UNPINNED: a claim id with more than one letter after its last digit (e.g. `S1ab`) is recognised ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `test_skill_edit_trace.py`, the three final `claim_line` cases (`Ab1`, `S1A`, `S1ab`) repeat the same import, call and assert shape, differing only in input and expected value; a shared helper or one parametrized case would merge them, subject to the frozen-case rule
+- test-only | Magic Literal: Replace Magic Literal — the claim-word tuple `("TRACED", "UNTRACED", "NOT-CODE")` is written out in 3 or more `claim_line` cases in `test_skill_edit_trace.py`
+- test-only | Large Module: Extract Class — `test_skill_edit_trace.py` is over 400 lines; the `claim_line` cases could move to their own test file
