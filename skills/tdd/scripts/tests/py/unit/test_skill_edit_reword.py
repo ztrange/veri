@@ -376,6 +376,21 @@ def test_a_reject_answer_of_verify_row_also_prints_the_develop_row_answer_line_t
     assert (code, proposed in err.split("\n")) == (1, True), err
 
 
+def test_a_reject_answer_of_verify_row_prints_the_reject_line_before_the_develop_row_line_on_stderr_6608(
+        tmp_path, monkeypatch, run_cli):
+    proposed = "ROW A2 The widget has round corners."
+    reject = "REJECT the new text is not true of the code"
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": proposed, "verify-row": reject}, ran)
+
+    _, _, err = ran
+    assert [line for line in err.split("\n") if line in (reject, proposed)] == [reject, proposed], err
+
+
 @pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
 def test_a_pass_answer_of_verify_row_writes_the_github_body_read_again_with_only_the_row_cell_replaced_6608(
         tmp_path, monkeypatch, run_cli, fake_processes, newline):
