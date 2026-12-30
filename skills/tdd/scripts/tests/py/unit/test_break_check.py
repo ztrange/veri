@@ -3793,3 +3793,31 @@ def test_6585_of_two_identical_rows_one_held_as_stuck_is_left_out_of_its_groups_
 
     assert sorted(out.splitlines()) == ["first: no-answer", "first: no-answer", "second: unpinned"], err
     assert code == 2
+
+
+def test_6585_a_groups_answers_are_printed_before_the_next_groups_run_of_the_command_starts(
+    run_cli, fake_processes, monkeypatch, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"kept\n")
+    (tmp_path / "two.py").write_bytes(b"kept\n")
+    rows = [
+        {"name": "first", "file": "one.py", "old": "kept", "new": "broken"},
+        {"name": "second", "file": "two.py", "old": "kept", "new": "broken"},
+        {"name": "third", "file": "one.py", "old": "kept", "new": "other"},
+    ]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    flushed = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(flushed, encoding="utf-8"))
+    flushed_as_the_second_group_ran = []
+
+    def green(line, **kwargs):
+        if (tmp_path / "one.py").read_bytes() == b"other\n":
+            flushed_as_the_second_group_ran.append(flushed.getvalue())
+        return (0, "", "")
+
+    fake_processes.answers({}, default=green)
+
+    break_check = importlib.import_module("veri.break_check")
+    run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert flushed_as_the_second_group_ran == [b"first: unpinned\nsecond: unpinned\n"]
