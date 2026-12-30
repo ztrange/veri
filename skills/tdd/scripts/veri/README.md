@@ -357,6 +357,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `extract-result.sh`: pick the result record out of a leaf's stream log.
 - `event_fields`: the field helpers of an event's line: byte escaping, the `structural-pass` check and the journal readers.
 - `event_table`: the one table of every event veri emits, its keys, which are required and each key's format (`EVENTS`, the run context's in `CONTEXT`); `format(event, key)` and `valid(event, key, value)` read it; imports no veri module.
+- `launch_evidence`: what the run's journal shows of a step's red leaf (`red_unpassed(step)`).
 - `journal_files`: where the run journals live (`common_dir`, `origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_whole`, `write_identity`, `write_journal`); callers import them from here.
 - `journal_schema`: what JOURNAL.md's table documents per event kind (keys, and their formats with `formats`/`context_formats`), and the literal kinds and fields writer calls pass, found with `ast`.
 - `journal_sample`: prints `fixtures/journal/sample.jsonl`, one invented line per event `event_table` declares, every key carried, built through `event.line`.
