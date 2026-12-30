@@ -67,7 +67,8 @@ def append_line():
     if os.path.exists(path):
         with open(path) as recorded:
             last = recorded.read().splitlines()[-1:]
-        if last and json.loads(last[0]).get("cost_usd") == dollars:
+        previous = json.loads(last[0]) if last else {}
+        if previous.get("cost_usd") == dollars and (dollars is not None or previous.get("turns") == turns):
             return 0
     with open(path, "a") as out:
         out.write(json.dumps(record) + "\n")
