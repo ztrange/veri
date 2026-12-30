@@ -202,3 +202,17 @@ def test_lock_waited_is_false_when_kill_0_finds_no_process_though_the_start_time
     marker.write_text(f"{pid}\nstarted\n")
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
+
+
+def test_lock_waited_is_true_when_kill_0_is_refused_permission_and_the_start_time_matches(monkeypatch, tmp_path):
+    def kill(_pid, _sig):
+        raise PermissionError
+
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_text("4343\nstarted\n")
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True

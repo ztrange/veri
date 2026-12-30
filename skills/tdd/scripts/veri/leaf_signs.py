@@ -1,4 +1,5 @@
 """The signs that tell whether a running leaf is stuck."""
+import contextlib
 import json
 import os
 
@@ -60,7 +61,8 @@ def lock_waited(marker):
     try:
         with open(marker) as f:
             pid, started = f.read().splitlines()
-        os.kill(int(pid), 0)
+        with contextlib.suppress(PermissionError):
+            os.kill(int(pid), 0)
     except (ValueError, ProcessLookupError, OverflowError):
         return False
     return same_start(started, int(pid))
