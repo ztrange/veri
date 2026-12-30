@@ -197,3 +197,9 @@
 - Magic Literal: Replace Magic Literal — `"build_bytes"` is written 3 times and `"go.mod"` 4 or more times in `codebase_health.py`; name each as a constant
 - test-only | Duplicated Code: Extract Function — the loop that writes `files` into the repository and then calls `commit_all` repeats across the Go cases and the counting case in `test_codebase_health_process.py`, this step's case among them; extract one helper
 - test-only | Large Module: Extract Class — `test_codebase_health_process.py` is 431 lines; move the Go cases into their own test file
+### `build_bytes` in a Go repository with no `cmd/` folder is the summed size of the programs built from every main package of the module, two whose folders share a base name both counted; medium, `process`, a real `go`, in `test_codebase_health_process.py` ⟦criterion 3⟧
+- Long Function: Extract Function — `size_figures` in `codebase_health.py` is over 30 lines; the per-file counting loop could be its own function
+- Magic Literal: Replace Magic Literal — the key `"build_bytes"` is written out 4 times across `build_bytes` and `go_build_bytes` in `codebase_health.py`
+- Magic Literal: Replace Magic Literal — `"go.mod"` is written out 3 or more times in `codebase_health.py`
+- test-only | Duplicated Code: Extract Function — in `test_codebase_health_process.py`, the loop that writes the `files` dict into the repository and the `commit_all` after it are repeated in the Go cases, including this cycle's new case (lines 447-450, matching 420-423, 397-400, 370-372 and 342-344); one helper would serve them all
+- test-only | Large Module: Extract Class — `test_codebase_health_process.py` is 457 lines, over 400; the Go cases could move to their own test file
