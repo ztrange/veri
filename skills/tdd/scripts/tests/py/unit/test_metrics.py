@@ -2226,6 +2226,25 @@ def test_the_report_says_unpriced_for_a_dev_session_whose_dollars_are_none_issue
     assert "Dev session: 2 turns, 3000 cache tokens read, unpriced\n" in out
 
 
+def test_the_report_says_unpriced_for_a_dev_session_with_an_unnamed_models_turn_beside_a_priced_one_issue_6625(tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP)
+    transcripts = tmp_path / "transcripts"
+    transcripts.mkdir()
+    usage = {"input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 1000}
+    rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 6625"}},
+            {"type": "assistant", "message": {"id": "msg_priced", "model": "claude-opus-5-5",
+                                              "usage": dict(usage, cache_read_input_tokens=1000000)}},
+            {"type": "assistant", "message": {"id": "msg_unnamed", "model": "claude-mystery-9",
+                                              "usage": dict(usage, cache_read_input_tokens=2000000)}}]
+    (transcripts / "dev.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
+
+    out = render(metrics, capsys)
+
+    assert "Dev session: 2 turns, 3000000 cache tokens read, unpriced\n" in out, out
+
+
 def test_a_sessions_assistant_turn_timestamped_before_the_issues_first_event_is_left_out_of_its_reported_turns_cache_tokens_and_dollars(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, [{"event": "step-start", "step": "1", "ts": 1793966400},
                          {"event": "step-done", "step": "1", "ts": 1793966460}])
