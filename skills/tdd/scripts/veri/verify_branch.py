@@ -205,14 +205,6 @@ def repair(n, wt):
     return code or 1
 
 
-def launch(run):
-    base = fused_step.branch_base("1", run.wt, run.n)
-    fused.launch("1", run.wt, LEAF, "run-verdict.sh", "--fast-cmd", run.settled["fast_cmd"], "--branch-base",
-                 base, "branch", ".tdd/issue-%s-spec.md" % run.n,
-                 env=tunables.with_values(VERI_TEST_CMD=run.settled["fast_cmd"], VERI_ISSUE=run.n),
-                 out=REASON, err=".tdd/verify-branch.err")
-
-
 if __name__ == "__main__":
     import entry
     entry.run(main, sys.argv[1:])
