@@ -19,7 +19,7 @@
 - [x] build again what verify-branch rejected: UNPINNED: a claim id must start with a letter: a first word starting with a digit that otherwise fits the shape (e.g. `1S1 TRACED a:1`) is not turned ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: `trace_answer` returns, for an id-first line, the line as written beside its verb-first form ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: `trace_answer` returns, for an id-first line, the line as written beside its verb-first form ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] fix what verify-branch rejected: Tests are green, but criterion 1 is unmet: `git grep -n _verb_first -- skills` still matches the test name at `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py:437`, which needs renaming. ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] fix what verify-branch rejected: Tests are green, but criterion 1 is unmet: `git grep -n _verb_first -- skills` still matches the test name at `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py:437`, which needs renaming. ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 
