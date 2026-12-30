@@ -3751,30 +3751,33 @@ def test_6585_a_budget_that_ends_during_the_commands_run_of_the_first_of_three_g
     (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
     now = [1000.0]
     monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    runs = []
 
-    def the_budget_ends_during_the_first_broken_run(line, **kwargs):
-        if (tmp_path / "one.py").read_bytes() == b"kept\n":
-            return (0, "", "")
-        now[0] = 1100.0
-        return HANGS
+    def no_broken_run_returns(line, **kwargs):
+        if line.startswith("git "):
+            return (0, f"{tmp_path}\n", "")
+        content = (tmp_path / "one.py").read_bytes()
+        runs.append((line, content))
+        return (0, "", "") if content == b"kept\n" else HANGS
 
-    fake = fake_processes.answers({}, default=the_budget_ends_during_the_first_broken_run)
+    fake = fake_processes.answers({}, default=no_broken_run_returns)
     monkeypatch.setattr(os, "killpg", lambda pgid, signum: fake.popens[-1].send_signal(signum))
+    communicate = FakePopen.communicate
+
+    def passing_the_time_it_waits(child, input=None, timeout=None):
+        if child.poll() is None:
+            now[0] += timeout
+        return communicate(child, input, timeout)
+
+    monkeypatch.setattr(FakePopen, "communicate", passing_the_time_it_waits)
+
     break_check = importlib.import_module("veri.break_check")
-    run_broken = break_check.run_broken
-    calls = []
-
-    def recording_run_broken(rows, command, timeout):
-        calls.append(([row["name"] for row in rows], timeout))
-        return run_broken(rows, command, timeout)
-
-    monkeypatch.setattr(break_check, "run_broken", recording_run_broken)
-
     code, out, err = run_cli(
         break_check, ["breaks.jsonl", "--", "run-the-tests"],
         env={"VERI_BREAK_CHECK_BUDGET": "100", "VERI_MUTATION_PROBE_TIMEOUT": "600"}, cwd=tmp_path
     )
 
-    assert (code, out) == (2, "first: unchecked\nsecond: unchecked\nthird: unchecked\n"), err
-    assert calls == [(["first"], 100.0)]
+    answers = "first: unchecked\nsecond: unchecked\nthird: unchecked\n"
+    assert (code, out, now[0] - 1000.0) == (2, answers, 100.0), err
+    assert runs == [("run-the-tests", b"kept\n"), ("run-the-tests", b"first\n")]
     assert (tmp_path / "one.py").read_bytes() == b"kept\n"
