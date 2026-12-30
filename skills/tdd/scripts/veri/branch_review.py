@@ -23,4 +23,7 @@ def passed_tip(run, tip, review, repair):
     code, halted = review(run)
     if code == 1:
         return None, repair(run.n, run.wt)
-    return None, halted or code
+    if halted or code:
+        return None, halted or code
+    fused.checked(STAGE, "git", "rev-parse", "HEAD")
+    return None, code
