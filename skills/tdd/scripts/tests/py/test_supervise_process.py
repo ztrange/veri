@@ -334,6 +334,16 @@ def test_5149_an_outer_verdict_supervision_killed_stuck_after_its_retries_record
         2, True, [("verifier", "green", "malformed", "verify-timeout")], 0, "process\n"), ran.stderr
 
 
+HUNG_AFTER_HEARTBEAT_CLOCK = """#!/bin/sh
+touch %(ticks)s
+if [ -f %(pid)s ] && ps -o stat= -p "$(cat %(pid)s)" | grep -qv '^Z' \\
+    && grep -q '"elapsed_time_seconds":870,.*"uuid":"u"}' %(log)s 2>/dev/null; then
+  printf x >>%(ticks)s
+fi
+printf '%%d\\n' "$(wc -c <%(ticks)s)"
+"""
+
+
 @pytest.mark.process("supervise.sh runs a real leaf that streams a tool call with no result, then outlives VERI_TIMEOUT")
 @pytest.mark.timeout(60)
 def test_4627_a_leaf_killed_stuck_with_a_tool_call_in_flight_gets_a_kill_reason_naming_its_command_and_seconds(tmp_path):
@@ -347,13 +357,19 @@ def test_4627_a_leaf_killed_stuck_with_a_tool_call_in_flight_gets_a_kill_reason_
         '"input":{"command":"make test"}}]},"session_id":"s"}\n'
         '{"type":"tool_progress","tool_use_id":"toolu_X-heartbeat-3","tool_name":"Bash",'
         '"parent_tool_use_id":"toolu_X","elapsed_time_seconds":870,"heartbeat":true,"session_id":"s","uuid":"u"}\n')
-    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c", 'cat "$1"; exec sleep 60',
-                          "sh", str(stream)],
+    pid = tmp_path / "leaf.pid"
+    clock = tmp_path / "awake-clock"
+    clock.write_text(HUNG_AFTER_HEARTBEAT_CLOCK % {"pid": pid, "ticks": tmp_path / "ticks",
+                                                   "log": work / ".tdd" / "develop-red.log"})
+    clock.chmod(0o755)
+    ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c",
+                          'cat "$1"; echo $$ >"$2"; exec sleep 60', "sh", str(stream), str(pid)],
                          cwd=work, capture_output=True, text=True, timeout=30,
                          env={"VERI_HOME": os.environ["VERI_HOME"],
                               "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
                               "VERI_POLL": "0.05", "VERI_TIMEOUT": "1", "VERI_HEARTBEAT": "600",
-                              "VERI_ISSUE": "4627", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"})
+                              "VERI_ISSUE": "4627", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1",
+                              "VERI_AWAKE_CLOCK": str(clock)})
     events = [json.loads(line) for line in (work / ".tdd" / "events.jsonl").read_text().splitlines()]
     causes = [e.get("cause", "") for e in events if e.get("event") == "exit"]
     status = [line for line in ran.stderr.splitlines() if line.startswith("supervise[develop-red]: killed-stuck")]
