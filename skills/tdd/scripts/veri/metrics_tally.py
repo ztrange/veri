@@ -62,6 +62,7 @@ class Tally:
         self.attempts_spent = {}
         self.thrown_away = set()
         self.unsettled = set()
+        self.earlier_launches = []
         self.rejected = []
         self.recovered = set()
         self.tier_runs = {}
@@ -185,6 +186,11 @@ class Tally:
 
     def take_launch_end(self, line, attempt):
         self.thrown_away.update(self.unsettled)
+
+    def take_launch_start(self, line, attempt):
+        self.take_launch_end(line, attempt)
+        self.earlier_launches.append((self.attempts_spent, self.thrown_away))
+        self.attempts_spent, self.thrown_away = {}, set()
 
     def take_clean_end(self, line, attempt):
         self.unsettled.clear()
@@ -337,7 +343,7 @@ class Tally:
         "adjudicated": take_adjudicated,
         "revise": take_revise,
         "reroute": take_reroute,
-        "conductor-start": take_launch_end,
+        "conductor-start": take_launch_start,
         "stop": take_launch_end,
         "bail": take_launch_end,
         **dict.fromkeys(("preflight-refused", "done"), take_clean_end),
@@ -414,9 +420,10 @@ class Tally:
         for step, phase, attempt in self.rejected:
             if step in self.recovered:
                 lose(phase, attempt, REWORK_WALL, REWORK_COST)
-        for key, attempt in self.attempts_spent.items():
-            _step, phase, _attempt_no = key
-            if key in self.thrown_away:
-                lose(phase, attempt, WASTE_WALL, WASTE_COST)
+        for attempts, thrown_away in self.earlier_launches + [(self.attempts_spent, self.thrown_away)]:
+            for key, attempt in attempts.items():
+                _step, phase, _attempt_no = key
+                if key in thrown_away:
+                    lose(phase, attempt, WASTE_WALL, WASTE_COST)
         return lost
 

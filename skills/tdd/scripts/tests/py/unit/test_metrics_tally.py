@@ -301,3 +301,31 @@ def test_an_attempt_of_a_phase_that_commits_before_it_is_judged_is_not_waste_whe
 
     waste = {name: (row["waste wall s"], row["waste $"]) for name, row in tally.lost().items()}
     assert waste == {phase: (0, 0)}
+
+
+@pytest.mark.parametrize("phase, first_end, second_end, column", [
+    ("refactor", [{"event": "verdict", "verdict": "REJECT"}], [{"event": "verdict", "verdict": "PASS"}], "rework"),
+    ("green", [], [{"event": "verdict", "verdict": "PASS"}], "waste"),
+], ids=["refactor rework", "green waste"])
+def test_two_launches_attempts_with_one_step_phase_and_number_are_counted_apart(
+        phase, first_end, second_end, column, metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+    named = {"step": "one", "phase": phase, "attempt": "1"}
+
+    def launch(secs, dollars, end):
+        leaf = {**named, "actor": "developer"}
+        tally.take({"event": "conductor-start"})
+        tally.take({"event": "step-start", "step": "one"})
+        tally.take({"event": "launch", **leaf})
+        tally.take({"event": "exit", "status": "0", "secs": secs, **leaf})
+        tally.take({"event": "usage", "total_cost_usd": dollars, **leaf})
+        for line in end:
+            tally.take({**line, **named})
+
+    launch("30", "0.5", first_end)
+    tally.take({"event": "stop", "mode": "now", "at": "unsettled"})
+    launch("70", "2.0", second_end)
+    tally.take({"event": "step-done", "step": "one"})
+
+    row = tally.lost()[phase]
+    assert (row[column + " wall s"], row[column + " $"]) == (30, 0.5)
