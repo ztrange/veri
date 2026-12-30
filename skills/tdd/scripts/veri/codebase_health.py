@@ -244,9 +244,10 @@ def build_bytes(names):
 
 def go_build_bytes():
     main_packages = '{{if eq .Name "main"}}{{.ImportPath}}{{end}}'
+    pattern = "./cmd/..." if os.path.isdir("cmd") else "./..."
     with tempfile.TemporaryDirectory() as scratch:
         try:
-            listed = subprocess.run(["go", "list", "-f", main_packages, "./..."],
+            listed = subprocess.run(["go", "list", "-f", main_packages, pattern],
                                     capture_output=True, check=True)
             programs = []
             for number, package in enumerate(listed.stdout.split()):
