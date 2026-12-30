@@ -77,4 +77,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: an output process substitution `>(...)` running another command on a veri script's line makes the turn `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a `wait` turn is judged by the results logged before its message's first record, even when a result of its own first call is logged between its records (the code also gets this wrong) ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a reading command followed on a new line by a non-reading command is `other`, not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: reading commands joined by `&&`, `||` or `|` with a newline after the joiner are still `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: reading commands joined by `&&`, `||` or `|` with a newline after the joiner are still `read` ⟦passes-at-base⟧ ⟦branch-repair⟧

@@ -804,3 +804,14 @@ def test_6615_sed_in_place_flags_combined_after_e_r_s_u_or_z_make_the_turn_of_ki
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*editing, result(3.0, 5, 500)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 5}
+
+
+def test_6615_reading_commands_joined_by_and_or_or_pipe_with_a_newline_after_the_joiner_are_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = ["cat a.py &&\nls /r", "cat a.py ||\nls /r", "cat a.py |\nhead -n 5"]
+    reading = [record for number, command in enumerate(commands, start=1)
+               for record in calling(turn(number, 150), ("Bash", {"command": command}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 3, 300)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 3}
