@@ -104,14 +104,18 @@ def only_reads(command):
             if word.replace("\n", "") not in JOINERS:
                 return False
             name = None
-        elif name is None:
-            if not re.match(r"[A-Za-z_]\w*=", word):
-                if word not in READING_COMMANDS:
-                    return False
-                name = word
-        elif name == "sed" and re.match(r"-[nErsuz]*i|--in-place", word):
+        elif not may_follow(name, word):
             return False
+        elif name is None and word in READING_COMMANDS:
+            name = word
     return True
+
+
+def may_follow(name, word):
+    """Whether only_reads accepts `word` in the command named `name`, None while no name has been read."""
+    if name is None:
+        return word in READING_COMMANDS or bool(re.match(r"[A-Za-z_]\w*=", word))
+    return not (name == "sed" and re.match(r"-[nErsuz]*i|--in-place", word))
 
 
 def call_kind(block):
