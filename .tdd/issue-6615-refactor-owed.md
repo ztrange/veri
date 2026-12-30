@@ -146,3 +146,4 @@ applied | 309c9df38664c25c4b155421a34794164934891b | Deep Nesting: Replace Neste
 taken | Deep Nesting: Extract Function — move the per-line record dispatch in `conductor_sessions` out of its `suppress`/`open`/`for`/`suppress` blocks
 applied | 8e6a0e8311568a260c9b90364bb2797491d7e56a | Deep Nesting: Extract Function — move the per-line record dispatch in `conductor_sessions` out of its `suppress`/`open`/`for`/`suppress` blocks	chore: record the structural pass's taken candidate (#6615)
 taken | Magic Literal: Replace Magic Literal — name the `"name"` block key, written three times in `call_kind`
+applied | a564360fef1a0060aa00e7d20feb6eca63ce4738 | Magic Literal: Replace Magic Literal — name the `"name"` block key, written three times in `call_kind`	chore: record the structural pass's taken candidate (#6615)
