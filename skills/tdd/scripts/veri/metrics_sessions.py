@@ -235,6 +235,7 @@ class ConductorLog:
         message = record.get(MESSAGE_KEY) or {}
         used = content_blocks(record, "tool_use")
         called = self.calls.setdefault(message.get(ID_KEY), [])
+        self.opened["results_over"] = True
         for block in used:
             command = self.commands[block.get(ID_KEY)] = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY)
             called.append("wait" if command in self.opened["exited_3"] else call_kind(block))
@@ -253,8 +254,10 @@ class ConductorLog:
         results = content_blocks(record, "tool_result")
         if results:
             self.opened["answered"] = True
-            self.opened["exited_3"] = {self.commands.get(block.get("tool_use_id")) for block in results
-                                       if str(block.get("content")).split("\n")[0] == "Exit code 3"}
+            if self.opened.pop("results_over", False):
+                self.opened["exited_3"] = set()
+            self.opened["exited_3"] |= {self.commands.get(block.get("tool_use_id")) for block in results
+                                        if str(block.get("content")).split("\n")[0] == "Exit code 3"}
         if any(block.get("is_error") for block in results):
             self.turn_rows.not_next.add(self.next_position())
 
