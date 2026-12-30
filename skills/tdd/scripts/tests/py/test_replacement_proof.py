@@ -1713,6 +1713,37 @@ def test_6647_cases_added_answers_nothing_for_a_steps_commit_that_only_edits_a_c
     assert answered == []
 
 
+@pytest.mark.process("git commits in a scratch repository, then cases_added reading them back")
+def test_6647_cases_added_answers_the_cases_added_to_a_changed_test_file_whose_name_is_not_utf8(
+    tmp_path, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    step = "the new component reads a plan ⟦replacement⟧ ⟦criterion 1⟧"
+    ledger = tmp_path / ".tdd" / "issue-7.md"
+    ledger.parent.mkdir()
+    ledger.write_text(f"- [ ] {step}\n", encoding="utf-8")
+    new_repo(tmp_path, "tdd/7-x")
+    path = os.fsdecode(b"tests/test_held_\xff.py")
+    content = tmp_path / "content"
+
+    def stage(*names):
+        content.write_text(pytest_cases(*names), encoding="utf-8")
+        blob = git(tmp_path, "hash-object", "-w", "content")
+        git(tmp_path, "update-index", "--add", "--cacheinfo", "100644", blob, path)
+        git(tmp_path, "add", ".tdd/issue-7.md")
+
+    stage("old")
+    git(tmp_path, "commit", "-qm", "plan")
+    ledger.write_text(f"- [x] {step}\n", encoding="utf-8")
+    stage("old", "new")
+    git(tmp_path, "commit", "-qm", "feat: the step")
+    monkeypatch.chdir(tmp_path)
+
+    answered = replacement_proof.cases_added([step], "7")
+
+    assert answered == [f"{path}::test_new"]
+
+
 def test_6647_cases_added_reads_no_file_the_steps_commit_did_not_change(
     tmp_path, monkeypatch, fed_commits
 ):
