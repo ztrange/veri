@@ -28,6 +28,9 @@ INPUT_KEY = "input"
 COMMAND_KEY = "command"
 TOOL_USE_ID_KEY = "tool_use_id"
 CONTENT_KEY = "content"
+NAME_KEY = "name"
+
+BASH_TOOL = "Bash"
 
 DOLLARS = "$"
 DOLLAR_FIGURE = "$%.2f"
@@ -118,7 +121,7 @@ def runs_only_veri_scripts(command):
     bare = re.sub(QUOTED, lambda quoted: re.sub("[;|&\n]", "_", quoted[0]), command).rstrip(";\n")
     parts = re.split(JOINED, bare)
     beside = [part for part in parts if not re.match(VERI_SCRIPT, part)]
-    substituted = [{"name": "Bash", INPUT_KEY: {COMMAND_KEY: inner}}
+    substituted = [{NAME_KEY: BASH_TOOL, INPUT_KEY: {COMMAND_KEY: inner}}
                    for inner in re.findall(r"\$\(([^()]*)\)", command)]
     runs_nothing = "`" not in command and len(re.findall(r"[$<>]\(", command)) == len(substituted) and all(
         call_kind(inner) == "next" for inner in substituted) and all(
@@ -129,12 +132,12 @@ def runs_only_veri_scripts(command):
 def call_kind(block):
     """`next`, `read` or `other`: the kind a turn making only calls like this one is of."""
     READING_TOOLS = {"Read", "Grep", "Glob"}
-    if block.get("name") == "Bash":
+    if block.get(NAME_KEY) == BASH_TOOL:
         command = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY) or ""
         if only_reads(command):
             return "read"
         return "next" if runs_only_veri_scripts(command) else "other"
-    return "read" if block.get("name") in READING_TOOLS else "other"
+    return "read" if block.get(NAME_KEY) in READING_TOOLS else "other"
 
 
 class TurnRows(list):
