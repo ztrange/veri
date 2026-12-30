@@ -29,6 +29,7 @@ COMMAND_KEY = "command"
 TOOL_USE_ID_KEY = "tool_use_id"
 CONTENT_KEY = "content"
 NAME_KEY = "name"
+EXITED_3_KEY = "exited_3"
 
 BASH_TOOL = "Bash"
 
@@ -264,7 +265,7 @@ class ConductorLog:
     def take_assistant(self, record):
         message = record.get(MESSAGE_KEY) or {}
         used = content_blocks(record, "tool_use")
-        exited_3, called = self.calls.setdefault(message.get(ID_KEY), (self.opened["exited_3"], []))
+        exited_3, called = self.calls.setdefault(message.get(ID_KEY), (self.opened[EXITED_3_KEY], []))
         self.opened["results_over"] = True
         for block in used:
             command = self.commands[block.get(ID_KEY)] = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY)
@@ -285,8 +286,8 @@ class ConductorLog:
         if results:
             self.opened["answered"] = True
             if self.opened.pop("results_over", False):
-                self.opened["exited_3"] = set()
-            self.opened["exited_3"] |= {self.commands.get(block.get(TOOL_USE_ID_KEY)) for block in results
+                self.opened[EXITED_3_KEY] = set()
+            self.opened[EXITED_3_KEY] |= {self.commands.get(block.get(TOOL_USE_ID_KEY)) for block in results
                                         if (block.get("is_error")
                                             and str(block.get(CONTENT_KEY)).split("\n")[0] == "Exit code 3")
                                         or printed_status(self.commands.get(block.get(TOOL_USE_ID_KEY)),
