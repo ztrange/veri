@@ -61,3 +61,13 @@ def test_run_leaf_with_a_missing_prompt_file_is_named(tmp_path, monkeypatch):
     answer = launch_inputs.unusable(["develop-red", "run-leaf.sh", "gone.md"], "")
 
     assert answer == "the prompt file gone.md does not exist"
+
+
+def test_run_leaf_with_an_empty_prompt_file_is_named(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+    (tmp_path / "blank.md").write_text("")
+
+    answer = launch_inputs.unusable(["develop-red", "run-leaf.sh", "blank.md"], "")
+
+    assert answer == "the prompt file blank.md is empty"
