@@ -1394,10 +1394,6 @@ The verify-trace-rows leaf of a skill-edit step, for `skill_edit_step` and `skil
 - `IssueRows(rows, issue)`: the `(id, text)` rows of a step as a list, with the issue-body file they came from as `issue`, for the correction of an `UNTRACED` row.
 - `traced(request)`: `(None, the UNTRACED sentence lines)` when the trace lets the step go on, else `(the exit code that ends it, [])`.
 
-## claim_line
-One claim line of a trace answer.
-- `normalised(line, claim_words)`: a line whose second word is not one of `claim_words`, exactly as given.
-
 ## skill_edit_trace
 The trace-answer reading of a skill-edit step, for `skill_edit_attempts` and `skill_edit_tracing`.
 - `changed_sentences(before, after)`: the sentences of `after` that `before` does not hold.
