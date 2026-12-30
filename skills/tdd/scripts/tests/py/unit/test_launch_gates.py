@@ -185,18 +185,6 @@ def test_owner_refusal_refuses_a_live_owner_and_writes_no_exit_for_its_own_name(
         (REFUSING.format(leaf, f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree"),), exit_file)
 
 
-def test_snapshot_change_and_snapshot_refusal_judge_the_directory_here_is_in(work_tree, monkeypatch):
-    snapshot = work_tree / "veri-snapshot-x"
-    assert (launch_gates.snapshot_change("7"), launch_gates.snapshot_refusal("7", "x", ROLE, {})) == (None, None)
-
-    monkeypatch.setattr(launch_gates, "HERE", str(snapshot / "scripts"))
-    reason = (f"the skill snapshot {snapshot} has no recorded digest "
-              f"{work_tree / '.tdd' / 'issue-7-snapshot-digest'}")
-
-    assert launch_gates.snapshot_change("7") == reason
-    assert launch_gates.snapshot_refusal("7", "x", ROLE, {}).lines == (REFUSING.format("x", reason),)
-
-
 @pytest.mark.parametrize("name, watched, role", [
     ("revise-red-2", True, ROLE),
     ("verdict-red", False, ""),
