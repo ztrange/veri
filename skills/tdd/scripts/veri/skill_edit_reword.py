@@ -7,6 +7,7 @@ import sys
 import comment
 import event
 import event_log
+import event_table
 import fused
 import issue_body
 import prompt_template
@@ -36,7 +37,7 @@ def _leaf_lines(leaf, pairs, answers):
     those lines, or None when it takes none."""
     for attempt in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
         if attempt:
-            event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
+            event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", [event_table.NO_VERDICT_CAUSE])
         lines = _run_leaf(leaf, pairs).strip().split("\n")
         if answers(lines):
             return lines

@@ -12,6 +12,7 @@ import build_verify_prompt
 import case_deletions
 import entry
 import event
+import event_table
 import leaf_tree_guard
 import parse_verdict
 import preserve_attempt
@@ -204,7 +205,7 @@ def judged_reply(leaf, command, guard, retries):
         if not no_verdict or probe_timed_out or relaunches >= retries:
             return role, launched.stdout, code, reason, no_verdict, probe_timed_out
         relaunches += 1
-        marked = mark(role, "relaunch", "cause=no-verdict")
+        marked = mark(role, "relaunch", event_table.NO_VERDICT_CAUSE)
         if marked:
             return marked
 
@@ -303,7 +304,7 @@ def settled_verdict(options, phase, leaf, guard, reply):
         if surviving[0]:
             code, reason = surviving
     word = {0: "PASS", 1: "REJECT"}.get(code, "malformed")
-    cause = ["cause=verify-timeout"] if probe_timed_out else ["cause=no-verdict"] if no_verdict else []
+    cause = ["cause=verify-timeout"] if probe_timed_out else [event_table.NO_VERDICT_CAUSE] if no_verdict else []
     check = named_check(out) if phase == "green" else []
     judged = ["tree=" + guard.tree] if guard.tree else []
     marked = mark(role, "verdict", "verdict=" + word, "reason=" + reason.split("\n", 1)[0], *cause, *check, *judged,

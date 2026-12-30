@@ -23,6 +23,7 @@ Interface:
 import json
 import re
 
+NO_VERDICT_CAUSE = "cause=no-verdict"
 COMMON = ("ts", "awake", "issue", "actor", "phase", "step", "event", "attempt", "skill_commit")
 # whole: decimal digits only; decimal: digits with at most one `.`; url: starts https:// or http://;
 # pr: a url or issue#<digits>; sha: 7 to 40 lowercase hex digits; json: parses as JSON; text: any string.

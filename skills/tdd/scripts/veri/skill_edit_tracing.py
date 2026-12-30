@@ -5,6 +5,7 @@ import re
 import sys
 
 import event
+import event_table
 import fused
 import skill_edit_reword
 import skill_edit_trace
@@ -79,7 +80,7 @@ def traced(request):
     for _ in range(tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
         if answer is not None:
             break
-        event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
+        event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", [event_table.NO_VERDICT_CAUSE])
         answer = _trace(request, settled, _trace_misses(request.rows, request.sentences, settled))
     if answer is None:
         kinds = ("answered with two verdicts", "no line")
