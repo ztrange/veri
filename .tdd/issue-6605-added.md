@@ -49,3 +49,10 @@
 - [ ] fix what verify-branch rejected: UNPINNED: a failing `go tool cover` leaves `functions_tested` out and names it with its exit code ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a failing `go list` leaves `build_bytes` out with that failure as the reason, not "no main package" ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `requirements*.txt` and `requirements*.in` files in subfolders are matched by base name and counted ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: CH4: a tracked dangling symlink under the shipped folder does not abort the measurement (currently exits 2) ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the fast run keeps the caller's existing `PYTHONPATH` when the line-1 plugin folder is added to it ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a failure to read the coverage data leaves `functions_tested` out and names it with the reader's exit code ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: line-1 functions with coverage data present but no calls file (the plugin never started) leave `functions_tested` out with a reason ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a failing `go tool cover` leaves `functions_tested` out and names it with its exit code ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a failing `go list` leaves `build_bytes` out with that failure as the reason, not "no main package" ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `requirements*.txt` and `requirements*.in` files in subfolders are matched by base name and counted ⟦branch-repair⟧ ⟦criterion 4⟧
