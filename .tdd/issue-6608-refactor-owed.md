@@ -18,3 +18,7 @@
 - test-only | Duplicated Code: Extract Function — the `## Requirements` body with rows A1 and A2 is written out in several cases of `test_skill_edit_reword.py`; build it in one helper
 - test-only | Duplicated Code: Extract Function — the first case of `test_skill_edit_reword.py` repeats the setup and fakes of `_launched_by_the_step`; have it call the helper, leaving its assertion unchanged
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 7 parameters
+### A `develop-row` answer whose `ROW` or `CANNOT` line names another ID than the asked one is no answer and takes the same no-verdict route, launching no `verify-row` leaf: an in-process case with the budget at 0, parametrized over the two words ⟦added⟧ ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — the first case of test_skill_edit_reword.py repeats the fake launch and monkeypatch setup of `_launched_by_the_step`; have that case use the helper
+- test-only | Duplicated Code: Extract Function — the retry budget, one-unit issue body and `ran = []` setup repeated across the no-verdict cases of test_skill_edit_reword.py could come from one helper
+- test-only | Duplicated Code: Extract Function — the `code, _, err = ran` and `named = any(...)` check for the develop-row `no-verdict:` line, repeated in three cases of test_skill_edit_reword.py, could be one helper
