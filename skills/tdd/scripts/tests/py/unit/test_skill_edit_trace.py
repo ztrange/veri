@@ -32,3 +32,12 @@ def test_a_change_only_inside_a_code_fence_returns_that_fence_alone_6616(text, f
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == [fence]
+
+
+def test_a_mid_line_mention_of_three_backticks_above_a_fence_leaves_a_change_inside_it_that_fence_alone_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Open a block with ``` on its own line.\n\n```\nx={}\n```\n\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["``` x=4 ```"]
