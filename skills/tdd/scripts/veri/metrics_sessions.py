@@ -102,6 +102,7 @@ class TurnRows(list):
         self.turns = []         # [epoch seconds or None, output tokens, dollars or None] per turn, for by_phase
         self.unseen = set()
         self.calls = {}         # position in turns -> the kind of each of that turn's tool calls, for by_kind
+        self.after_failure = set()
         self.families = {name: [0, 0, 0.0] for name in [n for n, _ in COMMENT_FAMILIES] + [FAMILIES_TOTAL]}
 
 
@@ -159,6 +160,11 @@ def share_session_cost(turn_rows, opened, total):
         turn_rows.estimated = True
 
 
+def content_blocks(record, block_type):
+    return [block for block in (record.get("message") or {}).get("content") or []
+            if isinstance(block, dict) and block.get("type") == block_type]
+
+
 class ConductorLog:
     """The sessions a conductor's stream log has closed so far, its turns as `TurnRows`, the session it is in, and
     the message ids it has seen with their families."""
@@ -166,6 +172,7 @@ class ConductorLog:
     def __init__(self):
         self.sessions, self.turn_rows, self.opened, self.seen_ids = [], TurnRows(), {}, {}
         self.calls = {}
+        self.failed = False
         start_session(self.opened)
 
     def close_unended(self):
@@ -198,8 +205,7 @@ class ConductorLog:
 
     def take_assistant(self, record):
         message = record.get("message") or {}
-        used = [block for block in message.get("content") or []
-                if isinstance(block, dict) and block.get("type") == "tool_use"]
+        used = content_blocks(record, "tool_use")
         called = self.calls.setdefault(message.get("id"), [])
         called.extend(call_kind(block) for block in used)
         calls = json.dumps([block.get("input") for block in used], ensure_ascii=False)
@@ -210,11 +216,17 @@ class ConductorLog:
             self.seen_ids[message["id"]] = names
         self.add_turn(record, names, called)
 
+    def take_user(self, record):
+        self.failed = any(block.get("is_error") for block in content_blocks(record, "tool_result"))
+
     def add_turn(self, record, names, called):
         opened, turn_rows = self.opened, self.turn_rows
         message = record.get("message") or {}
         usage = message.get("usage") or {}
-        turn_rows.calls[len(turn_rows.turns) + len(opened["turns_of"])] = called
+        position = len(turn_rows.turns) + len(opened["turns_of"])
+        turn_rows.calls[position] = called
+        if self.failed:
+            turn_rows.after_failure.add(position)
         opened["turns"] += 1
         opened["session_id"] = record.get("session_id")
         model_name = message.get("model") or ""
@@ -269,6 +281,8 @@ def conductor_sessions(issue, path):
                         log.take_result(record)
                     elif record.get("type") == "assistant":
                         log.take_assistant(record)
+                    elif record.get("type") == "user":
+                        log.take_user(record)
         log.close_unended()
     return log.sessions, log.turn_rows
 
