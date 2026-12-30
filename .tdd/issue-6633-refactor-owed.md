@@ -30,3 +30,5 @@
 - Magic Literal: Replace Magic Literal — name the `"type"` record key, written out 3 times in `open_tool_call` in `skills/tdd/scripts/veri/leaf_signs.py`
 - test-only | Duplicated Code: Extract Function — build the `"".join(json.dumps(...) for block in [...])` log text, repeated in several cases of `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, in one helper
 - test-only | Magic Literal: Replace Magic Literal — name the `"veri.leaf_signs"` module string, or import the module through one helper, in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`
+### `leaf_signs.open_tool_call(text, head_of)` gives the name alone, never calling `head_of`, for a call whose `command` is not text or whose `input` is not an object; one small parametrized case ⟦replacement⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in skills/tdd/scripts/tests/py/unit/test_leaf_signs.py, move the repeated `"".join(json.dumps({"message": {"content": [block]}}) + "\n" for block in [...])` log building of the earlier "block of another type follows it" and "tool_result answers the last call" cases into one test helper
