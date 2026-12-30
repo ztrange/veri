@@ -62,18 +62,30 @@ BY_PHASE_KEYS = ("turns", "output_tokens", "cost_usd")
 
 def conductor_by_phase(marks, turns):
     """The conductor's turns per window (D10): each timed turn under the innermost window holding its time (the
-    latest to start), else `between`; an untimed one under `untimed`. An entry's cost is None when any of its turns
-    carries no price."""
+    latest to start), else `between`; an untimed one under `untimed`."""
     windows = leaf_and_stage_windows(marks)
-    by_phase = {}
+    keyed = []
     for at, output, dollars in turns:
         holding = [window for window in windows if at is not None and window[0] <= at <= window[1]]
         key = "untimed" if at is None else max(holding, key=lambda w: (w[0], -w[1]))[2] if holding else "between"
-        entry = by_phase.setdefault(key, {"turns": 0, "output_tokens": 0, "cost_usd": 0.0})
+        keyed.append((key, output, dollars))
+    return turn_totals(keyed)
+
+
+def conductor_by_kind(turns):
+    return turn_totals(("other", output, dollars) for _at, output, dollars in turns)
+
+
+def turn_totals(keyed):
+    """{key: {BY_PHASE_KEYS}} over (key, output tokens, dollars) turns. An entry's cost is None when any of its turns
+    carries no price."""
+    totals = {}
+    for key, output, dollars in keyed:
+        entry = totals.setdefault(key, {"turns": 0, "output_tokens": 0, "cost_usd": 0.0})
         entry["turns"] += 1
         entry["output_tokens"] += output
         entry["cost_usd"] = None if dollars is None or entry["cost_usd"] is None else entry["cost_usd"] + dollars
-    return by_phase
+    return totals
 
 
 def counted(total):
@@ -179,6 +191,7 @@ class Fold:
     stages: dict                # stage -> {STAGE_KEYS: number}, for each stage the journal marked (stages_of)
     conductor_by_phase: object  # window -> {BY_PHASE_KEYS}, the conductor's turns per phase; None when no session
                                 # was read
+    conductor_by_kind: object   # kind of turn -> {BY_PHASE_KEYS}; None when no session was read
     reject_outcomes: list       # (phase, step, outcome) per REJECT verdict, in log order (reject_outcomes)
     github_calls: dict          # kind -> gh calls noted for the issue on this machine
     former: dict                # step's latest text -> its earlier texts in order, for each reworded step (reworded)
@@ -361,6 +374,7 @@ def fold(journal, cut=False):
                 total_includes_conductor=bool(tally.conductor_lines) or conductor["conductor_some_priced"],
                 conductor_by_phase=conductor_by_phase(marks, conductor["turn_rows"].turns)
                 if conductor["sessions"] else None,
+                conductor_by_kind=conductor_by_kind(conductor["turn_rows"].turns) if conductor["sessions"] else None,
                 **ends, **conductor, **timing_fields(marks, tally, ends["ending"], clocked),
                 **progress_fields(tally, ledger), **refactor_fields(tally, ends["ending"]),
                 **green_reject_fields(tally), **tally_fields(tally), **journal_fields(marks, models))
