@@ -17,6 +17,7 @@ from event_log import read_events, run_keeping_journal
 USAGE = "usage: mutation-probe.sh <file> <old> <new> -- <command…>"
 MESSAGE_PREFIX = "mutation-probe.sh: "
 NO_ANSWER = 2
+TIMEOUT_KNOB = "VERI_MUTATION_PROBE_TIMEOUT"
 
 
 def refuse(message):
@@ -92,13 +93,12 @@ def latest_green_seconds(tier):
 
 def time_bound():
     """Seconds one run may take; a VERI_MUTATION_PROBE_TIMEOUT that is not one exits 2."""
-    knob = "VERI_MUTATION_PROBE_TIMEOUT"
-    raw = tunables.get(knob)
-    if not tunables.parses(knob, raw):
-        sys.stderr.write(f"{MESSAGE_PREFIX}{knob} must be a whole number >= 1, not {raw}\n")
+    raw = tunables.get(TIMEOUT_KNOB)
+    if not tunables.parses(TIMEOUT_KNOB, raw):
+        sys.stderr.write(f"{MESSAGE_PREFIX}{TIMEOUT_KNOB} must be a whole number >= 1, not {raw}\n")
         sys.exit(NO_ANSWER)
     bound = int(raw)
-    if tunables.read(knob, None) is None:
+    if tunables.read(TIMEOUT_KNOB, None) is None:
         bound = max(bound, 2 * latest_green_seconds("changed"))
     return bound
 
@@ -113,7 +113,7 @@ def run_both_bounded(control_fails, mutated_run):
         run = "mutated"
         return mutated_run(bound)
     except subprocess.TimeoutExpired:
-        sys.stderr.write(f"{MESSAGE_PREFIX}the {run} run outlived VERI_MUTATION_PROBE_TIMEOUT, {bound} seconds\n")
+        sys.stderr.write(f"{MESSAGE_PREFIX}the {run} run outlived {TIMEOUT_KNOB}, {bound} seconds\n")
         return None
 
 

@@ -894,6 +894,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `drop(top)`: deletes the worktree's record file, `<main>/.tdd/test-records/<worktree directory name>.json`; its path when one existed, else `None`. `supervise` calls it when a leaf not named `verify-*` exits.
 
 ## mutation_probe
+- `TIMEOUT_KNOB`: the environment variable that sets a probe's time limit.
 - `time_bound()`: the seconds one run of a probe may take.
 - `latest_green_seconds(tier)`: the seconds of the journal's latest green, unreused `test-run` event of that tier, 0 when there is none.
 - `run_with(contents, command, **kwargs)`: the completed run of `command` with `contents` (paths to bytes) written, the files restored after.

@@ -8,12 +8,11 @@ import entry
 import extract_result
 import fused
 import tunables
-from mutation_probe import latest_green_seconds
+from mutation_probe import TIMEOUT_KNOB, latest_green_seconds
 
 SCRIPT = "legacy-functions.sh"
 USAGE = "usage: legacy-functions.sh <n>"
 REPORT = ".tdd/develop-legacy.out"
-TIMEOUT_KNOB = "VERI_MUTATION_PROBE_TIMEOUT"
 DEFAULT_PROBE_SECONDS = 1800
 LINE = re.compile(r"^(FUNCTION|MUTATION|PROOF):[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)
 
