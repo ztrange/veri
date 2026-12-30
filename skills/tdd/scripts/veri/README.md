@@ -1401,6 +1401,7 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step`,
 - `issue_requirements_lines(issue)`, `unit_rows(issue, unit)`: the `(heading, line)` pairs of the issue's `## Requirements`, and the unit's rows under it, header left out.
 - `refusal(issue, unit)`, `malformed_row(rows)`: the words refusing the issue's table for the unit, and its first row of other than three cells; each `None` when sound.
 - `claimed(path, unit)`, `listed_texts(path, unit)`, `listed_ids(path, unit)`: what the list holds for the unit.
+- `with_requirement(line, new)`, `reword(path, unit, own, new)`: a table row with `new` as its Requirement cell, and that written to the unit's row `own` in the list.
 - `filled_sections(path)`: the names of the list's sections holding a row.
 - `IncomingRows(rows, path, unit)`: an issue's rows for a unit and the list they are checked against or written to.
 - `clashes(incoming)`, `duplicated_rewords(incoming)`, `foreign_rows(incoming)`: the rows the list refuses. A plain `<old> | (dropped)` row is a drop, not a clash. A row whose ID another section holds is refused when that section holds it with different text, and is a move when its ID, Requirement and Why are held there.

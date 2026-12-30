@@ -3751,3 +3751,41 @@ def test_an_untraced_row_the_first_answer_settled_is_named_after_a_retry_answeri
     err = capsys.readouterr().err
     assert result == (1, [])
     assert "row-untraced" in err and "UNTRACED VL110 no code paints it" in err, err
+
+
+def test_a_corrected_row_on_the_added_path_that_runs_no_author_is_graded_and_committed_with_the_new_text_and_exits_3_6608(
+        tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    head = "| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n"
+    body = "## Requirements\n\n### unit.md\n\n" + head + "| A2 | The widget is round. | shape |\n"
+    committed = []
+
+    def git(cmd, **kw):
+        if cmd[:2] == ["git", "commit"]:
+            committed.append((tmp_path / "REQUIREMENTS.md").read_text())
+        return _git_ok(cmd, **kw)
+
+    def leaf(prompt):
+        name = pathlib.Path(prompt).stem
+        if name == "develop-row":
+            return "ROW A2 The widget has round corners."
+        if name == "verify-row":
+            return "PASS true of the code"
+        claims = re.findall(r"^CLAIM (\S+)", pathlib.Path(prompt).read_text(), re.M)
+        return "\n".join("UNTRACED A2 no code makes the widget round" if c == "A2"
+                         else "TRACED %s skills/widget.py:1" % c for c in claims)
+
+    case = skill_edit(listing="## unit.md\n\n" + head, issue=None, grade=(0, ""), run=git, trace=False)
+    (tmp_path / "issue-7-body").write_text(body)
+    _fake_trace_leaf(monkeypatch, leaf)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+
+    code, out, err = run_cli(case.step, ["--added", "add A2", "issue-7-body", "unit.md"])
+
+    assert (code, len(case.graded), [text.split("\n")[5:6] for text in committed]) == (
+        3, 1, [["| A2 | The widget has round corners. | shape |"]]), (code, out, err)

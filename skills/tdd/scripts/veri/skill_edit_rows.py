@@ -1,6 +1,7 @@
 """The REQUIREMENTS.md row tables a skill-edit step edits: an issue's rows, their checks and applying them."""
 import collections
 import os
+import re
 
 import pinned_scripts
 import requirements
@@ -99,6 +100,22 @@ def malformed_row(rows):
 def _write(path, lines):
     with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
         f.write("\n".join(lines))
+
+
+def with_requirement(line, new):
+    """The table row <line> with <new> as its Requirement cell."""
+    parts = re.split(r"(?<!\\)(\|)", line)
+    parts[4] = " %s " % new.replace("|", r"\|")
+    return "".join(parts)
+
+
+def reword(path, unit, own, new):
+    """Writes <new> as the Requirement cell of the row <own> in <unit>'s section of the list."""
+    lines = requirements.read_lines(path)
+    for number, line in _section_table_lines(lines, unit):
+        if row_id(line) == own:
+            lines[number] = with_requirement(line, new)
+    _write(path, lines)
 
 
 def _trimmed(lines):

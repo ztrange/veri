@@ -69,9 +69,7 @@ def _replaced(body, unit, read, new):
                if skill_edit_rows.names_unit(heading, unit) and requirements.split_cells(line)[1:4] == read]
     if not targets:
         return None
-    parts = re.split(r"(?<!\\)(\|)", lines[targets[0]])
-    parts[4] = " %s " % new.replace("|", r"\|")
-    lines[targets[0]] = "".join(parts)
+    lines[targets[0]] = skill_edit_rows.with_requirement(lines[targets[0]], new)
     return "\n".join(lines)
 
 
@@ -98,7 +96,8 @@ def propose(request, line):
     2 when that line is no ROW line with text or CANNOT line for the row's ID,
     or the answer holds a line of each, or two differing ROW lines for that ID,
     2 when GitHub gives no answer to the body's read or write,
-    1 when GitHub no longer holds the row a passed text would replace, else None;
+    1 when GitHub no longer holds the row a passed text would replace,
+    0 once a passed text is in the issue and in the unit's list, else None;
     nothing when the request's rows come from no file named issue-<n>-body."""
     issue = getattr(request.rows, "issue", "")
     if not re.fullmatch(r"issue-\d+-body", os.path.basename(issue)):
@@ -152,4 +151,6 @@ def propose(request, line):
                 print("skill-edit-step.sh: no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
                       "old: %s new: %s" % (old, new[1]), file=sys.stderr)
                 return 2
+            skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, row_id, new[1])
+            return 0
     print(last, file=sys.stderr)

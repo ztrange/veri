@@ -94,6 +94,9 @@ def traced(request):
         stop = skill_edit_reword.propose(request, untraced_rows[0])
         if stop:
             return stop, []
+        if stop == 0:
+            answer.remove(untraced_rows.pop(0))
+    if untraced_rows:
         print("skill-edit-step.sh: row-untraced: the %s leaf traced no code for a row\n" % TRACE_LEAF
               + "\n".join(untraced_rows), file=sys.stderr)
         return 1, []
