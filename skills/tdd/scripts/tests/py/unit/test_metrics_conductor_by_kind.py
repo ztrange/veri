@@ -806,6 +806,16 @@ def test_6615_the_conductor_by_kind_table_s_columns_are_headed_kind_turns_output
     assert list(rows[0]) == ["kind", "turns", "output tokens", "$"]
 
 
+def test_6615_the_conductor_by_kind_table_right_aligns_its_three_figure_columns(tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    lines = markdown(metrics, capsys).split("\n")
+    delimiter = lines[lines.index("#### Conductor by kind of turn (estimated)") + 3]
+
+    assert [cell.strip() for cell in delimiter.strip("|").split("|")] == ["---", "---:", "---:", "---:"]
+
+
 def test_6615_a_reading_command_other_than_cd_or_echo_beside_a_veri_script_makes_the_turn_of_kind_other(
         tmp_path, monkeypatch, capsys, metrics):
     reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
