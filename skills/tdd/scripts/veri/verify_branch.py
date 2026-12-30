@@ -185,13 +185,13 @@ def repair(n, wt):
     rejected = "what verify-branch rejected: "
     repaired = {behaviour_key(step.text.removesuffix(ledger.trailing_markers(step.text)).partition(rejected)[2])
                 for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)}
-    if repaired & {behaviour_key(behaviour) for behaviour in unpinned}:
+    plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
+    if repaired & {behaviour_key(behaviour) for behaviour in unpinned or [plain]}:
         return reject_branch(n, wt)
     templates = ["fix " + rejected + "%s ⟦passes-at-base⟧ " + repair_mark]
     if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
         templates = ["remove the code of " + rejected + "%s ⟦diff-checked⟧ " + repair_mark,
                      "build again " + rejected + "%s ⟦replacement⟧ " + repair_mark]
-    plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
     steps = [template % ledger.unmarked(behaviour) for behaviour in unpinned for template in templates] or [
         "fix " + rejected + "%s ⟦diff-checked⟧ %s" % (
             ledger.flat(plain) or "see .tdd/verify-branch.reason", repair_mark)]
