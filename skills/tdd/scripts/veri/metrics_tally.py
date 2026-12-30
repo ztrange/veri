@@ -203,7 +203,7 @@ class Tally:
         phase = line.get("phase", "")
         attempt_no = line.get("attempt", "")
         self.launched[(step, phase, attempt_no)] = line
-        if phase != "refactor":
+        if phase in ("red", "pin", "green") or phase.startswith("red-"):
             self.unsettled.add((step, phase, attempt_no))
         self.launch_names[(step, phase, attempt_no, line.get("actor"))] = line.get("name", "")
         self.step_mark(step).setdefault("leaf phases", set()).add(phase)

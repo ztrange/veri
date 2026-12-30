@@ -285,3 +285,19 @@ def test_an_attempt_of_an_unfinished_step_in_a_launch_no_bail_stop_or_death_ende
 
     waste = {phase: (row["waste wall s"], row["waste $"]) for phase, row in tally.lost().items()}
     assert waste == {"green": (0, 0)}
+
+
+@pytest.mark.parametrize("phase", ["refactor", "diff", "cover"])
+def test_an_attempt_of_a_phase_that_commits_before_it_is_judged_is_not_waste_when_a_stop_ends_its_unfinished_step(
+        phase, metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+    leaf = {"step": "one", "phase": phase, "attempt": "1", "actor": "developer"}
+
+    tally.take({"event": "step-start", "step": "one"})
+    tally.take({"event": "launch", **leaf})
+    tally.take({"event": "exit", "status": "0", "secs": "30", **leaf})
+    tally.take({"event": "usage", "total_cost_usd": "0.5", **leaf})
+    tally.take({"event": "stop", "mode": "now", "at": "unsettled"})
+
+    waste = {name: (row["waste wall s"], row["waste $"]) for name, row in tally.lost().items()}
+    assert waste == {phase: (0, 0)}
