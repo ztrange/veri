@@ -23,3 +23,9 @@
 ### `send_parts` sends one held text that alone is too long for GitHub as consecutive pieces, each within the limit, which joined are the held text ⟦replacement⟧ ⟦criterion 1⟧
 - Duplicated Code: Extract Function — the `held` / `uncarried` / `comments_of` lines of `send_parts` in skills/tdd/scripts/veri/comment_post.py repeat those of `post_and_record` in the same file; not merged because the issue deletes `post_and_record`, which removes the second copy
 - test-only | Duplicated Code: Extract Function — the module import, `.git` directory, `chdir` and `gh_issue_comment` stand-in setup repeated across the cases of skills/tdd/scripts/tests/py/unit/test_comment_send_parts.py
+### After `send_parts` has an earlier part accepted and the next gets no answer and is not queued, the held file holds exactly the texts no accepted part carried ⟦replacement⟧ ⟦criterion 1⟧
+- Duplicated Code: Extract Function — the `held` / `uncarried` / `comments_of` lines of `send_parts` in skills/tdd/scripts/veri/comment_post.py repeat those of `post_and_record` in the same file; not merged because the issue deletes `post_and_record`, which removes the second copy
+- test-only | Duplicated Code: Extract Function — move the module imports, `.git` directory and `chdir` setup repeated across the cases of skills/tdd/scripts/tests/py/unit/test_comment_send_parts.py into one fixture
+- test-only | Duplicated Code: Extract Function — move the held-file setup (`held_file()` path, make its parent, `keep_held`) repeated in test_comment_send_parts.py into one helper
+- test-only | Duplicated Code: Extract Function — move the saved-queue setup (stub `issue_comments` and `sleep`, queue five `saved` entries) repeated in test_comment_send_parts.py into one helper
+- test-only | Long Function: Extract Function — the body of `test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_first_and_the_own_last` is over 30 lines
