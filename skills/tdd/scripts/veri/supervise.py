@@ -181,9 +181,6 @@ class Refusal:
     def __init__(self, *lines, exit_file=None, journal=None):
         self.lines, self.exit_file, self.journal = lines, exit_file, journal
 
-    def __repr__(self):
-        return f"Refusal{self.lines!r} exit_file={self.exit_file!r} journal={self.journal and self.journal[2]!r}"
-
     def perform(self):
         """Write the `.exit` file, then the event, then the lines to stderr; return the exit code."""
         if self.exit_file is not None:
