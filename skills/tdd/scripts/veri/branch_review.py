@@ -6,5 +6,7 @@ STAGE = "1"
 
 
 def start_reviewer(run, leaf, reason):
-    fused_step.branch_base(STAGE, run.wt, run.n)
-    fused.launch(STAGE, run.wt, leaf, "run-verdict.sh", env=None, out=reason, err=".tdd/verify-branch.err")
+    base = fused_step.branch_base(STAGE, run.wt, run.n)
+    fused.launch(STAGE, run.wt, leaf, "run-verdict.sh", "--fast-cmd", run.settled["fast_cmd"], "--branch-base",
+                 base, "branch", ".tdd/issue-%s-spec.md" % run.n,
+                 env=None, out=reason, err=".tdd/verify-branch.err")
