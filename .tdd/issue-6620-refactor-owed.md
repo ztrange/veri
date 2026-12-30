@@ -6,3 +6,4 @@
 - test-only | Duplicated Code: Extract Function — the two `test_6620_*` cases in `test_verify_branch.py` repeat the same worktree, preflight, spec, reason, branch-base and ledger setup and the same `run_script` fake, as the `test_6607_*` cases do; extract a fixture builder
 - test-only | Large Module: Extract Class — `test_verify_branch.py` is longer than 400 lines; split it by the behaviour under test
 taken | Magic Literal: Replace Magic Literal — name the stage string `"verify-branch"` (`verify_branch.py` lines 22, 47, 169) as one module constant; the plan's open ⟦criterion 3⟧ step already covers this
+applied | 621ad2177a40fc13c4935047b3dc11238c17edf0 | Magic Literal: Replace Magic Literal — name the stage string `"verify-branch"` (`verify_branch.py` lines 22, 47, 169) as one module constant; the plan's open ⟦criterion 3⟧ step already covers this	chore: record the structural pass's taken candidate (#6620)
