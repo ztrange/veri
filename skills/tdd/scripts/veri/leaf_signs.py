@@ -56,6 +56,9 @@ def open_tool_call(text, head_of):
 
 
 def lock_waited(marker):
-    with open(marker) as f:
-        pid, started = f.read().splitlines()
+    try:
+        with open(marker) as f:
+            pid, started = f.read().splitlines()
+    except ValueError:
+        return False
     return same_start(started, int(pid))

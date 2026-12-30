@@ -173,3 +173,16 @@ def test_lock_waited_is_true_for_a_marker_naming_a_living_waiter_and_its_start_t
     marker.write_text(f"{first_line}\nstarted\n")
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
+
+
+@pytest.mark.parametrize("rest", [b"other\n", b"", b" \t\n", b"\xff\n"],
+                         ids=["another_start_time", "missing", "blank", "not_utf8"])
+def test_lock_waited_is_false_for_a_living_waiter_whose_second_line_is_not_its_start_time(monkeypatch, tmp_path, rest):
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_bytes(b"4343\n" + rest)
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
