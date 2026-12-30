@@ -22,7 +22,7 @@ FINDING_RES = (MISSING_TEST_RE, TEST_TEXT_RE, UNPINNED_RE)
 
 
 def lenient(label):
-    return re.compile(f"^[{SPACE}]*(?:[-*][{SPACE}]+)?`?{label}:", re.IGNORECASE | re.ASCII)
+    return re.compile(f"^[{SPACE}]*(?:(?:[-*]|[0-9]+[.)])[{SPACE}]+)?`?{label}:", re.IGNORECASE | re.ASCII)
 
 
 BRANCH_RES = (lenient("moved_gap"), lenient("unpinned"))
