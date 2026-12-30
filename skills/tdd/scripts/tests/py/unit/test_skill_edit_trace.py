@@ -340,3 +340,12 @@ def test_a_longer_tilde_or_tab_ended_closing_line_leaves_a_change_inside_its_fen
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == [fence]
+
+
+def test_a_tilde_line_going_on_with_backticks_inside_a_fence_does_not_close_it_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n~~~\n~~~```\nx={}\n~~~\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["~~~ ~~~``` x=4 ~~~"]
