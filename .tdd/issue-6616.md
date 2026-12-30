@@ -9,3 +9,9 @@
 - [x] A changed heading, a changed lead-in line ending in `:` and a changed list, each ending in no `.`, `!` or `?`, is returned by `changed_sentences` without the unchanged paragraph after the next blank line (one parametrized unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`, a row for each of the three) ⟦criterion 2⟧
 - [x] Re-wrapping a paragraph's lines, with no blank line added, makes none of its sentences changed: `changed_sentences` returns an empty list (a unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`) ⟦passes-at-base⟧ ⟦criterion 2⟧
 - [x] A changed code fence standing between two changed paragraphs is returned by `changed_sentences` as its own string, between their changed sentences, in the order of `after` (a unit case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_trace.py`; the earlier steps' code already gives this, so the step adds the case and changes no production code) ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a fence whose opening line is indented (under a list item) is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a tilde (`~~~`) fence is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a blank line holding only spaces or tabs splits paragraphs ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the text between fences is split after `!` and `?`, not only after `.` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: empty pieces are never returned as changed sentences ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
