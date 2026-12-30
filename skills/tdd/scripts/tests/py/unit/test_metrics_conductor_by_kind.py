@@ -124,3 +124,12 @@ def test_6615_a_turn_whose_bash_command_edits_a_file_in_place_with_sed_i_is_of_k
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*editing, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
+
+
+def test_6615_a_turn_whose_reading_bash_command_holds_a_command_substitution_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    substituting = calling(turn(1, 150), ("Bash", {"command": 'cat "$(git ls-files)"'}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*substituting, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}

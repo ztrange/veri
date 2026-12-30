@@ -2,7 +2,7 @@
 - [x] in a session that carries no price, the `cost_usd` of a kind holding one of its turns is null, as in `by_phase` ⟦criterion 2⟧
 - [ ] a turn whose Bash command is made of those reading commands but redirects output to a file, anything but `/dev/null` or another descriptor, is `other`, not `read` ⟦criterion 1⟧
 - [x] a turn whose Bash command edits a file in place with `sed -i` is `other`, not `read` ⟦criterion 1⟧
-- [ ] a turn whose reading command holds a command substitution, such as `cat "$(git ls-files)"`, is `other`, not `read` ⟦criterion 1⟧
+- [x] a turn whose reading command holds a command substitution, such as `cat "$(git ls-files)"`, is `other`, not `read` ⟦criterion 1⟧
 - [ ] a turn whose every tool call is a Bash command running only a veri script, named by its path under the skill's `scripts/` directory (`<path>/scripts/<name>.sh`), right after a tool result that exited 0, is of kind `next` ⟦criterion 1⟧
 - [ ] a turn that runs only a veri script right after several tool results, one of them non-zero and the last exited 0, is `other`, not `next` ⟦criterion 1⟧
 - [ ] a turn that runs only a veri script right after a different command exited 3, repeating nothing, is `other`, neither `wait` nor `next` ⟦criterion 1⟧

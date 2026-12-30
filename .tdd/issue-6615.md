@@ -13,7 +13,7 @@
 - [x] a turn whose Bash command is made of those reading commands but redirects output to a file, as `cat a > b` does, is `other`, not `read` ⟦criterion 1⟧
 - [x] a turn whose Bash command is made of those reading commands and redirects only to `/dev/null` or another descriptor, as `2>/dev/null` and `2>&1` do, is still `read` ⟦criterion 1⟧
 - [x] a turn whose Bash command edits a file in place with `sed -i` is `other`, not `read` ⟦criterion 1⟧
-- [ ] a turn whose reading command holds a command substitution, such as `cat "$(git ls-files)"`, is `other`, not `read` ⟦criterion 1⟧
+- [x] a turn whose reading command holds a command substitution, such as `cat "$(git ls-files)"`, is `other`, not `read` ⟦criterion 1⟧
 - [ ] a turn whose every tool call is a Bash command running only a veri script, named by its path under the skill's `scripts/` directory (`<path>/scripts/<name>.sh`), right after a tool result that exited 0, is of kind `next` ⟦criterion 1⟧
 - [ ] a turn whose Bash command mixes a veri script with another command, such as `git status`, after results that all exited 0, is `other`, not `next` ⟦criterion 1⟧
 - [ ] a turn that runs only a veri script right after a tool result that exited non-zero with a code other than 3 is `other`, not `next` ⟦criterion 1⟧
