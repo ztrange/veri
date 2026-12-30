@@ -133,3 +133,12 @@ def test_a_fence_opening_on_a_list_marker_line_leaves_a_change_inside_a_later_fe
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == ["``` x=4 ```"]
+
+
+def test_a_blank_line_holding_only_spaces_or_tabs_splits_paragraphs_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "## {} name\n \t \nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format("Old"), text.format("New"))
+
+    assert changed == ["## New name"]

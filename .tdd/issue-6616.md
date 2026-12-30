@@ -13,6 +13,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose opening line is indented (under a list item) is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ ⟂ retired already holds
 - [x] fix what verify-branch rejected: UNPINNED: a tilde (`~~~`) fence is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a blank line holding only spaces or tabs splits paragraphs ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: a blank line holding only spaces or tabs splits paragraphs ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the text between fences is split after `!` and `?`, not only after `.` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [ ] fix what verify-branch rejected: UNPINNED: empty pieces are never returned as changed sentences ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
