@@ -1,0 +1,2 @@
+### A later launch's `run-start.sh <n>` writes no second `caused-by` event when the last one in the issue's journal (`journal_files.journal_path`) already names the number the body names ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the three `test_6645_*` cases in `skills/tdd/scripts/tests/py/unit/test_run_start.py` repeat the `journal_files` import, the `VERI_HOME`/`VERI_ACTOR` monkeypatching and the `.git/config` setup, and then the journal-to-events reading; move these into a fixture and a helper, leaving each expected value and assertion as it is
