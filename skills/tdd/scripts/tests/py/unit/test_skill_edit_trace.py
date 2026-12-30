@@ -68,3 +68,12 @@ def test_a_change_only_inside_a_tilde_fence_returns_that_fence_alone_6616():
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == ["~~~ x=4 ~~~"]
+
+
+def test_changed_sentences_around_an_unchanged_fence_return_whole_and_in_order_without_the_unchanged_ones_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "The run reads the\n{} file. It stops.\n\n```\nx=2\n```\n\nThe CLI ignores it. The {}\nflag is dropped."
+
+    changed = skill_edit_trace.changed_sentences(text.format("old", "old"), text.format("new", "new"))
+
+    assert changed == ["The run reads the new file.", "The new flag is dropped."]
