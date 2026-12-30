@@ -1161,6 +1161,19 @@ def test_a_failed_correction_of_the_first_of_two_untraced_rows_launches_no_leaf_
         ["develop-row"], 1), err
 
 
+def test_the_row_untraced_message_lists_every_untraced_row_line_6608(tmp_path, monkeypatch, run_cli):
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+            + "| A2 | %s | shape |\n| A3 | The widget is light. | mass |\n" % ROW_TEXT)
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "CANNOT A2 no true text keeps the ask"}, ran, untraced="A2 A3")
+
+    code, _, err = ran
+    listed = [line for line in err.split("\n") if line.startswith("UNTRACED ")]
+    assert (code, listed) == (1, ["UNTRACED A2 " + REASON, "UNTRACED A3 " + REASON]), err
+
+
 def test_a_pass_answer_of_verify_row_prints_that_answer_line_to_stderr_6608(
         tmp_path, monkeypatch, run_cli, fake_processes):
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
