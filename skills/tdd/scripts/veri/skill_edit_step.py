@@ -71,7 +71,7 @@ def _complaints(argv):
     bad_ids = _id_complaints(issue_rows)
     if bad_ids:
         return bad_ids
-    path =requirements.list_path(unit)
+    path = requirements.list_path(unit)
     stated = "Requirement row %s" + skill_edit_rows.REWORD + " states the full text the unit already holds under %s"
     incoming = skill_edit_rows.IncomingRows(issue_rows, path, unit)
     duplicated = [stated % pair for pair in skill_edit_rows.duplicated_rewords(incoming)]
@@ -117,15 +117,15 @@ def _apply_rows(issue, unit):
     return types.SimpleNamespace(signed=signed, fresh=fresh, held=held, moved=moved, rows=rows)
 
 
-def _grade_before_author(unit, flags, changed, undo):
+def _grade_before_author(step, changed):
     """(None, (graded, said)) for the unit as it stands, else (the exit code that ends the step, None)."""
-    added, change = flags[ADDED_FLAG], flags[CHANGE_FLAG]
+    unit, added, change = step.unit, step.flags[ADDED_FLAG], step.flags[CHANGE_FLAG]
     path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
     if os.path.getsize(skill_edit_rows.unit_file(unit)):
-        request = skill_edit_tracing.TraceRequest(unit, changed.rows, [])
+        request = skill_edit_tracing.TraceRequest(unit, changed.rows, [], step.issue)
         stop = skill_edit_tracing.traced(request)[0] if added is not None and change is None else None
         if stop:
-            undo()
+            step.undo()
             return stop, None
         graded, said = skill_edit_attempts.grade(path, unit)
     else:
@@ -133,27 +133,27 @@ def _grade_before_author(unit, flags, changed, undo):
     if (added is not None and graded == 0 and change is None and not changed.fresh
             and changed.signed == _signature(skill_edit_files.read_existing([graded_target]).get(graded_target), unit)):
         print("added step graded PASS before any author ran, so no prose would change: " + added, file=sys.stderr)
-        undo()
+        step.undo()
         return 2, None
     return None, (graded, said)
 
 
-def _before_author(issue, unit, flags, undo):
+def _before_author(step):
     """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
     step, None)."""
-    added = flags[ADDED_FLAG]
+    unit, added = step.unit, step.flags[ADDED_FLAG]
     path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
-    changed = _apply_rows(issue, unit)
+    changed = _apply_rows(step.issue, unit)
     if changed.held and not skill_edit_rows.claimed(path, unit):
         return _commit_emptied(path, graded_target, unit), None
     if not skill_edit_rows.claimed(path, unit):
         if added is not None:
             print("added step names a unit no requirements list claims, so nothing would change: " + added,
                   file=sys.stderr)
-            undo()
+            step.undo()
             return 2, None
         return 3, None
-    stop, verdict = _grade_before_author(unit, flags, changed, undo)
+    stop, verdict = _grade_before_author(step, changed)
     if stop is not None:
         return stop, None
     return None, (changed.moved, changed.rows, *verdict)
@@ -163,17 +163,17 @@ def _author_due(graded, change):
     return graded == 1 or change is not None
 
 
-def _author_phase(job, verdict, snapshot, undo):
+def _author_phase(step, job, verdict, snapshot):
     """None when the unit ends graded PASS, else the exit code that ends the step."""
     if _author_due(verdict[0], job.change):
         stray, named = job.guard()
         if stray:
             sys.stderr.write("".join("skill-edit-step.sh: stray path: " + p for p in named.splitlines(True)))
-            undo()
+            step.undo()
             return 2
-    graded, said = skill_edit_attempts.author_attempts(job, verdict, snapshot)
+    graded, said = skill_edit_attempts.author_attempts(job, verdict, snapshot, step.issue)
     if graded:
-        undo()
+        step.undo()
         if graded == 1:
             sys.stdout.write(said)
         return graded
@@ -214,7 +214,6 @@ def main(argv):
     if complaints:
         return 2
     issue, unit, *pins = argv
-    skill_edit_tracing.issue_body[0] = issue
     base = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     path = requirements.list_path(unit)
     graded_target = graded_file.graded_path(unit)
@@ -224,7 +223,8 @@ def main(argv):
     def undo():
         skill_edit_files.restore(snapshot, path, file, graded_target)
 
-    stop, applied = _before_author(issue, unit, flags, undo)
+    step = types.SimpleNamespace(issue=issue, unit=unit, flags=flags, undo=undo)
+    stop, applied = _before_author(step)
     if stop is not None:
         return stop
     _, rows, graded, said = applied
@@ -234,7 +234,7 @@ def main(argv):
 
     job = types.SimpleNamespace(unit=unit, pins=pins, change=flags[CHANGE_FLAG], rows=rows, guard=guard,
                                scope=scope)
-    stop = _author_phase(job, (graded, said), snapshot, undo)
+    stop = _author_phase(step, job, (graded, said), snapshot)
     if stop:
         return stop
     return _commit_phase(job, applied)
