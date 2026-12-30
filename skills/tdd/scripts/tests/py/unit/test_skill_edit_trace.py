@@ -292,3 +292,12 @@ def test_a_fence_after_a_list_marker_followed_by_a_tab_is_read_as_a_fence_6616()
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == ["``` x=4 ```"]
+
+
+def test_a_changed_sentence_holding_a_full_stop_no_whitespace_follows_returns_whole_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "The CLI ignores it. Tag v1.2 holds the {} flag."
+
+    changed = skill_edit_trace.changed_sentences(text.format("old"), text.format("new"))
+
+    assert changed == ["Tag v1.2 holds the new flag."]
