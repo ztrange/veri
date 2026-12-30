@@ -57,12 +57,6 @@ FAMILIES_TOTAL = "Total"
 
 CONTEXT_KEYS = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
 
-READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
-
-PUNCTUATION = "();<>|&\n"
-
-JOINERS = {"", "|", ";", "&&", "||"}
-
 REDIRECTS = {">": "/dev/null", ">&": r"\d"}
 
 
@@ -77,6 +71,9 @@ def printed_status(command, output):
 
 def only_reads(command):
     """Whether `command` runs only READING_COMMANDS and assignments, joined by JOINERS, redirected by REDIRECTS."""
+    READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
+    PUNCTUATION = "();<>|&\n"
+    JOINERS = {"", "|", ";", "&&", "||"}
     if "`" in command or "$(" in command:
         return False
     lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
@@ -97,17 +94,17 @@ def only_reads(command):
             if word.replace("\n", "") not in JOINERS:
                 return False
             name = None
-        elif not may_follow(name, word):
+        elif not may_follow(name, word, READING_COMMANDS):
             return False
         elif name is None and word in READING_COMMANDS:
             name = word
     return True
 
 
-def may_follow(name, word):
+def may_follow(name, word, reading_commands):
     """Whether only_reads accepts `word` in the command named `name`, None while no name has been read."""
     if name is None:
-        return word in READING_COMMANDS or bool(re.match(r"[A-Za-z_]\w*=", word))
+        return word in reading_commands or bool(re.match(r"[A-Za-z_]\w*=", word))
     return not (name == "sed" and re.match(r"-[nErsuz]*i|--in-place", word))
 
 
