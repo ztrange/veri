@@ -382,8 +382,8 @@ def closed_turns(seen, result, priced):
              for at, own, _dollars, base in seen]
     if turns and output is not None:
         turns[-1][1] += output % len(seen)
-    unseen = result.get(NUM_TURNS_KEY) if isinstance(result.get(NUM_TURNS_KEY), int) else 0
-    for extra in range(unseen - len(seen)):
+    counted_turns = result.get(NUM_TURNS_KEY) if isinstance(result.get(NUM_TURNS_KEY), int) else 0
+    for extra in range(counted_turns - len(seen)):
         alone = not seen and not extra
         turns.append([None, (output or 0) if alone else 0, (total if alone else 0.0) if priced else None])
     return turns
