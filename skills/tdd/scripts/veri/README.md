@@ -208,6 +208,7 @@ The one reader of `VERI_*` and related environment variables.
 - `environment()`, `with_values(**values)`, `pop(name, default="")`: a copy of the environment, with values set or removed; pop mutates it.
 - `lane_of(opt_in)`: the lane of a label, `None` for a plain one. `taken_label(opt_in)`: `taken:<lane or main>`. `venv_dir(environ=None)`: `VERI_VENV` or `~/.veri-tools/venv`, read from `environ` (default the process environment). `claude_bin()`: `CLAUDE_BIN`, `claude` when unset or empty.
 - `run_alive_interval()`: the `VERI_RUN_ALIVE_INTERVAL` seconds, 300 when the value is no whole number of at least 0 (one stderr line).
+- `MUTATION_PROBE_TIMEOUT_KNOB`: the name of the environment variable that sets a mutation probe's time limit.
 
 Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after which a reader may compute its own fallback, such as a path under `~`), and what a bad value is told: the entry's `refusal`, or "its readers' own words" when it states none. `tests/py/unit/test_tunables_prose_table.py` fails when this table and `TUNABLES` disagree.
 
@@ -894,7 +895,6 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `drop(top)`: deletes the worktree's record file, `<main>/.tdd/test-records/<worktree directory name>.json`; its path when one existed, else `None`. `supervise` calls it when a leaf not named `verify-*` exits.
 
 ## mutation_probe
-- `TIMEOUT_KNOB`: the environment variable that sets a probe's time limit.
 - `time_bound()`: the seconds one run of a probe may take.
 - `latest_green_seconds(tier)`: the seconds of the journal's latest green, unreused `test-run` event of that tier, 0 when there is none.
 - `run_with(contents, command, **kwargs)`: the completed run of `command` with `contents` (paths to bytes) written, the files restored after.
