@@ -150,6 +150,12 @@ def failed_run(returncode):
     return {}, dict.fromkeys(RUN_KEYS, f"the fast command exited {returncode}")
 
 
+def timed_run(command, added_env):
+    started = clock()
+    run = subprocess.run(command, shell=True, capture_output=True, env={**os.environ, **added_env})
+    return run, int(clock() - started)
+
+
 def fast_run_figures(functions):
     command = detect_test_command.resolved("fast", "", ".")
     if command is None:
@@ -161,10 +167,7 @@ def fast_run_figures(functions):
         with open(config, "w") as rc:
             rc.write(COVERAGE_CONFIG.format(os.path.join(scratch, "data")) + LINE_1_CONFIG * on_line_1)
         import_path = record_line_1_calls(scratch) if on_line_1 else {}
-        started = clock()
-        run = subprocess.run(command, shell=True, capture_output=True,
-                             env={**os.environ, **import_path, "COVERAGE_PROCESS_START": config})
-        seconds = int(clock() - started)
+        run, seconds = timed_run(command, {**import_path, "COVERAGE_PROCESS_START": config})
         if run.returncode:
             return failed_run(run.returncode)
         arcs, unread = measured_arcs(scratch)
@@ -222,13 +225,9 @@ def go_fast_run_figures(unit_tests, names):
     command = detect_test_command.resolved("fast", "", ".")
     with tempfile.TemporaryDirectory() as scratch:
         profile = os.path.join(scratch, "profile")
-        started = clock()
-        returncode = subprocess.run(command, shell=True, capture_output=True,
-                                    env={**os.environ, "GOFLAGS": f"-coverpkg=./... -coverprofile={profile}"}
-                                    ).returncode
-        seconds = int(clock() - started)
-        if returncode:
-            return failed_run(returncode)
+        run, seconds = timed_run(command, {"GOFLAGS": f"-coverpkg=./... -coverprofile={profile}"})
+        if run.returncode:
+            return failed_run(run.returncode)
         tested, reasons = go_entered(profile, names)
         return {"unit_seconds": seconds, "unit_tests": unit_tests, **tested}, reasons
 
