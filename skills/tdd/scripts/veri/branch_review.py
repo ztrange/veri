@@ -1,4 +1,6 @@
 """The branch verifier's review of a run's branch."""
+import os
+
 import fused
 import fused_step
 import tunables
@@ -15,4 +17,7 @@ def start_reviewer(run, leaf, reason):
 
 
 def passed_tip(run, tip, review, repair):
-    return tip, None
+    passed = os.path.join(run.wt, ".tdd/issue-%s-branch-passed" % run.n)
+    if open(passed).read().strip() == tip:
+        return tip, None
+    return review(run)
