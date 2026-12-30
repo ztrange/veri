@@ -393,6 +393,26 @@ def test_dependencies_count_a_python_package_once_however_its_requirements_files
     assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 2, 2)
 
 
+def test_requirements_files_in_subfolders_are_matched_by_base_name_and_counted(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "app.py": "x\n",
+        "services/api/requirements.txt": "alpha==1.0\nbeta==2.0\n",
+        "services/api/requirements-dev.in": "alpha\n",
+        "requirements/base.txt": "omega==1.0\n",
+        "requirements/base.in": "omega\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 2, 1)
+
+
 @pytest.mark.parametrize("present,missing_key,present_key",
                          [("requirements.in", "dependencies", "dependencies_direct"),
                           ("requirements.txt", "dependencies_direct", "dependencies")],
