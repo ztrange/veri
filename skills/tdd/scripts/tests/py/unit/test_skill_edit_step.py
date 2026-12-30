@@ -1504,6 +1504,8 @@ def test_a_run_given_no_change_on_a_unit_graded_pass_launches_no_author_commits_
     adds = [c[2:] for c in commands if c[:2] == ["git", "add"]]
     assert launched == [] and code == 3, (code, out, err, launched)
     assert len(adds) == 1 and sorted(adds[0]) == sorted(["REQUIREMENTS.md", "GRADED"]), adds
+    committed = [sorted(c[c.index("-m") + 2:]) for c in commands if c[:2] == ["git", "commit"]]
+    assert committed == [["GRADED", "REQUIREMENTS.md"]], commands
 
 
 def test_a_change_step_on_a_unit_already_graded_pass_grades_the_authors_edit_though_the_up_front_passs_own_graded_write_is_uncommitted_2490(tmp_path, monkeypatch, skill_edit, run_cli, fake_processes):
