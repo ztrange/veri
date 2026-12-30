@@ -274,6 +274,7 @@ def size_figures(names):
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
+        left_out("build_bytes", "CLAUDE.md names no shipped folder")
     else:
         figures.update(go_dependencies())
     for key in RUN_KEYS:

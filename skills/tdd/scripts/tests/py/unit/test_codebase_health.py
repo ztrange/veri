@@ -584,3 +584,18 @@ def test_a_fast_command_that_exits_non_zero_leaves_out_the_three_run_figures_and
     exit_code_named = {key: [bool(re.search(r"\b7\b", line)) for line in err.splitlines()
                              if re.search(rf"\b{key}\b", line)] for key in absent}
     assert (code, json.loads(out or "{}"), exit_code_named) == (0, others, {key: [True] for key in absent})
+
+
+@pytest.mark.parametrize("claude_md", [{"CLAUDE.md": "# notes\n"}, {}], ids=["no-shipped-folder-line", "no-claude-md"])
+def test_a_python_repository_that_names_no_shipped_folder_leaves_build_bytes_out_and_names_it_in_one_stderr_line(
+        codebase_health, run_cli, fake_processes, tmp_path, claude_md):
+    files = {"app.py": "def main():\n    return 0\n", **claude_md}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [line for line in err.splitlines() if re.search(r"\bbuild_bytes\b", line)]
+    assert (code, printed.get("commit"), "build_bytes" in printed, len(named)) == (0, SHA, False, 1)
