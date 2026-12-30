@@ -8,8 +8,10 @@ import sys
 import event
 import fused
 import issue_body
+import journal_files
 import run_dir
 import tunables
+from event_fields import journal_marks
 
 USAGE = "usage: run-start.sh <n>"
 
@@ -29,7 +31,9 @@ def mark_cause(wt, n, spec):
     with open(os.path.join(wt, spec)) as f:
         happened = issue_body.section(f.read(), "## What happened") or ""
     causes = re.findall(r"^Caused by: #([0-9]+)", happened, re.M)
-    if causes:
+    journal = journal_files.journal_path(wt, n)
+    named = [m.get("caused_by") for m in (journal_marks(journal) if journal else []) if m.get("event") == "caused-by"]
+    if causes and named[-1:] != causes[-1:]:
         context = event.context(tunables.with_values(VERI_ISSUE=n, VERI_ACTOR="conductor"))
         event.mark_at(event.RunPlace(wt, context), "caused-by", ["caused_by=" + causes[-1]])
 
