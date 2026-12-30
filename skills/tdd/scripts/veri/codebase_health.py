@@ -145,6 +145,9 @@ def package_count(key, names, files, package):
         except FileNotFoundError:
             left_out(key, f"{name} {MISSING}")
             return {}
+        except UnicodeDecodeError:
+            left_out(key, f"{name} is not UTF-8")
+            return {}
     return {key: len(packages)}
 
 

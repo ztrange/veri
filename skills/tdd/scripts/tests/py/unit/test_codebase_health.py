@@ -556,6 +556,28 @@ def test_a_tracked_requirements_file_missing_from_the_working_tree_leaves_its_de
     assert "missing" in named[0]
 
 
+@pytest.mark.parametrize("undecodable,missing_key,present,present_key",
+                         [("requirements.txt", "dependencies", "requirements.in", "dependencies_direct"),
+                          ("requirements.in", "dependencies_direct", "requirements.txt", "dependencies")],
+                         ids=["txt", "in"])
+def test_a_tracked_requirements_file_that_is_not_utf_8_leaves_its_dependency_count_out_and_names_it(
+        codebase_health, run_cli, fake_processes, tmp_path, undecodable, missing_key, present, present_key):
+    files = {"app.py": "def main():\n    return 0\n", present: "alpha==1.0\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    (tmp_path / undecodable).write_bytes("alpha==1.0\n".encode("utf-16"))
+    answer_git(fake_processes, [*files, undecodable])
+    others = {"commit": SHA, "code_files": 1, "code_lines": 2, "test_files": 0, "test_lines": 0,
+              "code_files_over": 0, "test_files_over": 0, "functions": 1, present_key: 1}
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [line for line in err.splitlines() if re.search(rf"\b{missing_key}\b", line)]
+    assert (code, {key: printed.get(key) for key in others}, missing_key in printed, len(named)) == (0, others, False, 1)
+    assert re.search(r"utf-?8|decode", named[0], re.IGNORECASE)
+
+
 def test_dependencies_of_a_go_repository_are_the_modules_its_root_go_mod_requires_and_direct_ones_those_not_indirect(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {
