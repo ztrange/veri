@@ -44,3 +44,4 @@
 - test-only | Duplicated Code: Extract Function — `test_metrics_tally.py` writes the same `launch`/`exit`/`usage` `take` lines for one leaf in many cases, including this cycle's two-`REJECT` case; one module-level helper could feed them all
 taken | Magic Literal: Replace Magic Literal — the phase names `"green"`, `"pin"` and `"refactor"` are each written out in 3 or more places in `skills/tdd/scripts/veri/metrics_tally.py`; name each once
 not-done | transform-rejected | Magic Literal: Replace Magic Literal — the phase names `"green"`, `"pin"` and `"refactor"` are each written out in 3 or more places in `skills/tdd/scripts/veri/metrics_tally.py`; name each once
+taken | Long Function: Extract Function — `Tally.__init__` in `skills/tdd/scripts/veri/metrics_tally.py` has a 31-line body; set up the lost-attempt attributes in their own method
