@@ -186,3 +186,19 @@ def test_lock_waited_is_false_for_a_living_waiter_whose_second_line_is_not_its_s
     marker.write_bytes(b"4343\n" + rest)
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
+
+
+@pytest.mark.parametrize("pid, error", [("4343", ProcessLookupError), ("9" * 30, OverflowError)],
+                         ids=["no_process", "pid_too_large"])
+def test_lock_waited_is_false_when_kill_0_finds_no_process_though_the_start_time_would_match(monkeypatch, tmp_path, pid, error):
+    def kill(_pid, _sig):
+        raise error
+
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_text(f"{pid}\nstarted\n")
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False

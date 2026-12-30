@@ -1,5 +1,6 @@
 """The signs that tell whether a running leaf is stuck."""
 import json
+import os
 
 import tunables
 from pid_file import same_start
@@ -59,6 +60,7 @@ def lock_waited(marker):
     try:
         with open(marker) as f:
             pid, started = f.read().splitlines()
-    except ValueError:
+        os.kill(int(pid), 0)
+    except (ValueError, ProcessLookupError, OverflowError):
         return False
     return same_start(started, int(pid))
