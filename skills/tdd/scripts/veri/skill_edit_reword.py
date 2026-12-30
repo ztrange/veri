@@ -23,6 +23,7 @@ _ROW = "ROW"
 _CANNOT = "CANNOT"
 _PASS = "PASS"
 _REJECT = "REJECT"
+_REWORDED = "row-reworded"
 _PREFIX = "skill-edit-step.sh: "
 _NO_VERDICT = _PREFIX + "no-verdict: "
 
@@ -128,7 +129,7 @@ def propose_and_verify(request, line):
     if not re.fullmatch(r"issue-\d+-body", os.path.basename(issue)):
         return
     _, row_id, reason = line.split(None, 2)
-    if any((e.get("unit"), e.get("id")) == (request.unit, row_id) for e in event_log.events(".", "row-reworded")):
+    if any((e.get("unit"), e.get("id")) == (request.unit, row_id) for e in event_log.events(".", _REWORDED)):
         print(_PREFIX + "row-untraced: the row %s of %s was already corrected in this run"
               % (row_id, request.unit), file=sys.stderr)
         return 1
@@ -179,11 +180,11 @@ def _apply(request, number, correction, write):
         _write_row(number, request.rows.issue, body, rewording)
     except NoAnswer:
         return _no_body()
-    event.append_at(event.RunPlace(".", event.context(os.environ)), "row-reworded",
+    event.append_at(event.RunPlace(".", event.context(os.environ)), _REWORDED,
                     ["unit=" + request.unit, "id=" + row_id, "old=" + old, "new=" + new])
     text = "### ✏️ Row reworded — %s\n\nOld: %s\n\nNew: %s\n\n%s\n" % (row_id, old, new, why)
     try:
-        unrecorded = comment_post.post_and_record(comment_post.Comment(number, "row-reworded", text))
+        unrecorded = comment_post.post_and_record(comment_post.Comment(number, _REWORDED, text))
     except NoAnswer:
         unrecorded = 2
     if unrecorded:
