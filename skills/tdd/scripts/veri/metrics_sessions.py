@@ -48,6 +48,8 @@ PUNCTUATION = "();<>|&\n"
 
 JOINERS = {"", "|", ";", "&&", "||"}
 
+JOINED = r"\s*(?:;|&&|\|\|?|\n)\s*"
+
 REDIRECTS = {">": "/dev/null", ">&": r"\d"}
 
 
@@ -87,7 +89,7 @@ def call_kind(block):
     """`next`, `read` or `other`: the kind a turn making only calls like this one is of."""
     if block.get("name") == "Bash":
         command = (block.get("input") or {}).get("command") or ""
-        if re.match(VERI_SCRIPT, command):
+        if all(re.match(VERI_SCRIPT, part) for part in re.split(JOINED, command)):
             return "next"
         return "read" if only_reads(command) else "other"
     return "read" if block.get("name") in READING_TOOLS else "other"
