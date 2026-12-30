@@ -17,3 +17,6 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_metrics.py`, the two "name no step" `test_6644_*` review cases each define a near-identical `reviewed` leaf builder; extract one module-level helper that takes the phase and attempt
 - test-only | Duplicated Code: Extract Function — in the same file, the `test_6644_*` cases repeat the `monkeypatch.chdir(tmp_path)`, `render(...)` and `Rework:` line filter; move these into one helper that returns the matching lines, keeping each expected literal in its test
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_metrics.py` is far over 400 lines; move the `Rework:` line cases into their own test module
+### The table Rework and waste, by phase, stays as it is: a `plan` review judged `REJECT` that names no step adds nothing to its `plan` row: one small case in `test_metrics.py` ⟦passes-at-base⟧ ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the `test_6644_*` cases in `skills/tdd/scripts/tests/py/unit/test_metrics.py` repeat the same chdir, render-and-split and `Rework:`-line filter assertion; a helper returning the `Rework:` lines would hold it once
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_metrics.py` is over 400 lines; the `Rework:` cases could move to a test file of their own
