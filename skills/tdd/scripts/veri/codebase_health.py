@@ -25,6 +25,7 @@ GO_REQUIRE = re.compile(r"^require (?:\(((?://.*$|[^)/]|/(?!/))*)\)|(.*))", re.M
 GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
 GO_MODULE = re.compile(r" v\S+(.*)")
 PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
+PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
 
 
@@ -75,7 +76,8 @@ def fast_run_figures():
     run = subprocess.run(command, shell=True, capture_output=True)
     if run.returncode:
         return {}
-    return {"unit_tests": sum(map(int, PYTEST_RAN.findall(run.stdout)))}
+    return {"unit_tests": sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout)
+                              for count in PYTEST_RAN.findall(summary))}
 
 
 def package_count(key, names, files, package):

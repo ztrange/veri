@@ -129,3 +129,22 @@ def test_unit_tests_is_the_passed_skipped_xfailed_and_xpassed_cases_of_a_run_of_
     code, out, _ = run_cli(codebase_health, [], cwd=repo)
 
     assert (code, json.loads(out or "{}").get("unit_tests")) == (0, 6)
+
+
+@pytest.mark.process("git ls-files and a real pytest run by a fast command that prints before pytest")
+def test_unit_tests_ignores_a_passed_count_the_fast_command_prints_outside_the_pytest_summary(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text('veri: fast tests: `echo "5 passed" && python3 -m pytest`\n')
+    (repo / "test_cases.py").write_text(
+        "import pytest\n\n\n"
+        '@pytest.mark.parametrize("n", [1, 2, 3])\n'
+        "def test_passes(n):\n    pass\n")
+    commit_all(repo, "cases")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, json.loads(out or "{}").get("unit_tests")) == (0, 3)
