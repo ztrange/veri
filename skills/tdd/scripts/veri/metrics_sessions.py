@@ -219,6 +219,16 @@ class ConductorLog:
         self.calls, self.commands = {}, {}
         start_session(self.opened)
 
+    def take_record(self, record):
+        if record.get(TYPE_KEY) == "system" and record.get("subtype") == "init":
+            self.close_unended()
+        elif record.get(TYPE_KEY) == "result":
+            self.take_result(record)
+        elif record.get(TYPE_KEY) == "assistant":
+            self.take_assistant(record)
+        elif record.get(TYPE_KEY) == "user":
+            self.take_user(record)
+
     def close_unended(self):
         opened, turn_rows = self.opened, self.turn_rows
         count_families(turn_rows, opened[FAMILIES_KEY], None)
@@ -338,14 +348,7 @@ def conductor_sessions(issue, path):
                     record = json.loads(text)
                     if not isinstance(record, dict):
                         continue
-                    if record.get(TYPE_KEY) == "system" and record.get("subtype") == "init":
-                        log.close_unended()
-                    elif record.get(TYPE_KEY) == "result":
-                        log.take_result(record)
-                    elif record.get(TYPE_KEY) == "assistant":
-                        log.take_assistant(record)
-                    elif record.get(TYPE_KEY) == "user":
-                        log.take_user(record)
+                    log.take_record(record)
         log.close_unended()
     return log.sessions, log.turn_rows
 
