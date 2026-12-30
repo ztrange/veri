@@ -51,5 +51,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: a corrected row that the run's spec copy `.tdd/issue-<n>-spec.md` does not hold as read must not crash after the GitHub write; the step still records the event, comment and list change (today `write_text(None)` raises `TypeError`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_run_leaf` waits for the `develop-row` or `verify-row` leaf through `wait-leaf.sh` before reading its log ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: when two rows of the unit hold the same Requirement text, the row whose ID matches the untraced one is the one replaced ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a `verify-row` answer with prose before its final `PASS` or `REJECT` line takes the verdict from that last line ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: a `verify-row` answer with prose before its final `PASS` or `REJECT` line takes the verdict from that last line ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the `row-reworded` event declaration requires each of `unit`, `id`, `old` and `new` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧

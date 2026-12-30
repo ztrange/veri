@@ -859,3 +859,30 @@ def test_the_answers_of_develop_row_and_verify_row_are_read_only_after_wait_leaf
 
     code, _, err = ran
     assert (code, reject in err.split("\n")) == (1, True), err
+
+
+def test_a_verify_row_answer_with_prose_before_its_final_pass_line_takes_the_verdict_from_that_line_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    new_text = "The widget has round corners."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    answer = "I read the code at HEAD.\nI found no reason to REJECT it.\n\nPASS true of the code"
+    written = []
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        written.append(pathlib.Path(source[len("body=@"):]).read_text())
+        return 0, "{}", ""
+
+    processes = fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                                     {"develop-row": "ROW A2 " + new_text, "verify-row": answer})
+
+    assert ([name for name, _, _ in launched if name == "verify-row"], written) == (
+        ["verify-row"], [body.replace(ROW_TEXT, new_text)])
