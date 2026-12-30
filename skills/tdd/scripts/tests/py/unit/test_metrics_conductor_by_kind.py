@@ -202,3 +202,16 @@ def test_6615_a_veri_script_run_ending_in_a_newline_or_semicolon_or_quoting_a_se
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 4, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 3}
+
+
+def test_6615_a_veri_script_run_quoting_a_pipe_a_double_ampersand_or_a_newline_is_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    script = "/tmp/veri-snapshot-1/scripts/next-step.sh"
+    commands = [script + " 'a | b'", script + ' "a && b"', script + " 'a\nb'"]
+    records = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    for number, command in enumerate(commands, start=2):
+        records += [answered("t0"), *calling(turn(number, 150 + 10 * number), ("Bash", {"command": command}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 4, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 3}

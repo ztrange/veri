@@ -23,4 +23,4 @@
 - [x] a turn with a non-reading tool call beside a reading one, such as an Edit beside a Read, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose Bash command also runs a command outside that list, as `cat a; git commit -m x` does, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose Bash command runs only a veri script, and ends in a newline or `;` or has a `;` inside a quoted argument, is `next`, not `other`, after results that exited 0 ⟦added⟧ ⟦criterion 1⟧
-- [ ] a turn whose Bash command runs only a veri script with a `|`, `&&` or newline inside a quoted argument, as `<path>/scripts/next-step.sh 'a | b'` does, is `next`, not `other`, after results that exited 0 ⟦added⟧ ⟦criterion 1⟧
+- [x] a turn whose Bash command runs only a veri script with a `|`, `&&` or newline inside a quoted argument, as `<path>/scripts/next-step.sh 'a | b'` does, is `next`, not `other`, after results that exited 0 ⟦added⟧ ⟦criterion 1⟧

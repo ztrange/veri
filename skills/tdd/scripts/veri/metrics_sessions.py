@@ -91,7 +91,7 @@ def call_kind(block):
     """`next`, `read` or `other`: the kind a turn making only calls like this one is of."""
     if block.get("name") == "Bash":
         command = (block.get("input") or {}).get("command") or ""
-        bare = re.sub(QUOTED, lambda quoted: quoted[0].replace(";", "_"), command).rstrip(";\n")
+        bare = re.sub(QUOTED, lambda quoted: re.sub("[;|&\n]", "_", quoted[0]), command).rstrip(";\n")
         if all(re.match(VERI_SCRIPT, part) for part in re.split(JOINED, bare)):
             return "next"
         return "read" if only_reads(command) else "other"
