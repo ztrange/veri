@@ -19,7 +19,7 @@
 - [x] With `VERI_NO_VERDICT_RETRIES=1`, a `verify-row` answer with no such line relaunches that leaf once with a `relaunch cause=no-verdict` event, and the second answer's verdict is taken: an in-process case ⟦criterion 3⟧
 - [x] A `verify-row` answer holding both a `PASS` and a `REJECT` line is no answer and takes the same no-verdict route, never a PASS: an in-process case with the budget at 0 ⟦criterion 3⟧
 - [x] When the body on GitHub no longer holds under that unit's heading the row the run read, its ID, Requirement or Why cell edited or the row gone, a `PASS` writes nothing to GitHub and the runner exits 1 with the `row-untraced:` line saying so: an in-process case ⟦criterion 3⟧
-- [x] When GitHub gives no answer to the read or to the write of the body, the runner exits 2 with a `no-verdict:` line, and the run's copies of the issue are unchanged: an in-process case parametrized over the read and the write ⟂ refactor pending
+- [x] When GitHub gives no answer to the read or to the write of the body, the runner exits 2 with a `no-verdict:` line, and the run's copies of the issue are unchanged: an in-process case parametrized over the read and the write
 - [ ] A corrected row whose ID cell in the issue is `<prefix><next>` or `<ID><reword>` is the row replaced, that cell unchanged, though the trace names it by the ID the list gave it: an in-process case parametrized over the two forms, two `<prefix><next>` rows under the unit ⟦criterion 2⟧
 - [ ] A `|` in the new text is written to the issue as `\|`, so the row still splits into its three cells: an in-process case ⟦criterion 2⟧
 - [ ] On a `PASS` the same cell is replaced in the issue-body file the runner was given, every other byte unchanged: an in-process case ⟦criterion 2⟧
