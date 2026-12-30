@@ -861,3 +861,14 @@ def test_6615_a_veri_script_run_redirecting_2_to_1_is_not_split_at_the_ampersand
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
+
+
+def test_6615_a_command_only_naming_a_veri_script_as_an_argument_of_another_command_is_of_kind_other_not_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    staging = calling(turn(2, 160), ("Bash", {"command": "git add x/scripts/a.sh"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *staging, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
