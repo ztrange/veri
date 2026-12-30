@@ -206,3 +206,10 @@ not-done | budget-spent | Long Function: Extract Function — `correct` in `skil
 not-done | budget-spent | Long Function: Extract Function — `correct` in `skills/tdd/scripts/veri/skill_edit_reword.py` is 41 non-blank lines; extract the per-correction record-and-post body of its second loop
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"row-reworded"` event and comment kind, written out repeatedly in `skills/tdd/scripts/veri/skill_edit_reword.py`
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"REJECT"` verdict beside `_PASS` in `skills/tdd/scripts/veri/skill_edit_reword.py`, where it is written out three times
+### fix what verify-branch rejected: UNPINNED: an empty `VERI_NO_VERDICT_RETRIES` takes the default in the develop-row and verify-row retries (it currently raises) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- Long Function: Extract Function — `correct` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; extract the loop that writes, journals and comments on each correction
+- Magic Literal: Replace Magic Literal — `"REJECT"` is written out three times in `propose_and_verify` in `skill_edit_reword.py`; name it beside `_PASS`
+- Magic Literal: Replace Magic Literal — `row-reworded` is written out three or more times in `skill_edit_reword.py` (event lookup, event append, comment kind, message); name it once
+- test-only | Duplicated Code: Extract Function — the two-row issue body (`## Requirements`, `### unit.md`, HEADER, the A1 and A2 rows) and the `ran = []` after it recur across `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py`, including in the test this step added; a helper such as `_two_row_body()` would hold the body
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` is over 400 lines; split its cases by behaviour (proposal and verification, writing the correction)
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes more than 4 parameters
