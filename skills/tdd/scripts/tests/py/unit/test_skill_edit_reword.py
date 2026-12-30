@@ -202,3 +202,18 @@ def test_a_develop_row_answer_naming_another_id_and_the_retries_spent_exits_2_na
     named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "develop-row" in line
                 for line in err.split("\n"))
     assert ([name for name, _, _ in launched if name == "verify-row"], code, named) == ([], 2, True), err
+
+
+def test_a_develop_row_row_line_with_no_text_and_the_retries_spent_exits_2_naming_develop_row_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, {"develop-row": "ROW A2"}, ran)
+
+    code, _, err = ran
+    named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "develop-row" in line
+                for line in err.split("\n"))
+    assert ([name for name, _, _ in launched if name == "verify-row"], code, named) == ([], 2, True), err
