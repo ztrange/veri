@@ -291,8 +291,8 @@ def test_main_on_the_unpinned_path_makes_the_venv_readable_and_searchable_by_uid
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     monkeypatch.setattr(os, "chown", lambda target, uid, gid, **kw: chowned.append((str(target), uid, gid)))
-    def launch(base, issue, commit, **exports):
-        launches.append((exports.get("VERI_SKILL_UNPINNED"), beyond_uid_1000(home, venv, chowned)))
+    def launch(base, issue, commit, handover):
+        launches.append((handover.exports.get("VERI_SKILL_UNPINNED"), beyond_uid_1000(home, venv, chowned)))
         return 0
     monkeypatch.setattr(conductor_launch, "launch", launch)
 

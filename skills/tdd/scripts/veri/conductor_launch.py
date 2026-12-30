@@ -101,7 +101,11 @@ def row_ids_accepted(issue):
     return False
 
 
-def launch(base, issue, commit, claim=None, **exports):
+Handover = collections.namedtuple("Handover", "claim exports", defaults=(None, ()))
+NO_HANDOVER = Handover()
+
+
+def launch(base, issue, commit, handover=NO_HANDOVER):
     if not row_ids_accepted(issue):
         return 2
     try:
@@ -121,9 +125,9 @@ def launch(base, issue, commit, claim=None, **exports):
             record.write("%s %d\n" % (run_tmp, os.getpid()))
         run_pins.write_conductor_model(event.toplevel(), issue, conductor_model())
         run_pins.write_launch_env(event.toplevel(), issue, tunables.environment())
-        env = run_environment(issue, run_tmp, exports)
+        env = run_environment(issue, run_tmp, handover.exports)
         try:
-            return conduct(text, issue, env, Start(claim, title))
+            return conduct(text, issue, env, Start(handover.claim, title))
         finally:
             if BASELINE_TMPDIR in env:
                 shutil.rmtree(env[BASELINE_TMPDIR])

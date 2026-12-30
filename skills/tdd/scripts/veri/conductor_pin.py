@@ -133,7 +133,7 @@ def snapshot_run_stage(issue, claim, pinned):
         skill_pin.keep_pinned_scripts(snapshot, run_worktree(issue),
                                       conductor_common.is_registered_worktree(issue))
         pinned_scripts.open_to_leaf_user(tunables.venv_dir())
-        code = conductor_launch.launch(snapshot, issue, commit, claim=claim, **pinned)
+        code = conductor_launch.launch(snapshot, issue, commit, conductor_launch.Handover(claim, pinned))
         changed = snapshot_change(snapshot, issue, extracted)
         if changed is None:
             return code

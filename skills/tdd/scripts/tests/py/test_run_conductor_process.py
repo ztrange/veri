@@ -6837,7 +6837,7 @@ def test_6132_main_has_removed_the_token_file_when_it_releases_conductor_pid_and
     monkeypatch.setattr(conductor_launch.run_mirror, "state_labels", state_labels)
     monkeypatch.setattr(conductor_launch.github, "gh_issue_view", lambda issue, field: "title\n")
     monkeypatch.setattr(run_conductor, "preflight_and_launch", lambda argv, claim=None: conductor_launch.launch(
-        str(skill), argv[0], None, claim=claim))
+        str(skill), argv[0], None, conductor_launch.Handover(claim)))
     token_files_at_release = []
     real_remove = os.remove
 
@@ -6890,7 +6890,7 @@ def state_labels(*_):
 
 conductor_launch.run_mirror.state_labels = state_labels
 conductor_launch.github.gh_issue_view = lambda issue, field: "title\\n"
-run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, claim=claim)
+run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, conductor_launch.Handover(claim))
 sys.exit(run_conductor.main(["6132"]))
 """ % (str(SCRIPTS), str(SCRIPTS / "veri"), str(seen), str(skill)))
 
@@ -6935,7 +6935,7 @@ def install_handlers(*args):
 conductor_launch.install_handlers = install_handlers
 conductor_launch.run_mirror.state_labels = lambda *_: None
 conductor_launch.github.gh_issue_view = lambda issue, field: "title\\n"
-run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, claim=claim)
+run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, conductor_launch.Handover(claim))
 sys.exit(run_conductor.main(["6132"]))
 """ % (str(SCRIPTS), str(SCRIPTS / "veri"), str(seen), str(skill)))
 
@@ -6976,7 +6976,7 @@ def state_labels(*_):
 signal.signal(signal.SIGHUP, signal.SIG_DFL)
 conductor_launch.run_mirror.state_labels = state_labels
 conductor_launch.github.gh_issue_view = lambda issue, field: "title\\n"
-run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, claim=claim)
+run_conductor.preflight_and_launch = lambda argv, claim=None: conductor_launch.launch(%r, argv[0], None, conductor_launch.Handover(claim))
 sys.exit(run_conductor.main(["6132"]))
 """ % (str(SCRIPTS), str(SCRIPTS / "veri"), str(seen), str(skill)))
 
