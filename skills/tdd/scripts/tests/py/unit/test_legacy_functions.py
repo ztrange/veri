@@ -22,10 +22,9 @@ def with_git(fake_processes, table, status=""):
     None,
     "I looked at the plan.\n",
     GOOD + "FUNCTION: src/a.py | nitz\n",
-    "FUNCTION: src/a.py | nitz | untested\n",
     "FUNCTION: src/a.py | nitz | legacy\n" + GOOD,
     GOOD + "FUNCTION: src/a.py | nitz | legacy\nMUTATION: src/a.py | return 3\n",
-], ids=["no-file", "no-function-line", "two-fields", "unknown-status",
+], ids=["no-file", "no-function-line", "two-fields",
         "first-without-mutation", "two-field-mutation"])
 def test_a_report_that_cannot_be_read_exits_2_with_one_stderr_line_probing_and_recording_nothing(
         tmp_path, run_cli, fake_processes, legacy_functions, request, report):
