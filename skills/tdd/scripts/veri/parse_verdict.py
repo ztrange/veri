@@ -25,7 +25,7 @@ def lenient(label):
     return re.compile(f"^[{SPACE}]*(?:(?:[-*]|[0-9]+[.)])[{SPACE}]+)?`?{label}:", re.IGNORECASE | re.ASCII)
 
 
-BRANCH_RES = (lenient("moved_gap"), lenient("unpinned"))
+BRANCH_RES = (lenient("(?:moved_gap|unchecked)"), lenient("unpinned"))
 FLAGS_RE = labelled("flags")
 FENCE_RE = re.compile(f"^[{SPACE}]*(```|~~~)[{SPACE}]*$")
 UPPER = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
@@ -117,7 +117,7 @@ def verdict(text):
 
 
 def branch_verdict(text):
-    """`verdict` for the `branch` phase, whose `MOVED_GAP:` and `UNPINNED:` lines are kept in the reason."""
+    """`verdict` for the `branch` phase, keeping its `MOVED_GAP:`, `UNCHECKED:` and `UNPINNED:` lines in the reason."""
     return read_verdict(text, FINDING_RES + BRANCH_RES, only_moved_gaps)
 
 
