@@ -183,6 +183,7 @@ def main(argv):
     if complaints:
         return 2
     issue, unit, *pins = argv
+    skill_edit_tracing.issue_body[0] = issue
     base = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     path = requirements.list_path(unit)
     graded_target = graded_file.graded_path(unit)

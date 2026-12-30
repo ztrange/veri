@@ -6,6 +6,7 @@ import sys
 
 import event
 import fused
+import skill_edit_reword
 import skill_edit_trace
 import tunables
 from paths import SCRIPTS
@@ -13,6 +14,7 @@ from paths import SCRIPTS
 TDD_DIR = ".tdd"
 TRACE_LEAF = "verify-trace-rows"
 TraceRequest = collections.namedtuple("TraceRequest", "unit rows sentences")
+issue_body = [""]
 
 
 def _answer_text():
@@ -82,6 +84,7 @@ def traced(request):
         return 2, []
     untraced_rows = [line for line in answer if not re.fullmatch(r"S\d+", line.split()[1])]
     if untraced_rows:
+        skill_edit_reword.propose(issue_body[0], request.unit, request.rows, untraced_rows[0])
         print("skill-edit-step.sh: row-untraced: the %s leaf traced no code for a row\n" % TRACE_LEAF
               + "\n".join(untraced_rows), file=sys.stderr)
         return 1, []

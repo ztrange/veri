@@ -192,6 +192,9 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `split_cells(line)`, `table_cells(line)`: a table row's cells. `well_formed_row_id(row_id)`: bool. `malformed_row_id(lines)`: the first bad id, `None` when fine.
 - `list_path(unit)`: the `REQUIREMENTS.md` beside a unit.
 
+## skill_edit_reword
+- `propose(issue, unit, rows, line)`: for the trace's `UNTRACED` `line` on a row of `rows`, writes `.tdd/develop-row.prompt` from `prompts/develop-row.md` and runs the `develop-row` leaf to its end; nothing when the issue-body file is not named `issue-<n>-body`.
+
 ## session_env
 - `strip_session_env(env)`: removes the Claude Code session variables, and values carrying a session id, from `env`.
 
@@ -1380,6 +1383,7 @@ The file snapshots of a skill-edit step, for `skill_edit_step`, `skill_edit_atte
 ## skill_edit_tracing
 The verify-trace-rows leaf of a skill-edit step, for `skill_edit_step` and `skill_edit_attempts`.
 - `TraceRequest(unit, rows, sentences)`: the claims one trace is asked about.
+- `issue_body`: a one-element list holding the step's issue-body file, which `skill_edit_step` sets for the correction of an `UNTRACED` row.
 - `traced(request)`: `(None, the UNTRACED sentence lines)` when the trace lets the step go on, else `(the exit code that ends it, [])`.
 
 ## skill_edit_trace
