@@ -109,3 +109,8 @@
 - Magic Literal: Replace Magic Literal — name the `"ROW"`, `"PASS"` and `"row-reworded"` strings, each written out 3 or more times in `skills/tdd/scripts/veri/skill_edit_reword.py`
 - Data Clumps: Introduce Parameter Object — `unit`, `read` and `new` travel together through `_replaced` and `_write_row` in `skills/tdd/scripts/veri/skill_edit_reword.py`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` is over 400 lines; move the trace and row-correction cases into their own test file
+### After a corrected row and a rejected grade, the next author attempt keeps the new text: the unit's list, the author's prompt and the next trace's claim all hold it, none the old text: an in-process case ⟦criterion 2⟧
+- Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is well over 30 lines; extract the PASS branch (write the row, record the event, post the comment, update the list and rows) into its own function
+- Long Function: Extract Function — `author_attempts` in `skills/tdd/scripts/veri/skill_edit_attempts.py` is over 30 lines; extract the judging of one attempt (guard, scope verdict, regrade, unchanged check) into its own function
+- Magic Literal: Replace Magic Literal — the `skill-edit-step.sh: no-verdict: ` prefix is written 3 times in `skills/tdd/scripts/veri/skill_edit_reword.py`
+- test-only | Duplicated Code: Extract Function — the row-correction cases in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` repeat the GitHub fakes (driver env removal, `gh api` answers, comment stub) and the prompt-recording `leaf.launch` wrapper; move them into shared helpers
