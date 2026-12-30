@@ -64,3 +64,24 @@ def test_coverage_7_18_1_is_a_direct_pin_locked_with_one_sha256_hash_per_platfor
     assert "coverage==7.18.1" in requirements(ROOT / "requirements-dev.in")
     assert [line.split()[0] for line in locked] == ["coverage==7.18.1"]
     assert (len(platforms), len(hashes)) == (4, len(pythons) * len(platforms))
+
+
+def test_coverage_is_locked_with_the_wheels_pypi_publishes_for_python_3_12_and_3_13_issue_6605():
+    published = {
+        "cp312 macosx_11_0_arm64": "a8cc52786337ed6765ab152cd8e957fb92912799bd49910c23ac1c5a0ff6a901",
+        "cp312 macosx_10_13_x86_64": "89eaed6c5d2a9ed52d4c93367e6b2c4aef9f238f47318f7baad584e568a3b0e8",
+        "cp312 manylinux_2_5_x86_64": "a7932ac79214a137152d1512cf39c428d84be0c9310bbef7a1f9e52a4a05d049",
+        "cp312 manylinux_2_17_aarch64": "2360cbb220e34c9fb07345e4b16c0dc56d154ae0948c90e2cbaf80ef8c58c093",
+        "cp313 macosx_11_0_arm64": "2038fb278de50e50c8bd3521a93d8a58c5b5c49fec70df9ad676ff5bf6abd054",
+        "cp313 macosx_10_13_x86_64": "f35c1d276ea0eef32b00bd4852a339d34ad278638aa462082bf62dc16f14c077",
+        "cp313 manylinux_2_5_x86_64": "bc797797d9b49b89fe0bfa9dc6bf4b4cfdcb4744c65745d8dfdd3a22c139c367",
+        "cp313 manylinux_2_17_aarch64": "61ebcdbeebee9deabdab1e9ac42f53d2741ce6cbd69219d7c272d73c9622df46",
+    }
+    header = " ".join((ROOT / "requirements-dev.txt").read_text().split("\n\n")[0].replace("\n#", " ").split())
+    locked = " ".join(line for line in requirements(ROOT / "requirements-dev.txt") if line.startswith("coverage=="))
+    hashes = set(re.findall(r"--hash=sha256:([0-9a-f]{64})\b", locked))
+
+    assert [wheel for wheel, digest in published.items() if digest not in hashes] == []
+    assert hashes - set(published.values()) == set()
+    assert (sorted(set(re.findall(r"\b3\.\d+\b", header))), "once per `--python-version`" in header) == (
+        ["3.12", "3.13"], True), header
