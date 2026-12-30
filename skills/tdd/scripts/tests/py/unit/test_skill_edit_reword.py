@@ -1225,3 +1225,19 @@ def test_two_passed_rows_each_reach_the_body_file_spec_and_list_with_their_own_e
             events,
             [[row_id for row_id, old, new in rows if all(part in text for part in (row_id, old, new))]
              for text in posted]) == (corrected, corrected, [True, True], list(rows), [["A2"], ["A3"]])
+
+
+def test_a_step_with_no_untraced_row_to_correct_does_not_read_the_issue_body_from_github_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    processes = fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), "")},
+                                       default=(0, "", ""))
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, {}, ran, untraced="")
+
+    code, _, err = ran
+    assert (code, [argv for argv in processes.argvs if pathlib.Path(argv[0]).name == "gh"]) == (3, []), err
