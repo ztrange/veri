@@ -10,6 +10,7 @@ import sys
 import time
 
 import pytest
+from veri import leaf_watch
 
 from conftest import SCRIPTS, fake_clock, supervised
 from leaf_waits import leaf_left, leaf_started
@@ -48,6 +49,7 @@ BROKEN_LOCK_WAIT = """\
 import sys, time
 sys.path[:0] = [%r, %r]
 import pytest
+from veri import leaf_watch
 sys.path.insert(0, sys.path[0] + "/tests/leg")
 import pytest_leg
 import full_run_lock
@@ -84,6 +86,7 @@ SHORT_FULL_RUN = """\
 import sys
 sys.path[:0] = [%r, %r]
 import pytest
+from veri import leaf_watch
 sys.path.insert(0, sys.path[0] + "/tests/leg")
 import pytest_leg
 pytest.main = lambda args: pytest.ExitCode.OK
@@ -199,6 +202,7 @@ HANG_AFTER_LOCK = """\
 import sys, time
 sys.path[:0] = [%r, %r]
 import pytest
+from veri import leaf_watch
 sys.path.insert(0, sys.path[0] + "/tests/leg")
 import pytest_leg
 pytest.main = lambda args: (open(%r, "w").close(), time.sleep(3600))
@@ -889,10 +893,12 @@ def clean_env(monkeypatch, **env):
 
 
 def patch_clocks(monkeypatch, wall, mtime):
-    """supervise's wall clock and a log's mtime, answered in-process: `wall()` and `mtime(path)` return the text each reads."""
+    """The wall clock and a log's mtime of supervise and leaf_watch, answered in-process: `wall()` and `mtime(path)` return the text each reads."""
     supervise = importlib.import_module("veri.supervise")
     monkeypatch.setattr(supervise, "now", wall)
+    monkeypatch.setattr(leaf_watch, "now", wall)
     monkeypatch.setattr(supervise, "mtime_of", mtime)
+    monkeypatch.setattr(leaf_watch, "mtime_of", mtime)
 
 
 def as_asked(out, kwargs):
@@ -1228,6 +1234,7 @@ VERIFIER_FULL_RUN = """\
 import os, sys
 sys.path[:0] = [%r, %r]
 import pytest
+from veri import leaf_watch
 sys.path.insert(0, sys.path[0] + "/tests/leg")
 import pytest_leg
 marks, release = sys.argv[1:3]
@@ -5008,12 +5015,19 @@ def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_gain_no_cp
 
     monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
     monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: str(clock["t"]))
     monkeypatch.setattr(supervise, "tree_cpu_seconds", lambda _pid: 7.0, raising=False)
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: 7.0, raising=False)
     monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(leaf_watch, "pause", pause)
     monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
     monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
     env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
     watch = supervise.Watch(True, "100000", "180", "1", 0.0)
@@ -5052,12 +5066,19 @@ def test_an_empty_veri_tool_idle_leaves_a_heartbeat_only_leaf_alive_until_the_60
 
     monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
     monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: str(clock["t"]))
     monkeypatch.setattr(supervise, "tree_cpu_seconds", lambda _pid: 7.0, raising=False)
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: 7.0, raising=False)
     monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(leaf_watch, "pause", pause)
     monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
     monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
     env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
 
@@ -5092,12 +5113,19 @@ def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_keep_gaini
 
     monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
     monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: str(clock["t"]))
     monkeypatch.setattr(supervise, "tree_cpu_seconds", lambda _pid: float(clock["t"]), raising=False)
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: float(clock["t"]), raising=False)
     monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(leaf_watch, "pause", pause)
     monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
     monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
     env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
     watch = supervise.Watch(True, "100000", "180", "1", 0.0)
@@ -5139,12 +5167,19 @@ def test_a_heartbeat_only_cpu_idle_leaf_is_not_killed_stuck_for_time_spent_with_
 
     monkeypatch.setattr(supervise.subprocess, "Popen", popen)
     monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: "1000")
+    monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: "1000")
     monkeypatch.setattr(supervise, "tree_cpu_seconds", lambda _pid: 7.0, raising=False)
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: 7.0, raising=False)
     monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(leaf_watch, "pause", pause)
     monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
     monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
     env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(wait)}
     watch = supervise.Watch(True, "100000", "180", "1", 0.0)
@@ -5187,12 +5222,19 @@ def test_a_cpu_idle_leaf_whose_log_gains_lines_other_than_tool_progress_heartbea
 
         monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
         monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+        monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
         monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+        monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
         monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+        monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
         monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
+        monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: str(clock["t"]))
         monkeypatch.setattr(supervise, "tree_cpu_seconds", lambda _pid: 7.0)
+        monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: 7.0)
         monkeypatch.setattr(supervise, "pause", pause)
+        monkeypatch.setattr(leaf_watch, "pause", pause)
         monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
+        monkeypatch.setattr(leaf_watch, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
         monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
         env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
         status, reason, _rc, _a0 = supervise.attempt_once(
@@ -5237,12 +5279,19 @@ def tool_idle_attempt(monkeypatch, tmp_path, supervise, cpu, write, finish_at=25
 
     monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
     monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "mtime_of", lambda _log: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: str(clock["t"]))
     monkeypatch.setattr(supervise, "tree_cpu_seconds", lambda _pid: cpu(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: cpu(clock["t"]))
     monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(leaf_watch, "pause", pause)
     monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
     monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
     env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
     rcfile.unlink(missing_ok=True)
@@ -5503,10 +5552,15 @@ def outcome_with_lock_wait_marker(monkeypatch, tmp_path, supervise, marker_text,
 
     monkeypatch.setattr(supervise.subprocess, "Popen", popen)
     monkeypatch.setattr(supervise, "descendant_starts", lambda _pid: {})
+    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
     monkeypatch.setattr(supervise, "now", lambda: str(clock["t"]))
+    monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
     monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
+    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(supervise, "pause", pause)
+    monkeypatch.setattr(leaf_watch, "pause", pause)
     monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: None)
+    monkeypatch.setattr(leaf_watch, "kill_tree", lambda leaf, _poll: None)
     monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
     monkeypatch.setattr(os, "kill", kill)
     monkeypatch.setattr(importlib.import_module("veri.pid_file"), "ps_field",
