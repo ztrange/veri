@@ -236,7 +236,7 @@ def build_bytes(names):
     if os.path.isfile(detect_test_command.CLAUDE_MD):
         declared = detect_test_command.declared_in(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
         if declared is not None:
-            folder = os.fsdecode(declared) + "/"
+            folder = os.fsdecode(declared).rstrip("/") + "/"
             return {"build_bytes": sum(os.path.getsize(name) for name in names if name.startswith(folder))}
     left_out("build_bytes", "CLAUDE.md names no shipped folder")
     return {}
