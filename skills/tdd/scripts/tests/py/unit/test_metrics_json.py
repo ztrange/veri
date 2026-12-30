@@ -389,6 +389,7 @@ def test_run_holds_the_issue_the_outcome_the_done_marks_seconds_and_every_bail_i
 
     run = as_json(metrics, capsys)["run"]
     run.pop("github_calls", None)
+    run.pop("caused_by", None)
 
     assert run == {"issue": "108", "outcome": "landed", "wall_seconds": 600, "awake_seconds": 550,
                    "bails": [{"cause": "revise-exhausted", "classification": "process", "phase": "green", "step": "one"},

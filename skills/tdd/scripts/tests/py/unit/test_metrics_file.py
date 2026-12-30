@@ -246,6 +246,7 @@ def test_publish_takes_a_journal_and_writes_the_object_of_its_figures_to_the_tar
     published = json.loads(target.read_text())
     assert target.read_text() == json.dumps(published, indent=2) + "\n"
     published["run"].pop("github_calls", None)
+    published["run"].pop("caused_by", None)
     assert json.dumps(published) == json.dumps(expected)
     assert [entry.name for entry in target.parent.iterdir()] == ["42.metrics.json"]
 
