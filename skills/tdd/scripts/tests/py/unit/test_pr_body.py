@@ -317,7 +317,9 @@ def test_6655_main_ends_the_run_part_after_the_moved_gaps_with_one_bullet_per_un
         "1. UNCHECKED: the bell rings\n"
         "MOVED_GAP: lib/gears.py | mesh | an empty train raises\n"
         "  * UNCHECKED: the hand sweeps\n"
-        "2) UNCHECKED: the case shuts\n")
+        "2) UNCHECKED: the case shuts\n"
+        "Unchecked: the door swings\n"
+        "- `UNCHECKED: the latch drops`\n")
 
     code, out, err = run_cli(pr_body, ["42", str(body_file)])
 
@@ -327,7 +329,8 @@ def test_6655_main_ends_the_run_part_after_the_moved_gaps_with_one_bullet_per_un
     assert ("## Untested code this run only moved" in before, [line for line in section.split("\n") if line], rest) == (
         True,
         ["- UNCHECKED: the gears mesh", "- UNCHECKED: the spring recoils", "- UNCHECKED: the bell rings",
-         "- UNCHECKED: the hand sweeps", "- UNCHECKED: the case shuts"],
+         "- UNCHECKED: the hand sweeps", "- UNCHECKED: the case shuts", "- Unchecked: the door swings",
+         "- `UNCHECKED: the latch drops`"],
         "\n\n" + notes)
 
 
