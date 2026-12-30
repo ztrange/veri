@@ -72,14 +72,11 @@ def conductor_by_phase(marks, turns):
     return turn_totals(keyed)
 
 
-READING_TOOLS = {"Read", "Grep", "Glob"}
-
-
 def conductor_by_kind(turns, unseen, calls):
     keyed = []
     for position, (_at, output, dollars) in enumerate(turns):
-        called = set(calls.get(position, ()))
-        kind = "unseen" if position in unseen else "read" if called and called <= READING_TOOLS else "other"
+        called = calls.get(position)
+        kind = "unseen" if position in unseen else "read" if called and all(called) else "other"
         keyed.append((kind, output, dollars))
     return turn_totals(keyed)
 

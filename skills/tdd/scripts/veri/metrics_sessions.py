@@ -4,6 +4,7 @@ import datetime
 import json
 import os
 import re
+import shlex
 
 import run_pins
 from metrics_pricing import usage_dollars
@@ -37,6 +38,46 @@ FAMILIES_TOTAL = "Total"
 
 CONTEXT_KEYS = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
 
+READING_TOOLS = {"Read", "Grep", "Glob"}
+
+READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
+
+PUNCTUATION = "();<>|&\n"
+
+JOINERS = {"", "|", ";", "&&", "||"}
+
+
+def only_reads(command):
+    """Whether the shell line `command` runs only READING_COMMANDS and assignments, joined by JOINERS."""
+    if "`" in command or "$(" in command:
+        return False
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
+    lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t", True, ""
+    try:
+        words = list(lexer)
+    except ValueError:
+        return False
+    name = None
+    for word in words:
+        if not word.strip(PUNCTUATION):
+            if word.replace("\n", "") not in JOINERS:
+                return False
+            name = None
+        elif name is None:
+            if not re.match(r"[A-Za-z_]\w*=", word):
+                if word not in READING_COMMANDS:
+                    return False
+                name = word
+        elif name == "sed" and re.match(r"-[nErsuz]*i|--in-place", word):
+            return False
+    return True
+
+
+def reading_call(block):
+    if block.get("name") == "Bash":
+        return only_reads((block.get("input") or {}).get("command") or "")
+    return block.get("name") in READING_TOOLS
+
 
 class TurnRows(list):
     estimated = False
@@ -46,7 +87,7 @@ class TurnRows(list):
         self.session_contexts = []
         self.turns = []         # [epoch seconds or None, output tokens, dollars or None] per turn, for by_phase
         self.unseen = set()
-        self.calls = {}         # position in turns -> the names of that turn's tool calls, for by_kind
+        self.calls = {}         # position in turns -> whether each of that turn's tool calls only reads, for by_kind
         self.families = {name: [0, 0, 0.0] for name in [n for n, _ in COMMENT_FAMILIES] + [FAMILIES_TOTAL]}
 
 
@@ -146,7 +187,7 @@ class ConductorLog:
         used = [block for block in message.get("content") or []
                 if isinstance(block, dict) and block.get("type") == "tool_use"]
         called = self.calls.setdefault(message.get("id"), [])
-        called.extend(block.get("name") for block in used)
+        called.extend(reading_call(block) for block in used)
         calls = json.dumps([block.get("input") for block in used], ensure_ascii=False)
         names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
         if message.get("id") is not None:

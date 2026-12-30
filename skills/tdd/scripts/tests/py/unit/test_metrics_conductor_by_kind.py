@@ -73,3 +73,17 @@ def test_6615_a_turn_with_an_edit_beside_a_read_is_of_kind_other_not_read(
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*mixed, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
+
+
+def test_6615_a_turn_of_bash_calls_that_only_read_or_print_files_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = [
+        "cd /r && cat a.py | head -n 5 | tail -n 2",
+        "F=a.py; sed -n '1,5p' \"$F\" || echo missing",
+        "grep -n pattern a.py | cut -d: -f1 | wc -l\nls /r\nprintf '%s\\n' done",
+    ]
+    reading = calling(turn(1, 150), *[("Bash", {"command": command}) for command in commands])
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": shaped["by_phase"]["develop-green"]}
