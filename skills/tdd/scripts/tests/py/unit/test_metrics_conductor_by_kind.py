@@ -155,6 +155,15 @@ def test_6615_a_turn_whose_reading_bash_command_holds_a_backtick_substitution_is
     assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
 
 
+def test_6615_a_turn_whose_reading_bash_command_has_an_unclosed_quote_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    unparsable = calling(turn(1, 150), ("Bash", {"command": "cat 'a.py"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*unparsable, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
 def answered(tool_use_id):
     """The record holding the result of a tool call that exited 0, as the stream log writes it."""
     return {"type": "user", "message": {"role": "user", "content": [
