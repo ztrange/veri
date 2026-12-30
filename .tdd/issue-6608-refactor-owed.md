@@ -132,3 +132,9 @@
 - Long Parameter List: Introduce Parameter Object — `_write_row(number, issue, unit, body, read, new)` in `skills/tdd/scripts/veri/skill_edit_reword.py` takes 6 parameters; group the row's place (number, issue, unit) into one object
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py`, `test_two_passed_rows_with_the_second_gone_from_github_exit_1_and_change_nothing_6608` repeats the two-row body, spec copy and faked GitHub setup of the earlier two-row cases; extract a shared fixture helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` is 733 lines; split the correction-on-GitHub cases into their own test file
+### When a `row-reworded` event of the run's own journal already names the `UNTRACED` row, its unit and list ID, the runner exits 1 with the `row-untraced:` line saying it was already corrected, and launches no `develop-row` leaf: an in-process case ⟦criterion 3⟧
+- Long Function: Extract Function — move the `verify-row` half of `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` into its own function (`propose` body is 32 non-blank lines, docstring excluded)
+- Long Function: Extract Function — move the per-correction write, event, comment and list update loop body of `correct` in `skills/tdd/scripts/veri/skill_edit_reword.py` into its own function (`correct` body is 37 non-blank lines)
+- test-only | Duplicated Code: Extract Function — the two-row `body = (...)` plus `ran = []` setup in the new journal case of `test_skill_edit_reword.py` repeats across the earlier cases; build it in one helper
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in `test_skill_edit_reword.py` takes 10 parameters
+- test-only | Large Module: Extract Class — `test_skill_edit_reword.py` is 757 lines; split the GitHub-write cases from the leaf-answer cases
