@@ -164,3 +164,22 @@ def test_main_tree_from_files_with_no_repository_above_start_answers_start_itsel
     (tmp_path / "x").mkdir()
 
     assert run_dir.main_tree_from_files(tmp_path / "x") == str(tmp_path / "x")
+
+
+@pytest.mark.parametrize("checkout, gitdir, pointer", [
+    ("super/lib/sub", "super/.git/modules/lib/sub", "../../.git/modules/lib/sub"),
+    ("sep", "sepgit", "{tmp}/sepgit"),
+], ids=["submodule", "separate-git-dir"])
+def test_main_tree_from_files_answers_a_checkout_whose_git_file_names_the_repositorys_own_git_directory_6670(
+        fake_processes, tmp_path, checkout, gitdir, pointer):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    (tmp_path / "super" / ".git").mkdir(parents=True)
+    (tmp_path / gitdir / "objects").mkdir(parents=True)
+    (tmp_path / checkout / "src" / "deep").mkdir(parents=True)
+    (tmp_path / checkout / ".git").write_text("gitdir: %s\n" % pointer.format(tmp=tmp_path))
+
+    answers = [run_dir.main_tree_from_files(tmp_path / checkout),
+               run_dir.main_tree_from_files(tmp_path / checkout / "src" / "deep")]
+
+    assert (answers, started.argvs) == ([str(tmp_path / checkout)] * 2, [])

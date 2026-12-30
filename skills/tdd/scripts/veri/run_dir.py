@@ -52,9 +52,9 @@ def main_tree(cwd=None, *, missing=_RAISE):
 
 def main_tree_from_files(start=None):
     """The main working tree above `start` (default: the current directory), found by reading `.git`
-    files, starting no process: walks up to the first `.git`; a directory is the tree itself, a file
-    names a gitdir whose `commondir` leads to the main tree. No `.git` up to the root answers
-    `start` itself. OSError when a linked gitdir has no readable `commondir`."""
+    files, starting no process: walks up to the first `.git`; a directory is the tree itself, as is a file
+    naming a gitdir that holds `objects`; any other gitdir's `commondir` leads to the main tree.
+    No `.git` up to the root answers `start` itself. OSError when a linked gitdir has no readable `commondir`."""
     start = os.getcwd() if start is None else start
     directory = os.path.abspath(start)
     while True:
@@ -65,6 +65,8 @@ def main_tree_from_files(start=None):
             with open(dotgit) as f:
                 gitdir = f.read().strip().removeprefix("gitdir:").strip()
             gitdir = os.path.join(directory, gitdir)
+            if os.path.isdir(os.path.join(gitdir, "objects")):
+                return directory
             with open(os.path.join(gitdir, "commondir")) as f:
                 common = os.path.join(gitdir, f.read().strip())
             return os.path.dirname(os.path.normpath(common))
