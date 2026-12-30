@@ -348,3 +348,24 @@ def test_6655_main_writes_no_unchecked_section_when_the_reason_file_states_no_un
 
     assert code == 0, err
     assert written == ["%s\nCloses #12 — ready\n\n%s" % (BEGIN, END)]
+
+
+def test_6655_main_a_second_write_over_a_body_holding_the_unchecked_section_leaves_it_there_once(
+        run_cli, pr_body, fake_processes, tmp_path):
+    before, after = "## Before\n\n- written by hand\n\n", "\n\n## Review notes\n\n- appended later\n"
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "verify-branch.reason").write_text("UNCHECKED: the gears mesh\nUNCHECKED: the spring recoils\n")
+    first = fake_gh_pr_body(fake_processes, "")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    second = fake_gh_pr_body(fake_processes, before + first[0] + after)
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    counts = [second[0].count(part) for part in ("## Behaviours the last review could not check",
+                                                 "- UNCHECKED: the gears mesh", "- UNCHECKED: the spring recoils")]
+    assert (counts, second) == ([1, 1, 1], [before + first[0] + after])
