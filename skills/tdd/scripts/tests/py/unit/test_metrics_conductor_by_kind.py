@@ -100,6 +100,15 @@ def test_6615_a_turn_whose_bash_command_also_runs_a_command_outside_the_reading_
     assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
 
 
+def test_6615_a_reading_command_followed_on_a_new_line_by_a_non_reading_command_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    mixed = calling(turn(1, 150), ("Bash", {"command": "cat a\ngit commit -m x"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*mixed, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
 def test_6615_a_turn_whose_reading_bash_command_redirects_output_to_a_file_is_of_kind_other(
         tmp_path, monkeypatch, capsys, metrics):
     writing = calling(turn(1, 150), ("Bash", {"command": "cat a > b"}))
