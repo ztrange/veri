@@ -1,6 +1,7 @@
 """The correction of an issue row the trace called untrue."""
 import os
 import re
+import sys
 
 import fused
 import issue_body
@@ -32,13 +33,16 @@ def _issue_sections(path):
 
 def propose(request, line):
     """Launches the develop-row leaf on the row of the UNTRACED `line`, then the verify-row leaf on the text it
-    answers with; nothing when the request's rows come from no file named issue-<n>-body."""
+    answers with; prints the develop-row answer's last line to stderr;
+    nothing when the request's rows come from no file named issue-<n>-body."""
     issue = getattr(request.rows, "issue", "")
     if not re.fullmatch(r"issue-\d+-body", os.path.basename(issue)):
         return
     _, row_id, reason = line.split(None, 2)
     old = dict(request.rows)[row_id]
     answer = _run_leaf("develop-row", ((b"UNIT", request.unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason)))
-    new = re.match(r"ROW \S+ (.+)", answer.strip().split("\n")[-1])
+    last = answer.strip().split("\n")[-1]
+    new = re.match(r"ROW \S+ (.+)", last)
     if new:
         _run_leaf("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))))
+    print(last, file=sys.stderr)

@@ -49,9 +49,10 @@ def test_an_untraced_row_of_an_issue_n_body_file_launches_develop_row_through_ru
     assert carried == [("run-leaf.sh", [True, True, True, True])]
 
 
-def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers):
+def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None):
     """Runs the step on `body` with the leaves faked: row A2 is traced UNTRACED, every other claim TRACED, and a leaf
-    named in `answers` answers that. Returns (leaf, command, prompt) per launch."""
+    named in `answers` answers that. Returns (leaf, command, prompt) per launch; `ran` takes the step's
+    (code, out, err)."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n")
@@ -77,8 +78,26 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers):
     monkeypatch.setattr(step, "subprocess", types.SimpleNamespace(
         run=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "abc1234\n", ""), PIPE=subprocess.PIPE))
 
-    run_cli(step, ["--added", "add A2", "issue-7-body", "unit.md"])
+    result = run_cli(step, ["--added", "add A2", "issue-7-body", "unit.md"])
+    if ran is not None:
+        ran.extend(result)
     return launched
+
+
+def test_a_cannot_answer_of_develop_row_launches_no_verify_row_and_exits_1_with_the_cannot_line_on_stderr_6608(
+        tmp_path, monkeypatch, run_cli):
+    cannot = "CANNOT A2 no true text keeps the ask"
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, {"develop-row": cannot}, ran)
+
+    code, _, err = ran
+    lines = err.split("\n")
+    assert ([name for name, _, _ in launched if name == "verify-row"], code,
+            any(line.startswith("skill-edit-step.sh: row-untraced:") for line in lines),
+            cannot in lines) == ([], 1, True, True), err
 
 
 def test_a_row_answer_of_develop_row_launches_verify_row_with_old_text_new_text_and_issue_sections_6608(

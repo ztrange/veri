@@ -193,7 +193,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `list_path(unit)`: the `REQUIREMENTS.md` beside a unit.
 
 ## skill_edit_reword
-- `propose(request, line)`: for the trace's `UNTRACED` `line` on a row of the `TraceRequest`, writes `.tdd/develop-row.prompt` from `prompts/develop-row.md` and runs the `develop-row` leaf to its end; when the last line of its answer is `ROW <id> <text>`, does the same for the `verify-row` leaf, its prompt from `prompts/verify-row.md` with the old text, the new text and the issue body's `## Problem`, `## Goal` and `## Acceptance criteria` sections, those it has; nothing when the request's rows are no `IssueRows` of a file named `issue-<n>-body`.
+- `propose(request, line)`: for the trace's `UNTRACED` `line` on a row of the `TraceRequest`, writes `.tdd/develop-row.prompt` from `prompts/develop-row.md` and runs the `develop-row` leaf to its end; when the last line of its answer is `ROW <id> <text>`, does the same for the `verify-row` leaf, its prompt from `prompts/verify-row.md` with the old text, the new text and the issue body's `## Problem`, `## Goal` and `## Acceptance criteria` sections, those it has; the last line of the `develop-row` answer is printed to stderr; nothing when the request's rows are no `IssueRows` of a file named `issue-<n>-body`.
 
 ## session_env
 - `strip_session_env(env)`: removes the Claude Code session variables, and values carrying a session id, from `env`.
