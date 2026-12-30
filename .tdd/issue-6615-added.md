@@ -67,6 +67,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: a veri script line whose `$(…)` only reads files (not a veri script) is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a veri script run with a `2>&1` redirect is not split at the `&` and stays `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a command that only names a veri script as an argument of another command (such as `git add x/scripts/a.sh`) is not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a reading command using other shell punctuation, such as `<` or a `( … )` subshell, is not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a reading command using other shell punctuation, such as `<` or a `( … )` subshell, is not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a redirect target must be exactly `/dev/null` or a descriptor digit, so a longer target that only starts that way is not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the `conductor.by_kind` table right-aligns its three figure columns ⟦passes-at-base⟧ ⟦branch-repair⟧

@@ -872,3 +872,15 @@ def test_6615_a_command_only_naming_a_veri_script_as_an_argument_of_another_comm
                        [*reading, answered("t0"), *staging, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_a_reading_bash_command_with_an_input_redirect_or_a_subshell_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = ["cat < a.py", "(cat a.py)", "cat a.py; (ls /r)"]
+    records = []
+    for number, command in enumerate(commands, start=1):
+        records += calling(turn(number, 140 + 10 * number), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 3}
