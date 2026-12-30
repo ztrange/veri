@@ -263,3 +263,15 @@ def test_6615_a_session_s_first_turn_running_only_a_veri_script_preceded_only_by
         as_block, *calling(turn(2, 160), ("Bash", command)), result(4.0, 1, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
+def test_6615_a_veri_script_named_through_the_skill_s_s_variable_bare_or_quoted_is_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    bare = calling(turn(2, 160), ("Bash", {"command": "$S/next-step.sh 6615"}))
+    quoted = calling(turn(3, 170), ("Bash", {"command": '"$S/next-step.sh" 6615'}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *bare, answered("t0"), *quoted, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 2}

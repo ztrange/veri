@@ -42,7 +42,7 @@ READING_TOOLS = {"Read", "Grep", "Glob"}
 
 READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
 
-VERI_SCRIPT = r"\S*/scripts/[\w-]+\.sh"
+VERI_SCRIPT = r"(?:\S*/scripts|\"?\$S)/[\w-]+\.sh"
 
 PUNCTUATION = "();<>|&\n"
 
