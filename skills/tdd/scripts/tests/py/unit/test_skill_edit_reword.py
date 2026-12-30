@@ -128,3 +128,19 @@ def test_the_verify_row_prompt_holds_neither_the_trace_reason_nor_a_develop_row_
     leaked = [[part for part in (REASON, *outside) if part in prompt]
               for name, _, prompt in launched if name == "verify-row"]
     assert leaked == [[]]
+
+
+def test_a_develop_row_answer_with_no_row_or_cannot_line_and_the_retries_spent_exits_2_naming_develop_row_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "The row reads fine to me."}, ran)
+
+    code, _, err = ran
+    named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "develop-row" in line
+                for line in err.split("\n"))
+    assert (code, named) == (2, True), err
