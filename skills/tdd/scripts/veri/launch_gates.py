@@ -7,6 +7,7 @@ import entry
 import event
 import event_log
 import full_run_lock
+import launch_evidence
 import leaf_timeout
 import leaf_watch
 import paths
@@ -237,7 +238,8 @@ def input_refusal(argv, step, role, leaf_env):
 def evidence_refusal(name, step, issue, exitfile):
     """Gates 16 to 18 of `launch_plan`: the refusal, or None."""
     refusing = f"supervise: refusing to launch {name}: "
-    if name.startswith("develop-green") and step and red_awaits_pass(step) and not ci_repair_step(issue, step):
+    if name.startswith("develop-green") and step and launch_evidence.red_unpassed(step) \
+            and not ci_repair_step(issue, step):
         return Refusal(f"{refusing}step {step} has no verify-red PASS after its latest red leaf", exit_file=exitfile)
     if name.startswith(("verify-red", "verify-green")) and not work_tree_hash():
         return Refusal(f"{refusing}the work-tree hash could not be computed", exit_file=exitfile)
