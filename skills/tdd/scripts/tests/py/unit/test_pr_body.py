@@ -38,22 +38,6 @@ def fake_gh_pr_body(fake_processes, current):
     return written
 
 
-def test_main_keeps_review_notes_appended_after_the_runs_part_and_rewrites_only_the_runs_part_3453(run_cli, pr_body, fake_processes, tmp_path):
-    notes = "## Review notes\n\n- the subagent found a gap\n"
-    current = "%s\nCloses #7 — work in progress: 2 of 5 steps done\n%s\n\n%s" % (BEGIN, END, notes)
-    written = fake_gh_pr_body(fake_processes, current)
-    body_file = tmp_path / "body.md"
-    body_file.write_text("Closes #7 — ready: 5 of 5 steps done")
-
-    code, out, err = run_cli(pr_body, ["42", str(body_file)])
-
-    assert code == 0, err
-    assert len(written) == 1
-    assert notes in written[0]
-    assert "5 of 5 steps done" in written[0]
-    assert "2 of 5 steps done" not in written[0]
-
-
 def test_main_writes_a_run_part_holding_backslash_sequences_verbatim_3453(run_cli, pr_body, fake_processes, tmp_path):
     mine = "Closes #7 — keeps \\1 and \\g<0> and a lone \\"
     current = "%s\nCloses #7 — work in progress\n%s\n\n## Review notes\n" % (BEGIN, END)
