@@ -64,6 +64,7 @@ THOSE_PATHS = "<those paths>"
 OWN = (os.fsencode('make test TESTS="%s"' % THOSE_PATHS), b'make test TESTS="<pytest file or node id>"')
 UNDECLARED = b"the test command"
 NO_RUNNER = "no runner owns"
+NO_RESULT = "no result: no path had a runner"
 
 
 def own_tree(root="."):
@@ -84,8 +85,8 @@ def quiet_prefix(root=".", claude_md=None):
                 'for f; do if printf "%%s\\n" "$o" | grep -qxF "%s $f"; then skipped="$skipped $f"; '
                 'else set -- "$@" "$f"; fi; done; shift $n; [ $# -gt 0 ] && [ $# -lt $n ] || break; done; '
                 '[ -z "$skipped" ] || { echo "skipped, %s:$skipped"; '
-                '[ $# -gt 0 ] || echo "no result: no path had a runner"; }; exit $r') % (os.fsdecode(found.command),
-                                                                                  NO_RUNNER, NO_RUNNER)
+                '[ $# -gt 0 ] || echo "%s"; }; exit $r') % (os.fsdecode(found.command),
+                                                                   NO_RUNNER, NO_RUNNER, NO_RESULT)
         return ["sh", "-c", loop, "sh"]
     return None
 
@@ -134,8 +135,8 @@ def run_lines(root=".", branch_base=""):
                 '[ $r = 0 ] && ran=1 || if [ $r = 2 ] && printf "%%s\\n" "$o" | grep -qxF "%s $f"; '
                 'then skipped="$skipped $f"; else s=$r; ran=1; fi; '
                 'done; [ -z "$skipped" ] || { echo "skipped, %s:$skipped"; '
-                '[ -n "$ran" ] || { echo "no result: no path had a runner"; exit 2; }; }; '
-                'exit ${s:-0}') % (command, NO_RUNNER, NO_RUNNER)
+                '[ -n "$ran" ] || { echo "%s"; exit 2; }; }; '
+                'exit ${s:-0}') % (command, NO_RUNNER, NO_RUNNER, NO_RESULT)
         changed = os.fsencode("sh -c %s sh %s" % (shlex.quote(loop), THOSE_PATHS))
         single = os.fsencode('sh -c %s sh "<test file>"' % shlex.quote(command))
     quiet = quiet_prefix(root, claude_md)

@@ -766,3 +766,56 @@ def test_6574_diff_step_catches_a_caller_break_only_a_kept_pin_outside_the_fast_
     rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
     assert (code, launched, answered, rejected) == (3, ["develop-diff", "verdict-diff"], ["caught"], False), (
         text, out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh and break-check.sh, every leaf and verifier"
+                     " faked")
+def test_6574_diff_step_gives_the_breaks_the_fast_command_alone_when_no_file_to_run_first_has_a_runner(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    made, plain_commit = [], commit_all
+
+    def a_minute_apart(*args, **kwargs):
+        made.append(None)
+        dated.setenv("GIT_COMMITTER_DATE", "@%d +0000" % (1_700_000_000 + 60 * len(made)))
+        return plain_commit(*args, **kwargs)
+
+    with monkeypatch.context() as dated:
+        dated.setitem(globals(), "commit_all", a_minute_apart)
+        replacement_group(wt, based={"CLAUDE.md": "veri: one test file: `echo \"no runner owns $1\"; exit 2`\n",
+                                     "tests__test_old.py": OLD_CASE.replace("shout('a')", "shout(' a ')")})
+    run_script = fused.run_script
+    launched = []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "CALLER_BREAK: app.py | %s | %s\nSUITE: make unit 2 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base == "wait-leaf.sh":
+            return 3 if args[0] == "verdict-diff" else 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    reason = wt / ".tdd" / "verify-diff.reason"
+    text = reason.read_text() if reason.exists() else ""
+    answers = wt / ".tdd" / "caller-breaks.out"
+    printed = answers.read_text().splitlines() if answers.exists() else []
+    answered = [line.rsplit(": ", 1)[1] for line in printed if line.startswith("CALLER_BREAK:")]
+    rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert (code, launched, answered, rejected) == (3, ["develop-diff", "verdict-diff"], ["caught"], False), (
+        text, out, err)

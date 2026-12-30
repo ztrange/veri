@@ -70,7 +70,9 @@ def start(step_run, reject):
     paths = tests + kept
     changed = green_half.changed_command(wt, fused_step.branch_base(LABEL, wt, n), paths)
     if changed and any(path in word for path in paths for word in changed):
-        command = ["sh", "-c", "%s && %s" % (shlex.join(changed), shlex.join(command))]
+        script = ('o=$(%s); r=$?; printf "%%s\\n" "$o"; [ $r = 0 ] || '
+                  'printf "%%s\\n" "$o" | grep -qxF %s || exit $r; %s')
+        command = ["sh", "-c", script % (shlex.join(changed), shlex.quote(run_line.NO_RESULT), shlex.join(command))]
     fused.checked(LABEL, DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
                   *command, cwd=wt)
     return True
