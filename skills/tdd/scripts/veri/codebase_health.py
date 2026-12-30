@@ -1,22 +1,48 @@
 """codebase-health.sh's measurement of a repository, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import fnmatch
 import json
+import os
 import sys
 
 import entry
 import git
 
 USAGE = "usage: codebase-health.sh"
+SOURCE_SUFFIXES = (".py", ".go", ".sh", ".js", ".css")
+TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
+
+
+def is_test_file(name):
+    *folders, base = name.split("/")
+    return (any(fnmatch.fnmatchcase(base, pattern) for pattern in TEST_NAMES)
+            or "tests" in folders or "testdata" in folders)
+
+
+def line_count(name):
+    with open(name, "rb") as source:
+        return sum(1 for _ in source)
+
+
+def size_figures(names):
+    figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0}
+    for name in names:
+        if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
+            kind = "test" if is_test_file(name) else "code"
+            figures[kind + "_files"] += 1
+            figures[kind + "_lines"] += line_count(name)
+    return figures
 
 
 def main(argv):
     refused = entry.no_arguments(argv, USAGE)
     if refused is not None:
         return refused
-    if not any(name.endswith(".py") for name in git.tracked_files()):
-        print("codebase-health.sh: no tracked .py file, nothing to measure", file=sys.stderr)
+    names = git.tracked_files()
+    if "go.mod" not in names and not any(name.endswith(".py") for name in names):
+        print("codebase-health.sh: no tracked .py file or root go.mod, nothing to measure", file=sys.stderr)
         return 3
-    print(json.dumps({"commit": git.out("rev-parse", "HEAD")}))
+    print(json.dumps({"commit": git.out("rev-parse", "HEAD"), **size_figures(names)}))
 
 
 if __name__ == "__main__":

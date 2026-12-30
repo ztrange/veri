@@ -1,0 +1,62 @@
+"""Cases for codebase_health.py over real git repositories, so that "tracked" and "symbolic link" are git's own."""
+import importlib
+import json
+
+import pytest
+
+from repo_builder import commit_all, git, new_repo
+
+
+def lines(count):
+    return "x\n" * count
+
+
+SOURCES = {
+    "app.py": "x\nx\nx",
+    "main.go": lines(2),
+    "run.sh": lines(4),
+    "web/app.js": lines(5),
+    "web/style.css": lines(6),
+    "pkg/helpers_test.py": lines(7),
+    "test_app.py": lines(11),
+    "pkg/main_test.go": lines(12),
+    "pkg/conftest.py": lines(13),
+    "tests/helper.sh": lines(14),
+    "a/b/testdata/fixture.js": lines(15),
+    "web/tests/deep/x.css": lines(16),
+    "README.md": lines(100),
+    "config.yml": lines(100),
+    "web/types.ts": lines(100),
+}
+
+
+def counts(out):
+    printed = json.loads(out or "{}")
+    return {key: printed.get(key) for key in ("code_files", "code_lines", "test_files", "test_lines")}
+
+
+@pytest.mark.process("git ls-files over a repository holding a symbolic link and an untracked file")
+@pytest.mark.parametrize("go_mod", [False, True], ids=["python", "go"])
+def test_counts_the_tracked_code_and_test_files_and_their_lines(tmp_path, run_cli, go_mod):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    files = dict(SOURCES, **({"go.mod": "module example.test/m\n"} if go_mod else {}))
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    (repo / "link.py").symlink_to("app.py")
+    (repo / "tests" / "link.sh").symlink_to("helper.sh")
+    commit_all(repo, "tree")
+    (repo / "untracked.py").write_text(lines(50))
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, counts(out)) == (0, {"code_files": 6, "code_lines": 27, "test_files": 6, "test_lines": 81})
+    if go_mod:
+        git(repo, "rm", "-q", "app.py", "link.py", "test_app.py", "pkg/conftest.py", "pkg/helpers_test.py")
+        (repo / "untracked.py").unlink()
+        commit_all(repo, "no python")
+
+        code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+        assert (code, counts(out)) == (0, {"code_files": 4, "code_lines": 17, "test_files": 4, "test_lines": 57})
