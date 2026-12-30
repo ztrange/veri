@@ -305,3 +305,11 @@ def test_tool_idleness_is_seen_unchanged_and_no_reason_one_second_short_of_the_w
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
     assert leaf_signs.tool_idleness((100, 7), 699, 7, [], 600) == ((100, 7), "")
+
+
+@pytest.mark.parametrize("last_cpu, cpu", [(7, 9), (7, None), (None, None)],
+                         ids=["changed", "not_made", "never_made"])
+def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_cpu_changed_or_was_not_read(last_cpu, cpu):
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, last_cpu), 750, cpu, [], 600) == ((750, cpu), "")
