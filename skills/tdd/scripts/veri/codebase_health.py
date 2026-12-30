@@ -51,8 +51,11 @@ def function_count(name):
 
 def python_total_tests():
     collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "-q"], capture_output=True)
+    if collection.returncode == 0:
+        return {"total_tests": sum(b"::" in line for line in collection.stdout.splitlines())}
     print(f"{NAME}: total_tests left out: pytest collection exited {collection.returncode}",
           file=sys.stderr)
+    return {}
 
 
 def size_figures(names):
@@ -79,7 +82,7 @@ def size_figures(names):
         del figures["functions"]
         print(f"{NAME}: functions left out: {unparsed} does not parse", file=sys.stderr)
     if language == ".py":
-        python_total_tests()
+        figures.update(python_total_tests())
     return figures
 
 

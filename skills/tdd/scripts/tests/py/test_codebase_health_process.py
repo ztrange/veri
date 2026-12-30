@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from conftest import STARTS_PYTEST_EXEMPT
 from repo_builder import commit_all, git, new_repo
 
 
@@ -60,3 +61,24 @@ def test_counts_the_tracked_code_and_test_files_and_their_lines(tmp_path, run_cl
         code, out, _ = run_cli(codebase_health, [], cwd=repo)
 
         assert (code, counts(out)) == (0, {"code_files": 4, "code_lines": 17, "test_files": 4, "test_lines": 57})
+
+
+@pytest.mark.process("git ls-files and a real pytest collection at the root of a Python repository")
+def test_total_tests_is_the_number_of_cases_pytest_collects_at_the_root_each_parametrized_case_counted(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py collects the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "test_cases.py").write_text(
+        "import pytest\n\n\n"
+        "def test_plain():\n    pass\n\n\n"
+        '@pytest.mark.parametrize("n", [1, 2, 3])\n'
+        "def test_each(n):\n    pass\n")
+    (repo / "pkg").mkdir()
+    (repo / "pkg" / "test_box.py").write_text("class TestBox:\n    def test_method(self):\n        pass\n")
+    commit_all(repo, "cases")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, json.loads(out or "{}").get("total_tests")) == (0, 5)
