@@ -16,11 +16,12 @@ def open_tool_call(text, head_of):
             content = record["message"]["content"]
             if record.get("type") == "tool_progress":
                 continue
-            for block in content:
-                if isinstance(block, dict) and block.get("type") == "tool_use":
-                    call = block
-                elif isinstance(block, dict) and block.get("type") == "tool_result":
-                    answered.add(block.get("tool_use_id"))
+            blocks = iter(content)
         except (KeyError, TypeError, ValueError):
             continue
+        for block in blocks:
+            if isinstance(block, dict) and block.get("type") == "tool_use":
+                call = block
+            elif isinstance(block, dict) and block.get("type") == "tool_result":
+                answered.add(block.get("tool_use_id"))
     return None if call is None or call.get("id") in answered else f"{call.get('name')} (0s)"
