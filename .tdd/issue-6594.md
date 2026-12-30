@@ -11,4 +11,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a direct create or body update that fails for a reason other than a secondary rate limit keeps the queued `issue` entry, in `refactor_candidates.replace_or_create` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a direct create or body update that fails for a reason other than a secondary rate limit keeps the queued `issue` entry, in `verify_branch.record_moved_gaps` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `github_queue.drop_issue` rewrites the queue only while holding `.tdd/github-queue.lock` ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `github_queue.drop_issue` does nothing when the queue is emptied between its first check and taking the lock ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: `github_queue.drop_issue` does nothing when the queue is emptied between its first check and taking the lock ⟦passes-at-base⟧ ⟦branch-repair⟧
