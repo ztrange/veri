@@ -25,7 +25,7 @@ class Attempts:
         self.rejected = {}
 
     def attempt_in(self, phase, step, attempt):
-        if not phase or not step:
+        if not phase:
             return None
         return self.attempts_spent.setdefault((step, phase, attempt), {WALL: 0, DOLLARS: 0.0})
 
