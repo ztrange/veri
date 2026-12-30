@@ -190,3 +190,10 @@
 - Magic Literal: Replace Magic Literal — name `"go.mod"`, `".py"` and `"functions_tested"`, each written out 3 or more times in `codebase_health.py`
 - test-only | Duplicated Code: Extract Function — the loop that writes the tracked files, followed by `answer_git`, is repeated at `test_codebase_health.py:614-617` (the earlier `build_bytes` case) and `:628-631` (this step's case); move it into one helper
 - test-only | Large Module: Move Function — `test_codebase_health.py` is 639 lines; move the Go or `build_bytes` cases to a test file of their own
+### in a Go repository whose programs `go` cannot list or build, such as one with a `.go` file that does not compile, `build_bytes` is left out and named on stderr, every other figure still printed, exit 0; medium, `process`, a real `go`, in `test_codebase_health_process.py` ⟦criterion 4⟧
+- Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` has 49 counted lines; extract the per-file counting loop from the figure assembly after it
+- Deep Nesting: Extract Function — in `size_figures`, the Go and Python function counting sits more than 3 blocks deep (for, if, if, try, if); move it into its own function
+- Repeated Switch: Extract Function — `size_figures` branches on `language == ".py"` twice in a row; give each language one function that returns its figures and reasons
+- Magic Literal: Replace Magic Literal — `"build_bytes"` is written 3 times and `"go.mod"` 4 or more times in `codebase_health.py`; name each as a constant
+- test-only | Duplicated Code: Extract Function — the loop that writes `files` into the repository and then calls `commit_all` repeats across the Go cases and the counting case in `test_codebase_health_process.py`, this step's case among them; extract one helper
+- test-only | Large Module: Extract Class — `test_codebase_health_process.py` is 431 lines; move the Go cases into their own test file
