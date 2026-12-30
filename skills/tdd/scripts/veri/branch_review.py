@@ -21,4 +21,6 @@ def passed_tip(run, tip, review, repair):
     if os.path.exists(passed) and open(passed).read().strip() == tip:
         return tip, None
     code, halted = review(run)
+    if code == 1:
+        return None, repair(run.n, run.wt)
     return None, halted or code
