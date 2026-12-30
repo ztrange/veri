@@ -162,3 +162,4 @@ applied | f933bba6042fe2c2aa6e410d3cbaef161cc3a07c | Magic Literal: Replace Magi
 not-done | no-progress | Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` has a body over 30 lines; extract the verify-and-write branch after a `ROW` answer into its own function
 taken | Data Clumps: Introduce Parameter Object — `unit`, `read` and `new` travel together in the signatures of `_replaced` and `_write_row`
 applied | f9bdb2eace6d385d8bc3466e2cd2b2390f89dc43 | Data Clumps: Introduce Parameter Object — `unit`, `read` and `new` travel together in the signatures of `_replaced` and `_write_row`	refactor: Introduce Parameter Object for unit, read and new in skill_edit_reword.py (#6608)
+taken | Magic Literal: Replace Magic Literal — the `skill-edit-step.sh` message prefix and the `ROW` and `PASS` answer words are each written out 3 or more times in `skill_edit_reword.py`
