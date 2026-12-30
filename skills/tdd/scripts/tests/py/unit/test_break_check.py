@@ -3766,3 +3766,30 @@ def test_6585_a_red_group_whose_rows_are_all_caught_by_a_test_file_gets_no_furth
 
     assert command_runs == [set(), set(names)], (out, err)
     assert (code, out) == (0, "first: caught\nsecond: caught\n"), err
+
+
+def test_6585_of_two_identical_rows_one_held_as_stuck_is_left_out_of_its_groups_split_and_each_row_is_answered_once(
+    run_cli, fake_processes, tmp_path
+):
+    (tmp_path / "one.py").write_bytes(b"first = 1\n")
+    (tmp_path / "two.py").write_bytes(b"second = 2\n")
+    twice = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
+    other = {"name": "second", "file": "two.py", "old": "second = 2", "new": "second = 20"}
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in (twice, other, twice)))
+
+    def first_alone_loads_no_tests(line, **kwargs):
+        first = twice["new"] in (tmp_path / "one.py").read_text()
+        second = other["new"] in (tmp_path / "two.py").read_text()
+        if first and not second:
+            return NOT_LOADED
+        return (int(first), "", "")
+
+    fake_processes.answers(
+        {"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=first_alone_loads_no_tests
+    )
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
+
+    assert sorted(out.splitlines()) == ["first: no-answer", "first: no-answer", "second: unpinned"], err
+    assert code == 2
