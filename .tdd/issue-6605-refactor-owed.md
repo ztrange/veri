@@ -124,3 +124,11 @@
 - Long Function: Extract Function — `size_figures` in `skills/tdd/scripts/veri/codebase_health.py` has a body of 40 non-blank lines; move the per-file counting loop into its own function
 - Mysterious Name: Change Function Declaration — `record_line_1_calls` in `skills/tdd/scripts/veri/codebase_health.py` records no calls; it writes the recorder plugin and returns the `PYTHONPATH` that exposes it, so name it for installing the recorder
 - test-only | Duplicated Code: Extract Function — the cases in `skills/tdd/scripts/tests/py/test_codebase_health_process.py` that start pytest, including the two `functions_tested` ones, repeat the same exemption, module import and `new_repo` setup; move it into one helper or fixture
+### in a Python repository whose own environment has no coverage.py, the fast command still runs and gives `unit_tests` and `unit_seconds`, and `functions_tested` alone is left out and named on stderr, exit 0 (PRD call C9); medium, `process`, in `test_codebase_health_process.py` ⟦criterion 2⟧
+- Long Function: Extract Function — split the coverage setup and run, and the reading of its results, out of `fast_run_figures` in `codebase_health.py`
+- Long Function: Extract Function — move the per-file tallying out of `size_figures` in `codebase_health.py`
+- Deep Nesting: Extract Function — move the function counting nested inside the loop, `if`s and `try` of `size_figures` into its own function
+- Magic Literal: Replace Magic Literal — name `"go.mod"`, `".py"` and `"functions_tested"`, each written out 3 or more times in `codebase_health.py`
+- Leaky Scope: Move Statements into Function — move the module-level constants that only one function uses (for example `LINE_LIMITS`, `COVERAGE_CONFIG`, `READ_ARCS`) into those functions in `codebase_health.py`
+- test-only | Duplicated Code: Extract Function — the `STARTS_PYTEST_EXEMPT` setitem and `import_module("veri.codebase_health")` preamble repeated across the cases in `test_codebase_health_process.py`, this step's case included
+- test-only | Duplicated Code: Extract Function — the repeated commit, `run_cli`, `json.loads(out or "{}")` and assert tail of the cases in `test_codebase_health_process.py`
