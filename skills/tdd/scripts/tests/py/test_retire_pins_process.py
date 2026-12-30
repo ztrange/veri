@@ -1114,3 +1114,36 @@ def test_6574_an_unchanged_kept_pin_with_its_title_on_the_line_after_the_call_is
     assert (accepted, renamed) == (
         None, "REJECT: cases or test files the run's Surround commits added are still at HEAD: "
               "tests/pins.test.ts::renamed pin\n")
+
+
+@pytest.mark.process("a real git repository whose history names the Surround commits")
+@pytest.mark.parametrize("preamble", [
+    pytest.param("import pytest\n\n\n", id="parsed"),
+    pytest.param("import pytest\n\nprint 'a syntax the running Python cannot parse'\n\n\n", id="unparsed"),
+])
+def test_6574_a_kept_pin_with_only_an_added_decorator_is_rejected(tmp_path, monkeypatch, preamble):
+    retire_pins = importlib.import_module("veri.retire_pins")
+    wt = tmp_path / "repo"
+    new_repo(wt, branch="tdd/12-retire")
+    (wt / "tests").mkdir()
+    (wt / ".tdd").mkdir()
+
+    def commit(surround, box):
+        (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [%s] %s\n- [ ] %s\n" % (box, surround, RETIRE))
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "c")
+        return git(wt, "rev-parse", "HEAD")
+
+    (wt / "tests" / "test_old.py").write_text(_case("test_old"))
+    commit(SURROUND, " ")
+    pin = wt / "tests" / "test_pins.py"
+    pin.write_text(preamble + _case("test_pins_reader"))
+    step_base = commit(SURROUNDED, "x")
+    pin.write_text(preamble + "@pytest.mark.skip\n" + _case("test_pins_reader"))
+    git(wt, "add", "-A")
+    git(wt, "commit", "-q", "-m", "skip the kept pin")
+
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    reason = retire_pins.pins_left(str(wt), step_base, {("tests/test_pins.py", "test_pins_reader")})
+
+    assert (reason or "").startswith("REJECT:") and "tests/test_pins.py::test_pins_reader" in reason, reason
