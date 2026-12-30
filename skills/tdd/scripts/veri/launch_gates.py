@@ -10,10 +10,8 @@ import launch_evidence
 import leaf_timeout
 import leaf_watch
 import paths
-import pinned_scripts
 import run_dir
-import run_pins
-import tree_digest
+import snapshot_drift
 import tunables
 from frozen_record import pass_marker_current, work_tree_hash
 from leaf_alive import ends_in_time, live_leaf
@@ -130,28 +128,6 @@ def whole_number_refusal(var, value):
     return None
 
 
-def snapshot_change(issue):
-    """Why a leaf of run <issue> may not launch from the skill snapshot supervise runs from, or None: the first
-    entry that differs from the digest recorded at extraction (the marker included), a missing digest, or what
-    could not be read. Whether supervise runs from a snapshot is the name of the directory it runs from
-    (`veri-snapshot-*`, which run-conductor.sh makes), a fact no leaf removes by deleting a file; a skill run from
-    any other directory, or an unpinned run (VERI_SKILL_UNPINNED=1), is not checked."""
-    snapshot = os.path.dirname(HERE)
-    if not issue or tunables.read("VERI_SKILL_UNPINNED") == "1" \
-            or not os.path.basename(snapshot).startswith(pinned_scripts.SNAPSHOT_PREFIX):
-        return None
-    try:
-        main = run_dir.main_tree_from_files()
-        recorded = run_pins.snapshot_digest(issue, main)
-        if recorded is None:
-            return f"the skill snapshot {snapshot} has no recorded digest " \
-                   f"{run_dir.issue_file(main, issue, run_pins.SNAPSHOT_DIGEST)}"
-        changed = tree_digest.first_change(tree_digest.parse_digest(recorded), snapshot)
-    except (OSError, ValueError, RecursionError) as error:
-        return f"the skill snapshot {snapshot} could not be checked: {error}"
-    return changed and f"the skill snapshot {changed} changed since extraction"
-
-
 def argument_refusal(argv):
     """Gates 1 and 2 of `launch_plan`: the refusal, or None."""
     if not argv or not argv[0]:
@@ -253,7 +229,7 @@ def owner_refusal(name, ownerfile, exitfile):
 
 def snapshot_refusal(issue, name, role, leaf_env):
     """Gate 20 of `launch_plan`: the refusal, or None."""
-    changed = snapshot_change(issue)
+    changed = snapshot_drift.drift(issue, HERE)
     return launch_refused(role, leaf_env, name, changed) if changed else None
 
 
@@ -316,7 +292,7 @@ def launch_plan(argv):
     | 20| run from a `veri-snapshot-*` directory      | `… the skill snapshot <file> changed …`   | yes     | yes     |
     |   | whose entry (the marker included) differs   | `… the skill snapshot <s> has no …`       | yes     | yes     |
     |   | from the run's recorded digest, no digest   | `… the skill snapshot <s> could not …`    | yes     | yes     |
-    |   | recorded, or unreadable (`snapshot_change`) |                                           |         |         |
+    |   | recorded, or unreadable                     |                                           |         |         |
 
     Gates 1-9 change nothing on disk; from gate 10 on the working directory is the work tree.
     """
