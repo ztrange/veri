@@ -1,6 +1,7 @@
 """Whether the inputs a leaf was launched with are usable."""
 import os
 
+import stop_requested
 import tunables
 
 
@@ -17,4 +18,9 @@ def unusable(argv, step):
             return f"the prompt file {argv[2]} does not exist"
         if os.path.isfile(argv[2]) and not os.path.getsize(argv[2]):
             return f"the prompt file {argv[2]} is empty"
+    if os.path.isfile(stop_requested.FILE):
+        with open(stop_requested.FILE) as requested:
+            mode = requested.read().strip()
+        if mode in ("at-leaf", "now"):
+            return f"a stop ({mode}) is pending"
     return None

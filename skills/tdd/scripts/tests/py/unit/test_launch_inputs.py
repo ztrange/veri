@@ -71,3 +71,13 @@ def test_run_leaf_with_an_empty_prompt_file_is_named(tmp_path, monkeypatch):
     answer = launch_inputs.unusable(["develop-red", "run-leaf.sh", "blank.md"], "")
 
     assert answer == "the prompt file blank.md is empty"
+
+
+@pytest.mark.parametrize("mode", ["at-leaf", "now"])
+def test_pending_stop_is_named(tmp_path, monkeypatch, mode):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "stop").write_text(f" {mode} \n")
+
+    assert launch_inputs.unusable(PLAIN, "") == f"a stop ({mode}) is pending"
