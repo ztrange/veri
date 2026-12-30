@@ -138,3 +138,26 @@ def test_drift_says_why_the_snapshot_could_not_be_checked(tmp_path, monkeypatch,
 
     assert answer.startswith(f"the skill snapshot {snapshot} could not be checked: ")
     assert answer.endswith(error_text(digest, scripts))
+
+
+@pytest.mark.parametrize("dot_git, error_text", [
+    (lambda gone: f"gitdir: {gone}\n".encode(),
+     lambda gone: f"[Errno 2] No such file or directory: '{gone / 'commondir'}'"),
+    (lambda gone: b"\xff",
+     lambda gone: "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"),
+], ids=["gitdir-does-not-exist", "dot-git-not-utf-8"])
+def test_drift_says_why_when_the_main_tree_cannot_be_found(tmp_path, monkeypatch, dot_git, error_text):
+    gone = tmp_path / "gone"
+    linked = tmp_path / "wt"
+    linked.mkdir()
+    (linked / ".git").write_bytes(dot_git(gone))
+    monkeypatch.chdir(linked)
+    monkeypatch.delenv("VERI_SKILL_UNPINNED", raising=False)
+    snapshot = tmp_path / (pinned_scripts.SNAPSHOT_PREFIX + "x")
+
+    snapshot_drift = importlib.import_module("veri.snapshot_drift")
+
+    answer = snapshot_drift.drift("7", str(snapshot / "scripts"))
+
+    assert answer.startswith(f"the skill snapshot {snapshot} could not be checked: ")
+    assert answer.endswith(error_text(gone))

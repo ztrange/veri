@@ -13,8 +13,8 @@ def drift(issue, scripts):
     if not issue or tunables.read("VERI_SKILL_UNPINNED") == "1" \
             or not os.path.basename(snapshot).startswith(pinned_scripts.SNAPSHOT_PREFIX):
         return None
-    root = run_dir.main_tree_from_files()
     try:
+        root = run_dir.main_tree_from_files()
         digest = run_pins.snapshot_digest(issue, root)
         if digest is None:
             digest_file = run_dir.issue_file(root, issue, run_pins.SNAPSHOT_DIGEST)
