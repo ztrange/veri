@@ -48,7 +48,7 @@ PUNCTUATION = "();<>|&\n"
 
 JOINERS = {"", "|", ";", "&&", "||"}
 
-JOINED = r"\s*(?:;|&&|\|\|?|\n)\s*"
+JOINED = r"\s*(?:;|&&|&\s|\|\|?|\n)\s*"
 
 REDIRECTS = {">": "/dev/null", ">&": r"\d"}
 

@@ -178,3 +178,14 @@ def test_6615_a_turn_whose_bash_command_mixes_a_veri_script_with_git_status_is_o
                        [*reading, answered("t0"), *mixing, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_a_turn_whose_bash_command_joins_a_veri_script_and_git_status_by_a_single_ampersand_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    mixing = calling(turn(2, 160), ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/next-step.sh 6615 & git status"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *mixing, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
