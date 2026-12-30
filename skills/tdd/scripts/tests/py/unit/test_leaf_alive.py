@@ -61,3 +61,19 @@ def test_6635_live_leaf_answers_none_when_the_first_field_is_not_a_positive_deci
     monkeypatch.setattr(os, "kill", lambda pid, sig: None)
 
     assert leaf_alive.live_leaf(str(ownerfile)) is None
+
+
+@pytest.mark.parametrize("error", [ProcessLookupError, PermissionError])
+def test_6635_live_leaf_answers_none_when_the_pid_probe_raises_an_oserror(tmp_path, monkeypatch, error):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("4242 verify\n")
+    monkeypatch.chdir(tmp_path)
+
+    def kill(pid, sig):
+        if (pid, sig) == (4242, 0):
+            raise error(pid)
+
+    monkeypatch.setattr(os, "kill", kill)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) is None
