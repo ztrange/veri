@@ -396,6 +396,15 @@ def test_run_holds_the_issue_the_outcome_the_done_marks_seconds_and_every_bail_i
                              {"cause": "needs-user", "classification": None, "phase": "", "step": "two"}]}
 
 
+def test_6645_run_caused_by_is_the_last_caused_by_events_number_as_a_string(tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [mark(100, "caused-by", caused_by="8"), mark(200, "caused-by", caused_by="7")])
+    monkeypatch.chdir(tmp_path)
+
+    run = as_json(metrics, capsys)["run"]
+
+    assert run.get("caused_by") == "7"
+
+
 def test_6313_run_github_calls_is_the_number_of_calls_noted_for_the_issue_over_every_day_file_and_kind(
         tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, [mark(100, "step-start", step="one")])
