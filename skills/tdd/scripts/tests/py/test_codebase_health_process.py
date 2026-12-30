@@ -82,3 +82,23 @@ def test_total_tests_is_the_number_of_cases_pytest_collects_at_the_root_each_par
     code, out, _ = run_cli(codebase_health, [], cwd=repo)
 
     assert (code, json.loads(out or "{}").get("total_tests")) == (0, 5)
+
+
+@pytest.mark.process("git ls-files and a real pytest collection under the repository's own pytest.ini")
+def test_total_tests_counts_each_collected_case_when_the_repositorys_pytest_ini_adds_q_to_the_options(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py collects the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "pytest.ini").write_text("[pytest]\naddopts = -q\n")
+    (repo / "test_cases.py").write_text(
+        "import pytest\n\n\n"
+        "def test_plain():\n    pass\n\n\n"
+        '@pytest.mark.parametrize("n", [1, 2, 3])\n'
+        "def test_each(n):\n    pass\n")
+    commit_all(repo, "cases")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, json.loads(out or "{}").get("total_tests")) == (0, 4)

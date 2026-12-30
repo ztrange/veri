@@ -50,7 +50,7 @@ def function_count(name):
 
 
 def python_total_tests():
-    collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "-q"], capture_output=True)
+    collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "--verbosity=-1"], capture_output=True)
     if collection.returncode == 0:
         return {"total_tests": sum(b"::" in line for line in collection.stdout.splitlines())}
     print(f"{NAME}: total_tests left out: pytest collection exited {collection.returncode}",
