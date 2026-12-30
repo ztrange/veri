@@ -409,3 +409,15 @@ def test_6615_a_turn_repeating_a_veri_script_that_exited_0_printing_exit_code_3_
                        [*first, printed, *repeating, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "next": 1}
+
+
+def test_6615_a_turn_repeating_a_command_that_just_exited_3_beside_a_call_repeating_none_is_of_kind_other_not_wait(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615"}
+    first = calling(turn(1, 150), ("Bash", command))
+    mixing = calling(turn(2, 160), ("Bash", command), ("Read", {"file_path": "/r/a.py"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*first, failed("t0", 3), *mixing, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
