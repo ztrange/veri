@@ -31,7 +31,7 @@ def live_leaf(ownerfile, root=""):
     except OSError:
         return None
     name = "".join(rest).strip()
-    if name and os.path.exists(run_dir.run_file(root, f"{name}.exit")):
+    if os.path.exists(run_dir.run_file(root, f"{name}.exit")):
         return None
     if not re.fullmatch(r"0*[1-9][0-9]*", pid):
         return None
