@@ -2,7 +2,6 @@
 import os
 import re
 import sys
-import tempfile
 
 import event
 import fused
@@ -11,7 +10,8 @@ import prompt_template
 import requirements
 import tunables
 from extract_result import extract
-from github import gh_issue_edit, gh_issue_view
+from github import gh_issue_view
+from github_queue import replace_body
 from paths import SCRIPTS
 
 
@@ -42,10 +42,7 @@ def _write_row(number, old, new):
     for i, line in enumerate(lines):
         if line.startswith("|") and requirements.split_cells(line)[2] == old:
             lines[i] = line.replace(old, new)
-    with tempfile.NamedTemporaryFile("w") as f:
-        f.write("\n".join(lines))
-        f.flush()
-        gh_issue_edit(number, f.name)
+    replace_body(number, "\n".join(lines))
 
 
 def propose(request, line):
