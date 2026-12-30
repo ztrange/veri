@@ -693,6 +693,31 @@ def test_a_pass_answer_of_verify_row_posts_a_row_reworded_comment_with_id_old_ne
         [("7", [True, True, True, True])], ["row-reworded"])
 
 
+def test_the_comment_posted_on_a_pass_starts_with_the_row_reworded_heading_line_read_as_veris_own_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    github = importlib.import_module("veri.comment").github
+    posted = []
+
+    def comment_on_github(number, text):
+        posted.append(text)
+        return "https://github.test/c/1\n"
+
+    monkeypatch.setattr(github, "gh_issue_comment", comment_on_github)
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.", "verify-row": "PASS true of the code"})
+
+    assert [(text.split("\n")[0], text.startswith(github.VERI_COMMENT_PREFIXES)) for text in posted] == [
+        ("### ✏️ Row reworded — A2", True)]
+
+
 def test_no_answer_from_github_to_the_row_reworded_comment_not_queued_exits_2_with_old_and_new_text_6608(
         tmp_path, monkeypatch, run_cli, fake_processes):
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
