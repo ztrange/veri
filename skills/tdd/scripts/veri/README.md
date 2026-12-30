@@ -628,6 +628,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `snapshot_drift`: whether the skill snapshot a run's leaves launch from has changed; `drift(issue, scripts)` answers None for a run that needs no refusal.
 - `leaf_alive`: whether the leaf an owner file names is alive, and the bounded wait for it to end.
 - `leaf_watch`: when a running leaf is stuck. `watch_leaf(holder, launch, leaf, clocks, alive_every)` watches it until it ends or is killed, `(status, reason, rc)`; `Watch` holds a launch's kill settings and `Clocks(log, waitfile, watch, t0, a0)` one attempt's kill windows; `how_it_ended(leaf, rcfile)`, `kill_stuck(launch, leaf, reason)`, `poll_setting()`, `pause(poll)`, `now()`, `mtime_of(path)`, `lock_waiting(marker)`; and the stream-log readers `log_growth(log, offset)`, `heartbeat_line(line)`, `command_head(command)` (cut at `TOOL_COMMAND_LIMIT`), `in_flight_tool(text)` and `log_in_flight_tool(log)`.
+- `leaf_signs`: the signs that tell whether a running leaf is stuck: `poll_interval()`, the text `VERI_POLL` is set to.
 - `leaf-launchable.sh`: probe whether a leaf can launch here.
 - `permission_probe`: probe whether `claude` may run under `bypassPermissions` here (one haiku turn writing probe files), and read the permission settings that decide it.
 - `leaf-model.sh`: resolve the model a leaf runs on.
