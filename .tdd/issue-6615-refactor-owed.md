@@ -156,3 +156,4 @@ not-done | no-progress | Large Module: Extract Class — `skills/tdd/scripts/ver
 not-done | no-progress | Large Module: Extract Class — `metrics_sessions.py` is 422 lines; move the call classification (`printed_status`, `only_reads`, `call_kind` and their patterns) into its own module
 taken | Deep Nesting: Extract Function — in `only_reads` (`metrics_sessions.py`), the `return False` for a command outside `READING_COMMANDS` sits 4 blocks deep; extract the per-word check
 applied | cb6541ba531cb090d78db9bf7355e53ca11e9e4f | Deep Nesting: Extract Function — in `only_reads` (`metrics_sessions.py`), the `return False` for a command outside `READING_COMMANDS` sits 4 blocks deep; extract the per-word check	chore: record the structural pass's taken candidate (#6615)
+taken | Magic Literal: Replace Magic Literal — the `"name"` key is written out 3 or more times in `call_kind` (`metrics_sessions.py`); give it a constant like the other record keys
