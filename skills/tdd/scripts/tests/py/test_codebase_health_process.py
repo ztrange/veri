@@ -319,3 +319,31 @@ def test_without_coverage_in_the_repositorys_environment_only_functions_tested_i
              for line in err.splitlines() if key in line]
     assert (code, printed.get("unit_tests"), "unit_seconds" in printed,
             printed.get("functions_tested", "left out"), named) == (0, 1, True, "left out", ["functions_tested"])
+
+
+@pytest.mark.process("git ls-files and a real go test run by the fast command, with coverage turned on through GOFLAGS")
+def test_functions_tested_of_a_go_repository_counts_the_functions_the_fast_run_entered_from_any_package(
+        tmp_path, run_cli):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./...`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "lib/lib.go": ("package lib\n\n"
+                       "func Own() int {\n\treturn 1\n}\n\n"
+                       "func FromOtherPackage() int {\n\treturn 2\n}\n\n"
+                       "func Never() int {\n\treturn 3\n}\n"),
+        "lib/lib_test.go": ('package lib\n\nimport "testing"\n\n'
+                            "func TestOwn(t *testing.T) {\n\tOwn()\n}\n"),
+        "app/app_test.go": ('package app\n\nimport (\n\t"testing"\n\n\t"example.test/m/lib"\n)\n\n'
+                            "func TestOther(t *testing.T) {\n\tlib.FromOtherPackage()\n}\n"),
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 2)

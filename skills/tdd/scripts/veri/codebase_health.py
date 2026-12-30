@@ -1,6 +1,7 @@
 """codebase-health.sh's measurement of a repository, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
+import collections
 import fnmatch
 import json
 import os
@@ -28,6 +29,7 @@ NAMED_PACKAGE = re.compile(r"^(\w[\w.-]*)", re.MULTILINE)
 GO_REQUIRE = re.compile(r"^require (?:\(((?://.*$|[^)/]|/(?!/))*)\)|(.*))", re.MULTILINE)
 GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
 GO_MODULE = re.compile(r" v\S+(.*)")
+GO_MODULE_PATH = re.compile(r"^module\s+(\S+)", re.MULTILINE)
 PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
 PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
@@ -205,13 +207,30 @@ def go_dependencies():
             "dependencies_direct": sum("// indirect" not in comment for comment in comments)}
 
 
-def go_fast_run_figures(unit_tests):
+def go_entered(profile, names):
+    report = subprocess.run(["go", "tool", "cover", f"-func={profile}"], capture_output=True, text=True)
+    if report.returncode:
+        return {}, {"functions_tested": f"go tool cover exited {report.returncode}"}
+    with open("go.mod") as go_mod:
+        module = GO_MODULE_PATH.search(go_mod.read())[1]
+    entered_in = collections.Counter(line.split(":")[0] for line in report.stdout.splitlines()
+                                     if not line.endswith("\t0.0%"))
+    return {"functions_tested": sum(entered_in[f"{module}/{name}"] for name in names)}, {}
+
+
+def go_fast_run_figures(unit_tests, names):
     command = detect_test_command.resolved("fast", "", ".")
-    started = clock()
-    returncode = subprocess.run(command, shell=True, capture_output=True).returncode
-    if returncode:
-        return failed_run(returncode)
-    return {"unit_seconds": int(clock() - started), "unit_tests": unit_tests}, {}
+    with tempfile.TemporaryDirectory() as scratch:
+        profile = os.path.join(scratch, "profile")
+        started = clock()
+        returncode = subprocess.run(command, shell=True, capture_output=True,
+                                    env={**os.environ, "GOFLAGS": f"-coverpkg=./... -coverprofile={profile}"}
+                                    ).returncode
+        seconds = int(clock() - started)
+        if returncode:
+            return failed_run(returncode)
+        tested, reasons = go_entered(profile, names)
+        return {"unit_seconds": seconds, "unit_tests": unit_tests, **tested}, reasons
 
 
 def size_figures(names):
@@ -220,6 +239,7 @@ def size_figures(names):
     unparsed = None
     functions = {}
     go_unit_tests = 0
+    go_code_files = []
     language = ".go" if "go.mod" in names else ".py"
     for name in names:
         if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
@@ -238,6 +258,7 @@ def size_figures(names):
             if kind == "code" and name.endswith(language):
                 try:
                     if language == ".go":
+                        go_code_files.append(name)
                         figures["functions"] += go_function_count(name)
                     else:
                         functions[name] = python_functions(name)
@@ -247,7 +268,8 @@ def size_figures(names):
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
-    fast_figures, reasons = fast_run_figures(functions) if language == ".py" else go_fast_run_figures(go_unit_tests)
+    fast_figures, reasons = (fast_run_figures(functions) if language == ".py"
+                             else go_fast_run_figures(go_unit_tests, go_code_files))
     figures.update(fast_figures)
     if language == ".py":
         figures.update(python_total_tests())
