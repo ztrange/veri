@@ -20,7 +20,7 @@ GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
 PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
 NAMED_PACKAGE = re.compile(r"^(\w[\w.-]*)", re.MULTILINE)
-GO_REQUIRE = re.compile(r"^require (?:\(((?://.*|[^)])*)\)|(.*))", re.MULTILINE)
+GO_REQUIRE = re.compile(r"^require (?:\(((?://.*$|[^)/]|/(?!/))*)\)|(.*))", re.MULTILINE)
 GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
 GO_MODULE = re.compile(r" v\S+(.*)")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
@@ -82,6 +82,10 @@ def go_dependencies():
     with open("go.mod") as go_mod:
         required = GO_REQUIRE.findall(GO_COMMENT_LINE.sub("", go_mod.read()))
     comments = [comment for block, line in required for comment in GO_MODULE.findall(block or line)]
+    if any(line.startswith("(") for _, line in required):
+        for key in ("dependencies", "dependencies_direct"):
+            left_out(key, "a require block in go.mod is never closed")
+        return {}
     return {"dependencies": len(comments),
             "dependencies_direct": sum("// indirect" not in comment for comment in comments)}
 

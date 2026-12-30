@@ -449,3 +449,32 @@ def test_dependencies_of_a_go_require_block_go_on_past_a_closing_parenthesis_in_
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 3, 1)
+
+
+def test_a_go_require_block_with_no_closing_parenthesis_leaves_both_dependency_counts_out_and_names_each_in_one_stderr_line(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    files = {
+        "go.mod": ("module example.test/m\n\n"
+                   "require (\n"
+                   "\texample.test/a v1.0.0 // indirect\n"
+                   "\texample.test/b v1.0.0 // indirect\n"
+                   "\texample.test/c v1.0.0 // indirect\n"
+                   "\texample.test/d v1.0.0 // indirect\n"
+                   "\texample.test/e v1.0.0 // indirect\n"),
+        "main.go": "package main\nfunc main() {}\n",
+        "main_test.go": "package main\nfunc TestOne(t *testing.T) {}\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+    others = {"commit": SHA, "cores": 2, "total_tests": 1, "code_files": 1, "code_lines": 2, "test_files": 1,
+              "test_lines": 2, "code_files_over": 0, "test_files_over": 0, "functions": 1}
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = {key: [line for line in err.splitlines() if re.search(rf"\b{key}\b", line)]
+             for key in ("dependencies", "dependencies_direct")}
+    assert (code, json.loads(out or "{}"), {key: len(lines) for key, lines in named.items()}) == (
+        0, others, {"dependencies": 1, "dependencies_direct": 1})
+    assert all(re.search(r"go\.mod|require", lines[0]) for lines in named.values())
