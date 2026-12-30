@@ -133,8 +133,10 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   conflict was not resolved, and the plumbing did not break).
 - `branch-rejected` — `verify-branch` said `REJECT` (exit **1**) after `VERI_BRANCH_REPAIRS`
   repair rounds already in `<branch-base>..HEAD` (each round a `plan: verify-branch repair step`
-  commit there, however many steps the ledger holds) → **process** failure (the methodology spoke: the
-  branch was judged and the repairs did not satisfy the verifier).
+  commit there, however many steps the ledger holds), or said `REJECT` naming a behaviour that a
+  closed `⟦branch-repair⟧` step of the run already repaired, whatever rounds are left →
+  **process** failure (the methodology spoke: the branch was judged and the repairs did not satisfy
+  the verifier).
 - `missing-reroutes-exhausted` — historical, no longer produced: a run pinned to an older skill
   snapshot may still record it, for a step whose repeat `missing` reroutes ran out while verify-green
   still named a behaviour no test pins → **process** failure (the methodology spoke: the tests still
