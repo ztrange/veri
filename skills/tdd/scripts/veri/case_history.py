@@ -218,7 +218,7 @@ def _out(*argv):
     done = git.git(*argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if done.returncode != 0:
         raise OSError("git %s failed: %s" % (" ".join(argv), " ".join(os.fsdecode(done.stderr).split())))
-    return done.stdout.decode(*_DECODING)
+    return os.fsdecode(done.stdout)
 
 
 def _once(key, read):
