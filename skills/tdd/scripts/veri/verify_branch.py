@@ -44,7 +44,7 @@ def main(argv):
         sys.stderr.write(USAGE + "\n")
         return 2
     n = argv[0]
-    got = fused_step.inputs("verify-branch", n, ".tdd/issue-%s-spec.md")
+    got = fused_step.inputs(OWNER, n, ".tdd/issue-%s-spec.md")
     if got is None:
         return 2
     settled, wt = got
@@ -166,7 +166,7 @@ def moved_gaps_body(n, wt, gaps):
 
 
 def reject_branch(n, wt):
-    code = fused.call(fused.script("bail.sh"), n, "branch-rejected", "verify-branch", "--note-file", REASON, cwd=wt)[0]
+    code = fused.call(fused.script("bail.sh"), n, "branch-rejected", OWNER, "--note-file", REASON, cwd=wt)[0]
     return code or 1
 
 
