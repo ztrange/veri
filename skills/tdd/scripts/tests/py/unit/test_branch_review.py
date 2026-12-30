@@ -169,3 +169,24 @@ def test_6600_passed_tip_returns_what_repair_answers_for_the_run_when_the_review
     result = branch_review.passed_tip(run, "abc1234def5678", lambda handed: (1, None), repair)
 
     assert (result, repairs) == ((None, 0), [("12", str(wt))])
+
+
+def test_6600_passed_tip_stops_stage_1_with_gits_exit_code_and_writes_no_passed_file_when_the_head_read_fails(
+        monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+
+    def fake_run_script(name, *args, **_):
+        return (128 if (name, *args) == ("git", "rev-parse", "HEAD") else 0), "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake_run_script)
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+
+    with pytest.raises(fused.Stop) as stopped:
+        branch_review.passed_tip(run, "abc1234def5678", lambda handed: (0, None), lambda *a: 0)
+
+    assert (stopped.value.where, stopped.value.code, (wt / ".tdd" / "issue-12-branch-passed").exists()) == (
+        "1", 128, False)
