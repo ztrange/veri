@@ -44,17 +44,22 @@ The conductor lands that refactoring as a step of its own, then starts this step
    they ask for has a question to answer.
 1. Make the target case pass with the smallest change that genuinely implements the
    behaviour. No generality, options, flags or extra cases the test does not demand —
-   later steps triangulate those.
+   later steps triangulate those. A behaviour you think the issue needs but the target case
+   does not ask for is left out too.
 2. Iterate against the suite that holds the target case, not the full suite: that one
    suite answers the only question each iteration asks, and answers it in a fraction of
    the time. Run one suite through {{INCLUDE:_run-suite-lead.md}}
    suite, {{INCLUDE:_run-suite-same-way.md}} the test command above and say so in your report.
    Before that run, probe each branch, guard, default, flag, parameter, `__main__` block,
-   flush or encoding line you added this step — the usual offenders for code no test
-   requires. Copy the file beside itself (`cp <file> <file>.orig`, never in a shared
+   flush or encoding line you added this step, and each stop or message for a failed call,
+   each argument or environment value you give a call, and each clause of a condition or
+   part of a pattern that takes more than the test's example — the usual offenders for code
+   no test requires. Copy the file beside itself (`cp <file> <file>.orig`, never in a shared
    directory), remove that code, and rerun the suite holding the target case as
    `timeout -k 10 {{GUARD_PROBE_TIMEOUT}} <the command that runs the suite holding the target case>`.
-   Still green: the code was not required, so keep the removal and delete the copy. Red,
+   Still green: the code was not required, so keep the removal and delete the copy — save for
+   handling whose removal would leave a call's exit code discarded: restore that in the
+   plainest form the codebase already uses. Red,
    which includes an exit of 124 or 137 (time ran out): restore with
    `mv <file>.orig <file>`. Leave no `.orig` file behind either way.
 3. Exactly once, immediately before you write the `SUITE:` report line, run the fast
