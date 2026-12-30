@@ -1751,3 +1751,51 @@ def test_6647_cases_added_reads_no_file_the_steps_commit_did_not_change(
     answered = replacement_proof.cases_added([step], "7")
 
     assert (answered, sorted(read & {"tests/test_untouched.py", "notes.md"})) == (["tests/test_held.py::test_new"], [])
+
+
+def test_6647_cases_added_reads_at_each_steps_commit_only_the_files_that_commit_changed(
+    tmp_path, monkeypatch, fed_commits
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    case_history = importlib.import_module("case_history")
+    steps = [f"the new component reads {what} ⟦replacement⟧ ⟦criterion 1⟧" for what in ("a plan", "a ledger")]
+    held = ["tests/test_first.py", "tests/test_second.py"]
+    repo = fed_commits(branch="tdd/7-x")
+    ledger = tmp_path / ".tdd" / "issue-7.md"
+    ledger.parent.mkdir()
+    ledger.write_text("".join(f"- [ ] {step}\n" for step in steps), encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    for path in held:
+        (tmp_path / path).write_text(pytest_cases("old"), encoding="utf-8")
+    repo.add(".tdd/issue-7.md", *held)
+    repo.commit("plan")
+    commits = []
+    for done, path in enumerate(held, 1):
+        (tmp_path / path).write_text(pytest_cases("old", "new"), encoding="utf-8")
+        ledger.write_text("".join(f"- [{'x' if at < done else ' '}] {step}\n" for at, step in enumerate(steps)),
+                          encoding="utf-8")
+        repo.add(".tdd/issue-7.md", path)
+        repo.commit(f"feat: step {done}")
+        commits.append(case_history.commit_of("HEAD"))
+    read = set()
+
+    def spy_on(name):
+        real = getattr(case_history, name)
+
+        def spy(rev, path, *args, **kwargs):
+            read.add((rev, path))
+            return real(rev, path, *args, **kwargs)
+
+        monkeypatch.setattr(case_history, name, spy)
+
+    spy_on("text_at")
+    spy_on("cases_at")
+    monkeypatch.chdir(tmp_path)
+
+    answered = replacement_proof.cases_added(steps, "7")
+
+    at_commits = sorted((rev, path) for rev, path in read if rev != "HEAD" and path in held)
+    assert (answered, at_commits) == (
+        [f"{path}::test_new" for path in held],
+        sorted((rev, path) for sha, path in zip(commits, held, strict=True) for rev in (sha, sha + "~1")),
+    )
