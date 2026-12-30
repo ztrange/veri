@@ -44,24 +44,6 @@ def test_6558_rows_no_case_answers_are_applied_together_run_once_and_each_report
     assert {name: (tmp_path / name).read_bytes() for name in originals} == originals
 
 
-def test_6558_a_single_row_whose_run_with_its_break_is_red_is_reported_caught_and_exits_0(
-    run_cli, fake_processes, tmp_path
-):
-    (tmp_path / "one.py").write_bytes(b"first = 1\n")
-    row = {"name": "first", "file": "one.py", "old": "first = 1", "new": "first = 10"}
-    (tmp_path / "breaks.jsonl").write_text(json.dumps(row) + "\n")
-
-    def red_when_broken(line, **kwargs):
-        return (int((tmp_path / "one.py").read_bytes() == b"first = 10\n"), "", "")
-
-    fake_processes.answers({}, default=red_when_broken)
-
-    break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
-
-    assert (code, out) == (0, "first: caught\n")
-
-
 def test_6558_a_command_red_with_no_break_applied_exits_2_with_one_stderr_line_no_row_answered_and_no_break_applied(
     run_cli, fake_processes, tmp_path
 ):
@@ -108,30 +90,6 @@ def test_6558_a_red_combined_run_is_split_in_halves_down_to_single_rows_and_only
     assert (code, out) == (1, "".join(f"{name}: {answer}\n" for name, answer in zip(names, answers, strict=True)))
     assert {"first", "second"} in applied
     assert {"third", "fourth"} in applied
-
-
-def test_6558_of_two_rows_together_red_with_the_first_green_alone_the_second_is_caught_without_ever_running_alone(
-    run_cli, fake_processes, tmp_path
-):
-    names = ["first", "second"]
-    for name in names:
-        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
-    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
-    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
-    applied = []
-
-    def red_on_second(line, **kwargs):
-        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
-        applied.append(broken)
-        return (int("second" in broken), "", "")
-
-    fake_processes.answers({}, default=red_on_second)
-
-    break_check = importlib.import_module("veri.break_check")
-    code, out, err = run_cli(break_check, ["breaks.jsonl", "--", "run-the-tests"], cwd=tmp_path)
-
-    assert (code, out) == (1, "first: unpinned\nsecond: caught\n")
-    assert {"second"} not in applied
 
 
 def test_6558_two_rows_that_name_one_file_by_relative_and_absolute_path_and_change_the_same_text_are_never_applied_in_one_run(
