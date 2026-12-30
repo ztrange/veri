@@ -275,8 +275,9 @@ def print_run_notes(f):
     switched_off = sorted((phase, n) for phase, n in [*f.switched_off_by.items(), ("refactor", f.switched_off)] if n)
     if switched_off:
         print("Verifiers switched off: %s" % ", ".join("%s %d" % pair for pair in switched_off))
-    for operator_session in f.operator_sessions:
-        print("%s session: %d turns, %d cache tokens read, $%.2f" % operator_session)
+    for label, turns, cache_read, dollars in f.operator_sessions:
+        print("%s session: %d turns, %d cache tokens read, %s"
+              % (label, turns, cache_read, "unpriced" if dollars is None else "$%.2f" % dollars))
 
 def print_phase_tables(f):
     """The tables by phase, model and step, and the adjudications."""
