@@ -1,4 +1,5 @@
 """The bounded author attempts of a skill-edit step."""
+import collections
 import os
 import tempfile
 
@@ -19,6 +20,8 @@ BUDGET = "VERI_SKILL_EDIT_BUDGET"
 _attempt = [1]
 _pins = [()]
 _change = [None]
+
+_BeforeAuthor = collections.namedtuple("_BeforeAuthor", "snapshot before given listing")
 
 
 def _untrusted_text():
@@ -74,19 +77,19 @@ def _regrade(job, snapshot):
     return None, grade(requirements.list_path(job.unit), job.unit)
 
 
-def _judge(job, snapshot, before, given, listing):
-    """(None, the verdict on one attempt), else (the exit code that ends the step, None); `listing` is the tree as
-    the author found it and `given` the unit and list
+def _judge(job, read):
+    """(None, the verdict on one attempt), else (the exit code that ends the step, None); `read.listing` is the tree as
+    the author found it and `read.given` the unit and list
     as that attempt got them."""
     file, path = skill_edit_rows.unit_file(job.unit), requirements.list_path(job.unit)
     graded, said = job.guard()
     if graded == 1:
-        _restore_stray(*listing, said)
+        _restore_stray(*read.listing, said)
     if not graded:
-        graded, said = skill_edit_scope.scope_verdict(job, file, before)
-    unchanged = all(skill_edit_files.read_existing([f]).get(f) == given.get(f) for f in (file, path))
+        graded, said = skill_edit_scope.scope_verdict(job, file, read.before)
+    unchanged = all(skill_edit_files.read_existing([f]).get(f) == read.given.get(f) for f in (file, path))
     if not graded:
-        stop, regraded = _regrade(job, snapshot)
+        stop, regraded = _regrade(job, read.snapshot)
         if stop:
             return stop, None
         graded, said = regraded
@@ -109,9 +112,10 @@ def author_attempts(job, verdict, snapshot):
         _pins[0] = job.pins
         tree, present = skill_edit_files.tree()
         given = skill_edit_files.read_existing([file, path])
+        read = _BeforeAuthor(snapshot, before, given, (tree, present))
         if _author(job.unit, path, said):
             return 2, ""
-        stop, judged = _judge(job, snapshot, before, given, (tree, present))
+        stop, judged = _judge(job, read)
         if stop:
             skill_edit_files.restore(before, *before)
             return stop, ""
