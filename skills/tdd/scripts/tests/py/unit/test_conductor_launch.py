@@ -464,6 +464,17 @@ def test_6604_conduct_journals_each_later_assistant_message_with_its_sessions_ru
         (1, pytest.approx(0.8)), (2, pytest.approx(1.6))]
 
 
+def test_6604_conduct_journals_each_sessions_own_totals_when_one_stream_holds_two_session_ids(
+        turn_lines_before_exit):
+    seen = turn_lines_before_exit(
+        [assistant_record("msg_1", session_id="4d1a"), assistant_record("msg_2", session_id="4d1a"),
+         assistant_record("msg_3", session_id="9b7e"), assistant_record("msg_4", session_id="last")], "last")
+
+    assert [(row["session"], int(row["num_turns"]), float(row["total_cost_usd"]))
+            for row in seen if row["session"] != "last"] == [
+        ("4d1a", 1, pytest.approx(0.8)), ("4d1a", 2, pytest.approx(1.6)), ("9b7e", 1, pytest.approx(0.8))]
+
+
 def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(
         launching, main_tree, monkeypatch):
     run_state_of(main_tree).parent.mkdir(parents=True)

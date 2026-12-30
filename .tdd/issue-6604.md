@@ -12,7 +12,7 @@
 - [x] Each later assistant message of a session writes its own `conductor-turn` line whose `num_turns` and `total_cost_usd` are the session's running totals, a `result` record between two messages not resetting them ⟦criterion 1⟧
 - [x] An assistant message whose id an earlier stream line of the session already carried writes no second `conductor-turn` line and adds no turn or dollars to the next one ⟦criterion 1⟧
 - [x] An assistant message on a model with no known price writes a `conductor-turn` line whose `num_turns` grows by one and whose `total_cost_usd` stays as it was ⟦criterion 1⟧
-- [ ] When one stream holds messages of two session ids, each session's `conductor-turn` lines carry that session's own totals, the second starting at one turn ⟦criterion 1⟧
+- [x] When one stream holds messages of two session ids, each session's `conductor-turn` lines carry that session's own totals, the second starting at one turn ⟦criterion 1⟧
 - [ ] An assistant message that arrives after the run's worktree was removed writes no `conductor-turn` line and does not recreate the worktree directory
 - [ ] A `conductor-turn` line that fails to be written (a short write that raises `SystemExit`) or fails to be published (the run record's push raises) leaves every later line of the conductor's stream relayed, the later messages' `conductor-turn` lines written and `conduct`'s exit code the conductor's own, one case over both failures ⟦criterion 3⟧
 - [ ] While the write or publish of one `conductor-turn` line is blocked, the later lines of the conductor's stream still reach the terminal ⟦criterion 3⟧
