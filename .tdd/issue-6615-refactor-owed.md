@@ -69,3 +69,11 @@
 - Large Module: Extract Class — move the call-classifying code (`only_reads`, `call_kind` and the constants only they use) out of `skills/tdd/scripts/veri/metrics_sessions.py` (401 lines) into its own module under `skills/tdd/scripts/veri/`
 - test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the repeated "run the conductor, then assert turns per kind" lines (`shaped = conductor(...)` and the `{kind: entry["turns"] ...}` comprehension) could become one helper that returns the turns by kind, leaving each expected value literal in its test
 - test-only | Magic Literal: Replace Magic Literal — in the same file, name the repeated veri script command strings (`/tmp/veri-snapshot-1/scripts/next-step.sh 6615` and the `await-leaf.sh` one)
+### a turn that repeats, word for word, a veri script that exited 0 and whose output has `Exit code 3` as its first line is `next`, not `wait` ⟦added⟧ ⟦criterion 1⟧
+- Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_sessions.py` is 402 lines; move the turn-kind classification (`only_reads`, `call_kind` and their constants) into its own module
+- Deep Nesting: Replace Nested Conditional with Guard Clauses — in `only_reads`, the `return False` under `elif name is None` / `if not re.match` / `if word not in READING_COMMANDS` is more than 3 blocks deep
+- Deep Nesting: Extract Function — move the per-line record dispatch in `conductor_sessions` out of its `suppress`/`open`/`for`/`suppress` blocks
+- Magic Literal: Replace Magic Literal — name the `"name"` block key, written three times in `call_kind`
+- test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the `command` / `first` / `repeating` lines of `test_6615_a_turn_repeating_a_veri_script_that_exited_0_printing_exit_code_3_first_is_of_kind_next_not_wait` repeat those of `test_6615_a_turn_repeating_word_for_word_the_command_that_just_exited_3_is_of_kind_wait`; build the repeated pair in one helper
+- test-only | Duplicated Code: Extract Function — give `answered` a `content` parameter so the hand-built `printed` record in the same new test uses it
+- test-only | Large Module: Extract Class — `test_metrics_conductor_by_kind.py` is 411 lines; split the `next` and `wait` cases into their own file

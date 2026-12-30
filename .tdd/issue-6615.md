@@ -31,7 +31,7 @@
 - [x] a turn whose veri script's line holds a process substitution running another command, as `$S/event.sh step-start <(git rev-parse HEAD)` does, is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose every tool call repeats, word for word, a command whose result just before it exited 3 is of kind `wait` ⟦criterion 1⟧
 - [x] a turn that repeats, word for word, a command that exited 3 is `wait` when the results just before the turn arrive in separate records and the exit 3 is in an earlier one than the last ⟦added⟧ ⟦criterion 1⟧
-- [x] a turn that repeats, word for word, a veri script that exited 0 and whose output has `Exit code 3` as its first line is `next`, not `wait` ⟦added⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] a turn that repeats, word for word, a veri script that exited 0 and whose output has `Exit code 3` as its first line is `next`, not `wait` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn that repeats, word for word, a veri script whose result just before it exited 0 is `next`, not `wait` ⟦criterion 1⟧
 - [ ] a turn that repeats a command that has just exited 3 beside a tool call that repeats none is `other`, not `wait` ⟦criterion 1⟧
 - [ ] a message whose tool calls come in several records of one message id is one turn given one kind from all its calls: a reading call in one record and a veri script in the next make it one `other` turn ⟦criterion 1⟧
