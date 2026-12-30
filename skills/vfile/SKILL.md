@@ -69,6 +69,12 @@ Headings, in this order, and nothing else at that level: for a bug, `## What hap
 (and the goal); then in both `## Acceptance criteria` and `## Blocked by`. `capture-spec.sh`
 reads the plan out of these headings. A draft's body has its own (*Draft mode*).
 
+- **`Caused by:`.** A bug whose fault an earlier issue's change brought in has the line
+  **`Caused by: #<n>`** under `## What happened`, `<n>` being **that issue, not its pull
+  request**. Find it from the history of the faulty lines (`git blame`, `git log`) and the issue
+  their commit names. **Leave the line out** when the cause is not known, when that change only
+  moved the lines, or when the cause is in another repository; **never guess it**. An issue split
+  from a run's list of veri defects follows the same rule.
 - **Acceptance criteria.** For a bug, **before writing its criteria, look for an existing rule**
   (a `REQUIREMENTS.md` row, a refusal or guard in code, or a sentence of a skill's prose) whose
   **deletion, or merge into another rule, fixes the bug**. When such a rule exists, write the
