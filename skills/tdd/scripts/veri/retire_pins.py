@@ -41,8 +41,13 @@ def pins_left(wt, base, kept=frozenset()):
         left = sorted((added & held - kept) | {case for case in held - before if case[1] in names} | set(renamed))
         emptied = sorted(case_deletions.surround_added_test_files() - {path for path, _ in held})
         gone = case_deletions.not_moved(before - held - added, held - before, base)
-        rewritten = sorted(set(case_deletions.not_moved(kept, kept, base))
-                           | {case for case in kept if _bodies(base, case) != _bodies("HEAD", case)})
+        rewritten = set(case_deletions.not_moved(kept, kept, base))
+        for case in sorted(kept):
+            try:
+                if _bodies(base, case) != _bodies("HEAD", case):
+                    rewritten.add(case)
+            except case_reader.UnclosedCase as error:
+                return "REJECT: kept pin %s cannot be read: %s\n" % (case_deletions.CASE_ID % case, error)
     unknown = sorted(kept - (added & held))
     if unknown:
         return ("REJECT: KEPT_PIN: lines name no pin at HEAD: %s\n"
@@ -52,7 +57,7 @@ def pins_left(wt, base, kept=frozenset()):
                 % ", ".join([case_deletions.CASE_ID % case for case in left] + emptied))
     if rewritten:
         return ("REJECT: kept pins have another body than before this step: %s\n"
-                % ", ".join(case_deletions.CASE_ID % case for case in rewritten))
+                % ", ".join(case_deletions.CASE_ID % case for case in sorted(rewritten)))
     if gone:
         return ("REJECT: cases the run's Surround commits did not add are gone: %s\n"
                 % ", ".join(case_deletions.CASE_ID % case for case in gone))
