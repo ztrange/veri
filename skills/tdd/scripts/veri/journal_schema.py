@@ -31,12 +31,12 @@ FIELD_LITERAL = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=")
 # call shape -> (index of the kind among the positional arguments, index where the fields start)
 CALLS = {
     ("event", "mark_at"): (1, 2), ("event", "append_at"): (1, 2),
-    ("verify", "mark"): (1, 2), ("supervise", "mark"): (2, 3),
-    ("launch_gates", "mark"): (2, 3), ("push_branch", "record"): (0, 1),
+    ("verify", "mark"): (1, 2), ("launch_gates", "mark"): (2, 3),
+    ("push_branch", "record"): (0, 1),
 }
 # `event.line([kind, field, …], context, ts, awake)` is read too (_line_call): a caller that writes the line itself.
-LOCAL_CALLS = {"verify": {"mark": (1, 2)}, "supervise": {"mark": (2, 3)},
-               "launch_gates": {"mark": (2, 3)}, "push_branch": {"record": (0, 1)}}
+LOCAL_CALLS = {"verify": {"mark": (1, 2)}, "launch_gates": {"mark": (2, 3)},
+               "push_branch": {"record": (0, 1)}}
 
 
 def _row(text, kind):
