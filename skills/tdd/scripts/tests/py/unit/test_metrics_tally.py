@@ -205,3 +205,24 @@ def test_an_attempt_passed_or_its_verifier_skipped_before_a_stop_is_not_waste_wi
 
     waste = {name: (row["waste wall s"], row["waste $"]) for name, row in tally.lost().items()}
     assert waste == {phase: (0, 0)}
+
+
+def test_an_attempt_made_after_its_steps_green_pass_that_a_stop_interrupts_is_waste_and_those_before_are_not(
+        metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+
+    def attempt(phase, number, secs, dollars):
+        leaf = {"step": "one", "phase": phase, "attempt": number, "actor": "developer"}
+        tally.take({"event": "launch", **leaf})
+        tally.take({"event": "exit", "status": "0", "secs": secs, **leaf})
+        tally.take({"event": "usage", "total_cost_usd": dollars, **leaf})
+
+    tally.take({"event": "step-start", "step": "one"})
+    attempt("red", "1", "30", "0.5")
+    attempt("green", "1", "50", "1.0")
+    tally.take({"event": "verdict", "verdict": "PASS", "step": "one", "phase": "green", "attempt": "1"})
+    attempt("green", "2", "70", "2.0")
+    tally.take({"event": "stop", "mode": "now", "at": "unsettled"})
+
+    waste = {phase: (row["waste wall s"], row["waste $"]) for phase, row in tally.lost().items()}
+    assert waste == {"red": (0, 0), "green": (70, 2.0)}
