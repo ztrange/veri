@@ -20,6 +20,7 @@ NAME = "codebase-health.sh"
 USAGE = f"usage: {NAME}"
 GO_MOD = "go.mod"
 PYTHON_SUFFIX = ".py"
+GO_SUFFIX = ".go"
 FUNCTIONS_TESTED = "functions_tested"
 RUN_KEYS = ("unit_tests", "unit_seconds", FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
@@ -271,7 +272,7 @@ def go_build_bytes():
 
 def function_count(name, functions, go_code_files):
     try:
-        if name.endswith(".go"):
+        if name.endswith(GO_SUFFIX):
             go_code_files.append(name)
             return go_function_count(name)
         functions[name] = python_functions(name)
@@ -281,7 +282,7 @@ def function_count(name, functions, go_code_files):
 
 
 def size_figures(names):
-    source_suffixes = (PYTHON_SUFFIX, ".go", ".sh", ".js", ".css")
+    source_suffixes = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
     code_kind = "code"
     line_limits = {code_kind: 400, "test": 1000}
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
@@ -290,7 +291,7 @@ def size_figures(names):
     functions = {}
     go_unit_tests = 0
     go_code_files = []
-    language = ".go" if GO_MOD in names else PYTHON_SUFFIX
+    language = GO_SUFFIX if GO_MOD in names else PYTHON_SUFFIX
     for name in names:
         if not name.endswith(source_suffixes) or os.path.islink(name):
             continue
