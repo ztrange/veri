@@ -15,6 +15,13 @@ PRICES = {
         "cache_write_1h": 8.00,
         "output": 20.00,
     },
+    "claude-opus-5-6": {
+        "input": 4.00,
+        "cache_read": 0.20,
+        "cache_write_5m": 5.00,
+        "cache_write_1h": 8.00,
+        "output": 20.00,
+    },
 }
 
 

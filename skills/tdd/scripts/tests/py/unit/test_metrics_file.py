@@ -1,5 +1,6 @@
 """`<issue>.metrics.json`, the published metrics file `event.sh` keeps beside each issue's journal (PRD 035.2, MF1 to
 MF6)."""
+import collections
 import errno
 import importlib
 import json
@@ -258,3 +259,28 @@ def test_publish_of_a_journal_that_cannot_be_read_raises_and_leaves_the_target_a
         metrics.publish(str(target), metrics_fold.Journal("42", str(tmp_path / "missing.jsonl"), None, run=None))
 
     assert target.read_text() == "previous\n"
+
+
+def test_6623_an_opus_5_6_turn_reads_the_same_dollars_from_its_conductor_turn_line_and_an_open_session_of_the_metrics_file(
+        tmp_path, event, monkeypatch):
+    clone = clone_at(tmp_path)
+    worktree = clone / ".tdd" / "wt" / "42"
+    (worktree / ".git").mkdir(parents=True)
+    (worktree / ".git" / "config").write_text((clone / ".git" / "config").read_text())
+    monkeypatch.chdir(clone)
+    usage = {"input_tokens": 1_000_000, "cache_read_input_tokens": 2_000_000,
+             "cache_creation": {"ephemeral_5m_input_tokens": 3_000_000, "ephemeral_1h_input_tokens": 4_000_000},
+             "output_tokens": 5_000_000}
+    record = {"type": "assistant", "session_id": "4d1a",
+              "message": {"id": "msg_1", "model": "claude-opus-5-6", "content": [], "usage": usage}}
+    (clone / ".tdd" / "conductor-42.log").write_text(json.dumps(record) + "\n")
+    logs = collections.defaultdict(importlib.import_module("veri.metrics_sessions").ConductorLog)
+
+    importlib.import_module("veri.conductor_journal").journal_turn("42", logs, record)
+    leaf_exit(event, worktree)
+
+    rows = map(json.loads, (tmp_path / "runs" / "acme-widgets" / "42.jsonl").read_text().splitlines())
+    lines = [float(row["total_cost_usd"]) for row in rows if row["event"] == "conductor-turn"]
+    conductor = json.loads(metrics_file(tmp_path).read_text())["conductor"]
+    assert (lines, conductor["cost_usd"], conductor["estimated"]) == (
+        [pytest.approx(151.40)], pytest.approx(151.40), True)
