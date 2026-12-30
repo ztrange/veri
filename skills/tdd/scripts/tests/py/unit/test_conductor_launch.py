@@ -577,3 +577,26 @@ def test_6604_conduct_journals_a_turn_on_a_model_with_no_known_price_as_one_more
 
     assert [(int(row["num_turns"]), float(row["total_cost_usd"])) for row in seen if row["session"] == "4d1a"] == [
         (1, pytest.approx(0.8)), (2, pytest.approx(0.8))]
+
+
+def test_6604_conduct_journals_no_turn_line_and_leaves_the_worktree_gone_for_a_message_after_its_removal(
+        launching, main_tree, monkeypatch, capfd, fake_processes):
+    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    run_state_of(main_tree).mkdir(parents=True)
+    worktree = run_state_of(main_tree).parent
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+
+    def claude_that_speaks_after_its_worktree_is_removed(line, **kwargs):
+        shutil.rmtree(worktree)
+        os.write(1, json.dumps(assistant_record("msg_1", session_id="4d1a")).encode() + b"\n")
+        return 0, "", ""
+
+    fake_processes.answers({"claude": claude_that_speaks_after_its_worktree_is_removed}, default=(0, "", ""))
+
+    launching.conduct(b"the prompt", "4242", {})
+
+    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
+    events = [json.loads(line)["event"] for line in journal.read_text().splitlines()] if journal.exists() else []
+    assert (worktree.exists(), "conductor-turn" in events) == (False, False)
