@@ -40,6 +40,13 @@ lines whose writer gave them an issue: a line is appended to the journal of the 
 `.tdd/events.jsonl`. A writer that runs inside a run takes the issue from `VERI_ISSUE`, so its lines
 reach the journal when that is set.
 
+### The conductor's cost
+
+To sum what a run's conductor cost, from its lines with the actor `conductor`, add the `total_cost_usd`
+of every `usage` line and, for each `session`, of its last `conductor-turn` line when no `usage` line of
+that session follows it. Every other `conductor-turn` line adds nothing: each is a running total of its
+session, which a later `conductor-turn` line or the session's closing `usage` line supersedes.
+
 ### Events that never reach the journal
 
 These writers give their lines no issue (or write the line themselves), so today these events are
@@ -181,14 +188,14 @@ neither. It has exactly one of six outcomes:
 | `steps[].rejects.unresolved` | whole number, the step's REJECTs that were unresolved | no |
 | `steps[].rejects.pending` | whole number, the step's REJECTs that were pending | no |
 | `steps[].rejects.untracked` | whole number, the step's REJECTs that were untracked | no |
-| `conductor` | object: the conductor's own spending | no |
+| `conductor` | object: the conductor's own spending. A session with no closing record is read from the conductor's log when the log shows it, else from its last `conductor-turn` line | no |
 | `conductor.cost_usd` | number, dollars over its priced sessions | yes, when no session was read or none carries a price |
-| `conductor.turns` | whole number, each session's turns summed: for a session its closing record ends, the more of the turns that record counts and the turns the log shows; for one with no closing record (killed before it, or still going), the turns the log shows | yes, when no session was read |
+| `conductor.turns` | whole number, each session's turns summed: for a session its closing record ends, the more of the turns that record counts and the turns the log shows; for one with no closing record (killed before it, or still going), the turns the log shows, or else the `num_turns` of its last `conductor-turn` line | yes, when no session was read |
 | `conductor.sessions` | whole number, the sessions read: a session ends at its closing record, or at the next session's start when it has none | no |
 | `conductor.model` | string, the conductor's model | yes, when none was recorded |
-| `conductor.estimated` | boolean, `true` when a session has no closing record (killed before it, or still going), its cost then priced from its own turns' usage | no |
+| `conductor.estimated` | boolean, `true` when a session has no closing record (killed before it, or still going), its cost then priced from its own turns' usage in the log, or else the `total_cost_usd` of its last `conductor-turn` line | no |
 | `conductor.priced` | `true` when every session carries a price, `false` when none does, the string `"partial"` otherwise | no |
-| `conductor.by_phase` | object keyed by window: a leaf kind (a leaf's `launch` to its `exit`), a stage (its `stage-start` to its `stage-end`), `between` (a timed turn no such window holds) or `untimed` (a turn whose record carries no time, or that the session's closing record counts and no record shows); each turn of the conductor's stream log counted once, under the innermost leaf or stage window holding its time, so its `turns` sum to `conductor.turns`. A window with no end holds no turn | yes, when no conductor log was read |
+| `conductor.by_phase` | object keyed by window: a leaf kind (a leaf's `launch` to its `exit`), a stage (its `stage-start` to its `stage-end`), `between` (a timed turn no such window holds) or `untimed` (a turn whose record carries no time, or that the session's closing record counts and no record shows); each turn of the conductor's stream log counted once, under the innermost leaf or stage window holding its time, so its `turns` sum to `conductor.turns` less those of any session read from a `conductor-turn` line. A window with no end holds no turn | yes, when no conductor log was read |
 | `conductor.by_phase.<window>` | object, the conductor's turns in that window | no |
 | `conductor.by_phase.<window>.turns` | whole number | no |
 | `conductor.by_phase.<window>.output_tokens` | whole number, the turns' output tokens: a closed session's output split evenly over its turns | no |
@@ -241,7 +248,7 @@ default branch's history). Its tree holds these files:
 
 It is replaced after each `push-branch.sh` push that exits 0, and after an event that rewrites the
 metrics file, at most once per `VERI_RUN_RECORDS_INTERVAL` seconds (default 60); a `done` or `bail`
-always replaces it. It may therefore be up to that long behind the journal. A `run-alive` event also replaces it, so while the run's conductor lives the record's newest `ts` is at most `VERI_RUN_ALIVE_INTERVAL` plus `VERI_RUN_RECORDS_INTERVAL` seconds old. It is deleted when the
+always replaces it. It may therefore be up to that long behind the journal. A `conductor-turn` event also replaces it, under the same `VERI_RUN_RECORDS_INTERVAL` limit. A `run-alive` event also replaces it, so while the run's conductor lives the record's newest `ts` is at most `VERI_RUN_ALIVE_INTERVAL` plus `VERI_RUN_RECORDS_INTERVAL` seconds old. It is deleted when the
 run's branch is merged. A default clone or fetch does not fetch it, so a reader on another machine fetches it with the
 refspec `+refs/veri/runs/*:refs/veri/runs/*`. Its files are only ever added, never renamed or removed:
 this is veri's promise to a reader, as the append-only rule below is.
