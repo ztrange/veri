@@ -164,6 +164,15 @@ def test_6615_a_turn_whose_reading_bash_command_has_an_unclosed_quote_is_of_kind
     assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
 
 
+def test_6615_a_turn_whose_reading_bash_command_runs_another_command_after_a_hash_inside_a_word_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    hashed = calling(turn(1, 150), ("Bash", {"command": "echo issue#1; git commit -m x"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*hashed, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
+
+
 def answered(tool_use_id):
     """The record holding the result of a tool call that exited 0, as the stream log writes it."""
     return {"type": "user", "message": {"role": "user", "content": [
