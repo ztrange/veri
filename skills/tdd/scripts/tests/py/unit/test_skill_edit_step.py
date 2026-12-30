@@ -1858,15 +1858,14 @@ def test_an_added_step_on_a_unit_graded_pass_with_a_stale_graded_line_and_no_new
     ("The widget is Red.", "The widget is red."),
     ("The widget is red.", "The widget is blu."),
 ], ids=["different-words", "case-only", "equal-length"])
-def test_a_step_whose_issue_row_has_a_bare_id_the_list_holds_with_different_text_exits_2_naming_the_id_and_both_texts_leaving_the_list_byte_identical_3320(tmp_path, monkeypatch, skill_edit, run_cli, existing, incoming):
+def test_a_step_whose_issue_row_has_a_bare_id_the_list_holds_with_different_text_exits_2_naming_the_id_and_both_texts_leaving_the_list_byte_identical_3320(tmp_path, skill_edit, run_cli, existing, incoming):
     original = ("## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
                 f"| A1 | {existing} | because |\n")
     case = skill_edit(listing=original, issue=(
         "## Requirements\n\n### unit.md\n\n"
         "| ID | Requirement | Why |\n|---|---|---|\n| A1 | " + incoming + " | because |\n"),
-        grade=[(1, "FAIL: unit says red\n"), (0, "")])
+        grade=[(1, "FAIL: unit says red\n"), (0, "")], guard=lambda *a: [])
     skill_edit_step, launched, commands = case.step, case.launched, case.commands
-    monkeypatch.setattr(skill_edit_step, "_guard", lambda *a: (0, ""))
 
     code, out, err = run_cli(skill_edit_step, [str(tmp_path / "issue.md"), "unit.md"])
 
