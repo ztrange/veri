@@ -5,7 +5,7 @@
 - [x] with no conductor log beside the journal, the JSON metrics object has the key `conductor.by_kind` and it is null (cases of this plan go in `unit/test_metrics_conductor_by_kind.py`, small, in-process) ⟦criterion 2⟧
 - [x] with a conductor log read, `conductor.by_kind` is an object holding only the kinds that have a turn, and a turn with no tool call is counted under `other` with its `turns`, `output_tokens` and `cost_usd`, the figures `conductor.by_phase` gives the same turn ⟦criterion 2⟧
 - [x] a turn the session's result record counts but no record shows is counted under `unseen`, so the turns of `conductor.by_kind` sum to those of `conductor.by_phase` ⟦criterion 2⟧
-- [ ] in a session that carries no price, the `cost_usd` of a kind holding one of its turns is null, as in `by_phase` ⟦criterion 2⟧
+- [x] in a session that carries no price, the `cost_usd` of a kind holding one of its turns is null, as in `by_phase` ⟦criterion 2⟧
 - [ ] a turn whose every tool call is the Read, Grep or Glob tool is of kind `read` ⟦criterion 1⟧
 - [ ] a turn with a non-reading tool call beside a reading one, such as an Edit beside a Read, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn whose every tool call is a Bash command made only of `cat`, `head`, `tail`, `sed` without `-i`, `grep`, `ls`, `wc`, `cut`, `cd`, `echo`, `printf` and variable assignments, joined by pipes, `;`, `&&`, `||` or newlines, is of kind `read` ⟦criterion 1⟧
