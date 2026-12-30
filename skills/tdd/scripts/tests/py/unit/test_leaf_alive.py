@@ -2,6 +2,8 @@
 import importlib
 import os
 
+import pytest
+
 STARTED = "Wed Dec 30 10:00:00 2026"
 
 
@@ -36,3 +38,13 @@ def test_6635_live_leaf_answers_an_empty_name_for_a_live_pid_alone_on_one_line_w
     monkeypatch.setattr(os, "kill", kill)
 
     assert leaf_alive.live_leaf(str(ownerfile)) == ("4242", "")
+
+
+@pytest.mark.parametrize("in_its_place", [None, os.mkdir], ids=["no such file", "a directory"])
+def test_6635_live_leaf_answers_none_when_the_owner_file_cannot_be_opened(tmp_path, in_its_place):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    if in_its_place:
+        in_its_place(ownerfile)
+
+    assert leaf_alive.live_leaf(str(ownerfile)) is None

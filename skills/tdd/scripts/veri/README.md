@@ -688,7 +688,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `log_in_flight_tool(log)`: the tool call in flight at the end of a leaf's stream log, which a retry's prompt names.
 
 ## leaf_alive
-- `live_leaf(ownerfile)`: `(pid, name)`, both text, of a live owner, from line 1 of `ownerfile`: the pid as written, leading zeros kept, and the name the rest of the line, outer spaces stripped.
+- `live_leaf(ownerfile)`: `(pid, name)`, both text, of a live owner, from line 1 of `ownerfile`: the pid as written, leading zeros kept, and the name the rest of the line, outer spaces stripped; `None` when `ownerfile` cannot be opened.
 
 ## leaf_owner
 - `still_alive_owner(ownerfile, root="")`: `(pid, name)` of the leaf `.tdd/leaf.owner` names while it is alive, the rule by which `supervise.sh` tells a live owner: it refuses a launch under another name at once, and one under the owner's own name only when the pid outlives the `owner_ended` wait; `None` once its `.tdd/<name>.exit` exists, its pid answers no `kill 0` or its start time differs. `fused.launch` refuses on it and `run_step` waits on it (#5044).

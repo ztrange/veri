@@ -2,7 +2,10 @@
 
 
 def live_leaf(ownerfile):
-    """(pid, name), both text, from line 1 of <ownerfile>: the pid as written, the name the rest of the line."""
-    with open(ownerfile) as f:
-        pid, *rest = f.readline().split(None, 1)
+    """(pid, name), both text, from line 1 of <ownerfile>: pid as written, name the rest; None if it cannot be read."""
+    try:
+        with open(ownerfile) as f:
+            pid, *rest = f.readline().split(None, 1)
+    except OSError:
+        return None
     return pid, "".join(rest).strip()
