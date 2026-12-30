@@ -9,7 +9,7 @@
 - [x] a veri script named through the variable the skill sets, `$S/<name>.sh` or `"$S/<name>.sh"`, counts as a veri script, so a turn running only it after a result that exited 0 is `next` ⟦criterion 1⟧
 - [x] environment assignments in front of a veri script, as in `VERI_ISSUE=7 <path>/scripts/event.sh step-start`, leave the turn `next` ⟦criterion 1⟧
 - [x] `cd`, a variable assignment on its own and `echo` beside a veri script run nothing of their own and do not count as another command, so the turn stays `next` ⟦criterion 1⟧
-- [ ] a command substitution running only a veri script inside a veri script's line, as in `VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-7.md)" $S/event.sh step-start`, leaves the turn `next` ⟦criterion 1⟧
+- [x] a command substitution running only a veri script inside a veri script's line, as in `VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-7.md)" $S/event.sh step-start`, leaves the turn `next` ⟦criterion 1⟧
 - [ ] a command substitution running any other command inside a veri script's line, such as `$(git rev-parse HEAD)`, makes the turn `other`, not `next` ⟦criterion 1⟧
 - [ ] a message whose tool calls come in several records of one message id is one turn given one kind from all its calls: a reading call in one record and a veri script in the next make it one `other` turn ⟦criterion 1⟧
 - [ ] the results a turn is judged by are those logged before its message's first record: a non-zero result of the message's own first call, logged between its records, leaves a turn of two veri scripts `next` ⟦criterion 1⟧
