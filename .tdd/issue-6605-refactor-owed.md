@@ -28,3 +28,6 @@
 - Deep Nesting: Extract Function — move the per-file function counting and its `SyntaxError` handling out of the loop in `size_figures`, where `figures["functions"] += …` sits 4 blocks deep
 - Magic Literal: Replace Magic Literal — name the `".py"` and `".go"` suffixes, each written out 3 or more times in `codebase_health.py`
 - test-only | Duplicated Code: Extract Function — a helper in `test_codebase_health.py` that writes a `{name: text}` mapping and registers the `git rev-parse HEAD` and `git ls-files` answers, repeated across the cases including this cycle's two Go cases
+### `functions` in a Go repository still counts a function declared after a quoted string or a rune literal that holds an escaped quote (`"\""`, `'\''`) and before a later such literal; small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 1⟧
+- Deep Nesting: Extract Function — move the per-file `.py`/`.go` function counting, with its `try`/`except SyntaxError`, out of the loop in `size_figures` in `skills/tdd/scripts/veri/codebase_health.py`
+- test-only | Duplicated Code: Extract Function — put the repeated file-writing loop, `fake_processes.answers` of `git rev-parse HEAD` and `git ls-files`, and `run_cli` call in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` into one helper
