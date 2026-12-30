@@ -1080,3 +1080,24 @@ def test_a_failed_correction_of_the_first_of_two_untraced_rows_launches_no_leaf_
     code, _, err = ran
     assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")], code) == (
         ["develop-row"], 1), err
+
+
+def test_a_pass_answer_of_verify_row_prints_that_answer_line_to_stderr_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    passed = "PASS the corners are what the code rounds"
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+                            "gh api -X PATCH repos/{owner}/{repo}/issues/7": (0, "{}", "")},
+                           default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+    ran = []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.", "verify-row": passed}, ran)
+
+    err = ran[2]
+    assert passed in err.split("\n"), err
