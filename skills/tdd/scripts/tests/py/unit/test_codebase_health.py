@@ -599,3 +599,23 @@ def test_a_python_repository_that_names_no_shipped_folder_leaves_build_bytes_out
     printed = json.loads(out or "{}")
     named = [line for line in err.splitlines() if re.search(r"\bbuild_bytes\b", line)]
     assert (code, printed.get("commit"), "build_bytes" in printed, len(named)) == (0, SHA, False, 1)
+
+
+@pytest.mark.parametrize("written", ["pack/kit", "`pack/kit`"], ids=["bare", "backticks"])
+def test_build_bytes_of_a_python_repository_is_the_bytes_of_the_tracked_files_under_its_shipped_folder(
+        codebase_health, run_cli, fake_processes, tmp_path, written):
+    tracked = {"CLAUDE.md": f"# notes\n\nveri: shipped folder: {written}\n",
+               "app.py": "def main():\n    return 0\n",
+               "pack/kit/run.py": "x\n" * 5,
+               "pack/kit/docs/guide.md": "é" * 50,
+               "pack/kit-old/run.py": "y" * 1000,
+               "pack/notes.md": "z" * 2000}
+    untracked = {"pack/kit/scratch.txt": "u" * 4000}
+    for name, text in {**tracked, **untracked}.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(text.encode())
+    answer_git(fake_processes, tracked)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("build_bytes")) == (0, 110)

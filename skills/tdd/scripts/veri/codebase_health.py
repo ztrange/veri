@@ -232,6 +232,17 @@ def go_fast_run_figures(unit_tests, names):
         return {"unit_seconds": seconds, "unit_tests": unit_tests, **tested}, reasons
 
 
+def build_bytes(names):
+    if os.path.isfile(detect_test_command.CLAUDE_MD):
+        try:
+            detect_test_command.answer_from_file(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
+        except detect_test_command.Answer as declared:
+            folder = os.fsdecode(declared.command) + "/"
+            return {"build_bytes": sum(os.path.getsize(name) for name in names if name.startswith(folder))}
+    left_out("build_bytes", "CLAUDE.md names no shipped folder")
+    return {}
+
+
 def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
@@ -274,7 +285,7 @@ def size_figures(names):
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
-        left_out("build_bytes", "CLAUDE.md names no shipped folder")
+        figures.update(build_bytes(names))
     else:
         figures.update(go_dependencies())
     for key in RUN_KEYS:
