@@ -465,6 +465,20 @@ def test_6615_a_veri_script_run_after_a_call_that_echoed_exit_0_is_of_kind_next(
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 2}
 
 
+def test_6615_a_veri_script_run_after_a_call_holding_a_status_it_does_not_echo_is_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    keeping = calling(turn(2, 160), ("Bash", {"command": "$S/run-step.sh 7; rc=$?"}))
+    running = calling(turn(3, 170), ("Bash", {"command": "$S/next-step.sh 7"}))
+    printed = {"type": "user", "message": {"role": "user", "content": [
+        {"tool_use_id": "t0", "type": "tool_result", "content": "steps left: 1", "is_error": False}]}}
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *keeping, printed, *running, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 2}
+
+
 def test_6615_a_turn_repeating_word_for_word_a_call_that_echoed_its_status_and_printed_exit_3_is_of_kind_wait(
         tmp_path, monkeypatch, capsys, metrics):
     command = {"command": '/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615; echo "exit=$?"'}
