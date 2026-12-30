@@ -36,3 +36,10 @@ def test_veri_step_set_but_empty_is_named(tmp_path, monkeypatch):
     monkeypatch.setenv("VERI_STEP", "")
 
     assert launch_inputs.unusable(PLAIN, "") == "VERI_STEP is set but empty"
+
+
+def test_empty_word_after_the_first_step_is_named(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+
+    assert launch_inputs.unusable([*PLAIN, "--step", "", "--step", "1"], "") == "--step is empty"
