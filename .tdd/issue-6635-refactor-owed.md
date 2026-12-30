@@ -8,3 +8,7 @@
 ### `live_leaf` answers None when the pid probe (`kill 0`) raises an OSError; one parametrized case: ProcessLookupError, and PermissionError, which the old code also reads as gone ⟦replacement⟧ ⟦criterion 1⟧
 - Duplicated Code: Extract Function — the `try: os.kill(int(pid), 0) / except OSError: return None` block is in both `leaf_alive.live_leaf` and `leaf_owner.still_alive_owner`; left because the issue has `leaf_owner.py` replaced by this component and deleted, which removes the second copy
 - test-only | Duplicated Code: Extract Function — the cases in `test_leaf_alive.py` repeat the import, owner-file setup and fake `kill` that answers for only one pid; a helper in that file could hold them
+### `live_leaf` answers None when the start time on line 2 differs from the one `ps` gives for the live pid ⟦replacement⟧ ⟦criterion 1⟧
+- Duplicated Code: Extract Function — `leaf_alive.py:12-23` (`live_leaf`: read the two lines, check the pid, probe with `kill 0`) repeats `leaf_owner.py:27-38` (`still_alive_owner`). Left because calling `live_leaf` from there now would change behaviour: it has no `.exit` check and answers None when `ps` gives no start time. A later plan step moves the callers to `leaf_alive`.
+- test-only | Duplicated Code: Extract Function — in `test_leaf_alive.py`, the fake `kill` that finds only one pid alive is written out in the first two tests; one helper taking the pid would hold it.
+- test-only | Magic Literal: Replace Magic Literal — in `test_leaf_alive.py`, the pid `4242` is written out in 3 or more places.
