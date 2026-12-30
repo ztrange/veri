@@ -20,6 +20,8 @@ GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
 PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
 NAMED_PACKAGE = re.compile(r"^(\w[\w.-]*)", re.MULTILINE)
+GO_REQUIRE = re.compile(r"^require (?:\(([^)]*)\)|(.*))", re.MULTILINE)
+GO_MODULE = re.compile(r" v\S+(.*)")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
 
 
@@ -75,6 +77,14 @@ def package_count(key, names, files, package):
     return {key: len(packages)}
 
 
+def go_dependencies():
+    with open("go.mod") as go_mod:
+        required = GO_REQUIRE.findall(go_mod.read())
+    comments = [comment for block, line in required for comment in GO_MODULE.findall(block or line)]
+    return {"dependencies": len(comments),
+            "dependencies_direct": sum("// indirect" not in comment for comment in comments)}
+
+
 def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
@@ -102,6 +112,8 @@ def size_figures(names):
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
+    else:
+        figures.update(go_dependencies())
     return figures
 
 

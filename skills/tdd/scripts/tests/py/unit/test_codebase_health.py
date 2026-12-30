@@ -376,3 +376,33 @@ def test_a_python_repository_with_no_tracked_requirements_file_of_one_kind_leave
     printed = json.loads(out or "{}")
     named = [line for line in err.splitlines() if re.search(rf"\b{missing_key}\b", line)]
     assert (code, missing_key in printed, printed.get(present_key), len(named)) == (0, False, 1, 1)
+
+
+def test_dependencies_of_a_go_repository_are_the_modules_its_root_go_mod_requires_and_direct_ones_those_not_indirect(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": ("module example.test/m\n\n"
+                   "go 1.22\n\n"
+                   "require example.test/single v1.0.0\n"
+                   "require example.test/single-indirect v1.0.0 // indirect\n\n"
+                   "require (\n"
+                   "\texample.test/block v1.2.0\n"
+                   "\texample.test/block-indirect v0.3.0 // indirect\n"
+                   "\texample.test/other-indirect v0.4.0 // indirect\n"
+                   ")\n\n"
+                   "exclude example.test/excluded v1.0.0\n\n"
+                   "replace (\n"
+                   "\texample.test/block => ../block\n"
+                   ")\n"),
+        "main.go": "package main\nfunc main() {}\n",
+        "tools/go.mod": "module example.test/tools\n\nrequire example.test/nested v1.0.0\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 5, 2)
