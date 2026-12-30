@@ -4,3 +4,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a closed `[branch-repair]` step carrying a trailing `` mark (such as ` retired already holds`) counts as having repaired its behaviour, so a REJECT naming it again bails `branch-rejected` (RB2, currently unmet) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a repaired behaviour named on a later `UNPINNED:` line, after a new one, still bails `branch-rejected` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: when several behaviours in one REJECT came back after repair, the bail's note names each of them ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a REJECT with no `UNPINNED:` line is compared with its repaired steps by its reason without the `MOVED_GAP:` lines ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
