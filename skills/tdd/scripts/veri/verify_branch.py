@@ -6,6 +6,7 @@ import re
 import sys
 from typing import NamedTuple
 
+import branch_review
 import detect_test_command
 import fused
 import fused_step
@@ -86,7 +87,7 @@ def launch_and_wait(run):
     """(the leaf's code, None), or (None, the stage's exit) on a Stop or a Waiting."""
     try:
         if fused.load_wait(run.wt, run.n, OWNER) is None:
-            launch(run)
+            branch_review.start_reviewer(run, LEAF, REASON)
             fused.save_wait(run.wt, run.n, OWNER, "1", [])
         return fused.wait(run.wt, run.n, OWNER, LEAF), None
     except fused.Stop as stop:
