@@ -229,3 +229,4 @@
 - test-only | Magic Literal: Replace Magic Literal — name the `requirements-dev.txt` path, written out in three or more places in `skills/tdd/scripts/tests/py/unit/test_requirements_lock.py`, as one module constant
 taken | Magic Literal: Replace Magic Literal — name `"go.mod"`, `".py"` and `"functions_tested"`, each written out 3 or more times in `codebase_health.py`
 applied | 9b293d6201ca2cab68345b527c7826d2a3d33500 | Magic Literal: Replace Magic Literal — name `"go.mod"`, `".py"` and `"functions_tested"`, each written out 3 or more times in `codebase_health.py`	refactor: name the repeated literals of codebase_health.py (#6605)
+taken | Leaky Scope: Move Statements into Function — `SOURCE_SUFFIXES` (used only by `size_figures`) and `TEST_NAMES` (used only by `is_test_file`) in `skills/tdd/scripts/veri/codebase_health.py` could move into those functions
