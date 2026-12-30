@@ -2,7 +2,7 @@
 import json
 
 import pytest
-from veri import event_table, supervise
+from veri import event_table, launch_gates, supervise
 
 
 @pytest.mark.parametrize("name, effort, expected_effort", [
@@ -19,6 +19,7 @@ def test_4013_a_verifier_launch_event_carries_effort_only_when_veri_effort_verif
     (tmp_path / ".tdd" / "p.prompt").write_text("go\n")
     fake_processes.answers({"sh -c": (0, "", ""), "git": (0, "", "")}, default=(0, "", ""))
     monkeypatch.setattr(supervise, "HERE", str(tmp_path))
+    monkeypatch.setattr(launch_gates, "HERE", str(tmp_path))
     monkeypatch.delenv("VERI_EFFORT_VERIFIER", raising=False)
     if effort is not None:
         monkeypatch.setenv("VERI_EFFORT_VERIFIER", effort)
