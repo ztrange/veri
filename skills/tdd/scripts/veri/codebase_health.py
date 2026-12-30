@@ -287,6 +287,7 @@ def size_figures(names):
         figures.update(build_bytes(names))
     else:
         figures.update(go_dependencies())
+        left_out("build_bytes", "the built programs of a Go repository are not measured")
     for key in RUN_KEYS:
         if key not in figures:
             left_out(key, reasons.get(key, "no fast test command gave it"))

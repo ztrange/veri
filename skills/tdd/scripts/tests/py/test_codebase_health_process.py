@@ -402,3 +402,30 @@ def test_the_go_fast_run_is_never_answered_from_gos_test_cache(tmp_path, run_cli
     codes = [run_cli(codebase_health, [], cwd=repo)[0] for _ in range(2)]
 
     assert (codes, runs.read_text() if runs.exists() else "") == ([0, 0], "run\nrun\n")
+
+
+@pytest.mark.process("git ls-files and a real go over a repository holding a program that does not compile")
+def test_build_bytes_of_a_go_repository_with_a_program_that_does_not_compile_is_left_out_and_named(
+        tmp_path, run_cli, monkeypatch):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    monkeypatch.delenv("GOFLAGS", raising=False)
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./lib`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "lib/lib.go": "package lib\n\nfunc Own() int {\n\treturn 1\n}\n",
+        "lib/lib_test.go": 'package lib\n\nimport "testing"\n\nfunc TestOwn(t *testing.T) {\n\tOwn()\n}\n',
+        "cmd/broken/main.go": "package main\n\nfunc main() {\n\tundefined()\n}\n",
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    named = [line for line in err.splitlines() if "build_bytes" in line]
+    assert (code, sorted(json.loads(out or "{}")), len(named)) == (0, sorted([
+        "commit", "cores", "total_tests", "functions", "functions_tested", "unit_tests", "unit_seconds",
+        "code_files", "code_lines", "test_files", "test_lines", "code_files_over", "test_files_over",
+        "dependencies", "dependencies_direct"]), 1)
