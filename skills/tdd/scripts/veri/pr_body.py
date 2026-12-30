@@ -41,8 +41,10 @@ def unchecked_section(body_file):
         return ""
     prefix = verify_branch.list_prefix("unchecked")
     with open(path) as f:
-        bullets = ["- %s\n" % prefix.sub("", line) for line in f.read().split("\n") if prefix.match(line)]
-    return "\n## Behaviours the last review could not check\n\n" + "".join(bullets)
+        lines = [prefix.sub("", line) for line in f.read().split("\n") if prefix.match(line)]
+    bullets = ["- %s\n" % line for line in lines
+               if line.split(":", 1)[1].strip().lower() not in ("none", "none.")]
+    return "\n## Behaviours the last review could not check\n\n" + "".join(bullets) if bullets else ""
 
 
 def main(argv):
