@@ -414,3 +414,12 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — the `"build_b
 - test-only | Duplicated Code: Extract Function — in `test_codebase_health.py`, the new missing-requirements-file case and the no-tracked-requirements-file case above it repeat the `run_cli`, `printed = json.loads(...)` and `named = [...]` lines
 - test-only | Large Module: Move Function — `test_codebase_health.py` is 1012 lines, over the 400-line threshold; split its cases by figure into separate test files
 - test-only | Long Parameter List: Introduce Parameter Object — the new parametrized case takes 8 parameters (fixtures and parametrize values)
+### in a Go repository whose tracked root `go.mod` is missing from the working tree, each figure read from it, `dependencies`, `dependencies_direct` and `functions_tested`, is left out of the object and named with its reason in one stderr line, every figure that can still be had printed, exit 0; small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 4⟧
+- Long Function: Extract Function — `tally_files` in `skills/tdd/scripts/veri/codebase_health.py` has a body over 30 non-blank lines; move the reporting of left-out figures after the loop into its own function
+- Large Module: Extract Class — `skills/tdd/scripts/veri/codebase_health.py` is over 400 lines (404); move one language's figures into its own module
+- Magic Literal: Replace Magic Literal — name the `"functions"`, `"unit_tests"`, `"build_bytes"`, `"dependencies"` and `"dependencies_direct"` keys in `codebase_health.py` as constants
+- Repeated Switch: Extract Function — `repository_figures` tests `language == PYTHON_SUFFIX` twice; give each language one function for its fast run and its remaining figures
+- Mysterious Name: Rename Variable — `unparsed` in `tally_files` also holds a file missing from the working tree; rename it to `uncounted`
+- Leaky Scope: Move Statements into Function — move module constants used by only one function, such as `GO_DECLARATION`, `GO_TEST`, `GO_BUILD_LINE`, `PYTEST_RAN`, `PYTEST_SUMMARY` and `COVERAGE_CONFIG`, into that function
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py`, the new missing-`go.mod` case repeats the Go setup (the `fast_in_a_shell` bytes and the `fake_processes.answers` block) of the other missing-file Go cases; share it in one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` is 1039 lines; split its cases by the figure they cover
