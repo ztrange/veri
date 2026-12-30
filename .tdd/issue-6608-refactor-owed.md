@@ -47,3 +47,9 @@
 - test-only | Duplicated Code: Extract Function — in test_skill_edit_reword.py, the retries-spent cases (including this step's verify-row one) repeat the `code, _, err = ran` / `named = any(... "no-verdict:" ... leaf ...)` block; move it into a helper that takes the leaf name, leaving the assert lines unchanged
 - test-only | Duplicated Code: Extract Function — in test_skill_edit_reword.py, the `body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | ... |\n| A2 | %s | shape |\n" % ROW_TEXT)` construction is repeated across most cases; build it once in a helper or constant
 - test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` in test_skill_edit_reword.py takes more than 4 parameters
+### With `VERI_NO_VERDICT_RETRIES=1`, a `verify-row` answer with no such line relaunches that leaf once with a `relaunch cause=no-verdict` event, and the second answer's verdict is taken: an in-process case ⟦criterion 3⟧
+- Magic Literal: Replace Magic Literal — name the `"ROW"` answer keyword, written out 3 or more times in `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py`, as one constant
+- Mysterious Name: Change Function Declaration — `propose` in `skill_edit_reword.py` also verifies the proposed text and writes the row to the GitHub issue, so rename it (for example to `reword_row`), along with its caller
+- test-only | Duplicated Code: Extract Function — the two-row `body` setup and the `named = any(line.startswith("skill-edit-step.sh: no-verdict:") …)` check repeat across the cases in `test_skill_edit_reword.py`
+- test-only | Duplicated Code: Extract Function — the first case in `test_skill_edit_reword.py` repeats the fake `launch` and monkeypatch setup of `_launched_by_the_step`
+- test-only | Long Function: Extract Function — `_launched_by_the_step` in `test_skill_edit_reword.py` is over 30 lines, so move its fake-leaf and fake-command setup into helpers
