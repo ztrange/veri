@@ -49,7 +49,6 @@ BROKEN_LOCK_WAIT = """\
 import sys, time
 sys.path[:0] = [%r, %r]
 import pytest
-from veri import leaf_watch
 sys.path.insert(0, sys.path[0] + "/tests/leg")
 import pytest_leg
 import full_run_lock
@@ -86,7 +85,6 @@ SHORT_FULL_RUN = """\
 import sys
 sys.path[:0] = [%r, %r]
 import pytest
-from veri import leaf_watch
 sys.path.insert(0, sys.path[0] + "/tests/leg")
 import pytest_leg
 pytest.main = lambda args: pytest.ExitCode.OK
@@ -202,7 +200,6 @@ HANG_AFTER_LOCK = """\
 import sys, time
 sys.path[:0] = [%r, %r]
 import pytest
-from veri import leaf_watch
 sys.path.insert(0, sys.path[0] + "/tests/leg")
 import pytest_leg
 pytest.main = lambda args: (open(%r, "w").close(), time.sleep(3600))
@@ -1231,7 +1228,6 @@ VERIFIER_FULL_RUN = """\
 import os, sys
 sys.path[:0] = [%r, %r]
 import pytest
-from veri import leaf_watch
 sys.path.insert(0, sys.path[0] + "/tests/leg")
 import pytest_leg
 marks, release = sys.argv[1:3]
