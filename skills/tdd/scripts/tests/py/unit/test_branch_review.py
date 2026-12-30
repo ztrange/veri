@@ -75,3 +75,28 @@ def test_6600_start_reviewer_hands_run_verdict_the_fast_command_the_recorded_bas
 
     assert handed == [["--fast-cmd", "make unit", "--branch-base", "abc1234def5678", "branch",
                        ".tdd/issue-12-spec.md"]]
+
+
+def test_6600_start_reviewer_gives_the_leaf_the_callers_environment_with_the_fast_command_and_the_issue_number(
+        monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("abc1234def5678\n")
+    monkeypatch.setattr(os, "environ", {"CALLERS_OWN": "kept"})
+    environments = []
+
+    def fake_run_script(name, *args, env=None, **_):
+        if os.path.basename(name) == "detach-leaf.sh":
+            environments.append(env)
+        return (3 if os.path.basename(name) == "stop-requested.sh" else 0), "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake_run_script)
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+
+    branch_review.start_reviewer(run, "verdict-branch", ".tdd/verify-branch.reason")
+
+    assert environments == [{"CALLERS_OWN": "kept", "VERI_TEST_CMD": "make unit", "VERI_ISSUE": "12"}]
