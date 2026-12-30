@@ -26,7 +26,9 @@ from metrics_print import (
 from metrics_runs import span
 from metrics_sessions import COST_KEY, DOLLARS
 
-SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch", "diff", "green", "pin", "red")}
+GREEN = "green"
+
+SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch", "diff", GREEN, "pin", "red")}
 
 STEP_COLUMNS = STEP_COUNTS + TIMES + COST_COLUMNS
 
@@ -212,7 +214,7 @@ class Tally:
         phase = line.get("phase", "")
         attempt_no = line.get("attempt", "")
         self.launched[(step, phase, attempt_no)] = line
-        if phase in ("red", "pin", "green") or phase.startswith("red-"):
+        if phase in ("red", "pin", GREEN) or phase.startswith("red-"):
             self.unsettled.add((step, phase, attempt_no))
         self.launch_names[(step, phase, attempt_no, line.get("actor"))] = line.get("name", "")
         self.step_mark(step).setdefault("leaf phases", set()).add(phase)
@@ -245,9 +247,9 @@ class Tally:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
             self.rejected[id(attempt)] = (phase, attempt)
-        if phase in ("green", "pin") and word == "PASS":
+        if phase in (GREEN, "pin") and word == "PASS":
             self.settle(step)
-        if phase == "green" and word == "REJECT":
+        if phase == GREEN and word == "REJECT":
             self.green_rejects.append(
                 [step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")])
         if phase == "refactor":
