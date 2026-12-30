@@ -75,6 +75,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: after a correction the step goes on with the new row text (`request.rows` updated) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ ⟂ retired already holds
 - [x] fix what verify-branch rejected: UNPINNED: `UNTRACED` sentences still go back to the author after the rows are corrected ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ ⟂ retired already holds
 - [x] fix what verify-branch rejected: UNPINNED: a rejected author attempt restores the files and keeps the corrected row in the unit's list ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ ⟂ retired already holds
-- [ ] fix what verify-branch rejected: UNPINNED: an issue-body file not named `issue-<n>-body` launches no correction leaf ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: an issue-body file not named `issue-<n>-body` launches no correction leaf ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ ⟂ retired already holds
 - [ ] fix what verify-branch rejected: UNPINNED: with no corrections, the issue body is not read from GitHub ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the `row-untraced` message lists the untraced row lines ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
