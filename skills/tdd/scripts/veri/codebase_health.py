@@ -281,6 +281,20 @@ def function_count(name, functions, go_code_files):
         return None
 
 
+def count_file(name, kind, line_limit, figures):
+    figures[kind + "_files"] += 1
+    count = line_count(name)
+    figures[kind + "_lines"] += count
+    figures[kind + "_files_over"] += count > line_limit
+    if not name.endswith("_test.go"):
+        return 0
+    with open(name, "rb") as source:
+        text = source.read()
+    tests = go_test_count(text)
+    figures["total_tests"] = figures.get("total_tests", 0) + tests
+    return 0 if GO_BUILD_LINE.search(text) else tests
+
+
 def size_figures(names):
     source_suffixes = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
     code_kind = "code"
@@ -296,17 +310,7 @@ def size_figures(names):
         if not name.endswith(source_suffixes) or os.path.islink(name):
             continue
         kind = "test" if is_test_file(name) else code_kind
-        figures[kind + "_files"] += 1
-        count = line_count(name)
-        figures[kind + "_lines"] += count
-        figures[kind + "_files_over"] += count > line_limits[kind]
-        if name.endswith("_test.go"):
-            with open(name, "rb") as source:
-                text = source.read()
-            tests = go_test_count(text)
-            figures["total_tests"] = figures.get("total_tests", 0) + tests
-            if not GO_BUILD_LINE.search(text):
-                go_unit_tests += tests
+        go_unit_tests += count_file(name, kind, line_limits[kind], figures)
         if kind != code_kind or not name.endswith(language):
             continue
         found = function_count(name, functions, go_code_files)
