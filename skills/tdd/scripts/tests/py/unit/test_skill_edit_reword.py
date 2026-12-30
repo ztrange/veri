@@ -272,6 +272,23 @@ def test_a_develop_row_answer_with_two_differing_row_lines_and_the_retries_spent
     assert ([name for name, _, _ in launched if name == "verify-row"], code, named) == ([], 2, True), err
 
 
+def test_a_develop_row_answer_that_repeats_an_identical_row_line_is_accepted_and_verified_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    new_text = "The widget has round corners."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(
+        tmp_path, monkeypatch, run_cli, body,
+        {"develop-row": "ROW A2 %s\nROW A2 %s" % (new_text, new_text),
+         "verify-row": "REJECT the new text is not true of the code"}, ran)
+
+    code, _, err = ran
+    assert ([new_text in prompt for name, _, prompt in launched if name == "verify-row"], code) == ([True], 1), err
+
+
 def test_a_reject_answer_of_verify_row_exits_1_with_the_row_untraced_and_reject_lines_and_no_github_write_6608(
         tmp_path, monkeypatch, run_cli, fake_processes):
     processes = fake_processes.answers({}, default=(0, "", ""))
