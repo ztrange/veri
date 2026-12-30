@@ -114,7 +114,8 @@ class ConductorLog:
                             for at, own, dollars, _base in opened["turns_of"]]
         if opened["turns"]:
             self.sessions.append({COST_KEY: opened["cost"] if opened["priced"] else None,
-                                  "num_turns": opened["turns"], "open": True})
+                                  "num_turns": opened["turns"], "open": True,
+                                  "session_id": opened["session_id"]})
         self.end_session()
 
     def take_result(self, record):
@@ -149,6 +150,7 @@ class ConductorLog:
         message = record.get("message") or {}
         usage = message.get("usage") or {}
         opened["turns"] += 1
+        opened["session_id"] = record.get("session_id")
         model_name = message.get("model") or ""
         model_family = family(model_name) or ("opus" if not model_name else None)
         opened["families"].append((names, model_family, usage.get("output_tokens") or 0))
@@ -254,7 +256,8 @@ def conductor_figures(sessions, lines, last_turn_lines):
     """The conductor's `Fold` spend fields over its `usage` `lines`, the `sessions` none of them matches and each
     session's `last_turn_lines` entry, and the dollars of the latter two, which no `usage` line has put in the total."""
     turn_sessions = [{COST_KEY: float(line[COST_KEY]), "num_turns": line["num_turns"], "open": True}
-                     for line in last_turn_lines.values()]
+                     for session_id, line in last_turn_lines.items()
+                     if session_id not in {session.get("session_id") for session in sessions}]
     unlined = unmatched_sessions(sessions, lines) + turn_sessions
     billed = lines + unlined
     figures = {"conductor_spend": sum(r.get(COST_KEY) or 0 for r in billed),

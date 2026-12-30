@@ -350,6 +350,29 @@ def test_6604_a_conductor_usage_line_settles_its_sessions_turn_lines_before_it_a
     assert (conductor["cost_usd"], conductor["turns"], conductor["sessions"]) == (6.5, 8, 3)
 
 
+def test_6604_a_session_the_conductor_log_shows_is_counted_from_the_log_alone_beside_one_counted_from_its_turn_line(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [
+        usage("developer", "0.50"),
+        mark(100, "conductor-turn", session="closed", num_turns="30", total_cost_usd="11.00"),
+        mark(110, "conductor-turn", session="open", num_turns="20", total_cost_usd="9.00"),
+        mark(120, "conductor-turn", session="unlogged", num_turns="7", total_cost_usd="0.50")])
+    turn = {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": {"input_tokens": 1_000_000}}}
+    records = [{"type": "system", "subtype": "init", "session_id": "closed"},
+               dict(turn, session_id="closed"),
+               {"type": "result", "session_id": "closed", "total_cost_usd": 2.0, "num_turns": 3},
+               {"type": "system", "subtype": "init", "session_id": "open"},
+               dict(turn, session_id="open")]
+    (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in records))
+    monkeypatch.chdir(tmp_path)
+
+    printed = as_json(metrics, capsys)
+
+    conductor = printed["conductor"]
+    assert (conductor["cost_usd"], conductor["turns"], conductor["sessions"], conductor["estimated"],
+            printed["total"]["cost_usd"]) == (6.5, 11, 3, True, 7.0)
+
+
 def mark(ts, event, phase="", step="", **fields):
     return {"ts": ts, "awake": ts, "issue": "108", "actor": "conductor", "phase": phase, "step": step, "event": event,
             "attempt": "", **fields}
