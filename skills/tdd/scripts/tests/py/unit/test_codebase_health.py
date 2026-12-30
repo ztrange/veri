@@ -203,3 +203,20 @@ def test_functions_counts_the_go_functions_between_quoted_strings_and_rune_liter
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("functions")) == (0, 2)
+
+
+@pytest.mark.parametrize("root_files,expected", [({"go.mod": "module example.test/m\n"}, 2), ({}, 3)],
+                         ids=["go", "python"])
+def test_functions_counts_only_the_code_files_of_the_language_measured(
+        codebase_health, run_cli, fake_processes, tmp_path, root_files, expected):
+    files = {**root_files,
+             "main.go": "package main\nfunc main() {}\nfunc run() {}\n",
+             "app.py": "def one():\n    pass\ndef two():\n    pass\ndef three():\n    pass\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions")) == (0, expected)
