@@ -1,5 +1,6 @@
 """In-process cases for veri/branch_review.py, the branch verifier's review of a run's branch."""
 import importlib
+import os
 
 import pytest
 
@@ -22,3 +23,30 @@ def test_6600_start_reviewer_stops_stage_1_with_exit_2_naming_the_branch_base_re
 
     assert (stopped.value.where, stopped.value.code, stopped.value.what, launches) == (
         "1", 2, "branch-base record of issue 12", [])
+
+
+def test_6600_start_reviewer_starts_the_named_leaf_on_run_verdict_in_the_runs_worktree(monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("abc1234def5678\n")
+    elsewhere =tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    starts = []
+
+    def fake_run_script(name, *args, cwd=None, out=None, err=None, **_):
+        if os.path.basename(name) == "detach-leaf.sh":
+            starts.append(([os.path.basename(arg) for arg in args[:3]], cwd, out, err))
+        return (3 if os.path.basename(name) == "stop-requested.sh" else 0), "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake_run_script)
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+
+    branch_review.start_reviewer(run, "verdict-other", ".tdd/other.reason")
+
+    assert starts == [(["supervise.sh", "verdict-other", "run-verdict.sh"], str(wt), ".tdd/other.reason",
+                       ".tdd/verify-branch.err")]
