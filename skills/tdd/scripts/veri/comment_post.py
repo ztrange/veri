@@ -41,8 +41,10 @@ def send_parts(comment, target=None):
     uncarried = [piece for section in held_sections(held) for piece in pieces(*section)] if held else []
     *earlier, last = comments_of([(comment.kind, comment.body), *uncarried])
     for part in earlier:
+        del uncarried[:len(part)]
         delivery = Delivery(journaled_url, target, limit, queued=[])
-        deliver(delivery, comment._replace(kind=part[0][0], body=joined(part)), taken=lambda: None)
+        deliver(delivery, comment._replace(kind=part[0][0], body=joined(part)),
+                taken=functools.partial(keep_held, held, uncarried))
     delivery = Delivery(journaled_url, target, limit, queued=[])
     return deliver(delivery, comment._replace(body=joined(last)), taken=functools.partial(keep_held, held))
 

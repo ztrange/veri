@@ -183,7 +183,7 @@ def test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_fi
     events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
     assert [(e["event"], e["kind"]) for e in events if e["event"].startswith("comment")] == [
         ("comment-queued", "green"), ("comment", "red")]
-    assert all(held_at_each_post) and not held.exists()
+    assert held_at_each_post == [True] * 3 + [False] * 4 and not held.exists()
     assert code == 0
 
 
@@ -207,3 +207,32 @@ def test_a_held_text_too_long_alone_is_sent_as_consecutive_pieces_within_the_lim
     assert max(len(body) for body in posted) <= 65536
     assert "".join(posted[:-1]) == text
     assert posted[-1] == own
+
+
+def test_a_part_with_no_answer_after_an_accepted_one_leaves_held_only_the_texts_no_accepted_part_carried(
+        monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(comment_post.github_queue, "down", lambda top: False)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    sections = [(kind, f"{kind} {'z' * 40_000}\n") for kind in ("green", "red", "refactor")]
+    held_comments.keep_held(str(held), sections)
+    posted = []
+
+    def post(number, body):
+        posted.append(body)
+        if len(posted) > 1:
+            raise github.NoAnswer("")
+        return URL
+
+    monkeypatch.setattr(github, "gh_issue_comment", post)
+
+    with pytest.raises(github.NoAnswer):
+        comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"))
+
+    assert posted[0] == sections[0][1]
+    assert held_comments.held_sections(str(held)) == sections[1:]
