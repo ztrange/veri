@@ -2903,6 +2903,25 @@ def test_issue_6655_main_relaunches_a_branch_phase_reject_that_holds_only_unchec
         0, 2, [("relaunch", "no-verdict", None), ("verdict", None, "PASS")], b"every criterion is pinned\n")
 
 
+def test_issue_6655_main_does_not_relaunch_a_branch_phase_reject_that_holds_a_plain_reason_beside_its_unchecked_lines(
+        tmp_path, monkeypatch, capfdbinary, events, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    write_inputs(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    after = b"criterion 2 is not met\nUNCHECKED: an empty train raises\n"
+    supervised = answering_leaf(monkeypatch, fake_processes,
+                                b"VERDICT: REJECT\n" + after,
+                                b"VERDICT: PASS\nthe leaf was relaunched\n")
+    events.refuse_event_sh()
+    verify = importlib.import_module("veri.verify")
+
+    code = verify.main([*BRANCH, *FAST, "branch", "spec.md"])
+
+    marks = [(r["event"], r.get("cause"), r.get("verdict")) for r in events.records()]
+    assert (code, len(supervised), marks, capfdbinary.readouterr().out) == (
+        1, 1, [("verdict", None, "REJECT")], after)
+
+
 def test_main_does_not_relaunch_a_green_phase_reject_that_holds_only_moved_gap_lines_6569(
         tmp_path, monkeypatch, capfdbinary, events, fake_processes):
     monkeypatch.chdir(tmp_path)
