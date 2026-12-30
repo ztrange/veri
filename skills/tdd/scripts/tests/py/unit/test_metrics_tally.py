@@ -371,3 +371,18 @@ def test_a_rejected_attempt_a_stop_threw_away_is_waste_and_not_rework_though_a_l
 
     row = tally.lost()["green"]
     assert (row["waste wall s"], row["waste $"], row["rework wall s"], row["rework $"]) == (30, 0.5, 0, 0)
+
+
+def test_an_attempt_with_two_reject_verdict_lines_in_one_launch_is_rework_once(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+    leaf = {"step": "one", "phase": "green", "attempt": "1", "actor": "developer"}
+
+    tally.take({"event": "step-start", "step": "one"})
+    tally.take({"event": "launch", **leaf})
+    tally.take({"event": "exit", "status": "0", "secs": "30", **leaf})
+    tally.take({"event": "usage", "total_cost_usd": "0.5", **leaf})
+    for _ in range(2):
+        tally.take({"event": "verdict", "verdict": "REJECT", "step": "one", "phase": "green", "attempt": "1"})
+
+    rework = {phase: (row["rework wall s"], row["rework $"]) for phase, row in tally.lost().items()}
+    assert rework == {"green": (30, 0.5)}

@@ -63,7 +63,7 @@ class Tally:
         self.thrown_away = set()
         self.unsettled = set()
         self.earlier_launches = []
-        self.rejected = []
+        self.rejected = {}
         self.recovered = set()
         self.tier_runs = {}
         self.total = dict.fromkeys(COST_COLUMNS, 0)
@@ -241,7 +241,7 @@ class Tally:
         if phase == "pin" and word == "PASS" and step:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
-            self.rejected.append((step, phase, attempt))
+            self.rejected[id(attempt)] = (phase, attempt)
         if phase in ("green", "pin") and word == "PASS":
             self.settle(step)
         if phase == "green" and word == "REJECT":
@@ -424,7 +424,7 @@ class Tally:
                 if key in thrown_away:
                     thrown.add(id(attempt))
                     lose(phase, attempt, WASTE_WALL, WASTE_COST)
-        for _step, phase, attempt in self.rejected:
+        for phase, attempt in self.rejected.values():
             if id(attempt) not in thrown:
                 lose(phase, attempt, REWORK_WALL, REWORK_COST)
         return lost
