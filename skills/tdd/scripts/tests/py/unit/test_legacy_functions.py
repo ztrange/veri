@@ -1,6 +1,7 @@
 """In-process cases for veri/legacy_functions.py, the module legacy-functions.sh is a shim over."""
 import importlib
 import json
+import os
 
 import pytest
 
@@ -558,3 +559,25 @@ def test_6535_an_uncalled_line_without_its_proof_exits_2_naming_the_report_and_r
 
     assert (code, [".tdd/develop-legacy.out" in line for line in err.splitlines()],
             (tmp_path / ".tdd" / "issue-7-legacy").exists()) == (2, [True], False)
+
+
+@pytest.mark.parametrize("limit", ["100", ""], ids=["number", "set-but-empty"])
+def test_a_set_probe_timeout_reaches_every_probe_unchanged_whatever_all_tier_time_is_recorded_6598(
+        tmp_path, run_cli, fake_processes, legacy_functions, limit):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.py").write_text("def frob():\n    return 1\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-7-preflight").write_text("full=1200\n")
+    report = GOOD + "MUTATION: src/a.py | return 1 | return None\n"
+    (tmp_path / ".tdd" / "develop-legacy.out").write_text(json.dumps({"type": "result", "result": report}) + "\n")
+    reached = []
+
+    def unnoticed(line, env=None, **_):
+        reached.append((os.environ if env is None else env).get("VERI_MUTATION_PROBE_TIMEOUT"))
+        return 1, "", ""
+
+    with_git(fake_processes, {"detect-test-command.sh": (0, "make test\n", ""), "mutation-probe.sh": unnoticed})
+
+    run_cli(legacy_functions, ["7"], env={"VERI_MUTATION_PROBE_TIMEOUT": limit}, cwd=tmp_path)
+
+    assert reached == [limit, limit]
