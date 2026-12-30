@@ -165,16 +165,27 @@ def moved_gaps_body(n, wt, gaps):
     return run_records.redact_local(text + detect_test_command.issue_line(wt), wt)
 
 
+def reject_branch(n, wt):
+    code = fused.call(fused.script("bail.sh"), n, "branch-rejected", "verify-branch", "--note-file", REASON, cwd=wt)[0]
+    return code or 1
+
+
+def behaviour_key(behaviour):
+    return ledger.flat(behaviour.replace("UNPINNED:", ""))
+
+
 def repair(n, wt):
     base = fused_step.branch_base("1", wt, n)
     if repairs_spent(wt, base) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
-        fused.call(fused.script("bail.sh"), n, "branch-rejected", "verify-branch", "--note-file",
-                   REASON, cwd=wt)
-        return 1
+        return reject_branch(n, wt)
     reason = read_reason(wt)
     unpinned = [UNPINNED_RE.sub("", line) for line in reason.split("\n") if UNPINNED_RE.match(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
     repair_mark = "⟦branch-repair⟧"
+    repaired = {behaviour_key(step.text.removesuffix(ledger.trailing_markers(step.text)).partition(" rejected: ")[2])
+                for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)}
+    if repaired & {behaviour_key(behaviour) for behaviour in unpinned}:
+        return reject_branch(n, wt)
     templates = ["fix what verify-branch rejected: %s ⟦passes-at-base⟧ " + repair_mark]
     if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
         templates = ["remove the code of what verify-branch rejected: %s ⟦diff-checked⟧ " + repair_mark,
