@@ -35,9 +35,10 @@ def test_6615_turns_the_result_counts_but_no_record_shows_are_unseen_and_by_kind
         tmp_path, monkeypatch, capsys, metrics):
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [turn(1), result(3.0, 3, 100)])
 
-    turns = {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()}
-    assert turns == {"other": 1, "unseen": 2}
-    assert sum(turns.values()) == sum(entry["turns"] for entry in shaped["by_phase"].values())
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0},
+                                 "unseen": {"turns": 2, "output_tokens": 0, "cost_usd": 0.0}}
+    assert sum(entry["turns"] for entry in shaped["by_kind"].values()) == sum(
+        entry["turns"] for entry in shaped["by_phase"].values())
 
 
 def test_6615_a_kind_holding_a_turn_of_a_session_with_no_price_has_a_null_cost_usd_as_in_by_phase(
