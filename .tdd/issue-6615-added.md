@@ -34,3 +34,24 @@
 - [x] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py::test_6615_turns_the_result_counts_but_no_record_shows_are_unseen_and_by_kind_sums_to_by_phase: only turn counts are checked, so a `conductor_by_kind` that gives one kind's output tokens and dollars to another (such as `other`'s to `unseen`) would pass this and every other multi-kind case; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py::test_6615_a_turn_with_no_tool_call_is_the_only_kind_other_with_the_figures_by_phase_gives_it: the expected figures are the code's own `by_phase` entry, not literals; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py::test_6615_a_turn_whose_every_tool_call_is_read_grep_or_glob_is_of_kind_read: the expected figures are the code's own `by_phase` entry, not literals; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a `$?` that is not echoed (no `echo` before it) does not make the call's status read from its output (`printed_status`) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: an echoed `$?` that does not end the command reads as unreadable even when the output ends in digits ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the echoed code is the number ending the output, not the first number in it ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a reading command redirecting with `>&` to a file rather than a descriptor is `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a reading command holding a backtick substitution is `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a command `shlex` cannot parse, such as one with an unclosed quote, is not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `#` is not treated as starting a comment when a command is checked for reading only ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `sed` with a combined in-place flag such as `-ni` is `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `sed --in-place` is `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: only `sed`'s `-i` disqualifies a command; `-i` on another reading command, such as `grep -i`, stays `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a veri script piped (`|` or `||`) into another command is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a veri script followed on a new line by another command is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: only a `.sh` file counts as a veri script ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a `cd` or `echo` beside a veri script that writes to a file makes the turn `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a command with no veri script among its parts is never `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: an exit 3 from an earlier session does not make a repeat in the next session `wait` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: an exit 3 followed by later turns' results is no longer "just exited", so a later repeat is not `wait` (the `results_over` marker) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the set of exit-3 commands is cleared when the next turn's results arrive ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a failed call is an exit 3 only when its first output line is `Exit code 3`, not when that text appears later ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a log that was read but holds no turn (`by_kind` is `{}`) prints no by-kind table ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the by-kind table's columns are headed `kind`, `turns`, `output tokens` and `$` ⟦passes-at-base⟧ ⟦branch-repair⟧
