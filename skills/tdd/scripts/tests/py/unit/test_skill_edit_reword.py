@@ -324,6 +324,24 @@ def test_a_develop_row_answer_that_repeats_an_identical_row_line_is_accepted_and
     assert ([new_text in prompt for name, _, prompt in launched if name == "verify-row"], code) == ([True], 1), err
 
 
+def test_a_develop_row_answer_with_a_row_line_for_another_id_beside_the_asked_one_is_accepted_and_verified_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")
+    new_text, other_text = "The widget has round corners.", "The widget is painted navy."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(
+        tmp_path, monkeypatch, run_cli, body,
+        {"develop-row": "ROW A1 %s\nROW A2 %s" % (other_text, new_text),
+         "verify-row": "REJECT the new text is not true of the code"}, ran)
+
+    code, _, err = ran
+    assert ([(new_text in prompt, other_text in prompt) for name, _, prompt in launched if name == "verify-row"],
+            code) == ([(True, False)], 1), err
+
+
 def test_a_reject_answer_of_verify_row_exits_1_with_the_row_untraced_and_reject_lines_and_no_github_write_6608(
         tmp_path, monkeypatch, run_cli, fake_processes):
     processes = fake_processes.answers({}, default=(0, "", ""))
