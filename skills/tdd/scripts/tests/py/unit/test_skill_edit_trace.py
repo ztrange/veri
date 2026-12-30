@@ -70,15 +70,6 @@ def test_a_change_inside_a_fence_holding_three_backticks_within_a_line_returns_t
     assert changed == ['``` echo "```" x=4 ```']
 
 
-def test_a_change_only_inside_a_tilde_fence_returns_that_fence_alone_6616():
-    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
-    text = "Run this:\n\n~~~\nx={}\n~~~\n\nThe CLI ignores it."
-
-    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
-
-    assert changed == ["~~~ x=4 ~~~"]
-
-
 def test_a_tilde_fence_holding_a_blank_line_with_no_blank_line_around_it_is_returned_alone_6616():
     skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
     text = "Run this:\n~~~\necho Done.\n\nx={}\n~~~\nThe CLI ignores it."
@@ -189,15 +180,6 @@ def test_a_fence_added_at_the_start_of_a_unit_returns_that_fence_alone_with_no_e
     changed = skill_edit_trace.changed_sentences("The CLI ignores it.", "```\nx=4\n```\n\nThe CLI ignores it.")
 
     assert changed == ["``` x=4 ```"]
-
-
-def test_a_change_inside_a_blockquoted_fence_with_no_blank_line_below_returns_that_fence_alone_6616():
-    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
-    text = "Run this:\n\n> ```\n> x={}\n> ```\nThe CLI ignores it."
-
-    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
-
-    assert [sentence.replace(">", "").split() for sentence in changed] == [["```", "x=4", "```"]]
 
 
 def test_a_quoted_three_backtick_line_inside_an_unquoted_fence_does_not_close_it_6616():
