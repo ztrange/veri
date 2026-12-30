@@ -7,6 +7,7 @@ import entry
 import event
 import full_run_lock
 import launch_evidence
+import launch_inputs
 import leaf_timeout
 import leaf_watch
 import paths
@@ -173,28 +174,6 @@ def whole_number_settings():
     return numbers
 
 
-def input_refusal(argv, step, role, leaf_env):
-    """Gates 10 to 15 of `launch_plan`: the refusal, or None."""
-    name = argv[0]
-    if "VERI_STEP" in tunables.environment() and not step:
-        return launch_refused(role, leaf_env, name, "VERI_STEP is set but empty")
-    if "--step" in argv and argv[argv.index("--step") + 1:][:1] == [""]:
-        return launch_refused(role, leaf_env, name, "--step is empty")
-    runs_leaf = os.path.basename(argv[1]) == "run-leaf.sh"
-    if runs_leaf and len(argv) < 3:
-        return launch_refused(role, leaf_env, name, "run-leaf.sh was given no prompt argument")
-    if runs_leaf and not os.path.exists(argv[2]):
-        return launch_refused(role, leaf_env, name, f"the prompt file {argv[2]} does not exist")
-    if runs_leaf and os.path.isfile(argv[2]) and not os.path.getsize(argv[2]):
-        return launch_refused(role, leaf_env, name, f"the prompt file {argv[2]} is empty")
-    stopfile = run_dir.run_file("", "stop")
-    if os.path.isfile(stopfile):
-        with open(stopfile) as f:
-            if (mode := f.read().strip()) in ("at-leaf", "now"):
-                return launch_refused(role, leaf_env, name, f"a stop ({mode}) is pending")
-    return None
-
-
 def evidence_refusal(name, step, issue, exitfile):
     """Gates 16 to 18 of `launch_plan`: the refusal, or None."""
     refusing = f"supervise: refusing to launch {name}: "
@@ -318,8 +297,9 @@ def launch_plan(argv):
     watched, role, model, leaf_env = leaf_setup(name)
     step = tunables.read("VERI_STEP")
     ownerfile = run_dir.run_file("", "leaf.owner")
-    refused = (input_refusal(argv, step, role, leaf_env)
-               or evidence_refusal(name, step, issue, exitfile)
+    if reason := launch_inputs.unusable(argv, step):
+        return launch_refused(role, leaf_env, name, reason)
+    refused = (evidence_refusal(name, step, issue, exitfile)
                or owner_refusal(name, ownerfile, exitfile)
                or snapshot_refusal(issue, name, role, leaf_env))
     if refused:
