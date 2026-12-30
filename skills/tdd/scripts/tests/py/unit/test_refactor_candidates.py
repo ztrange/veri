@@ -1053,3 +1053,31 @@ def test_6594_a_later_runs_direct_write_of_the_candidates_issue_drops_the_rate_l
     github_queue.replay(str(tmp_path))
     assert (first, second, [("lib/util.py" in issue["body"], "src/parse.py" in issue["body"])
                             for issue in issues]) == (3, 0, [(False, True)])
+
+
+@pytest.mark.parametrize("already_open", [False, True], ids=["create", "body_update"])
+def test_6594_a_direct_write_refused_for_another_reason_than_a_secondary_rate_limit_keeps_the_queued_entry(
+        tmp_path, monkeypatch, github, run_cli, already_open):
+    import json
+    github_queue = importlib.import_module("veri.github_queue")
+    refactor_candidates = importlib.import_module("veri.refactor_candidates")
+    (tmp_path / ".git").mkdir()
+    title = "Refactor candidates left by #42"
+    found = [{"number": 77, "title": title, "url": "/issues/77", "body": "## old\n"}] if already_open else []
+
+    def refused(*args, **kwargs):
+        raise github.NoAnswer("", "gh: Validation Failed (HTTP 422)")
+
+    monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
+    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(found))
+    monkeypatch.setattr(github, "gh_issue_create", refused)
+    monkeypatch.setattr(github, "gh_issue_edit", refused)
+    github_queue.queue_issue(str(tmp_path), title, "## queued\n", ["refactor", "refactor-owed"])
+    queue = tmp_path / ".tdd" / "github-queue"
+    before = queue.read_text()
+    owed = tmp_path / "owed.md"
+    owed.write_text("- out-of-bounds | split parse() in src/parse.py\n")
+
+    code, out, err = run_cli(refactor_candidates, ["42", str(owed)], cwd=tmp_path)
+
+    assert (code, out, queue.read_text() if queue.exists() else None) == (2, "", before), err
