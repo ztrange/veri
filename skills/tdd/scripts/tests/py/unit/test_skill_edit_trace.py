@@ -101,3 +101,12 @@ def test_re_wrapping_a_paragraphs_lines_with_no_blank_line_added_makes_no_senten
     changed = skill_edit_trace.changed_sentences(before, after)
 
     assert changed == []
+
+
+def test_a_changed_fence_between_two_changed_paragraphs_returns_between_their_changed_sentences_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run the {} script:\n\n```\nx={}\n```\n\nThe {} flag is dropped."
+
+    changed = skill_edit_trace.changed_sentences(text.format("old", 2, "old"), text.format("new", 4, "new"))
+
+    assert changed == ["Run the new script:", "``` x=4 ```", "The new flag is dropped."]
