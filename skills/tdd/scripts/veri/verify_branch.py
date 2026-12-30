@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+from typing import NamedTuple
 
 import detect_test_command
 import fused
@@ -27,6 +28,12 @@ SUBJECT = "plan: verify-branch repair step"
 UNPINNED_RE = re.compile(r"^\s*(?:[-*]\s+)?`?unpinned:", re.IGNORECASE | re.ASCII)
 
 
+class BranchRun(NamedTuple):
+    n: str
+    wt: str
+    settled: dict
+
+
 def main(argv):
     if not argv:
         sys.stderr.write(USAGE + "\n")
@@ -43,7 +50,7 @@ def main(argv):
     marker = os.path.join(wt, ".tdd/issue-%s-branch-verified" % n)
     if os.path.exists(marker) and open(marker).read().strip() == tip:
         return 0
-    tip, halted = reviewed_tip(n, wt, settled, tip)
+    tip, halted = reviewed_tip(BranchRun(n, wt, settled), tip)
     if halted is not None:
         return halted
     record_moved_gaps(n, wt)
@@ -52,31 +59,31 @@ def main(argv):
     return 0
 
 
-def reviewed_tip(n, wt, settled, tip):
+def reviewed_tip(run, tip):
     """(the tip that passed review, None), or (None, the stage's exit)."""
-    passed = os.path.join(wt, ".tdd/issue-%s-branch-passed" % n)
+    passed = os.path.join(run.wt, ".tdd/issue-%s-branch-passed" % run.n)
     if os.path.exists(passed) and open(passed).read().strip() == tip:
         return tip, None
-    code, halted = launch_and_wait(n, wt, settled)
+    code, halted = launch_and_wait(run)
     if halted is not None:
         return None, halted
     if code == 1:
-        return None, repair(n, wt)
+        return None, repair(run.n, run.wt)
     if code != 0:
         return None, code
-    tip = fused.checked("1", "git", "rev-parse", "HEAD", cwd=wt).strip()
+    tip = fused.checked("1", "git", "rev-parse", "HEAD", cwd=run.wt).strip()
     with open(passed, "w") as f:
         f.write(tip + "\n")
     return tip, None
 
 
-def launch_and_wait(n, wt, settled):
+def launch_and_wait(run):
     """(the leaf's code, None), or (None, the stage's exit) on a Stop or a Waiting."""
     try:
-        if fused.load_wait(wt, n, OWNER) is None:
-            launch(n, wt, settled)
-            fused.save_wait(wt, n, OWNER, "1", [])
-        return fused.wait(wt, n, OWNER, LEAF), None
+        if fused.load_wait(run.wt, run.n, OWNER) is None:
+            launch(run)
+            fused.save_wait(run.wt, run.n, OWNER, "1", [])
+        return fused.wait(run.wt, run.n, OWNER, LEAF), None
     except fused.Stop as stop:
         return None, fused.stopped(stop)
     except fused.Waiting as waiting:
@@ -175,11 +182,11 @@ def repair(n, wt):
     return code or 1
 
 
-def launch(n, wt, settled):
-    base = fused_step.branch_base("1", wt, n)
-    fused.launch("1", wt, LEAF, "run-verdict.sh", "--fast-cmd", settled["fast_cmd"], "--branch-base",
-                 base, "branch", ".tdd/issue-%s-spec.md" % n,
-                 env=tunables.with_values(VERI_TEST_CMD=settled["fast_cmd"], VERI_ISSUE=n),
+def launch(run):
+    base = fused_step.branch_base("1", run.wt, run.n)
+    fused.launch("1", run.wt, LEAF, "run-verdict.sh", "--fast-cmd", run.settled["fast_cmd"], "--branch-base",
+                 base, "branch", ".tdd/issue-%s-spec.md" % run.n,
+                 env=tunables.with_values(VERI_TEST_CMD=run.settled["fast_cmd"], VERI_ISSUE=run.n),
                  out=REASON, err=".tdd/verify-branch.err")
 
 
