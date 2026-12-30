@@ -1,159 +1,217 @@
 ### 📊 Metrics — issue 6608
 
-Wall time for the issue: 37062 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 47917 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 62 of 62 planned.
-GitHub calls: 593; largest kinds: GET repos/{owner}/{repo}/issues/{n} 131, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 85, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 85
+Steps done: 78 of 78 planned.
+GitHub calls: 756; largest kinds: GET repos/{owner}/{repo}/issues/{n} 171, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 108, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 107
 Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Bail: 1798640154 branch-rejected
+Bail: 1798651155 branch-rejected
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $59.32 over 138 turns, in 1 sessions, on opus (estimate).
+Conductor own spending: $16.62 over 280 turns, in 2 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22128 tokens, largest 380488 tokens
+Conductor context: first turn 22131 tokens, largest 268621 tokens
+The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
 
 | turn | dollars | context |
 | --- | ---: | ---: |
-| 1 | $0.53 | 22128 |
-| 2 | $0.21 | 28081 |
-| 3 | $0.18 | 32518 |
-| 4 | $0.39 | 43789 |
-| 5 | $0.34 | 53068 |
-| 6 | $0.70 | 73719 |
-| 7 | $1.03 | 104340 |
-| 8 | $0.83 | 126869 |
-| 9 | $0.84 | 148608 |
-| 10 | $1.00 | 174583 |
-| 11 | $0.78 | 191825 |
-| 12 | $0.66 | 204227 |
-| 13 | $0.35 | 205681 |
-| 14 | $0.39 | 208555 |
-| 15 | $0.47 | 213629 |
-| 16 | $0.39 | 215794 |
-| 17 | $0.46 | 220486 |
-| 18 | $0.40 | 222785 |
-| 19 | $0.39 | 224576 |
-| 20 | $0.41 | 226873 |
-| 21 | $0.40 | 229016 |
-| 22 | $0.41 | 231363 |
-| 23 | $0.38 | 232614 |
-| 24 | $0.81 | 247956 |
-| 25 | $0.71 | 259173 |
-| 26 | $0.47 | 261939 |
-| 27 | $0.42 | 262817 |
-| 28 | $0.44 | 264179 |
-| 29 | $0.47 | 266534 |
-| 30 | $0.81 | 280056 |
-| 31 | $0.52 | 283337 |
-| 32 | $0.48 | 285146 |
-| 33 | $0.47 | 286545 |
-| 34 | $0.53 | 290049 |
-| 35 | $0.49 | 291827 |
-| 36 | $0.46 | 292644 |
-| 37 | $0.48 | 293971 |
-| 38 | $0.48 | 295175 |
-| 39 | $0.61 | 300773 |
-| 40 | $0.49 | 302181 |
-| 41 | $0.47 | 302840 |
-| 42 | $0.53 | 305252 |
-| 43 | $0.57 | 308870 |
-| 44 | $0.52 | 310875 |
-| 45 | $0.51 | 312208 |
-| 46 | $0.49 | 313048 |
-| 47 | $0.49 | 313847 |
-| 48 | $0.55 | 316424 |
-| 49 | $0.53 | 318211 |
-| 50 | $1.15 | 340725 |
-| 51 | $0.65 | 345231 |
-| 52 | $0.57 | 346802 |
-| 53 | $0.55 | 347680 |
-| 54 | $0.58 | 349542 |
-| 55 | $0.56 | 350848 |
-| 56 | $0.68 | 355831 |
-| 57 | $0.65 | 359793 |
-| 58 | $0.57 | 360961 |
-| 59 | $0.60 | 362951 |
-| 60 | $0.57 | 363853 |
-| 61 | $0.57 | 364589 |
-| 62 | $0.63 | 367407 |
-| 63 | $0.59 | 368581 |
-| 64 | $0.58 | 369359 |
-| 65 | $0.57 | 369871 |
-| 66 | $0.57 | 370503 |
-| 67 | $0.61 | 372296 |
-| 68 | $0.58 | 373156 |
-| 69 | $0.66 | 376592 |
-| 70 | $0.60 | 377838 |
-| 71 | $0.58 | 378269 |
-| 72 | $0.60 | 379449 |
-| 73 | $0.59 | 380122 |
-| 74 | $0.58 | 380488 |
-| 75 | $0.42 | 18569 |
-| 76 | $0.59 | 37368 |
-| 77 | $0.26 | 43999 |
-| 78 | $0.12 | 45908 |
-| 79 | $0.07 | 46058 |
-| 80 | $0.16 | 49163 |
-| 81 | $0.10 | 50101 |
-| 82 | $0.10 | 50949 |
-| 83 | $0.10 | 51654 |
-| 84 | $0.20 | 55790 |
-| 85 | $0.22 | 60470 |
-| 86 | $0.21 | 64557 |
-| 87 | $0.13 | 65580 |
-| 88 | $0.46 | 77499 |
-| 89 | $0.25 | 82036 |
-| 90 | $0.26 | 86678 |
-| 91 | $0.19 | 88718 |
-| 92 | $0.15 | 89160 |
-| 93 | $0.33 | 95835 |
-| 94 | $0.34 | 102246 |
-| 95 | $0.31 | 107586 |
-| 96 | $0.23 | 109726 |
-| 97 | $0.25 | 112610 |
-| 98 | $0.31 | 117148 |
-| 99 | $0.28 | 120658 |
-| 100 | $0.28 | 123915 |
-| 101 | $0.33 | 128636 |
-| 102 | $0.36 | 134282 |
-| 103 | $0.31 | 137805 |
-| 104 | $0.27 | 139828 |
-| 105 | $0.26 | 141598 |
-| 106 | $0.36 | 146408 |
-| 107 | $0.30 | 149113 |
-| 108 | $0.28 | 150836 |
-| 109 | $0.31 | 153612 |
-| 110 | $0.30 | 155968 |
-| 111 | $0.25 | 156528 |
-| 112 | $0.25 | 157150 |
-| 113 | $0.27 | 158285 |
-| 114 | $0.28 | 159712 |
-| 115 | $0.32 | 162493 |
-| 116 | $0.31 | 164803 |
-| 117 | $0.27 | 165554 |
-| 118 | $0.31 | 167696 |
-| 119 | $0.28 | 168535 |
-| 120 | $0.27 | 169200 |
-| 121 | $0.27 | 169709 |
-| 122 | $0.26 | 169854 |
-| 123 | $0.31 | 171832 |
-| 124 | $0.29 | 173045 |
-| 125 | $0.29 | 174122 |
-| 126 | $0.33 | 176464 |
-| 127 | $0.29 | 177408 |
-| 128 | $0.29 | 178339 |
-| 129 | $0.32 | 180233 |
-| 130 | $0.30 | 181097 |
-| 131 | $0.34 | 183391 |
-| 132 | $0.35 | 185765 |
-| 133 | $0.32 | 187202 |
-| 134 | $0.33 | 188750 |
-| 135 | $0.44 | 194045 |
-| 136 | $0.35 | 195889 |
-| 137 | $0.32 | 196744 |
-| 138 | $0.32 | 197510 |
+| 1 | $0.16 | 22128 |
+| 2 | $0.07 | 28081 |
+| 3 | $0.05 | 32518 |
+| 4 | $0.12 | 43789 |
+| 5 | $0.10 | 53068 |
+| 6 | $0.19 | 73719 |
+| 7 | $0.28 | 104340 |
+| 8 | $0.22 | 126869 |
+| 9 | $0.21 | 148608 |
+| 10 | $0.26 | 174583 |
+| 11 | $0.19 | 191825 |
+| 12 | $0.15 | 204227 |
+| 13 | $0.07 | 205681 |
+| 14 | $0.08 | 208555 |
+| 15 | $0.10 | 213629 |
+| 16 | $0.08 | 215794 |
+| 17 | $0.10 | 220486 |
+| 18 | $0.08 | 222785 |
+| 19 | $0.08 | 224576 |
+| 20 | $0.08 | 226873 |
+| 21 | $0.08 | 229016 |
+| 22 | $0.08 | 231363 |
+| 23 | $0.07 | 232614 |
+| 24 | $0.19 | 247956 |
+| 25 | $0.15 | 259173 |
+| 26 | $0.10 | 261939 |
+| 27 | $0.07 | 262817 |
+| 28 | $0.08 | 264179 |
+| 29 | $0.09 | 266534 |
+| 30 | $0.18 | 280056 |
+| 31 | $0.10 | 283337 |
+| 32 | $0.09 | 285146 |
+| 33 | $0.08 | 286545 |
+| 34 | $0.11 | 290049 |
+| 35 | $0.09 | 291827 |
+| 36 | $0.08 | 292644 |
+| 37 | $0.08 | 293971 |
+| 38 | $0.09 | 295175 |
+| 39 | $0.12 | 300773 |
+| 40 | $0.09 | 302181 |
+| 41 | $0.08 | 302840 |
+| 42 | $0.10 | 305252 |
+| 43 | $0.11 | 308870 |
+| 44 | $0.09 | 310875 |
+| 45 | $0.09 | 312208 |
+| 46 | $0.09 | 313048 |
+| 47 | $0.09 | 313847 |
+| 48 | $0.10 | 316424 |
+| 49 | $0.09 | 318211 |
+| 50 | $0.26 | 340725 |
+| 51 | $0.12 | 345231 |
+| 52 | $0.10 | 346802 |
+| 53 | $0.10 | 347680 |
+| 54 | $0.10 | 349542 |
+| 55 | $0.10 | 350848 |
+| 56 | $0.12 | 355831 |
+| 57 | $0.12 | 359793 |
+| 58 | $0.10 | 360961 |
+| 59 | $0.11 | 362951 |
+| 60 | $0.09 | 363853 |
+| 61 | $0.10 | 364589 |
+| 62 | $0.11 | 367407 |
+| 63 | $0.10 | 368581 |
+| 64 | $0.10 | 369359 |
+| 65 | $0.10 | 369871 |
+| 66 | $0.09 | 370503 |
+| 67 | $0.11 | 372296 |
+| 68 | $0.10 | 373156 |
+| 69 | $0.12 | 376592 |
+| 70 | $0.10 | 377838 |
+| 71 | $0.09 | 378269 |
+| 72 | $0.11 | 379449 |
+| 73 | $0.10 | 380122 |
+| 74 | $0.09 | 380488 |
+| 75 | $0.13 | 18569 |
+| 76 | $0.17 | 37368 |
+| 77 | $0.08 | 43999 |
+| 78 | $0.04 | 45908 |
+| 79 | $0.03 | 46058 |
+| 80 | $0.05 | 49163 |
+| 81 | $0.03 | 50101 |
+| 82 | $0.04 | 50949 |
+| 83 | $0.03 | 51654 |
+| 84 | $0.06 | 55790 |
+| 85 | $0.07 | 60470 |
+| 86 | $0.06 | 64557 |
+| 87 | $0.04 | 65580 |
+| 88 | $0.12 | 77499 |
+| 89 | $0.07 | 82036 |
+| 90 | $0.07 | 86678 |
+| 91 | $0.05 | 88718 |
+| 92 | $0.04 | 89160 |
+| 93 | $0.09 | 95835 |
+| 94 | $0.09 | 102246 |
+| 95 | $0.08 | 107586 |
+| 96 | $0.06 | 109726 |
+| 97 | $0.06 | 112610 |
+| 98 | $0.07 | 117148 |
+| 99 | $0.07 | 120658 |
+| 100 | $0.07 | 123915 |
+| 101 | $0.08 | 128636 |
+| 102 | $0.09 | 134282 |
+| 103 | $0.07 | 137805 |
+| 104 | $0.06 | 139828 |
+| 105 | $0.06 | 141598 |
+| 106 | $0.08 | 146408 |
+| 107 | $0.07 | 149113 |
+| 108 | $0.06 | 150836 |
+| 109 | $0.07 | 153612 |
+| 110 | $0.07 | 155968 |
+| 111 | $0.05 | 156528 |
+| 112 | $0.06 | 157150 |
+| 113 | $0.05 | 158285 |
+| 114 | $0.07 | 159712 |
+| 115 | $0.07 | 162493 |
+| 116 | $0.06 | 164803 |
+| 117 | $0.06 | 165554 |
+| 118 | $0.07 | 167696 |
+| 119 | $0.06 | 168535 |
+| 120 | $0.05 | 169200 |
+| 121 | $0.06 | 169709 |
+| 122 | $0.05 | 169854 |
+| 123 | $0.07 | 171832 |
+| 124 | $0.06 | 173045 |
+| 125 | $0.06 | 174122 |
+| 126 | $0.07 | 176464 |
+| 127 | $0.06 | 177408 |
+| 128 | $0.06 | 178339 |
+| 129 | $0.07 | 180233 |
+| 130 | $0.06 | 181097 |
+| 131 | $0.07 | 183391 |
+| 132 | $0.07 | 185765 |
+| 133 | $0.07 | 187202 |
+| 134 | $0.07 | 188750 |
+| 135 | $0.09 | 194045 |
+| 136 | $0.07 | 195889 |
+| 137 | $0.07 | 196744 |
+| 138 | $0.06 | 197510 |
+| 139 | $0.07 | 199523 |
+| 140 | $0.09 | 203328 |
+| 141 | $0.08 | 205338 |
+| 142 | $0.14 | 22131 |
+| 143 | $0.06 | 29123 |
+| 144 | $0.07 | 37370 |
+| 145 | $0.14 | 53573 |
+| 146 | $0.12 | 66897 |
+| 147 | $0.04 | 69846 |
+| 148 | $0.08 | 77919 |
+| 149 | $0.03 | 79105 |
+| 150 | $0.06 | 84576 |
+| 151 | $0.06 | 89887 |
+| 152 | $0.07 | 96444 |
+| 153 | $0.03 | 98029 |
+| 154 | $0.08 | 105660 |
+| 155 | $0.08 | 112844 |
+| 156 | $0.05 | 116746 |
+| 157 | $0.13 | 129755 |
+| 158 | $0.14 | 144024 |
+| 159 | $0.04 | 145698 |
+| 160 | $0.04 | 147506 |
+| 161 | $0.04 | 149236 |
+| 162 | $0.11 | 159868 |
+| 163 | $0.06 | 163444 |
+| 164 | $0.05 | 165255 |
+| 165 | $0.05 | 167214 |
+| 166 | $0.08 | 173295 |
+| 167 | $0.07 | 177174 |
+| 168 | $0.07 | 182106 |
+| 169 | $0.06 | 185028 |
+| 170 | $0.06 | 187496 |
+| 171 | $0.05 | 189171 |
+| 172 | $0.08 | 194102 |
+| 173 | $0.08 | 199797 |
+| 174 | $0.04 | 200407 |
+| 175 | $0.05 | 201684 |
+| 176 | $0.18 | 219324 |
+| 177 | $0.09 | 225031 |
+| 178 | $0.07 | 228730 |
+| 179 | $0.07 | 232178 |
+| 180 | $0.06 | 233339 |
+| 181 | $0.06 | 234693 |
+| 182 | $0.07 | 237853 |
+| 183 | $0.07 | 240111 |
+| 184 | $0.07 | 242458 |
+| 185 | $0.06 | 243439 |
+| 186 | $0.11 | 251087 |
+| 187 | $0.08 | 254223 |
+| 188 | $0.07 | 256269 |
+| 189 | $0.11 | 264133 |
+| 190 | $0.06 | 265411 |
+| 191 | $0.07 | 267081 |
+| 192 | $0.06 | 267640 |
+| 193 | $0.06 | 268621 |
 
 #### Conductor comments, by family
 
@@ -178,14 +236,15 @@ Conductor context: first turn 22128 tokens, largest 380488 tokens
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 95 | 37.09 |
-| plan | 9 | 6.55 |
-| refactor-loop | 22 | 12.28 |
-| rebase | 1 | 0.21 |
-| structural | 3 | 0.87 |
-| develop-green | 1 | 0.30 |
-| verify-green | 3 | 0.89 |
-| verify-branch | 4 | 1.12 |
+| between | 138 | 10.82 |
+| plan | 9 | 1.67 |
+| refactor-loop | 22 | 2.54 |
+| rebase | 1 | 0.06 |
+| structural | 3 | 0.21 |
+| develop-green | 1 | 0.07 |
+| verify-green | 3 | 0.20 |
+| verify-branch | 16 | 1.05 |
+| untimed | 87 | 0.00 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -194,41 +253,41 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | legacy | 1 | 0 | 0 | 0 | 110 | 25 | 6 | 8 | 3834 | 95853 | 59934 | 0.20 |
-| plan | 2 | 1 | 1 | 0 | 256 | 246 | 40 | 40 | 36956 | 1741198 | 263309 | 1.20 |
+| plan | 4 | 2 | 2 | 0 | 364 | 342 | 59 | 66 | 51306 | 2482878 | 420971 | 1.81 |
 | skill-edit | 4 | 0 | 0 | 0 | 208 | 67 | 27 | 46 | 9460 | 512016 | 91572 | 0.37 |
 | trace-rows | 4 | 0 | 0 | 0 | 52 | 42 | 20 | 38 | 5111 | 312910 | 76176 | 0.27 |
 | prose | 9 | 0 | 0 | 0 | 124 | 106 | 9 | 18 | 19047 | 15469 | 69389 | 0.37 |
-| red | 84 | 32 | 0 | 0 | 4765 | 2019 | 764 | 1242 | 290960 | 17790671 | 2930164 | 12.02 |
-| green | 65 | 31 | 1 | 0 | 5461 | 1668 | 583 | 872 | 240031 | 14081341 | 2456624 | 10.10 |
-| refactor | 38 | 3 | 2 | 0 | 1481 | 946 | 221 | 334 | 129379 | 3992710 | 1211716 | 5.23 |
+| red | 101 | 33 | 0 | 0 | 5639 | 2479 | 947 | 1538 | 358472 | 22527850 | 3660972 | 14.99 |
+| green | 67 | 32 | 1 | 0 | 5564 | 1694 | 596 | 894 | 243808 | 14408300 | 2533828 | 10.36 |
+| refactor | 39 | 3 | 2 | 0 | 1508 | 970 | 226 | 342 | 132793 | 4072259 | 1243741 | 5.35 |
 | cover | 15 | 0 | 0 | 0 | 659 | 248 | 90 | 178 | 33761 | 1589706 | 270782 | 1.17 |
 | structural | 15 | 0 | 0 | 0 | 722 | 372 | 135 | 256 | 52105 | 2750091 | 318736 | 1.59 |
-| pin | 19 | 19 | 0 | 0 | 576 | 287 | 104 | 184 | 39955 | 1807862 | 466060 | 1.75 |
+| pin | 34 | 34 | 0 | 0 | 982 | 525 | 192 | 338 | 73953 | 3332529 | 834173 | 3.16 |
 | red-supersede | 1 | 0 | 0 | 0 | 54 | 41 | 17 | 22 | 6269 | 342177 | 38259 | 0.19 |
 | diff | 20 | 9 | 1 | 0 | 2474 | 442 | 166 | 270 | 62642 | 2930965 | 488821 | 2.14 |
 | rebase | 2 | 1 | 0 | 0 | 571 | 70 | 23 | 42 | 10251 | 505558 | 84808 | 0.37 |
 | predicate | 16 | 0 | 0 | 0 | 182 | 149 | 49 | 98 | 18253 | 645106 | 200570 | 0.75 |
 | transform | 11 | 10 | 1 | 0 | 999 | 135 | 66 | 118 | 18367 | 905787 | 146624 | 0.64 |
 | test-quality | 1 | 0 | 0 | 0 | 68 | 66 | 9 | 10 | 9704 | 381851 | 150980 | 0.51 |
-| branch | 5 | 0 | 3 | 0 | 4891 | 380 | 79 | 94 | 55090 | 3746390 | 899707 | 3.17 |
+| branch | 9 | 0 | 6 | 0 | 10580 | 869 | 191 | 242 | 126605 | 9169815 | 1925173 | 7.00 |
 
 #### REJECT outcomes
 
 | phase | REJECT | caught | flipped | overturned | unresolved | pending | untracked |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| plan | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| plan | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | green | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | refactor | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | diff | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | transform | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| branch | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| branch | 6 | 0 | 0 | 0 | 6 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 173 | 0 | 0 | 0 | 9914 | 4331 | 1477 | 2452 | 617512 | 34206679 | 5453745 | 23.24 |
-| verifier | claude-sonnet-5-6 | 121 | 106 | 9 | 0 | 12954 | 2606 | 847 | 1292 | 369972 | 18466655 | 4396911 | 16.54 |
+| developer | claude-sonnet-5-6 | 191 | 0 | 0 | 0 | 10797 | 4808 | 1664 | 2758 | 687371 | 39039752 | 6204650 | 26.29 |
+| verifier | claude-sonnet-5-6 | 144 | 124 | 13 | 0 | 19278 | 3462 | 1080 | 1640 | 494679 | 26467041 | 6037284 | 22.69 |
 | developer | claude-opus-5-6 | 5 | 0 | 0 | 0 | 453 | 199 | 48 | 62 | 25184 | 946842 | 212614 | 1.53 |
 
 #### Revise-green, by model
@@ -246,12 +305,12 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
 | prose | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 105 | 0.25 |
+| red | 0 | 0.00 | 340 | 1.02 |
 | green | 236 | 0.70 | 0 | 0.00 |
 | refactor | 946 | 2.11 | 0 | 0.00 |
 | cover | 0 | 0.00 | 0 | 0.00 |
 | structural | 0 | 0.00 | 0 | 0.00 |
-| pin | 0 | 0.00 | 47 | 0.13 |
+| pin | 0 | 0.00 | 178 | 0.55 |
 | red-supersede | 0 | 0.00 | 0 | 0.00 |
 | diff | 118 | 0.14 | 0 | 0.00 |
 | rebase | 0 | 0.00 | 0 | 0.00 |
@@ -323,6 +382,22 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: a `### ✏️ Row reworded` comment is recognised as one of veri's own comments (`VERI_COMMENT_PREFIXES`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 40 | 14 | 28 | 5976 | 245973 | 39859 | 0.18 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | fix what verify-branch rejected: UNPINNED: `row-reworded` is a valid `kind` of the `comment-queued` event ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 9 | 18 | 5206 | 196197 | 48862 | 0.19 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
 | fix what verify-branch rejected: UNPINNED: with several untraced rows, a failed first correction launches no leaf for the later rows ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 52 | 22 | 36 | 7197 | 579497 | 81984 | 0.33 | 187 | unknown | unknown | unknown |  |  | pin |
+| Pin, held by the steps above, one case added, no production change: `event_table.valid` accepts `row-reworded` as the `kind` of the `comment-queued` event: one case in `skills/tdd/scripts/tests/py/unit/test_event_table.py` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 37 | 12 | 24 | 5324 | 232242 | 44025 | 0.19 | 247 | unknown | unknown | unknown |  |  | pin |
+| Pin, held by the steps above, one case added, no production change: the comment posted on a `PASS` starts with the line `### ✏️ Row reworded — <id>`, and that text starts with one of `VERI_COMMENT_PREFIXES`, so it is read as veri's own: one in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 28 | 10 | 18 | 4120 | 227113 | 61597 | 0.22 | 187 | unknown | unknown | unknown |  |  | pin |
+| Pin, held by the steps above, one case added, no production change: the `verify-row` prompt holds the lines `## Problem`, `## Goal` and `## Acceptance criteria`, each just above its own section's text: one in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 39 | 17 | 28 | 6068 | 343259 | 51458 | 0.22 | 208 | unknown | unknown | unknown |  |  | pin |
+| Pin, held by the steps above, one case added, no production change: with `VERI_NO_VERDICT_RETRIES=2`, a leaf whose first two answers are no answer is launched a third time and that third answer is taken: one in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py`, parametrized over `develop-row` and `verify-row` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 18 | 28 | 5516 | 372866 | 58610 | 0.24 | 200 | unknown | unknown | unknown |  |  | pin |
+| Pin, held by the steps above, one case added, no production change: when `verify-row` answers `PASS <reason>`, that answer line is on the runner's stderr: one in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 35 | 17 | 26 | 5288 | 354648 | 65080 | 0.25 | 201 | unknown | unknown | unknown |  |  | pin |
+| Pin, held by the steps above, one case added, no production change: with `VERI_NO_VERDICT_RETRIES=0`, a `verify-row` answer whose `PASS` line is followed by a line of prose is no verdict: the runner exits 2 with the `no-verdict:` line naming `verify-row` and writes nothing to GitHub: one in-process case in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 45 | 14 | 28 | 7032 | 338775 | 57218 | 0.25 | 217 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: a `develop-row` answer holding a `ROW` line for another row ID beside the one `ROW` line for the asked ID is still accepted. The only other-ID cases give a single wrong-ID line. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 43 | 16 | 26 | 6023 | 421941 | 91125 | 0.33 | 231 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: with two or more corrected rows, every row's new text reaches the issue-body file, the spec copy and the unit's list, and each row gets its own `row-reworded` event and comment. The only two-row success case checks the GitHub body alone. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 39 | 13 | 20 | 5839 | 327334 | 84623 | 0.30 | 246 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: on a `verify-row` REJECT, stderr prints the `verify-row` answer line before the `develop-row` line, as `propose_and_verify` states. Swapping the order turned no case red. ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 29 | 14 | 24 | 4373 | 263634 | 49040 | 0.19 | 230 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: an empty `VERI_NO_VERDICT_RETRIES` takes the default in the develop-row and verify-row retries (it currently raises) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 102 | 43 | 68 | 14886 | 950192 | 182466 | 0.70 | 618 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: after a correction the step goes on with the new row text (`request.rows` updated) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 42 | 20 | 34 | 5828 | 515757 | 75516 | 0.30 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| fix what verify-branch rejected: UNPINNED: `UNTRACED` sentences still go back to the author after the rows are corrected ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 18 | 28 | 5171 | 314839 | 60285 | 0.23 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| fix what verify-branch rejected: UNPINNED: a rejected author attempt restores the files and keeps the corrected row in the unit's list ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 60 | 20 | 32 | 8750 | 528433 | 83607 | 0.35 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| fix what verify-branch rejected: UNPINNED: an issue-body file not named `issue-<n>-body` launches no correction leaf ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 62 | 18 | 32 | 8370 | 442778 | 73966 | 0.31 | unknown | unknown | unknown | unknown |  |  | already-satisfied |
+| fix what verify-branch rejected: UNPINNED: with no corrections, the issue body is not read from GitHub ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 64 | 21 | 36 | 8701 | 614475 | 87510 | 0.37 | 280 | unknown | unknown | unknown |  |  | pin |
+| fix what verify-branch rejected: UNPINNED: the `row-untraced` message lists the untraced row lines ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 51 | 18 | 28 | 7412 | 420068 | 82024 | 0.32 | 231 | unknown | unknown | unknown |  |  | pin |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -360,6 +435,7 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | When a `row-reworded` event of the run's own journal already names the `UNTRACED` row, its unit and list ID, the runner exits 1 with the `row-untraced:` line saying it was already corrected, and launches no `develop-row` leaf: an in-process case ⟦criterion 3⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 35 | 0.14 |
 | fix the full-suite failure: `make test PY_SELECT='-m tree_audit'` — FAILED skills/tdd/scripts/tests/py/unit/test_veri_comment_prefixes.py::test_every_emoji_heading_a_veri_module_writes_starts_with_a_listed_veri_comment_prefix - AssertionError: ['### ✏️ Row reworded — %s']: add each to github.VERI_COMMENT_PREFIXES, or a human answer may be read as veri's; FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states - AssertionError: imports against veri/README.md's directions: ['skill_edit_reword -> comment', 'skill_edit_reword -> event', 'skill_edit_reword -> event_log', 'skill_edit_reword -> event_table', 'skill_edit_reword -> extract_result', 'skill_edit_reword -> fused', 'skill_edit_reword -> github', 'skill_edit_reword -> github_queue', 'skill_edit_reword -> issue_body', 'skill_edit_reword -> prompt_template', 'skill_edit_reword -> skill_edit_rows']; FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_every_section_of_the_index_names_a_shared_module - AssertionError: veri/README.md has sections for modules that do not exist or are not shared: ['skill_edit_reword'] ⟦suite-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 27 | 0.15 |
 | fix what verify-branch rejected: UNPINNED: a corrected row that the run's spec copy `.tdd/issue-<n>-spec.md` does not hold as read must not crash after the GitHub write; the step still records the event, comment and list change (today `write_text(None)` raises `TypeError`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 24 | 0.14 |
+| fix what verify-branch rejected: UNPINNED: an empty `VERI_NO_VERDICT_RETRIES` takes the default in the develop-row and verify-row retries (it currently raises) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 27 | 0.12 |
 
 #### Structural pass
 
@@ -399,36 +475,37 @@ Stopped: nothing-structural
 | When a `row-reworded` event of the run's own journal already names the `UNTRACED` row, its unit and list ID, the runner exits 1 with the `row-untraced:` line saying it was already corrected, and launches no `develop-row` leaf: an in-process case ⟦criterion 3⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix the full-suite failure: `make test PY_SELECT='-m tree_audit'` — FAILED skills/tdd/scripts/tests/py/unit/test_veri_comment_prefixes.py::test_every_emoji_heading_a_veri_module_writes_starts_with_a_listed_veri_comment_prefix - AssertionError: ['### ✏️ Row reworded — %s']: add each to github.VERI_COMMENT_PREFIXES, or a human answer may be read as veri's; FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_no_group_imports_against_the_directions_the_index_states - AssertionError: imports against veri/README.md's directions: ['skill_edit_reword -> comment', 'skill_edit_reword -> event', 'skill_edit_reword -> event_log', 'skill_edit_reword -> event_table', 'skill_edit_reword -> extract_result', 'skill_edit_reword -> fused', 'skill_edit_reword -> github', 'skill_edit_reword -> github_queue', 'skill_edit_reword -> issue_body', 'skill_edit_reword -> prompt_template', 'skill_edit_reword -> skill_edit_rows']; FAILED skills/tdd/scripts/tests/py/unit/test_veri_interface_index.py::test_every_section_of_the_index_names_a_shared_module - AssertionError: veri/README.md has sections for modules that do not exist or are not shared: ['skill_edit_reword'] ⟦suite-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix what verify-branch rejected: UNPINNED: a corrected row that the run's spec copy `.tdd/issue-<n>-spec.md` does not hold as read must not crash after the GitHub write; the step still records the event, comment and list change (today `write_text(None)` raises `TypeError`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 31 | ? | ? | nothing-left 29, nothing-structural 1, structural-owed 1 |
+| fix what verify-branch rejected: UNPINNED: an empty `VERI_NO_VERDICT_RETRIES` takes the default in the develop-row and verify-row retries (it currently raises) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 32 | ? | ? | nothing-left 30, nothing-structural 1, structural-owed 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s | run 186 s | run 187 s | run 188 s | run 189 s | run 190 s | run 191 s | run 192 s | run 193 s | run 194 s | run 195 s | run 196 s | run 197 s | run 198 s | run 199 s | run 200 s | run 201 s | run 202 s | run 203 s | run 204 s | run 205 s | run 206 s | run 207 s | run 208 s | run 209 s | run 210 s | run 211 s | run 212 s | run 213 s | run 214 s | run 215 s | run 216 s | run 217 s | run 218 s | run 219 s | run 220 s | run 221 s | run 222 s | run 223 s | run 224 s | run 225 s | run 226 s | run 227 s | run 228 s | run 229 s | run 230 s | run 231 s | run 232 s | run 233 s | run 234 s | run 235 s | run 236 s | run 237 s | run 238 s | run 239 s | run 240 s | run 241 s | run 242 s | run 243 s | run 244 s | run 245 s | run 246 s | run 247 s | run 248 s | run 249 s | run 250 s | run 251 s | run 252 s | run 253 s | run 254 s | run 255 s | run 256 s | run 257 s | run 258 s | run 259 s | run 260 s | run 261 s | run 262 s | run 263 s | run 264 s | run 265 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 10 | 10 | 20 | 21 | 32 | 0 | 17 | 21 | 16 | 17 | 17 | 16 | 19 | 17 | 19 | 17 | 20 | 6 | 6 | 11 | 13 | 0 | 10 | 10 | 10 | 14 | 0 | 10 | 11 | 11 | 18 | 31 | 0 | 10 | 11 | 9 | 10 | 0 | 7 | 6 | 9 | 9 | 10 | 0 | 7 | 6 | 10 | 10 | 0 | 9 | 10 | 10 | 10 | 9 | 10 | 0 | 10 | 10 | 9 | 9 | 0 | 10 | 10 | 9 | 10 | 9 | 0 | 9 | 10 | 9 | 10 | 0 | 10 | 10 | 9 | 9 | 10 | 9 | 10 | 9 | 9 | 11 | 0 | 10 | 10 | 11 | 10 | 10 | 21 | 11 | 22 | 10 | 10 | 11 | 12 | 0 | 11 | 11 | 8 | 12 | 0 | 7 | 7 | 11 | 10 | 12 | 0 | 10 | 9 | 11 | 14 | 11 | 10 | 6 | 7 | 11 | 12 | 0 | 11 | 11 | 11 | 11 | 0 | 10 | 10 | 11 | 11 | 0 | 7 | 7 | 25 | 72 | 0 | 10 | 32 | 7 | 7 | 21 | 22 | 66 | 22 | 10 | 9 | 10 | 10 | 0 | 11 | 11 | 0 | 12 | 12 | 35 | 133 | 36 | 10 | 10 | 11 | 12 | 12 | 11 | 22 | 36 | 22 | 12 | 12 | 20 | 35 | 0 | 11 | 12 | 22 | 34 | 0 | 10 | 11 | 20 | 21 | 34 | 0 | 11 | 10 | 11 | 11 | 0 | 10 | 37 | 68 | 8 | 26 | 48 | 49 | 48 | 18 | 8 | 8 | 19 | 8 | 19 | 8 | 19 | 19 | 20 | 18 | 20 | 8 | 8 | 8 | 19 | 8 | 18 | 8 | 9 | 7 | 17 | 8 | 8 | 8 | 16 | 35 | 38 | 34 | 19 | 19 | 19 | 18 | 18 | 18 | 18 | 3 | 7 | 7 | 0 | 7 | 97 | 5 | 5 | 18 | 19 | 78 | 18 | 12 | 105 | 12 | 114 | 12 | 105 | 13 | 13 | 12 | 13 | 0 | 12 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 7 | 8 | 4 | 8 | 3 | 8 |
-| fast | 47 | 90 | 0 | 45 | 46 | 48 | 47 | 48 | 46 | 75 | 0 | 46 | 77 | 0 | 46 | 76 | 0 | 46 | 77 | 0 | 47 | 47 | 77 | 0 | 47 | 78 | 0 | 43 | 43 | 43 | 72 | 0 | 42 | 68 | 0 | 41 | 71 | 0 | 44 | 74 | 0 | 45 | 44 | 42 | 44 | 76 | 0 | 45 | 48 | 47 | 49 | 48 | 77 | 0 | 47 | 82 | 0 | 48 | 47 | 80 | 0 | 48 | 82 | 0 | 46 | 81 | 0 | 48 | 82 | 0 | 46 | 76 | 0 | 49 | 81 | 0 | 48 | 47 | 45 | 46 | 75 | 0 | 46 | 74 | 0 | 47 | 81 | 0 | 50 | 79 | 0 | 50 | 86 | 0 | 48 | 83 | 0 | 52 | 84 | 0 | 48 | 49 | 83 | 0 | 49 | 84 | 0 | 48 | 48 | 50 | 50 | 51 | 50 | 55 | 52 | 57 | 53 | 51 | 51 | 51 | 50 | 50 | 48 | 48 | 49 | 49 | 50 | 51 | 57 | 54 | 90 | 0 | 53 | 54 | 53 | 54 | 57 | 55 | 52 | 88 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 0 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 4 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 26 | 3 | 7 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| all | 52 | 49 | 347 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s | run 186 s | run 187 s | run 188 s | run 189 s | run 190 s | run 191 s | run 192 s | run 193 s | run 194 s | run 195 s | run 196 s | run 197 s | run 198 s | run 199 s | run 200 s | run 201 s | run 202 s | run 203 s | run 204 s | run 205 s | run 206 s | run 207 s | run 208 s | run 209 s | run 210 s | run 211 s | run 212 s | run 213 s | run 214 s | run 215 s | run 216 s | run 217 s | run 218 s | run 219 s | run 220 s | run 221 s | run 222 s | run 223 s | run 224 s | run 225 s | run 226 s | run 227 s | run 228 s | run 229 s | run 230 s | run 231 s | run 232 s | run 233 s | run 234 s | run 235 s | run 236 s | run 237 s | run 238 s | run 239 s | run 240 s | run 241 s | run 242 s | run 243 s | run 244 s | run 245 s | run 246 s | run 247 s | run 248 s | run 249 s | run 250 s | run 251 s | run 252 s | run 253 s | run 254 s | run 255 s | run 256 s | run 257 s | run 258 s | run 259 s | run 260 s | run 261 s | run 262 s | run 263 s | run 264 s | run 265 s | run 266 s | run 267 s | run 268 s | run 269 s | run 270 s | run 271 s | run 272 s | run 273 s | run 274 s | run 275 s | run 276 s | run 277 s | run 278 s | run 279 s | run 280 s | run 281 s | run 282 s | run 283 s | run 284 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 10 | 10 | 20 | 21 | 32 | 0 | 17 | 21 | 16 | 17 | 17 | 16 | 19 | 17 | 19 | 17 | 20 | 6 | 6 | 11 | 13 | 0 | 10 | 10 | 10 | 14 | 0 | 10 | 11 | 11 | 18 | 31 | 0 | 10 | 11 | 9 | 10 | 0 | 7 | 6 | 9 | 9 | 10 | 0 | 7 | 6 | 10 | 10 | 0 | 9 | 10 | 10 | 10 | 9 | 10 | 0 | 10 | 10 | 9 | 9 | 0 | 10 | 10 | 9 | 10 | 9 | 0 | 9 | 10 | 9 | 10 | 0 | 10 | 10 | 9 | 9 | 10 | 9 | 10 | 9 | 9 | 11 | 0 | 10 | 10 | 11 | 10 | 10 | 21 | 11 | 22 | 10 | 10 | 11 | 12 | 0 | 11 | 11 | 8 | 12 | 0 | 7 | 7 | 11 | 10 | 12 | 0 | 10 | 9 | 11 | 14 | 11 | 10 | 6 | 7 | 11 | 12 | 0 | 11 | 11 | 11 | 11 | 0 | 10 | 10 | 11 | 11 | 0 | 7 | 7 | 25 | 72 | 0 | 10 | 32 | 7 | 7 | 21 | 22 | 66 | 22 | 10 | 9 | 10 | 10 | 0 | 11 | 11 | 0 | 12 | 12 | 35 | 133 | 36 | 10 | 10 | 11 | 12 | 12 | 11 | 22 | 36 | 22 | 12 | 12 | 20 | 35 | 0 | 11 | 12 | 22 | 34 | 0 | 10 | 11 | 20 | 21 | 34 | 0 | 11 | 10 | 11 | 11 | 0 | 10 | 37 | 68 | 8 | 26 | 48 | 49 | 48 | 18 | 8 | 8 | 19 | 8 | 19 | 8 | 19 | 19 | 20 | 18 | 20 | 8 | 8 | 8 | 19 | 8 | 18 | 8 | 9 | 7 | 17 | 8 | 8 | 8 | 16 | 35 | 38 | 34 | 19 | 19 | 19 | 18 | 18 | 18 | 18 | 3 | 7 | 7 | 0 | 7 | 97 | 5 | 5 | 18 | 19 | 78 | 18 | 12 | 105 | 12 | 114 | 12 | 105 | 13 | 13 | 12 | 13 | 0 | 12 | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 7 | 8 | 4 | 8 | 3 | 8 | 11 | 7 | 7 | 7 | 8 | 11 | 13 | 13 | 12 | 12 | 14 | 9 | 12 | 0 | 3 | 3 | 4 | 7 | 11 |
+| fast | 47 | 90 | 0 | 45 | 46 | 48 | 47 | 48 | 46 | 75 | 0 | 46 | 77 | 0 | 46 | 76 | 0 | 46 | 77 | 0 | 47 | 47 | 77 | 0 | 47 | 78 | 0 | 43 | 43 | 43 | 72 | 0 | 42 | 68 | 0 | 41 | 71 | 0 | 44 | 74 | 0 | 45 | 44 | 42 | 44 | 76 | 0 | 45 | 48 | 47 | 49 | 48 | 77 | 0 | 47 | 82 | 0 | 48 | 47 | 80 | 0 | 48 | 82 | 0 | 46 | 81 | 0 | 48 | 82 | 0 | 46 | 76 | 0 | 49 | 81 | 0 | 48 | 47 | 45 | 46 | 75 | 0 | 46 | 74 | 0 | 47 | 81 | 0 | 50 | 79 | 0 | 50 | 86 | 0 | 48 | 83 | 0 | 52 | 84 | 0 | 48 | 49 | 83 | 0 | 49 | 84 | 0 | 48 | 48 | 50 | 50 | 51 | 50 | 55 | 52 | 57 | 53 | 51 | 51 | 51 | 50 | 50 | 48 | 48 | 49 | 49 | 50 | 51 | 57 | 54 | 90 | 0 | 53 | 54 | 53 | 54 | 57 | 55 | 52 | 88 | 0 | 54 | 94 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 0 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 4 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 26 | 3 | 7 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 0 | 3 | 3 | 3 | 3 | 0 | 3 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 52 | 49 | 347 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 1 | 1 | 0 | 0 | 0 | 0 | 112 |
-| baseline | 1 | 1 | 0 | 0 | 0 | 0 | 89 |
+| preflight | 2 | 2 | 0 | 0 | 0 | 0 | 295 |
+| baseline | 2 | 2 | 0 | 0 | 0 | 0 | 212 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 208 |
-| push | 84 | 84 | 0 | 0 | 0 | 0 | 179 |
+| push | 106 | 106 | 0 | 0 | 0 | 0 | 238 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 23 | 3 | 2 | 12 | 6 | 0 | 105 |
-| refactor-loop | 30 | 30 | 0 | 0 | 0 | 0 | 3206 |
-| structural | 1 | 1 | 0 | 0 | 0 | 0 | 2711 |
-| branch-checks | 5 | 4 | 1 | 0 | 0 | 0 | 621 |
+| rebase | 31 | 6 | 2 | 15 | 8 | 0 | 204 |
+| refactor-loop | 31 | 31 | 0 | 0 | 0 | 0 | 3296 |
+| structural | 2 | 2 | 0 | 0 | 0 | 0 | 2712 |
+| branch-checks | 8 | 7 | 1 | 0 | 0 | 0 | 997 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 2408 | 3870 | 1041175 | 54147661 | 10224231 | 101.37 (estimate) |
+| total | 3056 | 4806 | 1346935 | 95629980 | 13191719 | 67.88 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -445,8 +522,8 @@ Green rejects by check: 3 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 175 | 1718877 | 1164757 | 350 |
-| verifier | claude-sonnet-5-6 | 119 | 1526116 | 848279 | 238 |
+| developer | claude-sonnet-5-6 | 193 | 1912920 | 1277178 | 386 |
+| verifier | claude-sonnet-5-6 | 142 | 1860668 | 973926 | 284 |
 | author | claude-sonnet-5-6 | 4 | 35174 | 26440 | 8 |
 | grader | claude-sonnet-5-5 | 9 | 69389 | 15469 | 18 |
 | developer | claude-opus-5-6 | 3 | 43024 | 6145 | 6 |
