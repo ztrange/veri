@@ -61,6 +61,7 @@ class Tally:
         self.open_passes = {}
         self.attempts_spent = {}
         self.thrown_away = set()
+        self.unsettled = set()
         self.rejected = []
         self.recovered = set()
         self.settled = set()
@@ -184,7 +185,7 @@ class Tally:
             self.tier_runs.setdefault(line.get("tier") or UNKNOWN, []).append(str(seconds))
 
     def take_launch_end(self, line, attempt):
-        self.thrown_away.update(key for key in self.attempts_spent if key[0] not in self.settled)
+        self.thrown_away.update(self.unsettled)
 
     def take_structural_pass(self, line, attempt):
         self.structural = line
@@ -200,6 +201,8 @@ class Tally:
         phase = line.get("phase", "")
         attempt_no = line.get("attempt", "")
         self.launched[(step, phase, attempt_no)] = line
+        if phase != "refactor":
+            self.unsettled.add((step, phase, attempt_no))
         self.launch_names[(step, phase, attempt_no, line.get("actor"))] = line.get("name", "")
         self.step_mark(step).setdefault("leaf phases", set()).add(phase)
 
@@ -232,7 +235,7 @@ class Tally:
         if word == "REJECT" and attempt is not None:
             self.rejected.append((step, phase, attempt))
         if phase in ("green", "pin") and word == "PASS":
-            self.settled.add(step)
+            self.settle(step)
         if phase == "green" and word == "REJECT":
             self.green_rejects.append(
                 [step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")])
@@ -254,8 +257,12 @@ class Tally:
             self.switched_off_by[skipped] = self.switched_off_by.get(skipped, 0) + 1
 
     def take_settling_skip(self, line, attempt):
-        self.settled.add(line.get("step"))
+        self.settle(line.get("step"))
         self.take_switched_off(line, attempt)
+
+    def settle(self, step):
+        self.settled.add(step)
+        self.unsettled = {key for key in self.unsettled if key[0] != step}
 
     def take_grading(self, line, attempt):
         gradings = self.gradings
