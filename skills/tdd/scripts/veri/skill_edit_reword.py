@@ -22,6 +22,7 @@ from paths import SCRIPTS
 _ROW = "ROW"
 _CANNOT = "CANNOT"
 _PASS = "PASS"
+_REJECT = "REJECT"
 _PREFIX = "skill-edit-step.sh: "
 _NO_VERDICT = _PREFIX + "no-verdict: "
 
@@ -138,10 +139,10 @@ def propose_and_verify(request, line):
     new = re.match(_ROW + r" \S+ (.+)", last)
     if new:
         lines = _leaf_lines("verify-row", (("OLD", old), ("NEW", new[1]), ("ISSUE", _issue_sections(issue))),
-                            lambda lines: lines[-1].split(" ")[0] in (_PASS, "REJECT")
-                            and not {_PASS, "REJECT"} <= {answered.split(" ")[0] for answered in lines})
+                            lambda lines: lines[-1].split(" ")[0] in (_PASS, _REJECT)
+                            and not {_PASS, _REJECT} <= {answered.split(" ")[0] for answered in lines})
         if not lines:
-            return _no_verdict("verify-row", "%s or REJECT" % _PASS)
+            return _no_verdict("verify-row", "%s or %s" % (_PASS, _REJECT))
         print(lines[-1], file=sys.stderr)
         verdict, _, why = lines[-1].partition(" ")
         if verdict == _PASS:
