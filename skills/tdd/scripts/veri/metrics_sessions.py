@@ -152,7 +152,7 @@ class ConductorLog:
         opened["turns"] += 1
         opened["session_id"] = record.get("session_id")
         model_name = message.get("model") or ""
-        model_family = family(model_name) or ("opus" if not model_name else None)
+        model_family = family(model_name)
         opened["families"].append((names, model_family, usage.get("output_tokens") or 0))
         context = sum((usage.get(key) or 0) for key in CONTEXT_KEYS)
         opened["contexts"].append(context)
