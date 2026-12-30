@@ -309,3 +309,10 @@ def test_issue_6593_a_numbered_branch_finding_before_the_verdict_line_is_kept_in
     text = f"{finding}\nVERDICT: PASS\nthe branch is clean.\n"
 
     assert parse_verdict.branch_verdict(text) == (0, f"{finding}\nthe branch is clean.", "")
+
+
+def test_issue_6593_a_branch_finding_with_a_multi_digit_list_number_is_kept_as_the_plain_line_is(parse_verdict):
+    findings = "10. MOVED_GAP: a.py | mesh | an empty train raises\n10) UNPINNED: slugify rejects an empty string"
+    text = f"{findings}\nVERDICT: PASS\nthe branch is clean.\n"
+
+    assert parse_verdict.branch_verdict(text) == (0, f"{findings}\nthe branch is clean.", "")
