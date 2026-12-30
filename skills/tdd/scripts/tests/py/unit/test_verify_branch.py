@@ -442,7 +442,7 @@ def test_4707_an_unpinned_line_indented_or_written_as_a_backticked_bullet_still_
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
-    assert [("⟦diff-checked⟧" in line) for line in repairs] == [False]
+    assert [("⟦diff-checked⟧" in line, "a gear meshes" in line) for line in repairs] == [(False, True)]
 
 
 def test_5346_a_reject_whose_reason_holds_only_a_missing_test_line_appends_the_one_diff_checked_branch_repair_step_carrying_it(
