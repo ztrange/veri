@@ -2386,7 +2386,7 @@ def test_the_comment_family_table_prices_each_families_output_tokens_at_the_outp
     assert (rows["🟢 Green"], rows["🔎 verify-green"], rows["✅ Done"]) == ("$8.50", "$0.40", "$0.00")
 
 
-def test_the_comment_family_table_prices_a_modelless_turn_as_opus_and_leaves_a_turn_of_an_unpriced_model_out_of_the_dollars(tmp_path, monkeypatch, capsys, metrics):
+def test_the_comment_family_table_prices_a_named_models_turn_and_leaves_a_turn_of_an_unpriced_model_out_of_the_dollars(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
 
     def turn(message_extra, output_tokens, body):
