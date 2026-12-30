@@ -241,6 +241,23 @@ def test_a_develop_row_answer_with_no_row_or_cannot_line_is_relaunched_once_and_
         ["develop-row", "develop-row", "verify-row"], [["cause=no-verdict"]], [True])
 
 
+def test_an_empty_no_verdict_retries_gives_develop_row_and_verify_row_the_default_one_relaunch_each_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(
+        tmp_path, monkeypatch, run_cli, body,
+        {"develop-row": ["The row reads fine to me.", "ROW A2 The widget has round corners."],
+         "verify-row": ["Looks right to me.", "REJECT the new text is not true of the code"]}, ran)
+
+    code, _, err = ran
+    assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")], code) == (
+        ["develop-row", "develop-row", "verify-row", "verify-row"], 1), err
+
+
 def test_a_develop_row_answer_with_both_a_row_and_a_cannot_line_and_the_retries_spent_exits_2_naming_develop_row_6608(
         tmp_path, monkeypatch, run_cli):
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "0")

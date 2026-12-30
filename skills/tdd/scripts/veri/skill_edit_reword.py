@@ -47,7 +47,7 @@ def _run_leaf(leaf, pairs):
 def _leaf_lines(leaf, pairs, answers):
     """Runs the leaf until `answers` takes its answer's lines, relaunching it up to VERI_NO_VERDICT_RETRIES times;
     those lines, or None when it takes none."""
-    for attempt in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
+    for attempt in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES", unless_empty=True))):
         if attempt:
             event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", [event_table.NO_VERDICT_CAUSE])
         lines = _run_leaf(leaf, pairs).strip().split("\n")
