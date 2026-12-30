@@ -249,3 +249,19 @@ def test_an_attempt_of_a_launch_that_died_before_the_next_conductor_start_is_was
 
     waste = {phase: (row["waste wall s"], row["waste $"]) for phase, row in tally.lost().items()}
     assert waste == {"green": (30, 0.5)}
+
+
+def test_an_attempt_followed_by_a_preflight_refused_line_and_then_a_conductor_start_is_not_waste(metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+    leaf = {"step": "one", "phase": "green", "attempt": "1", "actor": "developer"}
+
+    tally.take({"event": "step-start", "step": "one"})
+    tally.take({"event": "launch", **leaf})
+    tally.take({"event": "exit", "status": "0", "secs": "30", **leaf})
+    tally.take({"event": "usage", "total_cost_usd": "0.5", **leaf})
+    tally.take({"event": "preflight-refused", "check": "baseline", "cause": "preflight-refused"})
+    tally.take({"event": "conductor-start"})
+    tally.take({"event": "step-done", "step": "one"})
+
+    waste = {phase: (row["waste wall s"], row["waste $"]) for phase, row in tally.lost().items()}
+    assert waste == {"green": (0, 0)}

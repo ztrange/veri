@@ -187,6 +187,9 @@ class Tally:
     def take_launch_end(self, line, attempt):
         self.thrown_away.update(self.unsettled)
 
+    def take_preflight_refused(self, line, attempt):
+        self.unsettled.clear()
+
     def take_structural_pass(self, line, attempt):
         self.structural = line
 
@@ -339,6 +342,7 @@ class Tally:
         "conductor-start": take_launch_end,
         "stop": take_launch_end,
         "bail": take_launch_end,
+        "preflight-refused": take_preflight_refused,
         "refactor": take_refactor,
         **dict.fromkeys(CELL_MARKS, take_cell_mark),
     }
