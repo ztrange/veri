@@ -21,8 +21,6 @@ USAGE = f"usage: {NAME}"
 GO_MOD = "go.mod"
 PYTHON_SUFFIX = ".py"
 FUNCTIONS_TESTED = "functions_tested"
-SOURCE_SUFFIXES = (PYTHON_SUFFIX, ".go", ".sh", ".js", ".css")
-TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
 LINE_LIMITS = {"code": 400, "test": 1000}
 RUN_KEYS = ("unit_tests", "unit_seconds", FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
@@ -77,8 +75,9 @@ def coverage_init(registry, options):
 
 
 def is_test_file(name):
+    test_names = ("test_*.py", "*_test.go", "conftest.py")
     *folders, base = name.split("/")
-    return (any(fnmatch.fnmatchcase(base, pattern) for pattern in TEST_NAMES)
+    return (any(fnmatch.fnmatchcase(base, pattern) for pattern in test_names)
             or "tests" in folders or "testdata" in folders)
 
 
@@ -272,6 +271,7 @@ def go_build_bytes():
 
 
 def size_figures(names):
+    source_suffixes = (PYTHON_SUFFIX, ".go", ".sh", ".js", ".css")
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
     unparsed = None
@@ -280,7 +280,7 @@ def size_figures(names):
     go_code_files = []
     language = ".go" if GO_MOD in names else PYTHON_SUFFIX
     for name in names:
-        if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
+        if name.endswith(source_suffixes) and not os.path.islink(name):
             kind = "test" if is_test_file(name) else "code"
             figures[kind + "_files"] += 1
             count = line_count(name)
