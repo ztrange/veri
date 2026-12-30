@@ -120,3 +120,14 @@ def test_a_js_case_with_a_closing_line_is_unaffected_by_a_changed_line_after_it(
     new = 'it("b", () => {\n  expect(1).toBe(1);\n});\nit("d", () => {});\n'
 
     assert renamed_case.renamed_to("a", old, new, set()) == "b"
+
+
+@pytest.mark.parametrize("call", ["it", "test"])
+def test_6574_a_js_case_with_its_title_on_the_line_after_the_call_is_read_and_rename_detected(call):
+    head = f"  {call}(\n    'pins reader'"
+    body = ",\n    () => {\n      expect(read(1)).toBe(1)\n    },\n  )"
+    old = "describe('reader', () => {\n" + head + body + "\n})\n"
+    new = old.replace("pins reader", "renamed pin")
+
+    assert renamed_case.case_texts(old) == {"pins reader": (head + ",", body.removeprefix(",\n"))}
+    assert renamed_case.renamed_to("pins reader", old, new, set()) == "renamed pin"
