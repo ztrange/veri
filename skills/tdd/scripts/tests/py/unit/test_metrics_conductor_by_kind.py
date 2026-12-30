@@ -96,3 +96,12 @@ def test_6615_a_turn_whose_bash_command_also_runs_a_command_outside_the_reading_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*mixed, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
+
+
+def test_6615_a_turn_whose_reading_bash_command_redirects_output_to_a_file_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    writing = calling(turn(1, 150), ("Bash", {"command": "cat a > b"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*writing, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
