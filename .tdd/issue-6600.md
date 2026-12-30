@@ -23,7 +23,7 @@
 - [x] remove the code of what verify-branch rejected: UNPINNED: `branch_review.passed_tip` returns a review's leaf code other than 0, 1 or 2 (for example 4) unchanged as the stage's exit ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: `branch_review.passed_tip` returns a review's leaf code other than 0, 1 or 2 (for example 4) unchanged as the stage's exit ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: `branch_review.start_reviewer` launches the leaf at stage `1`, so a stop pending at launch ends `verify-branch.sh` with `stopped at 1 …` ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [x] build again what verify-branch rejected: UNPINNED: `branch_review.start_reviewer` launches the leaf at stage `1`, so a stop pending at launch ends `verify-branch.sh` with `stopped at 1 …` ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] build again what verify-branch rejected: UNPINNED: `branch_review.start_reviewer` launches the leaf at stage `1`, so a stop pending at launch ends `verify-branch.sh` with `stopped at 1 …` ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 
