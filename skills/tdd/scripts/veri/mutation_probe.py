@@ -75,8 +75,8 @@ def without_tree_audits(argument):
     return prefix + " ".join(kept) if kept else argument
 
 
-def latest_green_changed_seconds():
-    """Seconds of the journal's latest green, unreused `changed` test-run, or 0 when there is none; an unreadable
+def latest_green_seconds(tier):
+    """Seconds of the journal's latest green, unreused <tier> test-run, or 0 when there is none; an unreadable
     line is skipped, so a damaged journal never fails the probe."""
     seconds = 0
     try:
@@ -84,7 +84,7 @@ def latest_green_changed_seconds():
     except OSError:
         return 0
     for record in records:
-        if record.get("event") == "test-run" and record.get("tier") == "changed":
+        if record.get("event") == "test-run" and record.get("tier") == tier:
             if record.get("status") == 0 and not record.get("reused"):
                 seconds = record["seconds"]
     return seconds
@@ -99,7 +99,7 @@ def time_bound():
         sys.exit(NO_ANSWER)
     bound = int(raw)
     if tunables.read(knob, None) is None:
-        bound = max(bound, 2 * latest_green_changed_seconds())
+        bound = max(bound, 2 * latest_green_seconds("changed"))
     return bound
 
 
