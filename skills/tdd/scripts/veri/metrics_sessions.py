@@ -66,6 +66,8 @@ QUOTED = r"'[^']*'|\"[^\"]*\""
 
 VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{{S\}})/[\w-]+\.sh"
 
+BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
+
 
 def only_reads(command):
     """Whether `command` runs only READING_COMMANDS and assignments, joined by JOINERS, redirected by REDIRECTS."""
@@ -104,9 +106,12 @@ def call_kind(block):
     if block.get("name") == "Bash":
         command = (block.get("input") or {}).get("command") or ""
         bare = re.sub(QUOTED, lambda quoted: re.sub("[;|&\n]", "_", quoted[0]), command).rstrip(";\n")
-        if all(re.match(VERI_SCRIPT, part) for part in re.split(JOINED, bare)):
-            return "next"
-        return "read" if only_reads(command) else "other"
+        if only_reads(command):
+            return "read"
+        parts = re.split(JOINED, bare)
+        beside = [part for part in parts if not re.match(VERI_SCRIPT, part)]
+        runs_nothing = all(re.fullmatch(BESIDE_VERI_SCRIPT, part) and only_reads(part) for part in beside)
+        return "next" if runs_nothing and len(beside) < len(parts) else "other"
     return "read" if block.get("name") in READING_TOOLS else "other"
 
 

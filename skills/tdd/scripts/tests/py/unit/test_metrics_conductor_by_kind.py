@@ -309,3 +309,15 @@ def test_6615_a_veri_script_run_behind_an_assignment_whose_quoted_value_holds_a_
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
+
+
+def test_6615_cd_a_lone_assignment_and_echo_beside_a_veri_script_leave_the_turn_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = 'cd /r && S=/tmp/veri-snapshot-1/scripts; $S/next-step.sh 6615; echo "exit $?"'
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *running, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
