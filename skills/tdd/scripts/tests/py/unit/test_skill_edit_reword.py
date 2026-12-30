@@ -52,8 +52,8 @@ def test_an_untraced_row_of_an_issue_n_body_file_launches_develop_row_through_ru
 
 
 def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None, events=None,
-                          commands=None):
-    """Runs the step on `body` with the leaves faked: row A2 is traced UNTRACED, every other claim TRACED, and a leaf
+                          commands=None, untraced="A2"):
+    """Runs the step on `body` with the leaves faked: row `untraced` is traced UNTRACED, every other claim TRACED, and a leaf
     named in `answers` answers that, a list one item per launch. Returns (leaf, command, prompt) per launch; `ran`
     takes the step's (code, out, err), `events` each (event, fields) the step appends, `commands` the argv of each call
     the step makes through its own subprocess or fused.call."""
@@ -72,7 +72,7 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
         if isinstance(given, list):
             given = given.pop(0)
         answer = given or "\n".join(
-            "UNTRACED %s %s" % (c, REASON) if c == "A2" else "TRACED %s skills/widget.py:1" % c
+            "UNTRACED %s %s" % (c, REASON) if c == untraced else "TRACED %s skills/widget.py:1" % c
             for c in re.findall(r"^CLAIM (\S+)", prompt, re.M))
         pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
             {"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
@@ -452,3 +452,31 @@ def test_no_answer_from_github_to_the_body_read_or_write_exits_2_with_a_no_verdi
     code, _, err = ran
     said = any(line.startswith("skill-edit-step.sh: no-verdict:") for line in err.split("\n"))
     assert (code, said, (tmp_path / "issue-7-body").read_text(), spec.read_text()) == (2, True, body, body), err
+
+
+@pytest.mark.parametrize("rows, target, named", [
+    (["| A<next> | The widget is small. | size |", "| A<next> | %s | shape |" % ROW_TEXT], 1, "A3"),
+    (["| A1<reword> | %s | shape |" % ROW_TEXT], 0, "A1"),
+], ids=["next", "reword"])
+def test_a_pass_answer_of_verify_row_replaces_a_next_or_reword_row_and_keeps_its_id_cell_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes, rows, target, named):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    new_text = "The widget has round corners."
+    body = "## Requirements\n\n### unit.md\n\n" + HEADER + "\n".join(rows) + "\n"
+    written = []
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        written.append(pathlib.Path(source[len("body=@"):]).read_text())
+        return 0, "{}", ""
+
+    processes = fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW %s %s" % (named, new_text), "verify-row": "PASS true of the code"},
+                          untraced=named)
+
+    assert written == [body.replace(rows[target], rows[target].replace(ROW_TEXT, new_text))]
