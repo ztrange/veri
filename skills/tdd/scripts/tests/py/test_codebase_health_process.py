@@ -429,3 +429,29 @@ def test_build_bytes_of_a_go_repository_with_a_program_that_does_not_compile_is_
         "commit", "cores", "total_tests", "functions", "functions_tested", "unit_tests", "unit_seconds",
         "code_files", "code_lines", "test_files", "test_lines", "code_files_over", "test_files_over",
         "dependencies", "dependencies_direct"]), 1)
+
+
+@pytest.mark.process("git ls-files and a real go building two programs whose folders share a base name")
+def test_build_bytes_of_a_go_repository_with_no_cmd_folder_sums_every_main_package_two_of_one_name_both_counted(
+        tmp_path, run_cli, monkeypatch):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    monkeypatch.delenv("GOFLAGS", raising=False)
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./...`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "lib/lib.go": "package lib\n\nfunc Own() int {\n\treturn 1\n}\n",
+        "a/tool/main.go": "package main\n\nfunc main() {}\n",
+        "b/tool/main.go": 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("b")\n}\n',
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+    built = [tmp_path / "a-tool", tmp_path / "b-tool"]
+    for program, package in zip(built, ("./a/tool", "./b/tool"), strict=True):
+        subprocess.run(["go", "build", "-o", str(program), package], cwd=repo, check=True)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, json.loads(out or "{}").get("build_bytes")) == (0, sum(program.stat().st_size for program in built))

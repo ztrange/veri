@@ -242,6 +242,22 @@ def build_bytes(names):
     return {}
 
 
+def go_build_bytes():
+    main_packages = '{{if eq .Name "main"}}{{.ImportPath}}{{end}}'
+    with tempfile.TemporaryDirectory() as scratch:
+        try:
+            listed = subprocess.run(["go", "list", "-f", main_packages, "./..."],
+                                    capture_output=True, check=True)
+            programs = []
+            for number, package in enumerate(listed.stdout.split()):
+                programs.append(os.path.join(scratch, str(number)))
+                subprocess.run(["go", "build", "-o", programs[-1], package], check=True)
+        except subprocess.CalledProcessError as failed:
+            left_out("build_bytes", f"go {failed.cmd[1]} exited {failed.returncode}")
+            return {}
+        return {"build_bytes": sum(os.path.getsize(program) for program in programs)}
+
+
 def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
@@ -287,7 +303,7 @@ def size_figures(names):
         figures.update(build_bytes(names))
     else:
         figures.update(go_dependencies())
-        left_out("build_bytes", "the built programs of a Go repository are not measured")
+        figures.update(go_build_bytes())
     for key in RUN_KEYS:
         if key not in figures:
             left_out(key, reasons.get(key, "no fast test command gave it"))
