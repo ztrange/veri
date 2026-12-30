@@ -64,7 +64,7 @@ def test_6615_a_turn_whose_every_tool_call_is_read_grep_or_glob_is_of_kind_read(
 
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
 
-    assert shaped["by_kind"] == {"read": shaped["by_phase"]["develop-green"]}
+    assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
 
 
 def test_6615_a_turn_with_an_edit_beside_a_read_is_of_kind_other_not_read(
