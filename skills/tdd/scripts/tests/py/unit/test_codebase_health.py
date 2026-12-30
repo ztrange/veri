@@ -535,6 +535,27 @@ def test_a_python_repository_with_no_tracked_requirements_file_of_one_kind_leave
     assert (code, missing_key in printed, printed.get(present_key), len(named)) == (0, False, 1, 1)
 
 
+@pytest.mark.parametrize("gone,missing_key,present,present_key",
+                         [("requirements.txt", "dependencies", "requirements.in", "dependencies_direct"),
+                          ("requirements.in", "dependencies_direct", "requirements.txt", "dependencies")],
+                         ids=["txt", "in"])
+def test_a_tracked_requirements_file_missing_from_the_working_tree_leaves_its_dependency_count_out_and_names_it(
+        codebase_health, run_cli, fake_processes, tmp_path, gone, missing_key, present, present_key):
+    files = {"app.py": "def main():\n    return 0\n", present: "alpha==1.0\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, [*files, gone])
+    others = {"commit": SHA, "code_files": 1, "code_lines": 2, "test_files": 0, "test_lines": 0,
+              "code_files_over": 0, "test_files_over": 0, "functions": 1, present_key: 1}
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [line for line in err.splitlines() if re.search(rf"\b{missing_key}\b", line)]
+    assert (code, {key: printed.get(key) for key in others}, missing_key in printed, len(named)) == (0, others, False, 1)
+    assert "missing" in named[0]
+
+
 def test_dependencies_of_a_go_repository_are_the_modules_its_root_go_mod_requires_and_direct_ones_those_not_indirect(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {
