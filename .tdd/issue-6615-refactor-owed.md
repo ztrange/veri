@@ -83,3 +83,7 @@
 - Magic Literal: Replace Magic Literal — the `"content"` key is written out three times in `metrics_sessions.py` (in `content_blocks` and twice in `ConductorLog.take_user`); name it as the other record keys are
 - test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the hand-built successful `tool_result` user record and the `conductor(...)` call after it repeat between the printed `Exit code 3` case and the echoed `exit=1` case; a helper beside `answered` and `failed` could build the record
 - test-only | Large Module: Extract Class — `test_metrics_conductor_by_kind.py` is 449 lines, over the 400 limit; split the `wait` and `next` cases from the `read` cases
+### a turn that repeats, word for word, a call that ended by echoing `$?` and printed `exit=3` is `wait` ⟦criterion 1⟧
+- Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_sessions.py` is 418 lines; move the classification of a turn's tool calls (`only_reads`, `call_kind`, `printed_status` and their constants) into its own module
+- test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the three hand-written `printed` result records (the two echoed `exit=1`/`exit=0` cases and this step's `exit=3` case) become one helper beside `answered` and `failed`
+- test-only | Large Module: Move Function — `test_metrics_conductor_by_kind.py` is 477 lines; split its cases by kind into separate files that share the record helpers
