@@ -25,7 +25,7 @@ def live_leaf(ownerfile, root=""):
     None if it cannot be read, `<root>/.tdd/<name>.exit` exists, pid is not a positive decimal number,
     `kill 0` fails or line 2, when there is one, is not the start time ps gives for pid."""
     try:
-        with open(ownerfile) as f:
+        with open(ownerfile, errors="replace") as f:
             pid, *rest = f.readline().split(None, 1) or [""]
             started = f.readline().strip()
     except OSError:
