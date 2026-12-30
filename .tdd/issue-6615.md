@@ -7,7 +7,7 @@
 - [x] a turn the session's result record counts but no record shows is counted under `unseen`, so the turns of `conductor.by_kind` sum to those of `conductor.by_phase` ⟦criterion 2⟧
 - [x] in a session that carries no price, the `cost_usd` of a kind holding one of its turns is null, as in `by_phase` ⟦criterion 2⟧
 - [x] a turn whose every tool call is the Read, Grep or Glob tool is of kind `read` ⟦criterion 1⟧
-- [ ] a turn with a non-reading tool call beside a reading one, such as an Edit beside a Read, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
+- [x] a turn with a non-reading tool call beside a reading one, such as an Edit beside a Read, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn whose every tool call is a Bash command made only of `cat`, `head`, `tail`, `sed` without `-i`, `grep`, `ls`, `wc`, `cut`, `cd`, `echo`, `printf` and variable assignments, joined by pipes, `;`, `&&`, `||` or newlines, is of kind `read` ⟦criterion 1⟧
 - [ ] a turn whose Bash command also runs a command outside that list, as `cat a; git commit -m x` does, is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn whose Bash command is made of those reading commands but redirects output to a file, as `cat a > b` does, is `other`, not `read` ⟦criterion 1⟧
