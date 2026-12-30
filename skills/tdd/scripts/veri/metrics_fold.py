@@ -75,8 +75,8 @@ def conductor_by_phase(marks, turns):
 def conductor_by_kind(turns, unseen, calls):
     keyed = []
     for position, (_at, output, dollars) in enumerate(turns):
-        called = calls.get(position)
-        kind = "unseen" if position in unseen else "read" if called and all(called) else "other"
+        called = set(calls.get(position) or ())
+        kind = "unseen" if position in unseen else called.pop() if len(called) == 1 else "other"
         keyed.append((kind, output, dollars))
     return turn_totals(keyed)
 

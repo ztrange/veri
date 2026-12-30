@@ -133,3 +133,20 @@ def test_6615_a_turn_whose_reading_bash_command_holds_a_command_substitution_is_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*substituting, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": shaped["by_phase"]["develop-green"]}
+
+
+def answered(tool_use_id):
+    """The record holding the result of a tool call that exited 0, as the stream log writes it."""
+    return {"type": "user", "message": {"role": "user", "content": [
+        {"tool_use_id": tool_use_id, "type": "tool_result", "content": "ok", "is_error": False}]}}
+
+
+def test_6615_a_turn_running_only_a_veri_script_by_its_path_right_after_a_result_that_exited_0_is_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/next-step.sh 6615"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *running, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}

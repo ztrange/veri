@@ -42,6 +42,8 @@ READING_TOOLS = {"Read", "Grep", "Glob"}
 
 READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
 
+VERI_SCRIPT = r"\S*/scripts/[\w-]+\.sh"
+
 PUNCTUATION = "();<>|&\n"
 
 JOINERS = {"", "|", ";", "&&", "||"}
@@ -81,10 +83,14 @@ def only_reads(command):
     return True
 
 
-def reading_call(block):
+def call_kind(block):
+    """`next`, `read` or `other`: the kind a turn making only calls like this one is of."""
     if block.get("name") == "Bash":
-        return only_reads((block.get("input") or {}).get("command") or "")
-    return block.get("name") in READING_TOOLS
+        command = (block.get("input") or {}).get("command") or ""
+        if re.match(VERI_SCRIPT, command):
+            return "next"
+        return "read" if only_reads(command) else "other"
+    return "read" if block.get("name") in READING_TOOLS else "other"
 
 
 class TurnRows(list):
@@ -95,7 +101,7 @@ class TurnRows(list):
         self.session_contexts = []
         self.turns = []         # [epoch seconds or None, output tokens, dollars or None] per turn, for by_phase
         self.unseen = set()
-        self.calls = {}         # position in turns -> whether each of that turn's tool calls only reads, for by_kind
+        self.calls = {}         # position in turns -> the kind of each of that turn's tool calls, for by_kind
         self.families = {name: [0, 0, 0.0] for name in [n for n, _ in COMMENT_FAMILIES] + [FAMILIES_TOTAL]}
 
 
@@ -195,7 +201,7 @@ class ConductorLog:
         used = [block for block in message.get("content") or []
                 if isinstance(block, dict) and block.get("type") == "tool_use"]
         called = self.calls.setdefault(message.get("id"), [])
-        called.extend(reading_call(block) for block in used)
+        called.extend(call_kind(block) for block in used)
         calls = json.dumps([block.get("input") for block in used], ensure_ascii=False)
         names = [name for name, pattern in COMMENT_FAMILIES if re.search(pattern, calls)]
         if message.get("id") is not None:
