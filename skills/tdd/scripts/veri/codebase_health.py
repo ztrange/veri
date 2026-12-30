@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 import detect_test_command
@@ -29,6 +30,18 @@ GO_MODULE = re.compile(r" v\S+(.*)")
 PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
 PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
+COVERAGE_CONFIG = "[run]\nbranch = True\nparallel = True\ndata_file = {}\n"
+READ_ARCS = """
+import collections, glob, json, sys
+arcs = collections.defaultdict(list)
+for path in glob.glob("data.*"):
+    from coverage import CoverageData
+    data = CoverageData(basename=path)
+    data.read()
+    for name in data.measured_files():
+        arcs[name] += data.arcs(name)
+json.dump(arcs, sys.stdout)
+"""
 
 
 def is_test_file(name):
@@ -50,13 +63,15 @@ def go_test_count(text):
     return sum(not first.islower() for first in GO_TEST.findall(go_code(text).decode()))
 
 
-def function_count(name):
+def go_function_count(name):
     with open(name, "rb") as source:
-        text = source.read()
-    if name.endswith(".go"):
-        return len(GO_DECLARATION.findall(go_code(text)))
-    tree = ast.parse(text)
-    return sum(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) for node in ast.walk(tree))
+        return len(GO_DECLARATION.findall(go_code(source.read())))
+
+
+def python_functions(name):
+    with open(name, "rb") as source:
+        tree = ast.parse(source.read())
+    return [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
 
 
 def left_out(key, reason):
@@ -71,17 +86,40 @@ def python_total_tests():
     return {}
 
 
-def fast_run_figures():
+def entered(function, arcs):
+    body = range(function.body[0].lineno, function.end_lineno + 1)
+    return any(start < 0 and end in body for start, end in arcs)
+
+
+def measured_arcs(scratch):
+    read = subprocess.run(["python3", "-c", READ_ARCS], cwd=scratch, capture_output=True)
+    if read.returncode:
+        return None, f"reading the coverage data exited {read.returncode}"
+    return json.loads(read.stdout), None
+
+
+def fast_run_figures(functions):
     command = detect_test_command.resolved("fast", "", ".")
     if command is None:
-        return {}
-    started = clock()
-    run = subprocess.run(command, shell=True, capture_output=True)
-    seconds = int(clock() - started)
-    if run.returncode:
-        return {}
+        return {}, {}
+    with tempfile.TemporaryDirectory() as scratch:
+        config = os.path.join(scratch, "coveragerc")
+        with open(config, "w") as rc:
+            rc.write(COVERAGE_CONFIG.format(os.path.join(scratch, "data")))
+        started = clock()
+        run = subprocess.run(command, shell=True, capture_output=True,
+                             env={**os.environ, "COVERAGE_PROCESS_START": config})
+        seconds = int(clock() - started)
+        if run.returncode:
+            return {}, {}
+        arcs, unread = measured_arcs(scratch)
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
-    return {"unit_seconds": seconds, **({"unit_tests": ran} if ran else {})}
+    figures = {"unit_seconds": seconds, **({"unit_tests": ran} if ran else {})}
+    if unread:
+        return figures, {"functions_tested": unread}
+    figures["functions_tested"] = sum(entered(function, arcs.get(os.path.abspath(name), ()))
+                                      for name, found in functions.items() for function in found)
+    return figures, {}
 
 
 def package_count(key, names, files, package):
@@ -112,6 +150,8 @@ def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
     unparsed = None
+    functions = {}
+    reasons = {}
     language = ".go" if "go.mod" in names else ".py"
     for name in names:
         if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
@@ -125,14 +165,19 @@ def size_figures(names):
                     figures["total_tests"] = figures.get("total_tests", 0) + go_test_count(source.read())
             if kind == "code" and name.endswith(language):
                 try:
-                    figures["functions"] += function_count(name)
+                    if language == ".go":
+                        figures["functions"] += go_function_count(name)
+                    else:
+                        functions[name] = python_functions(name)
+                        figures["functions"] += len(functions[name])
                 except SyntaxError:
                     unparsed = name
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
     if language == ".py":
-        figures.update(fast_run_figures())
+        fast_figures, reasons = fast_run_figures(functions)
+        figures.update(fast_figures)
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
@@ -140,7 +185,7 @@ def size_figures(names):
         figures.update(go_dependencies())
     for key in ("unit_tests", "unit_seconds", "functions_tested"):
         if key not in figures:
-            left_out(key, "no fast test command gave it")
+            left_out(key, reasons.get(key, "no fast test command gave it"))
     return figures
 
 

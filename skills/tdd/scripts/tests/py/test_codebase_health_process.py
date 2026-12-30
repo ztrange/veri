@@ -203,3 +203,28 @@ def test_unit_seconds_is_the_whole_seconds_the_injected_clock_advances_over_the_
     code, out, _ = run_cli(codebase_health, [], cwd=repo)
 
     assert (code, json.loads(out or "{}").get("unit_seconds")) == (0, 42)
+
+
+@pytest.mark.process("git ls-files and a real pytest run by the fast command, with coverage.py watching it")
+def test_functions_tested_counts_only_the_functions_whose_body_ran_in_the_fast_run(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `true && python3 -m pytest`\n")
+    (repo / "lib").mkdir()
+    (repo / "lib" / "entry.py").write_text("def called():\n    return 1\n\n\ndef not_called():\n    return 2\n")
+    (repo / "lib" / "git.py").write_text("def only_imported():\n    return 3\n\n\ndef one_line(): return 4\n")
+    (repo / "test_cases.py").write_text(
+        "import os\nimport sys\n\n"
+        'sys.path.append(os.path.join(os.path.dirname(__file__), "lib"))\n'
+        "import entry\nimport git\n\n\n"
+        "def test_calls_one():\n"
+        "    assert (entry.called(), git.only_imported.__name__) == (1, 'only_imported')\n")
+    commit_all(repo, "cases")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 4, 1)
