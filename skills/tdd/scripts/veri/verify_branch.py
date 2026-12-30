@@ -114,10 +114,12 @@ def record_moved_gaps(n, wt):
         if existing:
             filed = str(existing[0]["number"])
             github_queue.replace_body(filed, body)
+            github_queue.drop_issue(github_queue.root(wt), title)
         elif left:
             for label in labels:
                 github.gh_label_ensure(label)
             filed = re.findall(r"\d+", github.gh_issue_create(title, body, *labels))[-1]
+            github_queue.drop_issue(github_queue.root(wt), title)
     if gaps:
         with open(path, "w") as f:
             f.write("".join("%s | %s\n" % (gap, "#%s" % (number or filed) if number or filed else "a queued issue")

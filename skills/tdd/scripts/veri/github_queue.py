@@ -163,11 +163,22 @@ def queue_tick(top, issue, criterion):
     return k
 
 
+def _other_than_issue(top, title):
+    """The queue's lines that are not the `issue` entry titled <title>."""
+    same_title = json.dumps({"type": ISSUE_ENTRY, "title": title})[:-1]
+    return [line for line in entries_of(top) if not line.startswith(same_title)]
+
+
 def queue_issue(top, title, body, labels):
     queued = json.dumps({"type": ISSUE_ENTRY, "title": title, "body": body, "labels": list(labels), "key": key()})
-    same_title = json.dumps({"type": ISSUE_ENTRY, "title": title})[:-1]
     with locked(top):
-        rewrite(top, [line for line in entries_of(top) if not line.startswith(same_title)] + [queued])
+        rewrite(top, _other_than_issue(top, title) + [queued])
+
+
+def drop_issue(top, title):
+    with locked(top):
+        if entries_of(top):
+            rewrite(top, _other_than_issue(top, title))
 
 
 def rewrite(top, lines):
