@@ -182,6 +182,8 @@ def print_outcome(f):
     print("Lane: %s" % f.lane)
     for label, at, what in f.bails_and_switches:
         print("%s: %s %s" % (label, at, what or UNKNOWN))
+    if f.caused_by:
+        print("Caused by: #%s" % f.caused_by)
     if f.flaked:
         print("Suite flakes: %s." % ", ".join(f.flaked))
 
