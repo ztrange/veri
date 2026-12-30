@@ -7,11 +7,13 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 import detect_test_command
 import entry
 import git
 
+clock = time.monotonic
 NAME = "codebase-health.sh"
 USAGE = f"usage: {NAME}"
 SOURCE_SUFFIXES = (".py", ".go", ".sh", ".js", ".css")
@@ -73,11 +75,13 @@ def fast_run_figures():
     command = detect_test_command.resolved("fast", "", ".")
     if command is None:
         return {}
+    started = clock()
     run = subprocess.run(command, shell=True, capture_output=True)
+    seconds = int(clock() - started)
     if run.returncode:
         return {}
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
-    return {"unit_tests": ran} if ran else {}
+    return {"unit_seconds": seconds, **({"unit_tests": ran} if ran else {})}
 
 
 def package_count(key, names, files, package):

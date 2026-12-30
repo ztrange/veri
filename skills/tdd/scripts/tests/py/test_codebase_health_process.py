@@ -185,3 +185,21 @@ def test_one_measurement_starts_the_fast_command_of_a_python_repository_exactly_
     code, _, _ = run_cli(codebase_health, [], cwd=repo)
 
     assert (code, starts.read_text() if starts.exists() else "") == (0, "started\n")
+
+
+@pytest.mark.process("git ls-files and a real shell running the repository's declared fast command")
+def test_unit_seconds_is_the_whole_seconds_the_injected_clock_advances_over_the_fast_run(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py collects the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    ran = tmp_path / "ran"
+    (repo / "CLAUDE.md").write_text(f"veri: fast tests: `echo '1 passed in 0.01s' && touch '{ran}'`\n")
+    (repo / "test_cases.py").write_text("def test_passes():\n    pass\n")
+    commit_all(repo, "cases")
+    monkeypatch.setattr(codebase_health, "clock", lambda: 142.25 if ran.exists() else 100.0, raising=False)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, json.loads(out or "{}").get("unit_seconds")) == (0, 42)
