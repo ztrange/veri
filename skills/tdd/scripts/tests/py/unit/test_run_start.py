@@ -214,6 +214,15 @@ def test_4024_the_run_start_file_is_run_state_the_ignore_rule_keeps_out_of_every
     assert fnmatch.fnmatch(name, rule[0]) and not fnmatch.fnmatch(name, rule[1].lstrip("!"))
 
 
+@pytest.mark.parametrize("ledger", [True, False], ids=["resume", "fresh"])
+def test_4024_it_posts_no_comment_on_either_path(start, ledger):
+    code, out, err, fake = start(ledger=ledger)
+
+    assert code == 0
+    assert "comment.sh" not in fake.names()
+    assert not [c for c in fake.calls if c[0] == "gh"]
+
+
 def _section(text, heading, following):
     return text[text.index(heading):text.index(following)]
 
