@@ -436,7 +436,10 @@ def test_6574_diff_step_runs_no_break_check_when_every_caller_break_row_is_none(
     {"migrated": {"tests__test_old.py": OLD_CASE.replace("shout('a')", "shout(' a ')")}},
     {},
     {"based": {"cli.py": "NAME = 'old'\n"}, "earlier": {"cli.py": "NAME = 'new'\n"}},
-], ids=["added-by-the-run", "test-file", "deleted-by-the-migrate-step", "changed-by-an-earlier-groups-migrate-step"])
+    {"based": {".gitignore": ".tdd/*\n!.tdd/issue-*.md\n!.tdd/names.txt\n__pycache__/\n", ".tdd__names.txt": "old\n"},
+     "migrated": {".tdd__names.txt": "new\n"}},
+], ids=["added-by-the-run", "test-file", "deleted-by-the-migrate-step", "changed-by-an-earlier-groups-migrate-step",
+        "6650-not-markdown-under-tdd"])
 def test_6574_diff_step_goes_on_to_the_verdict_diff_when_a_file_owing_no_caller_break_row_has_none(
         tmp_path, run_cli, monkeypatch, group):
     diff_step = importlib.import_module("veri.diff_step")
