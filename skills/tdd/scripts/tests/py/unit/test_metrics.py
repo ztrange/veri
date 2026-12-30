@@ -1986,7 +1986,7 @@ def test_issue_2499_a_conductor_figure_from_a_session_without_a_result_record_is
     write_log(tmp_path, conductor("one", 9000, "step-start")
               + leaf("one", 9010, "developer", "red", 1, 90, usage=cost(3, "0.10", (100, 200, 1000, 400)))
               + conductor("one", 9110, "step-done"))
-    turn = {"type": "assistant", "message": {"model": "opus", "usage": {"input_tokens": 1_000_000, "output_tokens": 5}}}
+    turn = {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": {"input_tokens": 1_000_000, "output_tokens": 5}}}
     sessions = [{"type": "system", "subtype": "init"}, turn]
     (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in sessions))
     monkeypatch.chdir(tmp_path)
@@ -1995,7 +1995,7 @@ def test_issue_2499_a_conductor_figure_from_a_session_without_a_result_record_is
 
     line = next(line for line in out.splitlines() if line.startswith("Conductor own spending:"))
     assert re.search(r"estimate", line, re.I)
-    assert cells(out, "#### Total", ["$"])["total"][0] == "15.10 (estimate)"
+    assert cells(out, "#### Total", ["$"])["total"][0] == "4.10 (estimate)"
 
 
 def test_issue_2526_a_conductor_log_with_a_priced_and_an_unpriced_session_says_the_total_includes_the_priced_one_and_leaves_out_the_unpriced_one(tmp_path, monkeypatch, capsys, metrics):
@@ -2036,7 +2036,7 @@ def test_a_step_rerouted_to_a_red_repair_with_no_revise_mark_reports_zero_revise
 def test_issue_2743_a_conductor_turn_is_priced_at_the_literal_rates_of_each_model_family_the_table_holds(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP)
     million = 1_000_000
-    old = {"model": "opus",
+    old = {"model": "claude-opus-5-6",
            "usage": {"input_tokens": million, "output_tokens": million,
                      "cache_read_input_tokens": million, "cache_creation_input_tokens": million}}
     new = {"model": "claude-opus-5-5",
@@ -2050,8 +2050,8 @@ def test_issue_2743_a_conductor_turn_is_priced_at_the_literal_rates_of_each_mode
 
     out = render(metrics, capsys)
 
-    # opus: 15.00 + 75.00 + 1.50 + 18.75 = 110.25; claude-opus-5-5: 4.00 + 20.00 + 0.20 + 8.00 = 32.20
-    assert "Conductor own spending: $142.45 over 2 turns, in 1 sessions" in out
+    # claude-opus-5-6: 4.00 + 20.00 + 0.20 + 5.00 = 29.20; claude-opus-5-5: 4.00 + 20.00 + 0.20 + 8.00 = 32.20
+    assert "Conductor own spending: $61.40 over 2 turns, in 1 sessions" in out
 
 
 def test_issue_2743_a_leaf_is_reported_at_the_dollars_its_usage_event_records_for_each_model_family_the_table_holds(tmp_path, monkeypatch, capsys, metrics):
@@ -2176,7 +2176,7 @@ def test_the_report_counts_a_switched_off_verify_branch_skip_as_branch_on_the_li
 def transcript(path, prompt, turns):
     lines = [{"type": "user", "message": {"role": "user", "content": prompt}}]
     for number, (usage) in enumerate(turns):
-        lines.append({"type": "assistant", "message": {"id": "msg_%s_%d" % (path.stem, number), "model": "claude-opus-4",
+        lines.append({"type": "assistant", "message": {"id": "msg_%s_%d" % (path.stem, number), "model": "claude-opus-5-5",
                                                        "usage": usage}})
     path.write_text("".join(json.dumps(line) + "\n" for line in lines))
 
@@ -2209,7 +2209,7 @@ def test_the_report_names_the_dev_sessions_turns_cache_tokens_read_and_dollars(t
 
     out = render(metrics, capsys)
 
-    assert "Dev session: 2 turns, 3000000 cache tokens read, $6.00\n" in out
+    assert "Dev session: 2 turns, 3000000 cache tokens read, $1.00\n" in out
 
 
 def test_a_sessions_assistant_turn_timestamped_before_the_issues_first_event_is_left_out_of_its_reported_turns_cache_tokens_and_dollars(tmp_path, monkeypatch, capsys, metrics):
@@ -2220,9 +2220,9 @@ def test_a_sessions_assistant_turn_timestamped_before_the_issues_first_event_is_
     usage = {"input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}
     rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
             {"type": "assistant", "timestamp": "2026-11-06T11:59:00.000Z",
-             "message": {"id": "msg_early", "model": "claude-opus-4", "usage": dict(usage, cache_read_input_tokens=1000000)}},
+             "message": {"id": "msg_early", "model": "claude-opus-5-5", "usage": dict(usage, cache_read_input_tokens=1000000)}},
             {"type": "assistant", "timestamp": "2026-11-06T12:01:00.000Z",
-             "message": {"id": "msg_inside", "model": "claude-opus-4", "usage": dict(usage, cache_read_input_tokens=2000000)}}]
+             "message": {"id": "msg_inside", "model": "claude-opus-5-5", "usage": dict(usage, cache_read_input_tokens=2000000)}}]
     (transcripts / "dev.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
@@ -2241,16 +2241,16 @@ def test_a_sessions_assistant_turn_timestamped_after_the_issues_done_event_is_le
     usage = {"input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}
     rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
             {"type": "assistant", "timestamp": "2026-11-06T12:01:00.000Z",
-             "message": {"id": "msg_inside", "model": "claude-opus-4", "usage": dict(usage, cache_read_input_tokens=2000000)}},
+             "message": {"id": "msg_inside", "model": "claude-opus-5-5", "usage": dict(usage, cache_read_input_tokens=2000000)}},
             {"type": "assistant", "timestamp": "2026-11-06T12:05:00.000Z",
-             "message": {"id": "msg_late", "model": "claude-opus-4", "usage": dict(usage, cache_read_input_tokens=1000000)}}]
+             "message": {"id": "msg_late", "model": "claude-opus-5-5", "usage": dict(usage, cache_read_input_tokens=1000000)}}]
     (transcripts / "dev.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
 
     out = render(metrics, capsys)
 
-    assert "Dev session: 1 turns, 2000000 cache tokens read, $3.00\n" in out
+    assert "Dev session: 1 turns, 2000000 cache tokens read, $0.40\n" in out
 
 
 def test_an_assistant_message_written_as_several_records_sharing_one_message_id_counts_as_one_turn_with_its_usage_counted_once(tmp_path, monkeypatch, capsys, metrics):
@@ -2261,11 +2261,11 @@ def test_an_assistant_message_written_as_several_records_sharing_one_message_id_
     usage = {"input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}
     rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3154"}},
             {"type": "assistant", "timestamp": "2026-11-06T12:00:10.000Z",
-             "message": {"id": "msg_split", "model": "claude-opus-4", "usage": dict(usage, cache_read_input_tokens=1000000)}},
+             "message": {"id": "msg_split", "model": "claude-opus-5-5", "usage": dict(usage, cache_read_input_tokens=1000000)}},
             {"type": "assistant", "timestamp": "2026-11-06T12:00:11.000Z",
-             "message": {"id": "msg_split", "model": "claude-opus-4", "usage": dict(usage, cache_read_input_tokens=1000000)}},
+             "message": {"id": "msg_split", "model": "claude-opus-5-5", "usage": dict(usage, cache_read_input_tokens=1000000)}},
             {"type": "assistant", "timestamp": "2026-11-06T12:00:30.000Z",
-             "message": {"id": "msg_other", "model": "claude-opus-4", "usage": dict(usage, cache_read_input_tokens=2000000)}}]
+             "message": {"id": "msg_other", "model": "claude-opus-5-5", "usage": dict(usage, cache_read_input_tokens=2000000)}}]
     (transcripts / "dev.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
@@ -2282,7 +2282,7 @@ def test_a_timestamped_dev_transcript_is_counted_whole_when_no_event_carries_a_t
     usage = {"input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 0}
     rows = [{"type": "user", "message": {"role": "user", "content": "/vdev 3201"}},
             {"type": "assistant", "timestamp": "2026-11-06T12:01:00.000Z",
-             "message": {"id": "msg_one", "model": "claude-opus-4", "usage": dict(usage, cache_read_input_tokens=2000000)}}]
+             "message": {"id": "msg_one", "model": "claude-opus-5-5", "usage": dict(usage, cache_read_input_tokens=2000000)}}]
     (transcripts / "dev.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_SESSION_TRANSCRIPTS", str(transcripts))
@@ -2372,8 +2372,10 @@ def test_the_comment_family_table_prices_each_families_output_tokens_at_the_outp
                                                  "content": [{"type": "tool_use", "name": "Bash",
                                                               "input": {"command": "gh issue comment 108 --body '%s'" % body}}]}}
 
+    prices = importlib.import_module("prices").PRICES
+    monkeypatch.setitem(prices, "claude-dear-1", dict(prices["claude-opus-5-5"], output=75.00))
     records = [{"type": "system", "subtype": "init"},
-               turn("opus", 100000, "🟢 Green: step 1"),
+               turn("claude-dear-1", 100000, "🟢 Green: step 1"),
                turn("claude-opus-5-5", 50000, "🟢 Green: step 2"),
                turn("claude-opus-5-5", 20000, "🔎 verify-green: PASS"),
                {"type": "result", "total_cost_usd": 1.0, "num_turns": 3}]
