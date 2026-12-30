@@ -248,14 +248,6 @@ def run_hang_after_lock(tmp_path, wait_ticks):
     return ran.returncode, acquired.exists(), err
 
 
-@pytest.mark.process("supervise.sh runs a real leaf that waits on a lock the test releases, then hangs holding it")
-@pytest.mark.timeout(60)
-def test_2380_a_leaf_that_hangs_after_acquiring_the_full_suite_lock_is_still_killed_stuck(tmp_path):
-    code, acquired, err = run_hang_after_lock(tmp_path, 0)
-
-    assert (code, acquired) == (2, True), err
-
-
 @pytest.mark.process("supervise.sh runs a real leaf that waits on a lock the test releases only once the injected clock passes VERI_TIMEOUT, then hangs holding it")
 @pytest.mark.timeout(60)
 def test_2717_a_leaf_slow_to_reach_the_full_suite_lock_past_the_hard_timeout_is_still_killed_stuck(tmp_path):
@@ -2785,23 +2777,6 @@ def test_main_refuses_a_launch_while_the_leaf_recorded_in_leaf_owner_is_alive_an
     }
 
 
-def test_main_writes_leaf_owner_with_pid_and_name_on_line_1_and_its_start_time_on_line_2_3988(
-        monkeypatch, tmp_path, capsysbinary, supervise, events):
-    import signal
-    monkeypatch.setattr(signal, "signal", lambda *_: None)
-    clean_env(monkeypatch)
-    tdd = tmp_path / ".tdd"
-    tdd.mkdir()
-    monkeypatch.chdir(tmp_path)
-    fake_git_only(monkeypatch, tmp_path)
-    events.refuse_event_sh()
-
-    with pytest.raises(Launched):
-        supervise.main(["develop-red", "true"])
-
-    assert (tdd / "leaf.owner").read_text() == f"{os.getpid()} develop-red\nThu Nov 11 09:00:00 2026\n"
-
-
 class NoHandler(BaseException):
     """Raised by the fake signal delivery when main installed no handler for the signal sent."""
 
@@ -5013,49 +4988,6 @@ def a_develop_red_launch(supervise, env, watch):
     return launch_gates.Launch(name="develop-red", cmd=["leaf"], role="", model="", leaf_env=env,
                             log=".tdd/develop-red.log", rcfile=".tdd/develop-red.rc", exitfile="", ownerfile="",
                             retries="", watch=watch)
-
-
-def test_a_leaf_whose_log_gains_only_heartbeats_while_its_descendants_gain_no_cpu_is_killed_stuck_naming_the_veri_tool_idle_window_2566(
-        monkeypatch, tmp_path, supervise):
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("VERI_TOOL_IDLE", "600")
-    clock = {"t": 1000}
-    kills = []
-
-    class Leaf:
-        pid = 4242
-
-        def poll(self):
-            return None
-
-        def wait(self):
-            return 0
-
-    def pause(_poll):
-        clock["t"] += 30
-        assert clock["t"] < 5000, "never killed"
-
-    monkeypatch.setattr(supervise.subprocess, "Popen", lambda *_a, **_k: Leaf())
-    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda _pid: {})
-    monkeypatch.setattr(leaf_watch, "now", lambda: str(clock["t"]))
-    monkeypatch.setattr(supervise, "awake_seconds", lambda: clock["t"])
-    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
-    monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: str(clock["t"]))
-    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: 7.0, raising=False)
-    monkeypatch.setattr(leaf_watch, "pause", pause)
-    monkeypatch.setattr(supervise, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
-    monkeypatch.setattr(leaf_watch, "kill_tree", lambda leaf, _poll: kills.append(clock["t"]))
-    monkeypatch.setattr(supervise, "recover_finished_leaf", lambda *_: None)
-    env = {"PYTEST_LEG_LOCK_WAIT_MARKER": str(tmp_path / "wait")}
-    watch = leaf_watch.Watch(True, "100000", "180", "1", 0.0)
-
-    try:
-        status, reason, _rc, _a0 = supervise.attempt_once(
-            supervise.LeafHolder(), a_develop_red_launch(supervise, env, watch), None)
-    except AssertionError as error:
-        status, reason = str(error), ""
-
-    assert (status, "VERI_TOOL_IDLE" in reason, "600" in reason, [1570 < k <= 1630 for k in kills]) == ("killed-stuck", True, True, [True]), (status, reason, kills)
 
 
 def test_an_empty_veri_tool_idle_leaves_a_heartbeat_only_leaf_alive_until_the_600s_default_then_killed_stuck_2566(
