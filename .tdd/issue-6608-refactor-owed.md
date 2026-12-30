@@ -171,3 +171,4 @@ not-done | no-progress | Long Function: Extract Function — `propose` in `skill
 not-done | no-progress | Magic Literal: Replace Magic Literal — the `"ROW"` and `"PASS"` answer words are each written out 3 or more times in `skills/tdd/scripts/veri/skill_edit_reword.py`
 not-done | no-progress | Long Function: Extract Function — `propose` in `skills/tdd/scripts/veri/skill_edit_reword.py` is over 30 lines; move the PASS branch (pick the read row, write it, write the event, post the comment) into its own function
 taken | Data Clumps: Introduce Parameter Object — `unit`, `read` and `new` travel together through `_replaced` and `_write_row` in `skill_edit_reword.py`
+applied | 59746d2104d4382ffa11f4c17528b4def5850590 | Data Clumps: Introduce Parameter Object — `unit`, `read` and `new` travel together through `_replaced` and `_write_row` in `skill_edit_reword.py`	chore: record the structural pass's taken candidate (#6608)
