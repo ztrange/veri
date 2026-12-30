@@ -7,3 +7,6 @@
 ### a turn whose every tool call is the Read, Grep or Glob tool is of kind `read` ⟦criterion 1⟧
 - Leaky Scope: Move Statements into Function — `READING_TOOLS` in `skills/tdd/scripts/veri/metrics_fold.py` is used only by `conductor_by_kind`; move it into that function
 - test-only | Duplicated Code: Extract Function — the `metrics` and `no_records_on_origin` fixtures in `skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py` repeat those in `test_metrics_conductor_by_phase.py`; import them or share them from one place
+### a turn whose every tool call is a Bash command made only of `cat`, `head`, `tail`, `sed` without `-i`, `grep`, `ls`, `wc`, `cut`, `cd`, `echo`, `printf` and variable assignments, joined by pipes, `;`, `&&`, `||` or newlines, is of kind `read` ⟦criterion 1⟧
+- Deep Nesting: Extract Function — in `only_reads` (`skills/tdd/scripts/veri/metrics_sessions.py`), the `return False` under `for` → `elif name is None` → `if not re.match` → `if word not in READING_COMMANDS` sits 4 blocks deep; extract the per-word check
+- Leaky Scope: Move Statements into Function — `READING_COMMANDS`, `PUNCTUATION` and `JOINERS` are used only by `only_reads`, and `READING_TOOLS` only by `reading_call`
