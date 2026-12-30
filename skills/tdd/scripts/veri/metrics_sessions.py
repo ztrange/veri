@@ -54,8 +54,6 @@ READING_TOOLS = {"Read", "Grep", "Glob"}
 
 READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
 
-VERI_SCRIPT = r"(?:\w+=\S*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{S\})/[\w-]+\.sh"
-
 PUNCTUATION = "();<>|&\n"
 
 JOINERS = {"", "|", ";", "&&", "||"}
@@ -65,6 +63,8 @@ JOINED = r"\s*(?:;|&&|&\s|\|\|?|\n)\s*"
 REDIRECTS = {">": "/dev/null", ">&": r"\d"}
 
 QUOTED = r"'[^']*'|\"[^\"]*\""
+
+VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{{S\}})/[\w-]+\.sh"
 
 
 def only_reads(command):

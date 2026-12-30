@@ -298,3 +298,14 @@ def test_6615_a_veri_script_run_with_environment_assignments_in_front_is_of_kind
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
+
+
+def test_6615_a_veri_script_run_behind_an_assignment_whose_quoted_value_holds_a_space_is_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": 'VERI_STEP="a b" $S/event.sh step-start'}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *running, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
