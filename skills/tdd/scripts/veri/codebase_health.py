@@ -356,6 +356,9 @@ def repository_figures(names):
         figures.update(build_bytes(names))
     else:
         figures.setdefault(TOTAL_TESTS, 0)
+        if "functions" not in figures:
+            figures.pop(FUNCTIONS_TESTED, None)
+            reasons[FUNCTIONS_TESTED] = "a tracked file is missing from the working tree"
         if missing_go_test:
             reasons["unit_tests"] = "a tracked file is missing from the working tree"
             left_out(TOTAL_TESTS, reasons["unit_tests"])

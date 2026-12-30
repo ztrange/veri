@@ -181,6 +181,26 @@ def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree
     assert (code, {key: printed.get(key) for key in counted}, named) == (0, dict.fromkeys(counted, 1), [])
 
 
+def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree_leaves_functions_tested_out_and_names_it(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "go.mod").write_text("module example.test/m\n")
+    (tmp_path / "main.go").write_text("package main\nfunc main() {}\n")
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    covered = "example.test/m/main.go:2:\tmain\t100.0%\n"
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "go.mod\0gone.go\0main.go\0", ""),
+                            fast_in_a_shell: (0, "ok  \texample.test/m\t0.01s\n", ""),
+                            "go tool cover": (0, covered, "")},
+                           default=(1, "", ""))
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [line for line in err.splitlines() if re.search(r"\bfunctions_tested\b", line)]
+    assert (code, "functions_tested" in printed, len(named)) == (0, False, 1)
+    assert re.search(r"gone\.go|missing", named[0])
+
+
 def test_functions_counts_every_function_and_method_of_the_go_code_files_and_none_in_tests_raw_strings_or_block_comments(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {
