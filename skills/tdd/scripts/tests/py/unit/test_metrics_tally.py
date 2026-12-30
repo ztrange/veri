@@ -212,6 +212,26 @@ def test_an_attempt_passed_or_its_verifier_skipped_before_a_stop_is_not_waste_wi
     assert waste == {phase: (0, 0)}
 
 
+@pytest.mark.parametrize("ending", [
+    {"event": "stop", "mode": "now", "at": "unsettled"},
+    {"event": "bail", "cause": "killed-stuck"},
+], ids=lambda ending: ending["event"])
+def test_a_red_attempt_whose_verifier_was_skipped_is_still_waste_when_a_stop_or_bail_ends_the_launch(
+        ending, metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+    leaf = {"step": "one", "phase": "red", "attempt": "1", "actor": "developer"}
+
+    tally.take({"event": "step-start", "step": "one"})
+    tally.take({"event": "launch", **leaf})
+    tally.take({"event": "exit", "status": "0", "secs": "30", **leaf})
+    tally.take({"event": "usage", "total_cost_usd": "0.5", **leaf})
+    tally.take({"event": "verify-red-skipped", "step": "one", "reason": "switched-off"})
+    tally.take(ending)
+
+    waste = {name: (row["waste wall s"], row["waste $"]) for name, row in tally.lost().items()}
+    assert waste == {"red": (30, 0.5)}
+
+
 @pytest.mark.parametrize("phase, settling", [
     ("green", {"event": "verdict", "verdict": "PASS", "phase": "green", "attempt": "1"}),
     ("pin", {"event": "verdict", "verdict": "PASS", "phase": "pin", "attempt": "1"}),
