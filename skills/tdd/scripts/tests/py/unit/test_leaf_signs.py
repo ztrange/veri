@@ -129,3 +129,16 @@ def test_open_tool_call_is_the_name_alone_and_never_calls_head_of_without_a_text
 
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, heads.append) == "Bash (0s)"
     assert heads == []
+
+
+@pytest.mark.parametrize("last, secs", [({"elapsed_time_seconds": 12}, 12), ({}, 0)], ids=["last_holds_seconds", "last_holds_none"])
+def test_open_tool_call_gives_the_seconds_of_the_last_progress_record_of_the_call(last, secs):
+    records = [
+        {"message": {"content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}},
+        {"type": "tool_progress", "parent_tool_use_id": "a", "elapsed_time_seconds": 5},
+        {"type": "tool_progress", "parent_tool_use_id": "a", **last},
+        {"type": "tool_progress", "parent_tool_use_id": "b", "elapsed_time_seconds": 99},
+    ]
+    text = "".join(json.dumps(record) + "\n" for record in records)
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == f"Read ({secs}s)"

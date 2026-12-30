@@ -9,15 +9,15 @@ def poll_interval():
 
 
 def open_tool_call(text, head_of):
-    call, answered = None, set()
+    call, answered, secs = None, set(), {}
     for line in text.splitlines():
         try:
             record = json.loads(line)
-            content = record["message"]["content"]
             if record.get("type") == "tool_progress":
+                secs[record.get("parent_tool_use_id")] = record.get("elapsed_time_seconds", 0)
                 continue
-            blocks = iter(content)
-        except (KeyError, TypeError, ValueError):
+            blocks = iter(record["message"]["content"])
+        except (AttributeError, KeyError, TypeError, ValueError):
             continue
         for block in blocks:
             if isinstance(block, dict) and block.get("type") == "tool_use":
@@ -29,4 +29,4 @@ def open_tool_call(text, head_of):
     tool_input = call["input"]
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
     label = f"{call.get('name')}: {head_of(command)}" if isinstance(command, str) else f"{call.get('name')}"
-    return f"{label} (0s)"
+    return f"{label} ({secs.get(call.get('id'), 0)}s)"
