@@ -176,3 +176,14 @@ def test_6635_ends_in_time_answers_false_at_the_first_ask_30_seconds_or_more_aft
     assert leaf_alive.ends_in_time(alive) is False
     assert asked_at_ms == list(range(0, 30_001, 100))
     assert leaf_alive.OWNER_EXIT_WAIT == 30.0
+
+
+def test_6635_live_leaf_raises_unicodedecodeerror_for_an_owner_file_that_is_not_utf_8(tmp_path, monkeypatch):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_bytes(b"4242 verify\xff\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    with pytest.raises(UnicodeDecodeError):
+        leaf_alive.live_leaf(str(ownerfile))
