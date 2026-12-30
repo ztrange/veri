@@ -16,6 +16,7 @@ TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
 LINE_LIMITS = {"code": 400, "test": 1000}
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
+GO_TEST = re.compile(rb"^func Test(?!Main\()", re.MULTILINE)
 
 
 def is_test_file(name):
@@ -29,11 +30,15 @@ def line_count(name):
         return sum(1 for _ in source)
 
 
+def go_count(pattern, text):
+    return len(pattern.findall(GO_UNDECLARING.sub(b"", text)))
+
+
 def function_count(name):
     with open(name, "rb") as source:
         text = source.read()
     if name.endswith(".go"):
-        return len(GO_DECLARATION.findall(GO_UNDECLARING.sub(b"", text)))
+        return go_count(GO_DECLARATION, text)
     tree = ast.parse(text)
     return sum(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) for node in ast.walk(tree))
 
@@ -50,6 +55,9 @@ def size_figures(names):
             count = line_count(name)
             figures[kind + "_lines"] += count
             figures[kind + "_files_over"] += count > LINE_LIMITS[kind]
+            if name.endswith("_test.go"):
+                with open(name, "rb") as source:
+                    figures["total_tests"] = figures.get("total_tests", 0) + go_count(GO_TEST, source.read())
             if kind == "code" and name.endswith(language):
                 try:
                     figures["functions"] += function_count(name)

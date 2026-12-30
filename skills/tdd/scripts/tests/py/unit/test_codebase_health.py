@@ -220,3 +220,29 @@ def test_functions_counts_only_the_code_files_of_the_language_measured(
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("functions")) == (0, expected)
+
+
+def test_total_tests_counts_every_top_level_go_test_function_of_the_test_files_whatever_the_build_line_and_not_test_main(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": "module example.test/m\n",
+        "main.go": "package main\nfunc TestConnection() {}\nfunc main() {}\n",
+        "main_test.go": ("package main\n"
+                         "func TestMain(m *testing.M) {}\n"
+                         "func TestOne(t *testing.T) {}\n"
+                         "func TestMainFlow(t *testing.T) {}\n"
+                         "func (s *Suite) TestMethod() {}\n"
+                         "/*\nfunc TestCommentedOut(t *testing.T) {}\n*/\n"
+                         "func helper() {}\n"),
+        "pkg/slow_test.go": "//go:build integration\n\npackage pkg\nfunc TestSlow(t *testing.T) {}\n",
+        "pkg/never_test.go": "//go:build ignore\n\npackage pkg\nfunc TestNever(t *testing.T) {}\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("total_tests")) == (0, 4)
