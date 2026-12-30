@@ -62,3 +62,6 @@
 - test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the sequence "read turn, `answered`, Bash turn, `conductor(...)`, assert turns per kind" repeats across the `next`/`other` cases; one helper taking the command would serve them
 - test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the loop that builds one answered Bash turn per command appears three times (the newline/semicolon, quoted-operator and backtick cases)
 - test-only | Magic Literal: Replace Magic Literal — in `test_metrics_conductor_by_kind.py`, the path `/tmp/veri-snapshot-1/scripts/next-step.sh` and the phase key `"develop-green"` are each written out 3 or more times
+### a turn whose every tool call repeats, word for word, a command whose result just before it exited 3 is of kind `wait` ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in test_metrics_conductor_by_kind.py, the conductor(...) call plus the per-kind turns assertion repeats across many cases, including the new wait case; extract a helper returning the per-kind turn counts
+- test-only | Magic Literal: Replace Magic Literal — in test_metrics_conductor_by_kind.py, name the repeated next-step.sh script path and the repeated ("Read", {"file_path": "/r/a.py"}) call

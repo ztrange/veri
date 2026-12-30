@@ -26,3 +26,5 @@
 - [x] a turn whose Bash command runs only a veri script with a `|`, `&&` or newline inside a quoted argument, as `<path>/scripts/next-step.sh 'a | b'` does, is `next`, not `other`, after results that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a veri script named through the skill variable with the quotes round the variable alone or in braces, `"$S"/<name>.sh` or `${S}/<name>.sh`, counts as a veri script, so a turn running only it after a result that exited 0 is `next` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose veri script's line holds a process substitution running another command, as `$S/event.sh step-start <(git rev-parse HEAD)` does, is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
+- [ ] a turn that repeats, word for word, a command that exited 3 is `wait` when the results just before the turn arrive in separate records and the exit 3 is in an earlier one than the last ⟦added⟧ ⟦criterion 1⟧
+- [ ] a turn that repeats, word for word, a veri script that exited 0 and whose output has `Exit code 3` as its first line is `next`, not `wait` ⟦added⟧ ⟦criterion 1⟧
