@@ -924,6 +924,34 @@ def test_two_untraced_rows_that_verify_row_both_passes_have_both_cells_replaced_
     assert on_github[-1] == body.replace(ROW_TEXT, new_texts[0]).replace(second_text, new_texts[1])
 
 
+def test_each_issue_body_write_of_two_corrected_rows_holds_the_new_text_so_far_and_the_old_later_text_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    second_text = "The widget is light."
+    new_texts = ("The widget has round corners.", "The widget weighs a gram.")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+            + "| A2 | %s | shape |\n| A3 | %s | mass |\n" % (ROW_TEXT, second_text))
+    written = []
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        written.append(pathlib.Path(source[len("body=@"):]).read_text())
+        return 0, "{}", ""
+
+    processes = fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7":
+             lambda line, **kw: (0, json.dumps({"body": written[-1] if written else body}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": ["ROW A2 " + new_texts[0], "ROW A3 " + new_texts[1]],
+                           "verify-row": "PASS true of the code"}, untraced="A2 A3")
+
+    first = body.replace(ROW_TEXT, new_texts[0])
+    assert written == [first, first.replace(second_text, new_texts[1])]
+
+
 def test_two_untraced_rows_where_only_the_first_can_be_corrected_exit_1_and_change_nothing_6608(
         tmp_path, monkeypatch, run_cli, fake_processes):
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
