@@ -375,3 +375,30 @@ def test_the_go_fast_run_keeps_the_tags_in_the_callers_goflags_beside_the_covera
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 2)
+
+
+@pytest.mark.process("git ls-files and two real go test runs by the fast command, over one Go test cache")
+def test_the_go_fast_run_is_never_answered_from_gos_test_cache(tmp_path, run_cli, monkeypatch):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    monkeypatch.delenv("GOFLAGS", raising=False)
+    repo = new_repo(tmp_path / "repo")
+    runs = tmp_path / "runs"
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./...`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "lib/lib_test.go": ('package lib\n\nimport (\n\t"os"\n\t"testing"\n)\n\n'
+                            "func TestAppends(t *testing.T) {\n"
+                            f"\tf, err := os.OpenFile(`{runs}`, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)\n"
+                            "\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n"
+                            "\tdefer f.Close()\n"
+                            '\tif _, err := f.WriteString("run\\n"); err != nil {\n\t\tt.Fatal(err)\n\t}\n'
+                            "}\n"),
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+
+    codes = [run_cli(codebase_health, [], cwd=repo)[0] for _ in range(2)]
+
+    assert (codes, runs.read_text() if runs.exists() else "") == ([0, 0], "run\nrun\n")
