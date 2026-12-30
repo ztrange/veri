@@ -1,6 +1,15 @@
 """The attempts a run's event log spent, and which of them were lost."""
+import re
+
+from ledger import trailing_markers
 from metrics_print import LOST_COLUMNS, REWORK_COST, REWORK_WALL, WALL, WASTE_COST, WASTE_WALL
 from metrics_sessions import DOLLARS
+
+
+def is_repair(step):
+    """True when step's trailing marks make it one the run added to mend its own work."""
+    return any(mark in ("test-quality", "redundant-case") or mark.endswith("-repair")
+               for mark in re.findall("⟦([^⟦⟧]*)⟧", trailing_markers(step)))
 
 
 class Attempts:
@@ -38,7 +47,18 @@ class Attempts:
     def take_clean_end(self):
         self.unsettled.clear()
 
-    def lost(self, phases):
+    def launches(self):
+        return self.earlier_launches + [(self.attempts_spent, self.thrown_away)]
+
+    def rework(self):
+        """The dollars of every attempt of a repair step, and of the other steps' rejected and lost ones."""
+        repairs = {id(attempt): attempt[DOLLARS] for attempts, _thrown_away in self.launches()
+                   for (step, _phase, _attempt_no), attempt in attempts.items() if is_repair(step)}
+        rows = self.lost((), excluded=repairs).values()
+        return {"rejected": sum(row[REWORK_COST] for row in rows), "repairs": sum(repairs.values()),
+                "lost": sum(row[WASTE_COST] for row in rows)}
+
+    def lost(self, phases, excluded=()):
         """Per phase, the wall seconds and dollars of rejected attempts not thrown away (rework)
         and of every attempt a stop, a bail or the next conductor start ended before a pass (waste)."""
         lost = {}
@@ -54,11 +74,11 @@ class Attempts:
             row_of[wall_column] += attempt[WALL]
             row_of[cost_column] += attempt[DOLLARS]
 
-        thrown = set()
-        for attempts, thrown_away in self.earlier_launches + [(self.attempts_spent, self.thrown_away)]:
+        thrown = set(excluded)
+        for attempts, thrown_away in self.launches():
             for key, attempt in attempts.items():
                 _step, phase, _attempt_no = key
-                if key in thrown_away:
+                if key in thrown_away and id(attempt) not in thrown:
                     thrown.add(id(attempt))
                     lose(phase, attempt, WASTE_WALL, WASTE_COST)
         for phase, attempt in self.rejected.values():
