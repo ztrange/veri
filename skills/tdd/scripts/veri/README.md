@@ -773,10 +773,10 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `adjudicate.sh`: budget and record commands of the exit-2 adjudication.
 - `exhausted-outcome.sh`: transform a develop-exhausted leaf's outcome.
 - `parse-adjudication.sh`: read the adjudicator's answer.
-- `parse-verdict.sh`: read the verifier's `VERDICT:` line; in the `branch` phase, its `MOVED_GAP:` and `UNPINNED:` lines too.
+- `parse-verdict.sh`: read the verifier's `VERDICT:` line; in the `branch` phase, its `MOVED_GAP:`, `UNCHECKED:` and `UNPINNED:` lines too.
 - `run-verdict.sh`: run a verifier and print its verdict.
 - `same-reject.sh`: compare two rejects.
-- `verify.sh`: run a verify leg and decide its verdict; a `branch` PASS with an `UNPINNED:` line, or REJECT with only `MOVED_GAP:` lines, is no verdict, relaunched under `VERI_NO_VERDICT_RETRIES`.
+- `verify.sh`: run a verify leg and decide its verdict; a `branch` PASS with an `UNPINNED:` line, or REJECT with only `MOVED_GAP:` and `UNCHECKED:` lines, is no verdict, relaunched under `VERI_NO_VERDICT_RETRIES`.
 - `verify_gates`: the rebase and red phases' gates, which `verify.sh` asks before the verifier runs.
 - `verifier_write_ban`: the PreToolUse hook command a verifier leaf's settings carry; blocks a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call (exit 2), lets any other through.
 - `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), or a `grep` or `egrep` whose pattern has a repeat count over 500 unless it runs under `LC_ALL=C` or with `-P` or `-F` (exit 2, one line telling the leaf to put `LC_ALL=C` before `grep`, not to bail), lets any other call through.
@@ -784,10 +784,10 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 
 ## parse_verdict
 parse-verdict.sh's transform, run in-process.
-- `BRANCH_RES`: the compiled, lenient patterns of a `MOVED_GAP:` line and an `UNPINNED:` line, in that order.
-- `only_moved_gaps(reason)`: true when every line of `reason` is a `MOVED_GAP:` line.
+- `BRANCH_RES`: the compiled, lenient patterns of a `MOVED_GAP:` or `UNCHECKED:` line and of an `UNPINNED:` line, in that order.
+- `only_moved_gaps(reason)`: true when `reason` has a non-blank line and every one is a `MOVED_GAP:` or `UNCHECKED:` line.
 - `verdict(text)`: `(code, reason, err)` of a verifier's output: 0 PASS, 1 REJECT, 2 no answer.
-- `branch_verdict(text)`: `verdict` for the `branch` phase, keeping its `MOVED_GAP:` and `UNPINNED:` lines in the reason.
+- `branch_verdict(text)`: `verdict` for the `branch` phase, keeping its `MOVED_GAP:`, `UNCHECKED:` and `UNPINNED:` lines in the reason.
 
 ## replacement_proof
 - `CHECKOUT`: `"."`, the checkout a script works in when it is given none; `replaced_code`'s too.
