@@ -11,5 +11,6 @@ def poll_interval():
 def open_tool_call(text, head_of):
     for line in text.splitlines():
         for block in json.loads(line)["message"]["content"]:
-            call = block
+            if block["type"] == "tool_use":
+                call = block
     return f"{call['name']} (0s)"

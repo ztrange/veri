@@ -28,3 +28,12 @@ def test_open_tool_call_is_the_last_tool_use_as_its_name_and_0s_without_a_comman
     )
 
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
+
+
+def test_open_tool_call_is_the_last_tool_use_when_a_block_of_another_type_follows_it():
+    text = "".join(
+        json.dumps({"message": {"content": [block]}}) + "\n"
+        for block in [{"type": "tool_use", "id": "a", "name": "Read", "input": {}}, {"type": "text", "text": "done"}]
+    )
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
