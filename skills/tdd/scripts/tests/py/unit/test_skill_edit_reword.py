@@ -883,15 +883,15 @@ def test_a_nonzero_return_from_posting_the_row_reworded_comment_exits_2_6608(
                            default=(0, "", ""))
     posted = []
 
-    def appended(place, event, fields=(), ts=None):
+    def unrecorded(place, event, fields=(), ts=None):
         if event != "comment":
             return 0
-        posted.append(dict(field.split("=", 1) for field in fields)["kind"])
+        posted.append(fields[0])
         return 1
 
     monkeypatch.setattr(importlib.import_module("veri.github"), "gh_issue_comment",
-                        lambda number, text: "https://github.test/c/1\n")
-    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at", appended)
+                        lambda number, body: "https://github.com/o/r/issues/7#issuecomment-1\n")
+    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at", unrecorded)
     ran = []
 
     _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
@@ -899,7 +899,7 @@ def test_a_nonzero_return_from_posting_the_row_reworded_comment_exits_2_6608(
                            "verify-row": "PASS true of the code"}, ran, journal=True)
 
     code, _, err = ran
-    assert (code, posted) == (2, ["row-reworded"]), err
+    assert (code, posted) == (2, ["kind=row-reworded"]), err
 
 
 def test_two_untraced_rows_that_verify_row_both_passes_have_both_cells_replaced_in_the_issue_6608(
