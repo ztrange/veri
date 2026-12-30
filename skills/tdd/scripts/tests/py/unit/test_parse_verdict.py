@@ -325,3 +325,11 @@ def test_issue_5346_an_unpinned_line_before_the_reject_verdict_is_the_reason_whe
             "VERDICT: REJECT\n")
 
     assert run_cli(parse_verdict, [], stdin=text) == (1, "UNPINNED: slugify rejects an empty string\n", "")
+
+
+@pytest.mark.parametrize("finding", ["1. MOVED_GAP: a.py | mesh | an empty train raises",
+                                     "2) UNPINNED: slugify rejects an empty string"])
+def test_issue_6593_a_numbered_branch_finding_before_the_verdict_line_is_kept_in_the_reason(parse_verdict, finding):
+    text = f"{finding}\nVERDICT: PASS\nthe branch is clean.\n"
+
+    assert parse_verdict.branch_verdict(text) == (0, f"{finding}\nthe branch is clean.", "")
