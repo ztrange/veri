@@ -281,29 +281,31 @@ def size_figures(names):
     go_code_files = []
     language = ".go" if GO_MOD in names else PYTHON_SUFFIX
     for name in names:
-        if name.endswith(source_suffixes) and not os.path.islink(name):
-            kind = "test" if is_test_file(name) else code_kind
-            figures[kind + "_files"] += 1
-            count = line_count(name)
-            figures[kind + "_lines"] += count
-            figures[kind + "_files_over"] += count > line_limits[kind]
-            if name.endswith("_test.go"):
-                with open(name, "rb") as source:
-                    text = source.read()
-                tests = go_test_count(text)
-                figures["total_tests"] = figures.get("total_tests", 0) + tests
-                if not GO_BUILD_LINE.search(text):
-                    go_unit_tests += tests
-            if kind == code_kind and name.endswith(language):
-                try:
-                    if language == ".go":
-                        go_code_files.append(name)
-                        figures["functions"] += go_function_count(name)
-                    else:
-                        functions[name] = python_functions(name)
-                        figures["functions"] += len(functions[name])
-                except SyntaxError:
-                    unparsed = name
+        if not name.endswith(source_suffixes) or os.path.islink(name):
+            continue
+        kind = "test" if is_test_file(name) else code_kind
+        figures[kind + "_files"] += 1
+        count = line_count(name)
+        figures[kind + "_lines"] += count
+        figures[kind + "_files_over"] += count > line_limits[kind]
+        if name.endswith("_test.go"):
+            with open(name, "rb") as source:
+                text = source.read()
+            tests = go_test_count(text)
+            figures["total_tests"] = figures.get("total_tests", 0) + tests
+            if not GO_BUILD_LINE.search(text):
+                go_unit_tests += tests
+        if kind != code_kind or not name.endswith(language):
+            continue
+        try:
+            if language == ".go":
+                go_code_files.append(name)
+                figures["functions"] += go_function_count(name)
+            else:
+                functions[name] = python_functions(name)
+                figures["functions"] += len(functions[name])
+        except SyntaxError:
+            unparsed = name
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
