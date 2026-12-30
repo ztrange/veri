@@ -400,3 +400,11 @@ def test_the_claim_words_the_caller_passes_decide_which_line_is_turned_6632():
     normalised = [claim_line.normalised(line, ("HELD",)) for line in ("S1 HELD a:1", "S1 TRACED a:1")]
 
     assert normalised == ["HELD S1 a:1", "S1 TRACED a:1"]
+
+
+def test_a_claim_id_with_lowercase_letters_before_its_last_digit_is_turned_6632():
+    claim_line = importlib.import_module("veri.claim_line")
+
+    normalised = claim_line.normalised("Ab1 TRACED a:1", ("TRACED", "UNTRACED", "NOT-CODE"))
+
+    assert normalised == "TRACED Ab1 a:1"
