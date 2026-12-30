@@ -5,6 +5,7 @@ import fnmatch
 import json
 import os
 import re
+import subprocess
 import sys
 
 import entry
@@ -47,6 +48,12 @@ def function_count(name):
     return sum(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) for node in ast.walk(tree))
 
 
+def python_total_tests():
+    collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "-q"], capture_output=True)
+    print(f"codebase-health.sh: total_tests left out: pytest collection exited {collection.returncode}",
+          file=sys.stderr)
+
+
 def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
@@ -70,6 +77,8 @@ def size_figures(names):
     if unparsed:
         del figures["functions"]
         print(f"codebase-health.sh: functions left out: {unparsed} does not parse", file=sys.stderr)
+    if language == ".py":
+        python_total_tests()
     return figures
 
 

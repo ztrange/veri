@@ -218,6 +218,8 @@ STARTS_PYTEST_EXEMPT = {
         "the pytest session started from two directories is the subject",
     "test_stale_bytecode_process.py::test_every_directly_runnable_module_keeps_its_bytecode_out_of_the_tree_2405":
         "pytest_leg.py run directly is one of the modules whose bytecode placement is the subject",
+    "test_codebase_health_process.py::test_counts_the_tracked_code_and_test_files_and_their_lines[python]":
+        "codebase_health.py collects the measured repository's tests with pytest",
 }
 
 
