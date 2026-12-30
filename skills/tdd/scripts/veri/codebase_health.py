@@ -76,8 +76,8 @@ def fast_run_figures():
     run = subprocess.run(command, shell=True, capture_output=True)
     if run.returncode:
         return {}
-    return {"unit_tests": sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout)
-                              for count in PYTEST_RAN.findall(summary))}
+    ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
+    return {"unit_tests": ran} if ran else {}
 
 
 def package_count(key, names, files, package):

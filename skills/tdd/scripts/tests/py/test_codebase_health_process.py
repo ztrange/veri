@@ -148,3 +148,23 @@ def test_unit_tests_ignores_a_passed_count_the_fast_command_prints_outside_the_p
     code, out, _ = run_cli(codebase_health, [], cwd=repo)
 
     assert (code, json.loads(out or "{}").get("unit_tests")) == (0, 3)
+
+
+@pytest.mark.process("git ls-files and a real unittest run by a fast command that reports no pytest case counts")
+def test_unit_tests_is_left_out_and_named_when_the_passing_fast_command_reports_no_pytest_case_counts(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py collects the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m unittest`\n")
+    (repo / "test_cases.py").write_text(
+        "import unittest\n\n\n"
+        "class Cases(unittest.TestCase):\n"
+        "    def test_passes(self):\n        pass\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    named = [line for line in err.splitlines() if "unit_tests" in line]
+    assert (code, json.loads(out or "{}").get("unit_tests", "left out"), len(named)) == (0, "left out", 1)
