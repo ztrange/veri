@@ -449,6 +449,21 @@ def test_6604_conduct_journals_no_conductor_turn_line_for_an_assistant_record_na
     assert [row.get("session") for row in seen] == ["4d1a"]
 
 
+def test_6604_conduct_journals_each_later_assistant_message_with_its_sessions_running_totals_across_a_result_record(
+        turn_lines_before_exit):
+    usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
+                           "cache_creation_input_tokens"), 5)
+    result = {"type": "result", "session_id": "4d1a", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1,
+              "total_cost_usd": 0.5, "usage": usage}
+
+    seen = turn_lines_before_exit(
+        [assistant_record("msg_1", session_id="4d1a"), result, assistant_record("msg_2", session_id="4d1a"),
+         assistant_record("msg_3", session_id="last")], "last")
+
+    assert [(int(row["num_turns"]), float(row["total_cost_usd"])) for row in seen if row["session"] == "4d1a"] == [
+        (1, pytest.approx(0.8)), (2, pytest.approx(1.6))]
+
+
 def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(
         launching, main_tree, monkeypatch):
     run_state_of(main_tree).parent.mkdir(parents=True)

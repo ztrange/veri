@@ -230,9 +230,9 @@ def install_handlers(collectors, terminated):
         (signal.SIGHUP, lambda *_: None))}
 
 
-def journal_turn(issue, record):
+def journal_turn(issue, logs, record):
     if "session_id" in record and os.path.isdir(run_worktree(issue)):
-        log = metrics_sessions.ConductorLog()
+        log = logs[record["session_id"]]
         log.take_assistant(record)
         place = event.RunPlace(run_worktree(issue),
                                event.context({"VERI_ISSUE": issue, "VERI_ACTOR": "conductor"}))
@@ -326,7 +326,8 @@ def handle_verdict(issue, result):
 
 
 def conduct(text, issue, env, start=None):
-    collectors = Collectors([], [], [], [], functools.partial(journal_turn, issue))
+    collectors = Collectors([], [], [], [], functools.partial(
+        journal_turn, issue, collections.defaultdict(metrics_sessions.ConductorLog)))
     terminated = []
     with token_file_removed_on_error(issue):
         unhandled = signal.signal(signal.SIGTERM, exit_on_sigterm)
