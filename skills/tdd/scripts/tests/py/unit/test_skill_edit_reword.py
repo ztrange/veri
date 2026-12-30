@@ -1148,3 +1148,48 @@ def test_a_pass_answer_of_verify_row_prints_that_answer_line_to_stderr_6608(
 
     err = ran[2]
     assert passed in err.split("\n"), err
+
+
+def test_two_passed_rows_each_reach_the_body_file_spec_and_list_with_their_own_event_and_comment_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    second_text = "The widget is light."
+    new_texts = ("The widget has round corners.", "The widget weighs a gram.")
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+            + "| A2 | %s | shape |\n| A3 | %s | mass |\n" % (ROW_TEXT, second_text))
+    spec = tmp_path / ".tdd" / "issue-7-spec.md"
+    spec.parent.mkdir()
+    spec.write_text(body)
+    on_github, posted = [body], []
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        on_github.append(pathlib.Path(source[len("body=@"):]).read_text())
+        return 0, "{}", ""
+
+    def comment_on_github(number, text):
+        posted.append(text)
+        return "https://github.test/c/1\n"
+
+    processes = fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7": lambda line, **kw: (0, json.dumps({"body": on_github[-1]}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.comment").github, "gh_issue_comment", comment_on_github)
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": ["ROW A2 " + new_texts[0], "ROW A3 " + new_texts[1]],
+                           "verify-row": "PASS true of the code"}, untraced="A2 A3", journal=True)
+
+    corrected = body.replace(ROW_TEXT, new_texts[0]).replace(second_text, new_texts[1])
+    listed = (tmp_path / "REQUIREMENTS.md").read_text()
+    log = tmp_path / ".tdd" / "events.jsonl"
+    lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    events = [(line.get("id"), line.get("old"), line.get("new")) for line in lines if line["event"] == "row-reworded"]
+    rows = (("A2", ROW_TEXT, new_texts[0]), ("A3", second_text, new_texts[1]))
+    assert ((tmp_path / "issue-7-body").read_text(), spec.read_text(),
+            ["| %s | %s |" % (row_id, new) in listed for row_id, _, new in rows],
+            events,
+            [[row_id for row_id, old, new in rows if all(part in text for part in (row_id, old, new))]
+             for text in posted]) == (corrected, corrected, [True, True], list(rows), [["A2"], ["A3"]])
