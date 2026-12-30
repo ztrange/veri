@@ -224,7 +224,8 @@ def go_fast_run_figures(unit_tests, names):
     command = detect_test_command.resolved("fast", "", ".")
     with tempfile.TemporaryDirectory() as scratch:
         profile = os.path.join(scratch, "profile")
-        run, seconds = timed_run(command, {"GOFLAGS": f"-coverpkg=./... -coverprofile={profile}"})
+        flags = f"{os.environ.get('GOFLAGS', '')} -coverpkg=./... -coverprofile={profile}"
+        run, seconds = timed_run(command, {"GOFLAGS": flags})
         if run.returncode:
             return failed_run(run.returncode)
         tested, reasons = go_entered(profile, names)

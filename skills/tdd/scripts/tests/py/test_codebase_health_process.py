@@ -347,3 +347,31 @@ def test_functions_tested_of_a_go_repository_counts_the_functions_the_fast_run_e
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 2)
+
+
+@pytest.mark.process("git ls-files and a real go test run by the fast command, under the caller's own GOFLAGS")
+def test_the_go_fast_run_keeps_the_tags_in_the_callers_goflags_beside_the_coverage_flags(
+        tmp_path, run_cli, monkeypatch):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    monkeypatch.setenv("GOFLAGS", "-tags=extra")
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./...`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "lib/lib.go": ("package lib\n\n"
+                       "func Plain() int {\n\treturn 1\n}\n\n"
+                       "func Tagged() int {\n\treturn 2\n}\n"),
+        "lib/lib_test.go": ('package lib\n\nimport "testing"\n\n'
+                            "func TestPlain(t *testing.T) {\n\tPlain()\n}\n"),
+        "lib/tagged_test.go": ('//go:build extra\n\npackage lib\n\nimport "testing"\n\n'
+                               "func TestTagged(t *testing.T) {\n\tTagged()\n}\n"),
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 2)
