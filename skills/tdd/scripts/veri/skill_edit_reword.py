@@ -36,12 +36,16 @@ def _issue_sections(path):
                      for start, end in issue_body.spans(body, heading))
 
 
-def _write_row(number, old, new):
-    """Writes issue <number>'s body, read now, back with <new> in place of each table row's Requirement cell <old>."""
+def _write_row(number, row_id, old, new):
+    """Writes issue <number>'s body, read now, back with <new> as the Requirement cell of one table row holding <old>,
+    the row of <row_id> before any other."""
     lines = gh_issue_view(number, "body")[:-1].split("\n")
-    for i, line in enumerate(lines):
-        if line.startswith("|") and requirements.split_cells(line)[2] == old:
-            lines[i] = line.replace(old, new)
+    held = [i for i, line in enumerate(lines)
+            if line.startswith("|") and requirements.split_cells(line)[2] == old]
+    target = min(held, key=lambda i: requirements.split_cells(lines[i])[1] != row_id)
+    parts = re.split(r"(?<!\\)(\|)", lines[target])
+    parts[4] = " %s " % new
+    lines[target] = "".join(parts)
     replace_body(number, "\n".join(lines))
 
 
@@ -77,5 +81,5 @@ def propose(request, line):
         answer = verdict.strip().split("\n")[-1]
         print(answer, file=sys.stderr)
         if answer.split(" ")[0] == "PASS":
-            _write_row(re.search(r"\d+", os.path.basename(issue))[0], old, new[1])
+            _write_row(re.search(r"\d+", os.path.basename(issue))[0], row_id, old, new[1])
     print(last, file=sys.stderr)

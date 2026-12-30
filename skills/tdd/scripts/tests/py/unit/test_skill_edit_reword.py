@@ -293,3 +293,35 @@ def test_a_pass_answer_of_verify_row_writes_the_github_body_read_again_with_only
                           {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"})
 
     assert written == [later.replace("| A2 | %s |" % ROW_TEXT, "| A2 | %s |" % new_text).encode()]
+
+
+@pytest.mark.parametrize("old, why, sibling, other", [
+    (ROW_TEXT, ROW_TEXT, "The widget is small.", "The knob is round."),
+    (ROW_TEXT, "shape", ROW_TEXT, "The knob is round."),
+    (ROW_TEXT, "shape", "The widget is small.", ROW_TEXT),
+    (r"The widget is round \| oval.", "shape", "The widget is small.", "The knob is round."),
+], ids=["why_repeats_old_text", "sibling_row_holds_old_text", "other_unit_row_holds_old_text", "escaped_pipe"])
+def test_a_pass_answer_of_verify_row_changes_only_that_rows_requirement_cell_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes, old, why, sibling, other):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    new_text = "The widget has round corners."
+    target = "| A2 | %s | %s |" % (old, why)
+    body = "\n".join(["## Requirements", "", "### unit.md", "", HEADER + "| A1 | The widget is blue. | because |",
+                      target, "| A3 | %s | copy |" % sibling, "", "### other.md (new)", "",
+                      HEADER + "| B1 | %s | knob |" % other])
+    written = []
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        written.append(pathlib.Path(source[len("body=@"):]).read_text())
+        return 0, "{}", ""
+
+    processes = fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"})
+
+    assert written == [body.replace(target, "| A2 | %s | %s |" % (new_text, why))]
