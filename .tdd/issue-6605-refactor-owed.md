@@ -162,3 +162,10 @@
 - Magic Literal: Replace Magic Literal — `"go.mod"`, `".py"` and `"functions_tested"` are each written out in 3 or more places in `skills/tdd/scripts/veri/codebase_health.py`; name them
 - test-only | Duplicated Code: Extract Function — the loop that writes `files` and then calls `commit_all(repo, "module")` is the same at `skills/tdd/scripts/tests/py/test_codebase_health_process.py:341-344` and `:369-372` (added this cycle); move it into one helper
 - test-only | Duplicated Code: Extract Function — the `monkeypatch.setitem(STARTS_PYTEST_EXEMPT, …)`, `importlib.import_module` and `new_repo` opening is repeated across the Python cases of `skills/tdd/scripts/tests/py/test_codebase_health_process.py`; move it into a fixture
+### the Go fast run is never answered from Go's test cache: measured twice with nothing changed, a test that appends a line to a file outside the repository has appended two; medium, `process`, in `test_codebase_health_process.py` ⟦criterion 2⟧
+- Long Function: Extract Function — `size_figures` in `codebase_health.py` is longer than 30 lines; extract the per-file tally loop from the figures that come from the fast run and dependencies
+- Deep Nesting: Extract Function — the `try`/`if language` block inside the `size_figures` loop is more than 3 blocks deep; extract the per-file function count
+- Magic Literal: Replace Magic Literal — the `"functions_tested"` key is written out in 3 or more places in `codebase_health.py`; name it once
+- Magic Literal: Replace Magic Literal — `"go.mod"` is written out in 3 or more places in `codebase_health.py`; name it once
+- test-only | Duplicated Code: Extract Function — the loop that writes `files` into the repo, then `commit_all`, in the new Go cache test also appears in the two earlier Go tests and, for the loop, in the file-counting test in `test_codebase_health_process.py`; move it into one helper (left because it changes only a test file)
+- test-only | Large Module: Move Function — `test_codebase_health_process.py` is 404 lines, over 400; move the Go fast-run cases into their own test file
