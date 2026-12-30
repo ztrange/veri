@@ -63,7 +63,7 @@ class Tally:
         self.thrown_away = set()
         self.rejected = []
         self.recovered = set()
-        self.green_passed = set()
+        self.settled = set()
         self.tier_runs = {}
         self.total = dict.fromkeys(COST_COLUMNS, 0)
         self.conductor_lines = []
@@ -184,7 +184,7 @@ class Tally:
             self.tier_runs.setdefault(line.get("tier") or UNKNOWN, []).append(str(seconds))
 
     def take_launch_end(self, line, attempt):
-        self.thrown_away.update(key for key in self.attempts_spent if key[0] not in self.green_passed)
+        self.thrown_away.update(key for key in self.attempts_spent if key[0] not in self.settled)
 
     def take_structural_pass(self, line, attempt):
         self.structural = line
@@ -231,8 +231,8 @@ class Tally:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
             self.rejected.append((step, phase, attempt))
-        if phase == "green" and word == "PASS":
-            self.green_passed.add(step)
+        if phase in ("green", "pin") and word == "PASS":
+            self.settled.add(step)
         if phase == "green" and word == "REJECT":
             self.green_rejects.append(
                 [step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")])
@@ -252,6 +252,10 @@ class Tally:
         skipped = SWITCHED_OFF_EVENTS[line["event"]]
         if line.get("reason") == "switched-off":
             self.switched_off_by[skipped] = self.switched_off_by.get(skipped, 0) + 1
+
+    def take_settling_skip(self, line, attempt):
+        self.settled.add(line.get("step"))
+        self.take_switched_off(line, attempt)
 
     def take_grading(self, line, attempt):
         gradings = self.gradings
@@ -320,6 +324,7 @@ class Tally:
         "verdict": take_verdict,
         "verify-refactor-skipped": take_refactor_skipped,
         **dict.fromkeys(SWITCHED_OFF_EVENTS, take_switched_off),
+        **dict.fromkeys(("verify-green-skipped", "verify-pin-skipped"), take_settling_skip),
         "grading": take_grading,
         "adjudicated": take_adjudicated,
         "revise": take_revise,
@@ -401,7 +406,7 @@ class Tally:
                 lose(phase, attempt, REWORK_WALL, REWORK_COST)
         for key, attempt in self.attempts_spent.items():
             step, phase, _attempt_no = key
-            if key in self.thrown_away or step not in self.recovered | self.green_passed:
+            if key in self.thrown_away or step not in self.recovered | self.settled:
                 lose(phase, attempt, WASTE_WALL, WASTE_COST)
         return lost
 
