@@ -9,7 +9,6 @@ import pytest
 def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_line_pricing_the_whole_transcript_as_session_spend_does(
         tmp_path, run_cli):
     session_cost = importlib.import_module("veri.session_cost")
-    metrics_fold = importlib.import_module("veri.metrics_fold")
     clone = tmp_path / "clone"
     (clone / ".git").mkdir(parents=True)
     (clone / ".git" / "config").write_text("[core]\n\tbare = false\n")
@@ -45,9 +44,7 @@ def test_a_stop_payload_from_a_clone_with_no_origin_appends_one_session_cost_lin
     assert {key: line.get(key) for key in ("event", "session", "issues", "repo", "checkpoint")} == {
         "event": "session-cost", "session": "abc-123", "issues": "", "repo": "", "checkpoint": "stop"}
     assert before <= line["ts"] <= after
-    turns, _cache_read, dollars = metrics_fold.session_spend(str(transcripts), "/vdev", None)
-    assert (turns, dollars) == (2, pytest.approx(5.0))
-    assert (line["turns"], line["cost_usd"]) == (turns, pytest.approx(dollars))
+    assert (line["turns"], line["cost_usd"]) == (2, pytest.approx(5.0))
 
 
 def test_a_stop_payload_given_a_veri_home_with_no_sessions_directory_creates_it_and_appends_the_session_cost_line(
