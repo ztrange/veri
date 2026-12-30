@@ -22,3 +22,7 @@
 - test-only | Duplicated Code: Extract Function — the first case of test_skill_edit_reword.py repeats the fake launch and monkeypatch setup of `_launched_by_the_step`; have that case use the helper
 - test-only | Duplicated Code: Extract Function — the retry budget, one-unit issue body and `ran = []` setup repeated across the no-verdict cases of test_skill_edit_reword.py could come from one helper
 - test-only | Duplicated Code: Extract Function — the `code, _, err = ran` and `named = any(...)` check for the develop-row `no-verdict:` line, repeated in three cases of test_skill_edit_reword.py, could be one helper
+### A `develop-row` answer whose `ROW` line holds the asked ID and no text is no answer and takes the same no-verdict route: an in-process case with the budget at 0 ⟦added⟧ ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py`, move the repeated "parse `ran`, find the `skill-edit-step.sh: no-verdict:` line naming `develop-row`" lines of the no-verdict cases into one helper, keeping each assertion line unchanged
+- test-only | Duplicated Code: Extract Function — in the same test file, build the repeated `## Requirements` body with rows A1 and A2 in one helper or module constant
+- test-only | Duplicated Code: Extract Function — in the same test file, have the first case use `_launched_by_the_step` instead of repeating its leaf, grader and subprocess fakes
