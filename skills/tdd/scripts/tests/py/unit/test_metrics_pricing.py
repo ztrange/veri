@@ -32,7 +32,7 @@ def test_a_text_message_record_leaves_the_turns_cache_reads_and_dollars_unchange
     assert price([denied, *one_turn(), denied]) == (1, 100, 0.00016)
 
 
-def test_a_turn_of_an_unnamed_model_is_counted_with_its_cache_reads_and_adds_no_dollars_6623():
+def test_a_turn_of_an_unnamed_model_is_counted_with_its_cache_reads_6623():
     price = importlib.import_module("veri.metrics_pricing").priced_turns
     usage = {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100,
              "cache_creation_input_tokens": 0}
