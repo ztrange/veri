@@ -39,7 +39,12 @@ def test_requirements_dev_txt_locks_every_package_the_direct_pins_pull_in_each_w
     pins = {canonicalize_name(line.split("==")[0]): line.split("==")[1].split()[0] for line in lock}
     unhashed = [line for line in lock if not re.search(r"==\S+ .*--hash=sha256:[0-9a-f]{64}\b", line)]
     header = ROOT.joinpath("requirements-dev.txt").read_text().split("\n\n")[0]
+    entries = re.split(r"(?m)^(?=[\w.-]+==)", ROOT.joinpath("requirements-dev.txt").read_text())[1:]
+    marked = {canonicalize_name(e.split("==")[0]) for e in entries
+              if re.search(r"#\s+(?:via )?-r requirements-dev\.in\b", e)}
+    names = {canonicalize_name(r.name) for r in direct}
 
+    assert (sorted(marked - names), sorted(names - marked)) == ([], [])
     assert (len(direct) >= 1, unhashed, sorted(pulled_in(r.name for r in direct) - pins.keys())) == (True, [], [])
     assert {canonicalize_name(r.name): str(r.specifier) for r in direct} == {
         name: "==" + pins[name] for name in (canonicalize_name(r.name) for r in direct)}
