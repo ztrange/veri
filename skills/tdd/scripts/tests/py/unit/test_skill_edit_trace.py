@@ -311,3 +311,18 @@ def test_a_change_inside_a_fence_behind_any_quote_marker_spacing_returns_that_fe
     changed = skill_edit_trace.changed_sentences(text.format(marker, 2), text.format(marker, 4))
 
     assert [sentence.replace(">", "").split() for sentence in changed] == [["```", "x=4", "```"]]
+
+
+@pytest.mark.parametrize("lookalike, marker", [
+    ("``", "```"),
+    ("~~", "~~~"),
+    ("-```", "```"),
+], ids=["two-backticks", "two-tildes", "three-backticks-straight-after-a-dash"])
+def test_a_line_only_looking_like_a_fence_opening_leaves_a_change_inside_a_later_fence_that_fence_alone_6616(
+        lookalike, marker):
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = lookalike + "\n\n" + marker + "\nx={}\n" + marker + "\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == [marker + " x=4 " + marker]
