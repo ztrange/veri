@@ -27,6 +27,17 @@ def _run_leaf(leaf, pairs):
         return extract(f.read())
 
 
+def _leaf_lines(leaf, pairs, answers):
+    """Runs the leaf until `answers` takes its answer's lines, relaunching it up to VERI_NO_VERDICT_RETRIES times;
+    those lines, or None when it takes none."""
+    for attempt in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
+        if attempt:
+            event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
+        lines = _run_leaf(leaf, pairs).strip().split("\n")
+        if answers(lines):
+            return lines
+
+
 def _no_verdict(leaf, wanted):
     print("skill-edit-step.sh: no-verdict: the %s leaf answered no %s line" % (leaf, wanted), file=sys.stderr)
     return 2
@@ -66,25 +77,25 @@ def propose(request, line):
     _, row_id, reason = line.split(None, 2)
     old = dict(request.rows)[row_id]
     pairs = ((b"UNIT", request.unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason))
-    for attempt in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
-        if attempt:
-            event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
-        lines = _run_leaf("develop-row", pairs).strip().split("\n")
+
+    def proposed(lines):
         last = lines[-1]
         kinds = {answered.split(" ")[0] for answered in lines}
         asked = last.split(" ")[:2] in (["ROW", row_id], ["CANNOT", row_id]) and last != "ROW " + row_id
         rows = {answered for answered in lines if answered.split(" ")[:2] == ["ROW", row_id]}
-        if asked and not {"ROW", "CANNOT"} <= kinds and len(rows) < 2:
-            break
-    else:
+        return asked and not {"ROW", "CANNOT"} <= kinds and len(rows) < 2
+
+    lines = _leaf_lines("develop-row", pairs, proposed)
+    if not lines:
         return _no_verdict("develop-row", "single ROW or CANNOT")
+    last = lines[-1]
     new = re.match(r"ROW \S+ (.+)", last)
     if new:
-        verdict = _run_leaf("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))))
-        answer = verdict.strip().split("\n")[-1]
-        print(answer, file=sys.stderr)
-        if answer.split(" ")[0] == "PASS":
-            _write_row(re.search(r"\d+", os.path.basename(issue))[0], row_id, old, new[1])
-        elif answer.split(" ")[0] != "REJECT":
+        lines = _leaf_lines("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))),
+                            lambda lines: lines[-1].split(" ")[0] in ("PASS", "REJECT"))
+        if not lines:
             return _no_verdict("verify-row", "PASS or REJECT")
+        print(lines[-1], file=sys.stderr)
+        if lines[-1].split(" ")[0] == "PASS":
+            _write_row(re.search(r"\d+", os.path.basename(issue))[0], row_id, old, new[1])
     print(last, file=sys.stderr)

@@ -345,3 +345,23 @@ def test_a_verify_row_answer_with_no_pass_or_reject_line_and_the_retries_spent_e
     named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "verify-row" in line
                 for line in err.split("\n"))
     assert (code, named) == (2, True), err
+
+
+def test_a_verify_row_answer_with_no_pass_or_reject_line_is_relaunched_once_and_the_second_verdict_is_taken_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+    reject = "REJECT the new text no longer asks for a round widget"
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran, events = [], []
+
+    launched = _launched_by_the_step(
+        tmp_path, monkeypatch, run_cli, body,
+        {"develop-row": "ROW A2 The widget has round corners.",
+         "verify-row": ["The new text reads fine to me.", reject]}, ran, events=events)
+
+    code, _, err = ran
+    assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")],
+            [fields for event, fields in events if event == "relaunch"],
+            code, reject in err.split("\n")) == (
+        ["develop-row", "verify-row", "verify-row"], [["cause=no-verdict"]], 1, True), err
