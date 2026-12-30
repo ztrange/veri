@@ -33,7 +33,6 @@ def test_supervise_refuses_verify_green_when_the_work_tree_changed_after_check_e
 
     monkeypatch.setattr(supervise, "attempt_once", attempt_once)
     launch_gates = importlib.import_module("veri.launch_gates")
-    monkeypatch.setattr(supervise, "HERE", str(tmp_path))
     monkeypatch.setattr(launch_gates, "HERE", str(tmp_path))
     env = {"VERI_ISSUE": "2230", "VERI_STEP": "1"}
     stub = str(tmp_path / "claude")
@@ -76,7 +75,6 @@ def test_supervise_refuses_verify_red_naming_the_work_tree_hash_when_it_cannot_b
 
     monkeypatch.setattr(supervise, "attempt_once", attempt_once)
     launch_gates = importlib.import_module("veri.launch_gates")
-    monkeypatch.setattr(supervise, "HERE", str(tmp_path))
     monkeypatch.setattr(launch_gates, "HERE", str(tmp_path))
 
     code, _, err = run_cli(supervise, ["verify-red", str(tmp_path / "claude")], cwd=tmp_path,
