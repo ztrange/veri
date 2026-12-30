@@ -706,3 +706,46 @@ def test_6604_conduct_relays_the_later_lines_to_the_terminal_while_a_turn_line_i
             os.close(descriptor)
 
     assert seen == [(True, stream)]
+
+
+def test_6604_conduct_journals_a_turn_line_still_being_written_at_stream_end_ahead_of_the_closing_usage_line(
+        launching, main_tree, monkeypatch, capfd, fake_processes):
+    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    run_state_of(main_tree).mkdir(parents=True)
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(launching, "verdict_posted", lambda issue: True)
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+    released, held_past_stream_end = threading.Event(), []
+    append_once, relay = launching.journal_files.append_once, launching.relay
+
+    def append_once_that_blocks_a_turn_line(path, data):
+        if b'"conductor-turn"' in data:
+            released.wait(5)
+        append_once(path, data)
+
+    def relay_that_releases_the_write_after_the_stream_ends(stream, terminal, collectors):
+        relay(stream, terminal, collectors)
+        held_past_stream_end.append(not released.is_set())
+        threading.Timer(0.05, released.set).start()
+
+    monkeypatch.setattr(launching.journal_files, "append_once", append_once_that_blocks_a_turn_line)
+    monkeypatch.setattr(launching, "relay", relay_that_releases_the_write_after_the_stream_ends)
+    usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
+                           "cache_creation_input_tokens"), 5)
+    result = {"type": "result", "session_id": "4d1a", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1,
+              "total_cost_usd": 0.5, "usage": usage}
+    records = [assistant_record("msg_1", session_id="4d1a"), result]
+
+    def claude_that_ends_its_stream(line, **kwargs):
+        os.write(1, b"".join(json.dumps(record).encode() + b"\n" for record in records))
+        return 0, "", ""
+
+    fake_processes.answers({"claude": claude_that_ends_its_stream}, default=(0, "", ""))
+
+    launching.conduct(b"the prompt", "4242", {})
+
+    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
+    events = [json.loads(line)["event"] for line in journal.read_text().splitlines()]
+    assert (held_past_stream_end, [name for name in events if name in ("conductor-turn", "usage")]) == (
+        [True], ["conductor-turn", "usage"])
