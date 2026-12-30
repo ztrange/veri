@@ -138,3 +138,11 @@
 - Long Function: Extract Function — split `fast_run_figures` in `skills/tdd/scripts/veri/codebase_health.py`, separating the coverage setup and run from the counting of figures
 - test-only | Duplicated Code: Extract Function — the loop that makes parent folders and writes each fixture file, repeated in the new Go `unit_tests` case and in earlier cases of `test_codebase_health.py`, could be one helper
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` is over 400 lines, and its Go cases could move to their own test file
+### `unit_seconds` in a Go repository whose fast command succeeds is the wall time of its one fast run in whole seconds, read from the same injected clock as in a Python repository; small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 2⟧
+- Long Function: Extract Function — `size_figures` in `codebase_health.py` is over 30 lines; extract the per-file tally from the per-language figures.
+- Deep Nesting: Extract Function — in `size_figures`, the function count inside `for` / `if` / `if` / `try` / `if` moves to its own function.
+- Mysterious Name: Change Function Declaration — `size_figures` also gives test counts, dependency counts and fast-run figures, so rename it for all the figures it returns.
+- Magic Literal: Replace Magic Literal — `"unit_tests"`, `"unit_seconds"`, `"functions_tested"` and `"functions"` are each written out 3 or more times in `codebase_health.py`.
+- Leaky Scope: Move Statements into Function — module constants used by one function only, such as `LINE_LIMITS`, `SOURCE_SUFFIXES` and `TEST_NAMES`.
+- test-only | Duplicated Code: Extract Function — the `fake_processes.answers({...git rev-parse HEAD, git ls-files, fast_in_a_shell...}, default=(1, "", ""))` block is in both `test_unit_tests_of_a_go_repository_whose_fast_command_succeeds_...` and `test_unit_seconds_of_a_go_repository_...` in `test_codebase_health.py`. Let `answer_git` take the extra answers. Left because it changes only test files.
+- test-only | Large Module: Extract Class — `test_codebase_health.py` is longer than 400 lines; split its cases by figure.
