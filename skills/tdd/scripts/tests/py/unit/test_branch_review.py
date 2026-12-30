@@ -50,3 +50,28 @@ def test_6600_start_reviewer_starts_the_named_leaf_on_run_verdict_in_the_runs_wo
 
     assert starts == [(["supervise.sh", "verdict-other", "run-verdict.sh"], str(wt), ".tdd/other.reason",
                        ".tdd/verify-branch.err")]
+
+
+def test_6600_start_reviewer_hands_run_verdict_the_fast_command_the_recorded_base_and_the_issues_spec(
+        monkeypatch, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    branch_review = importlib.import_module("veri.branch_review")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("abc1234def5678\n")
+    handed = []
+
+    def fake_run_script(name, *args, **_):
+        if os.path.basename(name) == "detach-leaf.sh":
+            handed.append(list(args[3:]))
+        return (3 if os.path.basename(name) == "stop-requested.sh" else 0), "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake_run_script)
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+
+    branch_review.start_reviewer(run, "verdict-branch", ".tdd/verify-branch.reason")
+
+    assert handed == [["--fast-cmd", "make unit", "--branch-base", "abc1234def5678", "branch",
+                       ".tdd/issue-12-spec.md"]]
