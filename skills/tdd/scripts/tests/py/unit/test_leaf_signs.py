@@ -119,3 +119,13 @@ def test_open_tool_call_puts_what_head_of_gives_for_a_text_command_after_the_nam
     call = importlib.import_module("veri.leaf_signs").open_tool_call(text, lambda command: command.splitlines()[0])
 
     assert call == "Bash: make test (0s)"
+
+
+@pytest.mark.parametrize("tool_input", [{"command": 5}, "make test"], ids=["command_not_text", "input_not_object"])
+def test_open_tool_call_is_the_name_alone_and_never_calls_head_of_without_a_text_command(tool_input):
+    block = {"type": "tool_use", "id": "a", "name": "Bash", "input": tool_input}
+    text = json.dumps({"message": {"content": [block]}}) + "\n"
+    heads = []
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, heads.append) == "Bash (0s)"
+    assert heads == []
