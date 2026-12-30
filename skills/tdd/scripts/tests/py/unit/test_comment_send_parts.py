@@ -124,3 +124,23 @@ def test_the_held_file_is_left_by_a_send_with_no_answer_and_removed_by_one_githu
 
     assert code == 0
     assert not held.exists()
+
+
+def test_a_comment_sent_to_a_target_is_posted_there_alone_and_the_held_file_is_left_for_the_issue(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append((number, body)) or URL)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    held_comments.keep_held(str(held), [("green", "held\n")])
+    before = held.read_text()
+
+    code = comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"), target="9")
+
+    assert code == 0
+    assert posted == [("9", "the body\n")]
+    assert held.exists() and held.read_text() == before
