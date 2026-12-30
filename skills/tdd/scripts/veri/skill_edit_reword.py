@@ -3,9 +3,11 @@ import os
 import re
 import sys
 
+import event
 import fused
 import issue_body
 import prompt_template
+import tunables
 from extract_result import extract
 from paths import SCRIPTS
 
@@ -41,9 +43,14 @@ def propose(request, line):
         return
     _, row_id, reason = line.split(None, 2)
     old = dict(request.rows)[row_id]
-    answer = _run_leaf("develop-row", ((b"UNIT", request.unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason)))
-    last = answer.strip().split("\n")[-1]
-    if not last.startswith(("ROW ", "CANNOT ")):
+    pairs = ((b"UNIT", request.unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason))
+    for attempt in range(1 + tunables.tokens(tunables.get("VERI_NO_VERDICT_RETRIES"))):
+        if attempt:
+            event.mark_at(event.RunPlace("", event.context(os.environ)), "relaunch", ["cause=no-verdict"])
+        last = _run_leaf("develop-row", pairs).strip().split("\n")[-1]
+        if last.startswith(("ROW ", "CANNOT ")):
+            break
+    else:
         print("skill-edit-step.sh: no-verdict: the develop-row leaf answered no ROW or CANNOT line", file=sys.stderr)
         return 2
     new = re.match(r"ROW \S+ (.+)", last)

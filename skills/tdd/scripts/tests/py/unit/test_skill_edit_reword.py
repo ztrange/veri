@@ -49,10 +49,10 @@ def test_an_untraced_row_of_an_issue_n_body_file_launches_develop_row_through_ru
     assert carried == [("run-leaf.sh", [True, True, True, True])]
 
 
-def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None):
+def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None, events=None):
     """Runs the step on `body` with the leaves faked: row A2 is traced UNTRACED, every other claim TRACED, and a leaf
-    named in `answers` answers that. Returns (leaf, command, prompt) per launch; `ran` takes the step's
-    (code, out, err)."""
+    named in `answers` answers that, a list one item per launch. Returns (leaf, command, prompt) per launch; `ran`
+    takes the step's (code, out, err), `events` each (event, fields) the step appends."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n")
@@ -64,7 +64,10 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
     def launch(where, wt, name, command, *args, env, out, err, clear=()):
         prompt = pathlib.Path(args[0]).read_text()
         launched.append((name, command, prompt))
-        answer = answers.get(name) or "\n".join(
+        given = answers.get(name)
+        if isinstance(given, list):
+            given = given.pop(0)
+        answer = given or "\n".join(
             "UNTRACED %s %s" % (c, REASON) if c == "A2" else "TRACED %s skills/widget.py:1" % c
             for c in re.findall(r"^CLAIM (\S+)", prompt, re.M))
         pathlib.Path(".tdd", name + ".log").write_text(json.dumps(
@@ -74,7 +77,8 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
     monkeypatch.setattr(fused, "call", lambda *a, **k: (0, "", ""))
     monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit",
                         lambda *a: types.SimpleNamespace(code=0, out=""))
-    monkeypatch.setattr(step.event, "append_at", lambda *a, **k: None)
+    monkeypatch.setattr(step.event, "append_at", lambda place, event, fields=(), ts=None:
+                        None if events is None else events.append((event, list(fields))))
     monkeypatch.setattr(step, "subprocess", types.SimpleNamespace(
         run=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "abc1234\n", ""), PIPE=subprocess.PIPE))
 
@@ -144,3 +148,21 @@ def test_a_develop_row_answer_with_no_row_or_cannot_line_and_the_retries_spent_e
     named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "develop-row" in line
                 for line in err.split("\n"))
     assert (code, named) == (2, True), err
+
+
+def test_a_develop_row_answer_with_no_row_or_cannot_line_is_relaunched_once_and_the_second_row_line_is_verified_6608(
+        tmp_path, monkeypatch, run_cli):
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+    new_text = "The widget has round corners."
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    events = []
+
+    launched = _launched_by_the_step(
+        tmp_path, monkeypatch, run_cli, body,
+        {"develop-row": ["The row reads fine to me.", "ROW A2 " + new_text]}, events=events)
+
+    assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")],
+            [fields for event, fields in events if event == "relaunch"],
+            [new_text in prompt for name, _, prompt in launched if name == "verify-row"]) == (
+        ["develop-row", "develop-row", "verify-row"], [["cause=no-verdict"]], [True])
