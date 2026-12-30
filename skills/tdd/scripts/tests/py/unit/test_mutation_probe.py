@@ -678,6 +678,20 @@ def test_5352_with_the_probe_timeout_unset_the_bound_is_600_seconds_when_twice_t
     )
 
 
+def test_6598_with_the_probe_timeout_unset_a_green_all_run_in_the_journal_leaves_the_bound_at_600_seconds(
+    run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"test-run","tier":"all","suites":"","seconds":1500,"status":0}\n'
+    )
+    assert refused_bound(run_cli, fake_processes, mutation_probe, monkeypatch, tmp_path) == (
+        2, "mutation-probe.sh: the control run outlived VERI_MUTATION_PROBE_TIMEOUT, 600 seconds\n"
+    )
+
+
 @pytest.mark.parametrize("journal", [
     '{"event":"test-run","tier":"changed","suites":"a","seconds":5000,"status":1}\n'
     '{"event":"test-run","tier":"changed","suites":"a","seconds":0,"status":0,"reused":1}\n'
