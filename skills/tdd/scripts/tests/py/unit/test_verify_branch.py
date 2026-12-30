@@ -3028,3 +3028,37 @@ def test_6607_a_reject_with_no_unpinned_line_that_only_begins_with_a_repaired_re
     assert (code, "bail.sh" in calls, after.startswith(before), appended) == (1, False, True, [
         "- [ ] fix what verify-branch rejected: the usage string omits the flag and the exit table omits code 3"
         " ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"])
+
+
+def test_6607_the_note_file_of_a_returned_problems_bail_names_the_repaired_behaviour_and_not_the_new_one(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    reason = "UNPINNED: a gear meshes\nUNPINNED: a spring recoils\nVERDICT: REJECT\n"
+    (wt / ".tdd" / "verify-branch.reason").write_text(reason)
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text(
+        "- [x] a gear meshes ⟦criterion 1⟧\n"
+        "- [x] fix what verify-branch rejected: a gear meshes ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    notes = []
+
+    def call(name, *args, **kw):
+        if name.endswith("bail.sh"):
+            notes.append((wt / args[args.index("--note-file") + 1]).read_text())
+        return (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", "")
+
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "call", call)
+    monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n", "")
+                        if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    assert len(notes) == 1
+    beyond_the_reason = notes[0].replace(reason.strip(), "")
+    assert (reason.strip() in notes[0], "a gear meshes" in beyond_the_reason,
+            "a spring recoils" in beyond_the_reason) == (True, True, False)

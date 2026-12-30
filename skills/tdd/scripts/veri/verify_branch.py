@@ -186,7 +186,10 @@ def repair(n, wt):
     repaired = {behaviour_key(step.text.removesuffix(ledger.trailing_markers(step.text)).partition(rejected)[2])
                 for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)}
     plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
-    if repaired & {behaviour_key(behaviour) for behaviour in unpinned or [plain]}:
+    returned = [behaviour for behaviour in unpinned or [plain] if behaviour_key(behaviour) in repaired]
+    if returned:
+        with open(os.path.join(wt, REASON), "a") as f:
+            f.write("Came back after its repair: %s\n" % "; ".join(returned))
         return reject_branch(n, wt)
     templates = ["fix " + rejected + "%s ⟦passes-at-base⟧ " + repair_mark]
     if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
