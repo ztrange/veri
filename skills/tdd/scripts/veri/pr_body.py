@@ -8,10 +8,10 @@ import sys
 import github
 import run_dir
 import run_records
-import verify_branch
 
 BEGIN, END = "<!-- veri:run-body -->", "<!-- /veri:run-body -->"
 USAGE = "usage: pr-body.sh <pr-number> <body-file>"
+UNCHECKED_PREFIX = re.compile(r"^\s*(?:(?:[-*]|[0-9]+[.)])\s+)?(?=`?unchecked:)", re.IGNORECASE | re.ASCII)
 
 
 def draft_body(n, k):
@@ -39,9 +39,8 @@ def unchecked_section(body_file):
     path = os.path.join(os.path.dirname(body_file), "verify-branch.reason")
     if not os.path.exists(path):
         return ""
-    prefix = verify_branch.list_prefix("unchecked")
     with open(path) as f:
-        lines = [prefix.sub("", line) for line in f.read().split("\n") if prefix.match(line)]
+        lines = [UNCHECKED_PREFIX.sub("", line) for line in f.read().split("\n") if UNCHECKED_PREFIX.match(line)]
     bullets = ["- %s\n" % line for line in lines
                if line.split(":", 1)[1].strip().lower() not in ("none", "none.")]
     return "\n## Behaviours the last review could not check\n\n" + "".join(bullets) if bullets else ""
