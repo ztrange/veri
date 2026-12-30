@@ -187,3 +187,13 @@ def test_6635_live_leaf_raises_unicodedecodeerror_for_an_owner_file_that_is_not_
 
     with pytest.raises(UnicodeDecodeError):
         leaf_alive.live_leaf(str(ownerfile))
+
+
+def test_6635_live_leaf_raises_overflowerror_for_a_pid_too_large_for_os_kill(tmp_path, monkeypatch):
+    leaf_alive = importlib.import_module("veri.leaf_alive")
+    ownerfile = tmp_path / "leaf.owner"
+    ownerfile.write_text("99999999999999999999 verify\n")
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(OverflowError):
+        leaf_alive.live_leaf(str(ownerfile))
