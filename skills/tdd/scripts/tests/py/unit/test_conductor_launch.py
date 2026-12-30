@@ -600,3 +600,47 @@ def test_6604_conduct_journals_no_turn_line_and_leaves_the_worktree_gone_for_a_m
     journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
     events = [json.loads(line)["event"] for line in journal.read_text().splitlines()] if journal.exists() else []
     assert (worktree.exists(), "conductor-turn" in events) == (False, False)
+
+
+def test_6604_conduct_relays_and_journals_the_later_messages_and_keeps_its_exit_code_when_a_turn_line_fails(
+        launching, main_tree, monkeypatch, capfd, fake_processes):
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    git_dir = run_state_of(main_tree).parent / ".git"
+    git_dir.mkdir(parents=True)
+    (git_dir / "HEAD").write_text("ref: refs/heads/tdd/4242-slug\n")
+    (git_dir / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
+    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+    append_once = launching.journal_files.append_once
+    short_writes, pushes = [], []
+
+    def append_once_short_on_the_first_turn_line(path, data):
+        if b'"conductor-turn"' in data and not short_writes:
+            short_writes.append(path)
+            sys.exit(2)
+        append_once(path, data)
+
+    def push_that_raises(top, issue):
+        pushes.append(issue)
+        raise OSError("push failed")
+
+    monkeypatch.setattr(launching.journal_files, "append_once", append_once_short_on_the_first_turn_line)
+    monkeypatch.setattr(importlib.import_module("run_records"), "push", push_that_raises)
+    records = [assistant_record("msg_%d" % number, session_id="4d1a") for number in (1, 2, 3)]
+    stream = "".join(json.dumps(record) + "\n" for record in records + [{"type": "system"}])
+
+    def claude_that_exits_3(line, **kwargs):
+        os.write(1, stream.encode())
+        return 3, "", ""
+
+    fake_processes.answers({"claude": claude_that_exits_3}, default=(0, "", ""))
+
+    code = launching.conduct(b"the prompt", "4242", {})
+
+    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
+    rows = map(json.loads, journal.read_text().splitlines()) if journal.exists() else []
+    turns = [int(row["num_turns"]) for row in rows if row["event"] == "conductor-turn"]
+    assert (capfd.readouterr().out, turns, len(short_writes), pushes, code) == (
+        stream, [2, 3], 1, ["4242", "4242"], 3)
