@@ -38,9 +38,12 @@ def send_parts(comment, target=None):
     journaled_url = operator.methodcaller("rstrip", "\n") if comment.kind == "step-done" else str
     limit = None if comment.kind in ENDING_KINDS else 3
     held = None if target else held_file()
-    body = joined([(comment.kind, comment.body), *(held_sections(held) if held else [])])
+    *earlier, last = comments_of([(comment.kind, comment.body), *(held_sections(held) if held else [])])
+    for part in earlier:
+        delivery = Delivery(journaled_url, target, limit, queued=[])
+        deliver(delivery, comment._replace(kind=part[0][0], body=joined(part)), taken=lambda: None)
     delivery = Delivery(journaled_url, target, limit, queued=[])
-    return deliver(delivery, comment._replace(body=body), taken=functools.partial(keep_held, held))
+    return deliver(delivery, comment._replace(body=joined(last)), taken=functools.partial(keep_held, held))
 
 
 def deliver(delivery, comment, taken):

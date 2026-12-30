@@ -144,3 +144,44 @@ def test_a_comment_sent_to_a_target_is_posted_there_alone_and_the_held_file_is_l
     assert code == 0
     assert posted == [("9", "the body\n")]
     assert held.exists() and held.read_text() == before
+
+
+def test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_first_and_the_own_last(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    event = importlib.import_module("event")
+    queue = comment_post.github_queue
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    first, second, own = "green\n" * 5000, "tidy\n" * 6000, "own\n" * 10000
+    held_comments.keep_held(str(held), [("green", first), ("refactor", second)])
+    posted, held_at_each_post = [], []
+
+    def post(number, body):
+        posted.append(body)
+        held_at_each_post.append(held.exists())
+        return URL
+
+    monkeypatch.setattr(github, "gh_issue_comment", post)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(queue, "sleep", lambda seconds: None)
+    for n in range(1, 6):
+        queue.queue_comment(str(tmp_path), queue.QueuedComment("7", "red", "saved %d\n" % n))
+    append_at = event.append_at
+    monkeypatch.setattr(event, "append_at", lambda place, name, fields:
+                        append_at(place, name, fields) or (2 if "kind=green" in fields else 0))
+
+    code = comment_post.send_parts(comment_post.Comment("7", "red", own))
+
+    assert [body.splitlines()[0] for body in posted] == [
+        "saved 1", "saved 2", "saved 3", "saved 4", "saved 5", "green", "own"]
+    assert posted[5].startswith(first + "\n" + second) and "own" not in posted[5]
+    assert posted[6] == own
+    events = [json.loads(line) for line in (tmp_path / ".tdd" / "events.jsonl").read_text().splitlines()]
+    assert [(e["event"], e["kind"]) for e in events if e["event"].startswith("comment")] == [
+        ("comment-queued", "green"), ("comment", "red")]
+    assert all(held_at_each_post) and not held.exists()
+    assert code == 0
