@@ -35,3 +35,13 @@ def test_a_leaf_that_lacks_no_proof_is_answered_none(
         frozen_record.write_pass_marker("first", "tree")
 
     assert launch_proof.missing(name, step, lambda: "first" if step else None, lambda: repairs) is None
+
+
+@pytest.mark.parametrize("name", ["develop-green", "develop-green-2"])
+def test_a_green_leaf_over_an_unpassed_red_is_answered_the_missing_verify_red(tmp_path, monkeypatch, name):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(json.dumps(LAUNCHED) + "\n")
+    monkeypatch.chdir(tmp_path)
+
+    assert launch_proof.missing(name, "1", lambda: "first", lambda: False) == \
+        "step 1 has no verify-red PASS after its latest red leaf"

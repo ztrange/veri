@@ -400,6 +400,10 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `HOME_SETTING`: the name of the shared home's setting, `VERI_HOME`, for its readers.
 - `write_journal(top, context, text)`: appends `text` to the issue's journal, after which `write_identity` leaves `identity.json` beside it; the journal's path when written, else None.
 
+## launch_evidence
+
+- `red_unpassed(step)`: whether the step's latest red leaf has no verify-red PASS; an unreadable journal answers False.
+
 ## event_log
 - `path(run)`: the journal of a run directory, `<run>/.tdd/events.jsonl`.
 - `events(run, *kinds, skip_unreadable=False, errors="replace")`: the events of those kinds (all when none), in order; `[]` when the run has no journal; ValueError on an unreadable line unless skipped.
