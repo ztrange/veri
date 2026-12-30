@@ -551,3 +551,36 @@ def test_unit_seconds_of_a_go_repository_is_the_whole_seconds_the_injected_clock
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("unit_seconds")) == (0, 42)
+
+
+@pytest.mark.parametrize("fast,files,language_figures", [
+    ("pytest -q",
+     {"pytest.ini": "[pytest]\n", "app.py": "def main():\n    return 0\n",
+      "test_app.py": "def test_main():\n    pass\n", "requirements.in": "alpha\n",
+      "requirements.txt": "alpha==1.0\n"},
+     {"dependencies": 1, "dependencies_direct": 1}),
+    ("go test ./...",
+     {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+      "main_test.go": "package main\nfunc TestOne(t *testing.T) {}\n"},
+     {"dependencies": 0, "dependencies_direct": 0}),
+], ids=["python", "go"])
+def test_a_fast_command_that_exits_non_zero_leaves_out_the_three_run_figures_and_names_each_with_its_exit_code(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path, fast, files, language_figures):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in fast.encode())
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "python3 -m pytest": (0, "test_app.py::test_main\n", ""),
+                            fast_in_a_shell: (7, "", "")},
+                           default=(1, "", ""))
+    others = {"commit": SHA, "cores": 2, "total_tests": 1, "functions": 1, "code_files": 1, "code_lines": 2,
+              "test_files": 1, "test_lines": 2, "code_files_over": 0, "test_files_over": 0, **language_figures}
+    absent = ("unit_tests", "unit_seconds", "functions_tested")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    exit_code_named = {key: [bool(re.search(r"\b7\b", line)) for line in err.splitlines()
+                             if re.search(rf"\b{key}\b", line)] for key in absent}
+    assert (code, json.loads(out or "{}"), exit_code_named) == (0, others, {key: [True] for key in absent})

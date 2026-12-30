@@ -20,6 +20,7 @@ USAGE = f"usage: {NAME}"
 SOURCE_SUFFIXES = (".py", ".go", ".sh", ".js", ".css")
 TEST_NAMES = ("test_*.py", "*_test.go", "conftest.py")
 LINE_LIMITS = {"code": 400, "test": 1000}
+RUN_KEYS = ("unit_tests", "unit_seconds", "functions_tested")
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
 PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
@@ -143,6 +144,10 @@ def measured_arcs(scratch):
     return json.loads(read.stdout), None
 
 
+def failed_run(returncode):
+    return {}, dict.fromkeys(RUN_KEYS, f"the fast command exited {returncode}")
+
+
 def fast_run_figures(functions):
     command = detect_test_command.resolved("fast", "", ".")
     if command is None:
@@ -159,7 +164,7 @@ def fast_run_figures(functions):
                              env={**os.environ, **import_path, "COVERAGE_PROCESS_START": config})
         seconds = int(clock() - started)
         if run.returncode:
-            return {}, {}
+            return failed_run(run.returncode)
         arcs, unread = measured_arcs(scratch)
         if on_line_1 and not unread:
             try:
@@ -203,9 +208,10 @@ def go_dependencies():
 def go_fast_run_figures(unit_tests):
     command = detect_test_command.resolved("fast", "", ".")
     started = clock()
-    if subprocess.run(command, shell=True, capture_output=True).returncode:
-        return {}
-    return {"unit_seconds": int(clock() - started), "unit_tests": unit_tests}
+    returncode = subprocess.run(command, shell=True, capture_output=True).returncode
+    if returncode:
+        return failed_run(returncode)
+    return {"unit_seconds": int(clock() - started), "unit_tests": unit_tests}, {}
 
 
 def size_figures(names):
@@ -249,9 +255,10 @@ def size_figures(names):
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
     else:
-        figures.update(go_fast_run_figures(go_unit_tests))
+        fast_figures, reasons = go_fast_run_figures(go_unit_tests)
+        figures.update(fast_figures)
         figures.update(go_dependencies())
-    for key in ("unit_tests", "unit_seconds", "functions_tested"):
+    for key in RUN_KEYS:
         if key not in figures:
             left_out(key, reasons.get(key, "no fast test command gave it"))
     return figures
