@@ -13,3 +13,10 @@
 - [ ] a command substitution running any other command inside a veri script's line, such as `$(git rev-parse HEAD)`, makes the turn `other`, not `next` ⟦criterion 1⟧
 - [ ] a message whose tool calls come in several records of one message id is one turn given one kind from all its calls: a reading call in one record and a veri script in the next make it one `other` turn ⟦criterion 1⟧
 - [ ] the results a turn is judged by are those logged before its message's first record: a non-zero result of the message's own first call, logged between its records, leaves a turn of two veri scripts `next` ⟦criterion 1⟧
+- [ ] a turn whose every tool call is the Read, Grep or Glob tool is of kind `read` ⟦criterion 1⟧
+- [ ] a turn whose every tool call is a Bash command made only of `cat`, `head`, `tail`, `sed` without `-i`, `grep`, `ls`, `wc`, `cut`, `cd`, `echo`, `printf` and variable assignments, joined by pipes, `;`, `&&`, `||` or newlines, is of kind `read` ⟦criterion 1⟧
+- [ ] a turn whose Bash command is made of those reading commands but redirects output to a file, as `cat a > b` does, is `other`, not `read` ⟦criterion 1⟧
+- [ ] a turn whose Bash command is made of those reading commands and redirects only to `/dev/null` or another descriptor, as `2>/dev/null` and `2>&1` do, is still `read` ⟦criterion 1⟧
+- [ ] a turn that repeats, word for word, a veri script whose result just before it exited 0 is `next`, not `wait` ⟦criterion 1⟧
+- [ ] a veri script run right after a call that ended by echoing `$?` and printed `exit=0` is `next` ⟦criterion 1⟧
+- [ ] a turn that repeats, word for word, a call that ended by echoing `$?` and printed `exit=3` is `wait` ⟦criterion 1⟧

@@ -6,8 +6,10 @@
 - [ ] with a conductor log read, `conductor.by_kind` is an object holding only the kinds that have a turn, and a turn with no tool call is counted under `other` with its `turns`, `output_tokens` and `cost_usd`, the figures `conductor.by_phase` gives the same turn ⟦criterion 2⟧
 - [ ] a turn the session's result record counts but no record shows is counted under `unseen`, so the turns of `conductor.by_kind` sum to those of `conductor.by_phase` ⟦criterion 2⟧
 - [ ] in a session that carries no price, the `cost_usd` of a kind holding one of its turns is null, as in `by_phase` ⟦criterion 2⟧
-- [ ] a turn whose every tool call only reads files or prints them is of kind `read`: the Read, Grep and Glob tools, and a Bash command made only of `cat`, `head`, `tail`, `sed` without `-i`, `grep`, `ls`, `wc`, `cut`, `cd`, `echo`, `printf` and variable assignments, joined by pipes, `;`, `&&`, `||` or newlines ⟦criterion 1⟧
-- [ ] a turn whose Bash command is made of those reading commands but redirects output to a file, anything but `/dev/null` or another descriptor, is `other`, not `read` ⟦criterion 1⟧
+- [ ] a turn whose every tool call is the Read, Grep or Glob tool is of kind `read` ⟦criterion 1⟧
+- [ ] a turn whose every tool call is a Bash command made only of `cat`, `head`, `tail`, `sed` without `-i`, `grep`, `ls`, `wc`, `cut`, `cd`, `echo`, `printf` and variable assignments, joined by pipes, `;`, `&&`, `||` or newlines, is of kind `read` ⟦criterion 1⟧
+- [ ] a turn whose Bash command is made of those reading commands but redirects output to a file, as `cat a > b` does, is `other`, not `read` ⟦criterion 1⟧
+- [ ] a turn whose Bash command is made of those reading commands and redirects only to `/dev/null` or another descriptor, as `2>/dev/null` and `2>&1` do, is still `read` ⟦criterion 1⟧
 - [ ] a turn whose Bash command edits a file in place with `sed -i` is `other`, not `read` ⟦criterion 1⟧
 - [ ] a turn whose reading command holds a command substitution, such as `cat "$(git ls-files)"`, is `other`, not `read` ⟦criterion 1⟧
 - [ ] a turn whose every tool call is a Bash command running only a veri script, named by its path under the skill's `scripts/` directory (`<path>/scripts/<name>.sh`), right after a tool result that exited 0, is of kind `next` ⟦criterion 1⟧
@@ -22,10 +24,13 @@
 - [ ] a command substitution running only a veri script inside a veri script's line, as in `VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-7.md)" $S/event.sh step-start`, leaves the turn `next` ⟦criterion 1⟧
 - [ ] a command substitution running any other command inside a veri script's line, such as `$(git rev-parse HEAD)`, makes the turn `other`, not `next` ⟦criterion 1⟧
 - [ ] a turn whose every tool call repeats, word for word, a command whose result just before it exited 3 is of kind `wait` ⟦criterion 1⟧
+- [ ] a turn that repeats, word for word, a veri script whose result just before it exited 0 is `next`, not `wait` ⟦criterion 1⟧
 - [ ] a turn that repeats a command that has just exited 3 beside a tool call that repeats none is `other`, not `wait` ⟦criterion 1⟧
 - [ ] a message whose tool calls come in several records of one message id is one turn given one kind from all its calls: a reading call in one record and a veri script in the next make it one `other` turn ⟦criterion 1⟧
 - [ ] the results a turn is judged by are those logged before its message's first record: a non-zero result of the message's own first call, logged between its records, leaves a turn of two veri scripts `next` ⟦criterion 1⟧
 - [ ] a call that ends by echoing `$?`, as `$S/run-step.sh 7; echo "exit=$?"` does, counts as having exited with the code it printed, not with the 0 of the `echo`: a veri script run after one that printed `exit=1` is `other`, not `next` ⟦criterion 1⟧
+- [ ] a veri script run right after a call that ended by echoing `$?` and printed `exit=0` is `next` ⟦criterion 1⟧
+- [ ] a turn that repeats, word for word, a call that ended by echoing `$?` and printed `exit=3` is `wait` ⟦criterion 1⟧
 - [ ] a call that echoes `$?` where the code it printed cannot be read back from the end of its output counts as neither exited 0 nor exited 3, so a veri script run right after it is `other` ⟦criterion 1⟧
 - [ ] the markdown report `metrics.sh <n>` prints a table headed exactly `#### Conductor by kind of turn (estimated)`, one row per entry of `conductor.by_kind` with its turns, output tokens and dollars as the JSON gives them, `unknown` for a null cost ⟦criterion 3⟧
 - [ ] with `conductor.by_kind` null the markdown report prints no `Conductor by kind of turn` table ⟦criterion 3⟧
