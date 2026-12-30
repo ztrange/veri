@@ -2059,3 +2059,40 @@ def test_6664_a_second_call_from_the_runs_worktree_resumes_the_recorded_baseline
     assert [(name, args[:2], cwd) for name, args, cwd, _ in fake.calls] == [
         ("detach-command.sh", ("wait", "preflight-fast-12"), str(wt))]
     assert second == call_from(tmp_path)[0]
+
+
+@pytest.mark.parametrize("below", [(".tdd", "wt", "12"), (".tdd", "wt", "12", "skills"), ("skills", "deep")],
+                         ids=["worktree", "below-worktree", "below-main"])
+def test_6664_with_no_wait_recorded_a_call_from_below_the_main_tree_runs_as_from_the_main_tree(
+        monkeypatch, run_cli, tmp_path, below):
+    preflight = importlib.import_module("veri.preflight")
+
+    def call_from(main, parts):
+        wt = main / ".tdd" / "wt" / "12"
+        (wt / ".tdd").mkdir(parents=True)
+        (wt / ".tdd" / "conductor.pid").write_text("4321\nstarted\n")
+        gitdir = main / ".git" / "worktrees" / "12"
+        gitdir.mkdir(parents=True)
+        (gitdir / "commondir").write_text("../..\n")
+        (wt / ".git").write_text("gitdir: %s\n" % gitdir)
+        directory = main.joinpath(*parts)
+        directory.mkdir(parents=True, exist_ok=True)
+        fake, made = Fake(wt), []
+
+        def normal(text):
+            text = re.sub(r"\S*veri-preflight-body-\w+", "<body>", str(text))
+            return text.replace(os.path.realpath(main), "<main>")
+
+        def run_script(name, *args, cwd=None, env=None):
+            made.append((os.path.basename(name), tuple(normal(a) for a in args),
+                         normal(os.path.realpath(cwd or os.getcwd()))))
+            return fake(name, *args, cwd=cwd, env=env)
+
+        monkeypatch.setattr(importlib.import_module("veri.preflight_support"), "run_script", run_script)
+        code, _, _ = run_cli(preflight, ["12", "my-slug"], cwd=str(directory))
+        return code, made, (directory / ".tdd" / "wt").exists() and directory != main
+
+    expected = call_from(tmp_path / "from-main", ())
+    observed = call_from(tmp_path / "from-below", below)
+
+    assert observed == expected
