@@ -58,3 +58,4 @@ applied | c73468451f5c8c5d6ca770f589ee98d2b996792e | Data Clumps: Introduce Para
 taken | Long Parameter List: Introduce Parameter Object — `add_seconds` in `skills/tdd/scripts/veri/metrics_tally.py` takes five parameters besides `self` (code this cycle did not write)
 applied | 332764d5b7dfc582b678f61dd6b50e92b6e98436 | Long Parameter List: Introduce Parameter Object — `add_seconds` in `skills/tdd/scripts/veri/metrics_tally.py` takes five parameters besides `self` (code this cycle did not write)	chore: record the structural pass's taken candidate (#6604)
 taken | Long Parameter List: Introduce Parameter Object — `launch` in `skills/tdd/scripts/veri/conductor_launch.py` takes five parameters counting `**exports` (code this cycle did not write)
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `launch` in `skills/tdd/scripts/veri/conductor_launch.py` takes five parameters counting `**exports` (code this cycle did not write)
