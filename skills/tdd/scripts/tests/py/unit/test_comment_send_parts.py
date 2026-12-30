@@ -2,6 +2,8 @@
 import importlib
 import json
 
+import pytest
+
 URL = "https://x/1\n"
 
 
@@ -54,3 +56,24 @@ def test_of_five_saved_entries_three_are_landed_and_the_comment_is_queued_behind
     assert [body.splitlines()[0] for body in posted] == ["saved 1", "saved 2", "saved 3"]
     left = [json.loads(line)["body"].splitlines()[0] for line in queue.entries_of(str(tmp_path))]
     assert left == ["saved 4", "saved 5", "the body"]
+
+
+@pytest.mark.parametrize("kind", ["done", "bailed", "stopped"])
+def test_a_comment_that_ends_a_run_is_posted_after_all_five_saved_entries_are_landed(kind, monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    queue = comment_post.github_queue
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(body) or URL)
+    monkeypatch.setattr(github, "issue_comments", lambda number: [])
+    monkeypatch.setattr(queue, "sleep", lambda seconds: None)
+    for n in range(1, 6):
+        queue.queue_comment(str(tmp_path), queue.QueuedComment("7", "red", "saved %d\n" % n))
+
+    code = comment_post.send_parts(comment_post.Comment("7", kind, "the body\n"))
+
+    assert code == 0
+    assert [body.splitlines()[0] for body in posted] == ["saved 1", "saved 2", "saved 3", "saved 4", "saved 5", "the body"]
+    assert not queue.entries_of(str(tmp_path))
