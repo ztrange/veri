@@ -53,3 +53,6 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, the `lock_waited` cases repeat the same setup (import `pid_file`, patch `os.kill`, `ps_field` and `caller_start`, set the `wait` marker path); move it into one helper that takes the `kill` stand-in
 - test-only | Duplicated Code: Extract Function — in the same file, several `open_tool_call` cases repeat the join that writes one `{"message": {"content": [block]}}` log line per block; move it into one helper
 - test-only | Magic Literal: Replace Magic Literal — in the same file, `"veri.leaf_signs"` is written out in nearly every case
+### `leaf_signs.lock_waited(marker)` is True for a marker file that is empty or holds only whitespace, as an older leg writes it; one small parametrized case ⟦replacement⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `pid_file` stand-ins (`ps_field` and `caller_start`) and the marker path, repeated across the `lock_waited` cases in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, into one helper
+- test-only | Duplicated Code: Extract Function — the joining of one-block or record lines into log text with `json.dumps`, repeated across the `open_tool_call` cases in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, into one helper
