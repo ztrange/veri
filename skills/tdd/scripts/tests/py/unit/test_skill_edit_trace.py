@@ -326,3 +326,17 @@ def test_a_line_only_looking_like_a_fence_opening_leaves_a_change_inside_a_later
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == [marker + " x=4 " + marker]
+
+
+@pytest.mark.parametrize("opening, closing, fence", [
+    ("~~~", "~~~~", "~~~ x=4 ~~~~"),
+    ("```", "```\t", "``` x=4 ```"),
+], ids=["more-tildes-than-the-opening", "ending-in-a-tab"])
+def test_a_longer_tilde_or_tab_ended_closing_line_leaves_a_change_inside_its_fence_that_fence_alone_6616(
+        opening, closing, fence):
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n" + opening + "\nx={}\n" + closing + "\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == [fence]
