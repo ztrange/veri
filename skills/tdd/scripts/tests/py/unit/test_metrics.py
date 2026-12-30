@@ -2745,3 +2745,15 @@ def test_6429_the_issue_wall_counts_a_skill_repin_directly_before_a_conductor_st
     out = render(metrics, capsys)
 
     assert "Wall time for the issue: 1004 s," in out
+
+
+def test_6604_the_report_of_a_journal_whose_only_conductor_record_is_a_turn_line_prints_its_own_spending_as_an_estimate(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP + conductor("1", 140, "conductor-turn", session="s1", num_turns="5",
+                                             total_cost_usd="3.00"))
+    monkeypatch.chdir(tmp_path)
+
+    out = render(metrics, capsys)
+
+    assert "Conductor own spending: $3.00 over 5 turns, in 1 sessions (estimate).\n" in out
+    assert "this log carries no usage record of the conductor own" not in out

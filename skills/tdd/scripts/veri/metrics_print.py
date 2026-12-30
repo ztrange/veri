@@ -188,7 +188,7 @@ def print_outcome(f):
 def print_conductor_spending(f):
     """The sentences about the conductor's own spending."""
     sessions, turn_rows = f.sessions, f.turn_rows
-    if sessions:
+    if sessions or f.conductor_estimated:
         priced = f.conductor_priced
         print("Cost is every leaf of the run, and the conductor own spending." if priced else
               "Cost is every leaf of the run; the total row includes the priced sessions' conductor spending and "
