@@ -1280,3 +1280,27 @@ def test_the_row_reworded_event_carries_issue_phase_step_and_actor_from_the_envi
     lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     assert [(line.get("issue"), line.get("phase"), line.get("step"), line.get("actor"))
             for line in lines if line["event"] == "row-reworded"] == [("7", "green", "3", "developer")]
+
+
+@pytest.mark.parametrize("leaf", ["develop-row", "verify-row"])
+def test_the_relaunch_event_of_a_row_leaf_with_no_answer_carries_issue_phase_step_and_actor_from_the_environment_6608(
+        tmp_path, monkeypatch, run_cli, leaf):
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    monkeypatch.setenv("VERI_PHASE", "green")
+    monkeypatch.setenv("VERI_STEP", "3")
+    monkeypatch.setenv("VERI_ACTOR", "developer")
+    monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
+    (tmp_path / ".git").mkdir()
+    answers = {"develop-row": "ROW A2 The widget has round corners.",
+               "verify-row": "REJECT the new text is not true of the code"}
+    answers[leaf] = ["The row reads fine to me.", answers[leaf]]
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, journal=True)
+
+    log = tmp_path / ".tdd" / "events.jsonl"
+    lines = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    assert [(line.get("issue"), line.get("phase"), line.get("step"), line.get("actor"))
+            for line in lines if line["event"] == "relaunch"] == [("7", "green", "3", "developer")]
