@@ -377,7 +377,7 @@ def marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, ma
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "pause", pause)
     monkeypatch.setattr(leaf_watch.time, "sleep", lambda _s: None)
-    monkeypatch.setattr(leaf_watch, "open", open_then_rewrite, raising=False)
+    monkeypatch.setattr("builtins.open", open_then_rewrite)
     monkeypatch.setattr(os, "kill", kill)
     monkeypatch.setattr(os, "killpg", lambda *_: None)
     monkeypatch.setattr(pid_file, "ps_field", lambda field, pid: started if (field, int(pid)) == ("lstart", 4343) else None)
