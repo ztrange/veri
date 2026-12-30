@@ -532,6 +532,17 @@ def test_requirements_files_in_subfolders_are_matched_by_base_name_and_counted(
     assert (code, printed.get("dependencies"), printed.get("dependencies_direct")) == (0, 2, 1)
 
 
+def test_dependencies_direct_counts_each_python_requirement_given_only_as_a_url_as_a_dependency_of_its_own(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "app.py").write_text("x\n")
+    (tmp_path / "requirements.in").write_text("git+https://example.test/a.git\ngit+https://example.test/b.git\n")
+    answer_git(fake_processes, ["app.py", "requirements.in"])
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("dependencies_direct")) == (0, 2)
+
+
 @pytest.mark.parametrize("present,missing_key,present_key",
                          [("requirements.in", "dependencies", "dependencies_direct"),
                           ("requirements.txt", "dependencies_direct", "dependencies")],
