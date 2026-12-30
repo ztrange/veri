@@ -1037,3 +1037,30 @@ def test_a_go_repository_whose_tracked_root_go_mod_is_missing_from_the_working_t
                    if re.search(rf"\b{key}\b", line)] for key in absent}
     assert (code, {key: printed.get(key) for key in others}, [key for key in absent if key in printed], named) == (
         0, others, [], {key: [True] for key in absent})
+
+
+def test_the_temporary_folder_of_the_python_fast_runs_coverage_data_is_removed_after_the_measurement(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"app.py": "def main():\n    return 0\n", "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    held = {}
+
+    def fast_run(line, **kwargs):
+        scratch = os.path.dirname(kwargs["env"]["COVERAGE_PROCESS_START"])
+        with open(os.path.join(scratch, "data.host.1"), "w") as data:
+            data.write("")
+        held[scratch] = os.listdir(scratch)
+        return 0, "1 passed in 0.01s\n", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "python3 -c": (0, "{}", ""),
+                            fast_in_a_shell: fast_run},
+                           default=(1, "", ""))
+
+    code, _, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    left = [(("data.host.1" in names), os.path.exists(scratch)) for scratch, names in held.items()]
+    assert (code, left) == (0, [(True, False)])
