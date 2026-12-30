@@ -86,12 +86,26 @@ def _write_row(number, issue, unit, body, read, new):
             pathlib.Path(path).write_text(_replaced(copy, unit, read, new))
 
 
+def _developed(unit, row_id, old, reason):
+    """Launches the develop-row leaf; the last line of its answer, or None when that line is no ROW line with text
+    or CANNOT line for <row_id>, or the answer holds a line of each, or two differing ROW lines for that ID."""
+    def proposed(lines):
+        last = lines[-1]
+        kinds = {answered.split(" ")[0] for answered in lines}
+        asked = last.split(" ")[:2] in (["ROW", row_id], ["CANNOT", row_id]) and last != "ROW " + row_id
+        rows = {answered for answered in lines if answered.split(" ")[:2] == ["ROW", row_id]}
+        return asked and not {"ROW", "CANNOT"} <= kinds and len(rows) < 2
+
+    lines = _leaf_lines("develop-row", ((b"UNIT", unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason)),
+                        proposed)
+    return lines[-1] if lines else None
+
+
 def propose(request, line):
     """Launches the develop-row leaf on the row of the UNTRACED `line`, then the verify-row leaf on the text it
     answers with, writing nothing to the issue; prints the last line of each answer to stderr, the verify-row one
     first; (row ID, old text, new text, the verify-row reason) for a passed text,
-    2 when that line is no ROW line with text or CANNOT line for the row's ID,
-    or the answer holds a line of each, or two differing ROW lines for that ID, else None;
+    2 when a leaf gives no answer that is taken, else None;
     None, and no leaf launched, when the request's rows come from no file named issue-<n>-body;
     1, and no leaf launched, when the run's journal has a row-reworded event for the unit and row ID."""
     issue = getattr(request.rows, "issue", "")
@@ -103,19 +117,9 @@ def propose(request, line):
               % (row_id, request.unit), file=sys.stderr)
         return 1
     old = dict(request.rows)[row_id]
-    pairs = ((b"UNIT", request.unit), (b"ID", row_id), (b"ROW", old), (b"REASON", reason))
-
-    def proposed(lines):
-        last = lines[-1]
-        kinds = {answered.split(" ")[0] for answered in lines}
-        asked = last.split(" ")[:2] in (["ROW", row_id], ["CANNOT", row_id]) and last != "ROW " + row_id
-        rows = {answered for answered in lines if answered.split(" ")[:2] == ["ROW", row_id]}
-        return asked and not {"ROW", "CANNOT"} <= kinds and len(rows) < 2
-
-    lines = _leaf_lines("develop-row", pairs, proposed)
-    if not lines:
+    last = _developed(request.unit, row_id, old, reason)
+    if last is None:
         return _no_verdict("develop-row", "single ROW or CANNOT")
-    last = lines[-1]
     new = re.match(r"ROW \S+ (.+)", last)
     if new:
         lines = _leaf_lines("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))),
