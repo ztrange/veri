@@ -177,3 +177,9 @@
 - test-only | Duplicated Code: Extract Function — in `test_codebase_health.py`, the repeated filtering of stderr lines that name a key becomes one helper
 - test-only | Magic Literal: Replace Magic Literal — use the module's `SHA` in the two cases of `test_codebase_health.py` that write the same 40-character string out again
 - test-only | Large Module: Extract Class — split `test_codebase_health.py` (601 lines), for example into Python and Go cases
+### `build_bytes` in a Python repository is the bytes of the tracked files under the folder that the line `veri: shipped folder: <path>` of its `CLAUDE.md` names, backticks around the path allowed, an untracked file there not counted ⟦criterion 3⟧
+- Long Function: Extract Function — `size_figures` in `codebase_health.py` is longer than 30 lines; extract the per-file counting loop
+- Magic Literal: Replace Magic Literal — `"go.mod"` is written out at several places in `codebase_health.py`
+- Magic Literal: Replace Magic Literal — the `"functions_tested"` key is written out at several places in `codebase_health.py`
+- test-only | Large Module: Extract Class — `tests/py/unit/test_codebase_health.py` is longer than 400 lines; split it by figure
+- out-of-bounds | Duplicated Code: Extract Function — `line_answer` in `ci_on_pr.py`, and the `try` / `answer_from_file` / `except Answer` blocks in `fails_at_base.py` and `worktree_setup.py`, could call `declared_in`; left because this cycle wrote none of them
