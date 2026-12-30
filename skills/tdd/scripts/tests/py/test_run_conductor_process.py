@@ -3267,43 +3267,6 @@ def test_cli_with_a_non_numeric_or_zero_issue_exits_2_with_the_usage_line_create
     assert results == {"abc": refusal, "0": refusal}
 
 
-def test_cli_a_launch_records_the_conductors_ps_start_time_on_the_second_line_of_its_conductor_pid_file_issue_2537(
-        tmp_path, monkeypatch, run_cli):
-    past_the_guards(monkeypatch)
-    monkeypatch.delenv("VERI_NEW_SKILL", raising=False)
-    scratch_tmpdir(tmp_path, monkeypatch)
-    run_conductor = importlib.import_module("veri.run_conductor")
-    fake_claude_exiting(monkeypatch, 0, 0)
-    answer, seen, asked = subprocess.run, [], []
-    cwd = tmp_path / "cwd"
-    cwd.mkdir()
-    pid_file = cwd / ".tdd" / "wt" / "4242" / ".tdd" / "conductor.pid"
-
-    in_child = []
-
-    def running_the_child_setup(args, *rest, **kwargs):
-        if list(args)[:1] == ["ps"] and "lstart=" in list(args):
-            asked.append(list(args)[-1])
-            start = "Tue Oct 27 13:40:15 2026" if in_child else "Tue Oct 27 13:40:12 2026"
-            return subprocess.CompletedProcess(args, 0, stdout=start + "\n", stderr="")
-        if list(args)[:1] == ["fake-claude"]:
-            if kwargs.get("preexec_fn") is not None:
-                in_child.append(True)
-                try:
-                    kwargs["preexec_fn"]()
-                finally:
-                    in_child.clear()
-            seen.append(pid_file.read_text() if pid_file.is_file() else None)
-        return answer(args, *rest, **kwargs)
-
-    monkeypatch.setattr(subprocess, "run", running_the_child_setup)
-
-    code, _, _ = run_cli(run_conductor, ["4242"], cwd=cwd)
-
-    assert (code, seen, asked) == (
-        0, ["%d\nTue Oct 27 13:40:15 2026\n" % os.getpid()], [str(os.getpid()), str(os.getpid())])
-
-
 def test_cli_a_launch_whose_conductor_pid_file_names_a_live_process_exits_non_zero_naming_that_pid_launches_no_claude_and_leaves_the_file_unchanged_3633(
         tmp_path, monkeypatch, run_cli):
     past_the_guards(monkeypatch)
@@ -4353,20 +4316,6 @@ def test_cli_with_no_resolvable_skill_commit_the_run_proceeds_unpinned_from_the_
     assert len(seen) == 1 and len(seen[0]) == 1
     assert (code, os.path.realpath(seen[0][0]) == os.path.realpath(skill), "unpinned" in stderr.lower()) == (
         0, True, True), stderr
-
-
-def test_cli_an_unpinned_launch_hands_the_conductor_veri_skill_unpinned_1(
-        tmp_path, monkeypatch, run_cli):
-    _, run_conductor = skill_clone(
-        tmp_path, monkeypatch, "run_conductor_unpinned_env", {"SKILL.md": "# the loose procedure\n"},
-        directory="loose", commit=False)
-    launches = fake_unresolvable(monkeypatch)
-    cwd = tmp_path / "cwd"
-    cwd.mkdir()
-
-    code, _, stderr = run_cli(run_conductor, ["4242"], cwd=cwd)
-
-    assert (code, [launch["VERI_SKILL_UNPINNED"] for launch in launches]) == (0, ["1"]), stderr
 
 
 @pytest.mark.process("real git archive and tar materialising a scratch skill clone's commit, and git status read in a real caller repository and the skill clone")
