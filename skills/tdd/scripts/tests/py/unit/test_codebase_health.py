@@ -722,3 +722,16 @@ def test_a_go_repository_whose_fast_command_exits_0_with_no_go_executable_leaves
     assert (code, json.loads(out or "{}"), {key: len(lines) for key, lines in named.items()}) == (
         0, others, {"functions_tested": 1, "build_bytes": 1})
     assert re.search(r"\bgo\b", named["functions_tested"][0])
+
+
+def test_a_tracked_dangling_symlink_under_the_shipped_folder_does_not_abort_the_measurement(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
+    (tmp_path / "app.py").write_text("x\n")
+    (tmp_path / "skills").mkdir()
+    (tmp_path / "skills" / "gone").symlink_to("nowhere")
+    answer_git(fake_processes, ["CLAUDE.md", "app.py", "skills/gone"])
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("commit")) == (0, SHA)
