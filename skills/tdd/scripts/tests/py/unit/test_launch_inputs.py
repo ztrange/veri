@@ -29,3 +29,10 @@ def test_usable_inputs_answer_none(tmp_path, monkeypatch, argv, stop):
         (tmp_path / ".tdd" / "stop").write_text(stop)
 
     assert launch_inputs.unusable(argv, "") is None
+
+
+def test_veri_step_set_but_empty_is_named(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_STEP", "")
+
+    assert launch_inputs.unusable(PLAIN, "") == "VERI_STEP is set but empty"

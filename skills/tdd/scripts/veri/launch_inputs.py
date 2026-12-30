@@ -1,6 +1,9 @@
 """Whether the inputs a leaf was launched with are usable."""
+import tunables
 
 
 def unusable(argv, step):
     """None for usable inputs; `argv` is the leaf's name and command, `step` the value of VERI_STEP."""
+    if "VERI_STEP" in tunables.environment() and not step:
+        return "VERI_STEP is set but empty"
     return None
