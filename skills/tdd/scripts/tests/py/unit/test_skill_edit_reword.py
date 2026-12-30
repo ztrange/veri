@@ -51,10 +51,12 @@ def test_an_untraced_row_of_an_issue_n_body_file_launches_develop_row_through_ru
     assert carried == [("run-leaf.sh", [True, True, True, True])]
 
 
-def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None, events=None):
+def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=None, events=None,
+                          commands=None):
     """Runs the step on `body` with the leaves faked: row A2 is traced UNTRACED, every other claim TRACED, and a leaf
     named in `answers` answers that, a list one item per launch. Returns (leaf, command, prompt) per launch; `ran`
-    takes the step's (code, out, err), `events` each (event, fields) the step appends."""
+    takes the step's (code, out, err), `events` each (event, fields) the step appends, `commands` the argv of each call
+    the step makes through its own subprocess or fused.call."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
     (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n")
@@ -76,13 +78,19 @@ def _launched_by_the_step(tmp_path, monkeypatch, run_cli, body, answers, ran=Non
             {"type": "result", "subtype": "success", "is_error": False, "result": answer}) + "\n")
 
     monkeypatch.setattr(fused, "launch", launch)
-    monkeypatch.setattr(fused, "call", lambda *a, **k: (0, "", ""))
+    def called(cmd, answer):
+        if commands is not None:
+            commands.append([str(part) for part in cmd])
+        return answer
+
+    monkeypatch.setattr(fused, "call", lambda *a, **k: called(a, (0, "", "")))
     monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit",
                         lambda *a: types.SimpleNamespace(code=0, out=""))
     monkeypatch.setattr(step.event, "append_at", lambda place, event, fields=(), ts=None:
                         None if events is None else events.append((event, list(fields))))
     monkeypatch.setattr(step, "subprocess", types.SimpleNamespace(
-        run=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "abc1234\n", ""), PIPE=subprocess.PIPE))
+        run=lambda cmd, **kw: called(cmd, subprocess.CompletedProcess(cmd, 0, "abc1234\n", "")),
+        PIPE=subprocess.PIPE))
 
     result = run_cli(step, ["--added", "add A2", "issue-7-body", "unit.md"])
     if ran is not None:
@@ -234,3 +242,23 @@ def test_a_develop_row_answer_with_two_differing_row_lines_and_the_retries_spent
     named = any(line.startswith("skill-edit-step.sh: no-verdict:") and "develop-row" in line
                 for line in err.split("\n"))
     assert ([name for name, _, _ in launched if name == "verify-row"], code, named) == ([], 2, True), err
+
+
+def test_a_reject_answer_of_verify_row_exits_1_with_the_row_untraced_and_reject_lines_and_no_github_write_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    processes = fake_processes.answers({}, default=(0, "", ""))
+    reject = "REJECT the new text no longer asks for a round widget"
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER
+            + "| A1 | The widget is blue. | because |\n| A2 | %s | shape |\n" % ROW_TEXT)
+    ran, commands = [], []
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget has round corners.", "verify-row": reject}, ran,
+                          commands=commands)
+
+    code, _, err = ran
+    lines = err.split("\n")
+    outward = [argv for argv in commands + processes.argvs
+               if pathlib.Path(argv[0]).name not in ("git", "wait-leaf.sh")]
+    assert (code, any(line.startswith("skill-edit-step.sh: row-untraced:") for line in lines), reject in lines,
+            outward, (tmp_path / "issue-7-body").read_text()) == (1, True, True, [], body), err

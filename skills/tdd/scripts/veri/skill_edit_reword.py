@@ -35,7 +35,7 @@ def _issue_sections(path):
 
 def propose(request, line):
     """Launches the develop-row leaf on the row of the UNTRACED `line`, then the verify-row leaf on the text it
-    answers with; prints the develop-row answer's last line to stderr;
+    answers with; prints the last line of each answer to stderr, the verify-row one first;
     2 when that line is no ROW line with text or CANNOT line for the row's ID,
     or the answer holds a line of each, or two differing ROW lines for that ID, else None;
     nothing when the request's rows come from no file named issue-<n>-body."""
@@ -61,5 +61,6 @@ def propose(request, line):
         return 2
     new = re.match(r"ROW \S+ (.+)", last)
     if new:
-        _run_leaf("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))))
+        verdict = _run_leaf("verify-row", ((b"OLD", old), (b"NEW", new[1]), (b"ISSUE", _issue_sections(issue))))
+        print(verdict.strip().split("\n")[-1], file=sys.stderr)
     print(last, file=sys.stderr)
