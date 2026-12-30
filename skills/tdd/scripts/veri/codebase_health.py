@@ -21,7 +21,6 @@ USAGE = f"usage: {NAME}"
 GO_MOD = "go.mod"
 PYTHON_SUFFIX = ".py"
 FUNCTIONS_TESTED = "functions_tested"
-LINE_LIMITS = {"code": 400, "test": 1000}
 RUN_KEYS = ("unit_tests", "unit_seconds", FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
@@ -272,6 +271,7 @@ def go_build_bytes():
 
 def size_figures(names):
     source_suffixes = (PYTHON_SUFFIX, ".go", ".sh", ".js", ".css")
+    line_limits = {"code": 400, "test": 1000}
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
     unparsed = None
@@ -285,7 +285,7 @@ def size_figures(names):
             figures[kind + "_files"] += 1
             count = line_count(name)
             figures[kind + "_lines"] += count
-            figures[kind + "_files_over"] += count > LINE_LIMITS[kind]
+            figures[kind + "_files_over"] += count > line_limits[kind]
             if name.endswith("_test.go"):
                 with open(name, "rb") as source:
                     text = source.read()
