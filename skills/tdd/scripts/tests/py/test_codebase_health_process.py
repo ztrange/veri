@@ -518,3 +518,25 @@ def test_the_folder_a_go_measurement_builds_into_is_outside_the_repository_and_g
     folders = [(repo / output).parent.resolve() for output in noted]
     assert (code, json.loads(out or "{}").get("build_bytes", 0) > 0, len(folders),
             [folder.is_relative_to(repo.resolve()) or folder.exists() for folder in folders]) == (0, True, 1, [False])
+
+
+@pytest.mark.process("git ls-files and a real go over a repository holding no main package")
+def test_build_bytes_of_a_go_repository_with_no_main_package_is_left_out_and_named(
+        tmp_path, run_cli, monkeypatch):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    monkeypatch.delenv("GOFLAGS", raising=False)
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./...`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "lib/lib.go": "package lib\n\nfunc Own() int {\n\treturn 1\n}\n",
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    named = [line for line in err.splitlines() if "build_bytes" in line]
+    assert (code, json.loads(out or "{}").get("build_bytes", "left out"), len(named)) == (0, "left out", 1)

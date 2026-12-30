@@ -256,6 +256,9 @@ def go_build_bytes():
         except subprocess.CalledProcessError as failed:
             left_out("build_bytes", f"go {failed.cmd[1]} exited {failed.returncode}")
             return {}
+        if not programs:
+            left_out("build_bytes", "no main package")
+            return {}
         return {"build_bytes": sum(os.path.getsize(program) for program in programs)}
 
 
