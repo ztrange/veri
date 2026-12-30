@@ -884,3 +884,15 @@ def test_6615_a_reading_bash_command_with_an_input_redirect_or_a_subshell_is_of_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 3}
+
+
+def test_6615_a_redirect_target_that_only_starts_with_dev_null_or_a_descriptor_digit_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = ["cat a.py >/dev/null.log", "cat a.py 2>&1x"]
+    records = []
+    for number, command in enumerate(commands, start=1):
+        records += calling(turn(number, 140 + 10 * number), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
