@@ -265,3 +265,23 @@ def test_an_attempt_followed_by_a_preflight_refused_line_and_then_a_conductor_st
 
     waste = {phase: (row["waste wall s"], row["waste $"]) for phase, row in tally.lost().items()}
     assert waste == {"green": (0, 0)}
+
+
+@pytest.mark.parametrize("tail", [
+    [],
+    [{"event": "done"}, {"event": "conductor-start"}],
+], ids=["launch still open", "done then conductor-start"])
+def test_an_attempt_of_an_unfinished_step_in_a_launch_no_bail_stop_or_death_ended_is_not_waste(tail, metrics_tally):
+    tally = metrics_tally.Tally({}, False)
+    leaf = {"step": "one", "phase": "green", "attempt": "1", "actor": "developer"}
+
+    tally.take({"event": "conductor-start"})
+    tally.take({"event": "step-start", "step": "one"})
+    tally.take({"event": "launch", **leaf})
+    tally.take({"event": "exit", "status": "0", "secs": "30", **leaf})
+    tally.take({"event": "usage", "total_cost_usd": "0.5", **leaf})
+    for line in tail:
+        tally.take(line)
+
+    waste = {phase: (row["waste wall s"], row["waste $"]) for phase, row in tally.lost().items()}
+    assert waste == {"green": (0, 0)}
