@@ -504,6 +504,17 @@ def test_6615_a_process_substitution_running_another_command_in_a_veri_script_li
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
 
 
+def test_6615_an_output_process_substitution_running_another_command_in_a_veri_script_line_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": "$S/event.sh step-start >(tee step.log)"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *running, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
 def test_6615_a_turn_repeating_word_for_word_the_command_that_just_exited_3_is_of_kind_wait(
         tmp_path, monkeypatch, capsys, metrics):
     command = {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615"}
