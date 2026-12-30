@@ -2229,7 +2229,7 @@ def test_a_sessions_assistant_turn_timestamped_before_the_issues_first_event_is_
 
     out = render(metrics, capsys)
 
-    assert "Dev session: 1 turns, 2000000 cache tokens read, $" in out
+    assert "Dev session: 1 turns, 2000000 cache tokens read, $0.40\n" in out, out
 
 
 def test_a_sessions_assistant_turn_timestamped_after_the_issues_done_event_is_left_out_of_its_reported_turns_cache_tokens_and_dollars(tmp_path, monkeypatch, capsys, metrics):
