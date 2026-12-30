@@ -43,11 +43,21 @@ def read_report(text):
     return functions if functions and good else None
 
 
-def probe(command, mutations):
+def probe_seconds(issue):
+    """The default limit, raised to twice the baseline's all-tier seconds when preflight recorded them."""
+    try:
+        with open(f".tdd/issue-{issue}-preflight") as handle:
+            recorded = re.search(r"^full=(\d+)$", handle.read(), re.MULTILINE)
+    except FileNotFoundError:
+        return DEFAULT_PROBE_SECONDS
+    return max(DEFAULT_PROBE_SECONDS, 2 * int(recorded[1]))
+
+
+def probe(command, mutations, seconds):
     """The exit codes of <mutations>, each run through mutation-probe.sh with <command>."""
     env = None
     if tunables.read(TIMEOUT_KNOB, None) is None:
-        env = {**os.environ, TIMEOUT_KNOB: str(DEFAULT_PROBE_SECONDS)}
+        env = {**os.environ, TIMEOUT_KNOB: str(seconds)}
     return [fused.run_script(fused.script("mutation-probe.sh"), *mutation, "--", "sh", "-c", command, env=env)[0]
             for mutation in mutations]
 
@@ -68,7 +78,8 @@ def main(argv):
     command = fused.run_script(fused.script("detect-test-command.sh"), "--tier", "all")[1] if claimed else ""
     if claimed and not command:
         return entry.refuse(f"{SCRIPT}: detect-test-command.sh gives no all-tier command")
-    probed = [(function, probe(command, mutations)) for function, mutations in claimed]
+    seconds = probe_seconds(argv[0])
+    probed = [(function, probe(command, mutations, seconds)) for function, mutations in claimed]
     if any(2 in codes for _, codes in probed):
         return entry.refuse(f"{SCRIPT}: a break got no answer from mutation-probe.sh")
     legacy = [function for function, codes in probed if 0 not in codes]
