@@ -104,14 +104,18 @@ def test_take_counts_a_launch_verdict_kill_retry_or_no_verdict_relaunch_under_it
     "verify-pin-skipped", "verify-red-skipped", "grading", "adjudicated", "revise", "reroute", "refactor",
     "step-over-budget", "step-split", "retry", "relaunch", "bail",
 ])
-def test_take_opens_an_attempt_for_every_event_naming_a_phase_and_step_but_the_step_bounds_and_test_runs(
+def test_take_keeps_a_rejected_attempts_seconds_as_rework_through_any_later_event_of_it_but_a_bail(
         event, metrics_tally):
     tally = metrics_tally.Tally({}, False)
+    leaf = {"step": "one", "phase": "green", "attempt": "1", "actor": "developer"}
+    tally.take({"event": "launch", **leaf})
+    tally.take({"event": "exit", "status": "0", "secs": "30", **leaf})
+    tally.take({"event": "verdict", "verdict": "REJECT", **leaf})
 
-    tally.take({"event": event, "step": "one", "phase": "green", "attempt": "1"})
+    tally.take({"event": event, **leaf})
 
-    opens_none = event in ("step-start", "step-done", "test-run")
-    assert list(tally.attempts_spent) == ([] if opens_none else [("one", "green", "1")])
+    row = tally.lost()["green"]
+    assert (row["rework wall s"], row["waste wall s"]) == ((0, 30) if event == "bail" else (30, 0))
 
 
 def test_a_grading_whose_verdict_is_another_word_is_counted_as_neither_pass_nor_reject(metrics_tally):
