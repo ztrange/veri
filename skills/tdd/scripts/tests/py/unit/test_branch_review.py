@@ -251,3 +251,27 @@ def test_6600_passed_tip_returns_leaf_code_4_unchanged_as_the_stages_exit(monkey
     result = branch_review.passed_tip(run, "abc1234def5678", lambda handed: (4, None), lambda *a: 0)
 
     assert result == (None, 4)
+
+
+def test_6600_a_stop_pending_at_launch_ends_verify_branch_stopped_at_1_with_no_leaf_started(
+        monkeypatch, capsys, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text("abc1234def5678\n")
+    started = []
+
+    def fake_run_script(name, *args, **_):
+        if os.path.basename(name) == "detach-leaf.sh":
+            started.append(args)
+        return 0, ("now\n" if os.path.basename(name) == "stop-requested.sh" else ""), ""
+
+    monkeypatch.setattr(fused, "run_script", fake_run_script)
+    run = verify_branch.BranchRun("12", str(wt), {"fast_cmd": "make unit"})
+
+    result = verify_branch.launch_and_wait(run)
+
+    assert (result, capsys.readouterr().out.splitlines()[-1], started) == (
+        (None, 1), "stopped at 1 stop-requested.sh exit 0 now", [])
