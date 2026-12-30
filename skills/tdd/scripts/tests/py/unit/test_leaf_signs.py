@@ -319,3 +319,10 @@ def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_a_new_l
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
     assert leaf_signs.tool_idleness((100, 7), 750, 7, [b"\n", b"working\n"], 600) == ((750, 7), "")
+
+
+def test_tool_idleness_is_seen_unchanged_and_the_reason_past_the_window_when_every_new_line_is_blank():
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, 7), 750, 7, [b"\n", b"   \n"], 600) == (
+        (100, 7), "no descendant CPU for 650s (VERI_TOOL_IDLE window 600s)")
