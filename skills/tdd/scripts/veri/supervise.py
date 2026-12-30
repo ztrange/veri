@@ -1,11 +1,10 @@
 """supervise.sh's watchdog, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
-import re
 import signal
 import subprocess
 import sys
-import time
+import time  # noqa: F401
 from typing import NamedTuple
 
 import entry
@@ -29,6 +28,7 @@ from extract_result import extract
 from frozen_record import pass_marker_current, work_tree_hash
 from leaf_log import result_records
 from leaf_model import leaf_model
+from leaf_owner import owner_ended, still_alive_owner
 from leaf_role import leaf_role
 from ledger import carries_mark, ledger_steps, step_at, trailing_markers
 from pid_file import number_in, ps_field, record
@@ -226,41 +226,6 @@ def preserve_killed_attempt(name, attempt, env):
     if preserve_attempt.preserve(".", issue, step, name, str(attempt), "stuck", env=env) != 0:
         print(f"supervise[{name}]: could not preserve the stuck attempt"
               f" (issue {issue} step {step} {name} attempt {attempt})", file=sys.stderr)
-
-
-OWNER_EXIT_WAIT = 30.0
-
-
-def owner_ended(alive):
-    """Whether `alive()` turns false within OWNER_EXIT_WAIT seconds, asked every 0.1 s."""
-    deadline = time.monotonic() + OWNER_EXIT_WAIT
-    while alive():
-        if time.monotonic() >= deadline:
-            return False
-        time.sleep(0.1)
-    return True
-
-
-def still_alive_owner(ownerfile, root=""):
-    """(pid, name) of the leaf <ownerfile> names while it is alive: its pid answers `kill 0` under the start time on
-    line 2, when there is one, and `<root>/.tdd/<name>.exit` does not exist; None otherwise."""
-    try:
-        with open(ownerfile) as f:
-            line, started = f.readline(), f.readline().strip()
-    except OSError:
-        return None
-    fields = line.split(None, 1)
-    owner_pid = fields[0] if fields else ""
-    owner_name = fields[1].strip() if len(fields) > 1 else ""
-    if os.path.exists(run_dir.run_file(root, f"{owner_name}.exit")) or not re.fullmatch(r"0*[1-9][0-9]*", owner_pid):
-        return None
-    try:
-        os.kill(int(owner_pid), 0)
-    except OSError:
-        return None
-    if started and (live := ps_field("lstart", owner_pid)) and live != started:
-        return None
-    return owner_pid, owner_name
 
 
 def clear_last_attempt(launch):
