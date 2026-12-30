@@ -110,7 +110,10 @@ def call_kind(block):
             return "read"
         parts = re.split(JOINED, bare)
         beside = [part for part in parts if not re.match(VERI_SCRIPT, part)]
-        runs_nothing = all(re.fullmatch(BESIDE_VERI_SCRIPT, part) and only_reads(part) for part in beside)
+        substituted = [{"name": "Bash", "input": {"command": inner}}
+                       for inner in re.findall(r"\$\(([^()]*)\)", command)]
+        runs_nothing = all(call_kind(inner) == "next" for inner in substituted) and all(
+            re.fullmatch(BESIDE_VERI_SCRIPT, part) and only_reads(part) for part in beside)
         return "next" if runs_nothing and len(beside) < len(parts) else "other"
     return "read" if block.get("name") in READING_TOOLS else "other"
 
