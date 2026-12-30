@@ -1,6 +1,7 @@
 """The conductor's launch through its exit: its prompt, environment, token file, relay and what follows."""
 # hazard: run-conductor's python3 may be one it refuses, so nothing here may need more than Python 3.9.
 import collections
+import concurrent.futures
 import contextlib
 import functools
 import glob
@@ -330,8 +331,9 @@ def handle_verdict(issue, result):
 
 
 def conduct(text, issue, env, start=None):
+    turns = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     collectors = Collectors([], [], [], [], functools.partial(
-        journal_turn, issue, collections.defaultdict(metrics_sessions.ConductorLog)))
+        turns.submit, journal_turn, issue, collections.defaultdict(metrics_sessions.ConductorLog)))
     terminated = []
     with token_file_removed_on_error(issue):
         unhandled = signal.signal(signal.SIGTERM, exit_on_sigterm)
@@ -343,6 +345,7 @@ def conduct(text, issue, env, start=None):
         previous[signal.SIGTERM], previous[signal.SIGHUP] = unhandled, unhandled_hangup
     try:
         code = launch_and_relay(text, issue, env, Relaying(start or Start(), binary, collectors))
+        turns.shutdown()
         record_conductor_usage(issue, collectors.records, collectors.first_turn)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
