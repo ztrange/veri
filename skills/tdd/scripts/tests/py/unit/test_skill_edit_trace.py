@@ -229,3 +229,12 @@ def test_a_backtick_line_with_trailing_text_inside_a_fence_does_not_close_it_661
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == ["``` ```sh x=4 ```"]
+
+
+def test_a_backtick_line_going_on_with_tildes_inside_a_fence_does_not_close_it_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "Run this:\n\n```\n```~~~\nx={}\n```\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["``` ```~~~ x=4 ```"]
