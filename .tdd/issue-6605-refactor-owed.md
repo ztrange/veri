@@ -57,3 +57,8 @@
 - Deep Nesting: Extract Function — in `skills/tdd/scripts/veri/codebase_health.py`, `size_figures` has statements 4 blocks deep (the Go test count under `for`/`if`/`if`/`with`, and the function count under `for`/`if`/`if`/`try`); move the per-file measuring into its own function
 - Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/codebase_health.py`, `".py"`, `".go"` and `"total_tests"` are each written out 3 or more times; name them as constants
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_codebase_health_process.py`, the two `total_tests` cases repeat the `monkeypatch.setitem(STARTS_PYTEST_EXEMPT, …)` lines, and the same `test_cases.py` write (`test_plain` plus the parametrized `test_each`); move each into a shared helper
+### in a Python repository where pytest collects no cases, its collection exiting 5, `total_tests` is 0, not left out, and no stderr line names it; small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 1⟧
+- Deep Nesting: Extract Function — move the per-file Go test counting and function counting out of the loop in `size_figures` (`skills/tdd/scripts/veri/codebase_health.py`), where statements sit 4 blocks deep
+- Mysterious Name: Change Function Declaration — rename `size_figures`, which also gathers `functions` and `total_tests`, not only sizes
+- test-only | Duplicated Code: Extract Function — a helper in `test_codebase_health.py` that writes the `files` dict (making parent folders) and calls `answer_git`, replacing the loop repeated across its cases
+- test-only | Magic Literal: Replace Magic Literal — use the module's `SHA` constant in place of the two local `sha` literals in `test_codebase_health.py`
