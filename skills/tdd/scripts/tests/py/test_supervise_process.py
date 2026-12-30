@@ -470,6 +470,7 @@ n=$(ls %(argvs)s | wc -l | tr -d ' ')
 printf '%%s\\n' "$@" >%(argvs)s/argv-$n
 if [ "$n" = 0 ]; then
   cat %(stream)s
+  echo $$ >%(hung)s/hung-0
   exec sleep 60
 fi
 exit 0
@@ -484,14 +485,20 @@ def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_ar
     subprocess.run(["git", "init", "-q"], cwd=work, check=True)
     argvs = tmp_path / "argvs"
     argvs.mkdir()
+    hung = tmp_path / "hung"
+    hung.mkdir()
     stream = tmp_path / "stream.jsonl"
     stream.write_text(
         '{"type":"system","subtype":"init","session_id":"s"}\n'
         '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_X","name":"Bash",'
         '"input":{"command":"make test"}}]},"session_id":"s"}\n')
     verdict = tmp_path / "run-verdict.sh"
-    verdict.write_text(VERDICT_RETRY_STUB % {"argvs": argvs, "stream": stream})
+    verdict.write_text(VERDICT_RETRY_STUB % {"argvs": argvs, "stream": stream, "hung": hung})
     verdict.chmod(0o755)
+    clock = tmp_path / "awake-clock"
+    clock.write_text(HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks",
+                                        "log": work / ".tdd" / "verdict-green.log"})
+    clock.chmod(0o755)
     args = ["--step", "x", "green", "spec", "test"]
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-green", str(verdict), *args],
@@ -500,7 +507,7 @@ def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_ar
                               "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "1",
                               "VERI_POLL": "0.05", "VERI_TIMEOUT": "1",
                               "VERI_HEARTBEAT": "600", "VERI_ISSUE": "5355", "VERI_STEP": "1",
-                              "PYTHONDONTWRITEBYTECODE": "1"})
+                              "PYTHONDONTWRITEBYTECODE": "1", "VERI_AWAKE_CLOCK": str(clock)})
     attempts = [p.read_text().splitlines() for p in sorted(argvs.iterdir())]
 
     assert (ran.returncode, attempts, "retry-prompt" in ran.stderr) == (0, [args, args], False), ran.stderr
