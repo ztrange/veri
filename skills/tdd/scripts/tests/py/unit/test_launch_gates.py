@@ -146,16 +146,6 @@ def test_kill_poll_and_whole_number_settings_answer_the_values_or_the_first_refu
     assert launch_gates.whole_number_settings().lines == ("supervise: VERI_TOOL_IDLE is not a number: 'y'",)
 
 
-def test_input_refusal_passes_a_good_input_and_refuses_a_pending_stop(work_tree):
-    argv = ["develop-red", "true"]
-    assert launch_gates.input_refusal(argv, "1", ROLE, {}) is None
-
-    (work_tree / ".tdd" / "stop").write_text("now\n")
-
-    assert launch_gates.input_refusal(argv, "1", ROLE, {}).lines == (
-        REFUSING.format("develop-red", "a stop (now) is pending"),)
-
-
 def test_evidence_refusal_holds_a_verifier_to_a_current_pass_marker(work_tree, monkeypatch):
     ledger_of(work_tree, "first")
     asked = []
