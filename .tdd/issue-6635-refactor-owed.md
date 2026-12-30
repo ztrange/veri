@@ -1,0 +1,2 @@
+### `live_leaf` answers `(pid, "")` for a live pid whose owner file is one line holding the pid alone, with no name and no start time ⟦replacement⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — move the fake `os.kill` (finds only the given pid alive) and its `monkeypatch.setattr`, repeated in both cases of `skills/tdd/scripts/tests/py/unit/test_leaf_alive.py`, into one helper that takes the pid
