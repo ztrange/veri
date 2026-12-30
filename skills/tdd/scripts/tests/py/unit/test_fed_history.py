@@ -240,3 +240,9 @@ def test_fed_commits_commits_the_work_tree_as_git_add_and_git_commit_would_and_a
         "changed": [],
         "marker": "step: a step\nhead: c4\ntree: fed-tree\n",
     }
+
+
+def test_fed_history_answers_paths_changed_with_a_path_the_commit_deleted_6647(fed_history, tests_frozen):
+    fed_history(("base", "start", {SUITE: ONE, GONE: TWO}), ("next", "drop a suite", {GONE: None}))
+
+    assert tests_frozen.case_history.paths_changed("next") == [GONE]

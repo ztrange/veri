@@ -7,4 +7,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `cases_added` filters each commit's reads to that commit's own changed files, not those changed by any commit of the group (the `union` break stayed green; a case with two or more step commits changing different files would catch it) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: `paths_changed` raises OSError when git cannot compare the two revisions (the `no-oserror` break stayed green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: `paths_changed` answers a rename as both of its paths, as its interface says (the `rename-one-path` break, adding `-M`, stayed green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `FedHistory.paths_changed` includes a path deleted by the commit (the `fed-no-deleted` break stayed green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] fix what verify-branch rejected: UNPINNED: `FedHistory.paths_changed` includes a path deleted by the commit (the `fed-no-deleted` break stayed green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
