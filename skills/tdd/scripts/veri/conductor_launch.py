@@ -246,14 +246,15 @@ def journal_turn(issue, logs, record):
                                                     "total_cost_usd=%s" % log.opened["cost"]])
 
 
-def write_after(earlier, write):
+def write_after(earlier, abandoned, write):
     for writer in earlier:
         writer.join()
-    write()
+    if not abandoned.is_set():
+        write()
 
 
-def start_writer(latest, write):
-    writer = threading.Thread(target=write_after, args=(latest[:], write))
+def start_writer(latest, abandoned, write):
+    writer = threading.Thread(target=write_after, args=(latest[:], abandoned, write))
     writer.start()
     latest[:] = [writer]
 
@@ -343,10 +344,10 @@ def handle_verdict(issue, result):
 
 
 def conduct(text, issue, env, start=None):
-    latest_writer = []
+    latest_writer, abandoned = [], threading.Event()
     take_turn = functools.partial(journal_turn, issue, collections.defaultdict(metrics_sessions.ConductorLog))
     collectors = Collectors([], [], [], [], lambda record: start_writer(
-        latest_writer, functools.partial(take_turn, record)))
+        latest_writer, abandoned, functools.partial(take_turn, record)))
     terminated = []
     with token_file_removed_on_error(issue):
         unhandled = signal.signal(signal.SIGTERM, exit_on_sigterm)
@@ -360,6 +361,7 @@ def conduct(text, issue, env, start=None):
         code = launch_and_relay(text, issue, env, Relaying(start or Start(), binary, collectors))
         for writer in latest_writer:
             writer.join(TURN_WAIT_SECONDS)
+        abandoned.set()
         record_conductor_usage(issue, collectors.records, collectors.first_turn)
     except FileNotFoundError:
         sys.stderr.write("run-conductor: %s: command not found\n" % binary)
