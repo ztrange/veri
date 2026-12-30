@@ -29,8 +29,9 @@ def priced_turns(rows, since=None, until=None):
             if message["id"] in seen:
                 continue
             seen.add(message["id"])
-        prices = PRICES[family(message["model"])]
+        model_family = family(message["model"])
         turns += 1
         cache_read += usage["cache_read_input_tokens"]
-        dollars += usage_dollars(usage, prices)
+        if model_family:
+            dollars += usage_dollars(usage, PRICES[model_family])
     return turns, cache_read, dollars
