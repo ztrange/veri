@@ -8,6 +8,7 @@ import entry
 import extract_result
 import fused
 import tunables
+from mutation_probe import latest_green_seconds
 
 SCRIPT = "legacy-functions.sh"
 USAGE = "usage: legacy-functions.sh <n>"
@@ -44,13 +45,14 @@ def read_report(text):
 
 
 def probe_seconds(issue):
-    """The default limit, raised to twice the baseline's all-tier seconds when preflight recorded them."""
+    """The default limit, raised to twice the seconds of the baseline's or the journal's latest green all-tier run."""
     try:
         with open(f".tdd/issue-{issue}-preflight") as handle:
             recorded = re.search(r"^full=(\d+)$", handle.read(), re.MULTILINE)
+        baseline = int(recorded[1])
     except FileNotFoundError:
-        return DEFAULT_PROBE_SECONDS
-    return max(DEFAULT_PROBE_SECONDS, 2 * int(recorded[1]))
+        baseline = 0
+    return max(DEFAULT_PROBE_SECONDS, 2 * baseline, 2 * latest_green_seconds("all"))
 
 
 def probe(command, mutations, seconds):

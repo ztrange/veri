@@ -893,6 +893,12 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `write(top, key, sha, text, before=None)`: records a green run begun on the tree `before` and ended on `sha`, keeping both trees' records and dropping every other tree's. In a cloud-root run it gives the records folder and file to uid 1000 and gid 1000. A record that cannot be written raises `OSError`, which `timed_test_run` turns into one stderr line, never a changed exit status.
 - `drop(top)`: deletes the worktree's record file, `<main>/.tdd/test-records/<worktree directory name>.json`; its path when one existed, else `None`. `supervise` calls it when a leaf not named `verify-*` exits.
 
+## mutation_probe
+- `time_bound()`: the seconds one run of a probe may take.
+- `latest_green_seconds(tier)`: the seconds of the journal's latest green, unreused `test-run` event of that tier, 0 when there is none.
+- `run_with(contents, command, **kwargs)`: the completed run of `command` with `contents` (paths to bytes) written, the files restored after.
+- `load_failure(ran)`: why a red run is no answer because its tests never loaded, `None` otherwise.
+
 ## run_line
 - `OWN`: the `(changed, one)` lines `run_lines` gives in veri's own tree; `UNDECLARED`: the line it gives when the repo declares no test command. `green_half` reads both to build verify-green's `changed` pre-run.
 - `NO_RUNNER`: the words that open the line `no runner owns <path>`, which `rerun_alone` looks for in a red target's output.

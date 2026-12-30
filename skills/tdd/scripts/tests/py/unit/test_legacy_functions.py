@@ -619,3 +619,21 @@ def test_a_baseline_whose_double_is_below_the_default_leaves_every_probe_1800_se
     run_cli(legacy_functions, ["7"], cwd=tmp_path)
 
     assert reached == ["1800", "1800"]
+
+
+def test_an_unset_probe_timeout_gives_every_probe_twice_the_latest_green_all_tier_runs_seconds_6598(
+        tmp_path, run_cli, fake_processes, legacy_functions, monkeypatch):
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    reached = watch_probe_limits(tmp_path, fake_processes)
+    (tmp_path / ".tdd" / "issue-7-preflight").write_text("full=1200\n")
+    (tmp_path / ".tdd" / "events.jsonl").write_text(
+        '{"event":"test-run","tier":"all","suites":"","seconds":2000,"status":0}\n'
+        '{"event":"test-run","tier":"all","suites":"","seconds":1500,"status":0}\n'
+        '{"event":"test-run","tier":"all","suites":"","seconds":5000,"status":1}\n'
+        '{"event":"test-run","tier":"all","suites":"","seconds":0,"status":0,"reused":1}\n'
+        '{"event":"test-run","tier":"changed","suites":"a","seconds":4000,"status":0}\n'
+    )
+
+    run_cli(legacy_functions, ["7"], cwd=tmp_path)
+
+    assert reached == ["3000", "3000"]
