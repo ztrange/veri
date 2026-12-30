@@ -1,0 +1,31 @@
+"""What `launch_inputs.unusable` answers for a leaf's name, command, VERI_STEP and `.tdd/stop`."""
+import pytest
+from veri import launch_inputs
+
+PLAIN = ["develop-red", "true"]
+A_DIRECTORY = object()
+
+
+@pytest.mark.parametrize("argv, stop", [
+    (PLAIN, None),
+    (["develop-red", "true", "--step", "1"], None),
+    (["develop-red", "true", "--step"], None),
+    (["develop-red", "run-leaf.sh", "prompt.md"], None),
+    (["develop-red", "run-leaf.sh", "folder"], None),
+    (["develop-red", "other.sh", "gone.md"], None),
+    (PLAIN, "at-ledger\n"),
+    (PLAIN, A_DIRECTORY),
+], ids=["veri-step-unset-no-stop", "step-value", "step-last-word", "prompt-with-text", "prompt-directory",
+        "other-command-missing-file", "stop-at-ledger", "stop-directory"])
+def test_usable_inputs_answer_none(tmp_path, monkeypatch, argv, stop):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+    (tmp_path / "prompt.md").write_text("do it\n")
+    (tmp_path / "folder").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    if stop is A_DIRECTORY:
+        (tmp_path / ".tdd" / "stop").mkdir()
+    elif stop is not None:
+        (tmp_path / ".tdd" / "stop").write_text(stop)
+
+    assert launch_inputs.unusable(argv, "") is None
