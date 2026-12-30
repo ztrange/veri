@@ -1,15 +1,15 @@
 ### 📊 Metrics — issue 6607
 
-Wall time for the issue: 12836 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 17 of 17 planned.
-GitHub calls: 284; largest kinds: GET repos/{owner}/{repo}/issues/{n} 53, POST repos/{owner}/{repo}/issues/{n}/comments 32, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 29
-Outcome: the run bailed — branch-rejected, a process failure.
+Wall time for the issue: 14791 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 2 s, excluded from it.
+Steps done: 18 of 18 planned.
+GitHub calls: 322; largest kinds: GET repos/{owner}/{repo}/issues/{n} 59, POST repos/{owner}/{repo}/issues/{n}/comments 36, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 31
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6609.
 Lane: ready-for-agent
 Bail: 1798607929 revise-exhausted
 Bail: 1798616082 branch-rejected
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $4.41 over 91 turns, in 3 sessions, on opus.
+Conductor own spending: $7.80 over 155 turns, in 4 sessions, on opus.
 Conductor context: first turn 22128 tokens, largest 138606 tokens
 Conductor context: first turn 22128 tokens, largest 146938 tokens
 Conductor context: first turn 22128 tokens, largest 94976 tokens
@@ -112,19 +112,19 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | legacy | 1 | 0 | 0 | 0 | 14 | 8 | 3 | 6 | 1058 | 40820 | 27010 | 0.08 |
-| plan | 2 | 2 | 0 | 0 | 105 | 92 | 18 | 22 | 13225 | 587836 | 167315 | 0.61 |
+| plan | 3 | 3 | 0 | 0 | 152 | 132 | 26 | 34 | 19116 | 856811 | 225072 | 0.84 |
 | diff | 8 | 4 | 0 | 0 | 1011 | 154 | 51 | 94 | 21221 | 945539 | 190398 | 0.78 |
-| red | 18 | 6 | 0 | 0 | 1055 | 425 | 149 | 248 | 62947 | 3393673 | 608489 | 2.67 |
+| red | 19 | 6 | 0 | 0 | 1128 | 481 | 168 | 272 | 72927 | 3827357 | 655769 | 2.93 |
 | green | 14 | 6 | 1 | 0 | 1009 | 321 | 102 | 170 | 45549 | 2183309 | 387020 | 1.87 |
 | refactor | 9 | 1 | 1 | 0 | 411 | 190 | 50 | 80 | 25731 | 877942 | 257407 | 1.08 |
-| pin | 5 | 5 | 0 | 0 | 109 | 58 | 24 | 44 | 8638 | 386115 | 110314 | 0.40 |
+| pin | 6 | 6 | 0 | 0 | 131 | 71 | 29 | 52 | 10498 | 455311 | 133274 | 0.48 |
 | prose | 15 | 0 | 0 | 0 | 298 | 268 | 15 | 30 | 45677 | 97888 | 301138 | 1.22 |
 | skill-edit | 7 | 0 | 0 | 0 | 82 | 65 | 34 | 58 | 9614 | 1156383 | 307630 | 0.98 |
 | trace-rows | 7 | 0 | 0 | 0 | 172 | 156 | 67 | 84 | 22428 | 886739 | 194475 | 0.80 |
 | predicate | 1 | 0 | 0 | 0 | 10 | 7 | 3 | 6 | 862 | 34909 | 8499 | 0.03 |
 | cover | 1 | 0 | 0 | 0 | 1137 | 26 | 9 | 18 | 3746 | 195987 | 64583 | 0.22 |
 | test-quality | 1 | 0 | 0 | 0 | 54 | 52 | 11 | 12 | 7022 | 333937 | 126231 | 0.42 |
-| branch | 3 | 0 | 3 | 0 | 3310 | 167 | 45 | 50 | 25505 | 792359 | 347950 | 1.20 |
+| branch | 4 | 1 | 3 | 0 | 4626 | 224 | 61 | 68 | 33777 | 1028758 | 481370 | 1.64 |
 
 #### REJECT outcomes
 
@@ -132,14 +132,14 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | green | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | refactor | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| branch | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| branch | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 29 | 0 | 0 | 0 | 2924 | 687 | 227 | 396 | 98302 | 5632643 | 1087340 | 4.49 |
-| verifier | claude-sonnet-5-6 | 36 | 24 | 5 | 0 | 5222 | 836 | 272 | 384 | 122470 | 4401187 | 1227015 | 4.73 |
+| developer | claude-sonnet-5-6 | 30 | 0 | 0 | 0 | 2997 | 743 | 246 | 420 | 108282 | 6066327 | 1134620 | 4.76 |
+| verifier | claude-sonnet-5-6 | 39 | 27 | 5 | 0 | 6607 | 946 | 301 | 422 | 138493 | 4975757 | 1441152 | 5.49 |
 | developer | claude-opus-5-6 | 5 | 0 | 0 | 0 | 251 | 133 | 33 | 54 | 17160 | 625335 | 175336 | 0.94 |
 
 #### Revise-green, by model
@@ -185,6 +185,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: a repaired behaviour named on a later `UNPINNED:` line, after a new one, still bails `branch-rejected` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 28 | 13 | 22 | 4428 | 252796 | 62250 | 0.23 | 171 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: when several behaviours in one REJECT came back after repair, the bail's note names each of them ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 34 | 14 | 24 | 5080 | 254413 | 48019 | 0.20 | 181 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: a REJECT with no `UNPINNED:` line is compared with its repaired steps by its reason without the `MOVED_GAP:` lines ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 40 | 12 | 24 | 6192 | 363747 | 75676 | 0.29 | 178 | unknown | unknown | unknown |  |  | pin |
+| When `bail.sh` exits 2 on a `branch-rejected` bail, the `verify-branch` stage exits 2 and not 1, both with the repair rounds spent and with a repaired behaviour returning: one new small in-process case in `skills/tdd/scripts/tests/py/unit/test_verify_branch.py`, parametrized over the two ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 69 | 24 | 32 | 11840 | 502880 | 70240 | 0.34 | 222 | unknown | unknown | unknown |  |  | pin |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -215,31 +216,31 @@ Stopped: nothing-structural
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 61 | 50 | 53 | 101 | 0 | 48 | 93 | 0 | 48 | 56 | 81 | 0 | 48 | 50 | 50 | 49 | 48 | 49 | 83 | 0 | 51 | 82 | 0 | 49 | 53 | 48 | 48 | 51 | 48 | 49 | 83 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 10 | 7 | 12 | 11 | 24 | 23 | 0 | 15 | 11 | 10 | 12 | 0 | 10 | 12 | 12 | 0 | 11 | 11 | 11 | 11 | 22 | 10 | 7 | 11 | 12 | 10 | 10 | 10 | 12 | 0 | 10 | 12 | 10 | 11 | 12 | 0 | 29 | 62 | 8 | 8 | 8 | 8 | 3 | 11 | 63 | 7 | 10 | 61 | 11 | 12 | 11 | 10 | 12 | 0 | 10 | 12 | 11 |
-| target | 3 | 0 | 2 | 2 | 0 | 3 | 2 | 3 | 3 | 2 | 2 | 2 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 61 | 50 | 53 | 101 | 0 | 48 | 93 | 0 | 48 | 56 | 81 | 0 | 48 | 50 | 50 | 49 | 48 | 49 | 83 | 0 | 51 | 82 | 0 | 49 | 53 | 48 | 48 | 51 | 48 | 49 | 83 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 10 | 7 | 12 | 11 | 24 | 23 | 0 | 15 | 11 | 10 | 12 | 0 | 10 | 12 | 12 | 0 | 11 | 11 | 11 | 11 | 22 | 10 | 7 | 11 | 12 | 10 | 10 | 10 | 12 | 0 | 10 | 12 | 10 | 11 | 12 | 0 | 29 | 62 | 8 | 8 | 8 | 8 | 3 | 11 | 63 | 7 | 10 | 61 | 11 | 12 | 11 | 10 | 12 | 0 | 10 | 12 | 11 | 10 |
+| target | 3 | 0 | 2 | 2 | 0 | 3 | 2 | 3 | 3 | 2 | 2 | 2 | 3 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 394 |
-| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 296 |
+| preflight | 5 | 5 | 0 | 0 | 0 | 0 | 524 |
+| baseline | 5 | 5 | 0 | 0 | 0 | 0 | 399 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 96 |
-| push | 25 | 25 | 0 | 0 | 0 | 0 | 50 |
+| push | 26 | 26 | 0 | 0 | 0 | 0 | 52 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 17 | 3 | 0 | 9 | 5 | 0 | 35 |
+| rebase | 20 | 3 | 0 | 10 | 7 | 0 | 38 |
 | refactor-loop | 5 | 5 | 0 | 0 | 0 | 0 | 1152 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 1159 |
-| branch-checks | 6 | 6 | 0 | 0 | 0 | 0 | 679 |
+| branch-checks | 7 | 7 | 0 | 0 | 0 | 0 | 790 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 672 | 1032 | 338997 | 16125435 | 3429915 | 16.78 |
+| total | 784 | 1178 | 392544 | 22262550 | 3918322 | 21.19 |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -256,8 +257,8 @@ Green rejects by check: unnamed 1
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 31 | 308262 | 198390 | 62 |
-| verifier | claude-sonnet-5-6 | 36 | 320419 | 261881 | 72 |
+| developer | claude-sonnet-5-6 | 32 | 318331 | 205003 | 64 |
+| verifier | claude-sonnet-5-6 | 39 | 372193 | 281720 | 78 |
 | developer | claude-opus-5-6 | 3 | 48837 | 0 | 6 |
 | grader | claude-sonnet-5-5 | 15 | 301138 | 97888 | 30 |
 | author | claude-sonnet-5-6 | 7 | 244550 | 46270 | 14 |
