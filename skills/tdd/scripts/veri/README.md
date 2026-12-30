@@ -1441,6 +1441,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `metrics_fold`: a run's journal read into the figures of its metrics report: `Fold`, `fold`, `session_spend` and `Journal(issue, path, ledger, run=BESIDE)`, which says what `fold(journal, cut=False)` reads (`run` `None`: the journal alone); `metrics` imports it.
 - `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts` (and the `FIRST` and `RESUME` mode names and the `NEW_SKILL` setting name), which `run_conductor` and `conductor_pin` import.
 - `metrics_refactor`: the refactor and structural pass figures of a metrics report; `metrics_fold` imports it.
+- `metrics_attempts`: the attempts a run's event log spent and which were lost; `metrics_tally` imports it.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
@@ -1604,8 +1605,8 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics_print
 - `layout(f)`, `outcome(f)`: a `Fold` laid out as the markdown report's lines, and the run's outcome line; `metrics` re-exports them.
-- `COUNTS`, `STEP_COUNTS`, `TIMES`, `WALL`, `API`, `COSTS`, `COST_COLUMNS`, `PHASE_COLUMNS`, `LAUNCH_COLUMNS`, `LOST_COLUMNS`, `FIRST_TURN`, `MARK_COLUMNS`: the report's columns, as `(heading, key)` pairs or keys; `metrics` and `metrics_tally` tally under them.
-- `REWORK_COST`, `REWORK_WALL`, `WASTE_COST`, `WASTE_WALL`, `MONEY`, `KIND`, `LEAVES`, `UNKNOWN`, `NOT_APPLICABLE`: the rework and waste keys, the dollar columns and the table's words; `metrics` and `metrics_tally` read them.
+- `COUNTS`, `STEP_COUNTS`, `TIMES`, `WALL`, `API`, `COSTS`, `COST_COLUMNS`, `PHASE_COLUMNS`, `LAUNCH_COLUMNS`, `LOST_COLUMNS`, `FIRST_TURN`, `MARK_COLUMNS`: the report's columns, as `(heading, key)` pairs or keys; `metrics`, `metrics_tally` and `metrics_attempts` tally under them.
+- `REWORK_COST`, `REWORK_WALL`, `WASTE_COST`, `WASTE_WALL`, `MONEY`, `KIND`, `LEAVES`, `UNKNOWN`, `NOT_APPLICABLE`: the rework and waste keys, the dollar columns and the table's words; `metrics`, `metrics_tally` and `metrics_attempts` read them.
 - `BUDGETS`, `UNBUDGETED_PHASES`, `CROSSED`, `SPLIT`, `CELL_MARKS`, `STAGE_HEADINGS`: the budget table's rows, its phases without a budget, its cell marks and the stage table's headings; `metrics` re-exports them.
 
 ## metrics_runs
@@ -1614,6 +1615,9 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `reworded(marks)`: the journal with `step-reworded` lines applied, and the former texts.
 - `reject_outcome(reject, later)`, `reject_outcomes(marks)`, `REJECT_OUTCOMES`, `rejects_json(outcomes, wanted)`: what each REJECT verdict led to, and its counts.
 - `span(start, end)`, `whole(text)`: seconds between two readings and a whole-number mark value, both None when unknown; `metrics_fold` uses `span` and `metrics` uses `whole`.
+
+## metrics_attempts
+- `Attempts()`: each attempt's wall seconds and dollars per conductor launch, and `lost(phases)`, the rework and waste by phase; `metrics_tally.Tally` holds one.
 
 ## metrics_tally
 - `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics_fold` uses them.
