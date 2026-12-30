@@ -1039,6 +1039,26 @@ def test_a_go_repository_whose_tracked_root_go_mod_is_missing_from_the_working_t
         0, others, [], {key: [True] for key in absent})
 
 
+def test_a_go_repository_with_no_root_go_mod_on_disk_and_no_declared_fast_command_leaves_the_three_run_figures_out(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("# notes\n")
+    (tmp_path / "main.go").write_text("package main\nfunc main() {}\n")
+    (tmp_path / "main_test.go").write_text("package main\nfunc TestOne(t *testing.T) {}\n")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "CLAUDE.md\0go.mod\0main.go\0main_test.go\0", ""),
+                            "go list": (0, "", "")},
+                           default=(1, "", ""))
+    absent = ("unit_tests", "unit_seconds", "functions_tested")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = {key: [bool(re.search(r"fast|test command|go\.mod", line, re.IGNORECASE)) for line in err.splitlines()
+                   if re.search(rf"\b{key}\b", line)] for key in absent}
+    assert (code, printed.get("commit"), [key for key in absent if key in printed], named) == (
+        0, SHA, [], {key: [True] for key in absent})
+
+
 def test_the_temporary_folder_of_the_python_fast_runs_coverage_data_is_removed_after_the_measurement(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {"app.py": "def main():\n    return 0\n", "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}

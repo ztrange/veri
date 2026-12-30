@@ -185,6 +185,8 @@ def go_entered(profile, names):
 
 def go_fast_run_figures(unit_tests, names):
     command = detect_test_command.resolved("fast", "", ".")
+    if command is None:
+        return {}, {}
     with tempfile.TemporaryDirectory() as scratch:
         profile = os.path.join(scratch, "profile")
         flags = f"{os.environ.get('GOFLAGS', '')} -coverpkg=./... -coverprofile={profile} -count=1"
