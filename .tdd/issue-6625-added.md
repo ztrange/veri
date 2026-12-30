@@ -4,4 +4,4 @@
 - [x] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_session_cost.py::test_a_stop_payload_whose_transcript_cost_equals_the_last_recorded_cost_appends_nothing: the last recorded cost, and so the expected unchanged file, is computed by `metrics_fold.session_spend` instead of written as a literal; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a turn on an unnamed model whose only tokens are input tokens makes the session cost null ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a turn on an unnamed model whose only tokens are cache-read tokens makes the session cost null ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a turn on an unnamed model whose only tokens are cache-write tokens makes the session cost null ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: a turn on an unnamed model whose only tokens are cache-write tokens makes the session cost null ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
