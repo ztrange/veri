@@ -12,3 +12,4 @@
 - test-only | Duplicated Code: Extract Function — move the repeated setup in the `test_6607_*` cases of `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` (worktree, preflight, spec, reason, branch base, ledger, and the stubbed `launch`, `call` and `run_script`) into one shared helper
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_verify_branch.py` (over 400 lines), moving the branch-repair cases into their own module
 taken | Magic Literal: Replace Magic Literal — "verify-branch" is still written out in `fused_step.inputs`, `OWNER` and `reject_branch` in `skills/tdd/scripts/veri/verify_branch.py`; it is not duplication removal, so I left it
+not-done | uncovered | Magic Literal: Replace Magic Literal — "verify-branch" is still written out in `fused_step.inputs`, `OWNER` and `reject_branch` in `skills/tdd/scripts/veri/verify_branch.py`; it is not duplication removal, so I left it
