@@ -61,4 +61,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a non-zero return from posting the row-reworded comment, as opposed to a raised NoAnswer, exits 2 ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a `### ✏️ Row reworded` comment is recognised as one of veri's own comments (`VERI_COMMENT_PREFIXES`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ ⟂ retired already holds
 - [x] fix what verify-branch rejected: UNPINNED: `row-reworded` is a valid `kind` of the `comment-queued` event ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ ⟂ retired already holds
-- [ ] fix what verify-branch rejected: UNPINNED: with several untraced rows, a failed first correction launches no leaf for the later rows ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: with several untraced rows, a failed first correction launches no leaf for the later rows ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧

@@ -997,3 +997,19 @@ def test_a_pass_on_a_row_under_a_new_unit_heading_replaces_that_row_on_github_66
                           {"develop-row": "ROW A2 " + new_text, "verify-row": "PASS true of the code"})
 
     assert written == [body.replace(ROW_TEXT, new_text)]
+
+
+def test_a_failed_correction_of_the_first_of_two_untraced_rows_launches_no_leaf_for_the_second_6608(
+        tmp_path, monkeypatch, run_cli):
+    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+            + "| A2 | %s | shape |\n| A3 | The widget is light. | mass |\n" % ROW_TEXT)
+    ran = []
+
+    launched = _launched_by_the_step(
+        tmp_path, monkeypatch, run_cli, body,
+        {"develop-row": ["CANNOT A2 no true text keeps the ask", "CANNOT A3 no true text keeps the ask"]},
+        ran, untraced="A2 A3")
+
+    code, _, err = ran
+    assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")], code) == (
+        ["develop-row"], 1), err
