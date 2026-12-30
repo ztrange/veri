@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import shutil
 import subprocess
 import venv
 from pathlib import Path
@@ -16,6 +17,7 @@ import pytest
 
 from conftest import STARTS_PYTEST_EXEMPT
 from repo_builder import commit_all, git, new_repo
+from stub_script import write_stub
 
 
 def lines(count):
@@ -482,3 +484,37 @@ def test_build_bytes_of_a_go_repository_with_a_cmd_folder_sums_the_programs_of_c
     code, out, _ = run_cli(codebase_health, [], cwd=repo)
 
     assert (code, json.loads(out or "{}").get("build_bytes")) == (0, sum(program.stat().st_size for program in built))
+
+
+@pytest.mark.process("git ls-files and a real go, behind a script noting where each program is built")
+def test_the_folder_a_go_measurement_builds_into_is_outside_the_repository_and_gone_once_the_command_has_ended(
+        tmp_path, run_cli, monkeypatch):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    monkeypatch.delenv("GOFLAGS", raising=False)
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./...`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "cmd/one/main.go": "package main\n\nfunc main() {}\n",
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+    outputs = tmp_path / "outputs"
+    (tmp_path / "bin").mkdir()
+    write_stub(tmp_path / "bin" / "go",
+               'previous=\n'
+               'for argument in "$@"; do\n'
+               f'  [ "$previous" = -o ] && printf \'%s\\n\' "$argument" >> \'{outputs}\'\n'
+               '  previous=$argument\n'
+               'done\n'
+               f'exec \'{shutil.which("go")}\' "$@"\n')
+    monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    noted = outputs.read_text().splitlines() if outputs.exists() else []
+    folders = [(repo / output).parent.resolve() for output in noted]
+    assert (code, json.loads(out or "{}").get("build_bytes", 0) > 0, len(folders),
+            [folder.is_relative_to(repo.resolve()) or folder.exists() for folder in folders]) == (0, True, 1, [False])
