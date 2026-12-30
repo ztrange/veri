@@ -52,3 +52,19 @@ def test_the_queries_answer_over_a_repository_of_three_commits(tmp_path, monkeyp
         ["test_x.py"],
         {second}, second,
     )
+
+
+@pytest.mark.process("git")
+def test_paths_changed_answers_a_rename_as_both_of_its_paths_6647(tmp_path, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "test_held.py").write_text("def test_one():\n    assert 1\n")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-q", "-m", "plan: scope")
+    git(tmp_path, "mv", "test_held.py", "test_moved.py")
+    git(tmp_path, "commit", "-q", "-m", "refactor: rename")
+    monkeypatch.chdir(tmp_path)
+
+    answered = case_history.paths_changed("HEAD")
+
+    assert sorted(filter(None, answered)) == ["test_held.py", "test_moved.py"]
