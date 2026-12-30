@@ -3739,3 +3739,30 @@ def test_6585_a_budget_that_ends_during_the_commands_run_of_the_first_of_three_g
     assert (code, out, now[0] - 1000.0) == (2, answers, 100.0), err
     assert runs == [("run-the-tests", b"kept\n"), ("run-the-tests", b"first\n")]
     assert (tmp_path / "one.py").read_bytes() == b"kept\n"
+
+
+def test_6585_a_red_group_whose_rows_are_all_caught_by_a_test_file_gets_no_further_command_run(
+    run_cli, fake_processes, tmp_path
+):
+    given_file = "tests/test_one.py"
+    names = ["first", "second"]
+    for name in names:
+        (tmp_path / f"{name}.py").write_bytes(b"kept\n")
+    (tmp_path / "CLAUDE.md").write_text("veri: quiet test files: run-quiet --short\n")
+    rows = [{"name": name, "file": f"{name}.py", "old": "kept", "new": "broken"} for name in names]
+    (tmp_path / "breaks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    command_runs = []
+
+    def red_with_any_break(line, **kwargs):
+        broken = {name for name in names if (tmp_path / f"{name}.py").read_bytes() == b"broken\n"}
+        if line == "run-the-tests":
+            command_runs.append(broken)
+        return (int(bool(broken)), "", "")
+
+    fake_processes.answers({"git rev-parse --show-toplevel": (0, f"{tmp_path}\n", "")}, default=red_with_any_break)
+
+    break_check = importlib.import_module("veri.break_check")
+    code, out, err = run_cli(break_check, ["breaks.jsonl", given_file, "--", "run-the-tests"], cwd=tmp_path)
+
+    assert command_runs == [set(), set(names)], (out, err)
+    assert (code, out) == (0, "first: caught\nsecond: caught\n"), err
