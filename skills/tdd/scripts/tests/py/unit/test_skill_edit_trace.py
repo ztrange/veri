@@ -25,15 +25,22 @@ def test_a_traced_line_whose_third_word_is_not_file_and_line_is_no_answer_naming
     ("Run this:\n```\nx={}\n```\nThe CLI ignores it.", "``` x=4 ```"),
     ("Run this:\n\n```\necho Done.\n\nx={}\n```\n\nThe CLI ignores it.", "``` echo Done. x=4 ```"),
     ("- Run this:\n\n  ```\n  x={}\n  ```\n\nThe CLI ignores it.", "``` x=4 ```"),
-    ("- Run this:\n\n  ```\n  echo Done.\n\n  x={}\n  ```\n\nThe CLI ignores it.", "``` echo Done. x=4 ```"),
-], ids=["blank-lines-around", "no-blank-lines", "blank-line-and-full-stop-inside", "indented-under-list-item",
-        "indented-with-blank-line-and-full-stop-inside"])
+], ids=["blank-lines-around", "no-blank-lines", "blank-line-and-full-stop-inside", "indented-under-list-item"])
 def test_a_change_only_inside_a_code_fence_returns_that_fence_alone_6616(text, fence):
     skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
 
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == [fence]
+
+
+def test_a_change_inside_a_list_indented_fence_holding_a_blank_line_and_a_full_stop_returns_that_fence_alone_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "- Run this:\n\n  ```\n  echo Done.\n\n  x={}\n  ```\n\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["``` echo Done. x=4 ```"]
 
 
 def test_a_mid_line_mention_of_three_backticks_above_a_fence_leaves_a_change_inside_it_that_fence_alone_6616():
@@ -128,6 +135,20 @@ def test_a_changed_fence_between_two_changed_paragraphs_returns_between_their_ch
     "1. ```\n   ls\n   ```\n\n```\nx={}\n```\nThe CLI ignores it.",
 ], ids=["bullet-marker", "number-marker"])
 def test_a_fence_opening_on_a_list_marker_line_leaves_a_change_inside_a_later_fence_that_fence_alone_6616(text):
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["``` x=4 ```"]
+
+
+@pytest.mark.parametrize("text", [
+    "* ```\n  ls\n  ```\n\n```\nx={}\n```\nThe CLI ignores it.",
+    "+ ```\n  ls\n  ```\n\n```\nx={}\n```\nThe CLI ignores it.",
+    "1) ```\n   ls\n   ```\n\n```\nx={}\n```\nThe CLI ignores it.",
+    "- - ```\n    ls\n    ```\n\n```\nx={}\n```\nThe CLI ignores it.",
+], ids=["star-marker", "plus-marker", "parenthesis-number-marker", "nested-bullet-markers"])
+def test_a_fence_opening_on_any_other_list_marker_line_leaves_a_change_inside_a_later_fence_that_fence_alone_6616(text):
     skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
 
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
