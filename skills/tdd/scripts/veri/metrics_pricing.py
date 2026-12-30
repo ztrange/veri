@@ -1,10 +1,12 @@
 """The report's pricing: what a turn's usage and a transcript's turns cost."""
+import collections
 import datetime
 
 from prices import PRICES, cache_write_tokens, family
 
 TURN_RATES = {"input_tokens": "input", "output_tokens": "output",
               "cache_read_input_tokens": "cache_read"}
+ANY_RATE = collections.defaultdict(lambda: 1.0)
 
 
 def usage_dollars(usage, prices):
@@ -32,6 +34,9 @@ def priced_turns(rows, since=None, until=None):
         model_family = family(message["model"])
         turns += 1
         cache_read += usage["cache_read_input_tokens"]
-        if model_family:
+        if not model_family:
+            if usage_dollars(usage, ANY_RATE):
+                dollars = None
+        elif dollars is not None:
             dollars += usage_dollars(usage, PRICES[model_family])
     return turns, cache_read, dollars
