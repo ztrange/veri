@@ -46,9 +46,11 @@ PUNCTUATION = "();<>|&\n"
 
 JOINERS = {"", "|", ";", "&&", "||"}
 
+REDIRECTS = {">": "/dev/null", ">&": r"\d"}
+
 
 def only_reads(command):
-    """Whether the shell line `command` runs only READING_COMMANDS and assignments, joined by JOINERS."""
+    """Whether `command` runs only READING_COMMANDS and assignments, joined by JOINERS, redirected by REDIRECTS."""
     if "`" in command or "$(" in command:
         return False
     lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
@@ -57,9 +59,15 @@ def only_reads(command):
         words = list(lexer)
     except ValueError:
         return False
-    name = None
+    name, target = None, None
     for word in words:
-        if not word.strip(PUNCTUATION):
+        if target:
+            if not re.fullmatch(target, word):
+                return False
+            target = None
+        elif word in REDIRECTS:
+            target = REDIRECTS[word]
+        elif not word.strip(PUNCTUATION):
             if word.replace("\n", "") not in JOINERS:
                 return False
             name = None
