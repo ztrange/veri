@@ -28,4 +28,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a fence whose closing line is indented with a tab is read as closed there ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧ ⟂ retired already holds
 - [x] fix what verify-branch rejected: UNPINNED: a tilde fence longer than three tildes is read as one fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fence after a list marker followed by more than one space is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a fence after a list marker followed by a tab is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
+- [x] fix what verify-branch rejected: UNPINNED: a fence after a list marker followed by a tab is read as a fence ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 3⟧
