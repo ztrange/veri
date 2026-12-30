@@ -113,6 +113,8 @@ def size_figures(names):
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
+    for key in ("unit_tests", "unit_seconds", "functions_tested"):
+        left_out(key, "no fast test command was run")
     if language == ".py":
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))

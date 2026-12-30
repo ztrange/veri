@@ -478,3 +478,28 @@ def test_a_go_require_block_with_no_closing_parenthesis_leaves_both_dependency_c
     assert (code, json.loads(out or "{}"), {key: len(lines) for key, lines in named.items()}) == (
         0, others, {"dependencies": 1, "dependencies_direct": 1})
     assert all(re.search(r"go\.mod|require", lines[0]) for lines in named.values())
+
+
+def test_a_repository_with_no_fast_command_leaves_unit_tests_unit_seconds_and_functions_tested_out_and_names_each(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    files = {"app.py": "def main():\n    return 0\n", "test_app.py": "def test_main():\n    pass\n",
+             "requirements.in": "alpha\n", "requirements.txt": "alpha==1.0\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "python3 -m pytest": (0, "test_app.py::test_main\n", "")},
+                           default=(1, "", ""))
+    others = {"commit": SHA, "cores": 2, "total_tests": 1, "functions": 1, "code_files": 1, "code_lines": 2,
+              "test_files": 1, "test_lines": 2, "code_files_over": 0, "test_files_over": 0, "dependencies": 1,
+              "dependencies_direct": 1}
+    absent = ("unit_tests", "unit_seconds", "functions_tested")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = {key: [line for line in err.splitlines() if re.search(rf"\b{key}\b", line)] for key in absent}
+    assert (code, printed, {key: len(lines) for key, lines in named.items()}) == (
+        0, others, dict.fromkeys(absent, 1))
+    assert all(re.search("fast|test command", lines[0], re.IGNORECASE) for lines in named.values())
