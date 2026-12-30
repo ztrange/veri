@@ -27,10 +27,12 @@ from metrics_runs import span
 from metrics_sessions import COST_KEY, DOLLARS
 
 GREEN = "green"
+PIN = "pin"
+REFACTOR = "refactor"
 STEP = "step"
 PHASE = "phase"
 
-SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch", "diff", GREEN, "pin", "red")}
+SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch", "diff", GREEN, PIN, "red")}
 
 STEP_COLUMNS = STEP_COUNTS + TIMES + COST_COLUMNS
 
@@ -209,14 +211,14 @@ class Tally:
         step = line.get(STEP, "")
         if step:
             self.recovered.add(step)
-            self.step_mark(step)[KIND] = "pin"
+            self.step_mark(step)[KIND] = PIN
 
     def take_launch(self, line, attempt):
         step = line.get(STEP, "")
         phase = line.get(PHASE, "")
         attempt_no = line.get("attempt", "")
         self.launched[(step, phase, attempt_no)] = line
-        if phase in ("red", "pin", GREEN) or phase.startswith("red-"):
+        if phase in ("red", PIN, GREEN) or phase.startswith("red-"):
             self.unsettled.add((step, phase, attempt_no))
         self.launch_names[(step, phase, attempt_no, line.get("actor"))] = line.get("name", "")
         self.step_mark(step).setdefault("leaf phases", set()).add(phase)
@@ -230,7 +232,7 @@ class Tally:
         self.add_seconds(Subject(phase, step, line), "wall s", seconds)
         if attempt is not None:
             attempt[WALL] += seconds
-        if phase == "refactor":
+        if phase == REFACTOR:
             self.open_pass(step)[WALL] += seconds
 
     def take_usage(self, line, attempt):
@@ -245,16 +247,16 @@ class Tally:
         word = line.get("verdict")
         if phase and step and word in ("PASS", "REJECT"):
             self.first_verdicts.setdefault((phase, step), word)
-        if phase == "pin" and word == "PASS" and step:
+        if phase == PIN and word == "PASS" and step:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
             self.rejected[id(attempt)] = (phase, attempt)
-        if phase in (GREEN, "pin") and word == "PASS":
+        if phase in (GREEN, PIN) and word == "PASS":
             self.settle(step)
         if phase == GREEN and word == "REJECT":
             self.green_rejects.append(
                 [step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")])
-        if phase == "refactor":
+        if phase == REFACTOR:
             current = self.open_pass(step)
             current["verdict"] = line.get("verdict", "")
             self.settle_pass(step, current)
@@ -301,7 +303,7 @@ class Tally:
             return False
         per_phase = self.step_mark(step).setdefault("revise phases", {})
         per_phase[phase] = (per_phase.get(phase, (0, ""))[0] + 1, line.get("budget", ""))
-        if phase == "refactor":
+        if phase == REFACTOR:
             self.open_pass(step)["revise"] += 1
         return True
 
@@ -318,7 +320,7 @@ class Tally:
             return False
         mark = self.step_mark(step)
         mark["transforms"] = line.get("transforms", "")
-        mark["refactor"] = line.get("budget", "")
+        mark[REFACTOR] = line.get("budget", "")
         mark["stopped"] = line.get("stopped", "")
         current = self.open_pass(step)
         self.passes[(step, line.get("pass", ""))] = (line, current)
@@ -337,7 +339,7 @@ class Tally:
 
     TAKERS = {
         "structural-pass": take_structural_pass,
-        "pin": take_pin,
+        PIN: take_pin,
         "launch": take_launch,
         "exit": take_exit,
         "usage": take_usage,
@@ -354,7 +356,7 @@ class Tally:
         "stop": take_launch_end,
         "bail": take_launch_end,
         **dict.fromkeys(("preflight-refused", "done"), take_clean_end),
-        "refactor": take_refactor,
+        REFACTOR: take_refactor,
         **dict.fromkeys(CELL_MARKS, take_cell_mark),
     }
 
@@ -365,7 +367,7 @@ class Tally:
         dollars = float(line.get(COST_KEY) or 0)
         if attempt is not None:
             attempt[DOLLARS] += dollars
-        if phase == "refactor":
+        if phase == REFACTOR:
             self.open_pass(step)[DOLLARS] += dollars
         if line.get("actor") == "conductor":
             self.conductor_lines.append({**line, COST_KEY: dollars})
