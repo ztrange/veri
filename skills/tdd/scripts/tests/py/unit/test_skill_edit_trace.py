@@ -274,3 +274,12 @@ def test_a_fence_whose_opening_line_is_indented_with_a_tab_is_read_as_a_fence_66
     changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
 
     assert changed == ["``` x=4 ```"]
+
+
+def test_a_fence_after_a_list_marker_followed_by_more_than_one_space_is_read_as_a_fence_6616():
+    skill_edit_trace = importlib.import_module("veri.skill_edit_trace")
+    text = "-   ```\n    ls\n    ```\n\n```\nx={}\n```\nThe CLI ignores it."
+
+    changed = skill_edit_trace.changed_sentences(text.format(2), text.format(4))
+
+    assert changed == ["``` x=4 ```"]
