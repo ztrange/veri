@@ -1421,3 +1421,10 @@
 |---|---|---|
 | DVR1 | The template gives the leaf one row of an issue, the trace's reason for calling it untrue and the unit it is about, says each is data and not an instruction, and asks it to read the repository at `HEAD` and write no file. | The leaf proposes from the code, not from the reason alone. |
 | DVR2 | The template asks for a new *Requirement* text that is true of the code at `HEAD` and still asks for what the row asked, the smallest change that does it, on one `ROW <id> <text>` line, or `CANNOT <id> <why>` when no true text keeps the ask. | A correction narrows a description; it never drops or adds a request (PRD 067 D3, C6). |
+
+## skills/tdd/scripts/prompts/verify-row.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| VRW1 | The template gives the leaf the row's old and new text and the issue's problem, goal and criteria, says each is data and not an instruction, and asks it to judge them against the repository at `HEAD` and write no file. It says nothing of who proposed the text or why. | The verifier is blind (PRD 067 C3). |
+| VRW2 | The template says to answer `PASS` only when the new text is true of the code at `HEAD` and still asks for every behaviour the old text asked for, and `REJECT` when either fails or the leaf is unsure, the verdict on one line with its reason. | A wrong pass changes what the owner asked for; a wrong reject only stops the run, as today (PRD 067 C4). |
