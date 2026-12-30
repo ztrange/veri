@@ -422,6 +422,18 @@ def test_6615_cd_a_lone_assignment_and_echo_beside_a_veri_script_leave_the_turn_
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
 
 
+def test_6615_a_cd_or_echo_writing_to_a_file_beside_a_veri_script_makes_the_turn_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = ["cd /r > /r/cd.log && $S/next-step.sh 6615", "$S/next-step.sh 6615; echo done > /r/note"]
+    records = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    for number, command in enumerate(commands, start=2):
+        records += [answered("t0"), *calling(turn(number, 150 + 10 * number), ("Bash", {"command": command}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 2}
+
+
 def test_6615_a_command_substitution_running_only_a_veri_script_inside_a_veri_script_s_line_leaves_the_turn_next(
         tmp_path, monkeypatch, capsys, metrics):
     command = 'VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-7.md)" $S/event.sh step-start'

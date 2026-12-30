@@ -63,7 +63,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a veri script piped (`|` or `||`) into another command is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a veri script followed on a new line by another command is `other`, not `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: only a `.sh` file counts as a veri script ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a `cd` or `echo` beside a veri script that writes to a file makes the turn `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a `cd` or `echo` beside a veri script that writes to a file makes the turn `other` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a command with no veri script among its parts is never `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: an exit 3 from an earlier session does not make a repeat in the next session `wait` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: an exit 3 followed by later turns' results is no longer "just exited", so a later repeat is not `wait` (the `results_over` marker) ⟦passes-at-base⟧ ⟦branch-repair⟧
