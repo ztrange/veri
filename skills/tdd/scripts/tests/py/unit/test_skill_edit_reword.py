@@ -480,3 +480,26 @@ def test_a_pass_answer_of_verify_row_replaces_a_next_or_reword_row_and_keeps_its
                           untraced=named)
 
     assert written == [body.replace(rows[target], rows[target].replace(ROW_TEXT, new_text))]
+
+
+def test_a_pass_answer_of_verify_row_writes_a_pipe_of_the_new_text_escaped_6608(
+        tmp_path, monkeypatch, run_cli, fake_processes):
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    target = "| A2 | %s | shape |" % ROW_TEXT
+    body = "## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n" + target + "\n"
+    written = []
+
+    def patch(line, **kwargs):
+        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
+        written.append(pathlib.Path(source[len("body=@"):]).read_text())
+        return 0, "{}", ""
+
+    processes = fake_processes.answers(
+        {"gh api repos/{owner}/{repo}/issues/7": (0, json.dumps({"body": body}), ""),
+         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
+
+    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
+                          {"develop-row": "ROW A2 The widget is round | oval.", "verify-row": "PASS true of the code"})
+
+    assert written == [body.replace(target, r"| A2 | The widget is round \| oval. | shape |")]

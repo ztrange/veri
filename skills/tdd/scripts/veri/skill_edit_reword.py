@@ -68,7 +68,7 @@ def _write_row(number, unit, read, new):
     if not targets:
         return False
     parts = re.split(r"(?<!\\)(\|)", lines[targets[0]])
-    parts[4] = " %s " % new
+    parts[4] = " %s " % new.replace("|", r"\|")
     lines[targets[0]] = "".join(parts)
     replace_body(number, "\n".join(lines))
     return True
