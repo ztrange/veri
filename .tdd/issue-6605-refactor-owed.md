@@ -281,7 +281,6 @@ not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures` (
 not-done | budget-spent | Magic Literal: Replace Magic Literal — the keys `"total_tests"` and `"functions"` are each written out 3 or more times in `skills/tdd/scripts/veri/codebase_health.py`
 not-done | budget-spent | Deep Nesting: Extract Function — move the per-file function counting in `size_figures`, with its `try`/`except SyntaxError`, into its own function so no statement sits 4 blocks deep
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name `".py"`, `".go"` and `"go.mod"` once in `codebase_health.py`; each is written out 3 or more times
-not-done | budget-spent | Leaky Scope: Move Statements into Function — `GO_REQUIRE`, `GO_COMMENT_LINE` and `GO_MODULE` are each used only by `go_dependencies`
 not-done | budget-spent | Mysterious Name: Rename Variable — in `go_dependencies`, `comments` holds what follows each module's version (often empty) and is counted as the modules
 not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, the statements under `for` > `if` > `if kind == "code"` > `try` (and under `for` > `if` > `if name.endswith("_test.go")` > `with`) sit more than 3 blocks deep; move the per-file counting into its own function
 not-done | budget-spent | Magic Literal: Replace Magic Literal — `".py"`, `".go"`, `"functions"` and `"total_tests"` are each written out 3 or more times in `codebase_health.py`
@@ -355,3 +354,4 @@ not-done | budget-spent | Long Function: Extract Function — `size_figures` in 
 not-done | budget-spent | Deep Nesting: Extract Function — in `size_figures`, the `_test.go` read (`with` inside `if`/`if`/`for`) and the `if language == ".go"` body (inside `try`/`if`/`for`) sit more than 3 blocks deep; move the per-file work into its own functions
 not-done | budget-spent | Repeated Switch: Extract Function — `size_figures` branches on `language` in three places (function counting, fast run, dependency and build figures); gather each language's handling in one place
 not-done | budget-spent | Magic Literal: Replace Magic Literal — `"go.mod"`, `"build_bytes"` and `"functions_tested"` are each written out 3 or more times in `codebase_health.py`
+applied | 96e9883376 | Leaky Scope: Move Statements into Function — `GO_REQUIRE`, `GO_COMMENT_LINE` and `GO_MODULE` are each used only by `go_dependencies`	refactor: move the go.mod patterns into go_dependencies (#6605)
