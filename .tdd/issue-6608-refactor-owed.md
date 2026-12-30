@@ -114,3 +114,10 @@
 - Long Function: Extract Function — `author_attempts` in `skills/tdd/scripts/veri/skill_edit_attempts.py` is over 30 lines; extract the judging of one attempt (guard, scope verdict, regrade, unchanged check) into its own function
 - Magic Literal: Replace Magic Literal — the `skill-edit-step.sh: no-verdict: ` prefix is written 3 times in `skills/tdd/scripts/veri/skill_edit_reword.py`
 - test-only | Duplicated Code: Extract Function — the row-correction cases in `skills/tdd/scripts/tests/py/unit/test_skill_edit_step.py` repeat the GitHub fakes (driver env removal, `gh api` answers, comment stub) and the prompt-recording `leaf.launch` wrapper; move them into shared helpers
+### When two rows are `UNTRACED` and `verify-row` passes both, both cells are replaced in the issue: an in-process case ⟦criterion 2⟧
+- Long Function: Extract Function — `traced` in `skills/tdd/scripts/veri/skill_edit_tracing.py` has 32 non-blank lines; the untraced-row correction loop and its `row-untraced` bail could become their own function. Left because it is not duplication removal.
+- test-only | Duplicated Code: Extract Function — in `test_skill_edit_reword.py`, the `patch` stand-in that reads the `body=@` file and records it repeats at about five sites, including this step's new two-row case; one shared helper would answer it.
+- test-only | Duplicated Code: Extract Function — in the same file, the two `delenv` lines, the two-row requirements `body` and the `no-verdict:` line scan repeat across many cases.
+- test-only | Long Function: Extract Function — `_launched_by_the_step` (41 lines) and the first `develop_row` case (31 lines) in the same file are over 30 lines.
+- test-only | Long Parameter List: Introduce Parameter Object — `_launched_by_the_step` takes 10 parameters.
+- test-only | Large Module: Extract Class — `test_skill_edit_reword.py` is over 400 lines.
