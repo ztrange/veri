@@ -102,3 +102,30 @@ def test_total_tests_counts_each_collected_case_when_the_repositorys_pytest_ini_
     code, out, _ = run_cli(codebase_health, [], cwd=repo)
 
     assert (code, json.loads(out or "{}").get("total_tests")) == (0, 4)
+
+
+@pytest.mark.process("git ls-files and a real pytest run by the repository's declared fast command")
+def test_unit_tests_is_the_passed_skipped_xfailed_and_xpassed_cases_of_a_run_of_the_fast_command(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest fast`\n")
+    (repo / "fast").mkdir()
+    (repo / "fast" / "test_fast.py").write_text(
+        "import pytest\n\n\n"
+        '@pytest.mark.parametrize("n", [1, 2, 3])\n'
+        "def test_passes(n):\n    pass\n\n\n"
+        "def test_skipped():\n    pytest.skip('no')\n\n\n"
+        "@pytest.mark.xfail\n"
+        "def test_xfailed():\n    assert False\n\n\n"
+        "@pytest.mark.xfail\n"
+        "def test_xpassed():\n    pass\n")
+    (repo / "slow").mkdir()
+    (repo / "slow" / "test_slow.py").write_text("def test_outside_the_fast_command():\n    pass\n")
+    commit_all(repo, "cases")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, json.loads(out or "{}").get("unit_tests")) == (0, 6)

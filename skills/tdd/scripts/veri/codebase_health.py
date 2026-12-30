@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 
+import detect_test_command
 import entry
 import git
 
@@ -23,6 +24,7 @@ NAMED_PACKAGE = re.compile(r"^(\w[\w.-]*)", re.MULTILINE)
 GO_REQUIRE = re.compile(r"^require (?:\(((?://.*$|[^)/]|/(?!/))*)\)|(.*))", re.MULTILINE)
 GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
 GO_MODULE = re.compile(r" v\S+(.*)")
+PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
 GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
 
 
@@ -64,6 +66,16 @@ def python_total_tests():
         return {"total_tests": sum(b"::" in line for line in collection.stdout.splitlines())}
     left_out("total_tests", f"pytest collection exited {collection.returncode}")
     return {}
+
+
+def fast_run_figures():
+    command = detect_test_command.resolved("fast", "", ".")
+    if command is None:
+        return {}
+    run = subprocess.run(command, shell=True, capture_output=True)
+    if run.returncode:
+        return {}
+    return {"unit_tests": sum(map(int, PYTEST_RAN.findall(run.stdout)))}
 
 
 def package_count(key, names, files, package):
@@ -113,14 +125,16 @@ def size_figures(names):
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
-    for key in ("unit_tests", "unit_seconds", "functions_tested"):
-        left_out(key, "no fast test command was run")
     if language == ".py":
+        figures.update(fast_run_figures())
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
     else:
         figures.update(go_dependencies())
+    for key in ("unit_tests", "unit_seconds", "functions_tested"):
+        if key not in figures:
+            left_out(key, "no fast test command gave it")
     return figures
 
 
