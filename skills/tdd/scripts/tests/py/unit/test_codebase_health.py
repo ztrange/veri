@@ -78,3 +78,29 @@ def test_cores_is_the_count_of_the_machine_on_a_platform_that_gives_no_cpu_affin
     code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
 
     assert (code, json.loads(out or "{}").get("cores")) == (0, 8)
+
+
+def test_functions_counts_every_def_and_async_def_of_the_python_code_files_and_none_in_tests_strings_or_comments(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "app.py": ('"""\ndef in_a_docstring():\n"""\n'
+                   "# def in_a_comment():\n"
+                   "TEMPLATE = '''\ndef in_a_string():\n    pass\n'''\n"
+                   "def plain():\n"
+                   "    def nested():\n        pass\n"
+                   "async def waits():\n    pass\n"
+                   "class Box:\n"
+                   "    def method(self):\n        pass\n"
+                   "    async def async_method(self):\n        pass\n"),
+        "test_app.py": "def test_plain():\n    pass\n",
+        "tests/helper.py": "def helper():\n    pass\n",
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, "0123456789abcdef0123456789abcdef01234567\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), "")})
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions")) == (0, 5)

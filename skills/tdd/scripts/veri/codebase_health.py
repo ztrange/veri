@@ -1,5 +1,6 @@
 """codebase-health.sh's measurement of a repository, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import ast
 import fnmatch
 import json
 import os
@@ -25,9 +26,15 @@ def line_count(name):
         return sum(1 for _ in source)
 
 
+def function_count(name):
+    with open(name, "rb") as source:
+        tree = ast.parse(source.read())
+    return sum(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) for node in ast.walk(tree))
+
+
 def size_figures(names):
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
-               "code_files_over": 0, "test_files_over": 0}
+               "code_files_over": 0, "test_files_over": 0, "functions": 0}
     for name in names:
         if name.endswith(SOURCE_SUFFIXES) and not os.path.islink(name):
             kind = "test" if is_test_file(name) else "code"
@@ -35,6 +42,8 @@ def size_figures(names):
             count = line_count(name)
             figures[kind + "_lines"] += count
             figures[kind + "_files_over"] += count > LINE_LIMITS[kind]
+            if kind == "code" and name.endswith(".py"):
+                figures["functions"] += function_count(name)
     return figures
 
 

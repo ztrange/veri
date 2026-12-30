@@ -9,7 +9,7 @@
 - [x] `code_files_over` counts the code files longer than 400 lines and `test_files_over` the test files longer than 1,000, a file of exactly 400 or 1,000 lines not counted; one case over a tree holding a file at each limit and one a line past it ⟦criterion 1⟧
 - [x] `cores` is the number of processors in this process's CPU affinity, not the machine's count, on a platform that gives an affinity ⟦criterion 1⟧
 - [x] `cores` is the machine's processor count on a platform that gives no CPU affinity, such as macOS ⟦criterion 1⟧
-- [ ] `functions` in a Python repository is the number of `def` and `async def` functions and methods, nested ones among them, in its `.py` code files, those in test files, in strings and in comments not counted ⟦criterion 1⟧
+- [x] `functions` in a Python repository is the number of `def` and `async def` functions and methods, nested ones among them, in its `.py` code files, those in test files, in strings and in comments not counted ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] in a Python repository with a tracked `.py` code file that does not parse, `functions` is left out of the object and named with its reason in one stderr line, every other figure still printed, exit 0 ⟦criterion 4⟧
 - [ ] `functions` in a Go repository is the number of functions and methods declared in its `.go` code files, those in test files, in raw strings and in block comments not counted ⟦criterion 1⟧
 - [ ] `total_tests` in a Go repository is the number of top-level `Test` functions (`TestMain` is not one) in its `_test.go` files, whatever a file's `//go:build` line ⟦criterion 1⟧
