@@ -219,7 +219,6 @@ def size_figures(names):
                "code_files_over": 0, "test_files_over": 0, "functions": 0}
     unparsed = None
     functions = {}
-    reasons = {}
     go_unit_tests = 0
     language = ".go" if "go.mod" in names else ".py"
     for name in names:
@@ -248,15 +247,13 @@ def size_figures(names):
     if unparsed:
         del figures["functions"]
         left_out("functions", f"{unparsed} does not parse")
+    fast_figures, reasons = fast_run_figures(functions) if language == ".py" else go_fast_run_figures(go_unit_tests)
+    figures.update(fast_figures)
     if language == ".py":
-        fast_figures, reasons = fast_run_figures(functions)
-        figures.update(fast_figures)
         figures.update(python_total_tests())
         figures.update(package_count("dependencies", names, "requirements*.txt", PINNED_PACKAGE))
         figures.update(package_count("dependencies_direct", names, "requirements*.in", NAMED_PACKAGE))
     else:
-        fast_figures, reasons = go_fast_run_figures(go_unit_tests)
-        figures.update(fast_figures)
         figures.update(go_dependencies())
     for key in RUN_KEYS:
         if key not in figures:
