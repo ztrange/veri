@@ -424,3 +424,11 @@ def test_a_claim_id_with_more_than_one_letter_after_its_last_digit_is_turned_663
     normalised = claim_line.normalised("S1ab TRACED a:1", ("TRACED", "UNTRACED", "NOT-CODE"))
 
     assert normalised == "TRACED S1ab a:1"
+
+
+def test_a_claim_id_starting_with_a_digit_is_not_turned_6632():
+    claim_line = importlib.import_module("veri.claim_line")
+
+    normalised = claim_line.normalised("1S1 TRACED a:1", ("TRACED", "UNTRACED", "NOT-CODE"))
+
+    assert normalised == "1S1 TRACED a:1"
