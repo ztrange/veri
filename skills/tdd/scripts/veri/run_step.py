@@ -184,7 +184,7 @@ def main(argv):
     if isinstance(chosen, int):
         return chosen
     if not resumes(wt, n, chosen.order[chosen.start]):
-        wait_for_leaf(wt)
+        outlast_leaf(wt)
     return run_stages(at, chosen, hand, int(raw_slice))
 
 
