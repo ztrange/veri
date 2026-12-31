@@ -365,10 +365,13 @@ _Avoid_: repair pair
 **Extra-code step**:
 The one `⟦diff-checked⟧ ⟦branch-repair⟧` step `verify-branch` appends for a REJECT with
 `UNPINNED:` lines, naming every such behaviour. Its leaf deletes the code of each and answers one
-`NEEDED: <behaviour> | <why>` or `NOT_NEEDED: <behaviour> | <why>` line apiece. Each `NEEDED:`
-behaviour becomes a red/green `⟦branch-repair⟧` step, whose case may not pass before its code is
-written; each `NOT_NEEDED:` one stays out and is listed in the pull request under
-`## Extra code this run removed`.
+`NEEDED: <behaviour> | <why>` or `NOT_NEEDED: <behaviour> | <why>` line apiece. Where taking one
+out would need added code to put back what the branch base did, the leaf leaves that code and adds
+one more `NEEDED:` line, for that behaviour of the branch base, which the step does not name. Each
+`NEEDED:` behaviour, that one included, becomes a red/green `⟦branch-repair⟧` step, whose case may
+not pass before its code is written; each `NOT_NEEDED:` one is listed in the pull request under
+`## Extra code this run removed`. The developer's and the verifier's prompt of the step list the
+behaviours the run has already removed, without their reasons.
 _Avoid_: pin step
 
 ## Scope ladder
