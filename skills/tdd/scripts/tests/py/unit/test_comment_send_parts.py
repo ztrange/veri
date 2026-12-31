@@ -300,3 +300,17 @@ def test_no_later_part_is_sent_once_the_first_of_three_parts_has_failed(monkeypa
     comment_post.send_parts(comment_post.Comment("7", "red", "own\n" * 10000))
 
     assert posted == [first]
+
+
+def test_the_code_of_the_last_part_whose_comment_event_is_not_written_is_returned(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    event = importlib.import_module("event")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: URL)
+    monkeypatch.setattr(event, "append_at", lambda place, name, fields: 2)
+
+    code = comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"))
+
+    assert code == 2

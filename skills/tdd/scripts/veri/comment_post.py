@@ -47,8 +47,7 @@ def send_parts(comment, target=None):
                        taken=functools.partial(keep_held, held, uncarried))
         if code != 0:
             return code
-    deliver(delivery, comment._replace(body=joined(last)), taken=functools.partial(keep_held, held))
-    return 0
+    return deliver(delivery, comment._replace(body=joined(last)), taken=functools.partial(keep_held, held))
 
 
 def deliver(delivery, comment, taken):
