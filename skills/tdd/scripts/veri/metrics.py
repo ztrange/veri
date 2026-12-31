@@ -55,6 +55,7 @@ from metrics_runs import REJECT_OUTCOMES as REJECT_OUTCOMES
 from metrics_runs import RUN_ENDINGS as RUN_ENDINGS
 from metrics_runs import STAGE_ENDS as STAGE_ENDS
 from metrics_runs import STAGE_KEYS as STAGE_KEYS
+from metrics_runs import codebase_health
 from metrics_runs import cut_as_done as cut_as_done
 from metrics_runs import reject_outcome as reject_outcome
 from metrics_runs import reject_outcomes as reject_outcomes
@@ -134,6 +135,7 @@ def as_json(f):
             "conductor": conductor_json(f),
             "rework": {**rework, "conductor": rework.get("conductor"), "total": rework.get("total")}
                       if f.leaves else None,
+            "codebase_health": codebase_health(f.marks),
             "total": dict(json_row(f.total, COST_COLUMNS), includes_conductor=f.total_includes_conductor)}
 
 

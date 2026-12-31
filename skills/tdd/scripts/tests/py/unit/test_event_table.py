@@ -237,3 +237,18 @@ def test_6645_the_table_declares_caused_by_with_one_required_whole_caused_by_key
         for key in event_table.keys("caused-by")]
 
     assert declared == [("caused_by", ("whole", False), True)]
+
+
+def test_6606_the_table_declares_codebase_health_with_commit_and_cores_required_and_every_other_figure_optional():
+    from veri import event_table
+
+    optional = ("unit_tests", "total_tests", "unit_seconds", "functions", "functions_tested", "code_files",
+                "code_lines", "test_files", "test_lines", "code_files_over", "test_files_over", "build_bytes",
+                "dependencies", "dependencies_direct", "full_seconds")
+    declared = "codebase-health" in event_table.EVENTS and [
+        (key, event_table.format("codebase-health", key), key in event_table.required("codebase-health"))
+        for key in event_table.keys("codebase-health")]
+
+    assert declared == ([("commit", ("sha", False), True), ("cores", ("whole", False), True)]
+                        + [(key, ("whole", False), False) for key in optional]
+                        + [("full_source", (("run", "ci"), False), False)])

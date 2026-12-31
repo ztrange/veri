@@ -14,7 +14,7 @@ TITLE = "seam=pr-ready-wait code=1 reason=title next=%s\n" % ANCHOR
 STACKED = "seam=pr-ready-wait code=1 reason=stacked next=%s\n" % ANCHOR
 BODY = "seam=done code=1 reason=body next=%s\n" % ANCHOR
 EARLY = ("branch-gate.sh", "pr-prepare.sh", "pr-checks.sh", "verify-branch.sh")
-LATE = ("pr-ready-wait.sh", "pr-finish.sh")
+LATE = ("measure-health.sh", "pr-ready-wait.sh", "pr-finish.sh")
 CALLS = EARLY + LATE
 
 
@@ -38,18 +38,21 @@ def record(wt, n, seam):
 
 def run_stages(n, wt, stages, hands):
     """Call <stages> in order, stopping before one in <hands> and at the first non-zero exit (RPR3, RPR5): None when
-    every one exited 0, else the call's exit code. A 3 records its stage, so the next call resumes there. fused.call
-    prints each call's line and its stdout, so nothing here prints them again (RPR10)."""
+    every one exited 0, else the call's exit code. A 3, or a stop of pr-ready-wait, records its stage, so the next call
+    resumes there. fused.call prints each call's line and its stdout, so nothing here prints them again (RPR10)."""
     for stage in stages:
         if stage in hands:
             sys.stdout.write("seam=%s code=1 reason=hand next=%s\n" % (stage[:-3], ANCHOR))
             return 1
         code = fused.call(fused.script(stage), n)[0]
+        if stage == "measure-health.sh" and code not in (0, 3):
+            sys.stderr.write("run-pr.sh: measure-health exited %d\n" % code)
+            continue
         if code not in (0, 1, 2, 3):
             sys.stderr.write("run-pr.sh: %s exited %d\n" % (stage[:-3], code))
             return 2
         if code:
-            if code == 3:
+            if code == 3 or stage == "pr-ready-wait.sh":
                 record(wt, n, stage[:-3])
             why = " reason=rejected" if (stage, code) == ("verify-branch.sh", 1) else ""
             sys.stdout.write("seam=%s code=%d%s next=%s\n"

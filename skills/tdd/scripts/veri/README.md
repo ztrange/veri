@@ -422,6 +422,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `format(event, key)`: `(format, empty allowed)`, the format a `FORMATS` name or a tuple of values; `valid(event, key, value)`: whether a value matches it; `stated(event, key)`: the format in `JOURNAL.md`'s words.
 - `declaring(event, key)`: the table line to write to declare `key` for `event` (`event` None: the `CONTEXT` line).
 - `NO_VERDICT_CAUSE`: the `cause=` argument of a `relaunch` or `verdict` event that got no verdict.
+- `CODEBASE_HEALTH`: the name of the event that carries a run's codebase-health figures.
 
 ## pid_file
 - `number_in(file)`: the number on a pid file's first line, `None` when missing or malformed.
@@ -1526,6 +1527,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `pr-checks.sh`: the Draft PR step's sub-step 1 checks after `pr-prepare.sh`, in one call.
 - `pr-ready-wait.sh`: closing and pushing the run's record, then readying its PR and its first CI wait, in one call.
 - `run-pr.sh`: the Draft PR step's stages in one call, stopping at the title seam (`veri/run_pr.py`).
+- `measure-health.sh`: the Draft PR step's codebase-health stage, one detached `codebase-health.sh` recorded as a `codebase-health` event (`veri/measure_health.py`).
 - `pr-finish.sh`: the refactor-owed render after a green first CI wait, in one call.
 - `run-done.sh`: the run's done comment, in one call.
 - `stop-settle.sh`: a stop, STOPPING.md steps 1–6, settled in one call.
@@ -1668,6 +1670,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `reworded(marks)`: the journal with `step-reworded` lines applied, and the former texts.
 - `reject_outcome(reject, later)`, `reject_outcomes(marks)`, `REJECT_OUTCOMES`, `rejects_json(outcomes, wanted)`: what each REJECT verdict led to, and its counts.
 - `span(start, end)`, `whole(text)`: seconds between two readings and a whole-number mark value, both None when unknown; `metrics_fold` uses `span` and `metrics` uses `whole`.
+- `codebase_health(marks)`: the figures of the last `codebase-health` event, or None with no such event; `metrics` and `metrics_print` use it.
 
 ## metrics_tally
 - `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics_fold` uses them.
@@ -1697,6 +1700,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## plan_publish
 - `gh(where, *args, wt)`: one bounded, redacted `gh` call printed as an inner call, raising `Stop` at `where` on any exit but 0; its stdout otherwise.
+
+## preflight_baseline
+- `Launch`: what one preflight hands its baseline. `Settled`: what a passed baseline settles for preflight's printed lines.
+- `baseline_suite(launch, saved, got)`: the fast tier then the full tier; 0 with `got` filled once both passed, else the exit code preflight stops with (3: still waiting). `finish(n, wt, settled)`: writes and prints preflight's settled lines.
+- `push_workflow_name(wt)`: the one workflow triggered on `push`, as `gh run list --workflow` names it; None when none or more than one is.
 
 ## preflight_support
 - `SCRIPTS`: the scripts directory. `script(name)`: the path of `<name>` in it. `run_script(name, *args, cwd, env)`: one process, `(code, stdout, stderr)`. `label(name, *args)`: the call as printed. `call(name, *args, cwd, env)`: `run_script` printed as an inner call with its exit code. `checked(step, name, *args, ok, **kw)`: `call`'s stdout, raising `Stop(step, what, code)` on an exit not in `ok`.
@@ -1737,6 +1745,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `read(main)`: the records of `<main>`'s decision log, oldest first, `[]` when the file is missing; raises `Malformed` for a line that is not a decision record and `Unreadable` for a log that cannot be read.
 - `epoch(record)`: a record's `at` as epoch seconds.
 - `Malformed`, `Unreadable`: the two refusals `read` raises.
+
+## status_stack
+The stack and Waiting readers behind `status.sh --report`.
+- `ISO_UTC`: the `strptime` format of a UTC stamp ending in `Z`.
+- `stack_figures`, `stack_lines`, `stack_span`, `waiting_lines`: the report's stack and Waiting readers.
 
 ## status_snapshot
 - `read_snapshot()`, `snapshot_line()`, `eta_range(count)`: the report cache's reads and its status line.

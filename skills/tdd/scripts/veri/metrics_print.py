@@ -2,7 +2,7 @@
 from typing import NamedTuple
 
 from metrics_print_conductor import print_conductor
-from metrics_runs import REJECT_OUTCOMES, STAGE_KEYS, rejects_json
+from metrics_runs import REJECT_OUTCOMES, STAGE_KEYS, codebase_health, rejects_json
 from metrics_sessions import COST_KEY, DOLLAR_FIGURE, DOLLARS, UNPRICED
 from metrics_table import RIGHT, UNKNOWN, heading_block, row, table_head
 
@@ -179,6 +179,9 @@ def print_outcome(f):
           if largest else "GitHub calls: unknown")
     print_outcome_sentence(f)
     print("Lane: %s" % f.lane)
+    health = codebase_health(f.marks)
+    if health:
+        print("Codebase health: %s" % " ".join("%s=%s" % item for item in health.items()))
     for label, at, what in f.bails_and_switches:
         print("%s: %s %s" % (label, at, what or UNKNOWN))
     print_rework(f)

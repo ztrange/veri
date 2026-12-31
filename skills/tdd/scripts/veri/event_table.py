@@ -24,6 +24,7 @@ import json
 import re
 
 NO_VERDICT_CAUSE = "cause=no-verdict"
+CODEBASE_HEALTH = "codebase-health"
 COMMON = ("ts", "awake", "issue", "actor", "phase", "step", "event", "attempt", "skill_commit")
 # whole: decimal digits only; decimal: digits with at most one `.`; url: starts https:// or http://;
 # pr: a url or issue#<digits>; sha: 7 to 40 lowercase hex digits; json: parses as JSON; text: any string.
@@ -56,6 +57,11 @@ EVENTS = {
     "caused-by": "caused_by:whole",
     "ci-flake": "head:sha run:whole files:text",
     "ci-rerun": "head:sha run:whole files:text",
+    CODEBASE_HEALTH: "commit:sha cores:whole unit_tests?:whole total_tests?:whole unit_seconds?:whole"
+                       " functions?:whole functions_tested?:whole code_files?:whole code_lines?:whole"
+                       " test_files?:whole test_lines?:whole code_files_over?:whole test_files_over?:whole"
+                       " build_bytes?:whole dependencies?:whole dependencies_direct?:whole full_seconds?:whole"
+                       " full_source?:(run|ci)",
     "comment": _comment_entry("url:url"),
     "comment-held": "kind:(red|verify-red|green|verify-green|refactor|verify-refactor)",
     "comment-queued": _comment_entry("key:text"),

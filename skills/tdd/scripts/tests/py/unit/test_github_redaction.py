@@ -317,6 +317,7 @@ GH_SITES = {
     ("preflight_baseline.py", "ci_green"): "gh run list, a read of CI runs on the baselined commit",
     ("merge_common.py", "merge"): "the merge call, which names a pull request and a sha only",
     ("skill_edit_half.py", "start_author"): "a read of the issue body, through bounded",
+    ("measure_health.py", "ci_seconds"): "through bounded (fused.run_script's run hook)",
 }
 
 
