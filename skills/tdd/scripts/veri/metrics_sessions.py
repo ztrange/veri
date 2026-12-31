@@ -108,7 +108,7 @@ def may_follow(name, previous, word, reading_commands):
     """Whether only_reads accepts `word`, after `previous`, in the command named `name`, None while none is read."""
     if name is None:
         return word in reading_commands or bool(re.match(r"[A-Za-z_]\w*=", word))
-    script = re.match(r"-|sed$", previous) and re.search(r"\bw |\dw|^/[^/]*/w", word)
+    script = re.match(r"-|sed$", previous) and re.search(r"\bw |\dw|^(?:s/[^/]*)?/[^/]*/g?w", word)
     return not (name == "sed" and (re.match(r"-[nErsuz]*i|--in-place", word) or script))
 
 

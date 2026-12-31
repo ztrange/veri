@@ -995,3 +995,14 @@ def test_6615_a_turn_whose_sed_pattern_only_holds_the_letter_w_writes_no_file_an
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_turn_whose_sed_s_command_writes_a_file_through_its_w_flag_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    records = []
+    for number, command in enumerate(['sed "s/a/b/w out" a', 'sed "s/a/b/gw out" a', 'sed "s/a/b/wout" a'], start=1):
+        records += calling(turn(number, 140 + 10 * number), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 3}
