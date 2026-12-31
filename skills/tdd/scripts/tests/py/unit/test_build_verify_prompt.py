@@ -4034,3 +4034,31 @@ def test_6715_the_extra_code_verify_prompt_lists_the_ledgers_removed_behaviours_
     after = out.partition(fragment)[2]
     assert (code, [behaviour in after for behaviour in removed],
             [word for word in ("QUOIN", "TENON", "MORTISE", elsewhere) if word in out]) == (0, [True, True], []), err
+
+
+@pytest.mark.parametrize(("behaviours", "closed", "section"), [
+    (["a spring recoils"], None, ""),
+    (["a spring recoils"], ["a cam lifts"], ""),
+    (None, ["a cam lifts"], "\n## Extra code this run removed\n\n- a cam lifts | nothing asks for it\n"),
+], ids=["extra-code-no-section", "extra-code-all-needed", "other-step-with-section"])
+def test_6715_the_diff_verify_prompt_lists_no_removed_behaviour_and_is_the_same_as_with_no_ledger(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt, behaviours, closed, section):
+    extra_code = importlib.import_module("veri.extra_code")
+    step = extra_code.step(behaviours) if behaviours else "a lever locks ⟦diff-checked⟧"
+    spec = tmp_path / "issue-12-spec.md"
+    spec.write_bytes(b"# spec\nthe issue body\n")
+    ledger = tmp_path / "issue-12.md"
+    done = "- [x] %s\n" % extra_code.step(closed) if closed else ""
+    ledger.write_text("# Plan for #12\n\n%s- [ ] %s\n%s" % (done, step, section))
+    monkeypatch.chdir(tmp_path)
+
+    def prompt():
+        return run_cli(build_verify_prompt, ["--step", step, "--fast-cmd", "make unit", "--branch-base", "0123abc",
+                                             "diff", str(spec), "4567def"])
+
+    code, with_ledger, err = prompt()
+    ledger.unlink()
+    bare_code, without_ledger, _ = prompt()
+
+    assert (code, bare_code) == (0, 0), err
+    assert with_ledger == without_ledger
