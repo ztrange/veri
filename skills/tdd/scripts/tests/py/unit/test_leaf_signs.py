@@ -244,6 +244,17 @@ def test_lock_waited_is_false_for_a_first_line_that_is_no_pid_though_the_start_t
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
 
 
+def test_lock_waited_is_false_for_a_first_line_of_non_ascii_digits_though_the_start_time_would_match(monkeypatch, tmp_path):
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_bytes("\u0664\u0663\u0664\u0663\nstarted\n".encode("utf-8"))
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
+
+
 @pytest.mark.parametrize("content", [b"", b" \t\r\n\n"], ids=["empty", "whitespace_only"])
 def test_lock_waited_is_true_for_an_empty_or_blank_marker_as_an_older_leg_writes_it(tmp_path, content):
     marker = tmp_path / "wait"
