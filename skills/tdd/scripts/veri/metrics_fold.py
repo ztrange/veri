@@ -17,6 +17,7 @@ import tunables
 from event_fields import launch_sums
 from event_log import read_events
 from ledger import decode_ledger, ledger_steps
+from metrics_call_kinds import NEXT, OTHER
 from metrics_pricing import priced_turns
 from metrics_print import WALL
 from metrics_refactor import refactor_totals, structural_inconsistency
@@ -76,10 +77,8 @@ def conductor_by_kind(turns, unseen, calls, not_next):
     keyed = []
     for position, (_at, output, dollars) in enumerate(turns):
         called = set(calls.get(position) or ())
-        kind = "unseen" if position in unseen else called.pop() if len(called) == 1 else "other"
-        if kind == "next" and position in not_next:
-            kind = "other"
-        keyed.append((kind, output, dollars))
+        kind = "unseen" if position in unseen else called.pop() if len(called) == 1 else OTHER
+        keyed.append((OTHER if kind == NEXT and position in not_next else kind, output, dollars))
     return turn_totals(keyed)
 
 

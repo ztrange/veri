@@ -1686,6 +1686,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `UNNAMED`, `ROLES`, `STEP_COLUMNS`, `FIRST_TRY_KEYS`, `SWITCHED_OFF_EVENTS`: the key of a leaf with no name, and the tally's roles, columns, first-try keys and switched-off events; `metrics` re-exports them.
 
 ## metrics_call_kinds
+- `NEXT`, `READ`, `OTHER`: the three kinds of call, `next`, `read` and `other`; `metrics_fold` sorts the turns with `NEXT` and `OTHER`.
 - `call_kind(block)`: the kind, `next`, `read` or `other`, of a turn making only calls like this `tool_use` block.
 - `printed_status(command, output)`: None when `command` echoes no `$?`; else the code ending `output` when the echo ends `command`, or "".
 - `INPUT_KEY`, `COMMAND_KEY`: a `tool_use` block's input key and its command key; `metrics_sessions` reads calls with them.
