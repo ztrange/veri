@@ -228,3 +228,24 @@ def test_an_attempt_that_changed_the_units_file_outside_the_scope_fails_on_the_s
 
     assert (attempt_verdict.judged(job, attempt), regrades) == (
         (None, (1, "FAIL: the edit changed text outside the step's scope: The widget is small.\n")), [])
+
+
+@pytest.mark.parametrize("guarded", [(1, "stray.py\n"), (2, "")], ids=["stray-paths", "no-answer"])
+def test_an_attempt_the_guard_refuses_is_answered_by_the_guard_without_a_scope_check_or_a_regrade(
+        tmp_path, monkeypatch, guarded):
+    attempt_verdict = importlib.import_module("veri.attempt_verdict")
+    monkeypatch.chdir(tmp_path)
+    text = "## Paint\n\nThe widget is painted a deep blue.\n\n## Size\n\nThe widget is small.\n"
+    before = {"unit.md": text.encode(), "REQUIREMENTS.md": LISTING.encode()}
+    (tmp_path / "unit.md").write_text(text.replace("small", "large"))
+    (tmp_path / "REQUIREMENTS.md").write_text(LISTING)
+    regrades, put_backs = [], []
+    attempt = attempt_verdict.Attempt(before=before, given=dict(before), put_back=put_backs.append,
+                                      regrade=lambda: regrades.append(1) or (None, (0, "graded\n")))
+    job = _job()
+    job.scope = ["deep blue"]
+    job.guard = lambda: guarded
+
+    assert (attempt_verdict.judged(job, attempt), regrades) == ((None, guarded), [])
+    if guarded[0] == 2:
+        assert put_backs == []
