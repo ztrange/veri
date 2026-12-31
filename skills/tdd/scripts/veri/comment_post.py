@@ -27,7 +27,7 @@ def send_parts(comment, target=None):
     delivery = Delivery(journaled_url, target, limit, queued=[])
     for part in earlier:
         del uncarried[:len(part)]
-        code = deliver(delivery, comment._replace(kind=part[0][0], body=joined(part)),
+        code = deliver(delivery, Comment(None, part[0][0], joined(part)),
                        taken=functools.partial(keep_held, held, uncarried))
         if code != 0:
             return code
