@@ -167,6 +167,33 @@ def test_write_identity_lists_the_clone_by_gits_path_from_a_worktree_reached_thr
     assert json.loads((tmp_path / "identity.json").read_text())["clones"] == [clone]
 
 
+@pytest.mark.parametrize("gitdir, checkout, start", [
+    ("super/.git/modules/lib/sub", "super/lib/sub", "super/lib/sub"),
+    ("super/.git/modules/lib/sub", "super/lib/sub", "linked"),
+    ("sepgit", "sep", "sep"),
+    ("sepgit", "sep", "sep/.tdd/wt/12"),
+], ids=["submodule", "submodule-linked-worktree", "separate-git-dir", "separate-git-dir-linked-worktree"])
+def test_write_identity_lists_the_main_checkout_where_it_is_not_beside_gits_directory_6672(
+        tmp_path, gitdir, checkout, start):
+    gitdir, checkout, start = tmp_path / gitdir, tmp_path / checkout, tmp_path / start
+    (gitdir / "objects").mkdir(parents=True)
+    core = f"[core]\n\tworktree = {os.path.relpath(checkout, gitdir)}\n" if "modules" in gitdir.parts else ""
+    (gitdir / "config").write_text(core + ORIGIN)
+    checkout.mkdir(parents=True)
+    named = os.path.relpath(gitdir, checkout) if "modules" in gitdir.parts else gitdir
+    (checkout / ".git").write_text(f"gitdir: {named}\n")
+    if start != checkout:
+        admin = gitdir / "worktrees" / "12"
+        admin.mkdir(parents=True)
+        (admin / "commondir").write_text("../..\n")
+        start.mkdir(parents=True)
+        (start / ".git").write_text(f"gitdir: {admin}\n")
+
+    journal_files.write_identity(str(start), str(tmp_path))
+
+    assert json.loads((tmp_path / "identity.json").read_text())["clones"] == [str(checkout)]
+
+
 def test_write_identity_leaves_another_repositorys_file_and_says_so(tmp_path, capsys):
     clone = make_clone(tmp_path / "clone")
     target = tmp_path / "identity.json"
