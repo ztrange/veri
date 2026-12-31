@@ -26,10 +26,6 @@ def ledger_of(root, *lines):
     (root / ".tdd" / "issue-7.md").write_text("".join(f"- [ ] {line}\n" for line in lines))
 
 
-def events_of(root, *records):
-    (root / ".tdd" / "events.jsonl").write_text("".join(json.dumps(record) + "\n" for record in records))
-
-
 def journalled(root):
     return [json.loads(line) for line in (root / ".tdd" / "events.jsonl").read_text().splitlines()]
 
@@ -87,20 +83,6 @@ def test_launch_refused_names_the_leaf_its_exit_file_and_the_event_it_journals(r
 
     assert (refusal.lines, refusal.exit_file) == ((REFUSING.format("x", "why"),), ".tdd/x.exit")
     assert refusal.journal == (journalled_as, env, ("launch-refused", "name=x", "reason=why"))
-
-
-@pytest.mark.parametrize("records, awaits", [
-    ([("launch", "red")], True),
-    ([("launch", "red"), ("verdict", "red", "PASS")], False),
-    ([("launch", "red"), ("verdict", "red", "PASS"), ("launch", "red")], True),
-    ([("launch", "red"), ("verdict", "pin", "REJECT")], True),
-    ([("verdict", "red", "REJECT")], False),
-    ([], False),
-], ids=["no-verdict", "passed", "relaunched", "pin-rejected", "verdict-alone", "no-events"])
-def test_red_awaits_pass_reads_the_steps_latest_red_leaf(work_tree, records, awaits):
-    events_of(work_tree, *[dict(zip(("event", "phase", "verdict"), record, strict=False), step="1") for record in records])
-
-    assert launch_gates.red_awaits_pass("1") is awaits
 
 
 def test_ledger_step_and_step_text_answer_the_step_a_reference_names(work_tree):
@@ -164,31 +146,6 @@ def test_kill_poll_and_whole_number_settings_answer_the_values_or_the_first_refu
     assert launch_gates.whole_number_settings().lines == ("supervise: VERI_TOOL_IDLE is not a number: 'y'",)
 
 
-def test_input_refusal_passes_a_good_input_and_refuses_a_pending_stop(work_tree):
-    argv = ["develop-red", "true"]
-    assert launch_gates.input_refusal(argv, "1", ROLE, {}) is None
-
-    (work_tree / ".tdd" / "stop").write_text("now\n")
-
-    assert launch_gates.input_refusal(argv, "1", ROLE, {}).lines == (
-        REFUSING.format("develop-red", "a stop (now) is pending"),)
-
-
-def test_evidence_refusal_holds_a_verifier_to_a_current_pass_marker(work_tree, monkeypatch):
-    ledger_of(work_tree, "first")
-    asked = []
-    monkeypatch.setattr(launch_gates, "work_tree_hash", lambda: "tree")
-    monkeypatch.setattr(launch_gates, "pass_marker_current", lambda text: asked.append(text) or len(asked) > 1)
-
-    refused = launch_gates.evidence_refusal("verify-red", "1", "7", ".tdd/verify-red.exit")
-
-    assert (refused.lines, refused.exit_file, refused.journal) == (
-        (REFUSING.format("verify-red", "step 1 has no current check-earlier pass marker"
-                                       " (run tests-frozen.sh check-earlier first)"),), ".tdd/verify-red.exit", None)
-    assert launch_gates.evidence_refusal("verify-red", "1", "7", ".tdd/verify-red.exit") is None
-    assert asked == ["first", "first"]
-
-
 @pytest.mark.parametrize("leaf, exit_file", [("revise-red", ".tdd/revise-red.exit"), ("develop-red", None)],
                          ids=["other-leaf", "same-name"])
 def test_owner_refusal_refuses_a_live_owner_and_writes_no_exit_for_its_own_name(work_tree, monkeypatch, leaf, exit_file):
@@ -201,18 +158,6 @@ def test_owner_refusal_refuses_a_live_owner_and_writes_no_exit_for_its_own_name(
 
     assert (refused.lines, refused.exit_file) == (
         (REFUSING.format(leaf, f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree"),), exit_file)
-
-
-def test_snapshot_change_and_snapshot_refusal_judge_the_directory_here_is_in(work_tree, monkeypatch):
-    snapshot = work_tree / "veri-snapshot-x"
-    assert (launch_gates.snapshot_change("7"), launch_gates.snapshot_refusal("7", "x", ROLE, {})) == (None, None)
-
-    monkeypatch.setattr(launch_gates, "HERE", str(snapshot / "scripts"))
-    reason = (f"the skill snapshot {snapshot} has no recorded digest "
-              f"{work_tree / '.tdd' / 'issue-7-snapshot-digest'}")
-
-    assert launch_gates.snapshot_change("7") == reason
-    assert launch_gates.snapshot_refusal("7", "x", ROLE, {}).lines == (REFUSING.format("x", reason),)
 
 
 @pytest.mark.parametrize("name, watched, role", [

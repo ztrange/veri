@@ -5,17 +5,15 @@ from typing import NamedTuple
 
 import entry
 import event
-import event_log
 import full_run_lock
+import launch_inputs
+import launch_proof
 import leaf_timeout
 import leaf_watch
 import paths
-import pinned_scripts
 import run_dir
-import run_pins
-import tree_digest
+import snapshot_drift
 import tunables
-from frozen_record import pass_marker_current, work_tree_hash
 from leaf_alive import ends_in_time, live_leaf
 from leaf_model import leaf_model
 from leaf_role import leaf_role
@@ -91,21 +89,6 @@ class Launch(NamedTuple):
     watch: leaf_watch.Watch
 
 
-def red_awaits_pass(step):
-    last = None
-    try:
-        for rec in event_log.events(".", "launch", "verdict", skip_unreadable=True):
-            if str(rec.get("step")) != step or rec.get("phase") not in ("red", "pin"):
-                continue
-            if rec.get("event") == "launch" and rec.get("phase") == "red":
-                last = False
-            elif rec.get("event") == "verdict" and last is not None:
-                last = rec.get("verdict") == "PASS"
-    except OSError:
-        return False
-    return last is False
-
-
 def ledger_step(issue, step, **rule):
     """The Step the reference `step` names in the run's ledger, or None; `rule` is ledger.step_at's.
 
@@ -143,28 +126,6 @@ def whole_number_refusal(var, value):
     if entry.whole_number(value, 0) is None:
         return Refusal(f"supervise: {var} is not a number: '{value}'")
     return None
-
-
-def snapshot_change(issue):
-    """Why a leaf of run <issue> may not launch from the skill snapshot supervise runs from, or None: the first
-    entry that differs from the digest recorded at extraction (the marker included), a missing digest, or what
-    could not be read. Whether supervise runs from a snapshot is the name of the directory it runs from
-    (`veri-snapshot-*`, which run-conductor.sh makes), a fact no leaf removes by deleting a file; a skill run from
-    any other directory, or an unpinned run (VERI_SKILL_UNPINNED=1), is not checked."""
-    snapshot = os.path.dirname(HERE)
-    if not issue or tunables.read("VERI_SKILL_UNPINNED") == "1" \
-            or not os.path.basename(snapshot).startswith(pinned_scripts.SNAPSHOT_PREFIX):
-        return None
-    try:
-        main = run_dir.main_tree_from_files()
-        recorded = run_pins.snapshot_digest(issue, main)
-        if recorded is None:
-            return f"the skill snapshot {snapshot} has no recorded digest " \
-                   f"{run_dir.issue_file(main, issue, run_pins.SNAPSHOT_DIGEST)}"
-        changed = tree_digest.first_change(tree_digest.parse_digest(recorded), snapshot)
-    except (OSError, ValueError, RecursionError) as error:
-        return f"the skill snapshot {snapshot} could not be checked: {error}"
-    return changed and f"the skill snapshot {changed} changed since extraction"
 
 
 def argument_refusal(argv):
@@ -212,42 +173,6 @@ def whole_number_settings():
     return numbers
 
 
-def input_refusal(argv, step, role, leaf_env):
-    """Gates 10 to 15 of `launch_plan`: the refusal, or None."""
-    name = argv[0]
-    if "VERI_STEP" in tunables.environment() and not step:
-        return launch_refused(role, leaf_env, name, "VERI_STEP is set but empty")
-    if "--step" in argv and argv[argv.index("--step") + 1:][:1] == [""]:
-        return launch_refused(role, leaf_env, name, "--step is empty")
-    runs_leaf = os.path.basename(argv[1]) == "run-leaf.sh"
-    if runs_leaf and len(argv) < 3:
-        return launch_refused(role, leaf_env, name, "run-leaf.sh was given no prompt argument")
-    if runs_leaf and not os.path.exists(argv[2]):
-        return launch_refused(role, leaf_env, name, f"the prompt file {argv[2]} does not exist")
-    if runs_leaf and os.path.isfile(argv[2]) and not os.path.getsize(argv[2]):
-        return launch_refused(role, leaf_env, name, f"the prompt file {argv[2]} is empty")
-    stopfile = run_dir.run_file("", "stop")
-    if os.path.isfile(stopfile):
-        with open(stopfile) as f:
-            if (mode := f.read().strip()) in ("at-leaf", "now"):
-                return launch_refused(role, leaf_env, name, f"a stop ({mode}) is pending")
-    return None
-
-
-def evidence_refusal(name, step, issue, exitfile):
-    """Gates 16 to 18 of `launch_plan`: the refusal, or None."""
-    refusing = f"supervise: refusing to launch {name}: "
-    if name.startswith("develop-green") and step and red_awaits_pass(step) and not ci_repair_step(issue, step):
-        return Refusal(f"{refusing}step {step} has no verify-red PASS after its latest red leaf", exit_file=exitfile)
-    if name.startswith(("verify-red", "verify-green")) and not work_tree_hash():
-        return Refusal(f"{refusing}the work-tree hash could not be computed", exit_file=exitfile)
-    if name.startswith(("verify-red", "verify-green")) \
-            and not ((text := step_text(issue, step) if step else None) is not None and pass_marker_current(text)):
-        return Refusal(f"{refusing}step {step or '(unset)'} has no current check-earlier pass marker"
-                       " (run tests-frozen.sh check-earlier first)", exit_file=exitfile)
-    return None
-
-
 def owner_refusal(name, ownerfile, exitfile):
     """Gate 19 of `launch_plan`: the refusal, or None."""
     owner = None
@@ -267,7 +192,7 @@ def owner_refusal(name, ownerfile, exitfile):
 
 def snapshot_refusal(issue, name, role, leaf_env):
     """Gate 20 of `launch_plan`: the refusal, or None."""
-    changed = snapshot_change(issue)
+    changed = snapshot_drift.drift(issue, HERE)
     return launch_refused(role, leaf_env, name, changed) if changed else None
 
 
@@ -330,7 +255,7 @@ def launch_plan(argv):
     | 20| run from a `veri-snapshot-*` directory      | `… the skill snapshot <file> changed …`   | yes     | yes     |
     |   | whose entry (the marker included) differs   | `… the skill snapshot <s> has no …`       | yes     | yes     |
     |   | from the run's recorded digest, no digest   | `… the skill snapshot <s> could not …`    | yes     | yes     |
-    |   | recorded, or unreadable (`snapshot_change`) |                                           |         |         |
+    |   | recorded, or unreadable                     |                                           |         |         |
 
     Gates 1-9 change nothing on disk; from gate 10 on the working directory is the work tree.
     """
@@ -356,9 +281,11 @@ def launch_plan(argv):
     watched, role, model, leaf_env = leaf_setup(name)
     step = tunables.read("VERI_STEP")
     ownerfile = run_dir.run_file("", "leaf.owner")
-    refused = (input_refusal(argv, step, role, leaf_env)
-               or evidence_refusal(name, step, issue, exitfile)
-               or owner_refusal(name, ownerfile, exitfile)
+    if reason := launch_inputs.unusable(argv, step):
+        return launch_refused(role, leaf_env, name, reason)
+    if reason := launch_proof.missing(name, step, lambda: step_text(issue, step), lambda: ci_repair_step(issue, step)):
+        return Refusal(f"supervise: refusing to launch {name}: {reason}", exit_file=exitfile)
+    refused = (owner_refusal(name, ownerfile, exitfile)
                or snapshot_refusal(issue, name, role, leaf_env))
     if refused:
         return refused

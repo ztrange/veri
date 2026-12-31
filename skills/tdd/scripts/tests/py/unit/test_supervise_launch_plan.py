@@ -12,6 +12,7 @@ import time
 import pytest
 from veri import launch_gates, supervise
 
+import frozen_record
 from conftest import fake_clock
 
 THIS = sys.modules[__name__]
@@ -202,16 +203,6 @@ def test_gate_19_a_live_other_leaf_refuses_with_exit_and_no_event(work_tree, fak
         "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
 
 
-def test_gate_19_a_live_leaf_of_the_same_name_refuses_without_writing_its_exit(work_tree, monkeypatch, fake_processes):
-    fake_clock(monkeypatch)
-    live_owner(work_tree, "develop-red")
-    fake_processes.answers({HEAD: (0, "abc\n", "")})
-
-    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == (
-        (REFUSING.format("develop-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree"),),
-        2, False, None)
-
-
 def test_gate_19_a_same_name_leaf_whose_pid_ends_within_the_bound_launches_6025(work_tree, monkeypatch, fake_processes):
     fake_clock(monkeypatch)
     real_kill = os.kill
@@ -284,15 +275,6 @@ def test_gate_19_a_leaf_owner_whose_pid_is_alive_under_the_same_start_time_refus
         "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
 
 
-def test_gate_19_a_leaf_owner_with_no_start_time_line_whose_pid_is_alive_refuses_3988(work_tree, fake_processes):
-    (work_tree / ".tdd").mkdir()
-    (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\n")
-    fake_processes.answers({HEAD: (0, "abc\n", ""), LSTART: (0, "Thu Nov 11 09:00:00 2026\n", "")})
-
-    assert shape(launch_gates.launch_plan(["revise-red", "true"])) == hand_exit(
-        "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
-
-
 def test_gate_19_a_leaf_owner_whose_live_pids_start_time_ps_cannot_read_refuses_3988(work_tree, fake_processes):
     (work_tree / ".tdd").mkdir()
     (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\nMon Jan  1 00:00:00 2024\n")
@@ -353,9 +335,9 @@ def test_gate_18_a_step_reference_of_zero_names_no_step_like_one_past_the_ledger
     ledger_of(work_tree, "first", "second")
     monkeypatch.setenv("VERI_ISSUE", "7")
     monkeypatch.setenv("VERI_STEP", reference)
-    monkeypatch.setattr(launch_gates, "pass_marker_current", lambda text: True)
     fake_processes.answers({TOP: (1, "", ""), HEAD: (0, "abc\n", ""), "git check-ignore": (1, "", ""), "git add": (0, "", ""),
-                            "git write-tree": (0, "tree\n", "")})
+                            "git write-tree": (0, "tree\n", ""), "git rev-parse HEAD": (0, "head\n", "")})
+    frozen_record.write_pass_marker("second", "tree")
 
     assert shape(launch_gates.launch_plan(["verify-red", "true"])) == hand_exit(
         "verify-red", f"step {reference} has no current check-earlier pass marker (run tests-frozen.sh check-earlier first)")
