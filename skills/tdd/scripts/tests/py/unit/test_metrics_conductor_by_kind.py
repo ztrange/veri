@@ -1017,3 +1017,12 @@ def test_6615_a_sed_s_command_w_flag_behind_a_flag_or_address_or_with_another_de
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 3}
+
+
+def test_6615_a_reading_command_with_an_argument_naming_a_reading_command_keeps_its_own_name_and_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    searching = calling(turn(1, 150), ("Bash", {"command": "grep sed -i f"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*searching, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
