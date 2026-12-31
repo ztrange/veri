@@ -80,7 +80,7 @@ def lock_waited(marker):
             os.kill(pid, 0)
     except (OSError, OverflowError):
         return False
-    started = lines[1].strip()
+    started = lines[1].strip(" \t\n\r\f\v")
     return bool(started) and same_start(started, pid)
 
 
