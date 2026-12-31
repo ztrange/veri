@@ -384,6 +384,12 @@ def test_main_refusing_too_few_arguments_prints_a_usage_line_naming_the_optional
         assert (argv, code, out, err.count("\n"), err.startswith("usage: add-ledger-step.sh [--planned] [--criterion <k>] <ledger-file> ")) == (argv, 2, "", 1, True)
 
 
+def test_main_refusing_too_few_arguments_prints_a_usage_line_naming_planned_alongside_criterion_1579(capsys, add_ledger_step):
+    code = add_ledger_step.main([])
+    out, err = capsys.readouterr()
+    assert (code, out, err.count("\n"), "--planned" in err, "--criterion" in err) == (2, "", 1, True, True)
+
+
 def test_main_planned_without_criterion_or_with_a_criterion_a_step_already_serves_refuses_with_2_and_one_stderr_line_writing_nothing_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     (tmp_path / "issue-42-spec.md").write_text("## Acceptance criteria\n\n- [x] c1\n- [ ] c2\n- [ ] c3\n\n## Blocked by\n")
@@ -483,7 +489,6 @@ def test_main_accepts_criterion_k_before_planned_the_same_as_planned_before_crit
         "- [ ] t ⟦criterion 7⟧\n- [ ] c three ⟦criterion 3⟧\n",
     )
     assert got == {"planned first": inserted, "criterion first": inserted}
-
 
 
 def test_main_still_refuses_a_second_suite_repair_while_the_one_this_run_inserted_is_pending_3420(tmp_path, run_cli, add_ledger_step):
