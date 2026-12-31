@@ -1157,7 +1157,7 @@ The outage file `.tdd/github-outage` of the main working tree, behind `github-ou
 - `pull_requests_down(wt)`: whether the file in the main working tree above worktree <wt> names Pull Requests, so no draft PR can be opened (ON8).
 
 ## comment_post
-The posting of one comment on a run's issue, for `comment` and `skill_edit_reword`.
+The posting of one comment on a run's issue, for `comment` and `row_rewording`.
 - `Comment(issue, kind, body)`: a comment to post.
 - `held_off(top)`: whether the queue hold in <top> stands, so a comment is queued with no GitHub call; False when <top> is None.
 - `post_and_record(comment, target=None)`: post it, to <target> when given, else with the run's held texts, or queue it while GitHub is down or refusing; either way it is journaled. 0, or 2 when the saved entries cannot be replayed; `github.NoAnswer` when GitHub gives no answer and it cannot be queued.
@@ -1385,7 +1385,7 @@ The grader leaf of `grade_prose`: its prompt, its environment and the reading of
 - `Grading`: one grading's answer (`code`, `verdict`, `failing`, `lines`, `cost`, `grading_id`, and the property `out`). `graded_ids(text)`, `drop_off_list(lines, allowed)`, `no_verdict(detail)`, `keeps_protocol(reply, wanted)`, `read_block(reply, wanted)`: the reading of a GRADES reply.
 
 ## skill_edit_files
-The file snapshots of a skill-edit step, for `skill_edit_step`, `skill_edit_attempts` and `skill_edit_scope`.
+The file snapshots of a skill-edit step, for `skill_edit_step`, `skill_edit_attempts`, `attempt_verdict` and `skill_edit_scope`.
 - `read_existing(names)`: `{name: bytes}` of the names that exist. `restore(snapshot, *names)`: writes each name back as the snapshot holds it, deleting one it does not hold.
 - `tree()`: `(contents, present)` of the working tree outside `.git` and `TDD_DIR`, the directory name `.tdd`.
 - `unit_text_in(snapshot, unit)`: the unit's text as the snapshot holds its file; empty when the file or heading is missing.
@@ -1405,7 +1405,7 @@ The trace-answer reading of a skill-edit step, for `skill_edit_attempts` and `sk
 - `UNTRACED`: the claim word for a claim with no code.
 
 ## skill_edit_rows
-The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step`, `skill_edit_attempts`, `attempt_verdict` and `requirements_preflight`.
+The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step`, `skill_edit_attempts`, `attempt_verdict`, `row_rewording` and `requirements_preflight`.
 - `REWORD`, `NEW_SUFFIX`, `NO_HEADING`, `DROPPED`: the row-ID mark of a reworded row, the heading suffix of a new unit, the refusal's words for a unit `## Requirements` has no heading for, and the Requirement cell `(dropped)` of a withdrawn row.
 - `row_id(row)`, `row_text(row)`: a row's ID and Requirement cells. `unit_file(unit)`: the file a unit lives in. `names_unit(heading, unit)`: whether an issue heading names the unit.
 - `issue_requirements_lines(issue)`, `unit_rows(issue, unit)`: the `(heading, line)` pairs of the issue's `## Requirements`, and the unit's rows under it, header left out.
