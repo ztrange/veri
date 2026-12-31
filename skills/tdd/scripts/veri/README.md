@@ -1391,7 +1391,7 @@ The file snapshots of a skill-edit step, for `skill_edit_step`, `skill_edit_atte
 - `unit_text_in(snapshot, unit)`: the unit's text as the snapshot holds its file; empty when the file or heading is missing.
 
 ## skill_edit_scope
-The scope check of a skill-edit step, for `attempt_verdict` and `skill_edit_attempts`.
+The scope check of a skill-edit step, for `attempt_verdict`.
 - `scope_verdict(job, file, before)`: `(1, the FAIL line)` when the unit's file changed outside the job's scope since the snapshot `before`, else `(0, "")`.
 
 ## skill_edit_tracing
