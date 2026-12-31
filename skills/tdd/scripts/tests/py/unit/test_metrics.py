@@ -2833,7 +2833,7 @@ def test_6644_every_attempt_of_a_repair_step_passed_rejected_or_lost_is_in_repai
 
     write_log(tmp_path, spent("mend", 100, "developer", 1, "0.40") + spent("mend", 120, "verifier", 1, "0.10", verdict="REJECT")
               + spent("mend", 140, "developer", 2, "0.20") + spent("mend", 160, "verifier", 2, "0.05", verdict="PASS")
-              + spent("mend again", 200, "developer", 1, "0.30")
+              + conductor("", 180, "conductor-start") + spent("mend again", 200, "developer", 1, "0.30")
               + [{"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200}])
     monkeypatch.chdir(tmp_path)
 
