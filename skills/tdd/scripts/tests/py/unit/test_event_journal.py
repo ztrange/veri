@@ -95,6 +95,28 @@ def test_journal_only_on_main_still_appends_to_events_jsonl_in_a_linked_run_work
     assert (code, per_run.read_bytes().count(b"\n")) == (0, 1)
 
 
+@pytest.mark.parametrize("gitdir, checkout, named, core", [
+    ("super/.git/modules/lib/sub", "super/lib/sub", "../../.git/modules/lib/sub",
+     "[core]\n\tworktree = ../../../../lib/sub\n"),
+    ("sepgit", "sep", "{}/sepgit", ""),
+], ids=["submodule", "separate-git-dir"])
+def test_6672_journal_only_on_main_writes_no_events_jsonl_in_a_main_working_tree_whose_dot_git_is_a_file(
+        tmp_path, gitdir, checkout, named, core):
+    import importlib
+    event = importlib.import_module("veri.event")
+    gitdir, checkout = tmp_path / gitdir, tmp_path / checkout
+    gitdir.mkdir(parents=True)
+    (gitdir / "config").write_text(core + '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
+    checkout.mkdir(parents=True)
+    (checkout / ".git").write_text("gitdir: " + named.format(tmp_path) + "\n")
+
+    code = event.append_at(event.RunPlace(str(checkout), {"issue": "42"}, True), "done", ["pr=https://x/pull/1"],
+                           ts=1700000000)
+
+    journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
+    assert (code, journal.read_bytes().count(b"\n"), (checkout / ".tdd" / "events.jsonl").exists()) == (0, 1, False)
+
+
 def test_6672_journal_only_on_main_still_appends_to_events_jsonl_in_a_directory_with_no_dot_git(tmp_path):
     import importlib
     event = importlib.import_module("veri.event")

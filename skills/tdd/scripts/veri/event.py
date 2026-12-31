@@ -12,6 +12,7 @@ import time
 import entry
 import event_table
 import journal_files
+import run_dir
 import run_mirror
 import tunables
 from event_fields import done_fields, escape, journal_marks, structural_pass_refusal
@@ -83,7 +84,6 @@ def write_metrics(top, issue, journal, run=True):
     target = journal.removesuffix(".jsonl") + ".metrics.json"
     try:
         import metrics
-        import run_dir
         read = metrics.Journal(issue, journal, run_dir.ledger(top, issue), top if run else None)
         metrics.publish(target, read)
     except Exception as exc:
@@ -142,8 +142,8 @@ def arguments_refused(args, context):
 
 
 def main_working_tree(top):
-    """Whether `top` is a main working tree: its `.git` a directory, where a linked run worktree's is a file."""
-    return os.path.isdir(os.path.join(top, DOT_GIT))
+    """Whether `top` is a main working tree: its git directory holds a `config`, as a linked worktree's never does."""
+    return os.path.isfile(os.path.join(run_dir.gitdir_of(top), "config"))
 
 
 @dataclasses.dataclass(frozen=True)
