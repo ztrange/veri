@@ -990,7 +990,8 @@ def test_6661_diff_step_adds_the_pair_only_for_the_break_a_slow_test_file_naming
     added = steps[at + 1:]
     assert len(added) == 2, steps
     removal, rebuild = added
-    assert all(part in removal for part in ("app.py", *unnoticed, "⟦diff-checked⟧")), removal
+    replacing = "in `app.py` replace `return strip(line).lower()` with `return line.lower()`;"
+    assert all(part in removal for part in (replacing, "⟦diff-checked⟧")), removal
     assert all(part in rebuild for part in ("app.py", unnoticed[0], "⟦replacement⟧")), rebuild
 
 
