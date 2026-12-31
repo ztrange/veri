@@ -22,6 +22,8 @@ NOT_A_LEAFS_INPUT = {
     "CLAUDE_CODE_SESSION_ID": "the conductor's session id, stripped from a leaf on purpose (session_env)",
     "PYTEST_LEG_SERIAL_SEEN": "set by pytest_leg for the pytest it starts, never read from its caller",
     "PYTEST_PLUGINS": "set by pytest_leg for the pytest it starts",
+    "PYTHONPATH": "read by codebase_health, which no leaf is told to run, only to append its plugin's folder for the "
+                  "fast run it starts; unset, the folder stands alone",
     "PYTEST_XDIST_WORKER": "set by pytest-xdist in its own workers",
     "GIT_SSH_COMMAND": "read by ready_check, which only the conductor runs before a push",
     "GIT_SSH": "read by ready_check, which only the conductor runs before a push",

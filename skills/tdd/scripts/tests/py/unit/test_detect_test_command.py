@@ -426,6 +426,16 @@ def test_cli_issue_3038_tier_all_with_a_tests_selector_command_and_no_all_tests_
     assert cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo)) == (0, "make test TESTS=foo\n", "")
 
 
+def test_cli_tier_all_keeps_an_issue_command_that_extends_the_all_tests_command_without_a_tests_selector(tmp_path, run_cli, detect):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "CLAUDE.md").write_text("# notes\n\nveri: fast tests: `make unit`\nveri: all tests: `make test`\n")
+    body = tmp_path / "body.md"
+    body.write_text("## Notes\n\nTest command: make test PY_SELECT=slow\n")
+
+    assert cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo)) == (0, "make test PY_SELECT=slow\n", "")
+
+
 def test_cli_tier_one_test_file_prints_the_command_of_the_claude_md_one_test_file_line(tmp_path, run_cli, detect):
     repo = tmp_path / "repo"
     repo.mkdir()

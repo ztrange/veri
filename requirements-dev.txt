@@ -10,7 +10,19 @@
 #   A package with platform wheels (ruff) carries one hash per platform veri runs on: step 2 once
 #   per `--platform` (macosx_11_0_arm64, macosx_10_12_x86_64, manylinux_2_17_x86_64,
 #   manylinux_2_17_aarch64), every file's hash under the one `==` line.
+#   A package whose wheels are built per Python version (coverage) carries one hash per platform
+#   and per Python version (3.12, 3.13): step 2 once per `--python-version`.
 
+coverage==7.18.1 \
+    --hash=sha256:89eaed6c5d2a9ed52d4c93367e6b2c4aef9f238f47318f7baad584e568a3b0e8 \
+    --hash=sha256:a8cc52786337ed6765ab152cd8e957fb92912799bd49910c23ac1c5a0ff6a901 \
+    --hash=sha256:a7932ac79214a137152d1512cf39c428d84be0c9310bbef7a1f9e52a4a05d049 \
+    --hash=sha256:2360cbb220e34c9fb07345e4b16c0dc56d154ae0948c90e2cbaf80ef8c58c093 \
+    --hash=sha256:2038fb278de50e50c8bd3521a93d8a58c5b5c49fec70df9ad676ff5bf6abd054 \
+    --hash=sha256:f35c1d276ea0eef32b00bd4852a339d34ad278638aa462082bf62dc16f14c077 \
+    --hash=sha256:bc797797d9b49b89fe0bfa9dc6bf4b4cfdcb4744c65745d8dfdd3a22c139c367 \
+    --hash=sha256:61ebcdbeebee9deabdab1e9ac42f53d2741ce6cbd69219d7c272d73c9622df46
+    # via -r requirements-dev.in
 execnet==2.1.2 \
     --hash=sha256:67fba928dd5a544b783f6056f449e5e3931a5c378b128bc18501f7ea79e296ec
     # via pytest-xdist

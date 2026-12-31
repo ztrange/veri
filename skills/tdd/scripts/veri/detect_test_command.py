@@ -51,6 +51,14 @@ def answer_from_file(path, marker):
         answer_from(line, marker)
 
 
+def declared_in(path, marker):
+    try:
+        answer_from_file(path, marker)
+    except Answer as found:
+        return found.command
+    return None
+
+
 def declares(path, pattern):
     if not os.path.isfile(path):
         return False
@@ -60,11 +68,8 @@ def declares(path, pattern):
 def selects_subset(command, root):
     if not os.path.isfile(root + "/" + CLAUDE_MD):
         return False
-    try:
-        answer_from_file(root + "/" + CLAUDE_MD, b"veri: all tests:")
-    except Answer as found:
-        return command.startswith(found.command + b" TESTS=")
-    return False
+    declared = declared_in(root + "/" + CLAUDE_MD, b"veri: all tests:")
+    return declared is not None and command.startswith(declared + b" TESTS=")
 
 
 # The tiers a repo declares only in its CLAUDE.md, as `veri: <tier>: <command>`: never inferred, never from the issue.

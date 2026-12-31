@@ -914,7 +914,9 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `resolved(tier, issue, root, claude_md=None)`: the test command for a tier, `None` when none is found; `claude_md`, when given, is the CLAUDE.md text read instead of `root`'s file, and only a line it declares answers (no tier is inferred from `root`'s other files).
 - `issue_line(root)`: an issue body's `Test command:` line, with its blank line before it, for `root`'s all-tests command; empty when none is found.
 - `Answer(command)`: the exception that carries a found command out of the search; `answer_from_file(path, marker)` raises it from a file's lines.
+- `declared_in(path, marker)`: the command the first line of `path` declares after `marker`, `None` when none does.
 - `unwrapped(text)`, `SPACE`: the command a marker's rest names (a leading backtick span unwrapped), and the whitespace stripped before it; `answer_from(line, marker)`: raises `Answer` with the command one line declares after `marker`. `record_test_commands` reads a CLAUDE.md line as the detector does.
+- `CLAUDE_MD`: the name of the file a repository declares its `veri:` lines in.
 
 ## green_record
 - `lock(top)`: the sha256 of the main checkout's `requirements-dev.txt`, `None` when it has none.
@@ -1438,6 +1440,8 @@ The `REQUIREMENTS.md` row tables a skill-edit step edits, for `skill_edit_step`,
 The conductor loop, parallel conductors, lanes and the operator's views (status, metrics, reports). The top of the tree: no group builds on it.
 
 - `conductor_journal`: the conductor's journal writing: `journal_turn`, `start_writer`, `write_after` and `record_conductor_usage`; `conductor_launch` imports it.
+- `codebase-health.sh`: measure the state of a repository.
+- `python_coverage`: what `codebase-health.sh` has coverage.py record in the fast run, and which functions that record shows entered; `codebase_health` imports it.
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
 - `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies`, `refuse_unpinned` and `refuse_stale`; `run_conductor` imports it.
