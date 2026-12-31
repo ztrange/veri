@@ -215,3 +215,16 @@ def test_6697_blocks_a_grep_with_a_repeat_count_over_100_under_LC_ALL_C_with_exi
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
     assert (code, out, err.count("\n")) == (2, "", 1)
+
+
+@pytest.mark.parametrize("line, expected", [
+    *[(f"a b{sep}c {sep} d", [["a", "b"], ["c"], ["d"]]) for sep in "();<>|&\n"],
+    ('a "b  c;d|e" f', [["a", "b  c;d|e", "f"]]),
+    ("a#b # c", [["a#b", "#", "c"]]),
+    ('a "" b', [["a"], ["b"]]),
+    ('a ";|" b', [["a"], ["b"]]),
+])
+def test_6708_commands_returns_the_word_lists_of_a_shell_line_starting_a_new_command_at_each_separator(line, expected):
+    shell_line = importlib.import_module("veri.shell_line")
+
+    assert shell_line.commands(line) == expected
