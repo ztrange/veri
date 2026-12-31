@@ -139,6 +139,27 @@ def test_an_added_step_refused_on_an_unclaimed_unit_leaves_list_unit_and_graded_
     assert [then != was for then, was in zip(applied, before, strict=True)] == [True, True, True]
 
 
+def test_a_step_without_added_on_an_unclaimed_unit_returns_3_leaving_the_applied_rows_in_place(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    names = ("REQUIREMENTS.md", "unit.md", "GRADED")
+    before = [("## other.md\n\n" + HEAD + A1).encode(),
+              ("The widget is painted a deep blue.\n\n## Requirements\n\n" + HEAD).encode(),
+              b"other.md sig2 2026-01-01 g2 t2"]
+    for name, data in zip(names, before, strict=True):
+        (tmp_path / name).write_bytes(data)
+    (tmp_path / "issue.md").write_text("Make the widget round.\n")
+    module = importlib.import_module("veri.skill_edit_step")
+    files = importlib.import_module("skill_edit_files")
+    snapshot = files.read_existing(names)
+    step = types.SimpleNamespace(issue="issue.md", unit="unit.md", flags={"--added": None, "--change": None},
+                                 undo=lambda: files.restore(snapshot, *names))
+
+    answer = module.settle_rows(step)
+
+    assert answer == (3, None)
+    assert [(tmp_path / name).read_bytes() != data for name, data in zip(names, before, strict=True)] == [True] * 3
+
+
 def test_a_requirements_table_moved_out_of_a_claimed_unit_into_the_list_is_reported_as_moved(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n\n## Requirements\n\n" + HEAD + A1)

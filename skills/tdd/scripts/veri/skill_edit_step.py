@@ -149,10 +149,10 @@ def _graded_outcome(step, changed):
 def _unclaimed_stop(step):
     """The exit code ending a step on a unit no requirements list claims, the files put back after a refusal."""
     added = step.flags[ADDED_FLAG]
-    step.undo()
     if added is not None:
         print("added step names a unit no requirements list claims, so nothing would change: " + added,
               file=sys.stderr)
+        step.undo()
         return 2
     return 3
 
