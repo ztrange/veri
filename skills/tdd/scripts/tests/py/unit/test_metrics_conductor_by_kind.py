@@ -1,5 +1,7 @@
 """The conductor's turns and spend per kind of turn: `conductor.by_kind` in the JSON metrics."""
 import importlib
+import pathlib
+import re
 
 import pytest
 from test_metrics import table
@@ -1388,3 +1390,19 @@ def test_6615_a_sed_command_whose_pattern_has_a_word_ending_in_w_before_a_space_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_the_kinds_the_by_kind_rows_of_published_md_name_are_the_kinds_the_code_gives(
+        tmp_path, monkeypatch, capsys, metrics):
+    checking = ("Bash", {"command": "cat /r/busy"})
+    running = ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/next-step.sh 6615"})
+    records = [*calling(turn(1, 150), checking), failed("t0", 3), *calling(turn(2, 160), checking), answered("t0"),
+               *calling(turn(3, 170), running), turn(4, 180), result(3.0, 5, 100)]
+    published = (pathlib.Path(__file__).parents[4] / "PUBLISHED.md").read_text()
+    rows = [line for line in published.splitlines() if line.startswith("| `conductor.by_kind")]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, records)
+
+    fields = set(shaped["by_kind"]["other"])
+    named = set(re.findall(r"`([a-z]+)`", "\n".join(rows))) - fields - {"cd", "echo"}
+    assert named == set(shaped["by_kind"]) == {"wait", "next", "read", "other", "unseen"}
