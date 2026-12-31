@@ -295,6 +295,31 @@ def test_functions_tested_is_still_given_when_the_fast_run_calls_no_line_1_funct
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1), err
 
 
+@pytest.mark.process("git ls-files and a real pytest run by the fast command, importing through a symbolic link")
+def test_functions_tested_counts_a_called_line_1_function_of_a_module_imported_through_a_symlinked_folder(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "lib").mkdir()
+    (repo / "lib" / "first_line.py").write_text("def called(): return 1\n")
+    (repo / "alias").symlink_to("lib")
+    (repo / "test_cases.py").write_text(
+        "import os\nimport sys\n\n"
+        'sys.path.insert(0, os.path.join(os.path.dirname(__file__), "alias"))\n'
+        "import first_line\n\n\n"
+        "def test_calls_it():\n"
+        "    assert os.path.islink(os.path.dirname(first_line.__file__)) and first_line.called() == 1\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 1, 1), err
+
+
 @pytest.mark.process("git ls-files and a real pytest run by the fast command, with coverage.py tracing decorated definitions")
 def test_functions_tested_counts_a_function_that_ran_and_whose_first_statement_is_a_decorated_def_or_class(
         tmp_path, run_cli, monkeypatch, request):
