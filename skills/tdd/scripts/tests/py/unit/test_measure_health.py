@@ -741,3 +741,64 @@ def test_6606_a_call_after_the_wait_is_over_starts_a_new_measurement(monkeypatch
 
     assert len(started) == 2, err
     assert code == 0, err
+
+
+def test_6717_a_call_that_finds_another_conductors_running_measurement_stops_it_before_starting_its_own(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    pid_file = importlib.import_module("pid_file")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    group_of, running_at_each_start = {}, []
+    wrappers = iter([900001, 900002])
+
+    def signal_each(pids, sig):
+        if not pids:
+            raise ProcessLookupError()
+        if sig:
+            for pid in pids:
+                del group_of[pid]
+
+    def killpg(group, sig):
+        signal_each([pid for pid in group_of if group_of[pid] == group], sig)
+
+    def kill(pid, sig):
+        if pid < 0:
+            killpg(-pid, sig)
+        else:
+            signal_each([pid] if pid in group_of else [], sig)
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            running_at_each_start.append(list(group_of))
+            wrapper = next(wrappers)
+            command = wrapper + 10
+            group_of.update({wrapper: wrapper, command: wrapper})
+            (wt / ".tdd" / (args[1] + ".pid")).write_text("%d\nthen\n" % wrapper)
+            (wt / ".tdd" / (args[1] + ".out")).write_text("")
+        elif base == "detach-command.sh":
+            past_total = "--total" in args and args[args.index("--total") + 1] == "0"
+            if args[0] == "stop" or past_total:
+                killpg(int((wt / ".tdd" / (args[1] + ".pid")).read_text().split()[0]), 15)
+                return 2, "", ""
+            return 3, "", ""
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(os, "killpg", killpg)
+    monkeypatch.setattr(pid_file, "ps_field", lambda field, pid: "then")
+    monkeypatch.setenv("VERI_STOP_KILL_GRACE", "0")
+
+    (wt / ".tdd" / "conductor.pid").write_text("111\nfirst\n")
+    run_cli(measure_health, ["12"], cwd=str(tmp_path))
+    (wt / ".tdd" / "conductor.pid").write_text("222\nresumed\n")
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert running_at_each_start == [[], []], err
+    assert list(group_of) == [900002, 900012], err
+    assert code == 3, err
