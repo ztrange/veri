@@ -259,16 +259,17 @@ def bypass_permissions_row():
     """One haiku `claude -p` started as a leaf is, in a scratch directory under .tdd/, asked to write a nonce file
     with Bash and another with Write: ok iff both hold the nonce and it lists no permission denial. The scratch
     directory, and a .tdd/ made for it, are removed on every way out."""
-    made_tdd = not os.path.exists(".tdd")
-    os.makedirs(".tdd", exist_ok=True)
-    scratch = tempfile.mkdtemp(prefix="bypass-probe-", dir=".tdd")
+    tdd = ".tdd"
+    made_tdd = not os.path.exists(tdd)
+    os.makedirs(tdd, exist_ok=True)
+    scratch = tempfile.mkdtemp(prefix="bypass-probe-", dir=tdd)
     try:
         return permission_probe.probe_bypass(scratch, max(1, remaining(permission_probe.PROBE_TIMEOUT)))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
         if made_tdd:
             with contextlib.suppress(OSError):
-                os.rmdir(".tdd")
+                os.rmdir(tdd)
 
 
 def subagent_permissions_row():
