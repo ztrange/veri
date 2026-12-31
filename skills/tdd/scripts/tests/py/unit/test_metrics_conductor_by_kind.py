@@ -1330,3 +1330,12 @@ def test_6615_a_reading_command_with_a_tab_between_its_words_is_of_kind_read(
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_sed_command_whose_replacement_is_the_letter_w_writes_no_file_and_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Bash", {"command": 'sed "s/a/w/" f'}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}

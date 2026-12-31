@@ -132,7 +132,7 @@
 - [x] a reading command behind an assignment whose name holds a digit after its first character, as `A1=2 cat a` does, is `read` ⟦added⟧ ⟦criterion 1⟧
 - [x] a word before a reading command whose part before the `=` begins with a digit is no assignment, so a turn running `1x=2 cat a` is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose reading command has a tab between its words is `read` ⟦added⟧ ⟦criterion 1⟧
-- [ ] a `sed` command that writes no file is `read` when its replacement is the letter `w`, as in `sed "s/a/w/" f` ⟦added⟧ ⟦criterion 1⟧
+- [x] a `sed` command that writes no file is `read` when its replacement is the letter `w`, as in `sed "s/a/w/" f` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a `sed` command that writes no file is `read` when its pattern has a word ending in `w` before a space, as in `sed -n "/new file/p" f` ⟦added⟧ ⟦criterion 1⟧
 - [ ] an echoed exit code is read whole: a call that ends by echoing `$?` and printed `exit=13` has not exited 3, so a turn that repeats it is not `wait` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a failed call whose first output line is `Exit code 30` has not exited 3, so a turn that repeats it is not `wait` ⟦added⟧ ⟦criterion 1⟧
