@@ -237,3 +237,9 @@ def test_6708_commands_raises_a_value_error_saying_the_command_does_not_parse_fo
         shell_line.commands('echo "a b')
 
     assert str(raised.value) == "the command does not parse"
+
+
+def test_6708_commands_keeps_a_carriage_return_as_an_ordinary_character_of_the_word_it_stands_in():
+    shell_line = importlib.import_module("veri.shell_line")
+
+    assert shell_line.commands("find /\r") == [["find", "/\r"]]
