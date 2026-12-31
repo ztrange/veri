@@ -141,11 +141,12 @@ def as_json(f):
 
 def codebase_health(marks):
     """The figures of the last `codebase-health` event in the event table's key order, or None with no such event."""
-    last = next((mark for mark in reversed(marks) if mark.get("event") == "codebase-health"), None)
+    event = "codebase-health"
+    last = next((mark for mark in reversed(marks) if mark.get("event") == event), None)
     if last is None:
         return None
-    return {key: whole(last[key]) if event_table.format("codebase-health", key)[0] == "whole" else last[key]
-            for key in event_table.keys("codebase-health") if key in last}
+    return {key: whole(last[key]) if event_table.format(event, key)[0] == "whole" else last[key]
+            for key in event_table.keys(event) if key in last}
 
 
 def conductor_json(f):
