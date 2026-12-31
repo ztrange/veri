@@ -960,6 +960,22 @@ def test_unit_seconds_of_a_go_repository_is_the_whole_seconds_the_injected_clock
     assert (code, json.loads(out or "{}").get("unit_seconds")) == (0, 42)
 
 
+def test_unit_tests_of_a_python_repository_does_not_count_the_deselected_cases_of_pytests_summary_line(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: fast tests: `./check.sh`\n")
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "CLAUDE.md\0app.py\0", ""),
+                            fast_in_a_shell: (0, "3 passed, 2 deselected in 0.01s\n", ""),
+                            "python3 -m pytest": (0, "test_app.py::test_main\n", "")},
+                           default=(1, "", ""))
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("unit_tests")) == (0, 3)
+
+
 @pytest.mark.parametrize("fast,files,language_figures", [
     ("pytest -q",
      {"pytest.ini": "[pytest]\n", "app.py": "def main():\n    return 0\n",
