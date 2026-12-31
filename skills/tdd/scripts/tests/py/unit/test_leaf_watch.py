@@ -264,3 +264,14 @@ def test_watch_leaf_kills_a_stuck_leaf_and_answers_killed_stuck_with_the_reason(
 
     assert answer == ("killed-stuck", "hard timeout 60s exceeded", "0")
     assert (polls, kills) == (["7"] * 2, [2.5])
+
+
+def test_clocks_stuck_reason_leaves_a_very_deeply_nested_line_after_one_with_text_unparsed(
+        monkeypatch, tmp_path, leaf_watch):
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: 0)
+    log = tmp_path / "log"
+    log.write_text("text\n" + "[" * 100_000 + "\n")
+    watch = leaf_watch.Watch(True, "1000", "180", "1", 0.0)
+    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, "1000", 1000)
+
+    assert clocks.stuck_reason(1000, 1000, 4242) == ""
