@@ -24,3 +24,4 @@
 - Mysterious Name: Rename Variable — in `_diff_paragraphs` (`skills/tdd/scripts/veri/build_verify_prompt.py`), rename `lint_slot`, which also carries the extra-code paragraph, to a name for the step-kind paragraph slot
 - test-only | Dead Code: Remove Dead Code — in `test_diff_prompt_of_a_retire_pins_step_judged_against_a_supersede_base_keeps_the_supersede_paragraph_6574`, drop the `case_deletions` import and the `surround_added` and `cases_at_commit` stubs, which the builder no longer reaches
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py`, about 4000 lines, by prompt phase
+taken | Leaky Scope: Move Statements into Function — `REMOVE` and `REBUILD` in `skills/tdd/scripts/veri/caller_breaks.py` are module-level names used only by `append_rebuilds`
