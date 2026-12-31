@@ -9,7 +9,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` joins backslash-continued config lines ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` does not treat a backslash ending a comment line as a continuation ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` matches the section name in any case ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` reads a setting on the same line as its section header ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: `_core_setting` reads a setting on the same line as its section header ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` matches the key in any case ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` lets the last setting win ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` reads a key with no `=` as "true" ⟦passes-at-base⟧ ⟦branch-repair⟧
