@@ -1285,6 +1285,21 @@ def test_a_python_repository_that_names_no_shipped_folder_leaves_build_bytes_out
     assert (code, printed.get("commit"), "build_bytes" in printed, len(named)) == (0, SHA, False, 1)
 
 
+@pytest.mark.parametrize("claude_md",[{"CLAUDE.md": "# notes\n"}, {}], ids=["no-shipped-folder-line", "no-claude-md"])
+def test_the_stderr_line_for_build_bytes_of_a_python_repository_with_no_shipped_folder_gives_the_reason_it_names_none(
+        codebase_health, run_cli, fake_processes, tmp_path, claude_md):
+    files = {"app.py": "x\n", **claude_md}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    _, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = [line.partition("build_bytes left out: ")[2] for line in err.splitlines()
+               if re.search(r"\bbuild_bytes\b", line)]
+    assert reasons == ["CLAUDE.md names no shipped folder"]
+
+
 @pytest.mark.parametrize("written", ["pack/kit", "`pack/kit`"], ids=["bare", "backticks"])
 def test_build_bytes_of_a_python_repository_is_the_bytes_of_the_tracked_files_under_its_shipped_folder(
         codebase_health, run_cli, fake_processes, tmp_path, written):
