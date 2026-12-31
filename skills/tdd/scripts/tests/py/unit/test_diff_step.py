@@ -1418,6 +1418,14 @@ def test_6715_an_unnamed_needed_behaviour_with_a_bar_in_backticks_is_held_whole_
     assert behaviours == ["a dial reads `left | right`"], steps
 
 
+def test_6715_an_unnamed_needed_line_with_a_bar_in_backticks_and_no_reason_appends_no_step(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
+    held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
+            "NEEDED: a dial reads `left | right` |\n")
+    _, behaviours, steps, _ = _passed(diff, step, held)
+    assert behaviours == ["a cam lifts"], steps
+
+
 def test_6660_a_refused_append_of_the_needed_steps_stops_exit_2_and_does_not_tick_the_extra_code_step(diff):
     step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
     ledger = diff.wt / ".tdd" / "issue-12.md"
