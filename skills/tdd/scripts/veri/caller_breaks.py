@@ -100,7 +100,7 @@ def row_of(wt, line):
     return {"name": name, "file": file, "old": old, "new": new}
 
 
-def record_unnoticed(step_run, record):
+def await_answers(step_run, record):
     """Waits on the started break-check.sh, fused.Waiting with the wait <record> kept while it still runs; then
     prints each row it answered `unchecked`, raising fused.Stop with exit 2 unless every row was answered."""
     wt = step_run.wt
