@@ -40,8 +40,8 @@ def _offline_cleanup(worktree, branch, released):
     remote branch and run records for the recovery, which needs GitHub. 0, or 2 naming each step that failed."""
     failed = ["release"] if released else []
     clone = common.main_clone(worktree)
-    common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
-    common.step(failed, "local branch delete", clone, "branch", "-D", branch)
+    common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
+    common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
     if failed:
         common.say("joined offline, but cleanup failed: %s" % ", ".join(failed))
         return 2

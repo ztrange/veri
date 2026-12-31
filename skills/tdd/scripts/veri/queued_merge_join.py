@@ -200,8 +200,8 @@ def _join_cleanup(worktree, branch, released):
         common.git(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip())
     common.delete_branch(failed, worktree, branch, lambda cwd, *args: git.network("-C", cwd, *args))
     common.delete_run_records(failed, worktree, branch, lambda cwd, *args: git.network("-C", cwd, *args))
-    common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
-    common.step(failed, "local branch delete", clone, "branch", "-D", branch)
+    common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
+    common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
     if failed:
         common.say("joined, but cleanup failed: %s" % ", ".join(failed))
         return 2

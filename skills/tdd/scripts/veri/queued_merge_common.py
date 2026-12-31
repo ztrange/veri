@@ -1,4 +1,5 @@
 """The git and process helpers queued_merge's jobs share."""
+import collections
 import json
 import os
 import subprocess
@@ -133,11 +134,14 @@ def pull(repo, pr):
     return pull if isinstance(pull, dict) else None
 
 
-def step(failed, what, cwd, *args, label=None, runner=git):
-    run = runner(cwd, *args)
+Step = collections.namedtuple("Step", "what cwd label runner", defaults=(None, git))
+
+
+def step(failed, call, *args):
+    run = call.runner(call.cwd, *args)
     if run.returncode:
-        say("%s failed (exit %d): %s" % (what, run.returncode, run.stderr.strip()))
-        failed.append(label or what)
+        say("%s failed (exit %d): %s" % (call.what, run.returncode, run.stderr.strip()))
+        failed.append(call.label or call.what)
 
 
 def delete_branch(failed, worktree, branch, runner):
