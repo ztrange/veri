@@ -457,3 +457,11 @@ def test_green_rejects_add_of_a_line_with_no_attempt_gives_a_row_with_an_empty_a
     green.add("one", {"check": "tests", "reason": "red suite"})
 
     assert [row[1] for row in green.rows] == [""]
+
+
+def test_green_rejects_add_of_a_line_with_no_check_gives_a_row_with_an_empty_check():
+    green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
+
+    green.add("one", {"attempt": "1", "reason": "red suite"})
+
+    assert [row[3] for row in green.rows] == [""]
