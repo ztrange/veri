@@ -25,4 +25,5 @@ def first_try_figures(first_verdicts, revise_cycles):
         counts = tries.setdefault(phase, dict.fromkeys(FIRST_TRY_KEYS, 0))
         counts["verified_steps"] += 1
         counts["first_try_pass"] += word == "PASS"
+        counts["revise_cycles"] = revise_cycles.get(phase, 0)
     return tries

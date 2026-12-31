@@ -1,4 +1,5 @@
 """veri/metrics_tally.py called directly: what `Tally.take` folds one event into."""
+import collections
 import importlib
 
 import pytest
@@ -570,3 +571,12 @@ def test_first_try_figures_counts_as_first_try_pass_the_steps_whose_first_verdic
     tries = figures.first_try_figures(first_verdicts, {})
 
     assert tries["red"]["first_try_pass"] == 2
+
+
+def test_first_try_figures_gives_a_phase_with_verdicts_its_count_of_revise_cycles():
+    figures = importlib.import_module("veri.metrics_verdict_figures")
+    first_verdicts = {("red", "one"): "PASS"}
+
+    tries = figures.first_try_figures(first_verdicts, collections.Counter({"red": 2}))
+
+    assert tries["red"]["revise_cycles"] == 2
