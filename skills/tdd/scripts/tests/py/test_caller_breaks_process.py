@@ -1144,3 +1144,74 @@ def test_6661_diff_step_adds_the_pair_only_for_the_break_a_slow_test_file_naming
     removal, rebuild = added
     assert all(part in removal for part in ("app.py", *unnoticed, "⟦diff-checked⟧")), removal
     assert all(part in rebuild for part in ("app.py", unnoticed[0], "⟦replacement⟧")), rebuild
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh and break-check.sh, every leaf and verifier"
+                     " faked")
+def test_6661_diff_step_gives_the_second_run_only_the_unnoticed_rows_and_the_naming_test_files_not_yet_run(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    git(wt, "config", "user.name", "veri")
+    git(wt, "config", "user.email", "veri@example.test")
+    run_files = ("python3 -B -c 'import runpy, sys; sys.path.insert(0, \".\"); "
+                 "[case() for path in sys.argv[1:] "
+                 "for name, case in runpy.run_path(path).items() if name.startswith(\"test_\")]'")
+    others = "\n\ndef whisper(line):\n    return %s(line).lower()\n\n\ndef toggle(line):\n    return %s(line).swapcase()\n"
+    real_commit_all, minutes = commit_all, iter(range(20))
+
+    def commit_a_minute_later(repo, message, **files):
+        with monkeypatch.context() as patch:
+            patch.setenv("GIT_COMMITTER_DATE", "%d +0000" % (1_700_000_000 + 60 * next(minutes)))
+            return real_commit_all(repo, message, **files)
+
+    with monkeypatch.context() as patch:
+        patch.setitem(globals(), "commit_all", commit_a_minute_later)
+        replacement_group(wt, based={
+            "CLAUDE.md": "veri: one test file: `%s \"$1\"`\nveri: test unit: directory\n" % run_files,
+            "app.py": APP % ("region", "old_strip", "old_strip") + others % ("old_strip", "old_strip"),
+            "tests__test_slow_app.py": "import app\n\n\ndef test_slow():\n    assert app\n",
+            "tests__test_apple.py": "def test_apple():\n    apple = 'apps'\n    assert apple\n"},
+            migrated={"app.py": APP % ("component", "strip", "strip") + others % ("strip", "strip"),
+                      "tests__test_old.py": OLD_CASE.replace("shout('a')", "shout(' a ')")})
+    (wt / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=%s tests/test_old.py tests/test_component.py\n" % (wt, run_files))
+    plan = (wt / ".tdd" / "issue-12.md").read_text().replace(RETIRE, RETIRE + " ⟦criterion 1⟧")
+    commit_all(wt, "plan: tag the retire-pins step", **{".tdd__issue-12.md": plan})
+    noticed = (USE, BROKEN)
+    unnoticed = [("return strip(line).lower()", "return line.lower()"),
+                 ("return strip(line).swapcase()", "return line.swapcase()")]
+    run_script = fused.run_script
+    runs = []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "".join("CALLER_BREAK: app.py | %s | %s\n" % row for row in [noticed, *unnoticed])
+                    + "SUITE: make unit 2 passed\n")
+            return 0, "", ""
+        if base in ("wait-leaf.sh", "step-tick.sh"):
+            return 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        if base == "detach-command.sh" and args[0] == "start":
+            rows = (wt / ".tdd" / "caller-breaks.jsonl").read_text().splitlines()
+            runs.append(([json.loads(row)["old"] for row in rows], list(args[4:args.index("--")])))
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("VERI_POLL", "0.05")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    assert (code, len(runs)) == (0, 2), (runs, out, err)
+    first_files = runs[0][1]
+    assert "tests/test_old.py" in first_files and "tests/test_slow_app.py" not in first_files, runs
+    assert runs[1] == ([old for old, _ in unnoticed], ["tests/test_slow_app.py"]), runs

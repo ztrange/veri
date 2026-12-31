@@ -66,7 +66,7 @@ def start(step_run, reject):
         return False
     tests = fused.call(fused.script("affected-suites.sh"), "%s~1..%s" % (commits[-1], commits[0]),
                        cwd=wt)[1].split()
-    start_check(step_run, [row for _, row in rows], tests)
+    start_check(step_run, [dict(row, ran=tests) for _, row in rows], tests)
     return True
 
 
@@ -89,10 +89,11 @@ def print_unchecked(answers):
 
 
 def naming_tests(wt, rows):
-    """The test files that name the module or script of a row's file."""
+    """The test files not yet run that name the module or script of a row's file."""
     with contextlib.chdir(wt):
-        tests = [path for path in stem_walk.tree_files() if foreign_suites.is_test_file(path)]
-        return [path for row in rows for path in stem_walk.naming(stem_walk.stem(row["file"]), tests)]
+        tests = [path for path in stem_walk.tree_files()
+                 if foreign_suites.is_test_file(path) and path not in rows[0]["ran"]]
+        return stem_walk.naming_in([stem_walk.stem(row["file"]) for row in rows], stem_walk.texts(tests))
 
 
 def start_again(step_run):
