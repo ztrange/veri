@@ -831,6 +831,25 @@ def test_main_tree_from_files_follows_symlinks_when_checking_the_checkout_core_w
         str(tmp_path / "super/lib/sub"), [])
 
 
+def test_main_tree_from_files_counts_a_git_directory_that_is_the_common_directory_as_leading_to_it_6670(
+        fake_processes, tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    for checkout, common, setting in (("linked-git", "store", ""), ("named", "named/.git", "\tworktree = ..\n")):
+        admin = tmp_path / common / "worktrees" / "12"
+        admin.mkdir(parents=True)
+        (tmp_path / common / "objects").mkdir()
+        (tmp_path / common / "config").write_text("[core]\n\tbare = false\n" + setting)
+        (admin / "commondir").write_text("../..\n")
+        (tmp_path / checkout / ".tdd/wt/12").mkdir(parents=True)
+        (tmp_path / checkout / ".tdd/wt/12/.git").write_text("gitdir: %s\n" % admin)
+    (tmp_path / "linked-git" / ".git").symlink_to(tmp_path / "store")
+
+    answers = [run_dir.main_tree_from_files(tmp_path / name / ".tdd/wt/12") for name in ("linked-git", "named")]
+
+    assert (answers, started.argvs) == ([str(tmp_path / "linked-git"), str(tmp_path / "named")], [])
+
+
 def test_main_tree_from_files_passes_on_unchanged_an_os_error_other_than_a_missing_file_from_reading_commondir_6670(
         tmp_path):
     run_dir = importlib.import_module("veri.run_dir")

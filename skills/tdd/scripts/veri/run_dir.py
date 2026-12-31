@@ -86,8 +86,12 @@ def _marks_bare(config):
 
 
 def _gitdir(directory):
-    """The git directory `directory`'s `.git` file names, existing or not. str; OSError when the file cannot be read."""
-    with open(os.path.join(directory, DOT_GIT)) as f:
+    """The git directory `directory`'s `.git` leads to: the one a `.git` file names, else the `.git` path itself,
+    existing or not. str; OSError when the file cannot be read."""
+    dotgit = os.path.join(directory, DOT_GIT)
+    if not os.path.isfile(dotgit):
+        return dotgit
+    with open(dotgit) as f:
         return os.path.join(directory, f.read().strip().removeprefix("gitdir:").strip())
 
 
@@ -148,8 +152,7 @@ def main_tree_from_files(start=None):
     common, worktree = linked
 
     def leads_to_common(candidate):
-        return (os.path.isfile(os.path.join(candidate, DOT_GIT))
-                and os.path.realpath(_gitdir(candidate)) == os.path.realpath(common))
+        return os.path.realpath(_gitdir(candidate)) == os.path.realpath(common)
 
     if worktree:
         checkout = os.path.normpath(os.path.join(common, worktree))
