@@ -27,6 +27,7 @@ class NoMainTree(Exception):
 _RAISE = object()
 REBASE_LEASE = "rebase-lease"
 SPEC_SUFFIX = "-spec.md"
+STATE_DIR = ".tdd"
 
 
 def main_tree(cwd=None, *, missing=_RAISE):
@@ -103,7 +104,7 @@ def worktree_root_from_files(start=None):
 
 def main_file(main, name):
     """`<main>/.tdd/<name>`: a file of the main working tree's own state. str, never raises."""
-    return os.path.join(main, ".tdd", name)
+    return os.path.join(main, STATE_DIR, name)
 
 
 def worktrees(main):
@@ -127,14 +128,14 @@ def main_of_worktree(run):
     (`<main>/.tdd/wt/<n>` gives `<main>`), or None for any other directory. str, never raises."""
     wt = os.path.dirname(os.path.normpath(run))
     state = os.path.dirname(wt)
-    if os.path.basename(wt) == "wt" and os.path.basename(state) == ".tdd":
+    if os.path.basename(wt) == "wt" and os.path.basename(state) == STATE_DIR:
         return os.path.dirname(state)
     return None
 
 
 def run_file(run, name):
     """The path of `name` inside `run`'s .tdd/ directory. str, never raises."""
-    return os.path.join(run, ".tdd", name)
+    return os.path.join(run, STATE_DIR, name)
 
 
 def issue_file(run, issue, suffix=""):
