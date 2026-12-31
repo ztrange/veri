@@ -565,14 +565,8 @@ def parsed_arguments(argv):
 
 
 def entered_root(argv):
-    """chdir to <argv>'s root, else to the first listed worktree, and return it absolute; with neither, the cwd."""
-    root = None
-    if argv:
-        root = argv[0]
-    else:
-        listing = git.git("worktree", "list", "--porcelain", capture_output=True, text=True).stdout.split("\n", 1)[0]
-        if listing.startswith("worktree "):
-            root = listing[len("worktree "):]
+    """chdir to <argv>'s root, else to the main working tree, and return it absolute; with neither, the cwd."""
+    root = argv[0] if argv else run_dir.main_tree(missing=None)
     if root is not None:
         os.chdir(root)
     return os.path.abspath(root) if root is not None else os.getcwd()
