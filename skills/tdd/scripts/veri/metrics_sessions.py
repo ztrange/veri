@@ -121,7 +121,7 @@ def runs_only_veri_scripts(command):
     """Whether `command` runs a veri script and, beside those, only what picks no command of its own."""
     QUOTED = r"'[^']*'|\"(?:\\.|[^\"\\])*\""
     JOINED = r"\s*(?:;|&&|(?<!>)&(?!>)|\|\|?|\n)\s*"
-    VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{{S\}})/[\w-]+\.sh"
+    VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{{S\}})/[\w-]+\.sh(?!\.)"
     BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
     joined = re.sub(r"(?<!\\)\\\n", "", command)
     COMMENT = r"(?<![^\s;|&])#.*"
