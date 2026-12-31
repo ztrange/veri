@@ -105,10 +105,11 @@ def test_ci_green_finds_a_push_workflow_whose_on_block_also_has_lines_without_pu
 
 def test_push_workflow_name_is_none_for_a_lone_pull_request_workflow_with_a_trailing_push_comment_issue_5362(
         monkeypatch, run_cli, tmp_path):
-    gh, _ = preflight_world(monkeypatch, run_cli, tmp_path, {
+    gh, starts = preflight_world(monkeypatch, run_cli, tmp_path, {
         "checks.yml": "name: Checks\non:\n  pull_request: # also push later\njobs:\n  a: {}\n"})
+    baselines = [s[2:] for s in starts]
 
-    assert gh == []
+    assert (baselines, gh) == ([("sh", "-c", "make unit")], [])
 
 
 def test_push_workflow_name_still_names_a_lone_workflow_whose_on_is_push_with_a_trailing_comment_issue_5362(
