@@ -844,3 +844,34 @@ def test_6717_a_call_that_finds_another_conductors_ended_measurement_starts_one_
     assert len(started) == 2, err
     assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
     assert code == 0, err
+
+
+def test_6717_a_call_on_a_head_whose_codebase_health_event_is_in_the_journal_starts_no_measurement_and_writes_no_event(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "events.jsonl").write_text(json.dumps(dict({"event": "codebase-health"}, **FIGURES)) + "\n")
+    started, events = [], []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "git" and "rev-parse" in args and str(wt) in (str(cwd), *args):
+            return 0, FIGURES["commit"] + "\n", ""
+        if base == "detach-command.sh" and args[0] == "start":
+            started.append(args[1])
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "event.sh":
+            events.append(args[0])
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert (started, events) == ([], []), err
+    assert code == 0, err
