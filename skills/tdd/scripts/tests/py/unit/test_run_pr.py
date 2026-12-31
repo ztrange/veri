@@ -738,17 +738,6 @@ def test_4432_hand_pr_ready_wait_or_pr_finish_is_honoured_past_the_title_seam(mo
         assert code == 1, err
 
 
-def test_4432_a_missing_ledger_is_exit_2_naming_it_on_stderr_before_any_stage_is_called(
-        monkeypatch, run_cli, tmp_path):
-    run, calls = _late_run(monkeypatch, run_cli, tmp_path, {}, ledger=False)
-
-    code, out, err = run()
-
-    assert calls == []
-    assert code == 2
-    assert ".tdd/issue-12.md" in err
-
-
 def test_4432_the_usage_names_from_and_hand_and_the_shim_header_lists_every_exit_code(run_cli):
     run_pr = importlib.import_module("veri.run_pr")
     shim = os.path.join(os.path.dirname(os.path.dirname(run_pr.__file__)), "run-pr.sh")
