@@ -43,17 +43,35 @@ def leaf_exit(event, clone, status="0", ts=1700000100):
 
 
 def test_after_a_leafs_exit_the_metrics_file_beside_the_journal_holds_the_json_object_of_the_journal_with_that_line(
-        tmp_path, event, metrics, metrics_fold):
+        tmp_path, event, monkeypatch):
     clone = clone_at(tmp_path)
+    monkeypatch.delenv("VERI_AWAKE_CLOCK", raising=False)
+    readings = iter([500, 530])
+    monkeypatch.setattr("time.clock_gettime", lambda clock: next(readings))
 
     codes = leaf_exit(event, clone, status="2")
 
-    journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
     published = json.loads((tmp_path / "runs" / "acme-widgets" / "42.metrics.json").read_text())
+    spent = {"turns": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0,
+             "cache_creation_input_tokens": 0, "cost_usd": 0}
+    killed = dict(spent, attempts=1, reject=0, kills=1, api_seconds=0, **{"pass": 0})
+    rejects = dict.fromkeys(("caught", "flipped", "overturned", "unresolved", "pending", "untracked"), 0)
     assert codes == (0, 0)
-    assert published == metrics.as_json(metrics_fold.fold(
-        metrics_fold.Journal("42", str(journal), str(clone / ".tdd" / "issue-42.md"), run=str(clone))))
-    assert (published["phases"]["red"]["attempts"], published["phases"]["red"]["kills"]) == (1, 1)
+    assert published == {
+        "run": {"issue": "42", "outcome": "unknown", "wall_seconds": None, "awake_seconds": None, "bails": [],
+                "github_calls": None, "caused_by": None},
+        "runs": [{"index": 1, "ended": None, "cause": None, "wall_seconds": None, "awake_seconds": None,
+                  "sessions": 0, "leaves": 1, "cost_usd": 0.0}],
+        "stages": {},
+        "phases": {"red": dict(killed, wall_seconds=30, verified_steps=0, first_try_pass=0, revise_cycles=0,
+                               rejects=rejects)},
+        "leaves": {"develop-red": dict(killed, wall_seconds=30)},
+        "steps": [dict(killed, text="one", wall_seconds=None, retries=0, no_verdict=0, rejects=rejects, former=[])],
+        "conductor": {"cost_usd": None, "turns": None, "sessions": 0, "starts": [], "model": None,
+                      "estimated": False, "priced": False, "by_phase": None, "by_kind": None},
+        "rework": {"rejected": 0, "repairs": 0, "lost": 0, "conductor": None, "total": None},
+        "codebase_health": None,
+        "total": dict(spent, includes_conductor=False)}
 
 
 USAGE = ["duration_ms=1000", "duration_api_ms=900", "num_turns=4", "total_cost_usd=1.50", "input_tokens=10",
