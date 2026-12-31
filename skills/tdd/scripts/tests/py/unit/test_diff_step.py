@@ -955,6 +955,40 @@ def test_6661_the_second_caller_break_run_is_sliced_and_the_next_call_only_waits
     assert [(c[0], c[1][:2]) for c in fourth[3].calls] == [("detach-command.sh", ("wait", "caller-breaks"))]
 
 
+@pytest.mark.parametrize("second_line", ["{row}: no-answer\n", ""], ids=["answered-no-answer", "not-answered"])
+def test_6661_a_caller_break_row_the_second_run_leaves_without_an_answer_stops_the_step_with_exit_2_and_adds_no_step(
+        diff, monkeypatch, second_line):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    caller_breaks = importlib.import_module("veri.caller_breaks")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    ledger = "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step
+    (diff.wt / ".tdd" / "issue-12.md").write_text(ledger)
+    (diff.wt / "app.py").write_text("one = strip(a)\ntwo = strip(b)\n")
+    unnoticed, unanswered = "CALLER_BREAK: app.py | strip(a) | strip(z)", "CALLER_BREAK: app.py | strip(b) | strip(z)"
+    (diff.wt / ".tdd" / "develop-diff.out").write_text("%s\n%s\nSUITE: make unit 1 passed\n" % (unnoticed, unanswered))
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    monkeypatch.setattr(caller_breaks, "naming_tests", lambda *a: ["tests/test_slow_app.py"])
+    runs = ["%s: unpinned\n%s: unpinned\n" % (unnoticed, unanswered),
+            "%s: unpinned\n" % unnoticed + second_line.format(row=unanswered)]
+
+    class Runs(Fake):
+        """Each started check prints the next of <runs>."""
+
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-command.sh" and args[0] == "start":
+                (diff.wt / ".tdd" / "caller-breaks.out").write_text(runs.pop(0))
+            return super().__call__(name, *args, **kw)
+
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    code, out, err, fake = diff(step=step, fake=Runs({("git", "rev-list"): (0, STEP_BASE + "\n")}))
+
+    assert (code, runs, fake.launched(), "step-tick.sh" in fake.names()) == (2, [], [], False), (out, err)
+    assert (diff.wt / ".tdd" / "issue-12.md").read_text() == ledger
+
+
 def test_6574_a_caller_break_rows_escaped_pipe_reaches_break_check_as_a_pipe_unless_the_file_holds_it_escaped(
         diff, monkeypatch):
     case_history = importlib.import_module("veri.case_history")
