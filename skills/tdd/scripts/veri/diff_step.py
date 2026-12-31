@@ -190,11 +190,8 @@ def reject_unjudged(step_run, reject):
 
 def append_needed(step_run):
     texts = extra_code.repairs(step_run.step, judgement_lines(step_run)["NEEDED"])
-    if not texts:
-        return
-    here = fused_step.StageRun("tick", step_run.wt, step_run.n)
-    if fused_step.append_repair(here, texts, "plan: needed behaviour of the removed extra code") != 0:
-        raise fused.Stop("tick", "add-ledger-step.sh refused the needed steps", 2)
+    fused_step.insert_at_tick(step_run, fused_step.last_step(step_run.wt, step_run.n), texts,
+                              "plan: needed behaviour of the removed extra code")
 
 
 def record_not_needed(step_run):

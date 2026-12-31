@@ -125,16 +125,11 @@ def break_answers(wt):
 def append_rebuilds(step_run):
     """Adds after the step, per row of the last leaf's report answered `unpinned`, a step that applies the break and
     one that builds the old behaviour again, in one plan: commit."""
-    n, wt, step, _ = step_run
+    wt, step = step_run.wt, step_run.step
     breaks = read_rows(report_of(step_run))[0]
     rows = [row_of(wt, line) for line in breaks if "%s: %s" % (line, break_check.UNPINNED) in break_answers(wt)]
-    texts = [text % row
-             for row in rows for text in (REMOVE, REBUILD)]
-    if not texts:
-        return
-    here = fused_step.StageRun("tick", wt, n)
-    if fused_step.insert_after(here, step, texts, "plan: build again what no test notices") != 0:
-        raise fused.Stop("tick", "add-ledger-step.sh refused the rebuild steps", 2)
+    texts = [text % row for row in rows for text in (REMOVE, REBUILD)]
+    fused_step.insert_at_tick(step_run, step, texts, "plan: build again what no test notices")
 
 
 def migrate_commits(n, wt):
