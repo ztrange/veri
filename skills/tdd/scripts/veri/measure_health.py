@@ -118,7 +118,8 @@ def run(n):
             sys.stderr.write(STDERR_PREFIX + "the measurement another conductor started could not be stopped\n")
             return 0
         with contextlib.redirect_stderr(io.StringIO()):
-            started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt)[0]
+            started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt,
+                                 env=tunables.with_values(VERI_DETACH_LIMIT=total_seconds))[0]
         if started != 0:
             sys.stderr.write(STDERR_PREFIX + "the measurement could not be started\n")
             return 0

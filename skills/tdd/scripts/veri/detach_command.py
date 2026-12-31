@@ -155,6 +155,15 @@ def _still_running(request, start, alive_every, alive_at):
     return None, alive_at
 
 
+def _enforce_limit(name, total):
+    pid_file = f".tdd/{name}.pid"
+    start = int(time.time())
+    while int(time.time()) - _started(pid_file, start) < total:
+        time.sleep(1)
+    _stop_group(pid_file)
+    return 0
+
+
 def _stop_group(pid_file):
     """As a `now` stop ends a detached command: TERM its process group, then KILL after VERI_STOP_KILL_GRACE, and answer
     True; False, signalling nothing, when the live pid is not the process the pid file recorded (a recycled pid)."""
@@ -181,6 +190,8 @@ def _refused(argv):
 def main(argv):
     if argv[:1] == ["rerun"] and len(argv) == 3:
         return rerun_alone.rerun(argv[1], argv[2])
+    if argv[:1] == ["limit"]:
+        return _enforce_limit(argv[1], int(argv[2]))
     total = None
     if argv[:1] == ["wait"] and "--total" in argv[2:]:
         at = argv.index("--total", 2)
@@ -207,9 +218,13 @@ def main(argv):
             os.unlink(stale)
         except FileNotFoundError:
             pass
+    limit = tunables.pop("VERI_DETACH_LIMIT")
     with open(f".tdd/{name}.out", "w") as out:
         pid = detach.start(["sh", "-c", WRAPPER, exit_file, *rest], subprocess.DEVNULL, out, out)
     pid_file_module.record(pid_file, pid)
+    if limit:
+        detach.start([sys.executable, __file__, "limit", name, limit], subprocess.DEVNULL, subprocess.DEVNULL,
+                     subprocess.DEVNULL)
     return 0
 
 
