@@ -22,6 +22,6 @@ def unusable(argv, step):
     if os.path.isfile(stop_requested.FILE):
         with open(stop_requested.FILE) as requested:
             mode = requested.read().strip()
-        if mode.lower() in ("at-leaf", "now"):
+        if mode in ("at-leaf", "now"):
             return f"a stop ({mode}) is pending"
     return None

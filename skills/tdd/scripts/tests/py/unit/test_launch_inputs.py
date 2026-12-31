@@ -95,3 +95,15 @@ def test_pending_stop_is_named(tmp_path, monkeypatch, mode):
     (tmp_path / ".tdd" / "stop").write_text(f" {mode} \n")
 
     assert launch_inputs.unusable(PLAIN, "") == f"a stop ({mode}) is pending"
+
+
+def test_stop_mode_in_another_letter_case_is_usable(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+    (tmp_path / ".tdd").mkdir()
+    answers = {}
+    for mode in ("NOW", "AT-LEAF"):
+        (tmp_path / ".tdd" / "stop").write_text(f"{mode}\n")
+        answers[mode] = launch_inputs.unusable(PLAIN, "")
+
+    assert answers == {"NOW": None, "AT-LEAF": None}
