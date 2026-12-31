@@ -540,6 +540,23 @@ def test_main_tree_from_files_says_no_main_working_tree_from_a_separate_git_dir_
             "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
 
 
+def test_main_tree_from_files_names_the_common_directory_no_checkout_above_leads_to_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    common = tmp_path / "sepgit"
+    admin = common / "worktrees" / "swt"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\tbare = false\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "swt").mkdir()
+    (tmp_path / "swt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "swt")
+
+    assert str(caught.value).endswith(f" {common}")
+
+
 def test_main_tree_from_files_reads_a_core_worktree_continued_with_a_backslash_as_one_value_6670(
         fake_processes, tmp_path):
     run_dir = importlib.import_module("veri.run_dir")
