@@ -84,4 +84,4 @@
 - [ ] a turn whose Bash command starts with a word that only holds a `NAME=` further on, as `./x=1 cat a` does, is `other`, not `read` ⟦added⟧
 - [ ] a turn whose `sed` argument only holds the in-place flag further on, as `sed s/x-i/y/ a` does, is `read` ⟦added⟧
 - [x] a Bash command running only a veri script with an `&>` redirect, as `$S/a.sh &>log`, should not be split at that `&` and counted `other` ⟦added⟧ ⟦criterion 1⟧
-- [ ] a turn whose `sed` command reads a file whose path holds a `w` at the start of a name, as `sed -n 1p /tmp/work.txt` does, writes no file and is `read`, not `other` ⟦added⟧ ⟦criterion 1⟧
+- [x] a turn whose `sed` command reads a file whose path holds a `w` at the start of a name, as `sed -n 1p /tmp/work.txt` does, writes no file and is `read`, not `other` ⟦added⟧ ⟦criterion 1⟧

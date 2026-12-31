@@ -82,7 +82,7 @@ def only_reads(command):
         words = list(lexer)
     except ValueError:
         return False
-    name, target = None, None
+    name, target, previous = None, None, ""
     for word in words:
         if target:
             if not re.fullmatch(target, word):
@@ -94,18 +94,20 @@ def only_reads(command):
             if word.replace("\n", "") not in JOINERS:
                 return False
             name = None
-        elif not may_follow(name, word, READING_COMMANDS):
+        elif not may_follow(name, previous, word, READING_COMMANDS):
             return False
         elif name is None and word in READING_COMMANDS:
             name = word
+        previous = word
     return True
 
 
-def may_follow(name, word, reading_commands):
-    """Whether only_reads accepts `word` in the command named `name`, None while no name has been read."""
+def may_follow(name, previous, word, reading_commands):
+    """Whether only_reads accepts `word`, after `previous`, in the command named `name`, None while none is read."""
     if name is None:
         return word in reading_commands or bool(re.match(r"[A-Za-z_]\w*=", word))
-    return not (name == "sed" and (re.match(r"-[nErsuz]*i|--in-place", word) or re.search(r"\bw |\dw|^/[^/]*/w", word)))
+    script = re.match(r"-|sed$", previous) and re.search(r"\bw |\dw|^/[^/]*/w", word)
+    return not (name == "sed" and (re.match(r"-[nErsuz]*i|--in-place", word) or script))
 
 
 def runs_only_veri_scripts(command):

@@ -90,7 +90,7 @@
 - [x] a Bash command running only a veri script with an `&>` redirect, as `$S/a.sh &>log`, should not be split at that `&` and counted `other` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose Bash command runs only a veri script and redirects its output with `>&2` is `next`, not `other`, after a result that exited 0, since the `&` of a redirect joins nothing ⟦added⟧
 - [x] a turn whose `sed` command writes a file through its `w` command, as `sed -n "/x/w out" a` does, is `other`, not `read` ⟦added⟧
-- [ ] a turn whose `sed` command reads a file whose path holds a `w` at the start of a name, as `sed -n 1p /tmp/work.txt` does, writes no file and is `read`, not `other` ⟦added⟧ ⟦criterion 1⟧
+- [x] a turn whose `sed` command reads a file whose path holds a `w` at the start of a name, as `sed -n 1p /tmp/work.txt` does, writes no file and is `read`, not `other` ⟦added⟧ ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] a turn whose `sed` pattern only holds the letter `w`, as `sed -n "/word/p" a` does, writes no file and is `read`, not `other` ⟦added⟧
 - [ ] a turn whose `sed` command writes a file through the `w` flag of its `s` command, as `sed "s/a/b/w out" a` does, is `other`, not `read` ⟦added⟧
 - [ ] a turn whose reading command has an argument that is itself the name of a reading command keeps its own name, so `grep sed -i f` is `read` ⟦added⟧
