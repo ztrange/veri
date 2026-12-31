@@ -145,3 +145,6 @@ not-done | step-failed | in-step | skills/tdd/scripts/veri/leaf_signs.py,skills/
 ### build again what verify-branch rejected: UNPINNED: `lock_waited` accepts only ASCII digits as a pid (`\d+` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `test_leaf_signs.py`, move the repeated `pid_file` import and the `os.kill`, `ps_field` and `caller_start` monkeypatch lines of the `lock_waited` cases, including this cycle's non-ASCII digits case, into one helper
 - test-only | Large Module: Move Function — `test_leaf_signs.py` is 449 lines, over the 400-line limit; move the `lock_waited` cases into their own test file
+### build again what verify-branch rejected: UNPINNED: `lock_waited` strips non-ASCII whitespace around the start time, as the old decode-then-strip did (stripping ASCII only survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py`, move the repeated `pid_file` import and the `os.kill`, `ps_field` and `caller_start` monkeypatches of the `lock_waited` cases, including this step's non-ASCII whitespace case, into one helper
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py` is over 400 lines; move the `lock_waited` cases to their own test file

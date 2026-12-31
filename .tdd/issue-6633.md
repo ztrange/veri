@@ -62,7 +62,7 @@
 - [x] remove the code of what verify-branch rejected: UNPINNED: `lock_waited` accepts only ASCII digits as a pid (`\d+` survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: `lock_waited` accepts only ASCII digits as a pid (`\d+` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: `lock_waited` strips non-ASCII whitespace around the start time, as the old decode-then-strip did (stripping ASCII only survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [x] build again what verify-branch rejected: UNPINNED: `lock_waited` strips non-ASCII whitespace around the start time, as the old decode-then-strip did (stripping ASCII only survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] build again what verify-branch rejected: UNPINNED: `lock_waited` strips non-ASCII whitespace around the start time, as the old decode-then-strip did (stripping ASCII only survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 
