@@ -948,3 +948,14 @@ def test_6615_a_turn_whose_sed_command_writes_a_file_through_its_w_command_is_of
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*writing, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_sed_w_command_after_a_line_number_or_with_no_space_before_its_file_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    records = []
+    for number, command in enumerate(['sed -n "1w out" a', 'sed -n "/x/wout" a'], start=1):
+        records += calling(turn(number, 140 + 10 * number), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
