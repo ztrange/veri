@@ -64,6 +64,16 @@ def ci_seconds(wt, settled):
             if step["name"] == settled["full_cmd"] and step["conclusion"] == "success"]
 
 
+def full_time_figures(wt, settled):
+    full = [run["seconds"] for run in event_log.events(wt, "test-run")
+            if run["tier"] == "all" and not run.get("reused")]
+    source = "run"
+    if not full:
+        with contextlib.suppress(ValueError, KeyError, TypeError, FileNotFoundError):
+            full, source = ci_seconds(wt, settled), "ci"
+    return {"full_seconds": full[-1], "full_source": source} if full else {}
+
+
 def record_figures(n, settled, name):
     wt = settled["worktree"]
     output = os.path.join(wt, ".tdd", name + ".out")
@@ -74,14 +84,7 @@ def record_figures(n, settled, name):
     if figures is None:
         sys.stderr.write("%s: %s gave no figures\n" % (SCRIPT, MEASUREMENT))
     else:
-        full = [run["seconds"] for run in event_log.events(wt, "test-run")
-                if run["tier"] == "all" and not run.get("reused")]
-        source = "run"
-        if not full:
-            with contextlib.suppress(ValueError, KeyError, TypeError, FileNotFoundError):
-                full, source = ci_seconds(wt, settled), "ci"
-        if full:
-            figures.update(full_seconds=full[-1], full_source=source)
+        figures.update(full_time_figures(wt, settled))
         fused.call(fused.script("event.sh"), event_table.CODEBASE_HEALTH, *("%s=%s" % item for item in figures.items()),
                    cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
 
