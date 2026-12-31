@@ -4007,3 +4007,30 @@ def test_6661_the_diff_prompt_of_a_retire_pins_step_is_a_plain_diff_checked_step
         prompts.append(out.replace(step, "STEP"))
 
     assert (codes, prompts[0] == prompts[1], reads) == ([0, 0], True, [])
+
+
+def test_6715_the_extra_code_verify_prompt_lists_the_ledgers_removed_behaviours_without_their_reasons(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt):
+    fragment = (SCRIPTS / "prompts" / "_verify-diff-extra-code.md").read_text().rstrip("\n")
+    extra_code = importlib.import_module("veri.extra_code")
+    removed = ["a cam lifts", "the gauge reads psi | bar"]
+    elsewhere = "a lever locks"
+    plan = "# Plan for #12\n\n- [x] %s\n\n## Extra code this run removed\n\n%s"
+    beside = tmp_path / "run"
+    beside.mkdir()
+    spec = beside / "issue-12-spec.md"
+    spec.write_bytes(b"# spec\nthe issue body\n")
+    (beside / "issue-12.md").write_text(plan % (
+        extra_code.step(removed),
+        "- %s | QUOIN asks for it nowhere\n- %s | TENON is unnamed | MORTISE too\n" % tuple(removed)))
+    (tmp_path / "issue-12.md").write_text(plan % (
+        extra_code.step([elsewhere]), "- %s | nothing asks for it\n" % elsewhere))
+    monkeypatch.chdir(tmp_path)
+
+    code, out, err = run_cli(build_verify_prompt, [
+        "--step", extra_code.step(["a spring recoils"]), "--fast-cmd", "make unit", "--branch-base", "0123abc",
+        "diff", str(spec), "4567def"])
+
+    after = out.partition(fragment)[2]
+    assert (code, [behaviour in after for behaviour in removed],
+            [word for word in ("QUOIN", "TENON", "MORTISE", elsewhere) if word in out]) == (0, [True, True], []), err
