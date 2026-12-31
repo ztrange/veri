@@ -47,8 +47,7 @@ def reasoned(lines):
 
 def removed(plan):
     """The behaviours <plan>'s extra-code steps name that its removed section gives a reason for."""
-    section = plan.partition(REMOVED_HEADING)[2]
-    found = reasoned(line.removeprefix("- ") for line in section.split("\n"))
+    found = reasoned(line.removeprefix("- ") for line in plan.split("\n"))
     bodies = (ledger.body(each.text) for each in ledger.ledger_steps(plan))
     return [behaviour for body in bodies
             for behaviour in named(body.removesuffix(ledger.trailing_markers(body)))
@@ -59,8 +58,8 @@ def removed_listing(spec):
     """What follows an extra-code fragment: the behaviours the ledger beside <spec> records as removed."""
     path = re.sub(r"-spec\.md$", ".md", spec)
     behaviours = removed(ledger.read_ledger(path)) if os.path.exists(path) else []
-    listed = "".join(f"\n- {behaviour}" for behaviour in behaviours)
-    return f"\n\nBehaviours this run has already removed:{listed}".encode() if behaviours else b""
+    listed = " ".join(behaviours)
+    return f"\n\n{listed}".encode() if behaviours else b""
 
 
 def repairs(step, needed):
