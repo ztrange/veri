@@ -19,7 +19,10 @@ def common_dir(clone):
         return git
     with open(git, "rb") as handle:
         admin = handle.read().decode().partition("gitdir:")[2].strip()
-    with open(os.path.join(admin, "commondir"), "rb") as handle:
+    commondir = os.path.join(admin, "commondir")
+    if not os.path.exists(commondir):
+        return admin
+    with open(commondir, "rb") as handle:
         return os.path.normpath(os.path.join(admin, handle.read().decode().strip()))
 
 
