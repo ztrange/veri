@@ -90,4 +90,4 @@
 - [ ] fix what verify-branch rejected: UNPINNED: a turn running only a veri script written over backslash-continued lines is `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a veri script turn is not `next` when the last tool results before it exited non-zero and a turn with no tool call came in between ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a turn running only a veri script written over backslash-continued lines is `next` ⟦branch-repair⟧
-- [ ] a turn whose veri script is followed by a line ending in an escaped backslash and then another command, as `$S/a.sh a; echo b\\` with `rm -rf y` on the next line does, is `other`, not `next`, after a result that exited 0, since an escaped backslash continues no line ⟦added⟧ ⟦criterion 1⟧
+- [x] a turn whose veri script is followed by a line ending in an escaped backslash and then another command, as `$S/a.sh a; echo b\\` with `rm -rf y` on the next line does, is `other`, not `next`, after a result that exited 0, since an escaped backslash continues no line ⟦added⟧ ⟦criterion 1⟧

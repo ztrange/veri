@@ -1067,3 +1067,14 @@ def test_6615_a_turn_running_only_a_veri_script_written_over_backslash_continued
         turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
 
     assert shaped["by_kind"].get("next", {}).get("turns") == 1
+
+
+def test_6615_a_command_after_a_line_ending_in_an_escaped_backslash_makes_a_veri_script_turn_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = "$S/a.sh a; echo b\\\\\nrm -rf y"
+    running = calling(turn(2, 160), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
