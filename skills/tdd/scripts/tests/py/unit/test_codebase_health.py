@@ -1423,6 +1423,7 @@ GO_INPUTS = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc
         "go-source", "go-test", "go-mod", "go-claude-md", "cover-report", "go-list", "go-program"])
 def test_an_oserror_or_valueerror_reading_an_input_leaves_out_only_its_figures_and_any_other_error_ends_the_command(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path, files, unreadable, lost, error):
+    monkeypatch.delenv("COVERAGE_PROCESS_START", raising=False)
     monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(exist_ok=True)
