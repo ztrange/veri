@@ -36,3 +36,14 @@
 - [x] fix what verify-branch rejected: UNPINNED: the search above a linked worktree compares git directories by real path, so symlinks are followed ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the `core.worktree` checkout check compares git directories by real path ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: an `OSError` other than `FileNotFoundError` from reading `commondir` passes through unchanged ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a linked worktree of a plain clone whose config holds non-UTF-8 bytes answers the main tree as before (criterion 4; the branch raises `UnicodeDecodeError`) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a linked worktree of a submodule whose path holds a backslash answers the submodule's checkout (criterion 2; the branch refuses) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads a signed integer such as `+1` as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads an integer with a leading zero such as `01` as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads `bare = 0` as not bare ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` reads an empty value (`bare =`) as not bare, unlike a key with no `=` ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` strips spaces around a section name (`[core ]`) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `_config_texts` skips a `config` or `config.worktree` that is not a file ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the bare-repository error message names the common directory ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the "is not …'s" error message names the checkout that `core.worktree` gave ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: the "no checkout above it leads to …" error message names the common directory ⟦passes-at-base⟧ ⟦branch-repair⟧
