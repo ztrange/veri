@@ -450,7 +450,7 @@ Row details of `CLAUDE.md`'s *Commands* table.
   A `conductor-turn` line replaces that record under the same limit and rewrites no metrics file.
   Each line written to a journal in `$VERI_HOME/runs/<owner>-<repo>/` also leaves `identity.json` there (`JOURNAL.md`),
   holding `repo` (`<owner>/<repo>`, the `origin` remote's slug) and `clones` (the absolute main-working-tree paths of the
-  clones that wrote there, each added once), replaced whole by renaming a temporary file. When the file names a different
+  clones that wrote there, each added once; none where git's files name no main working tree), replaced whole by renaming a temporary file. When the file names a different
   `repo` (two repositories whose slugs collide), it is left unchanged, the event is still written, and stderr gets one line,
   `event: <path> names repo <theirs>, not <ours>`. A failure to read, parse or write it leaves the event written and the
   exit code unchanged.
