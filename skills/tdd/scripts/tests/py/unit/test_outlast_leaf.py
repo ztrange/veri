@@ -1,5 +1,7 @@
 import importlib
+import io
 import os
+import sys
 
 import pytest
 
@@ -104,3 +106,18 @@ def test_6679_outlast_leaf_names_an_owner_that_gives_a_pid_and_no_name_with_a_qu
     run_step.outlast_leaf(str(wt))
 
     assert capsys.readouterr().out == "waited for leaf ? (pid %d)\n" % os.getpid()
+
+
+def test_6679_outlast_leaf_has_flushed_its_line_to_the_bytes_under_stdout_when_it_returns(monkeypatch, tmp_path):
+    run_step = importlib.import_module("veri.run_step")
+    wt = tmp_path / "wt"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".tdd" / "leaf.owner").write_text("%d verify-green\n" % os.getpid())
+    monkeypatch.setattr(run_step, "SLEEP", lambda _: (wt / ".tdd" / "verify-green.exit").write_text("0\n"))
+    under = io.BytesIO()
+    stdout = io.TextIOWrapper(under, encoding="utf-8", newline="\n")
+    monkeypatch.setattr(sys, "stdout", stdout)
+
+    run_step.outlast_leaf(str(wt))
+
+    assert under.getvalue() == b"waited for leaf verify-green (pid %d)\n" % os.getpid()

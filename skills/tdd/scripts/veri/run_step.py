@@ -247,6 +247,7 @@ def outlast_leaf(wt):
     while live_leaf(ownerfile, wt) is not None:
         SLEEP(LEAF_POLL)
     sys.stdout.write("waited for leaf %s (pid %s)\n" % (name or "?", pid))
+    sys.stdout.flush()
 
 
 def series_start(at, order):
