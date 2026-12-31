@@ -609,6 +609,8 @@ def test_6362_take_with_pr_and_worktree_on_a_dead_holders_lock_naming_this_pr_an
     def git(line, **_):
         if " -C " in line:
             return 128, "", "fatal: not a git repository\n"
+        if line == "git worktree list --porcelain":
+            return 0, f"worktree {tmp_path}\n", ""
         return 0, f"{tmp_path}/.git\n", ""
 
     fake_processes.answers({PS: (0, "t\n", ""), "git": git})
