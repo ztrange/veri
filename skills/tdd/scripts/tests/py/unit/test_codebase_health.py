@@ -1799,6 +1799,27 @@ def test_a_failing_go_build_leaves_build_bytes_out_and_names_it_with_that_failur
     assert (code, "build_bytes" in json.loads(out or "{}"), named) == (0, False, [True])
 
 
+@pytest.mark.parametrize("go_answers, failed", [
+    ({"go list": (7, "", "go: errors parsing go.mod\n")}, "list"),
+    ({"go list": (0, "example.test/m\n", ""), "go build": (7, "", "main.go:2: undefined: x\n")}, "build"),
+], ids=["list", "build"])
+def test_the_stderr_line_for_build_bytes_of_a_failed_go_command_gives_the_reason_the_command_exited_n(
+        codebase_health, run_cli, fake_processes, tmp_path, go_answers, failed):
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            **go_answers},
+                           default=(1, "", ""))
+
+    _, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = [line.partition("build_bytes left out: ")[2] for line in err.splitlines()
+               if re.search(r"\bbuild_bytes\b", line)]
+    assert reasons == [f"go {failed} exited 7"]
+
+
 def test_a_go_repository_whose_tracked_root_go_mod_is_missing_from_the_working_tree_leaves_the_figures_read_from_it_out(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
