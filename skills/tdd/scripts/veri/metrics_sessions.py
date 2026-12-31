@@ -56,8 +56,6 @@ COMMENT_FAMILIES = [
 
 FAMILIES_TOTAL = "Total"
 
-CONTEXT_KEYS = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
-
 
 def printed_status(command, output):
     """None when `command` echoes no `$?`; else the code ending `output` when the echo ends `command`, or ""."""
@@ -311,6 +309,7 @@ class ConductorLog:
             self.opened["failed"] = True
 
     def add_turn(self, record, names, called):
+        CONTEXT_KEYS = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
         opened, turn_rows = self.opened, self.turn_rows
         message = record.get(MESSAGE_KEY) or {}
         usage = message.get(USAGE_KEY) or {}
