@@ -306,3 +306,29 @@ def test_clocks_stuck_reason_counts_new_text_as_activity_only_on_the_turn_that_f
 
     assert clocks.stuck_reason(1600, 1600, 4242) == ""
     assert clocks.stuck_reason(2200, 2200, 4242) == "no descendant CPU for 600s (VERI_TOOL_IDLE window 600s)"
+
+
+def test_clocks_given_a_start_counts_the_hard_timeout_from_its_awake_second(tmp_path, leaf_watch):
+    watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
+    clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, leaf_watch.Start("5000", 200))
+
+    assert clocks.a0 == 200
+    assert clocks.stuck_reason(5099, 299, 4242) == ""
+    assert clocks.stuck_reason(5100, 300, 4242) == "hard timeout 100s exceeded"
+
+
+@pytest.mark.parametrize("woken, last_quiet", [
+    (None, 5100),
+    ((5500, 250), 5550),
+], ids=["no-suspension", "after-a-suspension"])
+def test_clocks_given_a_start_counts_log_silence_from_its_wall_second_leaving_out_a_suspension(
+        monkeypatch, tmp_path, leaf_watch, woken, last_quiet):
+    monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: "1000")
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: None)
+    watch = leaf_watch.Watch(True, "100000", "100", "1", 0.0)
+    clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, leaf_watch.Start("5000", 200))
+    if woken:
+        clocks.lock_wait(*woken)
+
+    assert clocks.stuck_reason(last_quiet, 250, 4242) == ""
+    assert clocks.stuck_reason(last_quiet + 1, 251, 4242) == "no heartbeat for 101s (window 100s)"
