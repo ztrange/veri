@@ -6,6 +6,7 @@ from typing import NamedTuple
 import entry
 import event
 import full_run_lock
+import launch_evidence
 import launch_inputs
 import launch_proof
 import leaf_timeout
@@ -14,6 +15,7 @@ import paths
 import run_dir
 import snapshot_drift
 import tunables
+from frozen_record import pass_marker_current, work_tree_hash
 from leaf_alive import ends_in_time, live_leaf
 from leaf_model import leaf_model
 from leaf_role import leaf_role
@@ -171,6 +173,21 @@ def whole_number_settings():
             return refused
         numbers.append(value)
     return numbers
+
+
+def evidence_refusal(name, step, issue, exitfile):
+    """Gates 16 to 18 of `launch_plan`: the refusal, or None."""
+    refusing = f"supervise: refusing to launch {name}: "
+    if name.startswith("develop-green") and step and launch_evidence.red_unpassed(step) \
+            and not ci_repair_step(issue, step):
+        return Refusal(f"{refusing}step {step} has no verify-red PASS after its latest red leaf", exit_file=exitfile)
+    if name.startswith(("verify-red", "verify-green")) and not work_tree_hash():
+        return Refusal(f"{refusing}the work-tree hash could not be computed", exit_file=exitfile)
+    if name.startswith(("verify-red", "verify-green")) \
+            and not ((text := step_text(issue, step) if step else None) is not None and pass_marker_current(text)):
+        return Refusal(f"{refusing}step {step or '(unset)'} has no current check-earlier pass marker"
+                       " (run tests-frozen.sh check-earlier first)", exit_file=exitfile)
+    return None
 
 
 def owner_refusal(name, ownerfile, exitfile):
