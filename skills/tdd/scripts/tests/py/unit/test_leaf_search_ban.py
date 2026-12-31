@@ -96,6 +96,14 @@ def test_main_5269_refuses_a_command_with_an_unterminated_quote_with_exit_2_and_
     assert (code, out, err.count("\n"), "Traceback" in err, "bail" in err) == (2, "", 1, False, True)
 
 
+def test_6708_ends_the_refusal_of_a_command_with_an_unterminated_quote_with_the_parse_error_in_parentheses(run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call('find "/ -name x'))
+
+    assert (code, out, err.count("\n"), err.endswith("(the command does not parse)\n")) == (2, "", 1, True)
+
+
 @pytest.mark.parametrize("command", [
     "LC_ALL=C grep -oE '.{0,100}x' f", "env LC_ALL=C grep -P '.{0,900}x' f", "grep -P '.{0,900}x' f",
     "grep -oP '.{0,900}x' f", "grep -o --perl-regexp '.{0,900}x' f", "grep -F '.{0,900}x' f",
