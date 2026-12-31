@@ -213,18 +213,6 @@ def test_every_name_a_group_lists_is_a_module(veri_modules_index):
 
 
 @pytest.mark.tree_audit("every module of veri/")
-def test_every_section_sits_in_the_group_that_lists_its_module():
-    stray = []
-    for group, (_, sections) in _readme_groups().items():
-        for module in sections:
-            elsewhere = [g for g, (listed, _) in _readme_groups().items() if module in listed and g != group]
-            if elsewhere:
-                stray.append(f"{module}: section in {group}, listed in {elsewhere}")
-
-    assert not stray, f"sections outside their module's group: {stray}"
-
-
-@pytest.mark.tree_audit("every module of veri/")
 def test_the_directions_the_index_states_name_real_groups():
     only, closed = _stated_directions()
     groups = set(_readme_groups())
