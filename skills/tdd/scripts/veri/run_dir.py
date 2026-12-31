@@ -32,7 +32,8 @@ DOT_GIT = ".git"
 
 
 def main_tree(cwd=None, *, missing=_RAISE):
-    """The repository's main working tree (the first `git worktree list --porcelain` entry), as a str.
+    """The repository's main working tree (the first `git worktree list --porcelain` entry, or
+    main_tree_from_files() when that entry is a git directory), as a str.
 
     Asks git from `cwd` (default: the current directory); a first line without the `worktree `
     prefix is taken as the tree itself, as the copies this replaced did. When git is missing, `cwd` is
@@ -49,7 +50,10 @@ def main_tree(cwd=None, *, missing=_RAISE):
         if missing is not _RAISE:
             return missing
         raise NoMainTree(f"git names no main working tree from {cwd or os.getcwd()}")
-    return first.removeprefix("worktree ")
+    tree = first.removeprefix("worktree ")
+    if tree and os.path.isfile(os.path.join(tree, "HEAD")):
+        return main_tree_from_files(cwd)
+    return tree
 
 
 def _first_upward(start, found):
