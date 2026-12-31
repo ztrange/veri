@@ -1006,3 +1006,14 @@ def test_6615_a_turn_whose_sed_s_command_writes_a_file_through_its_w_flag_is_of_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 3}
+
+
+def test_6615_a_sed_s_command_w_flag_behind_a_flag_or_address_or_with_another_delimiter_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    records = []
+    for number, command in enumerate(['sed "s/a/b/pw out" a', 'sed "1s/a/b/wout" a', 'sed "s|a|b|gw out" a'], start=1):
+        records += calling(turn(number, 140 + 10 * number), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 3}
