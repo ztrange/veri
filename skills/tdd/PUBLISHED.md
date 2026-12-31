@@ -220,6 +220,25 @@ neither. It has exactly one of six outcomes:
 | `total.cache_creation_input_tokens` | whole number | no |
 | `total.cost_usd` | number, dollars | no |
 | `total.includes_conductor` | boolean, `true` when the conductor's spend is in the total's figures | no |
+| `codebase_health` | object: the figures of the journal's last `codebase-health` event, the state of the code the run measured, in the order of the rows below. A figure that could not be had is absent from it, never `null` or zero | yes, when the journal has no `codebase-health` event |
+| `codebase_health.commit` | string, the sha of the commit measured. Absent when it could not be had | no |
+| `codebase_health.cores` | whole number, the processors the measuring process could use. Absent when it could not be had | no |
+| `codebase_health.unit_tests` | whole number, the tests the fast command ran. Absent when it could not be had | no |
+| `codebase_health.total_tests` | whole number, the tests the repository has, the fast ones included. Absent when it could not be had | no |
+| `codebase_health.unit_seconds` | whole number, the wall time of that one fast run, in seconds. Absent when it could not be had | no |
+| `codebase_health.functions` | whole number, the functions and methods in the measured language's code files. Absent when it could not be had | no |
+| `codebase_health.functions_tested` | whole number, those of `functions` that have a unit test: some statement of the function's body ran in the fast tests. Absent when it could not be had | no |
+| `codebase_health.code_files` | whole number, the tracked code files. Absent when it could not be had | no |
+| `codebase_health.code_lines` | whole number, their lines. Absent when it could not be had | no |
+| `codebase_health.test_files` | whole number, the tracked test files. Absent when it could not be had | no |
+| `codebase_health.test_lines` | whole number, their lines. Absent when it could not be had | no |
+| `codebase_health.code_files_over` | whole number, the code files longer than 400 lines. Absent when it could not be had | no |
+| `codebase_health.test_files_over` | whole number, the test files longer than 1,000 lines. Absent when it could not be had | no |
+| `codebase_health.build_bytes` | whole number, the size of the build folder in bytes. Absent when it could not be had | no |
+| `codebase_health.dependencies` | whole number, the pinned packages. Absent when it could not be had | no |
+| `codebase_health.dependencies_direct` | whole number, those of `dependencies` the repository names itself. Absent when it could not be had | no |
+| `codebase_health.full_seconds` | whole number, the seconds a run of all the tests took, from where `full_source` says. Absent when it could not be had | no |
+| `codebase_health.full_source` | string: `run`, the run's last full-tier test run that was not reused, or `ci`, the all-tests step of the default branch's last green CI run. Absent when `full_seconds` could not be had | no |
 
 A leaf's dollars count once in `rework`: in a repair step as `repairs`, else as `lost`, else as `rejected`.
 
@@ -227,6 +246,12 @@ The markdown metrics file of a run with a leaf has the line `Rework:`, followed 
 `rejected`, `repairs`, `lost`, `conductor` and `total`, in that order, each in dollars with two decimals.
 It comes after the `Lane:` line and any `Bail:` or `Switch to vish:` line. When the conductor's cost is
 not known or is unpriced, the line leaves out `conductor` and `total`. A run with no leaf has no such line.
+
+The markdown metrics file of a journal with a `codebase-health` event has the line `Codebase health:`,
+followed by ` <key>=<value>` for each figure of the last such event, in the order of the
+`codebase_health` rows above, a figure that could not be had left out. It comes directly after the
+`Lane:` line, before any `Bail:`, `Switch to vish:` or `Rework:` line. A journal with no such event has
+no such line.
 
 ## `report-owed.json` (optional)
 
