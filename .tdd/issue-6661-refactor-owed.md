@@ -2,3 +2,6 @@
 - Leaky Scope: Move Statements into Function — `REMOVE` and `REBUILD` in `skills/tdd/scripts/veri/caller_breaks.py` are module-level names used only by `append_rebuilds`
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/test_caller_breaks_process.py` is over 400 lines
 - test-only | Long Function: Extract Function — `test_6661_diff_step_adds_a_pair_of_steps_per_unnoticed_break_after_the_retire_pins_step` is over 30 lines; its faked `scripts` runner could move out
+### On a `⟦retire-pins⟧` step, a break the first run leaves `unpinned` and that only a slow test file notices, one that names the caller's module or script and is in neither the first run's test files nor the fast command, adds no step: `diff-step.sh` runs it once more through `break-check.sh` against that file, and it is `caught` there (a process case with the real `break-check.sh`) ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — move the repeated fake `scripts` leaf/verifier stand-in and environment setup in `skills/tdd/scripts/tests/py/test_caller_breaks_process.py` into one shared helper
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/test_caller_breaks_process.py`, which is far over 400 lines
