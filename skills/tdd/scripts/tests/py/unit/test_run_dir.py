@@ -920,3 +920,13 @@ def test_main_tree_from_files_passes_on_unchanged_an_os_error_from_reading_the_c
         run_dir.main_tree_from_files(tmp_path / "linked")
 
     assert caught.value is error
+
+
+def test_main_tree_from_files_answers_a_checkout_holding_its_own_objects_whatever_core_worktree_names_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    (tmp_path / "sepgit/objects").mkdir(parents=True)
+    (tmp_path / "sepgit/config").write_text("[core]\n\tbare = false\n\tworktree = ../elsewhere\n")
+    (tmp_path / "sep").mkdir()
+    (tmp_path / "sep" / ".git").write_text("gitdir: %s\n" % (tmp_path / "sepgit"))
+
+    assert run_dir.main_tree_from_files(tmp_path / "sep") == str(tmp_path / "sep")
