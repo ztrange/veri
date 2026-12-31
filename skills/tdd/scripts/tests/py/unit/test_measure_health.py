@@ -39,3 +39,44 @@ def test_6606_one_detached_measure_in_the_worktree_becomes_one_codebase_health_e
     assert waited == [("wait", str(wt))]
     assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()), "12")]
     assert code == 0, err
+
+
+def test_6606_a_wait_slice_that_runs_out_exits_3_and_the_next_call_waits_on_the_same_measurement(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    started, waited, events = [], [], []
+    slices = [3, 0]
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            started.append(args[1])
+            (wt / ".tdd" / (args[1] + ".pid")).write_text("%d\n" % os.getpid())
+            (wt / ".tdd" / (args[1] + ".out")).write_text("")
+        elif base == "detach-command.sh":
+            waited.append(args[1])
+            status = slices.pop(0)
+            if status == 0:
+                (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+                (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+            return status, "", ""
+        elif base == "event.sh":
+            events.append(args[0])
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert (code, events) == (3, []), err
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert len(started) == 1, err
+    assert waited == started * 2
+    assert (code, events) == (0, ["codebase-health"]), err

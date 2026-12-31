@@ -8,19 +8,23 @@ import fused
 import run_start
 import tunables
 
+NAME = "measure-health"
 USAGE = "usage: measure-health.sh <n>"
 
 
 def main(argv):
-    if len(argv) != 1:
-        print(USAGE, file=sys.stderr)
-        return 2
-    n = argv[0]
+    return fused.entry(argv, NAME + ".sh", run)
+
+
+def run(n):
     wt = fused.read_settled(run_start.preflight_file(n))["worktree"]
     name = "issue-%s-codebase-health" % n
     detach = fused.script("detach-command.sh")
-    fused.call(detach, "start", name, fused.script("codebase-health.sh"), cwd=wt)
+    if fused.load_wait(wt, n, NAME) is None:
+        fused.call(detach, "start", name, fused.script("codebase-health.sh"), cwd=wt)
+        fused.save_wait(wt, n, NAME, name, {})
     waited = fused.call(detach, "wait", name, cwd=wt)[0]
+    fused.wait_over(waited, name, fused.wait_record(wt, n, NAME))
     output = os.path.join(wt, ".tdd", name + ".out")
     if waited == 0 and os.path.exists(output):
         with open(output) as f:
