@@ -1359,6 +1359,19 @@ def test_a_shipped_folder_that_holds_no_tracked_file_leaves_build_bytes_out_and_
     assert (code, json.loads(out or "{}"), len(named)) == (0, others, 1)
 
 
+def test_the_stderr_line_for_build_bytes_of_a_shipped_folder_with_no_tracked_file_gives_the_reason_it_holds_none(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: no-such-folder\n")
+    (tmp_path / "app.py").write_text("x\n")
+    answer_git(fake_processes, ["CLAUDE.md", "app.py"])
+
+    _, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = [line.partition("build_bytes left out: ")[2] for line in err.splitlines()
+               if re.search(r"\bbuild_bytes\b", line)]
+    assert reasons == ["the shipped folder no-such-folder/ holds no tracked file"]
+
+
 def test_a_go_measurement_with_no_go_executable_leaves_out_the_figures_needing_it_names_them_and_exits_0(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
