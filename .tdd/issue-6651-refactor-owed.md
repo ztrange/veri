@@ -38,3 +38,7 @@
 - test-only | Duplicated Code: Extract Function — move the held-file set-up (`held_file()` path, make its parent, `keep_held`) repeated in test_comment_send_parts.py, including this step's case, into one helper
 - test-only | Duplicated Code: Extract Function — move the saved-queue set-up (stub `issue_comments` and `sleep`, queue five `saved` entries) repeated in test_comment_send_parts.py into one helper
 - test-only | Long Function: Extract Function — the body of `test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_first_and_the_own_last` in test_comment_send_parts.py is over 30 lines
+### `send_parts` sends no later part once an earlier part has failed: with the first of three parts failing, GitHub is given the first part alone ⟦replacement⟧ ⟦criterion 2⟧
+- Duplicated Code: Extract Function — `post_and_record` and `send_parts` in `skills/tdd/scripts/veri/comment_post.py` repeat the setup and send loop; left because the next plan step moves the callers to `send_parts` and deletes `post_and_record`, which removes the repeat
+- test-only | Duplicated Code: Extract Function — the module imports, `.git` directory, `chdir` and held-file setup repeated across the cases of `skills/tdd/scripts/tests/py/unit/test_comment_send_parts.py`, including this step's new case, could move into one helper
+- test-only | Long Function: Extract Function — `test_texts_too_long_together_are_sent_as_parts_cut_between_texts_the_held_first_and_the_own_last` is over 30 lines; its saved-entries and fake-GitHub setup could move into a helper
