@@ -29,6 +29,7 @@ PIN = "pin"
 REFACTOR = "refactor"
 STEP = "step"
 PHASE = "phase"
+ATTEMPT = "attempt"
 
 SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch", "diff", GREEN, PIN, "red")}
 
@@ -97,14 +98,14 @@ class Tally:
         actor = line.get("actor")
         if actor not in ROLES:
             return None
-        attempt = (line.get(STEP, ""), line.get(PHASE, ""), line.get("attempt", ""), actor)
+        attempt = (line.get(STEP, ""), line.get(PHASE, ""), line.get(ATTEMPT, ""), actor)
         return self.row_in(self.by_model, (actor, self.models.get(attempt, "")), PHASE_COLUMNS)
 
     def leaf_kind(self, line):
         """The kind of the leaf a line is about: its own `name`, else the name of the `launch` sharing its step, phase,
         attempt and actor, less a trailing -<digits>; "unnamed" when neither names one."""
         name = line.get("name") or self.launch_names.get(
-            (line.get(STEP, ""), line.get(PHASE, ""), line.get("attempt", ""), line.get("actor")))
+            (line.get(STEP, ""), line.get(PHASE, ""), line.get(ATTEMPT, ""), line.get("actor")))
         return re.sub(r"-[0-9]+$", "", name) if name else UNNAMED
 
     def rows_for(self, subject):
@@ -142,7 +143,7 @@ class Tally:
         if event == "test-run":
             self.take_test_run(line)
             return
-        attempt = self.attempts.attempt_in(phase, step, line.get("attempt", ""))
+        attempt = self.attempts.attempt_in(phase, step, line.get(ATTEMPT, ""))
         taker = self.TAKERS.get(event)
         if taker is not None and taker(self, line, attempt):
             return
@@ -180,7 +181,7 @@ class Tally:
     def take_launch(self, line, attempt):
         step = line.get(STEP, "")
         phase = line.get(PHASE, "")
-        attempt_no = line.get("attempt", "")
+        attempt_no = line.get(ATTEMPT, "")
         self.launched[(step, phase, attempt_no)] = line
         if phase in ("red", PIN, GREEN) or phase.startswith("red-"):
             self.attempts.open((step, phase, attempt_no))
@@ -190,7 +191,7 @@ class Tally:
     def take_exit(self, line, attempt):
         step = line.get(STEP, "")
         phase = line.get(PHASE, "")
-        launch = self.launched.get((step, phase, line.get("attempt", "")))
+        launch = self.launched.get((step, phase, line.get(ATTEMPT, "")))
         awake = span(reading(launch, "awake", self.clocked), reading(line, "awake", self.clocked))
         seconds = int(awake if awake is not None else (line.get("secs") or 0))
         self.add_seconds(Subject(phase, step, line), "wall s", seconds)
@@ -213,8 +214,8 @@ class Tally:
         if phase == PIN and word == "PASS" and step:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
-            self.attempts.reject((step, phase, line.get("attempt", "")), attempt)
-        self.attempts.close((step, phase, line.get("attempt", "")))
+            self.attempts.reject((step, phase, line.get(ATTEMPT, "")), attempt)
+        self.attempts.close((step, phase, line.get(ATTEMPT, "")))
         if phase in (GREEN, PIN) and word == "PASS":
             self.attempts.settle(step)
         if phase == GREEN and word == "REJECT":
