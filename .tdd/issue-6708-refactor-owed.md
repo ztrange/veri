@@ -35,3 +35,4 @@ taken | Leaky Scope: Move Statements into Function — `XARGS_VALUED` in `skills
 applied | 06e8814d5ceda199848af8d9c74fb348bea163f8 | Leaky Scope: Move Statements into Function — `XARGS_VALUED` in `skills/tdd/scripts/veri/command_prefix.py` is read by `without` only; move it into `without`	refactor: Move Statements into Function, XARGS_VALUED into without (#6708)
 taken | Leaky Scope: Move Statements into Function — move `XARGS_VALUED` in `skills/tdd/scripts/veri/command_prefix.py` into `without`, its only reader
 applied | 69ffa918dcbf7bca00e9682186268c5ce520a250 | Leaky Scope: Move Statements into Function — move `XARGS_VALUED` in `skills/tdd/scripts/veri/command_prefix.py` into `without`, its only reader	chore: record the structural pass's taken candidate (#6708)
+taken | Leaky Scope: Move Statements into Function — nest `past_prefixes` in `skills/tdd/scripts/veri/command_prefix.py` inside `without`, its only caller
