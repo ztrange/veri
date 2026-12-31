@@ -21,6 +21,7 @@ from metrics_print import (
 )
 from metrics_runs import span
 from metrics_sessions import COST_KEY, DOLLARS
+from metrics_verdict_figures import GreenRejects, first_try_figures
 from metrics_verdicts import FIRST_TRY_KEYS as FIRST_TRY_KEYS
 from metrics_verdicts import RefactorPasses, Verdicts
 
@@ -80,9 +81,13 @@ class Tally:
         self.verdicts = Verdicts()
         self.first_verdicts = self.verdicts.first_verdicts
         self.revise_cycles = self.verdicts.revise_cycles
-        self.green_rejects = self.verdicts.green_rejects
+        self.rejects = GreenRejects()
         self.leaves = {}
         self.launch_names = {}
+
+    @property
+    def green_rejects(self):
+        return self.rejects.rows
 
     def step_mark(self, step):
         return self.spent.setdefault(step, {})
@@ -136,7 +141,7 @@ class Tally:
         event = line.get("event", "")
         step = line.get(STEP, "")
         phase = line.get(PHASE, "")
-        self.verdicts.route_green_rejects(event, step, line)
+        self.rejects.settle(event, step, line)
         if event in ("step-start", "step-done") and step:
             self.take_step_bound(line)
             return
@@ -219,7 +224,7 @@ class Tally:
         if phase in (GREEN, PIN) and word == "PASS":
             self.attempts.settle(step)
         if phase == GREEN and word == "REJECT":
-            self.verdicts.reject_green(step, line)
+            self.rejects.add(step, line)
         if phase == REFACTOR:
             self.refactor_passes.judge(step, line.get("verdict", ""))
 
@@ -359,7 +364,7 @@ class Tally:
             self.tally(self.steps, step, STEP_COLUMNS, count)
 
     def first_tries(self):
-        return self.verdicts.first_tries()
+        return first_try_figures(self.first_verdicts, self.revise_cycles)
 
     def lost(self):
         return self.attempts.lost(self.counts)
