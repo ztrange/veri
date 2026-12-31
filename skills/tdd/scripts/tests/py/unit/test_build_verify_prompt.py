@@ -3991,3 +3991,19 @@ def test_6660_the_diff_prompt_carries_the_extra_code_fragment_for_an_extra_code_
 
     assert [(code, fragment is not None and fragment in out) for code, out, _ in renders] == [
         (0, True), (0, False), (0, False), (0, False)]
+
+
+def test_6661_the_diff_prompt_of_a_retire_pins_step_is_a_plain_diff_checked_steps_and_reads_no_pin_from_git(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt):
+    case_deletions = importlib.import_module("veri.case_deletions")
+    pin, reads = ("tests/test_pins.py", "test_pins_reader"), []
+    monkeypatch.setattr(case_deletions, "surround_added", lambda: reads.append("surround_added") or {pin})
+    monkeypatch.setattr(case_deletions, "cases_at_commit", lambda sha: reads.append("cases_at_commit") or {pin})
+    codes, prompts = [], []
+
+    for step in ("delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧", "delete the pins ⟦diff-checked⟧"):
+        code, out, _ = lint_render(tmp_path, monkeypatch, run_cli, build_verify_prompt, step)
+        codes.append(code)
+        prompts.append(out.replace(step, "STEP"))
+
+    assert (codes, prompts[0] == prompts[1], reads) == ([0, 0], True, [])
