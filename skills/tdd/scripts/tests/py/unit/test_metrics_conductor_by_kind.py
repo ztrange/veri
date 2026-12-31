@@ -1247,3 +1247,14 @@ def test_6615_a_turn_running_a_sh_file_below_a_snapshot_but_not_directly_in_its_
         turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
+def test_6615_a_veri_script_in_a_snapshot_not_named_by_a_number_nor_under_tmp_makes_the_turn_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    running = calling(turn(2, 160), ("Bash", {"command": "/var/tmp/veri-snapshot-9a6818ce/scripts/a.sh"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *running, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
