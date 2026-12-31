@@ -8,6 +8,8 @@ import stat
 
 import pytest
 
+from preflight_main_tree import main_tree_from_the_listing  # noqa: F401
+
 
 @pytest.fixture(autouse=True)
 def default_branch_is_main(monkeypatch):
@@ -50,19 +52,19 @@ def test_3771_b_fresh_run_makes_front_calls_in_order_with_the_worktree_as_cwd(mo
 
     run_cli(preflight, ["12", "my-slug"])
 
-    front = [(n, a) for n, a, _ in calls[:9]]
+    calls = [c for c in calls if c[1][:2] != ("worktree", "list")]
+    front = [(n, a) for n, a, _ in calls[:8]]
     assert front == [
         ("git", ("rev-parse", "--is-inside-work-tree")),
         ("git", ("status", "--porcelain")),
         ("gh", ("api", "user")),
         ("leaf-launchable.sh", ()),
-        ("git", ("worktree", "list", "--porcelain")),
         ("ready-check.sh", ("--no-suites",)),
         ("issue-worktree.sh", ("12", "my-slug")),
         ("stop-requested.sh", ("--clear",)),
         ("unlabel-issue.sh", ("12",)),
     ]
-    assert [str(c) for _, _, c in calls[7:9]] == [str(wt), str(wt)]
+    assert [str(c) for _, _, c in calls[6:8]] == [str(wt), str(wt)]
     assert not (wt / ".tdd" / "ci-conflict-rebased").exists()
 
 

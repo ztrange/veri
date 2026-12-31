@@ -7,6 +7,8 @@ import re
 import pytest
 from veri import frozen_record, run_dir
 
+from preflight_main_tree import main_tree_from_the_listing  # noqa: F401
+
 PRE = "a" * 40
 POST = "b" * 40
 LOCKED_FILE = "tests/test_one.py"

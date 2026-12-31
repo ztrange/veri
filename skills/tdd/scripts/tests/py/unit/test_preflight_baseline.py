@@ -5,6 +5,8 @@ import os
 import pytest
 from test_run_conductor_launch_env import fake_the_boundaries
 
+from preflight_main_tree import main_tree_from_the_listing  # noqa: F401
+
 
 @pytest.fixture
 def preflight_baseline():
