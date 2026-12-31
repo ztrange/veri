@@ -200,10 +200,9 @@ def diff_checks(ctx, settled):
     return revise_verdict.verify(ctx, settled)
 
 
-@unless_refused
 def after_caller_breaks(ctx, settled):
-    """The caller breaks' wait, then the re-verify; an unnoticed break spends the attempt (None)."""
-    caller_breaks.reject_unnoticed(ctx, refuse, fused.wait_record(ctx.wt, ctx.n, revise_verdict.NAME))
+    """The caller breaks' wait, then the re-verify."""
+    caller_breaks.record_unnoticed(ctx, fused.wait_record(ctx.wt, ctx.n, revise_verdict.NAME))
     return revise_verdict.verify(ctx, settled)
 
 

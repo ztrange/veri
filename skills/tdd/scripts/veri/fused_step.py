@@ -291,12 +291,17 @@ def plan_commit_commands(path, subject):
 
 
 def append_repair(here, texts, subject):
-    """<texts> appended as steps after the ledger's last step through add-ledger-step.sh, then the ledger and its
+    """insert_after the ledger's last step."""
+    lines = read_ledger(run_dir.ledger(here.wt, here.n)).split("\n")
+    return insert_after(here, [line for line in lines if STEP_RE.fullmatch(line)][-1], texts, subject)
+
+
+def insert_after(here, anchor, texts, subject):
+    """<texts> inserted as steps after the step <anchor> names through add-ledger-step.sh, then the ledger and its
     added-steps record committed as one plan: commit, <subject>, stopping at <here.stage>:
     add-ledger-step.sh's exit code, nothing committed unless 0."""
     path = run_dir.ledger(here.wt, here.n)
-    steps = [line for line in read_ledger(path).split("\n") if STEP_RE.fullmatch(line)]
-    request = add_ledger_step.Request(path, "after", steps[-1], tuple(texts))
+    request = add_ledger_step.Request(path, "after", anchor, tuple(texts))
     code = add_ledger_step.add(request, add_ledger_step.Options(commit=False))
     if code != 0:
         return code
