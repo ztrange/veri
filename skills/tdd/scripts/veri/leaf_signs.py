@@ -1,4 +1,5 @@
 """The signs that tell whether a running leaf is stuck."""
+import collections
 import contextlib
 import json
 import os
@@ -8,6 +9,8 @@ import tunables
 from pid_file import same_start
 
 TYPE_KEY = "type"
+
+Reading = collections.namedtuple("Reading", "at cpu")
 
 
 def poll_interval():
@@ -84,12 +87,14 @@ def lock_waited(marker):
     return bool(started) and same_start(started, pid)
 
 
-def tool_idleness(seen, now, cpu, lines, window):
-    if cpu is None or cpu != seen[1] or any(line.strip() for line in lines):
-        return (now, cpu), ""
-    if now - seen[0] < window:
+def tool_idleness(seen, reading, lines, window, old_window=None):
+    if not isinstance(reading, Reading):
+        reading, lines, window = Reading(reading, lines), window, old_window
+    if reading.cpu is None or reading.cpu != seen[1] or any(line.strip() for line in lines):
+        return tuple(reading), ""
+    if reading.at - seen[0] < window:
         return seen, ""
-    return seen, f"no descendant CPU for {now - seen[0]}s (VERI_TOOL_IDLE window {window}s)"
+    return seen, f"no descendant CPU for {reading.at - seen[0]}s (VERI_TOOL_IDLE window {window}s)"
 
 
 def leaf_end(leaf, rcfile):
