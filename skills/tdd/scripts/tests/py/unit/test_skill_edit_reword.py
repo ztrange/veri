@@ -883,16 +883,20 @@ def test_a_nonzero_return_from_posting_the_row_reworded_comment_exits_2_6608(
                            default=(0, "", ""))
     posted = []
 
-    def unrecorded(comment):
-        posted.append(comment.kind)
+    def appended(place, event, fields=(), ts=None):
+        if event != "comment":
+            return 0
+        posted.append(dict(field.split("=", 1) for field in fields)["kind"])
         return 1
 
-    monkeypatch.setattr(importlib.import_module("veri.skill_edit_reword").comment_post, "post_and_record", unrecorded)
+    monkeypatch.setattr(importlib.import_module("veri.github"), "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at", appended)
     ran = []
 
     _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
                           {"develop-row": "ROW A2 The widget has round corners.",
-                           "verify-row": "PASS true of the code"}, ran)
+                           "verify-row": "PASS true of the code"}, ran, journal=True)
 
     code, _, err = ran
     assert (code, posted) == (2, ["row-reworded"]), err
