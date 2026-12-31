@@ -146,7 +146,7 @@ def running_leaf(tree, kind):
     for name in glob.glob(f".tdd/{kind}-*.pid", root_dir=tree):
         file = os.path.join(tree, name)
         pid = pid_file.alive_in(file)
-        ended = pid_file.number_in(file.removesuffix(".pid") + ".exit")
+        ended = kind == "verdict" and os.path.exists(file.removesuffix(".pid") + ".exit")
         if pid and not ended and pid_file.start_matches(file, pid):
             return os.path.basename(name).removesuffix(".pid")
     return None
