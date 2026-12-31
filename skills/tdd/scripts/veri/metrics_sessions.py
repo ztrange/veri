@@ -122,7 +122,7 @@ def runs_only_veri_scripts(command):
     QUOTED = r"'[^']*'|\"(?:\\.|[^\"\\])*\""
     JOINED = r"\s*(?:;|&&|(?<!>)&(?!>)|\|\|?|\n)\s*"
     SCRIPTS_DIR = r"(?:\S*veri-snapshot-[^/\s]*/scripts|\"?\$S|\"\$S\"|\$\{S\})"
-    VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*{SCRIPTS_DIR}/[\w-]+\.sh(?!\.)"
+    VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*{SCRIPTS_DIR}/[\w-]+\.sh(?![\w.~-])"
     BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
     joined = re.sub(r"(?<!\\)\\\n", "", command)
     COMMENT = r"(?<![^\s;|&])#.*"

@@ -1258,3 +1258,15 @@ def test_6615_a_veri_script_in_a_snapshot_not_named_by_a_number_nor_under_tmp_ma
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
+
+
+def test_6615_a_file_under_the_s_variable_whose_name_goes_on_after_sh_is_of_kind_other_not_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = ["$S/a.sh" + rest for rest in (".py", "-bak", "_old", "x", "2", "~")]
+    records = [*calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))]
+    for number, command in enumerate(commands, start=2):
+        records += [answered("t0"), *calling(turn(number, 140 + 10 * number), ("Bash", {"command": command}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 7, 700)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 6}

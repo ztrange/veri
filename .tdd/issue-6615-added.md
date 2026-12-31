@@ -125,7 +125,7 @@
 - [x] a `.sh` file in a directory below `$S`, as `$S/sub/x.sh`, is no veri script, so the turn running it is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a `.sh` file below a snapshot but not directly in its `scripts` directory, as `/tmp/veri-snapshot-1/x/scripts/a.sh`, is no veri script, so the turn running it is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a veri script in a snapshot whose name is not a number and whose parent is not `/tmp`, as `/var/tmp/veri-snapshot-9a6818ce/scripts/a.sh`, is a veri script, so the turn running it is `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
-- [ ] a file under `$S` whose name goes on after `.sh`, as `$S/a.sh.py`, is no veri script, so the turn running it is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
+- [x] a file under `$S` whose name goes on after `.sh`, as `$S/a.sh.py`, is no veri script, so the turn running it is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn running only a veri script behind two environment assignments, as `A=1 B=2 $S/a.sh` does, is `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn running a veri script beside an assignment whose quoted value holds a space, as `X="a b"; $S/a.sh` does, is `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn running a veri script beside a reading command that has an assignment in front, as `X=1 cat a; $S/a.sh` does, is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
