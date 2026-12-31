@@ -1,4 +1,5 @@
 """Cases for veri/preflight.py that start a real process: detach-command.sh itself, not a fake of it."""
+import hashlib
 import importlib
 import os
 import subprocess
@@ -8,6 +9,7 @@ import pytest
 from conftest import SCRIPTS
 from repo_builder import commit_all, git, new_repo, origin_head_at
 from stub_script import write_stub
+from test_run_dir_process import separate_git_dir, submodule
 
 
 @pytest.fixture
@@ -1169,3 +1171,32 @@ def test_6423_after_a_stopped_resume_another_writers_commit_still_refuses_the_ne
 
     assert (code, "another writer moved the branch" in err,
             run("rev-parse", "tdd/12-x", cwd=origin).strip()) == (1, True, theirs), out + err
+
+
+@pytest.mark.process("git makes a submodule or --separate-git-dir checkout, then check_readiness's git calls run in it")
+@pytest.mark.parametrize("make_checkout", [submodule, separate_git_dir], ids=["submodule", "separate-git-dir"])
+def test_check_readiness_skips_the_permission_rows_on_the_checkouts_own_record_6671(
+        tmp_path, monkeypatch, capsys, make_checkout):
+    readiness = importlib.import_module("veri.preflight_readiness")
+    checkout = make_checkout(tmp_path)
+    (checkout / ".tdd").mkdir()
+    origin = hashlib.sha256(git(checkout, "remote", "get-url", "origin").encode()).hexdigest()
+    version = readiness.ready_check.PERMISSIONS_CHECK_VERSION
+    (checkout / ".tdd" / "permissions-checked").write_text(
+        f"login=octo\norigin={origin}\nversion={version}\ndate=2026-01-02\n")
+    ready_checks = []
+
+    def run_script(name, *args, cwd=None, env=None):
+        if os.path.basename(name) == "ready-check.sh":
+            ready_checks.append(args)
+            return 0, "", ""
+        proc = subprocess.run([name, *args], capture_output=True, text=True, cwd=cwd, env=env)
+        return proc.returncode, proc.stdout, proc.stderr
+
+    monkeypatch.setattr(readiness.preflight_support, "run_script", run_script)
+    monkeypatch.chdir(checkout)
+
+    answer = readiness.check_readiness('{"login": "octo"}')
+
+    assert (answer, ready_checks) == (None, [("--no-suites", "--no-permissions")])
+    assert "permission rows skipped: checked 2026-01-02\n" in capsys.readouterr().out
