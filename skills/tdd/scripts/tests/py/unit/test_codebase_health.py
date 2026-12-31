@@ -1662,6 +1662,29 @@ def test_the_fast_run_keeps_the_callers_pythonpath_as_it_is_when_no_function_has
     assert (code, seen) == (0, [callers])
 
 
+def test_the_fast_run_has_no_pythonpath_when_the_caller_has_none_and_no_function_has_its_body_on_line_1(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    files = {"app.py": "def main():\n    return 0\n", "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    seen = []
+
+    def fast_run(line, **kwargs):
+        seen.append("PYTHONPATH" in kwargs["env"])
+        return 0, "", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: fast_run},
+                           default=(1, "", ""))
+
+    code, _, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, seen) == (0, [False])
+
+
 def test_the_fast_run_and_the_pytest_collection_keep_the_callers_pytest_addopts_beside_the_no_cache_option(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setenv("PYTEST_ADDOPTS", "--durations=5")
