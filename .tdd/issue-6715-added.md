@@ -1,0 +1,1 @@
+- [ ] When an extra-code step passes and a reasoned `NEEDED:` line for a behaviour the step does not name has a `|` inside that behaviour, in backticks, the red/green step `diff-step.sh` appends holds the behaviour whole, not cut at its first `|` ⟦added⟧ ⟦criterion 1⟧
