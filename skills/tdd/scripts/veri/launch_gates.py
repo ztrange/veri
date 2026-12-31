@@ -6,15 +6,14 @@ from typing import NamedTuple
 import entry
 import event
 import full_run_lock
-import launch_evidence
 import launch_inputs
+import launch_proof
 import leaf_timeout
 import leaf_watch
 import paths
 import run_dir
 import snapshot_drift
 import tunables
-from frozen_record import pass_marker_current, work_tree_hash
 from leaf_alive import ends_in_time, live_leaf
 from leaf_model import leaf_model
 from leaf_role import leaf_role
@@ -174,21 +173,6 @@ def whole_number_settings():
     return numbers
 
 
-def evidence_refusal(name, step, issue, exitfile):
-    """Gates 16 to 18 of `launch_plan`: the refusal, or None."""
-    refusing = f"supervise: refusing to launch {name}: "
-    if name.startswith("develop-green") and step and launch_evidence.red_unpassed(step) \
-            and not ci_repair_step(issue, step):
-        return Refusal(f"{refusing}step {step} has no verify-red PASS after its latest red leaf", exit_file=exitfile)
-    if name.startswith(("verify-red", "verify-green")) and not work_tree_hash():
-        return Refusal(f"{refusing}the work-tree hash could not be computed", exit_file=exitfile)
-    if name.startswith(("verify-red", "verify-green")) \
-            and not ((text := step_text(issue, step) if step else None) is not None and pass_marker_current(text)):
-        return Refusal(f"{refusing}step {step or '(unset)'} has no current check-earlier pass marker"
-                       " (run tests-frozen.sh check-earlier first)", exit_file=exitfile)
-    return None
-
-
 def owner_refusal(name, ownerfile, exitfile):
     """Gate 19 of `launch_plan`: the refusal, or None."""
     owner = None
@@ -299,8 +283,9 @@ def launch_plan(argv):
     ownerfile = run_dir.run_file("", "leaf.owner")
     if reason := launch_inputs.unusable(argv, step):
         return launch_refused(role, leaf_env, name, reason)
-    refused = (evidence_refusal(name, step, issue, exitfile)
-               or owner_refusal(name, ownerfile, exitfile)
+    if reason := launch_proof.missing(name, step, lambda: step_text(issue, step), lambda: ci_repair_step(issue, step)):
+        return Refusal(f"supervise: refusing to launch {name}: {reason}", exit_file=exitfile)
+    refused = (owner_refusal(name, ownerfile, exitfile)
                or snapshot_refusal(issue, name, role, leaf_env))
     if refused:
         return refused
