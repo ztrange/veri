@@ -193,3 +193,7 @@ not-done | no-progress | Large Module: Extract Class — move the turn-kind clas
 - Magic Literal: Replace Magic Literal — the turn kinds `"next"` and `"other"` are each written out 3 or more times across `call_kind` and `runs_only_veri_scripts` in `metrics_sessions.py` and `conductor_by_kind` in `metrics_fold.py`; name them once
 - test-only | Duplicated Code: Extract Function — `test_metrics_conductor_by_kind.py` repeats the same build-the-records, call `conductor(...)`, assert-`by_kind` block across many cases
 - test-only | Large Module: Move Function — `test_metrics_conductor_by_kind.py` is 988 lines; split the `sed`, veri-script and `wait` cases into separate test files
+### a turn whose `sed` command writes a file through the `w` flag of its `s` command, as `sed "s/a/b/w out" a` does, is `other`, not `read` ⟦added⟧
+- Long Function: Extract Function — move the word-by-word loop of `only_reads` in `skills/tdd/scripts/veri/metrics_sessions.py` (33 body lines) into its own function
+- Large Module: Extract Class — move the command classification (`printed_status`, `only_reads`, `may_follow`, `runs_only_veri_scripts`, `call_kind`) out of `skills/tdd/scripts/veri/metrics_sessions.py` (435 lines) into its own module
+- test-only | Duplicated Code: Extract Function — in `test_metrics_conductor_by_kind.py`, the two `w`-flag tests added in this step repeat the same loop that builds the turns, the `conductor` call and the assertion; a helper taking the command list would serve both
