@@ -44,10 +44,15 @@ def reasoned(lines):
 
 
 def repairs(step, needed):
-    """One red/green step per behaviour <step> names that a line of <needed> gives a reason for."""
+    """One red/green step per behaviour <step> names that a line of <needed> gives a reason for, and one per line
+    naming none of them."""
     found = reasoned(needed)
+    behaviours = named(step.removesuffix(ledger.trailing_markers(step)))
+    keys = {key(behaviour) for behaviour in behaviours}
+    unnamed = [ledger.flat(line.partition("|")[0]) for line in needed
+               if keys.isdisjoint(reasoned([line]))]
     return ["fix %s%s %s" % (REJECTED, behaviour, ledger.BRANCH_REPAIR_MARK)
-            for behaviour in named(step.removesuffix(ledger.trailing_markers(step))) if key(behaviour) in found]
+            for behaviour in [each for each in behaviours if key(each) in found] + unnamed]
 
 
 def judged(step, lines):

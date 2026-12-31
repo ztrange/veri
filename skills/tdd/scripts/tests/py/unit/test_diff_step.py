@@ -1377,6 +1377,32 @@ def test_6660_a_passed_extra_code_step_with_every_behaviour_not_needed_appends_n
     assert _short(fake.call("step-tick.sh")[1]) == ("12",)
 
 
+def test_6715_a_needed_line_for_a_behaviour_the_extra_code_step_does_not_name_appends_its_own_repair_step_too(diff):
+    named = "a cam lifts on `up | down`"
+    step = importlib.import_module("veri.extra_code").step([named, "a spring recoils"])
+    held = ("SUITE: make unit 1 passed\nNEEDED: %s | the goal asks for it\n"
+            "NOT_NEEDED: a spring recoils | nothing asks for it\n"
+            "NEEDED: a pawl ⟦catches⟧⟂ twice | it takes the place of the cam\n" % named)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, fake = diff(step=step, report=held)
+
+    assert code == 0, out + err
+    steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
+    added = [line.removeprefix("- [ ] ") for line in steps if line not in (LEDGER % step).split("\n")]
+    behaviours = [line.partition("what verify-branch rejected: ")[2].partition(" ⟦branch-repair⟧")[0] for line in added]
+    assert sorted(behaviours) == [named, "a pawl [catches] twice"], steps
+    ledger = importlib.import_module("veri.ledger")
+    kinds = ["⟦branch-repair⟧", "⟦diff-checked⟧", "⟦replacement⟧", "⟦passes-at-base⟧"]
+    assert [[kind for kind in kinds if ledger.has_kind(line, kind)] for line in added] == [["⟦branch-repair⟧"]] * 2
+    commits = [(at, c[1]) for at, c in enumerate(fake.calls) if c[0] == "git" and c[1][:1] == ("commit",)]
+    assert len(commits) == 1, commits
+    at, args = commits[0]
+    subject = args[args.index("-m") + 1]
+    assert (subject.startswith("plan:"), subject == "plan: verify-branch repair step") == (True, False)
+    assert at < fake.names().index("step-tick.sh")
+
+
 def test_6660_a_refused_append_of_the_needed_steps_stops_exit_2_and_does_not_tick_the_extra_code_step(diff):
     step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
     ledger = diff.wt / ".tdd" / "issue-12.md"
