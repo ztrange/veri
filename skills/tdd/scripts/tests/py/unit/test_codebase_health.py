@@ -1820,6 +1820,23 @@ def test_the_stderr_line_for_build_bytes_of_a_failed_go_command_gives_the_reason
     assert reasons == [f"go {failed} exited 7"]
 
 
+def test_the_stderr_line_for_build_bytes_of_a_go_repository_with_no_program_gives_the_reason_no_main_package(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "module example.test/m\n", "lib.go": "package lib\nfunc Own() {}\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "go list": (0, "", "")},
+                           default=(1, "", ""))
+
+    _, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = [line.partition("build_bytes left out: ")[2] for line in err.splitlines()
+               if re.search(r"\bbuild_bytes\b", line)]
+    assert reasons == ["no main package"]
+
+
 def test_a_go_repository_whose_tracked_root_go_mod_is_missing_from_the_working_tree_leaves_the_figures_read_from_it_out(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
