@@ -176,12 +176,7 @@ def repair(n, wt):
         with open(os.path.join(wt, REASON), "a") as f:
             f.write("Came back after its repair: %s\n" % "; ".join(returned))
         return reject_branch(n, wt)
-    if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
-        templates = ["remove the code of " + rejected + "%s ⟦diff-checked⟧ " + repair_mark,
-                     "build again " + rejected + "%s ⟦replacement⟧ " + repair_mark]
-        steps = [template % ledger.unmarked(behaviour) for behaviour in unpinned for template in templates]
-    else:
-        steps = [extra_code.step(unpinned)] if unpinned else []
+    steps = [extra_code.step(unpinned)] if unpinned else []
     steps = steps or ["fix " + rejected + "%s ⟦diff-checked⟧ %s" % (
         ledger.flat(plain) or "see .tdd/verify-branch.reason", repair_mark)]
     here = fused_step.StageRun("1", wt, n)
