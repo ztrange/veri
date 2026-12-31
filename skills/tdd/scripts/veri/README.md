@@ -1348,6 +1348,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `scope-check.sh`: checks of a plan's scope, among them at most four `⟦replacement⟧` steps per region unless the spec has a `## Region` or a `## Legacy` heading. It sits here, not in Ledger and plan, because its row-move check reads `GRADED` through `grade_prose`.
 - `skill-drift.sh`: block when the skill drifted from the pinned snapshot.
 - `skill-edit-guard.sh`: what a skill-edit author may change (`main(argv)`: 2 on a bad base or a missing unit).
+- `attempt_verdict`: the verdict on one author attempt of a skill-edit step.
 - `skill_edit_attempts`: the bounded author attempts of a skill-edit step.
 - `skill_edit_files`: the file snapshots of a skill-edit step.
 - `skill_edit_scope`: whether a skill-edit attempt stayed in the step's scope.
