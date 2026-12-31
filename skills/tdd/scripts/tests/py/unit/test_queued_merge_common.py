@@ -187,3 +187,7 @@ def test_issue_5600_a_cloud_cleanups_veri_runs_branch_delete_origin_says_is_gone
     owed = common.delete_run_records(failed, "/wt", "tdd/7-slug", run)
 
     assert (recorded, failed, owed, through) == ([], [], [], [("7", run)])
+
+
+def test_issue_6672_main_clone_answers_none_for_a_directory_with_no_git_at_or_above_it(tmp_path):
+    assert common.main_clone(str(tmp_path)) is None
