@@ -308,7 +308,7 @@ def plain(step):
 
 
 def red_green_repair(step):
-    return ledger.has_kind(step, "⟦branch-repair⟧") and not ledger.has_kind(step, "⟦passes-at-base⟧")
+    return ledger.has_kind(step, ledger.BRANCH_REPAIR_MARK) and not ledger.has_kind(step, "⟦passes-at-base⟧")
 
 
 def red_report(ctx):
@@ -334,7 +334,7 @@ def red_report(ctx):
     if against == PASSES and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
         reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
     if against == PASSES and red_green_repair(step):
-        reject(ctx, "a red/green ⟦branch-repair⟧ step's case passes before the code it asks for exists")
+        reject(ctx, "a red/green %s step's case passes before the code it asks for exists" % ledger.BRANCH_REPAIR_MARK)
     if against == "UNTESTABLE" or against == PASSES and (red_green_repair(step) or not plain(step)):
         raise fused.Stop(RED_2, against_key + ": " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", against_key):

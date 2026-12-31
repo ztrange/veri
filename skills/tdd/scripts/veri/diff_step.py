@@ -232,7 +232,7 @@ def text_to_judge(step_run):
     judged = judged_text(step_run)
     if judged is None:
         return None
-    if has_kind(step, extra_code.REPAIR_MARK) and owed_regrade(step_run):
+    if has_kind(step, ledger.BRANCH_REPAIR_MARK) and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and quality_step.possible_bug(wt, values["leaf"]):
         committed = assertion_change.diff_names(wt, values["step_base"])

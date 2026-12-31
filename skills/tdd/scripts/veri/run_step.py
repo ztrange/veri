@@ -114,7 +114,8 @@ def refactor_kind(wt, n):
 
 def takes_refactor_kind(wt, n, step):
     """Whether <step> takes REFACTOR-KIND.md: a refactor_kind run's step that is no repair or replacement."""
-    return (not any(ledger.has_kind(step, mark) for mark in ("⟦ci-repair⟧", "⟦branch-repair⟧", "⟦replacement⟧"))
+    return (not any(ledger.has_kind(step, mark)
+                    for mark in ("⟦ci-repair⟧", ledger.BRANCH_REPAIR_MARK, "⟦replacement⟧"))
             and refactor_kind(wt, n))
 
 

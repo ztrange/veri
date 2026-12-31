@@ -6,17 +6,16 @@ import ledger
 REJECTED = "what verify-branch rejected: "
 PREFIX = "delete the extra code of " + REJECTED
 SEPARATOR = "; "
-REPAIR_MARK = "⟦branch-repair⟧"
 
 
 def step(behaviours):
     inside = ";\N{NO-BREAK SPACE}"
     held = (ledger.unmarked(behaviour).replace(SEPARATOR, inside) for behaviour in behaviours)
-    return PREFIX + "%s ⟦diff-checked⟧ %s" % (SEPARATOR.join(held), REPAIR_MARK)
+    return PREFIX + "%s ⟦diff-checked⟧ %s" % (SEPARATOR.join(held), ledger.BRANCH_REPAIR_MARK)
 
 
 def recognises(step):
-    return step.startswith(PREFIX) and ledger.carries_mark(ledger.trailing_markers(step), "branch-repair")
+    return step.startswith(PREFIX) and ledger.BRANCH_REPAIR_MARK in ledger.trailing_markers(step)
 
 
 def named(body):
@@ -47,7 +46,7 @@ def reasoned(lines):
 def repairs(step, needed):
     """One red/green step per behaviour <step> names that a line of <needed> gives a reason for."""
     found = reasoned(needed)
-    return ["fix %s%s %s" % (REJECTED, behaviour, REPAIR_MARK)
+    return ["fix %s%s %s" % (REJECTED, behaviour, ledger.BRANCH_REPAIR_MARK)
             for behaviour in named(step.removesuffix(ledger.trailing_markers(step))) if key(behaviour) in found]
 
 
