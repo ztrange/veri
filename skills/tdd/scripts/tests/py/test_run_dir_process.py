@@ -1,5 +1,6 @@
 """veri/run_dir.py against the layouts real git writes."""
 import importlib
+import subprocess
 
 import pytest
 
@@ -15,8 +16,10 @@ def submodule(tmp_path):
 
 
 def separate_git_dir(tmp_path):
-    git(tmp_path, "init", "-q", "--separate-git-dir", str(tmp_path / "sepgit"), "sep")
-    commit_all(tmp_path / "sep", "a", allow_empty=True)
+    source = new_repo(tmp_path / "source")
+    commit_all(source, "a", allow_empty=True)
+    subprocess.run(["git", "clone", "-q", "--separate-git-dir", str(tmp_path / "sepgit"), str(source),
+                    str(tmp_path / "sep")], cwd=tmp_path, check=True)
     return tmp_path / "sep"
 
 
