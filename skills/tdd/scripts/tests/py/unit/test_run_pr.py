@@ -24,6 +24,14 @@ def first_stages(calls):
     return [c for c, n in zip(calls, names, strict=True) if n != "verify-branch.sh"]
 
 
+def late_stages(calls):
+    """<calls>, stage names, without measure-health.sh; any stage called right after it must be pr-ready-wait.sh."""
+    for name, after in zip(calls, calls[1:], strict=False):
+        if name == "measure-health.sh":
+            assert after == "pr-ready-wait.sh"
+    return [c for c in calls if c != "measure-health.sh"]
+
+
 def test_4432_the_first_call_runs_the_three_stages_then_stops_at_the_title_seam(monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     run_pr = importlib.import_module("veri.run_pr")
@@ -80,7 +88,7 @@ def test_4432_called_again_after_the_title_seam_it_runs_pr_ready_wait_and_pr_fin
 
     code, out, err = run_cli(run_pr, ["12"], cwd=str(tmp_path))
 
-    assert calls == ["pr-ready-wait.sh", "pr-finish.sh"]
+    assert late_stages(calls) == ["pr-ready-wait.sh", "pr-finish.sh"]
     assert out.splitlines()[-3:] == ["finish says hello", "finish says bye",
                                      "seam=done code=1 reason=body next=DRAFT-PR.md#4. Draft PR"]
     assert code == 1, err
@@ -281,7 +289,7 @@ def test_4432_from_a_stage_name_starts_the_call_at_that_stage_for_each_of_the_fi
     for stage in ("branch-gate", "pr-prepare", "pr-checks", "pr-ready-wait", "pr-finish"):
         del calls[:]
         run_cli(run_pr, ["12", "--from", stage], cwd=str(tmp_path))
-        started[stage] = calls[:1]
+        started[stage] = late_stages(calls)[:1]
 
     assert started == {s: [s + ".sh"] for s in started}
     in_order = [c for c in run_pr.CALLS if c[:-3] in started]
@@ -386,7 +394,7 @@ def test_4432_in_a_stacked_run_it_stops_after_pr_checks_with_the_stacked_seam_on
 
     results = [run_cli(run_pr, ["12"], cwd=str(tmp_path)) for _ in range(2)]
 
-    assert [c for c in calls if c in ("pr-ready-wait.sh", "pr-finish.sh")] == []
+    assert [c for c in calls if c in ("measure-health.sh", "pr-ready-wait.sh", "pr-finish.sh")] == []
     assert [(r[0], r[1].splitlines()[-1]) for r in results] == [
         (1, "seam=pr-ready-wait code=1 reason=stacked next=DRAFT-PR.md#4. Draft PR")] * 2
 
@@ -415,7 +423,7 @@ def test_4432_in_a_stacked_run_from_pr_ready_wait_or_pr_finish_stops_again_with_
         res = run_cli(run_pr, ["12", "--from", stage], cwd=str(tmp_path))
         results[stage] = (res[0], res[1].splitlines()[-1:])
 
-    assert [c for c in calls if c in ("pr-ready-wait.sh", "pr-finish.sh")] == []
+    assert [c for c in calls if c in ("measure-health.sh", "pr-ready-wait.sh", "pr-finish.sh")] == []
     assert results == {s: (1, ["seam=pr-ready-wait code=1 reason=stacked next=DRAFT-PR.md#4. Draft PR"])
                        for s in ("pr-ready-wait", "pr-finish")}
 
@@ -587,12 +595,12 @@ def test_4432_a_late_stage_exiting_3_stops_there_with_next_run_pr_and_the_next_c
 
         code, out, err = run()
 
-        assert calls == before + [stage]
+        assert late_stages(calls) == before + [stage]
         assert out.splitlines()[-2:] == ["%s stopped at here" % stage, "seam=%s code=3 next=run-pr.sh 12" % stage[:-3]]
         assert code == 3, err
         del codes[stage]
         code, out, err = run()
-        assert calls == LATE_FROM[stage]
+        assert late_stages(calls) == LATE_FROM[stage]
         assert out.splitlines()[-1] == "seam=done code=1 reason=body next=DRAFT-PR.md#4. Draft PR"
         assert code == 1, err
 
@@ -641,7 +649,7 @@ def test_4432_hand_pr_ready_wait_or_pr_finish_is_honoured_past_the_title_seam(mo
 
         code, out, err = run(["--hand", stage[:-3]])
 
-        assert calls == before
+        assert late_stages(calls) == before
         assert out.splitlines()[-1] == "seam=%s code=1 reason=hand next=DRAFT-PR.md#4. Draft PR" % stage[:-3]
         assert code == 1, err
 
@@ -719,7 +727,7 @@ def test_4432_a_stage_exiting_3_early_or_late_is_resumed_at_exactly_that_stage_w
     for _ in range(4):
         del calls[:]
         code, out, err = run_cli(run_pr, ["12"], cwd=str(tmp_path))
-        seen.append((first_stages(calls), code, out.splitlines()[-1]))
+        seen.append((late_stages(first_stages(calls)), code, out.splitlines()[-1]))
 
     assert seen == [
         (["branch-gate.sh", "pr-prepare.sh"], 3, "seam=pr-prepare code=3 next=run-pr.sh 12"),
@@ -752,7 +760,7 @@ def test_4432_two_hand_flags_each_stop_the_call_before_their_stage(monkeypatch, 
         ["branch-gate.sh", "pr-prepare.sh"], 1, "seam=pr-checks code=1 reason=hand next=DRAFT-PR.md#4. Draft PR")
     del calls[:]
     code, out, err = run_cli(run_pr, ["12", "--from", "pr-ready-wait", *hands], cwd=str(tmp_path))
-    assert (calls, code, out.splitlines()[-1]) == (
+    assert (late_stages(calls), code, out.splitlines()[-1]) == (
         ["pr-ready-wait.sh"], 1, "seam=pr-finish code=1 reason=hand next=DRAFT-PR.md#4. Draft PR")
 
 
@@ -806,7 +814,7 @@ def test_4432_the_seam_sha_is_the_ledgers_last_commit_so_a_commit_elsewhere_stil
 
     code, out, err = run_cli(run_pr, ["12"], cwd=str(tmp_path))
 
-    assert calls == ["pr-ready-wait.sh", "pr-finish.sh"]
+    assert late_stages(calls) == ["pr-ready-wait.sh", "pr-finish.sh"]
     assert code == 1, err
 
 
@@ -823,7 +831,7 @@ def test_4432_an_empty_ledger_sha_never_matches_a_record_and_the_call_restarts_a
         code, out, err = run_cli(run_pr, ["12"], cwd=cwd)
 
         if answer[1].strip():
-            assert calls[0] == "pr-ready-wait.sh"
+            assert late_stages(calls)[0] == "pr-ready-wait.sh"
         else:
             assert first_stages(calls) == ["branch-gate.sh", "pr-prepare.sh", "pr-checks.sh"]
             assert out.splitlines()[-1] == "seam=pr-ready-wait code=1 reason=title next=DRAFT-PR.md#4. Draft PR"
