@@ -65,6 +65,21 @@ def _first_upward(start, found):
     return directory
 
 
+def _marks_bare(config):
+    """Whether the text of a git config file sets `core.bare` to true, as git reads it: section and key in any case,
+    any spelling of a true boolean, the last setting winning. Never raises."""
+    bare, section = False, ""
+    for line in re.sub(r"(?m)^([^#;\n]*)\\\n", r"\1", config).split("\n"):
+        header = re.match(r"\s*\[([^]]*)\]", line)
+        if header:
+            section, line = header.group(1).strip().lower(), line[header.end():]
+        setting = re.fullmatch(r"\s*bare\s*(?:=\s*(.*?))?\s*(?:[#;].*)?", line, re.IGNORECASE)
+        if section == "core" and setting:
+            value = "true" if setting.group(1) is None else setting.group(1).replace('"', "")
+            bare = bool(re.fullmatch(r"true|yes|on|[+-]?0*[1-9]\d*[kmg]?", value, re.IGNORECASE))
+    return bare
+
+
 def main_tree_from_files(start=None):
     """The main working tree above `start` (default: the current directory), found by reading `.git`
     files, starting no process: walks up to the first `.git`; a directory is the tree itself, as is a file
@@ -92,7 +107,7 @@ def main_tree_from_files(start=None):
         config = os.path.join(common, name)
         if os.path.isfile(config):
             with open(config) as f:
-                if "\tbare = true\n" in f.read():
+                if _marks_bare(f.read()):
                     raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
     return os.path.dirname(os.path.normpath(common))
 
