@@ -1396,3 +1396,28 @@ def test_record_of_a_write_that_gets_no_answer_raises_it_and_appends_no_row_rewo
         importlib.import_module("veri.row_rewording").record(request, "7", correction, write)
 
     assert "row-reworded" not in events
+
+
+def test_record_posts_one_row_reworded_comment_with_row_id_old_new_and_reason_to_the_issue_6665(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    new_text = "The widget has round corners."
+    (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({}, default=(0, "", ""))
+    github = importlib.import_module("veri.github")
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment",
+                        lambda number, text: posted.append((number, text)) or "https://github.test/c/1\n")
+    events = []
+    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at",
+                        lambda place, event, fields=(), ts=None: events.append((event, list(fields))) or 0)
+    request = importlib.import_module("veri.skill_edit_tracing").TraceRequest("unit.md", [("A2", ROW_TEXT)], [])
+    correction = types.SimpleNamespace(row_id="A2", old=ROW_TEXT, new=new_text, why="true of the code")
+
+    importlib.import_module("veri.row_rewording").record(request, "7", correction, lambda: None)
+
+    text = "### ✏️ Row reworded — A2\n\nOld: %s\n\nNew: %s\n\ntrue of the code\n" % (ROW_TEXT, new_text)
+    assert (posted, [fields[0] for event, fields in events if event == "comment"]) == (
+        [("7", github.published(text))], ["kind=row-reworded"])
