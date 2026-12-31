@@ -590,3 +590,35 @@ def test_leaf_end_takes_a_directory_at_the_exit_code_path_for_no_exit_code_file(
     leaf = types.SimpleNamespace(poll=lambda: polled)
 
     assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(tmp_path)) == end
+
+
+def test_open_tool_call_is_0s_when_a_progress_record_names_the_call_only_as_its_tool_use_id():
+    records = [
+        {"message": {"content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}},
+        {"type": "tool_progress", "tool_use_id": "a", "elapsed_time_seconds": 5},
+    ]
+    text = "".join(json.dumps(record) + "\n" for record in records)
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
+
+
+def test_tool_idleness_reads_no_line_after_the_first_one_that_holds_text():
+    def lines():
+        yield b"\n"
+        yield b"working\n"
+        raise AssertionError("read past the first line with text")
+
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, 7), 750, 7, lines(), 600) == ((750, 7), "")
+
+
+@pytest.mark.parametrize("cpu", [None, 9], ids=["absent", "changed"])
+def test_tool_idleness_reads_no_line_when_the_cpu_reading_is_absent_or_changed(cpu):
+    def lines():
+        raise AssertionError("read a line")
+        yield
+
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, 7), 750, cpu, lines(), 600) == ((750, cpu), "")
