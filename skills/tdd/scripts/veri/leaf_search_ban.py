@@ -19,8 +19,6 @@ import sys
 import entry
 
 REPEAT_LIMIT = 100
-SLOW_MESSAGE = (f"leaf-search-ban: a repeat count over {REPEAT_LIMIT} can take minutes on long lines; "
-                f"use grep -P or a repeat count of {REPEAT_LIMIT} or less")
 
 
 def segments(command):
@@ -107,6 +105,8 @@ def refuse(message):
 
 def main(argv):
     message = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
+    slow_message = (f"leaf-search-ban: a repeat count over {REPEAT_LIMIT} can take minutes on long lines; "
+                    f"use grep -P or a repeat count of {REPEAT_LIMIT} or less")
     call = json.loads(sys.stdin.read())
     try:
         parts = segments(unbroken(call["tool_input"]["command"]))
@@ -115,7 +115,7 @@ def main(argv):
     if any(wide(words) for words in parts):
         return refuse(message)
     if any(slow_grep(words) for words in parts):
-        return refuse(SLOW_MESSAGE)
+        return refuse(slow_message)
     return 0
 
 
