@@ -38,7 +38,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: an `OSError` other than `FileNotFoundError` from reading `commondir` passes through unchanged ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a linked worktree of a plain clone whose config holds non-UTF-8 bytes answers the main tree as before (criterion 4; the branch raises `UnicodeDecodeError`) ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a linked worktree of a submodule whose path holds a backslash answers the submodule's checkout (criterion 2; the branch refuses) ⟦branch-repair⟧
-- [x] a linked worktree of a submodule whose path holds a `"` should answer the submodule's checkout, but `_core_setting` drops the escaped quote and keeps its backslash, so the lookup would refuse ⟦added⟧ ⟦criterion 2⟧ ⟂ refactor pending
+- [x] a linked worktree of a submodule whose path holds a `"` should answer the submodule's checkout, but `_core_setting` drops the escaped quote and keeps its backslash, so the lookup would refuse ⟦added⟧ ⟦criterion 2⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads a signed integer such as `+1` as bare ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads an integer with a leading zero such as `01` as bare ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads `bare = 0` as not bare ⟦passes-at-base⟧ ⟦branch-repair⟧
