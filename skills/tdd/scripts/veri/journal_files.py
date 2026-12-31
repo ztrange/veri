@@ -109,7 +109,8 @@ def write_identity(top, directory):
     """Leave `identity.json` in the journal directory, written whole by renaming a temporary file."""
     target = os.path.join(directory, "identity.json")
     try:
-        clone = os.path.realpath(run_dir.main_tree_from_files(top))
+        main = run_dir.main_tree_from_files(top)
+        clone = main if os.path.isdir(os.path.join(top, DOT_GIT)) else os.path.realpath(main)
     except FileNotFoundError:
         clone = None
     repo = "/".join(origin_slug(top))

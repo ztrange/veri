@@ -167,6 +167,15 @@ def test_write_identity_lists_the_clone_by_gits_path_from_a_worktree_reached_thr
     assert json.loads((tmp_path / "identity.json").read_text())["clones"] == [clone]
 
 
+def test_write_identity_lists_a_plain_clone_reached_through_a_symlink_by_the_symlinks_path_6672(tmp_path):
+    clone = make_clone(tmp_path / "clone")
+    (tmp_path / "link").symlink_to(clone)
+
+    journal_files.write_identity(str(tmp_path / "link"), str(tmp_path))
+
+    assert json.loads((tmp_path / "identity.json").read_text())["clones"] == [str(tmp_path / "link")]
+
+
 @pytest.mark.parametrize("gitdir, checkout, start", [
     ("super/.git/modules/lib/sub", "super/lib/sub", "super/lib/sub"),
     ("super/.git/modules/lib/sub", "super/lib/sub", "linked"),
