@@ -73,7 +73,7 @@ def repairs(step, needed):
     unnamed = [ledger.flat(head) for head, line in heads
                if line[len(head) + 1:].strip() and keys.isdisjoint(reasoned([line]))]
     return ["fix %s%s %s" % (REJECTED, behaviour, ledger.BRANCH_REPAIR_MARK)
-            for behaviour in [each for each in behaviours if key(each) in found] + unnamed]
+            for behaviour in [each for each in behaviours if key(each) in found] + unnamed[:1]]
 
 
 def judged(step, lines):
