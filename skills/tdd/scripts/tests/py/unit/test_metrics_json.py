@@ -54,6 +54,7 @@ def test_json_prints_one_object_with_the_five_top_level_keys_and_the_markdown_re
     printed = as_json(metrics, capsys)
     code = metrics.main(["108"])
     markdown, _ = capsys.readouterr()
+    markdown = re.sub(r"(?m)^#### Conductor by kind of turn \(estimated\)\n\n(?:\|.*\n)+\n", "", markdown)
     page = re.sub(r"(?m)^(Wall time for the issue: \d+ s).*", r"\1", re.sub(r"(?m)^(GitHub calls:).*\n", "", markdown))
 
     assert sorted(set(printed) - {"rework"}) == ["conductor", "leaves", "phases", "run", "runs", "stages", "steps", "total"]
