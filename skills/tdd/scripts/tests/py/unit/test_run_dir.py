@@ -282,3 +282,21 @@ def test_main_tree_from_files_answers_a_submodules_checkout_from_a_linked_worktr
     (tmp_path / worktree / ".git").write_text("gitdir: %s\n" % admin)
 
     assert (run_dir.main_tree_from_files(tmp_path / worktree), started.argvs) == (str(tmp_path / "super/lib/sub"), [])
+
+
+@pytest.mark.parametrize("name", ["a#b", "a;b"], ids=["hash", "semicolon"])
+def test_main_tree_from_files_reads_a_quoted_core_worktree_holding_a_comment_character_whole_6670(
+        fake_processes, tmp_path, name):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    common = tmp_path / "super/.git/modules/lib" / name
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text('[core]\n\tbare = false\n\tworktree = "../../../../lib/%s"\n' % name)
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % admin)
+
+    assert (run_dir.main_tree_from_files(tmp_path / "outside"), started.argvs) == (
+        str(tmp_path / "super/lib" / name), [])
