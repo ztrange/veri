@@ -44,8 +44,9 @@ def main_tree(cwd=None, *, missing=_RAISE):
     """The repository's main working tree, as a str.
 
     Asks git from `cwd` (default: the current directory). Where the checkout there has a `.git` file, answers
-    as main_tree_from_files() does: a submodule or `--separate-git-dir` checkout is its own answer, and a linked
-    worktree (of a plain clone, a submodule or a `--separate-git-dir` checkout) answers its main checkout. Elsewhere
+    as main_tree_from_files() does, symlinks resolved: a submodule or `--separate-git-dir` checkout is its own
+    answer, and a linked worktree (of a plain clone, a submodule or a `--separate-git-dir` checkout) answers its
+    main checkout. Elsewhere
     it answers the first `git worktree list --porcelain` entry (a plain clone and its subdirectories; a first line
     without the `worktree ` prefix is taken as the tree itself). Raises NoMainTree, or returns `missing` (any
     value, "" and None included) when the caller gave one, when git is missing or names no worktree, `cwd` is
@@ -62,7 +63,7 @@ def main_tree(cwd=None, *, missing=_RAISE):
     tree = first.removeprefix("worktree ")
     if os.path.isfile(os.path.join(worktree_root_from_files(cwd), DOT_GIT)):
         try:
-            return main_tree_from_files(cwd)
+            return os.path.realpath(main_tree_from_files(cwd))
         except FileNotFoundError as error:
             return _no_main_tree(missing, str(error), error)
     return tree
