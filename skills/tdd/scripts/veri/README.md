@@ -628,7 +628,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `launch_gates`: whether a leaf may launch. `launch_plan(argv)` answers a `Launch`, or the first gate's `Refusal` (`perform()` writes it and returns 2), its docstring the table of the twenty gates; `launch_refused(role, env, name, reason)`; the gates' groups `argument_refusal(argv)`, `settled_timeout(issue)`, `kill_poll_setting()`, `whole_number_settings()`, `owner_refusal(name, ownerfile, exitfile)`, `snapshot_refusal(issue, name, role, leaf_env)` and `leaf_setup(name)`; `ledger_step(issue, step, **rule)`, `starts_with(reference, text)`, `ci_repair_step(issue, step)`, `step_text(issue, step)`, `whole_number_refusal(var, value)`; and what a refusal is written with, `write_line(path, value)`, `tolerated(name, action, path, op, *args)` and `mark(role, env, *fields)`.
 - `snapshot_drift`: whether the skill snapshot a run's leaves launch from has changed; `drift(issue, scripts)` answers None for a run that needs no refusal.
 - `leaf_alive`: whether the leaf an owner file names is alive, and the bounded wait for it to end.
-- `leaf_watch`: when a running leaf is stuck. `watch_leaf(holder, launch, leaf, clocks, alive_every)` watches it until it ends or is killed, `(status, reason, rc)`; `Watch` holds a launch's kill settings and `Clocks(log, waitfile, watch, t0, a0)` one attempt's kill windows; `kill_stuck(launch, leaf, reason)`, `pause(poll)`, `now()`, `mtime_of(path)`; and the stream-log readers `log_growth(log, offset)`, `heartbeat_line(line)`, `command_head(command)` (cut at `TOOL_COMMAND_LIMIT`) and `log_in_flight_tool(log)`.
+- `leaf_watch`: when a running leaf is stuck. `watch_leaf(holder, launch, leaf, clocks, alive_every)` watches it until it ends or is killed, `(status, reason, rc)`; `Watch` holds a launch's kill settings and `Clocks(log, waitfile, watch, start)` one attempt's kill windows, `start` a `Start(wall, awake)`; `kill_stuck(launch, leaf, reason)`, `pause(poll)`, `now()`, `mtime_of(path)`; and the stream-log readers `log_growth(log, offset)`, `heartbeat_line(line)`, `command_head(command)` (cut at `TOOL_COMMAND_LIMIT`) and `log_in_flight_tool(log)`.
 - `leaf_signs`: the signs that tell whether a running leaf is stuck: `poll_interval()`, `open_tool_call(text, head_of)`, `lock_waited(marker)`, `tool_idleness(seen, reading, lines, window)` (`reading` is a `Reading(at, cpu)`) and `leaf_end(leaf, rcfile)`, and the stream log's record key `TYPE_KEY`.
 - `leaf-launchable.sh`: probe whether a leaf can launch here.
 - `permission_probe`: probe whether `claude` may run under `bypassPermissions` here (one haiku turn writing probe files), and read the permission settings that decide it.
@@ -700,7 +700,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 ## leaf_watch
 - `watch_leaf(holder, launch, leaf, clocks, alive_every)`: watches the leaf until it ends or is killed, `(status, reason, rc)`.
-- `Watch`: a launch's kill settings. `Clocks(log, waitfile, watch, t0, a0)`: one attempt's kill windows.
+- `Watch`: a launch's kill settings. `Clocks(log, waitfile, watch, start)`: one attempt's kill windows.
 - `now()`: the wall clock an attempt's start is read from.
 - `log_in_flight_tool(log)`: the tool call in flight at the end of a leaf's stream log, which a retry's prompt names.
 
