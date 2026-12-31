@@ -1430,6 +1430,22 @@ def test_a_go_repository_whose_fast_command_succeeds_with_no_go_executable_gives
     assert (code, [line.endswith(": no go executable") for line in named]) == (0, [True])
 
 
+def test_the_stderr_line_for_build_bytes_of_a_go_repository_with_no_go_executable_gives_the_reason_no_go_executable(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "go ": FileNotFoundError(2, "No such file or directory", "go")},
+                           default=(1, "", ""))
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = [line for line in err.splitlines() if re.search(r"\bbuild_bytes\b", line)]
+    assert (code, [line.endswith(": no go executable") for line in named]) == (0, [True])
+
+
 def test_a_tracked_dangling_symlink_under_the_shipped_folder_does_not_abort_the_measurement(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
