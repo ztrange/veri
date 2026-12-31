@@ -1035,3 +1035,12 @@ def test_6615_a_turn_whose_first_word_only_holds_an_assignment_further_on_is_of_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*running, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_turn_whose_sed_argument_only_holds_the_in_place_flag_further_on_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Bash", {"command": "sed s/x-i/y/ a"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}

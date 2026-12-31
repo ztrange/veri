@@ -82,7 +82,7 @@
 - [x] a turn whose `sed` command writes a file through the `w` flag of its `s` command, as `sed "s/a/b/w out" a` does, is `other`, not `read` ⟦added⟧
 - [x] a turn whose reading command has an argument that is itself the name of a reading command keeps its own name, so `grep sed -i f` is `read` ⟦added⟧
 - [x] a turn whose Bash command starts with a word that only holds a `NAME=` further on, as `./x=1 cat a` does, is `other`, not `read` ⟦added⟧
-- [ ] a turn whose `sed` argument only holds the in-place flag further on, as `sed s/x-i/y/ a` does, is `read` ⟦added⟧
+- [x] a turn whose `sed` argument only holds the in-place flag further on, as `sed s/x-i/y/ a` does, is `read` ⟦added⟧
 - [x] a Bash command running only a veri script with an `&>` redirect, as `$S/a.sh &>log`, should not be split at that `&` and counted `other` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose `sed` command reads a file whose path holds a `w` at the start of a name, as `sed -n 1p /tmp/work.txt` does, writes no file and is `read`, not `other` ⟦added⟧ ⟦criterion 1⟧
 - [x] `sed -n 2>/dev/null "1w out" a` writes a file but is classed `read`; it should be `other` ⟦added⟧ ⟦criterion 1⟧
