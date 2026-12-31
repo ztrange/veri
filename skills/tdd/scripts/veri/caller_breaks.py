@@ -169,11 +169,13 @@ def break_answers(wt):
 
 
 def append_rebuilds(step_run):
-    """Adds after the step, per row of the last leaf's report answered `unpinned`, a step that applies the break and
-    one that builds the old behaviour again, in one plan: commit."""
+    """Adds after the step, per row of the last leaf's report answered `unpinned` or `unchecked`, a step that applies
+    the break and one that builds the old behaviour again, in one plan: commit."""
     wt, step = step_run.wt, step_run.step
     breaks = read_rows(report_of(step_run))[0]
-    rows = [row_of(wt, line) for line in breaks if "%s: %s" % (line, break_check.UNPINNED) in break_answers(wt)]
+    answers = break_answers(wt)
+    rows = [row_of(wt, line) for line in breaks
+            if any("%s: %s" % (line, answer) in answers for answer in (break_check.UNPINNED, break_check.UNCHECKED))]
     texts = [text % row for row in rows for text in (REMOVE, REBUILD)]
     fused_step.insert_at_tick(step_run, step, texts, "plan: build again what no test notices")
 
