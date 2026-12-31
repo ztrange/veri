@@ -61,7 +61,7 @@ def main_tree(cwd=None, *, missing=_RAISE):
     if answer.returncode or not first:
         return _no_main_tree(missing, f"git names no main working tree from {cwd or os.getcwd()}")
     tree = first.removeprefix("worktree ")
-    if os.path.isfile(os.path.join(worktree_root_from_files(cwd), DOT_GIT)):
+    if os.path.isfile(os.path.join(cwd or os.getcwd(), DOT_GIT)):
         try:
             return os.path.realpath(main_tree_from_files(cwd))
         except FileNotFoundError as error:
