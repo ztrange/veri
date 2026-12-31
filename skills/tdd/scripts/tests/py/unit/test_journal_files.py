@@ -104,7 +104,12 @@ def test_journals_reads_each_journal_in_path_order_and_says_the_torn_line(tmp_pa
 
 
 def test_journals_yields_nothing_when_there_is_no_main_tree(monkeypatch):
-    monkeypatch.setattr(run_dir, "main_tree", lambda cwd=None, *, missing=None: missing)
+    def no_main_tree(cwd=None, **given):
+        if "missing" in given:
+            return given["missing"]
+        raise run_dir.NoMainTree("no main tree")
+
+    monkeypatch.setattr(run_dir, "main_tree", no_main_tree)
     monkeypatch.setattr(journal_files, "origin_slug", lambda clone: None)
 
     assert list(journal_files.journals()) == []
