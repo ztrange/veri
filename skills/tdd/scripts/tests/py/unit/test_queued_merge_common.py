@@ -237,3 +237,15 @@ def test_issue_6672_main_clone_answers_the_checkout_where_it_is_not_beside_gits_
         (start / ".git").write_text(f"gitdir: {admin}\n")
 
     assert common.main_clone(str(start)) == str(checkout)
+
+
+@pytest.mark.parametrize("gitdir", ["repo.git", "sepgit"], ids=["bare-repository", "separate-git-dir"])
+def test_issue_6672_main_clone_answers_none_where_gits_files_name_no_main_working_tree(tmp_path, gitdir):
+    admin = tmp_path / gitdir / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (admin / "commondir").write_text("../..\n")
+    linked = tmp_path / "linked"
+    linked.mkdir()
+    (linked / ".git").write_text(f"gitdir: {admin}\n")
+
+    assert common.main_clone(str(linked)) is None
