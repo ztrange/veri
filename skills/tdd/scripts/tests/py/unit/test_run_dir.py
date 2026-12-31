@@ -408,3 +408,22 @@ def test_main_tree_from_files_says_no_main_working_tree_from_a_separate_git_dir_
     message = str(caught.value)
     assert (type(caught.value), len(message.splitlines()), str(tmp_path / worktree) in message,
             "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
+
+
+def test_main_tree_from_files_reads_a_core_worktree_continued_with_a_backslash_as_one_value_6670(
+        fake_processes, tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    common = tmp_path / "super/.git/modules/lib/sub"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\tbare = false\n\tworktree = ../../../../lib/\\\nsub\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "super/lib/sub").mkdir(parents=True)
+    (tmp_path / "super/lib/sub/.git").write_text("gitdir: ../../.git/modules/lib/sub\n")
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % admin)
+
+    assert (run_dir.main_tree_from_files(tmp_path / "outside"), started.argvs) == (
+        str(tmp_path / "super/lib/sub"), [])
