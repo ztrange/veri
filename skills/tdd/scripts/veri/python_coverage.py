@@ -43,20 +43,20 @@ def coverage_init(registry, options):
 """
 
 
-def starts_on_line_1(function):
+def is_one_line_function_on_line_1(function):
     first_line = (function.decorator_list or [function])[0].lineno
     return first_line == 1 and function.body[0].lineno == function.lineno
 
 
 def entered(function, arcs, line_1_calls):
-    if starts_on_line_1(function):
+    if is_one_line_function_on_line_1(function):
         return function.name in line_1_calls
     first = function.body[0]
     body = range((getattr(first, "decorator_list", None) or [first])[0].lineno, function.end_lineno + 1)
     return any(start < 0 and end in body and (start, end) != (-1, function.lineno) for start, end in arcs)
 
 
-def record_line_1_calls(scratch, import_path):
+def install_line_1_recorder(scratch, import_path):
     with open(os.path.join(scratch, LINE_1_PLUGIN + ".py"), "w") as plugin:
         plugin.write(LINE_1_RECORDER)
     return {"PYTHONPATH": os.pathsep.join(filter(None, [import_path, scratch]))}
