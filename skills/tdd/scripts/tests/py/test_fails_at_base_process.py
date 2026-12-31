@@ -9,7 +9,7 @@ import pytest
 
 from conftest import ROOT, SCRIPTS
 from repo_builder import commit_all, git, new_repo
-from test_run_dir_process import separate_git_dir, submodule
+from test_run_dir_process import bare_repository, separate_git_dir, submodule
 
 CLAUDE = "veri: one test file: PYTHONPATH=. python3 \"$1\"\n"
 
@@ -691,5 +691,17 @@ def test_read_branch_base_reads_the_checkouts_record_from_a_linked_worktree_6671
     git(checkout, "worktree", "add", "-q", str(linked), "-b", "r")
     base = git(checkout, "rev-parse", "HEAD")
     (checkout / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    assert fails_at_base.read_branch_base(str(linked), "7") == (base, None)
+
+
+@pytest.mark.process("git")
+def test_read_branch_base_reads_a_bare_repository_worktrees_own_record_6671(tmp_path):
+    fails_at_base = importlib.import_module("veri.fails_at_base")
+    linked = tmp_path / "outside"
+    git(bare_repository(tmp_path), "worktree", "add", "-q", str(linked), "-b", "r")
+    base = git(linked, "rev-parse", "HEAD")
+    (linked / ".tdd").mkdir()
+    (linked / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
 
     assert fails_at_base.read_branch_base(str(linked), "7") == (base, None)
