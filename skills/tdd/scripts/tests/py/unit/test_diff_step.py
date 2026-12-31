@@ -1191,3 +1191,18 @@ def test_6660_a_passed_extra_code_step_with_every_behaviour_not_needed_appends_n
     assert (diff.wt / ".tdd" / "issue-12.md").read_text() == LEDGER % step
     assert [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)] == []
     assert _short(fake.call("step-tick.sh")[1]) == ("12",)
+
+
+def test_6660_a_refused_append_of_the_needed_steps_stops_exit_2_and_does_not_tick_the_extra_code_step(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
+    ledger = diff.wt / ".tdd" / "issue-12.md"
+    before = LEDGER % step + "- [ ] three, tagged twice ⟦criterion 1⟧ ⟦criterion 2⟧\n"
+    ledger.write_text(before)
+    held = "SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, fake = diff(step=step, report=held)
+
+    commits = [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)]
+    assert code == 2, out + err
+    assert (commits, "step-tick.sh" in fake.names(), ledger.read_text()) == ([], False, before)
