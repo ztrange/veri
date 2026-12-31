@@ -297,7 +297,7 @@ def insert_checked(request, options, lines):
     if bare:
         return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
     tree = worktree_of(request.path)
-    verifier = (outside_live_conductor(tree) and running_leaf(tree, "verify")) or running_leaf(tree, "verdict")
+    verifier = running_leaf(tree, "verdict") or (outside_live_conductor(tree) and running_leaf(tree, "verify"))
     if verifier:
         return entry.refuse(f"{PREFIX}{verifier} is running and would undo the step; "
                             "run this again when it has ended")
