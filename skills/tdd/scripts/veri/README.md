@@ -1489,6 +1489,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `metrics_refactor`: the refactor and structural pass figures of a metrics report; `metrics_fold` imports it.
 - `metrics_attempts`: the attempts a run's event log spent and which were lost; `metrics_tally` imports it.
 - `metrics_verdicts`: the verdict and refactor-pass bookkeeping of the tally; `metrics_tally` imports it.
+- `metrics_verdict_figures`: the green REJECT rows of the tally (`GreenRejects`).
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
 - `metrics_print_conductor`: the conductor's spending in a metrics report; `metrics_print` imports it.
 - `metrics_table`: the markdown table rows and headings of a metrics report; `metrics_print` and `metrics_print_conductor` import it.
