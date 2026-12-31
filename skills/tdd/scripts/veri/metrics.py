@@ -13,6 +13,7 @@ import os
 import sys
 import tempfile
 
+import event_table
 import metrics_fold
 import run_dir
 import run_ref
@@ -134,8 +135,17 @@ def as_json(f):
             "conductor": conductor_json(f),
             "rework": {**rework, "conductor": rework.get("conductor"), "total": rework.get("total")}
                       if f.leaves else None,
-            "codebase_health": None,
+            "codebase_health": codebase_health(f.marks),
             "total": dict(json_row(f.total, COST_COLUMNS), includes_conductor=f.total_includes_conductor)}
+
+
+def codebase_health(marks):
+    """The figures of the last `codebase-health` event in the event table's key order, or None with no such event."""
+    last = next((mark for mark in reversed(marks) if mark.get("event") == "codebase-health"), None)
+    if last is None:
+        return None
+    return {key: whole(last[key]) if event_table.format("codebase-health", key)[0] == "whole" else last[key]
+            for key in event_table.keys("codebase-health") if key in last}
 
 
 def conductor_json(f):

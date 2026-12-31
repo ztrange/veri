@@ -762,3 +762,21 @@ def test_6606_a_journal_with_no_codebase_health_event_holds_a_null_codebase_heal
 
     assert "codebase_health" in printed
     assert printed["codebase_health"] is None
+
+
+def test_6606_codebase_health_holds_the_last_events_figures_in_the_event_tables_order_and_types(
+        tmp_path, monkeypatch, capsys, metrics):
+    earlier = {"commit": "aaa111", "cores": "2", "total_tests": "90", "build_bytes": "4096"}
+    last_in_table_order = {
+        "commit": "bbb222", "cores": 8, "unit_tests": 40, "unit_seconds": 12, "functions": 300,
+        "functions_tested": 250, "code_files": 20, "code_lines": 5000, "test_files": 30, "test_lines": 7000,
+        "code_files_over": 1, "test_files_over": 0, "dependencies": 14, "dependencies_direct": 3,
+        "full_seconds": 610, "full_source": "ci"}
+    last_line = {name: str(value) for name, value in reversed(last_in_table_order.items())}
+    write_log(tmp_path, conductor("", 100, "codebase-health", **earlier)
+              + conductor("", 200, "codebase-health", **last_line))
+    monkeypatch.chdir(tmp_path)
+
+    printed = as_json(metrics, capsys)["codebase_health"]
+
+    assert json.dumps(printed) == json.dumps(last_in_table_order)
