@@ -88,6 +88,8 @@ def revised_red(ctx, settled):
     if against == red_half.PASSES:
         if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
             return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
+        if red_half.red_green_repair(step):
+            return spend(wt, "a red/green ⟦branch-repair⟧ step's case passes before the code it asks for exists")
         if red_half.plain(step):
             case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
             fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
