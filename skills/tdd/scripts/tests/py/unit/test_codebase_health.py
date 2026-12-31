@@ -729,6 +729,24 @@ def test_a_python_repository_with_no_tracked_requirements_file_of_one_kind_leave
     assert (code, missing_key in printed, printed.get(present_key), len(named)) == (0, False, 1, 1)
 
 
+@pytest.mark.parametrize("present,missing_key,reason",
+                         [("requirements.in", "dependencies", "no tracked requirements*.txt file"),
+                          ("requirements.txt", "dependencies_direct", "no tracked requirements*.in file")],
+                         ids=["no-txt", "no-in"])
+def test_the_stderr_line_for_a_dependency_figure_with_no_tracked_file_to_read_gives_the_reason_no_tracked_requirements_file(
+        codebase_health, run_cli, fake_processes, tmp_path, present, missing_key, reason):
+    files = {"app.py": "x\n", present: "alpha==1.0\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = [line.partition(f"{missing_key} left out: ")[2] for line in err.splitlines()
+               if f"{missing_key} left out: " in line]
+    assert (code, reasons) == (0, [reason])
+
+
 @pytest.mark.parametrize("gone,missing_key,present,present_key",
                          [("requirements.txt", "dependencies", "requirements.in", "dependencies_direct"),
                           ("requirements.in", "dependencies_direct", "requirements.txt", "dependencies")],
