@@ -392,8 +392,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   naming the commit) or **not durable** (uncommitted). The call is **exit 2**, nothing inserted, to
   be run again when the review has ended, while a `.tdd/verdict-<phase>.pid` of the worktree records
   a running process with no `.tdd/verdict-<phase>.exit` recorded, whatever conductor is live, and
-  while a `.tdd/verify-<phase>.pid` records one and a conductor that is not an ancestor of the call
-  is live.
+  while a `.tdd/verify-<phase>.pid` records one with no `.tdd/verify-<phase>.exit` recorded and a
+  conductor that is not an ancestor of the call is live.
   `--planned --criterion <k>` inserts steps for a criterion no step serves yet, without `⟦added⟧` — the resume's own scoping, not discovered growth. The refusals are all **exit 2**, with nothing inserted:
   `--planned without --criterion`, a criterion a ledger step already serves (the script says "already serves"),
   no readable spec file beside the ledger (the script says "cannot read the spec file", naming it),
