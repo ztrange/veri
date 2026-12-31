@@ -301,3 +301,9 @@ def test_6708_without_returns_no_words_for_an_xargs_with_options_and_no_command(
     command_prefix = importlib.import_module("veri.command_prefix")
 
     assert command_prefix.without(["xargs", "-0"]) == []
+
+
+def test_6708_without_passes_a_second_xargs_after_the_first():
+    command_prefix = importlib.import_module("veri.command_prefix")
+
+    assert command_prefix.without(["xargs", "xargs", "find", "/"]) == ["find", "/"]
