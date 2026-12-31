@@ -1,4 +1,5 @@
 """Cases for measure-health.sh that start real processes: the measurement it detaches, and the death of its caller."""
+import calendar
 import contextlib
 import os
 import signal
@@ -91,6 +92,80 @@ def test_a_measurement_whose_waiting_caller_is_dead_is_stopped_600_seconds_after
             time.sleep(0.1)
 
         assert (running_before_the_limit, running(fast)) == (True, False)
+    finally:
+        for group in (caller.pid, measurement):
+            if group is not None:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(group, signal.SIGKILL)
+        caller.wait()
+
+
+STOPPED_CLOCK = """import time
+
+_time = time.time
+
+
+def _stopped_or_real():
+    with open(%r) as handle:
+        stopped = handle.read()
+    return float(stopped) if stopped else _time()
+
+
+time.time = _stopped_or_real
+"""
+
+
+@pytest.mark.process("measure-health.sh, its detached measurement and that measurement's fast command, the caller killed")
+def test_6717_a_measurement_nobody_waits_on_is_still_running_and_unsignalled_599_seconds_after_its_start(tmp_path):
+    clock, fast_pid, signals = tmp_path / "now", tmp_path / "fast.pid", tmp_path / "signals"
+    clock.write_text("")
+    (tmp_path / "clock").mkdir()
+    (tmp_path / "clock" / "sitecustomize.py").write_text(STOPPED_CLOCK % str(clock))
+    wt = new_repo(tmp_path / "run-tree")
+    (wt / "app.py").write_text("x = 1\n")
+    (wt / "CLAUDE.md").write_text(
+        "veri: fast tests: `for s in HUP INT QUIT TERM USR1 USR2; do trap \"echo $s >> '%s'\" $s; done; "
+        "echo $$ > '%s'; while :; do sleep 0.1; done`\n" % (signals, fast_pid))
+    commit_all(wt, "tree")
+    (wt / ".tdd").mkdir()
+    wait_record = wt / ".tdd" / "issue-12-measure-health-wait"
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    env = dict(os.environ, PYTHONPATH=str(tmp_path / "clock"), VERI_HOME=str(tmp_path / "veri-home"),
+               VERI_POLL="0.05", VERI_STOP_KILL_GRACE="0.2")
+
+    def stop_clock_at(epoch):
+        (tmp_path / "now.tmp").write_text(str(epoch))
+        os.replace(tmp_path / "now.tmp", clock)
+
+    with open(tmp_path / "caller.log", "w") as log:
+        caller = subprocess.Popen([str(SCRIPT), "12"], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+                                  stdout=log, stderr=log, start_new_session=True)
+    measurement = None
+    try:
+        deadline = time.monotonic() + 30
+        while (number_written(fast_pid) is None or not wait_record.exists()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        fast = number_written(fast_pid)
+        assert fast is not None, (tmp_path / "caller.log").read_text()
+        measurement = os.getpgid(fast)
+        assert wait_record.exists(), (tmp_path / "caller.log").read_text()
+        time.sleep(1)
+        os.killpg(caller.pid, signal.SIGKILL)
+        caller.wait()
+        recorded = (wt / ".tdd" / "issue-12-codebase-health.pid").read_text().splitlines()[1]
+        started = calendar.timegm(time.strptime(recorded.strip(), "%a %b %d %H:%M:%S %Y"))
+
+        stop_clock_at(started + 599)
+        time.sleep(2.5)
+        at_599 = (running(fast), signals.read_text() if signals.exists() else "")
+
+        stop_clock_at(started + 600)
+        deadline = time.monotonic() + 10
+        while running(fast) and time.monotonic() < deadline:
+            time.sleep(0.1)
+
+        assert (at_599, running(fast)) == ((True, ""), False)
     finally:
         for group in (caller.pid, measurement):
             if group is not None:
