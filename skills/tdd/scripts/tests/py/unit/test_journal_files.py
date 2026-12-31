@@ -74,7 +74,6 @@ def test_journal_path_of_a_separate_git_dir_checkout_is_the_plain_clones_6672(tm
 
 
 def test_journal_path_of_a_submodule_checkout_reads_its_relative_gitdir_from_the_checkout_6672(tmp_path, monkeypatch):
-    clone = make_clone(tmp_path / "clone")
     gitdir = tmp_path / "super" / ".git" / "modules" / "lib" / "sub"
     gitdir.mkdir(parents=True)
     (gitdir / "config").write_text("[core]\n\tworktree = ../../../../lib/sub\n" + ORIGIN)
@@ -84,7 +83,7 @@ def test_journal_path_of_a_submodule_checkout_reads_its_relative_gitdir_from_the
     (tmp_path / "elsewhere").mkdir()
     monkeypatch.chdir(tmp_path / "elsewhere")
 
-    assert journal_files.journal_path(str(submodule), "12") == journal_files.journal_path(clone, "12")
+    assert journal_files.journal_path(str(submodule), "12") == str(tmp_path / "runs" / "acme-widgets" / "12.jsonl")
 
 
 @pytest.mark.parametrize("given, who", [({}, "status.sh"), ({"who": "report.sh"}, "report.sh")])
