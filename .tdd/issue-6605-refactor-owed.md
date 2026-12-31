@@ -542,3 +542,11 @@ not-done | budget-spent | Long Parameter List: Introduce Parameter Object — in
 - test-only | Large Module: Move Function — split `test_codebase_health.py` (1619 lines) by the figure under test
 not-done | budget-spent | Long Parameter List: Introduce Parameter Object — `package_count` in `codebase_health.py` takes 5 parameters
 not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"build_bytes"`, `"dependencies"` and `"dependencies_direct"` keys in `codebase_health.py`, each written 3 or more times
+### `total_tests` in a Python repository counts only the cases pytest's collection lists: a line of its warnings summary that holds `::`, such as the one of a test module whose import warns with `std::string is old`, is not counted (it is today: 3 for a module with one test); medium, `process`, in `skills/tdd/scripts/tests/py/test_codebase_health_process.py` ⟦added⟧ ⟦criterion 4⟧
+- Magic Literal: Replace Magic Literal — name the `"build_bytes"` key in `codebase_health.py` with a module constant, as `TOTAL_TESTS` does (written out throughout `build_bytes` and `go_build_bytes`)
+- Magic Literal: Replace Magic Literal — name the `"dependencies"` and `"dependencies_direct"` keys in `codebase_health.py` (written out in `no_go_dependencies`, `go_dependencies` and `repository_figures`)
+- Long Parameter List: Introduce Parameter Object — `package_count(key, reasons, names, files, package)` in `codebase_health.py` takes 5 parameters
+- Leaky Scope: Move Statements into Function — move the module-level patterns that only one function uses (such as `PYTEST_RAN`, `PYTEST_SUMMARY`, `GO_TEST`) into that function in `codebase_health.py`
+- test-only | Duplicated Code: Extract Function — the `STARTS_PYTEST_EXEMPT` entry, module import and `new_repo` setup, repeated by this step's test and its neighbours in `test_codebase_health_process.py`, into one helper or fixture
+- test-only | Duplicated Code: Extract Function — the loop that writes a `files` mapping into the repository, repeated across the Go cases in `test_codebase_health_process.py`
+- test-only | Large Module: Extract Class — split `test_codebase_health_process.py`, which is over 400 lines, by figure measured (counts, run figures, build bytes)
