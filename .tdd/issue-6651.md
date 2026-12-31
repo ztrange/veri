@@ -35,7 +35,7 @@
 - [x] delete the redundant cases skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py::test_two_untraced_rows_that_verify_row_both_passes_have_both_cells_replaced_in_the_issue_6608, covered by kept skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py::test_each_issue_body_write_of_two_corrected_rows_holds_the_new_text_so_far_and_the_old_later_text_6608: With the same inputs, it asserts every body write, including the final one with both cells replaced; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: `settle_rows` on a unit no requirements list claims, without `--added`, returns 3 without putting the files back (no `step.undo()`) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: `settle_rows` on a unit no requirements list claims, without `--added`, returns 3 without putting the files back (no `step.undo()`) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] remove the code of what verify-branch rejected: UNPINNED: `send_parts` posts each earlier part of a split comment to the comment's own issue ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] remove the code of what verify-branch rejected: UNPINNED: `send_parts` posts each earlier part of a split comment to the comment's own issue ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] build again what verify-branch rejected: UNPINNED: `send_parts` posts each earlier part of a split comment to the comment's own issue ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
