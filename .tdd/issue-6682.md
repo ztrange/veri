@@ -7,7 +7,7 @@
 - [x] `GreenRejects.add` of a line with no `reason` gives a row whose reason is None ⟦replacement⟧ ⟦criterion 5⟧
 - [x] `GreenRejects.settle(event, step, line)`, called with a `revise` of the step two added rejects belong to, gives both rows the route `revise`; this step writes that route to every row and looks at neither the step nor the event nor a route already given, which later steps narrow one at a time ⟦replacement⟧ ⟦criterion 5⟧
 - [x] `GreenRejects.settle` with a `revise` of one step leaves the route of another step's reject None; the event's name is still not looked at, the next step's work ⟦replacement⟧ ⟦criterion 2⟧
-- [x] `GreenRejects.settle` with an event that is no route, a `launch` of the reject's own step, leaves its route None ⟦replacement⟧ ⟦criterion 5⟧ ⟂ refactor pending
+- [x] `GreenRejects.settle` with an event that is no route, a `launch` of the reject's own step, leaves its route None ⟦replacement⟧ ⟦criterion 5⟧
 - [ ] `GreenRejects.settle` with a `bail` gives rejects of any step the route `bail`, whatever step the bail names: one case with two rejects of two steps, neither given a route before, and a `bail` naming a third step; what becomes of a route already given is wholly the work of a later step, and this step's code does not look at it ⟦replacement⟧ ⟦criterion 5⟧
 - [ ] `GreenRejects.settle` with a `reroute` whose line has a `kind` gives that kind as the route to a reject of the step it names; this step does not yet compare the steps for a `reroute`, the next step's work ⟦replacement⟧ ⟦criterion 5⟧
 - [ ] `GreenRejects.settle` with a `reroute` of one step leaves the route of another step's reject None ⟦replacement⟧ ⟦criterion 5⟧
