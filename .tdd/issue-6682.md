@@ -9,7 +9,7 @@
 - [x] `GreenRejects.settle` with a `revise` of one step leaves the route of another step's reject None; the event's name is still not looked at, the next step's work ⟦replacement⟧ ⟦criterion 2⟧
 - [x] `GreenRejects.settle` with an event that is no route, a `launch` of the reject's own step, leaves its route None ⟦replacement⟧ ⟦criterion 5⟧
 - [x] `GreenRejects.settle` with a `bail` gives rejects of any step the route `bail`, whatever step the bail names: one case with two rejects of two steps, neither given a route before, and a `bail` naming a third step; what becomes of a route already given is wholly the work of a later step, and this step's code does not look at it ⟦replacement⟧ ⟦criterion 5⟧
-- [x] `GreenRejects.settle` with a `reroute` whose line has a `kind` gives that kind as the route to a reject of the step it names; this step does not yet compare the steps for a `reroute`, the next step's work ⟦replacement⟧ ⟦criterion 5⟧ ⟂ refactor pending
+- [x] `GreenRejects.settle` with a `reroute` whose line has a `kind` gives that kind as the route to a reject of the step it names; this step does not yet compare the steps for a `reroute`, the next step's work ⟦replacement⟧ ⟦criterion 5⟧
 - [ ] `GreenRejects.settle` with a `reroute` of one step leaves the route of another step's reject None ⟦replacement⟧ ⟦criterion 5⟧
 - [ ] `GreenRejects.settle` with a `reroute` whose line has no `kind` gives the reject of its step the empty string as its route ⟦replacement⟧ ⟦criterion 3⟧
 - [ ] A route once given by `GreenRejects.settle` is kept when a later event would give another: one parametrized case, a later `bail` changing neither the route `revise` nor the empty route of a `reroute` with no `kind` ⟦replacement⟧ ⟦criterion 5⟧
