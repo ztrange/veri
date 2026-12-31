@@ -658,6 +658,18 @@ def test_6615_a_turn_repeating_a_command_that_failed_printing_exit_code_3_only_a
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
 
 
+def test_6615_a_turn_repeating_a_command_that_failed_printing_exit_code_30_first_is_not_of_kind_wait(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615"}
+    first = calling(turn(1, 150), ("Bash", command))
+    repeating = calling(turn(2, 160), ("Bash", command))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*first, failed("t0", 30), *repeating, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
 def test_6615_a_turn_repeating_a_command_that_just_exited_3_beside_a_call_repeating_none_is_of_kind_other_not_wait(
         tmp_path, monkeypatch, capsys, metrics):
     command = {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615"}
