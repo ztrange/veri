@@ -3981,3 +3981,29 @@ def test_a_scoped_edit_of_a_unit_whose_own_requirements_table_the_step_moved_to_
                                          str(tmp_path / "issue.md"), "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "1"})
 
     assert (code, unit.read_text()) == (0, "## Widget\n\nThe widget is painted a bright blue.\n"), (code, out, err)
+
+
+def test_the_trace_is_asked_no_sentence_of_a_moved_requirements_table_the_author_puts_back_6665(
+        tmp_path, monkeypatch, skill_edit, run_cli):
+    unit = tmp_path / "unit.md"
+    table = ("## Requirements\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+             "| A1 | The widget is blue. | because |\n")
+    asked = []
+
+    def author(*a):
+        unit.write_text(unit.read_text().replace("deep blue", "bright blue") + "\n" + table)
+        return 0
+
+    def trace(prompt):
+        claims = re.findall(r"^CLAIM (\S+) (.*)", pathlib.Path(prompt).read_text(), re.M)
+        asked.extend(text for claim_id, text in claims if claim_id.startswith("S"))
+        return "\n".join("TRACED %s skills/widget.py:1" % claim_id for claim_id, _ in claims)
+
+    case = skill_edit(unit=UNIT_TEXT + "\n" + table, listing=None, grade=(0, ""), author=author,
+                      guard=lambda unit, base, pins: [], trace=False)
+    _fake_trace_leaf(monkeypatch, trace)
+
+    code, out, err = run_cli(case.step, ["--change", "brighten the widget", str(tmp_path / "issue.md"), "unit.md"],
+                             env={"VERI_SKILL_EDIT_BUDGET": "1"})
+
+    assert (code, asked) == (0, ["The widget is painted a bright blue."]), (code, out, err)
