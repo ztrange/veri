@@ -760,7 +760,8 @@ def test_6569_a_reject_whose_reason_holds_an_unpinned_line_and_a_moved_gap_line_
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    assert (code, named(open_repairs(wt), "a spring recoils", "an empty train raises")) == (1, [True, False])
+    removal = "delete the extra code of what verify-branch rejected: UNPINNED: a spring recoils"
+    assert (code, named(open_repairs(wt), removal, "an empty train raises")) == (1, [True, False])
 
 
 def test_6569_a_reject_whose_reason_holds_a_plain_reason_and_moved_gap_lines_appends_one_diff_checked_step_without_them(
