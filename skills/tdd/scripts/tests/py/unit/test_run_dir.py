@@ -249,10 +249,10 @@ def test_main_tree_from_files_reads_a_bare_mark_moved_to_config_worktree_as_no_m
 def test_main_tree_from_files_reads_a_bare_mark_spelled_otherwise_than_git_writes_it_as_no_main_working_tree_6670(
         tmp_path, mark):
     run_dir = importlib.import_module("veri.run_dir")
-    admin = tmp_path / "bare.git" / "worktrees" / "bwt"
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
     admin.mkdir(parents=True)
-    (tmp_path / "bare.git" / "objects").mkdir()
-    (tmp_path / "bare.git" / "config").write_text("[core]\n\trepositoryformatversion = 0\n\t%s\n" % mark)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (tmp_path / "project" / ".git" / "config").write_text("[core]\n\trepositoryformatversion = 0\n\t%s\n" % mark)
     (admin / "commondir").write_text("../..\n")
     (tmp_path / "bwt").mkdir()
     (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
@@ -262,7 +262,8 @@ def test_main_tree_from_files_reads_a_bare_mark_spelled_otherwise_than_git_write
 
     message = str(caught.value)
     assert (type(caught.value), len(message.splitlines()), str(tmp_path / "bwt") in message,
-            "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
+            "main working tree" in message,
+            "cannot be found" in message, message.endswith(" is bare")) == (FileNotFoundError, 1, True, True, True, True)
 
 
 @pytest.mark.parametrize("worktree", ["super/lib/sub/.tdd/wt/12", "outside"], ids=["below-the-checkout", "outside-it"])
