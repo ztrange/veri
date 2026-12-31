@@ -12,8 +12,9 @@
 
 `<main>` is the repository's main working tree (main_tree()); `<run>` is any directory that
 holds a `.tdd/`, normally a worktree() but also the main tree itself. Paths are str; nothing
-here touches the disk except main_tree(), which asks git and raises NoMainTree when it cannot, and
-main_tree_from_files(), which reads `.git` files and starts no process.
+here touches the disk except main_tree(), which asks git, reads `.git` files and raises NoMainTree when
+they give no tree; main_tree_from_files() and worktree_root_from_files(), which read the disk and start no
+process; and gitdir_of(), which reads a `.git` file.
 """
 import os
 import re
@@ -21,7 +22,8 @@ import subprocess
 
 
 class NoMainTree(Exception):
-    """git gave no main working tree: not in a repository, git missing, or the directory unusable."""
+    """No main working tree: not in a repository, git missing, the directory unusable, or a linked worktree whose
+    git files name none."""
 
 
 _RAISE = object()
@@ -39,13 +41,17 @@ def _no_main_tree(missing, message, cause=None):
 
 
 def main_tree(cwd=None, *, missing=_RAISE):
-    """The repository's main working tree (the first `git worktree list --porcelain` entry, or
-    main_tree_from_files() when the checkout at `cwd` has a `.git` file), as a str.
+    """The repository's main working tree, as a str.
 
-    Asks git from `cwd` (default: the current directory); a first line without the `worktree `
-    prefix is taken as the tree itself, as the copies this replaced did. When git is missing, `cwd` is
-    unusable, git names no worktree or no file names a `.git` file's main working tree, raises NoMainTree, or
-    returns `missing` (any value, "" and None included) when the caller gave one; never returns bytes."""
+    Asks git from `cwd` (default: the current directory). Where the checkout there has a `.git` file, answers
+    as main_tree_from_files() does: a submodule or `--separate-git-dir` checkout is its own answer, and a linked
+    worktree (of a plain clone, a submodule or a `--separate-git-dir` checkout) answers its main checkout. Elsewhere
+    it answers the first `git worktree list --porcelain` entry (a plain clone and its subdirectories; a first line
+    without the `worktree ` prefix is taken as the tree itself). Raises NoMainTree, or returns `missing` (any
+    value, "" and None included) when the caller gave one, when git is missing or names no worktree, `cwd` is
+    unusable, or a linked worktree's git files name no main working tree (such as a bare repository's, or one of a
+    `--separate-git-dir` checkout outside that checkout, its git directory not named `.git`). An OSError other
+    than FileNotFoundError from reading git's files passes through; never returns bytes."""
     try:
         answer = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=cwd, capture_output=True, text=True)
     except OSError as error:
