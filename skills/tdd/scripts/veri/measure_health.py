@@ -20,6 +20,7 @@ from status_stack import ISO_UTC
 
 NAME = "measure-health"
 SCRIPT = NAME + ".sh"
+STDERR_PREFIX = SCRIPT + ": "
 USAGE = "usage: %s <n>" % SCRIPT
 MEASUREMENT = "codebase-health.sh"
 
@@ -81,7 +82,7 @@ def record_figures(n, settled, name):
         with open(output) as f, contextlib.suppress(ValueError):
             figures = next((json.loads(line) for line in f if line.startswith("{")), None)
     if figures is None:
-        sys.stderr.write("%s: %s gave no figures\n" % (SCRIPT, MEASUREMENT))
+        sys.stderr.write(STDERR_PREFIX + "%s gave no figures\n" % MEASUREMENT)
     else:
         figures.update(full_time_figures(wt, settled))
         fused.call(fused.script("event.sh"), event_table.CODEBASE_HEALTH, *("%s=%s" % item for item in figures.items()),
@@ -98,15 +99,15 @@ def run(n):
         with contextlib.redirect_stderr(io.StringIO()):
             started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt)[0]
         if started != 0:
-            sys.stderr.write("%s: the measurement could not be started\n" % SCRIPT)
+            sys.stderr.write(STDERR_PREFIX + "the measurement could not be started\n")
             return 0
         fused.save_wait(wt, n, NAME, name, {})
     waited, code, _ = fused.call(detach, "wait", name, "--total", total_seconds, cwd=wt, err=".tdd/%s.wait.err" % name)
     fused.wait_over(waited, name, fused.wait_record(wt, n, NAME))
     if waited == 2:
-        sys.stderr.write("%s: the measurement was given up\n" % SCRIPT)
+        sys.stderr.write(STDERR_PREFIX + "the measurement was given up\n")
     if waited == 1:
-        sys.stderr.write("%s: %s exited %s\n" % (SCRIPT, MEASUREMENT, code.strip()))
+        sys.stderr.write(STDERR_PREFIX + "%s exited %s\n" % (MEASUREMENT, code.strip()))
     if waited == 0:
         record_figures(n, settled, name)
     return 0
