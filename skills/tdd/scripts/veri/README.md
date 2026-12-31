@@ -810,6 +810,7 @@ The verifier and adjudicator legs: run the blind verifier, parse its verdict, co
 - `verifier_write_ban`: the PreToolUse hook command a verifier leaf's settings carry; blocks a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call (exit 2), lets any other through.
 - `leaf_search_ban`: the PreToolUse hook command that refuses a Bash `find` or `fd` from a filesystem-wide root, or `locate` or `mdfind` (exit 2, one line telling the leaf to bail), or a `grep` or `egrep` whose pattern has a repeat count over 100 unless it runs with `-P` or `-F` (exit 2, one line telling the leaf to use `-P` or a repeat count of 100 or less, not to bail), lets any other call through.
 - `shell_line`: `commands` returns the commands of a shell line as word lists.
+- `command_prefix`: `without` returns the words of a command from the name of the command it runs, past any leading run of prefixes such as `sudo` or `env`.
 - `discarded-exit.sh`: name each added `.py` line of `git diff HEAD` that discards an exit code; verify-green's omission check.
 
 ## parse_verdict
