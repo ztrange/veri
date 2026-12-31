@@ -37,3 +37,33 @@ def test_6679_outlast_leaf_with_no_live_leaf_prints_nothing_and_never_sleeps(mon
     run_step.outlast_leaf(str(wt))
 
     assert (capsys.readouterr().out, slept) == ("", [])
+
+
+def test_6679_outlast_leaf_sleeps_a_second_time_for_an_owner_its_later_ask_under_the_worktree_finds_alive(
+        monkeypatch, capsys, tmp_path):
+    run_step = importlib.import_module("veri.run_step")
+    cwd = tmp_path / "cwd"
+    (cwd / ".tdd").mkdir(parents=True)
+    (cwd / ".tdd" / "verify-green.exit").write_text("0\n")
+    monkeypatch.chdir(cwd)
+
+    def wait_with_exit_appearing_in_sleep(exit_at):
+        wt = tmp_path / ("wt%d" % exit_at)
+        (wt / ".tdd").mkdir(parents=True)
+        (wt / ".tdd" / "leaf.owner").write_text("%d verify-green\n" % os.getpid())
+        printed_before_each_sleep = []
+
+        def sleep(_):
+            printed_before_each_sleep.append(capsys.readouterr().out)
+            if len(printed_before_each_sleep) == exit_at:
+                (wt / ".tdd" / "verify-green.exit").write_text("0\n")
+
+        monkeypatch.setattr(run_step, "SLEEP", sleep)
+
+        run_step.outlast_leaf(str(wt))
+
+        return printed_before_each_sleep, capsys.readouterr().out
+
+    seen = {exit_at: wait_with_exit_appearing_in_sleep(exit_at) for exit_at in (2, 1)}
+    line = "waited for leaf verify-green (pid %d)\n" % os.getpid()
+    assert seen == {2: (["", ""], line), 1: ([""], line)}
