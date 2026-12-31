@@ -823,7 +823,8 @@ def test_6661_diff_step_adds_a_pair_of_steps_per_unnoticed_break_after_the_retir
     added = steps[at + 1:-1]
     assert (len(added), steps[-1]) == (4, "- [ ] " + later), steps
     for (old, new), removal, rebuild in zip(rows, added[::2], added[1::2], strict=True):
-        assert all(part in removal for part in ("app.py", old, new, "on purpose", "next step", "⟦diff-checked⟧")), removal
+        replacing = "in `app.py` replace `%s` with `%s`;" % (old, new)
+        assert all(part in removal for part in (replacing, "on purpose", "next step", "⟦diff-checked⟧")), removal
         assert all(part in rebuild for part in ("app.py", old, "⟦replacement⟧")), rebuild
     record = (wt / ".tdd" / "issue-12-added.md").read_text().splitlines()
     assert record == added
