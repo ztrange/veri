@@ -13,6 +13,7 @@
 - [x] When `codebase-health.sh` itself exits non-zero, 3 for a language it does not measure and 1 or 2 for a failure (one parametrized case), `measure-health.sh` writes one line on stderr naming that code, no event, and exits 0 ⟦criterion 1⟧
 - [x] When the measurement cannot be started (`detach-command.sh start` exits non-zero), `measure-health.sh` writes one line on stderr, no event, and exits 0 ⟦criterion 1⟧
 - [x] When the measurement exits 0 but its output file is missing or holds no JSON object (one parametrized case), `measure-health.sh` writes one line on stderr, no event, and exits 0 ⟦criterion 1⟧
+- [ ] A `measure-health.sh <n>` called from the main checkout writes the `codebase-health` event to the journal of the worktree that `.tdd/issue-<n>-preflight` names, the `.tdd/events.jsonl` its metrics file is made from, and none to the `.tdd/` of the directory it was called from: `event.sh` runs in that worktree, as the measurement does ⟦added⟧ ⟦criterion 2⟧
 - [ ] When `event.sh` refuses the `codebase-health` event, `measure-health.sh` writes one line on stderr and exits 0 ⟦criterion 1⟧
 - [ ] The `codebase-health` event carries `full_seconds`, the `seconds` of the last `test-run` line of tier `all` in the run's journal, `.tdd/events.jsonl` of its worktree, with `full_source=run`; lines of other tiers after it are not taken ⟦criterion 2⟧
 - [ ] A `test-run` line of tier `all` marked `reused` is passed over: with one after an unreused line, `full_seconds` is the unreused line's `seconds` ⟦criterion 2⟧
