@@ -25,7 +25,6 @@ _ROW = "ROW"
 _CANNOT = "CANNOT"
 _PASS = "PASS"
 _REJECT = "REJECT"
-_REWORDED = "row-reworded"
 _PREFIX = "skill-edit-step.sh: "
 _NO_VERDICT = _PREFIX + "no-verdict: "
 
@@ -131,7 +130,8 @@ def propose_and_verify(request, line):
     if not re.fullmatch(r"issue-\d+-body", os.path.basename(issue)):
         return
     _, row_id, reason = line.split(None, 2)
-    if any((e.get("unit"), e.get("id")) == (request.unit, row_id) for e in event_log.events(".", _REWORDED)):
+    reworded = event_log.events(".", row_rewording.REWORDED)
+    if any((e.get("unit"), e.get("id")) == (request.unit, row_id) for e in reworded):
         print(_PREFIX + "row-untraced: the row %s of %s was already corrected in this run"
               % (row_id, request.unit), file=sys.stderr)
         return 1
