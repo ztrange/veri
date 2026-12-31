@@ -885,6 +885,30 @@ def test_unit_tests_of_a_go_repository_whose_fast_command_succeeds_counts_the_te
     assert (code, json.loads(out or "{}").get("unit_tests")) == (0, 2)
 
 
+def test_unit_tests_of_a_go_repository_counts_the_tests_of_a_file_whose_only_go_build_line_is_in_a_raw_string(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": "module example.test/m\n",
+        "main_test.go": ("package main\n"
+                         "func TestOne(t *testing.T) {}\n"
+                         "const source = `\n"
+                         "//go:build ignore\n"
+                         "`\n"
+                         "func TestTwo(t *testing.T) {}\n"),
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (0, "ok  \texample.test/m\t0.01s\n", "")},
+                           default=(1, "", ""))
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("unit_tests")) == (0, 2)
+
+
 def test_unit_seconds_of_a_go_repository_is_the_whole_seconds_the_injected_clock_advances_over_the_fast_run(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     files = {"go.mod": "module example.test/m\n",
