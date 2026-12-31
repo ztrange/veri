@@ -116,11 +116,6 @@ def _config_texts(common):
                 yield f.read()
 
 
-def _is_bare(common):
-    """Whether a git config file of the common directory `common` marks it bare. OSError as _config_texts."""
-    return any(_marks_bare(text) for text in _config_texts(common))
-
-
 def _linked_common_dir(directory, lost):
     """For `directory`, whose `.git` is a file: None when the gitdir holds `objects` (a submodule or
     `--separate-git-dir` checkout), else (common directory, its `core.worktree` or None) of the linked worktree.
@@ -129,7 +124,7 @@ def _linked_common_dir(directory, lost):
     gitdir = _gitdir(directory)
     own = os.path.isdir(os.path.join(gitdir, "objects"))
     common = gitdir if own else _common_dir(gitdir, lost)
-    if _is_bare(common):
+    if any(_marks_bare(text) for text in _config_texts(common)):
         raise FileNotFoundError(f"{lost} {common} is bare")
     if own:
         return None
