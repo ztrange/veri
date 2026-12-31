@@ -12,6 +12,7 @@ import tempfile
 import time
 from time import monotonic as _clock
 
+import run_dir
 import tunables
 
 VERBS = ("take", "release", "holder", "gate")
@@ -359,7 +360,8 @@ def main(argv):
         return 2
     common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
                             stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
-    lock = os.path.join(os.path.dirname(common), ".tdd", "merge.lock")
+    main_tree = os.path.dirname(common) if os.path.basename(common) == ".git" else run_dir.main_tree()
+    lock = run_dir.main_file(main_tree, "merge.lock")
     return _HANDLERS[argv[0]](lock, os.path.join(lock, RECORD_NAME), argv[1:])
 
 

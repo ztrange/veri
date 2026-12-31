@@ -276,3 +276,21 @@ def test_2374_gate_with_pid_and_a_double_dash_but_no_command_exits_2_with_the_ga
 
     assert (gated.returncode, "usage: merge-lock.sh gate" in gated.stderr, "Traceback" in gated.stderr,
             (tmp_path / ".tdd").exists()) == (2, True, False, False)
+
+
+@pytest.mark.process("merge-lock.sh take and git in a scratch submodule checkout")
+def test_merge_lock_sh_take_in_a_submodule_checkout_takes_the_lock_of_that_checkout_6671(tmp_path):
+    library, superproject = tmp_path / "library", tmp_path / "super"
+    for repo in (library, superproject):
+        repo.mkdir()
+    identity = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    for repo, args in ((library, ["init", "-q"]), (library, [*identity, "commit", "-q", "--allow-empty", "-m", "i"]),
+                       (superproject, ["init", "-q"]),
+                       (superproject, ["-c", "protocol.file.allow=always", "submodule", "add", "-q", str(library), "lib/sub"])):
+        subprocess.run(["git", *args], cwd=repo, check=True, stdin=subprocess.DEVNULL, capture_output=True)
+    checkout = superproject / "lib" / "sub"
+
+    taken = subprocess.run(["/bin/sh", str(SCRIPTS / "merge-lock.sh"), "take", "--pid", str(os.getpid())], cwd=checkout,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+
+    assert (taken.returncode, (checkout / ".tdd" / "merge.lock" / "holder").is_file()) == (0, True)
