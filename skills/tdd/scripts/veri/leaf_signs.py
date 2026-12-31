@@ -66,7 +66,7 @@ def lock_waited(marker):
             text = f.read()
     except OSError:
         return False
-    if not text.encode().strip():
+    if not text.strip():
         return True
     lines = text.split("\n")
     first = lines[0].strip(" \t")
