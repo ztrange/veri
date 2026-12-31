@@ -57,7 +57,8 @@ def ci_seconds(wt, settled):
     if code != 0:
         return []
     return [seconds_between(step["started_at"], step["completed_at"])
-            for job in json.loads(out)["jobs"] for step in job["steps"] if step["name"] == settled["full_cmd"]]
+            for job in json.loads(out)["jobs"] for step in job["steps"]
+            if step["name"] == settled["full_cmd"] and step["conclusion"] == "success"]
 
 
 def run(n):
