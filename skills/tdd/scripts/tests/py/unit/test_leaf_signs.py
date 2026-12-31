@@ -405,3 +405,8 @@ def test_open_tool_call_is_none_when_a_tool_result_without_a_tool_use_id_follows
     )
 
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) is None
+
+
+def test_open_tool_call_raises_recursion_error_for_a_very_deeply_nested_log_line():
+    with pytest.raises(RecursionError):
+        importlib.import_module("veri.leaf_signs").open_tool_call("[" * 100_000 + "\n", str)

@@ -23,7 +23,7 @@ def _log_entries(text):
             else:
                 progress, content = None, record["message"]["content"]
             blocks = iter(content)
-        except Exception:
+        except (AttributeError, KeyError, TypeError, ValueError):
             continue
         yield progress, (block for block in blocks if isinstance(block, dict))
 
