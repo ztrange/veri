@@ -555,3 +555,10 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"bu
 - Long Parameter List: Introduce Parameter Object — `package_count(key, reasons, names, files, package)` in `skills/tdd/scripts/veri/codebase_health.py` takes 5 parameters
 - test-only | Duplicated Code: Extract Function — the cases in `skills/tdd/scripts/tests/py/test_codebase_health_process.py`, including this step's new one, repeat the same setup (exempt the case, import the module, make the repository, write `CLAUDE.md`, commit, run the CLI)
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/test_codebase_health_process.py` is 761 lines, over the 400-line limit
+### `unit_tests` in a Go repository counts the tests of a `_test.go` file that has no build constraint but holds a line starting `//go:build ` after its `package` clause, inside a raw string (they are not counted today); small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 4⟧
+- Deep Nesting: Replace Nested Conditional with Guard Clauses — `build_bytes` in `skills/tdd/scripts/veri/codebase_health.py` puts statements four blocks deep (`with` > `if isfile` > `if declared` > `if not shipped`)
+- Deep Nesting: Extract Function — `fast_run_figures` puts the `recorded_line_1_calls` handling four blocks deep (`with` > `with reading` > `if` > `try`)
+- Long Parameter List: Introduce Parameter Object — `package_count` takes five parameters (`key`, `reasons`, `names`, `files`, `package`)
+- Magic Literal: Replace Magic Literal — the `"build_bytes"` key is written out many times across `build_bytes` and `go_build_bytes`
+- test-only | Duplicated Code: Extract Function — the new raw-string test and the no-build-line `unit_tests` test in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` share the same file-writing, `fake_processes.answers` and `run_cli` lines for a Go fast run
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` is far longer than 400 lines
