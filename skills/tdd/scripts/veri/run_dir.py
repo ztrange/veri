@@ -50,54 +50,55 @@ def main_tree(cwd=None, *, missing=_RAISE):
     return first.removeprefix("worktree ")
 
 
+def _first_upward(start, found):
+    """The first directory from `start` (default: the current directory) up to the root that `found` accepts,
+    else `start` itself; str, absolute."""
+    start = os.getcwd() if start is None else start
+    directory = os.path.abspath(start)
+    while not found(directory):
+        parent = os.path.dirname(directory)
+        if parent == directory:
+            return os.path.abspath(start)
+        directory = parent
+    return directory
+
+
 def main_tree_from_files(start=None):
     """The main working tree above `start` (default: the current directory), found by reading `.git`
     files, starting no process: walks up to the first `.git`; a directory is the tree itself, as is a file
     naming a gitdir that holds `objects`; any other gitdir's `commondir` leads to the main tree.
     No `.git` up to the root answers `start` itself. OSError when a linked gitdir
     has no readable `commondir`, or it leads to a bare repository."""
-    start = os.getcwd() if start is None else start
-    directory = os.path.abspath(start)
-    while True:
-        dotgit = os.path.join(directory, ".git")
-        if os.path.isdir(dotgit):
-            return directory
-        if os.path.isfile(dotgit):
-            with open(dotgit) as f:
-                gitdir = f.read().strip().removeprefix("gitdir:").strip()
-            gitdir = os.path.join(directory, gitdir)
-            if os.path.isdir(os.path.join(gitdir, "objects")):
-                return directory
-            pointer = os.path.join(gitdir, "commondir")
-            try:
-                with open(pointer) as f:
-                    common = os.path.join(gitdir, f.read().strip())
-            except FileNotFoundError as error:
-                raise FileNotFoundError(f"{directory}: its main working tree cannot be found, no {pointer}") from error
-            config = os.path.join(common, "config")
-            if os.path.isfile(config):
-                with open(config) as f:
-                    if "\tbare = true\n" in f.read():
-                        raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
-            return os.path.dirname(os.path.normpath(common))
-        parent = os.path.dirname(directory)
-        if parent == directory:
-            return os.path.abspath(start)
-        directory = parent
+    directory = _first_upward(
+        start, lambda d: os.path.isdir(os.path.join(d, ".git")) or os.path.isfile(os.path.join(d, ".git"))
+    )
+    dotgit = os.path.join(directory, ".git")
+    if not os.path.isfile(dotgit):
+        return directory
+    with open(dotgit) as f:
+        gitdir = f.read().strip().removeprefix("gitdir:").strip()
+    gitdir = os.path.join(directory, gitdir)
+    if os.path.isdir(os.path.join(gitdir, "objects")):
+        return directory
+    pointer = os.path.join(gitdir, "commondir")
+    try:
+        with open(pointer) as f:
+            common = os.path.join(gitdir, f.read().strip())
+    except FileNotFoundError as error:
+        raise FileNotFoundError(f"{directory}: its main working tree cannot be found, no {pointer}") from error
+    config = os.path.join(common, "config")
+    if os.path.isfile(config):
+        with open(config) as f:
+            if "\tbare = true\n" in f.read():
+                raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
+    return os.path.dirname(os.path.normpath(common))
 
 
 def worktree_root_from_files(start=None):
     """The working tree holding `start` (default: the current directory), a linked worktree's own root included,
     found by walking up to the first `.git` (directory or file), starting no process; no `.git` up to the root
     answers `start` itself. str, never raises."""
-    start = os.getcwd() if start is None else start
-    directory = os.path.abspath(start)
-    while not os.path.exists(os.path.join(directory, ".git")):
-        parent = os.path.dirname(directory)
-        if parent == directory:
-            return os.path.abspath(start)
-        directory = parent
-    return directory
+    return _first_upward(start, lambda d: os.path.exists(os.path.join(d, ".git")))
 
 
 def main_file(main, name):
