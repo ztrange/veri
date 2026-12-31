@@ -765,3 +765,21 @@ def test_main_tree_from_files_answers_the_main_tree_when_its_config_holds_non_ut
         b"[core]\n\trepositoryformatversion = 0\n\tbare = false\n[user]\n\tname = Ren\xe9\n")
 
     assert run_dir.main_tree_from_files(tmp_path / "linked") == str(tmp_path / "main")
+
+
+def test_main_tree_from_files_reads_a_signed_non_zero_integer_bare_mark_as_a_bare_mark_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    for value in ("+1", "-1"):
+        (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = %s\n" % value)
+
+        with pytest.raises(FileNotFoundError) as caught:
+            run_dir.main_tree_from_files(tmp_path / "bwt")
+
+        assert str(caught.value).endswith(" is bare"), value
