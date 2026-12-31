@@ -244,8 +244,7 @@ def outlast_leaf(wt):
     if owner is None:
         return
     pid, name = owner
-    SLEEP(LEAF_POLL)
-    if live_leaf(ownerfile, wt) is not None:
+    while live_leaf(ownerfile, wt) is not None:
         SLEEP(LEAF_POLL)
     sys.stdout.write("waited for leaf %s (pid %s)\n" % (name, pid))
 
