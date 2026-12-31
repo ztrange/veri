@@ -143,8 +143,10 @@ def kill_stuck(launch, leaf, reason):
     return f"{reason}; in-flight tool call {tool}" if tool else reason
 
 
-def watch_leaf(holder, launch, leaf, clocks, alive_every):
+def watch_leaf(holder, launch, leaf, clocks, alive_every=None):
     """Turn by turn until the leaf ends or is killed as stuck: (status, reason, rc)."""
+    if alive_every is None:
+        leaf, clocks, alive_every = holder.leaf, leaf, clocks
     alive_at, scanned_at = clocks.a0, None
     while True:
         if ended := leaf_signs.leaf_end(leaf, launch.rcfile):
