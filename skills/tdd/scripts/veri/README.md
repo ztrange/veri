@@ -706,6 +706,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 ## leaf_signs
 - `TYPE_KEY`: the key that names a stream-log record's or content block's type.
+- `Reading(at, cpu)`: one turn's reading, the awake second and the CPU seconds.
 - `poll_interval()`: `VERI_POLL`, else `1`.
 - `open_tool_call(text, head_of)`: the last `tool_use` in a stream log with no `tool_result` after it, as `<name>: <head_of(command)> (<secs>s)`, else `None`.
 - `lock_waited(marker)`: whether the lock-wait marker says a pytest leg is waiting for the full-run lock.
