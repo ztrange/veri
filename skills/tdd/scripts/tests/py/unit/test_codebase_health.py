@@ -78,6 +78,17 @@ def test_counts_the_code_files_over_400_lines_and_the_test_files_over_1000(
     assert (code, printed.get("code_files_over"), printed.get("test_files_over")) == (0, 1, 1)
 
 
+def test_a_tracked_myconftest_py_is_counted_as_a_code_file_not_as_a_test_file(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "myconftest.py").write_text("x\n")
+    answer_git(fake_processes, ["myconftest.py"])
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("code_files"), printed.get("test_files")) == (0, 1, 0)
+
+
 def test_cores_is_the_number_of_processors_in_the_affinity_of_this_process_not_the_count_of_the_machine(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {1, 4, 6}, raising=False)
