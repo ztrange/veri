@@ -67,3 +67,24 @@ def test_a_unit_no_requirements_list_claims_ends_the_step_with_3_grading_nothing
 
     assert answer == (3, None)
     assert graded_units == []
+
+
+def test_dropping_every_row_of_a_claimed_unit_commits_the_list_and_graded_and_ends_the_step_with_0(tmp_path,
+                                                                                                   monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(LISTING)
+    (tmp_path / "GRADED").write_text("unit.md sig 2026-01-01 g1 t1\n")
+    (tmp_path / "issue.md").write_text("## Requirements\n\n### unit.md\n\n" + HEAD + "| A1 | (dropped) | gone |\n")
+    module = importlib.import_module("veri.skill_edit_step")
+    git_calls = []
+    monkeypatch.setattr(module, "subprocess", types.SimpleNamespace(run=lambda cmd, **kw: git_calls.append(cmd)))
+    step = types.SimpleNamespace(issue="issue.md", unit="unit.md", flags={"--added": None, "--change": None},
+                                 undo=lambda: None)
+
+    answer = module.settle_rows(step)
+
+    assert answer == (0, None)
+    files = ["REQUIREMENTS.md", "GRADED"]
+    assert git_calls == [["git", "add", *files],
+                         ["git", "commit", "-q", "-m", "docs: requirements for unit.md, graded", *files]]
