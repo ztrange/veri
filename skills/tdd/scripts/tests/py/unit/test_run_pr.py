@@ -4,6 +4,8 @@ import importlib
 import os
 import sys
 
+import pytest
+
 
 def printing(spy):
     """<spy> wrapped to print what the real fused.call prints: the line naming the call and its exit code, then the
@@ -114,6 +116,21 @@ def test_6606_called_again_after_the_title_seam_it_calls_measure_health_before_p
                       (os.path.join(scripts, "veri", "README.md"), "measure_health.py")):
         with open(doc, encoding="utf-8") as f:
             assert name in f.read()
+
+
+@pytest.mark.parametrize("exit_code", [1, 2, -9])
+def test_6606_measure_health_exiting_neither_0_nor_3_is_one_stderr_line_and_pr_ready_wait_runs_in_the_same_call(
+        monkeypatch, run_cli, tmp_path, exit_code):
+    run, calls = _late_run(monkeypatch, run_cli, tmp_path, {"measure-health.sh": exit_code})
+    run()
+
+    code, out, err = run()
+
+    assert calls == ["measure-health.sh", "pr-ready-wait.sh", "pr-finish.sh"]
+    assert len(err.splitlines()) == 1
+    assert "measure-health" in err
+    assert out.splitlines()[-1] == "seam=done code=1 reason=body next=DRAFT-PR.md#4. Draft PR"
+    assert code == 1, err
 
 
 def test_4432_the_title_seam_record_holds_the_sha_of_the_ledgers_last_commit(monkeypatch, run_cli, tmp_path):

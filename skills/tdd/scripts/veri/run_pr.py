@@ -45,6 +45,9 @@ def run_stages(n, wt, stages, hands):
             sys.stdout.write("seam=%s code=1 reason=hand next=%s\n" % (stage[:-3], ANCHOR))
             return 1
         code = fused.call(fused.script(stage), n)[0]
+        if stage == "measure-health.sh" and code not in (0, 3):
+            sys.stderr.write("run-pr.sh: measure-health exited %d\n" % code)
+            continue
         if code not in (0, 1, 2, 3):
             sys.stderr.write("run-pr.sh: %s exited %d\n" % (stage[:-3], code))
             return 2
