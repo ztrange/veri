@@ -751,3 +751,14 @@ def test_6644_rework_is_null_for_a_run_with_no_leaf(tmp_path, monkeypatch, capsy
     printed = as_json(metrics, capsys)
 
     assert printed.get("rework", "absent") is None
+
+
+def test_6606_a_journal_with_no_codebase_health_event_holds_a_null_codebase_health_key(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [usage("developer", "0.50")])
+    monkeypatch.chdir(tmp_path)
+
+    printed = as_json(metrics, capsys)
+
+    assert "codebase_health" in printed
+    assert printed["codebase_health"] is None

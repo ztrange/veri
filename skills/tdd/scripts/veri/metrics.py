@@ -134,6 +134,7 @@ def as_json(f):
             "conductor": conductor_json(f),
             "rework": {**rework, "conductor": rework.get("conductor"), "total": rework.get("total")}
                       if f.leaves else None,
+            "codebase_health": None,
             "total": dict(json_row(f.total, COST_COLUMNS), includes_conductor=f.total_includes_conductor)}
 
 
