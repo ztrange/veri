@@ -152,6 +152,21 @@ def test_write_identity_lists_the_clone_once_beside_those_already_named(tmp_path
     assert json.loads(target.read_text()) == {"repo": "acme/widgets", "clones": earlier + [clone]}
 
 
+def test_write_identity_lists_the_clone_by_gits_path_from_a_worktree_reached_through_a_symlink_6672(tmp_path):
+    clone = make_clone(tmp_path / "clone")
+    admin = tmp_path / "clone" / ".git" / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (admin / "commondir").write_text("../..\n")
+    linked = tmp_path / "clone" / ".tdd" / "wt" / "12"
+    linked.mkdir(parents=True)
+    (linked / ".git").write_text(f"gitdir: {admin}\n")
+    (tmp_path / "link").symlink_to(clone)
+
+    journal_files.write_identity(str(tmp_path / "link" / ".tdd" / "wt" / "12"), str(tmp_path))
+
+    assert json.loads((tmp_path / "identity.json").read_text())["clones"] == [clone]
+
+
 def test_write_identity_leaves_another_repositorys_file_and_says_so(tmp_path, capsys):
     clone = make_clone(tmp_path / "clone")
     target = tmp_path / "identity.json"
