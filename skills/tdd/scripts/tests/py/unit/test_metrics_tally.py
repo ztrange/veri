@@ -473,3 +473,13 @@ def test_green_rejects_add_of_a_line_with_no_reason_gives_a_row_whose_reason_is_
     green.add("one", {"attempt": "1", "check": "tests"})
 
     assert [row[4] for row in green.rows] == [None]
+
+
+def test_green_rejects_settle_of_a_revise_of_their_step_gives_both_rows_the_route_revise():
+    green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
+    green.add("one", {"attempt": "1", "check": "tests", "reason": "red suite"})
+    green.add("one", {"attempt": "2", "check": "scope", "reason": "extra file"})
+
+    green.settle("revise", "one", {"event": "revise", "step": "one", "phase": "green"})
+
+    assert [row[2] for row in green.rows] == ["revise", "revise"]
