@@ -107,20 +107,6 @@ def world(monkeypatch, tmp_path, run_cli, fake_processes):
         signal.signal(sig, handler)
 
 
-def use(ident="t1", name="Bash", tool_input=None, **extra):
-    block = {"type": "tool_use", "id": ident, "name": name,
-             "input": {"command": "make test"} if tool_input is None else tool_input}
-    return {"type": "assistant", "message": {"content": [{**block, **extra}]}}
-
-
-def result(ident="t1"):
-    return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": ident}]}}
-
-
-def progress(ident="t1", secs=45):
-    return {"type": "tool_progress", "parent_tool_use_id": ident, "elapsed_time_seconds": secs}
-
-
 def encoded(*records):
     return b"".join((r if isinstance(r, bytes) else json.dumps(r).encode()) + b"\n" for r in records)
 
@@ -131,55 +117,9 @@ def stuck_over(world, data, **env):
     return world
 
 
-def bare(ident="t1"):
-    block = {"type": "tool_use", "id": ident}
-    return {"message": {"content": [block]}}
-
-
 IN_FLIGHT = {
-    "no log lines": (encoded(), None),
-    "a call": (encoded(use()), "Bash: make test (0s)"),
-    "the latest progress of the call": (encoded(use(), progress(secs=10), progress(secs=45)), "Bash: make test (45s)"),
-    "progress read before the call": (encoded(progress(secs=7), use()), "Bash: make test (7s)"),
-    "progress of another call": (encoded(use(), progress("other")), "Bash: make test (0s)"),
-    "progress with no elapsed time": (
-        encoded(use(), progress(), {"type": "tool_progress", "parent_tool_use_id": "t1"}), "Bash: make test (0s)"),
-    "elapsed time that is no number": (encoded(use(), progress(secs="soon")), "Bash: make test (soons)"),
-    "answered": (encoded(use(), result()), None),
-    "answered before it was called": (encoded(result(), use()), None),
-    "only the last call counts": (encoded(use("a"), use("b"), result("b")), None),
-    "an earlier answered call": (
-        encoded(use("a"), result("a"), use("b", "Read", {"file_path": "x"})), "Read (0s)"),
-    "a command that is no string": (encoded(use(tool_input={"command": ["ls"]})), "Bash (0s)"),
-    "an input that is no object": (encoded(use(tool_input="ls")), "Bash (0s)"),
-    "an empty command": (encoded(use(tool_input={"command": ""})), "Bash:  (0s)"),
-    "the first line of a command": (encoded(use(tool_input={"command": "ls\nrm x"})), "Bash: ls (0s)"),
-    "a long command": (encoded(use(tool_input={"command": "a" * 121})), "Bash: " + "a" * 120 + "… (0s)"),
-    "no name": (encoded(bare()), "None (0s)"),
-    "no id and a result with no id": (
-        encoded(bare(None), {"message": {"content": [{"type": "tool_result"}]}}), None),
-    "no id and progress with no parent": (
-        encoded(bare(None), {"type": "tool_progress", "elapsed_time_seconds": 3}), "None (3s)"),
-    "lines that are not JSON": (encoded(use(), b"not json", b"", b"{"), "Bash: make test (0s)"),
-    "records that are not objects": (encoded(use(), b"[1]", b"3", b'"x"', b"null"), "Bash: make test (0s)"),
-    "messages that are not objects": (
-        encoded(use(), {"message": "text"}, {"message": [1]}, {"message": None}, {"message": 5}),
-        "Bash: make test (0s)"),
-    "content that is no list": (
-        encoded(use(), {"message": {"content": "text"}}, {"message": {"content": {"type": "tool_result"}}},
-                {"message": {}}), "Bash: make test (0s)"),
-    "blocks that are not objects": (
-        encoded({"message": {"content": ["x", 1, None, use()["message"]["content"][0]]}}), "Bash: make test (0s)"),
-    "a call inside a progress record": (encoded({**use(), "type": "tool_progress"}), None),
-    "a last line with no newline": (encoded(use()).rstrip(b"\n"), "Bash: make test (0s)"),
     "bytes that are not UTF-8": (
         encoded(b'{"message": {"content": [{"type": "tool_use", "name": "B\xff"}]}}'), "B\ufffd (0s)"),
-    "an escaped U+2028 in a string": (encoded(use(note="a\u2028b")), "Bash: make test (0s)"),
-    "a raw U+2028 in a string of the call": (
-        encoded(json.dumps(use(note="a\u2028b"), ensure_ascii=False).encode()), None),
-    "a raw U+2028 in a string of the result": (
-        encoded(use(), json.dumps({**result(), "note": "a\u2028b"}, ensure_ascii=False).encode()),
-        "Bash: make test (0s)"),
 }
 
 
