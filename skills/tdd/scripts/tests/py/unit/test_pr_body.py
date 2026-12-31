@@ -356,3 +356,26 @@ def test_6655_main_a_second_write_over_a_body_holding_the_unchecked_section_leav
     counts = [second[0].count(part) for part in ("## Behaviours the last review could not check",
                                                  "- UNCHECKED: the gears mesh", "- UNCHECKED: the spring recoils")]
     assert (counts, second) == ([1, 1, 1], [before + first[0] + after])
+
+
+def test_6660_main_ends_the_run_part_with_the_removed_extra_code_bullets_of_the_ledger_beside_the_body_file(
+        run_cli, pr_body, fake_processes, tmp_path):
+    notes = "## Review notes\n\n- appended later\n"
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s\n\n%s" % (BEGIN, END, notes))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] the gears mesh ⟦criterion 1⟧\n\n"
+        "## Extra code this run removed\n\n"
+        "- a cam lifts | nothing asks for it\n"
+        "- a spring recoils | the goal is silent on it\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    run_part, _, rest = written[0].partition(END)
+    _, heading, section = run_part.partition("\n## Extra code this run removed\n")
+    assert (bool(heading), [line for line in section.split("\n") if line], rest) == (
+        True,
+        ["- a cam lifts | nothing asks for it", "- a spring recoils | the goal is silent on it"],
+        "\n\n" + notes)

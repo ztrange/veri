@@ -46,6 +46,16 @@ def unchecked_section(body_file):
     return "\n## Behaviours the last review could not check\n\n" + "".join(bullets) if bullets else ""
 
 
+def removed_section(body_file, text):
+    issue = re.search(r"Closes #(\d+)", text)
+    path = issue and os.path.join(os.path.dirname(body_file), "issue-%s.md" % issue[1])
+    if not path or not os.path.exists(path):
+        return ""
+    with open(path) as f:
+        _, heading, bullets = f.read().partition("\n## Extra code this run removed\n")
+    return heading + bullets
+
+
 def main(argv):
     if len(argv) != 2:
         print(USAGE, file=sys.stderr)
@@ -58,7 +68,8 @@ def main(argv):
     current = json.loads(read.stdout)["body"] or ""
     with open(argv[1]) as f:
         text = f.read()
-    mine = BEGIN + "\n" + text + moved_section(argv[1], text) + unchecked_section(argv[1]) + "\n" + END
+    sections = moved_section(argv[1], text) + unchecked_section(argv[1]) + removed_section(argv[1], text)
+    mine = BEGIN + "\n" + text + sections + "\n" + END
     pattern = re.compile(re.escape(BEGIN) + ".*?" + re.escape(END), re.S)
     body, replaced = pattern.subn(lambda _: mine, current)
     if not replaced:

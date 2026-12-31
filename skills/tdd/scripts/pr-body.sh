@@ -8,5 +8,6 @@
 # of the body with `## Untested code this run only moved`. After it, each `UNCHECKED:` line of the
 # `verify-branch.reason` beside <body-file> is a bullet of `## Behaviours the last review could not check`;
 # `UNCHECKED: none` is none, and with none there is no such section.
+# Last, the `## Extra code this run removed` section of the ledger `issue-<n>.md` beside <body-file>.
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/pr_body.py" "$@"
