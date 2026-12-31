@@ -19,7 +19,8 @@ from github import TimedOut
 FETCH_ATTEMPTS = 5
 
 RELEASE_FILES = ("merge-lock.sh", "lib/shim-python.sh", "lib/venv-python.sh", "veri/merge_lock.py",
-                 "veri/tunables.py", "veri/entry.py", "veri/pycache_prefix.py")
+                 "veri/tunables.py", "veri/entry.py", "veri/pycache_prefix.py",
+                 "veri/run_dir.py")
 
 
 @dataclass(frozen=True)
