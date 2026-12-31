@@ -61,6 +61,28 @@ def ci_seconds(wt, settled):
             if step["name"] == settled["full_cmd"] and step["conclusion"] == "success"]
 
 
+def record_figures(n, settled, name):
+    wt = settled["worktree"]
+    output = os.path.join(wt, ".tdd", name + ".out")
+    figures = None
+    if os.path.exists(output):
+        with open(output) as f, contextlib.suppress(ValueError):
+            figures = next((json.loads(line) for line in f if line.startswith("{")), None)
+    if figures is None:
+        sys.stderr.write("%s: codebase-health.sh gave no figures\n" % SCRIPT)
+    else:
+        full = [run["seconds"] for run in event_log.events(wt, "test-run")
+                if run["tier"] == "all" and not run.get("reused")]
+        source = "run"
+        if not full:
+            with contextlib.suppress(ValueError, KeyError, TypeError, FileNotFoundError):
+                full, source = ci_seconds(wt, settled), "ci"
+        if full:
+            figures.update(full_seconds=full[-1], full_source=source)
+        fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
+                   cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
+
+
 def run(n):
     settled = fused.read_settled(run_start.preflight_file(n))
     wt = settled["worktree"]
@@ -79,25 +101,8 @@ def run(n):
         sys.stderr.write("%s: the measurement was given up\n" % SCRIPT)
     if waited == 1:
         sys.stderr.write("%s: codebase-health.sh exited %s\n" % (SCRIPT, code.strip()))
-    output = os.path.join(wt, ".tdd", name + ".out")
     if waited == 0:
-        figures = None
-        if os.path.exists(output):
-            with open(output) as f, contextlib.suppress(ValueError):
-                figures = next((json.loads(line) for line in f if line.startswith("{")), None)
-        if figures is None:
-            sys.stderr.write("%s: codebase-health.sh gave no figures\n" % SCRIPT)
-        else:
-            full = [run["seconds"] for run in event_log.events(wt, "test-run")
-                    if run["tier"] == "all" and not run.get("reused")]
-            source = "run"
-            if not full:
-                with contextlib.suppress(ValueError, KeyError, TypeError, FileNotFoundError):
-                    full, source = ci_seconds(wt, settled), "ci"
-            if full:
-                figures.update(full_seconds=full[-1], full_source=source)
-            fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
-                       cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
+        record_figures(n, settled, name)
     return 0
 
 
