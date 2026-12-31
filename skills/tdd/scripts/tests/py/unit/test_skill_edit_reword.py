@@ -1496,3 +1496,25 @@ def test_record_returns_2_with_one_no_verdict_line_naming_old_and_new_when_posti
     line = ("skill-edit-step.sh: no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
             "old: %s new: %s" % (ROW_TEXT, new_text))
     assert (returned, capsys.readouterr().err.splitlines()) == (2, [line])
+
+
+def test_record_puts_the_row_id_and_new_text_pair_at_the_corrected_pairs_place_in_the_same_rows_list_6665(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    new_text = "The widget has round corners."
+    (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({}, default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.github"), "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at",
+                        lambda place, event, fields=(), ts=None: 0)
+    rows = [("A1", "The widget is blue."), ("A2", ROW_TEXT), ("A3", "The widget is small.")]
+    request = importlib.import_module("veri.skill_edit_tracing").TraceRequest("unit.md", rows, [])
+    correction = types.SimpleNamespace(row_id="A2", old=ROW_TEXT, new=new_text, why="true of the code")
+
+    importlib.import_module("veri.row_rewording").record(request, "7", correction, lambda: None)
+
+    assert (request.rows is rows, rows) == (
+        True, [("A1", "The widget is blue."), ("A2", new_text), ("A3", "The widget is small.")])
