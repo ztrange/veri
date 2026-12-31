@@ -1056,3 +1056,14 @@ def test_6615_a_turn_whose_sed_argument_only_holds_the_in_place_flag_further_on_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_turn_running_only_a_veri_script_written_over_backslash_continued_lines_is_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = "/tmp/veri-snapshot-1/scripts/event.sh step-start \\\n  --issue 6615 \\\n  --step 2"
+    running = calling(turn(2, 160), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
+
+    assert shaped["by_kind"].get("next", {}).get("turns") == 1
