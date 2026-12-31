@@ -1322,7 +1322,7 @@ def test_a_fast_command_that_exits_5_leaves_the_three_run_figures_out_of_the_obj
         0, SHA, set())
 
 
-@pytest.mark.parametrize("claude_md",[{"CLAUDE.md": "# notes\n"}, {}], ids=["no-shipped-folder-line", "no-claude-md"])
+@pytest.mark.parametrize("claude_md", [{"CLAUDE.md": "# notes\n"}, {}], ids=["no-shipped-folder-line", "no-claude-md"])
 def test_a_python_repository_that_names_no_shipped_folder_leaves_build_bytes_out_and_names_it_in_one_stderr_line(
         codebase_health, run_cli, fake_processes, tmp_path, claude_md):
     files = {"app.py": "def main():\n    return 0\n", **claude_md}

@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import venv
 from pathlib import Path
 
@@ -18,6 +19,11 @@ import pytest
 from conftest import STARTS_PYTEST_EXEMPT
 from repo_builder import commit_all, git, new_repo
 from stub_script import write_stub
+
+
+@pytest.fixture(autouse=True)
+def python3_with_the_test_tools(monkeypatch):
+    monkeypatch.setenv("PATH", f"{os.path.dirname(sys.executable)}{os.pathsep}{os.environ['PATH']}")
 
 
 def lines(count):
