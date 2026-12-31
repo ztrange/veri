@@ -21,3 +21,7 @@ applied | 75380b203e984d39788191b8cf00af9030fe7232 | Leaky Scope: Move Statement
 ### fix what verify-branch rejected: UNPINNED: `command_prefix.without` passes an `xargs` that follows a prefix or `VAR=value` word, as in `sudo xargs find /`. Skipping `xargs` only when it is the first word leaves every case green. ⟦branch-repair⟧ ⟦criterion 1⟧
 - Leaky Scope: Move Statements into Function — `XARGS_VALUED` in `skills/tdd/scripts/veri/command_prefix.py` is read by `without` only; move it into `without`
 - test-only | Duplicated Code: Extract Function — the earlier cases of `skills/tdd/scripts/tests/py/unit/test_leaf_search_ban.py` build the hook call with inline `json.dumps` lines; call the existing `_bash_call` helper instead
+### fix what verify-branch rejected: UNPINNED: `command_prefix.without` handles an `xargs` with options but no command, as in `xargs -0`, by returning an empty list. Replacing `"".join(words[:1])` with `words[0]`, which would raise `IndexError`, leaves every case green. ⟦branch-repair⟧ ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — move `XARGS_VALUED` in `skills/tdd/scripts/veri/command_prefix.py` into `without`, its only reader
+- Leaky Scope: Move Statements into Function — nest `past_prefixes` in `skills/tdd/scripts/veri/command_prefix.py` inside `without`, its only caller
+- test-only | Duplicated Code: Extract Function — the earlier `test_main_5269_*` and `test_6481_allows_a_fast_search_*` cases in `test_leaf_search_ban.py` build the hook call with inline `json.dumps`; have them call the existing `_bash_call`
