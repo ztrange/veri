@@ -93,8 +93,8 @@ def writing_no_files():
 def python_total_tests(reasons):
     collection = None
     with reading("pytest collection", reasons, TOTAL_TESTS):
-        collection = subprocess.run(["python3", "-m", "pytest", "--collect-only", "--verbosity=-1"],
-                                    capture_output=True, env={**os.environ, **writing_no_files()})
+        collect = ["python3", "-m", "pytest", "--collect-only", "--verbosity=-1", "--disable-warnings"]
+        collection = subprocess.run(collect, capture_output=True, env={**os.environ, **writing_no_files()})
     if collection is None:
         return {}
     if collection.returncode in (0, 5):

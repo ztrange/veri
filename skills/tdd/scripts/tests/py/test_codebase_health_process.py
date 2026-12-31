@@ -128,6 +128,24 @@ def test_total_tests_counts_each_collected_case_when_the_repositorys_pytest_ini_
     assert (code, json.loads(out or "{}").get("total_tests")) == (0, 4)
 
 
+@pytest.mark.process("git ls-files and a real pytest collection of a module whose import warns")
+def test_total_tests_leaves_out_a_line_of_the_warnings_summary_that_holds_two_colons(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py collects the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "test_cases.py").write_text(
+        "import warnings\n\n"
+        'warnings.warn("std::string is old")\n\n\n'
+        "def test_plain():\n    pass\n")
+    commit_all(repo, "cases")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    assert (code, json.loads(out or "{}").get("total_tests")) == (0, 1)
+
+
 @pytest.mark.process("git ls-files and a real pytest run by the repository's declared fast command")
 def test_unit_tests_is_the_passed_skipped_xfailed_and_xpassed_cases_of_a_run_of_the_fast_command(
         tmp_path, run_cli, monkeypatch, request):
