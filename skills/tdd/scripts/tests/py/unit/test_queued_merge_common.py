@@ -191,3 +191,9 @@ def test_issue_5600_a_cloud_cleanups_veri_runs_branch_delete_origin_says_is_gone
 
 def test_issue_6672_main_clone_answers_none_for_a_directory_with_no_git_at_or_above_it(tmp_path):
     assert common.main_clone(str(tmp_path)) is None
+
+
+def test_issue_6672_main_clone_answers_a_plain_clones_own_path_as_given(tmp_path):
+    (tmp_path / ".git").mkdir()
+
+    assert common.main_clone(str(tmp_path)) == str(tmp_path)
