@@ -2,3 +2,6 @@
 - test-only | Magic Literal: Replace Magic Literal — the string "veri.metrics_verdict_figures" is written out in the three `GreenRejects` cases of skills/tdd/scripts/tests/py/unit/test_metrics_tally.py; build the component in one fixture, as the file's `metrics_tally` fixture does
 ### `GreenRejects.add` of a line with no `reason` gives a row whose reason is None ⟦replacement⟧ ⟦criterion 5⟧
 - test-only | Duplicated Code: Extract Function — the `GreenRejects` cases in `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py` each repeat the same import-and-construct, `add`, assert-on-rows shape; a fixture or helper could build the `GreenRejects`
+### `GreenRejects.settle(event, step, line)`, called with a `revise` of the step two added rejects belong to, gives both rows the route `revise`; this step writes that route to every row and looks at neither the step nor the event nor a route already given, which later steps narrow one at a time ⟦replacement⟧ ⟦criterion 5⟧
+- test-only | Magic Literal: Replace Magic Literal — name the repeated `"veri.metrics_verdict_figures"` module path in `test_metrics_tally.py` once
+- test-only | Large Module: Extract Class — move the `GreenRejects` cases out of `test_metrics_tally.py` (485 lines); the step's spec currently places them in that file
