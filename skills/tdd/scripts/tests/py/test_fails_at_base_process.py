@@ -705,3 +705,16 @@ def test_read_branch_base_reads_a_bare_repository_worktrees_own_record_6671(tmp_
     (linked / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
 
     assert fails_at_base.read_branch_base(str(linked), "7") == (base, None)
+
+
+@pytest.mark.process("git")
+def test_read_branch_base_refuses_a_bare_repository_worktree_without_a_record_of_its_own_6671(tmp_path, capsys):
+    fails_at_base = importlib.import_module("veri.fails_at_base")
+    bare = bare_repository(tmp_path)
+    linked = tmp_path / "outside"
+    git(bare, "worktree", "add", "-q", str(linked), "-b", "r")
+    (bare / ".tdd").mkdir()
+    (bare / ".tdd" / "issue-7-branch-base").write_text(git(linked, "rev-parse", "HEAD") + "\n")
+
+    assert fails_at_base.read_branch_base(str(linked), "7") == (None, 2)
+    assert capsys.readouterr().err == "fails-at-base: no .tdd/issue-7-branch-base record\n"
