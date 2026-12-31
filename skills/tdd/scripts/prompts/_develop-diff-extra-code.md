@@ -15,3 +15,8 @@ A behaviour the issue asks for that has no code yet, or works wrongly, gets a `N
 you delete nothing for it. Handling of a failed call is deleted like any other code. When removing
 it leaves the call's exit code discarded, its line is `NEEDED:`, and its own step puts the
 handling back, test first.
+
+A behaviour may hold with no code of its own, as an exception nobody catches does. When the issue
+asks for it, its line is `NEEDED:`, and you make the smallest change that stops it, so that its own
+step's case fails first. Otherwise change nothing for it: its line is `NOT_NEEDED:`, and `<why>`
+says that no code makes it.
