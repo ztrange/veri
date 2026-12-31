@@ -2887,6 +2887,19 @@ def test_6644_of_two_plan_reviews_of_one_attempt_number_the_rejected_one_alone_i
     assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.40 repairs=0.00 lost=0.00"]
 
 
+def test_6644_a_passed_plan_review_is_not_in_rejected_when_a_later_one_of_its_attempt_number_is_rejected(
+        tmp_path, monkeypatch, capsys, metrics):
+    def reviewed(ts, dollars, verdict):
+        return leaf("", ts, "verifier", "plan", 1, 10, usage=cost(1, dollars, (1, 1, 1, 1)), verdict=verdict)
+
+    write_log(tmp_path, reviewed(100, "0.40", "PASS") + reviewed(120, "0.05", "REJECT"))
+    monkeypatch.chdir(tmp_path)
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.05 repairs=0.00 lost=0.00"]
+
+
 def test_6644_a_rejected_plan_review_naming_no_step_adds_nothing_to_the_plan_row_of_rework_and_waste_by_phase(
         tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, leaf("", 100, "verifier", "plan", 1, 10, usage=cost(1, "0.40", (1, 1, 1, 1)), verdict="REJECT"))
