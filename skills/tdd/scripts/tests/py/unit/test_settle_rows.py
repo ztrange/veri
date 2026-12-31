@@ -1,0 +1,31 @@
+"""In-process cases for skill_edit_step.settle_rows."""
+import importlib
+import types
+
+HEAD = "| ID | Requirement | Why |\n|---|---|---|\n"
+A1 = "| A1 | The widget is blue. | because |\n"
+A2 = "| A2 | The widget is round. | shape |\n"
+LISTING = "## unit.md\n\n" + HEAD + A1
+ISSUE = "## Requirements\n\n### unit.md\n\n" + HEAD + A2
+
+
+def test_a_claimed_unit_gets_the_issues_rows_is_graded_and_returns_the_outcome(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(LISTING)
+    (tmp_path / "issue.md").write_text(ISSUE)
+    graded_lists = []
+
+    def grade_unit(path, unit):
+        graded_lists.append((unit, (tmp_path / path).read_text()))
+        return types.SimpleNamespace(code=1, out="A2: FAIL - not round\n")
+
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit", grade_unit)
+    module = importlib.import_module("veri.skill_edit_step")
+    step = types.SimpleNamespace(issue="issue.md", unit="unit.md", flags={"--added": None, "--change": None},
+                                 undo=lambda: None)
+
+    answer = module.settle_rows(step)
+
+    assert answer == (None, (False, [("A2", "The widget is round.")], 1, "A2: FAIL - not round\n"))
+    assert graded_lists == [("unit.md", LISTING + A2)]

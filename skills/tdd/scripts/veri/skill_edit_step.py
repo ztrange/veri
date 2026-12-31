@@ -139,6 +139,13 @@ def _grade_before_author(step, changed):
     return None, (graded, said)
 
 
+def settle_rows(step):
+    """(None, (moved, rows, graded, said)) once the rows are applied and graded."""
+    changed = _apply_rows(step.issue, step.unit)
+    graded, said = skill_edit_attempts.grade(requirements.list_path(step.unit), step.unit)
+    return None, (changed.moved, changed.rows, graded, said)
+
+
 def _before_author(step):
     """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
     step, None)."""
