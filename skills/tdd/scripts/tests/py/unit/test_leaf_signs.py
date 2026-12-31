@@ -145,6 +145,13 @@ def test_open_tool_call_is_the_name_alone_and_never_calls_head_of_without_a_text
     assert heads == []
 
 
+def test_open_tool_call_puts_a_colon_and_space_after_the_name_for_an_empty_text_command():
+    block = {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": ""}}
+    text = json.dumps({"message": {"content": [block]}}) + "\n"
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Bash:  (0s)"
+
+
 @pytest.mark.parametrize("last, secs", [({"elapsed_time_seconds": 12}, 12), ({}, 0)], ids=["last_holds_seconds", "last_holds_none"])
 def test_open_tool_call_gives_the_seconds_of_the_last_progress_record_of_the_call(last, secs):
     records = [
