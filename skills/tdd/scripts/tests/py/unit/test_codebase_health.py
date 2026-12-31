@@ -476,6 +476,17 @@ def test_functions_does_not_count_a_go_func_that_stands_in_the_middle_of_a_line(
     assert (code, json.loads(out or "{}").get("functions")) == (0, 1)
 
 
+def test_functions_of_a_python_repository_does_not_count_a_lambda(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "app.py").write_text("def main():\n    return sorted([], key=lambda item: item)\n"
+                                     "double = lambda number: number * 2\n")
+    answer_git(fake_processes, ["app.py"])
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions")) == (0, 1)
+
+
 @pytest.mark.parametrize("root_files,expected", [({"go.mod": "module example.test/m\n"}, 2), ({}, 3)],
                          ids=["go", "python"])
 def test_functions_counts_only_the_code_files_of_the_language_measured(
