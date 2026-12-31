@@ -185,3 +185,13 @@ def test_6481_blocks_a_grep_whose_largest_repeat_count_is_501_with_exit_2_and_on
     code, out, err = run_cli(ban, [], stdin=_bash_call("grep -oE '.{0,501}x.{0,100}' f"))
 
     assert (code, out, err.count("\n"), "repeat count" in err, "bail" in err, "parse" in err) == (2, "", 1, True, False, False)
+
+
+@pytest.mark.parametrize("command", [
+    "grep -oE '.{0,101}x' f", "egrep -o '.{101}x' f", 'grep -rhoE "^.{0,500}x" .tdd'])
+def test_6697_blocks_a_grep_with_a_repeat_count_over_100_with_exit_2_and_one_line_on_stderr(command, run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call(command))
+
+    assert (code, out, err.count("\n")) == (2, "", 1)
