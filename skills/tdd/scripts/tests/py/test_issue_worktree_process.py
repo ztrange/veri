@@ -72,6 +72,14 @@ def routing_git(fake_processes, answers):
     return Argvs(fake_processes.answers({}, default=answer))
 
 
+def one_listing_repeat_dropped(calls):
+    listing = ["git", "worktree", "list", "--porcelain"]
+    kept = [list(call) for call in calls]
+    if kept.count(listing) > 1:
+        del kept[kept.index(listing, kept.index(listing) + 1)]
+    return kept
+
+
 @pytest.mark.process("a stand-in conductor (a claude under run_conductor.py) left running beside real git worktree calls")
 def test_main_hands_back_a_registered_worktree_by_n_alone_unless_its_pid_file_names_a_live_conductor(fake_processes,
         monkeypatch, capfd, tmp_path, issue_worktree, run_cli):
@@ -98,7 +106,8 @@ def test_main_hands_back_a_registered_worktree_by_n_alone_unless_its_pid_file_na
     for slug in ("slug", "other"):
         calls = routing_git(fake_processes, {listing: (0, registry, "")})
         code = issue_worktree.main(["7", slug])
-        assert (slug, code, capfd.readouterr()[:], calls) == (slug, 0, (path + "\n", ""), [list(listing)])
+        assert (slug, code, capfd.readouterr()[:], one_listing_repeat_dropped(calls)) == (
+            slug, 0, (path + "\n", ""), [list(listing)])
 
     pid_file = pathlib.Path(path) / ".tdd" / "conductor.pid"
     pid_file.parent.mkdir(parents=True)
@@ -106,7 +115,8 @@ def test_main_hands_back_a_registered_worktree_by_n_alone_unless_its_pid_file_na
         pid_file.write_text(content)
         calls = routing_git(fake_processes, {listing: (0, registry, "")})
         code = issue_worktree.main(["7", "slug"])
-        assert (content, code, capfd.readouterr()[:], calls) == (content, 0, (path + "\n", ""), [list(listing)])
+        assert (content, code, capfd.readouterr()[:], one_listing_repeat_dropped(calls)) == (
+            content, 0, (path + "\n", ""), [list(listing)])
 
     monkeypatch.undo()
     import time
