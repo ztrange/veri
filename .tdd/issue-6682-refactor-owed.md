@@ -22,3 +22,6 @@
 - test-only | Magic Literal: Replace Magic Literal — in the same file, `"veri.metrics_verdict_figures"` is written out in each `test_green_rejects_*` case; name it once or load the class through a fixture
 ### `GreenRejects.settle` with a `reroute` of one step leaves the route of another step's reject None ⟦replacement⟧ ⟦criterion 5⟧
 - test-only | Duplicated Code: Extract Function — in skills/tdd/scripts/tests/py/unit/test_metrics_tally.py, move the repeated setup (import `GreenRejects`, add a reject for step `one` and one for step `two`) into one helper, used by the revise-other-step, bail-third-step and reroute-other-step cases
+### `GreenRejects.settle` with a `reroute` whose line has no `kind` gives the reject of its step the empty string as its route ⟦replacement⟧ ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py`, move the repeated setup of the `GreenRejects` cases (import and construct, then `add` one or two rejects) into a helper that returns the populated object
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py` is over 400 lines, so move the `test_green_rejects_*` cases into their own test file
