@@ -154,6 +154,11 @@ def settle_rows(step):
     if not skill_edit_rows.claimed(path, step.unit):
         if changed.held:
             return _commit_emptied(path, graded_file.graded_path(step.unit), step.unit), None
+        added = step.flags[ADDED_FLAG]
+        if added is not None:
+            print("added step names a unit no requirements list claims, so nothing would change: " + added,
+                  file=sys.stderr)
+            return 2, None
         return 3, None
     return _graded_outcome(step, changed)
 

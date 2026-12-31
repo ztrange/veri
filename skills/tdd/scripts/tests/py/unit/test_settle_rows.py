@@ -88,3 +88,22 @@ def test_dropping_every_row_of_a_claimed_unit_commits_the_list_and_graded_and_en
     files = ["REQUIREMENTS.md", "GRADED"]
     assert git_calls == [["git", "add", *files],
                          ["git", "commit", "-q", "-m", "docs: requirements for unit.md, graded", *files]]
+
+
+def test_an_added_step_on_a_unit_no_requirements_list_claims_ends_the_step_with_2_naming_it(tmp_path, monkeypatch,
+                                                                                            capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text("## other.md\n\n" + HEAD + A1)
+    (tmp_path / "issue.md").write_text("Make the widget round.\n")
+    module = importlib.import_module("veri.skill_edit_step")
+    step = types.SimpleNamespace(issue="issue.md", unit="unit.md",
+                                 flags={"--added": "say the widget is round", "--change": None}, undo=lambda: None)
+
+    answer = module.settle_rows(step)
+
+    assert answer == (2, None)
+    said = capsys.readouterr().err.splitlines()
+    assert len(said) == 1
+    assert "nothing would change" in said[0]
+    assert "say the widget is round" in said[0]
