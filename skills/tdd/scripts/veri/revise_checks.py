@@ -3,6 +3,8 @@ import os
 import re
 
 import caller_breaks
+import diff_step
+import extra_code
 import fused
 import fused_step
 import green_half
@@ -84,12 +86,7 @@ def revised_red(ctx, settled):
     elif all(got[key] and got[key] != "NONE" for key in ("TEST_PATH", "TARGET_TEST")):
         values.update(test_path=got["TEST_PATH"], target_test=got["TARGET_TEST"])  # the leaf moved the case
     if against == red_half.PASSES:
-        if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
-            return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
-        if red_half.plain(step):
-            case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
-            fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
-        return revise_verdict.verify(ctx, settled, "pin")
+        return revised_passes(ctx, settled)
     if against == red_half.HOLDS:
         ids = red_half.covering(CHECKS, wt, got["COVERING_TESTS"])
         replacement = ledger.has_kind(step, ledger.REPLACEMENT_MARK)
@@ -103,6 +100,19 @@ def revised_red(ctx, settled):
             values.update(test_path=None, target_test=" | ".join(ids))
         return revise_verdict.verify(ctx, settled, "pin", ids)
     return red_checks(ctx, settled)
+
+
+def revised_passes(ctx, settled):
+    """revised_red's PASSES: the re-verify as a pin, unless the step's case had to fail first (None)."""
+    n, wt, step, values = ctx
+    if ledger.has_kind(step, ledger.REPLACEMENT_MARK):
+        return spend(wt, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
+    if red_half.red_green_repair(step):
+        return spend(wt, "a red/green ⟦branch-repair⟧ step's case passes before the code it asks for exists")
+    if red_half.plain(step):
+        case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
+        fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
+    return revise_verdict.verify(ctx, settled, "pin")
 
 
 def spend(wt, reason):
@@ -179,8 +189,12 @@ def diff_checks(ctx, settled):
     fused.checked(CHECKS, fused.script("suite-reported.sh"), leaf, cwd=wt, err=".tdd/suite-reported.err")
     fused.checked(CHECKS, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
+    revised = ctx._replace(values=dict(values, leaf=leaf))
+    if extra_code.recognises(step):
+        diff_step.reject_unjudged(revised, refuse)
+        ctx = ctx._replace(values=dict(values, judged=diff_step.judged_text(revised)))
     if ledger.has_kind(step, ledger.RETIRE_PINS_MARK):
-        if retire_pins.start_checks(ctx._replace(values=dict(values, leaf=leaf)), refuse):
+        if retire_pins.start_checks(revised, refuse):
             fused.save_wait(wt, n, revise_verdict.NAME, caller_breaks.LOOK, values)
             return caller_breaks.LOOK
     return revise_verdict.verify(ctx, settled)

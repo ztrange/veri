@@ -8,6 +8,7 @@ import case_deletions
 import detect_test_command
 import entry
 import event_log
+import extra_code
 import git
 import paths
 import run_line
@@ -250,6 +251,9 @@ def _diff_paragraphs(request):
     markers = trailing_markers(request.step_arg)
     if carries_mark(markers, "retire-pins"):
         return ((supersede_slot, supersede), (lint_slot, _retire_pins_paragraphs())), None
+    if extra_code.recognises(request.step_arg):
+        extra = _read(f"{PROMPTS}/_verify-diff-extra-code.md") + b"\n"
+        return ((supersede_slot, supersede), (lint_slot, extra)), None
     if request.phase != "diff" or not carries_mark(markers, "lint-repair"):
         return ((supersede_slot, supersede), (lint_slot, b"")), None
     root = request.root

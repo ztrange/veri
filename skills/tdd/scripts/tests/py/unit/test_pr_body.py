@@ -356,3 +356,86 @@ def test_6655_main_a_second_write_over_a_body_holding_the_unchecked_section_leav
     counts = [second[0].count(part) for part in ("## Behaviours the last review could not check",
                                                  "- UNCHECKED: the gears mesh", "- UNCHECKED: the spring recoils")]
     assert (counts, second) == ([1, 1, 1], [before + first[0] + after])
+
+
+def test_6660_main_ends_the_run_part_with_the_removed_extra_code_bullets_of_the_ledger_beside_the_body_file(
+        run_cli, pr_body, fake_processes, tmp_path):
+    notes = "## Review notes\n\n- appended later\n"
+    written = fake_gh_pr_body(fake_processes, "%s\nwork in progress\n%s\n\n%s" % (BEGIN, END, notes))
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] the gears mesh ⟦criterion 1⟧\n\n"
+        "## Extra code this run removed\n\n"
+        "- a cam lifts | nothing asks for it\n"
+        "- a spring recoils | the goal is silent on it\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    run_part, _, rest = written[0].partition(END)
+    _, heading, section = run_part.partition("\n## Extra code this run removed\n")
+    assert (bool(heading), [line for line in section.split("\n") if line], rest) == (
+        True,
+        ["- a cam lifts | nothing asks for it", "- a spring recoils | the goal is silent on it"],
+        "\n\n" + notes)
+
+
+def test_6660_main_writes_no_removed_extra_code_section_when_the_ledger_has_no_such_heading(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "")
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] the body ends with `## Extra code this run removed` ⟦criterion 1⟧\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    assert written == ["%s\nCloses #12 — ready\n\n%s" % (BEGIN, END)]
+
+
+def test_6660_main_a_second_write_over_a_body_holding_the_removed_extra_code_section_leaves_it_there_once(
+        run_cli, pr_body, fake_processes, tmp_path):
+    before, after = "## Before\n\n- written by hand\n\n", "\n\n## Review notes\n\n- appended later\n"
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n## Extra code this run removed\n\n- a cam lifts | nothing asks for it\n")
+    first = fake_gh_pr_body(fake_processes, "")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    second = fake_gh_pr_body(fake_processes, before + first[0] + after)
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    counts = [second[0].count(part) for part in ("## Extra code this run removed",
+                                                 "- a cam lifts | nothing asks for it")]
+    assert (counts, second) == ([1, 1], [before + first[0] + after])
+
+
+def test_6660_main_puts_the_removed_extra_code_section_last_after_the_moved_gaps_and_unchecked_sections(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "")
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n")
+    (tmp_path / "verify-branch.reason").write_text("UNCHECKED: the spring recoils\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n## Extra code this run removed\n\n- a cam lifts | nothing asks for it\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    run_part = written[0].partition(END)[0]
+    assert [line for line in run_part.split("\n") if line.startswith(("## ", "- "))] == [
+        "## Untested code this run only moved",
+        "- MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40",
+        "## Behaviours the last review could not check",
+        "- UNCHECKED: the spring recoils",
+        "## Extra code this run removed",
+        "- a cam lifts | nothing asks for it"]

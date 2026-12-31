@@ -26,13 +26,20 @@ def draft_args(base, branch, title, body):
             "-f", "title=" + title, "-f", "body=" + body, "-q", ".html_url")
 
 
-def moved_section(body_file, text):
+def issue_file(body_file, text, suffix):
     issue = re.search(r"Closes #(\d+)", text)
-    path = issue and os.path.join(os.path.dirname(body_file), "issue-%s-moved-gaps.md" % issue[1])
+    path = issue and os.path.join(os.path.dirname(body_file), "issue-%s%s" % (issue[1], suffix))
     if not path or not os.path.exists(path):
-        return ""
+        return None
     with open(path) as f:
-        return "\n## Untested code this run only moved\n\n" + "".join("- %s\n" % gap for gap in f.read().splitlines())
+        return f.read()
+
+
+def moved_section(body_file, text):
+    gaps = issue_file(body_file, text, "-moved-gaps.md")
+    if gaps is None:
+        return ""
+    return "\n## Untested code this run only moved\n\n" + "".join("- %s\n" % gap for gap in gaps.splitlines())
 
 
 def unchecked_section(body_file):
@@ -44,6 +51,12 @@ def unchecked_section(body_file):
     bullets = ["- %s\n" % line for line in lines
                if line.split(":", 1)[1].strip().lower() not in ("none", "none.")]
     return "\n## Behaviours the last review could not check\n\n" + "".join(bullets) if bullets else ""
+
+
+def removed_section(body_file, text):
+    ledger = issue_file(body_file, text, ".md") or ""
+    _, heading, bullets = ledger.partition("\n## Extra code this run removed\n")
+    return heading + bullets
 
 
 def main(argv):
@@ -58,7 +71,8 @@ def main(argv):
     current = json.loads(read.stdout)["body"] or ""
     with open(argv[1]) as f:
         text = f.read()
-    mine = BEGIN + "\n" + text + moved_section(argv[1], text) + unchecked_section(argv[1]) + "\n" + END
+    sections = moved_section(argv[1], text) + unchecked_section(argv[1]) + removed_section(argv[1], text)
+    mine = BEGIN + "\n" + text + sections + "\n" + END
     pattern = re.compile(re.escape(BEGIN) + ".*?" + re.escape(END), re.S)
     body, replaced = pattern.subn(lambda _: mine, current)
     if not replaced:

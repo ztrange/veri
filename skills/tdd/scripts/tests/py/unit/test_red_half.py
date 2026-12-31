@@ -365,6 +365,23 @@ def test_6323_a_replacement_steps_passes_is_a_rejected_red_with_a_reason_and_a_r
     assert (code, len(reason.splitlines()), record is not None, "verdict-red" in fake.launched()) == (1, 1, True, False)
 
 
+def test_6660_a_red_green_branch_repair_steps_passes_is_a_rejected_red_with_no_verdict_pin(red):
+    fused_step = importlib.import_module("veri.fused_step")
+    step = "fix what verify-branch rejected: a blank line is skipped ⟦branch-repair⟧"
+    code, out, err, fake = red(step=step, fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
+
+    path = red.wt / ".tdd" / "verify-red.reason"
+    reason = path.read_text() if path.exists() else ""
+    record = fused_step.rejected(str(red.wt), "12", "red-half", step)
+    assert (code, len(reason.splitlines()), record is not None, "verdict-pin" in fake.launched()) == (1, 1, True, False)
+
+
+def test_6660_an_older_runs_passes_at_base_branch_repair_steps_passes_still_launches_verdict_pin(red):
+    step = "fix what verify-branch rejected: a spring recoils ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"
+    code, out, err, fake = red(step=step, fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
+
+    assert fake.launched() == ["develop-red", "verdict-pin"], (out, err)
+
 HOLDS_TRACKED = "tests/test_b.py\ntests/test_c.py\ntests/b.test.ts\nveri/thing.py\n"
 
 

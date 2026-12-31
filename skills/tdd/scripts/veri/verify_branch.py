@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 import branch_review
 import detect_test_command
+import extra_code
 import fused
 import fused_step
 import github
@@ -153,35 +154,28 @@ def reject_branch(n, wt):
     return code or 1
 
 
-def behaviour_key(behaviour):
-    return ledger.flat(re.sub("(?i)unpinned:", "", behaviour).strip().strip("`"))
-
-
 def repair(n, wt):
     base = fused_step.branch_base("1", wt, n)
     if repairs_spent(wt, base) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
         return reject_branch(n, wt)
     reason = read_reason(wt)
     unpinned = [UNPINNED_RE.sub("", line) for line in reason.split("\n") if UNPINNED_RE.match(line)]
+    unpinned = [line for line in unpinned if extra_code.key(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
-    repair_mark = "⟦branch-repair⟧"
-    rejected = "what verify-branch rejected: "
-    repaired = {behaviour_key(ledger.body(step.text).removesuffix(ledger.trailing_markers(step.text))
-                              .partition(rejected)[2])
-                for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)} - {""}
+    closed = [ledger.body(step.text).removesuffix(ledger.trailing_markers(step.text))
+              for step in held
+              if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, ledger.BRANCH_REPAIR_MARK)]
+    repaired = {extra_code.key(behaviour) for body in closed
+                for behaviour in (body.partition(extra_code.REJECTED)[2], *extra_code.named(body))} - {""}
     plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
-    returned = [behaviour for behaviour in unpinned or [plain] if behaviour_key(behaviour) in repaired]
+    returned = [behaviour for behaviour in unpinned or [plain] if extra_code.key(behaviour) in repaired]
     if returned:
         with open(os.path.join(wt, REASON), "a") as f:
             f.write("Came back after its repair: %s\n" % "; ".join(returned))
         return reject_branch(n, wt)
-    templates = ["fix " + rejected + "%s ⟦passes-at-base⟧ " + repair_mark]
-    if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
-        templates = ["remove the code of " + rejected + "%s ⟦diff-checked⟧ " + repair_mark,
-                     "build again " + rejected + "%s ⟦replacement⟧ " + repair_mark]
-    steps = [template % ledger.unmarked(behaviour) for behaviour in unpinned for template in templates] or [
-        "fix " + rejected + "%s ⟦diff-checked⟧ %s" % (
-            ledger.flat(plain) or "see .tdd/verify-branch.reason", repair_mark)]
+    steps = [extra_code.step(unpinned)] if unpinned else []
+    steps = steps or ["fix " + extra_code.REJECTED + "%s ⟦diff-checked⟧ %s" % (
+        ledger.flat(plain) or "see .tdd/verify-branch.reason", ledger.BRANCH_REPAIR_MARK)]
     here = fused_step.StageRun("1", wt, n)
     code = fused_step.append_repair(here, steps, SUBJECT)
     return code or 1

@@ -490,6 +490,20 @@ def test_6323_a_replacement_steps_revised_red_reporting_passes_spends_the_attemp
     assert reason.startswith("REASON:") and "⟦replacement⟧" in reason, reason
 
 
+def test_6660_a_red_green_branch_repair_steps_revised_red_reporting_passes_spends_the_attempt_and_launches_no_verdict_pin(
+        revise):
+    step = "fix what verify-branch rejected: a blank line is skipped ⟦branch-repair⟧"
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake({("wait-leaf.sh", "revise-red-2"): (3, "")}, report=report),
+                                  argv=("12", "red"), missing=("red-half",))
+
+    assert fake.launched() == ["revise-red-1", "revise-red-2"], (code, out, err)
+    reason = (revise.wt / ".tdd" / "verify-red.reason").read_text()
+    assert reason.startswith("REASON:") and "⟦branch-repair⟧" in reason, reason
+
+
 def test_6323_a_replacement_steps_revised_holds_naming_an_unadded_case_spends_the_attempt_and_launches_the_next(
         revise):
     step = "one thing works ⟦replacement⟧ ⟦criterion 1⟧"
@@ -1468,15 +1482,15 @@ RENAMED = ("step renamed and changed test cases, so the step must be split: "
            "tests/test_a.py::test_old -> test_new\n")
 
 
-def _diff_files(revise, reason=REASON, rejected=True):
+def _diff_files(revise, reason=REASON, rejected=True, step=DSTEP):
     """A ⟦diff-checked⟧ step diff-step.sh rejected: its ledger, its reason and its rejected record."""
     tdd = revise.wt / ".tdd"
-    (tdd / "issue-12.md").write_text(LEDGER % DSTEP)
+    (tdd / "issue-12.md").write_text(LEDGER % step)
     (tdd / "verify-diff.reason").write_text(reason)
     (tdd / "revise-diff-1.out").write_text("OUTCOME: REWRITTEN\nSUITE: ok\n")
     if rejected:
         (tdd / "issue-12-diff-step-rejected-wait").write_text(json.dumps(
-            {"conductor": None, "at": "verdict-diff", "step": DSTEP,
+            {"conductor": None, "at": "verdict-diff", "step": step,
              "values": {"step_base": STEP_BASE, "leaf": "develop-diff"}}))
 
 
@@ -2129,3 +2143,45 @@ def test_5639_a_passing_replanned_event_naming_another_step_leaves_the_spent_cou
         "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"), replanned)))
 
     assert module.spent(str(tmp_path), STEP, "green") == 2
+
+
+def test_6660_a_revised_extra_code_step_whose_revise_report_lacks_a_line_for_a_behaviour_spends_the_attempt(revise):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    _diff_files(revise, step=step)
+    report = "OUTCOME: REWRITTEN\nSUITE: ok\nNEEDED: a cam lifts | the goal asks for it\n"
+    revise(argv=("12", "diff"), missing=("red-half",),
+           fake=Fake({("wait-leaf.sh", "revise-diff-1"): (3, "")}, report=report))
+    (revise.wt / ".tdd" / "revise-diff-2.out").write_text(report)
+
+    code, out, err, fake = revise(argv=("12", "diff"), missing=("red-half",), fake=Fake(
+        {("wait-leaf.sh", "verdict-diff"): (3, ""), ("wait-leaf.sh", "revise-diff-2"): (3, "")}, report=report))
+
+    assert (code, fake.launched()) == (3, ["revise-diff-2"]), out + err
+    said = (revise.wt / ".tdd" / "verify-diff.reason").read_text()
+    assert ("a spring recoils" in said, "a cam lifts" in said) == (True, False)
+
+
+class EchoesReport(Fake):
+    """extract-result.sh answers the report it is handed, so each leaf's own lines are told apart."""
+
+    def __call__(self, name, *args, **kw):
+        answered = super().__call__(name, *args, **kw)
+        return (0, kw["stdin"], "") if os.path.basename(name) == "extract-result.sh" else answered
+
+
+def test_6660_a_revised_extra_code_steps_verifier_is_handed_the_revise_reports_lines_not_the_first_attempts(revise):
+    extra_code = importlib.import_module("veri.extra_code")
+    step = extra_code.step(["a cam lifts"])
+    _diff_files(revise, step=step)
+    (revise.wt / ".tdd" / "develop-diff.out").write_text("SUITE: ok\nNOT_NEEDED: a cam lifts | nothing asks for it\n")
+    (revise.wt / ".tdd" / "revise-diff-1.out").write_text(
+        "OUTCOME: REWRITTEN\nSUITE: ok\nNEEDED: a cam lifts | the goal asks for it\n")
+    revise(argv=("12", "diff"), missing=("red-half",),
+           fake=EchoesReport({("wait-leaf.sh", "revise-diff-1"): (3, "")}))
+
+    code, out, err, fake = revise(argv=("12", "diff"), missing=("red-half",),
+                                  fake=EchoesReport({("wait-leaf.sh", "verdict-diff"): (3, "")}))
+
+    assert (code, fake.launched()) == (3, ["verdict-diff"]), out + err
+    launch = fake.call("detach-leaf.sh")[1]
+    assert launch[launch.index("--step") + 1] == extra_code.judged(step, ["NEEDED: a cam lifts | the goal asks for it"])

@@ -8,8 +8,10 @@ import sys
 import add_ledger_step
 import assertion_change
 import caller_breaks
+import extra_code
 import fused
 import fused_step
+import ledger
 import quality_step
 import refactor_owed
 import removal_proof
@@ -23,6 +25,7 @@ from ledger import (
     RETIRE_PINS_MARK,
     handed_out,
     has_kind,
+    read_ledger,
 )
 
 NAME = "diff-step"
@@ -69,16 +72,26 @@ def run(n):
     if at == caller_breaks.LOOK:
         at = after_caller_breaks(fused_step.StepRun(n, wt, step, values), settled)
     undone = at == "undone" or at == VERDICT_DIFF and await_verdict(fused_step.StepRun(n, wt, step, values))
+    record_verdict(fused_step.StepRun(n, wt, step, values), undone)
+    fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
+    return 0
+
+
+def record_verdict(step_run, undone):
+    """The bookkeeping after the verdict, ahead of the tick: what a ⟦test-quality⟧, owed-refactor or extra-code
+    step records."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     if has_kind(step, "⟦test-quality⟧"):
         found = quality_step.possible_bug(wt, values["leaf"])
         if found:
             quality_step.route_possible_bug(n, wt, found)
         else:
-            quality_step.flip(fused_step.StepRun(n, wt, step, values), reject)
+            quality_step.flip(step_run, reject)
     if has_kind(step, OWED_REFACTOR_MARK):
-        (record_failed if undone else record_applied)(fused_step.StepRun(n, wt, step, values))
-    fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
-    return 0
+        (record_failed if undone else record_applied)(step_run)
+    if extra_code.recognises(step):
+        append_needed(step_run)
+        record_not_needed(step_run)
 
 
 def await_verdict(step_run):
@@ -151,11 +164,46 @@ def verify(step_run, settled):
                                                or assertion_change.changed_assertions(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
         return "undone"
+    if extra_code.recognises(step):
+        reject_unjudged(step_run, reject)
     if has_kind(step, RETIRE_PINS_MARK):
         if retire_pins.start_checks(step_run, reject):
             fused.save_wait(wt, n, NAME, caller_breaks.LOOK, values)
             return caller_breaks.LOOK
     return launch_judge(step_run, settled)
+
+
+def judgement_lines(step_run):
+    return fused.report("verify", step_run.wt, ".tdd/%s.out" % step_run.values["leaf"], "NEEDED", "NOT_NEEDED",
+                        every=True)
+
+
+def reject_unjudged(step_run, reject):
+    report = judgement_lines(step_run)
+    missing = extra_code.unjudged(step_run.step, report["NEEDED"] + report["NOT_NEEDED"])
+    if missing:
+        reject(step_run, "verify", "".join(
+            "not exactly one NEEDED: or NOT_NEEDED: line with a reason for: %s\n" % each for each in missing))
+
+
+def append_needed(step_run):
+    texts = extra_code.repairs(step_run.step, judgement_lines(step_run)["NEEDED"])
+    if not texts:
+        return
+    here = fused_step.StageRun("tick", step_run.wt, step_run.n)
+    if fused_step.append_repair(here, texts, "plan: needed behaviour of the removed extra code") != 0:
+        raise fused.Stop("tick", "add-ledger-step.sh refused the needed steps", 2)
+
+
+def record_not_needed(step_run):
+    bullets = ["- %s\n" % ledger.flat(value) for value in judgement_lines(step_run)["NOT_NEEDED"]]
+    if not bullets:
+        return
+    path = run_dir.ledger(step_run.wt, step_run.n)
+    heading = "\n## Extra code this run removed\n"
+    opening = "" if heading in read_ledger(path) else heading + "\n"
+    with open(path, "a") as f:
+        f.write(opening + "".join(bullets))
 
 
 def after_caller_breaks(step_run, settled):
@@ -184,7 +232,7 @@ def text_to_judge(step_run):
     judged = judged_text(step_run)
     if judged is None:
         return None
-    if has_kind(step, "⟦branch-repair⟧") and owed_regrade(step_run):
+    if has_kind(step, ledger.BRANCH_REPAIR_MARK) and owed_regrade(step_run):
         return None
     if has_kind(step, "⟦test-quality⟧") and quality_step.possible_bug(wt, values["leaf"]):
         committed = assertion_change.diff_names(wt, values["step_base"])
@@ -199,8 +247,12 @@ def text_to_judge(step_run):
 
 
 def judged_text(step_run):
-    """The verifier's step text, a removal or owed-refactor step's rewritten; None as judged_removal."""
+    """The verifier's step text, a removal or owed-refactor step's rewritten, an extra-code step's with its leaf's
+    NEEDED: and NOT_NEEDED: lines; None as judged_removal."""
     judged = step_run.step
+    if extra_code.recognises(judged):
+        report = judgement_lines(step_run)
+        judged = extra_code.judged(judged, ["%s: %s" % (key, value) for key in report for value in report[key]])
     if has_kind(step_run.step, "⟦redundant-case⟧"):
         judged = judged_removal(step_run)
     if judged is not None and has_kind(step_run.step, OWED_REFACTOR_MARK):

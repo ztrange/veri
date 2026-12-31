@@ -194,6 +194,7 @@ def carries_mark(text, name):
 SKILL_EDIT_MARK = "⟦skill-edit⟧"
 OWED_REFACTOR_MARK = "⟦owed-refactor⟧"
 REPLACEMENT_MARK = "⟦replacement⟧"
+BRANCH_REPAIR_MARK = "⟦branch-repair⟧"
 RETIRE_PINS_MARK = "⟦retire-pins⟧"
 SEAM_PHASES = ["seam", "surround"]
 REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
