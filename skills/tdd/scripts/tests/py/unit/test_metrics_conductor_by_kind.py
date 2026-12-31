@@ -1237,3 +1237,13 @@ def test_6615_a_turn_running_a_sh_file_in_a_directory_below_the_s_variable_is_of
         turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
+def test_6615_a_turn_running_a_sh_file_below_a_snapshot_but_not_directly_in_its_scripts_directory_is_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    running = calling(turn(2, 160), ("Bash", {"command": "/tmp/veri-snapshot-1/x/scripts/a.sh"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
