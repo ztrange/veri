@@ -166,7 +166,10 @@ def settle_rows(step):
         if changed.held:
             return _commit_emptied(path, graded_file.graded_path(step.unit), step.unit), None
         return _unclaimed_stop(step), None
-    return _graded_outcome(step, changed)
+    stop, verdict = _grade_before_author(step, changed)
+    if stop is not None:
+        return stop, None
+    return None, (False, changed.rows, *verdict)
 
 
 def _before_author(step):
