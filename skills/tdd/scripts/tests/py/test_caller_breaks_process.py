@@ -982,3 +982,50 @@ def test_6661_diff_step_adds_a_pair_of_steps_per_unnoticed_break_after_the_retir
     assert record == added
     subjects = git(wt, "log", "--format=%s", deleted[0] + "..HEAD").splitlines()
     assert [subject.split(":")[0] for subject in subjects] == ["plan"], subjects
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh and break-check.sh, every leaf and verifier"
+                     " faked")
+def test_6661_diff_step_adds_no_step_and_no_plan_commit_when_every_caller_break_is_caught(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    git(wt, "config", "user.name", "veri")
+    git(wt, "config", "user.email", "veri@example.test")
+    replacement_group(wt, based={"tests__test_old.py": OLD_CASE.replace("shout('a')", "shout(' a ')")})
+    plan = (wt / ".tdd" / "issue-12.md").read_text()
+    run_script = fused.run_script
+    launched, deleted = [], []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                deleted.append(git(wt, "rev-parse", "HEAD"))
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "CALLER_BREAK: app.py | %s | %s\nCALLER_BREAK: app.py | .upper() | .lower()\n"
+                    "SUITE: make unit 2 passed\n" % (USE, BROKEN))
+            return 0, "", ""
+        if base in ("wait-leaf.sh", "step-tick.sh"):
+            return 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("VERI_POLL", "0.05")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    printed = (wt / ".tdd" / "caller-breaks.out").read_text().splitlines()
+    answered = [line.rsplit(": ", 1)[1] for line in printed if line.startswith("CALLER_BREAK:")]
+    assert (code, launched, answered) == (0, ["develop-diff", "verdict-diff"], ["caught", "caught"]), (out, err)
+    assert (wt / ".tdd" / "issue-12.md").read_text() == plan
+    assert not (wt / ".tdd" / "issue-12-added.md").exists()
+    assert git(wt, "rev-parse", "HEAD") == deleted[0]
