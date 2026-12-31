@@ -3,3 +3,6 @@
 - test-only | Duplicated Code: Extract Function — the reading of the appended ledger steps (`steps`, `added`, `behaviours`) repeated in both `test_6715_*` cases and `test_6660_a_passed_extra_code_step_appends_one_red_green_repair_step_per_needed_behaviour_before_the_tick`, into one helper
 - test-only | Duplicated Code: Extract Function — the step-marker kinds and single-`plan:`-commit assertions shared by the first `test_6715_*` case and the `test_6660_*` repair-step case, moved unchanged into one helper
 - test-only | Large Module: Extract Class — split the extra-code step cases out of `test_diff_step.py`, which is over 400 lines
+### When an extra-code step passes and a reasoned `NEEDED:` line for a behaviour the step does not name has a `|` inside that behaviour, in backticks, the red/green step `diff-step.sh` appends holds the behaviour whole, not cut at its first `|` ⟦added⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — other extra-code tests in `test_diff_step.py` (the refused-append, removed-bullet and no-heading cases) still repeat the same three `diff` calls
+- test-only | Large Module: Extract Class — `test_diff_step.py` is far longer than 400 lines; its extra-code cases could move to their own test file
