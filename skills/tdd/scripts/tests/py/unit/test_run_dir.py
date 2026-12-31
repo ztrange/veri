@@ -663,3 +663,24 @@ def test_main_tree_from_files_follows_symlinks_when_matching_a_checkout_above_a_
     (tmp_path / "sep/.tdd/wt/12/.git").write_text("gitdir: %s\n" % (tmp_path / "worktree-link/worktrees/12"))
 
     assert (run_dir.main_tree_from_files(tmp_path / "sep/.tdd/wt/12"), started.argvs) == (str(tmp_path / "sep"), [])
+
+
+def test_main_tree_from_files_follows_symlinks_when_checking_the_checkout_core_worktree_names_6670(
+        fake_processes, tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    modules = tmp_path / "super/.git/modules/lib"
+    admin = modules / "sub/worktrees/12"
+    admin.mkdir(parents=True)
+    (modules / "sub/objects").mkdir()
+    (modules / "sub/config").write_text("[core]\n\tbare = false\n\tworktree = ../../../../lib/sub\n")
+    (admin / "commondir").write_text("../..\n")
+    for link in ("checkout-link", "worktree-link"):
+        (modules / link).symlink_to(modules / "sub")
+    (tmp_path / "super/lib/sub").mkdir(parents=True)
+    (tmp_path / "super/lib/sub/.git").write_text("gitdir: %s\n" % (modules / "checkout-link"))
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % (modules / "worktree-link/worktrees/12"))
+
+    assert (run_dir.main_tree_from_files(tmp_path / "outside"), started.argvs) == (
+        str(tmp_path / "super/lib/sub"), [])
