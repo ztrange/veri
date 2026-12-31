@@ -21,6 +21,11 @@ class Watch(NamedTuple):
     tool_idle: str = "600"
 
 
+class Start(NamedTuple):
+    wall: str
+    awake: int
+
+
 def now():
     return seam_or(tunables.read("VERI_WALL_CLOCK"), lambda: str(int(time.time())))
 
@@ -85,7 +90,9 @@ def pause(poll):
 class Clocks:
     """One attempt's kill windows: hard timeout, log silence, idle tool, and the lock wait that shifts all three."""
 
-    def __init__(self, log, waitfile, watch, t0, a0):
+    def __init__(self, log, waitfile, watch, t0, a0=None):
+        if isinstance(t0, Start):
+            t0, a0 = t0
         self.log, self.waitfile, self.watch = log, waitfile, watch
         self.a0, self.prev_t, self.prev_a = a0, int(t0), a0
         self.seen_at = int(t0)
