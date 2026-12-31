@@ -161,7 +161,7 @@ def test_drift_says_why_the_snapshot_could_not_be_checked(tmp_path, monkeypatch,
 
 @pytest.mark.parametrize("dot_git, error_text", [
     (lambda gone: f"gitdir: {gone}\n".encode(),
-     lambda gone: f"[Errno 2] No such file or directory: '{gone / 'commondir'}'"),
+     lambda gone: f"its main working tree cannot be found, no {gone / 'commondir'}"),
     (lambda gone: b"\xff",
      lambda gone: "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"),
 ], ids=["gitdir-does-not-exist", "dot-git-not-utf-8"])
