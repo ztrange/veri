@@ -502,3 +502,13 @@ def test_green_rejects_settle_of_a_launch_of_the_rejects_step_leaves_its_route_n
     green.settle("launch", "one", {"event": "launch", "step": "one", "phase": "green"})
 
     assert [row[2] for row in green.rows] == [None]
+
+
+def test_green_rejects_settle_of_a_bail_naming_a_third_step_gives_rejects_of_any_step_the_route_bail():
+    green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
+    green.add("one", {"attempt": "1", "check": "tests", "reason": "red suite"})
+    green.add("two", {"attempt": "1", "check": "scope", "reason": "extra file"})
+
+    green.settle("bail", "three", {"event": "bail", "step": "three", "phase": "green"})
+
+    assert [(row[0], row[2]) for row in green.rows] == [("one", "bail"), ("two", "bail")]
