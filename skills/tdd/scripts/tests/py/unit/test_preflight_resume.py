@@ -946,7 +946,10 @@ def test_4023_the_stage_events_are_written_in_the_same_order_on_either_path(driv
 def test_4023_a_worktree_not_handed_back_runs_none_of_the_handed_back_calls(drive):
     code, out, fake = drive(ledger=True)
 
-    assert _handed_back_calls(fake) == []
+    ran = [(c[0], c[1][:1]) for c in fake.calls
+           if c[0] in ("resume-clean.sh", "rebase-onto-default.sh", "worktree-setup.sh")
+           or c[1][:1] in (("resume-rebase",), ("rerecord-rebased",))]
+    assert (code, ran) == (0, [("worktree-setup.sh", ("12",))])
 
 
 TREE_4337 = "e" * 40
