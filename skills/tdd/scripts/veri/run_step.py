@@ -237,6 +237,13 @@ def wait_for_leaf(wt):
     sys.stdout.flush()
 
 
+def outlast_leaf(wt):
+    from leaf_alive import live_leaf
+    pid, name = live_leaf(os.path.join(wt, ".tdd", "leaf.owner"), wt)
+    SLEEP(LEAF_POLL)
+    sys.stdout.write("waited for leaf %s (pid %s)\n" % (name, pid))
+
+
 def series_start(at, order):
     """The index in <order>, the series, of the stage a call with no --from starts at."""
     wt, n, step = at
