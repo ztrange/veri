@@ -1374,3 +1374,25 @@ def test_record_appends_one_row_reworded_event_with_unit_id_old_and_new_text_and
 
     assert (returned, [fields for event, fields in events if event == "row-reworded"]) == (
         None, [["unit=unit.md", "id=A2", "old=" + ROW_TEXT, "new=" + new_text]])
+
+
+def test_record_of_a_write_that_gets_no_answer_raises_it_and_appends_no_row_reworded_event_6665(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    fake_processes.answers({}, default=(0, "", ""))
+    github = importlib.import_module("veri.github")
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, text: "https://github.test/c/1\n")
+    events = []
+    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at",
+                        lambda place, event, fields=(), ts=None: events.append(event) or 0)
+    request = importlib.import_module("veri.skill_edit_tracing").TraceRequest("unit.md", [("A2", ROW_TEXT)], [])
+    correction = types.SimpleNamespace(row_id="A2", old=ROW_TEXT, new="The widget has round corners.",
+                                       why="true of the code")
+
+    def write():
+        raise github.NoAnswer("")
+
+    with pytest.raises(github.NoAnswer):
+        importlib.import_module("veri.row_rewording").record(request, "7", correction, write)
+
+    assert "row-reworded" not in events
