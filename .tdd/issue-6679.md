@@ -8,7 +8,7 @@
 - [x] `outlast_leaf(wt)` prints `waited for leaf ? (pid <p>)` for an owner file that gives a live pid and no name; one small case ⟦replacement⟧ ⟦criterion 4⟧
 - [x] `outlast_leaf(wt)` has flushed its line when it returns: with stdout a buffered text stream, the bytes under it hold the whole line `waited for leaf verify-green (pid <p>)` on return; one small case ⟦replacement⟧ ⟦criterion 4⟧
 - [ ] `main` of `skills/tdd/scripts/veri/run_step.py` calls `outlast_leaf` in place of `wait_for_leaf`, on the same condition, and `wait_for_leaf` is deleted; `leaf_alive.live_leaf` and the rest of `run_step.py` stay as they are, `run-step.sh` behaves as before, and the pins stay unchanged and green ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧ ⟂ proof done ⟂ migrate done ⟂ contract-b done
-- [ ] The pins of `wait_for_leaf`, the file `skills/tdd/scripts/tests/py/unit/test_leaf_wait_pins.py`, are deleted; no production file changes ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
+- [x] The pins of `wait_for_leaf`, the file `skills/tdd/scripts/tests/py/unit/test_leaf_wait_pins.py`, are deleted; no production file changes ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 
