@@ -42,3 +42,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: the "is not …'s" error message names the checkout that `core.worktree` gave ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the "no checkout above it leads to …" error message names the common directory ⟦branch-repair⟧
 - [x] a linked worktree of a submodule whose path holds a `"` should answer the submodule's checkout, but `_core_setting` drops the escaped quote and keeps its backslash, so the lookup would refuse ⟦added⟧ ⟦criterion 2⟧
+- [ ] fix what verify-branch rejected: UNPINNED: an `OSError` from reading the common directory's `config` or `config.worktree` passes through to the caller (swallowing it in `_config_texts` turns no case red) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a checkout whose git directory holds `objects` answers itself without consulting `core.worktree` (disabling the `if own: return None` branch in `_linked_common_dir` turns no case red) ⟦passes-at-base⟧ ⟦branch-repair⟧

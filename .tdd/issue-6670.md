@@ -48,3 +48,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: the bare-repository error message names the common directory ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the "is not …'s" error message names the checkout that `core.worktree` gave ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the "no checkout above it leads to …" error message names the common directory ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: an `OSError` from reading the common directory's `config` or `config.worktree` passes through to the caller (swallowing it in `_config_texts` turns no case red) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a checkout whose git directory holds `objects` answers itself without consulting `core.worktree` (disabling the `if own: return None` branch in `_linked_common_dir` turns no case red) ⟦passes-at-base⟧ ⟦branch-repair⟧
