@@ -137,12 +137,14 @@ def _linked_common_dir(directory, lost):
 
 def main_tree_from_files(start=None):
     """The main working tree of the checkout at or above `start` (default: the current directory), found by
-    reading `.git` files, starting no process. Walks up to the first `.git`; none up to the root answers `start`.
+    reading `.git` files, starting no process. Walks up to the first `.git` directory
+    or file; none up to the root answers `start`.
 
     A plain clone, submodule or `--separate-git-dir` checkout is its own answer. A linked worktree's is the checkout
     `core.worktree` names, else the nearest directory above leading to the common directory, else `.git`'s parent.
     Raises FileNotFoundError when none of these gives it, and as _linked_common_dir does."""
-    directory = _first_upward(start, lambda d: os.path.exists(os.path.join(d, DOT_GIT)))
+    directory = _first_upward(start, lambda d: os.path.isdir(os.path.join(d, DOT_GIT))
+                              or os.path.isfile(os.path.join(d, DOT_GIT)))
     if not os.path.isfile(os.path.join(directory, DOT_GIT)):
         return directory
     lost = f"{directory}: its main working tree cannot be found,"

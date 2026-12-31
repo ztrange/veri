@@ -1027,3 +1027,12 @@ def test_main_tree_from_files_reads_a_bare_mark_under_an_indented_section_header
         run_dir.main_tree_from_files(tmp_path / "bwt")
 
     assert str(caught.value).endswith(" is bare")
+
+
+def test_main_tree_from_files_passes_over_a_git_entry_that_is_neither_a_directory_nor_a_file_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "inner").mkdir()
+    os.mkfifo(tmp_path / "inner" / ".git")
+
+    assert run_dir.main_tree_from_files(tmp_path / "inner") == str(tmp_path)
