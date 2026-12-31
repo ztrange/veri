@@ -102,15 +102,25 @@ def test_the_author_launches_a_leaf_on_the_unit_its_rows_and_reasons_answers_its
     assert not os.path.exists(launched.path)
 
 
-def test_restoring_stray_paths_rewrites_a_held_file_removes_a_new_one_and_leaves_the_run_directory(attempts, tmp_path):
+def test_restoring_stray_paths_rewrites_a_held_file_removes_a_new_one_and_leaves_the_run_directory(
+        attempts, monkeypatch, tmp_path):
+    monkeypatch.setenv("VERI_SKILL_EDIT_BUDGET", "1")
     (tmp_path / "held.py").write_text("ORIGINAL = 1\n")
-    tree, present = attempts.skill_edit_files.tree()
-    (tmp_path / "held.py").write_text("EDITED = 1\n")
-    (tmp_path / "new.py").write_text("NEW = 1\n")
-    (tmp_path / ".tdd").mkdir()
-    (tmp_path / ".tdd" / "kept.md").write_text("kept\n")
+    _fake_author(attempts, monkeypatch)
+    fake_launch = attempts.leaf.launch
 
-    attempts._restore_stray(tree, present, "held.py\nnew.py\n.tdd/kept.md\n")
+    def launch(*args, **kwargs):
+        (tmp_path / "held.py").write_text("EDITED = 1\n")
+        (tmp_path / "new.py").write_text("NEW = 1\n")
+        (tmp_path / ".tdd").mkdir()
+        (tmp_path / ".tdd" / "kept.md").write_text("kept\n")
+        return fake_launch(*args, **kwargs)
+
+    monkeypatch.setattr(attempts.leaf, "launch", launch)
+    job = _job()
+    job.guard = lambda: (1, "held.py\nnew.py\n.tdd/kept.md\n")
+
+    attempts.author_attempts(job, (1, "A1: FAIL - no\n"), _snapshot())
 
     assert (tmp_path / "held.py").read_text() == "ORIGINAL = 1\n"
     assert not (tmp_path / "new.py").exists()
