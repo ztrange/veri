@@ -739,3 +739,12 @@ def test_6644_rework_holds_a_null_conductor_and_total_when_the_conductors_cost_i
     rework = as_json(metrics, capsys)["rework"]
 
     assert rework == pytest.approx({"rejected": 0.5, "repairs": 0.0, "lost": 0.3, "conductor": None, "total": None})
+
+
+def test_6644_rework_is_null_for_a_run_with_no_leaf(tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, [{"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200}])
+    monkeypatch.chdir(tmp_path)
+
+    printed = as_json(metrics, capsys)
+
+    assert printed.get("rework", "absent") is None
