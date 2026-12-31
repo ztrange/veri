@@ -938,3 +938,11 @@ def test_main_tree_from_files_reads_a_key_merely_ending_in_bare_as_not_bare_6670
     (tmp_path / "main/.git/config").write_text("[core]\n\tnotbare = true\n")
 
     assert run_dir.main_tree_from_files(tmp_path / "linked") == str(tmp_path / "main")
+
+
+def test_main_tree_from_files_reads_a_bare_mark_under_a_core_subsection_as_not_bare_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    lay_out(tmp_path, str(tmp_path / "main/.git/worktrees/linked"))
+    (tmp_path / "main/.git/config").write_text('[core]\n\tbare = false\n[core "x"]\n\tbare = true\n')
+
+    assert run_dir.main_tree_from_files(tmp_path / "linked") == str(tmp_path / "main")
