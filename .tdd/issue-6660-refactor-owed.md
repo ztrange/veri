@@ -24,3 +24,6 @@ not-done | out-of-bounds | Mysterious Name: Rename Variable — `TEST_QUALITY_SL
 - Magic Literal: Replace Magic Literal — give the `⟦branch-repair⟧` mark, written out in `diff_step.py`, `extra_code.py` and `verify_branch.py`, one named constant
 - Leaky Scope: Move Statements into Function — move `INSIDE` in `extra_code.py`, used only by `step`, into that function
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_diff_step.py`, which is over 400 lines, moving the extra-code cases to their own test file
+### When the leaf's report answers every behaviour of an extra-code step once with a reason, `diff-step.sh` launches `verdict-diff` with a `--step` text that still is that extra-code step's and also holds the report's `NEEDED:` and `NOT_NEEDED:` lines, since the verifier judges those lines as claims; nothing else of the report reaches it, and the wait record and the ledger keep the step's own text ⟦criterion 2⟧
+- Magic Literal: Replace Magic Literal — the stage label "verify" is written out 3 or more times in `skills/tdd/scripts/veri/diff_step.py`, including in `judgement_lines`; name it once, as `DEVELOP` already is
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_diff_step.py` is over 400 lines; split the extra-code step cases into their own test file
