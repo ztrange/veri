@@ -132,7 +132,8 @@ def as_json(f):
                            former=list(f.former.get(step, [])))
                       for step, row_counts in f.steps.items()],
             "conductor": conductor_json(f),
-            "rework": {**rework, "conductor": rework.get("conductor"), "total": rework.get("total")},
+            "rework": {**rework, "conductor": rework.get("conductor"), "total": rework.get("total")}
+                      if f.leaves else None,
             "total": dict(json_row(f.total, COST_COLUMNS), includes_conductor=f.total_includes_conductor)}
 
 
