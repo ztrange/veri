@@ -1485,6 +1485,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `metrics.sh`: a run's metrics report.
 - `metrics_fold`: a run's journal read into the figures of its metrics report: `Fold`, `fold`, `session_spend` and `Journal(issue, path, ledger, run=BESIDE)`, which says what `fold(journal, cut=False)` reads (`run` `None`: the journal alone); `metrics` imports it.
 - `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts` (and the `FIRST` and `RESUME` mode names and the `NEW_SKILL` setting name), which `run_conductor` and `conductor_pin` import.
+- `metrics_call_kinds`: the sorting of a conductor's tool calls into kinds; `metrics_sessions` imports it.
 - `metrics_refactor`: the refactor and structural pass figures of a metrics report; `metrics_fold` imports it.
 - `metrics_attempts`: the attempts a run's event log spent and which were lost; `metrics_tally` imports it.
 - `metrics_verdicts`: the verdict and refactor-pass bookkeeping of the tally; `metrics_tally` imports it.
@@ -1683,6 +1684,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## metrics_tally
 - `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics_fold` uses them.
 - `UNNAMED`, `ROLES`, `STEP_COLUMNS`, `FIRST_TRY_KEYS`, `SWITCHED_OFF_EVENTS`: the key of a leaf with no name, and the tally's roles, columns, first-try keys and switched-off events; `metrics` re-exports them.
+
+## metrics_call_kinds
+- `call_kind(block)`: the kind, `next`, `read` or `other`, of a turn making only calls like this `tool_use` block.
+- `printed_status(command, output)`: None when `command` echoes no `$?`; else the code ending `output` when the echo ends `command`, or "".
+- `INPUT_KEY`, `COMMAND_KEY`: a `tool_use` block's input key and its command key; `metrics_sessions` reads calls with them.
 
 ## metrics_sessions
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
