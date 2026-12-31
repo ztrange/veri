@@ -10,6 +10,7 @@
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: when both a live `verdict-<phase>` and a live `verify-<phase>` process exist under a conductor outside the call, the refusal names `verdict-<phase>`, the process that will restore the tree; UNPINNED: a recorded `.tdd/verify-<phase>.exit` does not lift the refusal for a live `verify-<phase>.pid` (the `.exit` exemption is for `verdict` only) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: when both a live `verdict-<phase>` and a live `verify-<phase>` process exist under a conductor outside the call, the refusal names `verdict-<phase>`, the process that will restore the tree ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a recorded `.tdd/verify-<phase>.exit` does not lift the refusal for a live `verify-<phase>.pid` (the `.exit` exemption is for `verdict` only) ⟦branch-repair⟧ ⟦criterion 1⟧
+- [ ] The exit 2 list in the header comment of `skills/tdd/scripts/add-ledger-step.sh` states the refusal as the code and the `add-ledger-step.sh` entry in `skills/tdd/SCRIPTS.md` have it: a recorded `.exit` lifts it for a `.tdd/verdict-<phase>.pid` only, never for a `.tdd/verify-<phase>.pid`; only that comment changes, no code and no other file ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 
 ## Extra code this run removed
 
