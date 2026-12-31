@@ -4010,3 +4010,19 @@ def test_diff_prompt_of_a_retire_pins_step_judged_against_a_supersede_base_keeps
 
     assert (code, supersede.replace("{{SUPERSEDE_BASE}}", "abcdef1").strip("\n") in out,
             retire.replace("{{KEPT_PINS}}", "none").strip("\n") in out) == (0, True, True), err
+
+
+def test_6660_the_diff_prompt_carries_the_extra_code_fragment_for_an_extra_code_step_only(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt):
+    path = SCRIPTS / "prompts" / "_verify-diff-extra-code.md"
+    fragment = path.read_text().rstrip("\n") if path.exists() else None
+    extra = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    reasoned = "fix what verify-branch rejected: a cam sticks ⟦diff-checked⟧ ⟦branch-repair⟧"
+    unmarked = extra.replace(" ⟦branch-repair⟧", "")
+    plain = "the dead line is gone ⟦diff-checked⟧ ⟦criterion 2⟧"
+
+    renders = [lint_render(tmp_path, monkeypatch, run_cli, build_verify_prompt, step)
+               for step in (extra, reasoned, unmarked, plain)]
+
+    assert [(code, fragment is not None and fragment in out) for code, out, _ in renders] == [
+        (0, True), (0, False), (0, False), (0, False)]

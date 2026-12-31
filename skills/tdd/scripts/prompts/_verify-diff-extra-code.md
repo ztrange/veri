@@ -1,0 +1,7 @@
+**This is an extra-code step.** REJECT when code of a named behaviour is still there, unless the
+leaf's line says why nothing could be deleted. REJECT, too, when the step deleted or changed any
+other behaviour, or added a test. A call left with its exit code discarded is no reason to REJECT
+when the behaviour has a `NEEDED:` line, and is one when it has not.
+
+Check each `NOT_NEEDED:` behaviour against the issue's goal, its criteria and the spec rows it
+names, and REJECT, naming the behaviour, when one of them asks for it.
