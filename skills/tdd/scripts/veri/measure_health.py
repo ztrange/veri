@@ -20,6 +20,7 @@ from status_stack import ISO_UTC
 NAME = "measure-health"
 SCRIPT = NAME + ".sh"
 USAGE = "usage: %s <n>" % SCRIPT
+MEASUREMENT = "codebase-health.sh"
 TOTAL_SECONDS = "600"
 
 
@@ -70,7 +71,7 @@ def record_figures(n, settled, name):
         with open(output) as f, contextlib.suppress(ValueError):
             figures = next((json.loads(line) for line in f if line.startswith("{")), None)
     if figures is None:
-        sys.stderr.write("%s: codebase-health.sh gave no figures\n" % SCRIPT)
+        sys.stderr.write("%s: %s gave no figures\n" % (SCRIPT, MEASUREMENT))
     else:
         full = [run["seconds"] for run in event_log.events(wt, "test-run")
                 if run["tier"] == "all" and not run.get("reused")]
@@ -91,7 +92,7 @@ def run(n):
     detach = fused.script("detach-command.sh")
     if fused.load_wait(wt, n, NAME) is None:
         with contextlib.redirect_stderr(io.StringIO()):
-            started = fused.call(detach, "start", name, fused.script("codebase-health.sh"), cwd=wt)[0]
+            started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt)[0]
         if started != 0:
             sys.stderr.write("%s: the measurement could not be started\n" % SCRIPT)
             return 0
@@ -101,7 +102,7 @@ def run(n):
     if waited == 2:
         sys.stderr.write("%s: the measurement was given up\n" % SCRIPT)
     if waited == 1:
-        sys.stderr.write("%s: codebase-health.sh exited %s\n" % (SCRIPT, code.strip()))
+        sys.stderr.write("%s: %s exited %s\n" % (SCRIPT, MEASUREMENT, code.strip()))
     if waited == 0:
         record_figures(n, settled, name)
     return 0
