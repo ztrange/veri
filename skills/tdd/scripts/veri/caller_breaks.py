@@ -81,6 +81,13 @@ def start_check(step_run, rows, tests):
                   *command, cwd=wt)
 
 
+def print_unchecked(answers):
+    """Prints each of the <answers> that is `unchecked`."""
+    for line in answers:
+        if line.endswith(break_check.UNCHECKED):
+            print(line)
+
+
 def naming_tests(wt, rows):
     """The test files that name the module or script of a row's file."""
     with contextlib.chdir(wt):
@@ -100,9 +107,7 @@ def start_again(step_run):
     tests = left and naming_tests(wt, left)
     if not tests:
         return False
-    for line in answers:
-        if line.endswith(break_check.UNCHECKED):
-            print(line)
+    print_unchecked(answers)
     start_check(step_run, left, tests)
     return True
 
@@ -143,9 +148,7 @@ def await_answers(step_run, record):
         code = fused.call(DETACH, "wait", LOOK, cwd=wt)[0]
     fused.wait_over(code, LOOK, record)
     answers = break_answers(wt)
-    for line in answers:
-        if line.endswith(break_check.UNCHECKED):
-            print(line)
+    print_unchecked(answers)
     if not every_row_answered(wt):
         raise fused.Stop(LABEL, "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
 
