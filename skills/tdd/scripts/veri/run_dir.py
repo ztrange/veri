@@ -95,6 +95,17 @@ def _gitdir(directory):
         return os.path.join(directory, f.read().strip().removeprefix("gitdir:").strip())
 
 
+def _common_dir(gitdir, lost):
+    """The common directory `gitdir`'s `commondir` leads to, as a str; FileNotFoundError opening with `lost`
+    when it has none. Another OSError from reading it passes through."""
+    pointer = os.path.join(gitdir, "commondir")
+    try:
+        with open(pointer) as f:
+            return os.path.join(gitdir, f.read().strip())
+    except FileNotFoundError as error:
+        raise FileNotFoundError(f"{lost} no {pointer}") from error
+
+
 def main_tree_from_files(start=None):
     """The main working tree of the checkout at or above `start` (default: the current directory), found by
     reading `.git` files, starting no process. Walks up to the first `.git`; none up to the root answers `start`.
@@ -117,12 +128,7 @@ def main_tree_from_files(start=None):
     lost = f"{directory}: its main working tree cannot be found,"
     if os.path.isdir(os.path.join(gitdir, "objects")):
         return directory
-    pointer = os.path.join(gitdir, "commondir")
-    try:
-        with open(pointer) as f:
-            common = os.path.join(gitdir, f.read().strip())
-    except FileNotFoundError as error:
-        raise FileNotFoundError(f"{lost} no {pointer}") from error
+    common = _common_dir(gitdir, lost)
     worktree = None
     for name in ("config.worktree", "config"):
         config = os.path.join(common, name)
