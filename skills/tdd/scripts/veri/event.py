@@ -1,5 +1,6 @@
 """event.sh's mark, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import contextlib
 import dataclasses
 import errno
@@ -153,16 +154,11 @@ class RunPlace:
     journal_only_on_main: bool = False
 
 
-@dataclasses.dataclass(frozen=True)
-class AppendedLine:
-    top: str
-    context: dict
-    event: bytes
-    ts: int
+AppendedLine = collections.namedtuple("AppendedLine", "top context event ts")
 
 
 def publish_line(appended, journal, run):
-    top, context, event, ts = appended.top, appended.context, appended.event, appended.ts
+    top, context, event, ts = appended
     METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
     if journal and (event in METRICS_EVENTS or (event, context.get(b"actor")) == (b"usage", b"conductor")):
         write_metrics(top, os.fsdecode(context[ISSUE]), journal, run=run)
