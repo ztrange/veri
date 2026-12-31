@@ -9,8 +9,7 @@ def missing(name, step, text_of_step, repairs_ci):
     if name.startswith(("verify-red", "verify-green")):
         if not work_tree_hash():
             return "the work-tree hash could not be computed"
-        text = text_of_step() if step else None
-        if text is None or not pass_marker_current(text):
+        if not step or (text := text_of_step()) is None or not pass_marker_current(text):
             return f"step {step or '(unset)'} has no current check-earlier pass marker" \
                    " (run tests-frozen.sh check-earlier first)"
     return None
