@@ -91,3 +91,16 @@ def test_6679_outlast_leaf_keeps_asking_until_an_owner_alive_over_three_polls_is
 
     assert (slept, printed_before_each_sleep, capsys.readouterr().out) == (
         [run_step.LEAF_POLL] * 4, [""] * 4, "waited for leaf verify-green (pid %d)\n" % os.getpid())
+
+
+def test_6679_outlast_leaf_names_an_owner_that_gives_a_pid_and_no_name_with_a_question_mark(
+        monkeypatch, capsys, tmp_path):
+    run_step = importlib.import_module("veri.run_step")
+    wt = tmp_path / "wt"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".tdd" / "leaf.owner").write_text("%d\n" % os.getpid())
+    monkeypatch.setattr(run_step, "SLEEP", lambda _: (wt / ".tdd" / ".exit").write_text("0\n"))
+
+    run_step.outlast_leaf(str(wt))
+
+    assert capsys.readouterr().out == "waited for leaf ? (pid %d)\n" % os.getpid()
