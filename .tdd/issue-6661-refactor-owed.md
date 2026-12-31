@@ -30,3 +30,4 @@ taken | Leaky Scope: Move Statements into Function — `REMOVE` and `REBUILD` in
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_diff_step.py` is 1468 lines; the caller-break cases could move to their own test file
 - test-only | Mysterious Name: Change Function Declaration — `test_6574_a_kept_pin_or_caller_break_marker_counts_only_at_the_start_of_a_report_line` still names a kept-pin marker, but its body only checks `CALLER_BREAK:`
 not-done | no-progress | Leaky Scope: Move Statements into Function — `REMOVE` and `REBUILD` in `skills/tdd/scripts/veri/caller_breaks.py` are module-level names used only by `append_rebuilds`
+taken | Leaky Scope: Move Statements into Function — the module-level `REMOVE` and `REBUILD` in `skills/tdd/scripts/veri/caller_breaks.py` are used only by `append_rebuilds`. Not applied, because it is not duplication removal.
