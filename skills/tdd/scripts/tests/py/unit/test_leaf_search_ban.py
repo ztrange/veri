@@ -289,3 +289,9 @@ def test_6708_without_passes_the_value_of_an_xargs_option_that_takes_one(option,
     command_prefix = importlib.import_module("veri.command_prefix")
 
     assert command_prefix.without(["xargs", option, value, "find", "/"]) == ["find", "/"]
+
+
+def test_6708_without_passes_an_xargs_that_follows_a_prefix_or_a_var_value_word():
+    command_prefix = importlib.import_module("veri.command_prefix")
+
+    assert [command_prefix.without([word, "xargs", "find", "/"]) for word in ("sudo", "A=1")] == [["find", "/"]] * 2
