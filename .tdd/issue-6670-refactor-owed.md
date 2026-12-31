@@ -68,3 +68,4 @@ applied | 876dfc600c4592cee79b2b058c24db7b737e510c | Long Function: Extract Func
 - test-only | Duplicated Code: Extract Function — the bare and no-main-tree cases in test_run_dir.py repeat the raise, message and assertion-tuple block; one helper could hold it, keeping the expected values literal
 - test-only | Duplicated Code: Extract Function — the linked-worktree cases in test_run_dir.py repeat the admin directory, `commondir` and `.git` file setup; a builder could hold it
 - test-only | Large Module: Move Function — test_run_dir.py is over 400 lines; the `main_tree_from_files` cases could move to their own test file
+taken | Leaky Scope: Move Statements into Function — move the one line of `_is_bare` into `_linked_common_dir`, its only caller, in skills/tdd/scripts/veri/run_dir.py
