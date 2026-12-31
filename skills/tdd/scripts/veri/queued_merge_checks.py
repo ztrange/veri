@@ -130,7 +130,7 @@ def changed(worktree, checked):
 def tip_checks(worktree, stack):
     """The fast tier and prose-owed.sh on the rebased tip in <worktree>: 0 green, 1 red or a unit owing a grade, 2 no
     answer."""
-    found = common.start("detect-test-command.sh", "--tier", "fast", cwd=worktree, capture=True)
+    found = common.start(common.Script("detect-test-command.sh", cwd=worktree, capture=True), "--tier", "fast")
     fast = found.stdout.strip()
     if found.returncode or not fast:
         common.say("no fast-tier command for the rebased tip (detect-test-command.sh exited %d); nothing pushed to "
@@ -139,7 +139,7 @@ def tip_checks(worktree, stack):
     if subprocess.run(["sh", "-c", fast], cwd=worktree).returncode:
         common.say("the fast tier (%s) is red on the rebased tip; nothing pushed to %s" % (fast, stack))
         return 1
-    owed = common.start("prose-owed.sh", worktree, cwd=worktree).returncode
+    owed = common.start(common.Script("prose-owed.sh", cwd=worktree), worktree).returncode
     if owed:
         common.say("prose-owed.sh exited %d on the rebased tip; nothing pushed to %s" % (owed, stack))
         return 1 if owed == 1 else 2

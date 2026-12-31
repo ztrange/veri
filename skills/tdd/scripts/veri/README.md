@@ -1330,7 +1330,7 @@ The content and tip checks both of `queued_merge`'s joins share.
 
 ## queued_merge_common
 The git and process helpers `queued_merge`'s jobs share; each takes the worktree, or the merge lock holder's `pid`, it acts on.
-- `start(name, *args, scripts=SCRIPTS, cwd=None, capture=False)`: runs the sibling script `name`, the `CompletedProcess`, exit 2 when it cannot be started; `script(name, *args, scripts=SCRIPTS, cwd=None)`: its exit code. `SCRIPTS`: the scripts directory this module runs from.
+- `start(call, *args)`, `call` a `Script(name, scripts=SCRIPTS, cwd=None, capture=False)`: runs the sibling script `name`, the `CompletedProcess`, exit 2 when it cannot be started; `script(name, *args, scripts=SCRIPTS, cwd=None)`: its exit code. `SCRIPTS`: the scripts directory this module runs from.
 - `gate(pid, *cmd, keep=False, cwd=None)`: the exit code of `cmd` under `merge-lock.sh gate`. `network_gate(pid, *cmd, keep=False, limit=NETWORK)`: that gate for a network call, bounded, answering the `CompletedProcess`.
 - `bounded(argv, limit, **kwargs)`: `argv` under `github.bounded_group`, a call that timed out or could not start answering 2. `NETWORK`: `VERI_GIT_NETWORK_TIMEOUT`'s name.
 - `lock_said(code, doing)`: a `merge-lock.sh` call's exit `code`, a failure said as `doing` the lock; returns `code`.

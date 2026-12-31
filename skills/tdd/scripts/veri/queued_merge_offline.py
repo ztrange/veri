@@ -229,7 +229,7 @@ def _full_gate(worktree, stack):
     Veri-Suite trailer's value, or on red the failed cases): 0 "passed" green, 0 "not gated" with no command (said in
     one stderr line), 1 red, 2 when the command cannot be read. The run's output is captured, then written out as it
     came."""
-    found = common.start("detect-test-command.sh", "--tier", "all", cwd=worktree, capture=True)
+    found = common.start(common.Script("detect-test-command.sh", cwd=worktree, capture=True), "--tier", "all")
     full = found.stdout.strip()
     if found.returncode not in (0, 3):
         common.say("detect-test-command.sh --tier all exited %d; the local %s not moved" % (found.returncode, stack))

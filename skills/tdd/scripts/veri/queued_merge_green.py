@@ -112,7 +112,7 @@ def _green_tip(clone, stack, red, pid):
 
 
 def _green_run(worktree, stack, tip, red):
-    found = common.start("detect-test-command.sh", "--tier", "all", cwd=worktree, capture=True)
+    found = common.start(common.Script("detect-test-command.sh", cwd=worktree, capture=True), "--tier", "all")
     full = found.stdout.strip()
     if found.returncode not in (0, 3) or not full:
         common.say("no all-tier command for the local %s's tip (detect-test-command.sh --tier all exited %d%s), so no "
