@@ -215,6 +215,21 @@ def test_ready_check_with_no_argument_in_a_submodule_checkout_checks_that_checko
     assert lines and lines[-1] == "ready", (ran.stdout, ran.stderr)
 
 
+@pytest.mark.process("ready-check.sh, a /bin/sh shim over veri/ready_check.py, run as a subprocess with no argument in a linked worktree of a bare repository")
+def test_ready_check_with_no_argument_in_a_linked_worktree_of_a_bare_repository_exits_2_6671(tmp_path):
+    repo, env = build_ready_repo(tmp_path)
+    bare = tmp_path / "bare.git"
+    subprocess.run(["git", "clone", "-q", "--bare", str(repo), str(bare)], cwd=tmp_path, check=True, capture_output=True)
+    linked = tmp_path / "bwt"
+    _git(bare, "worktree", "add", "-q", str(linked), "main")
+    shutil.copytree(repo / ".claude", linked / ".claude", dirs_exist_ok=True)
+    ran = subprocess.run([str(SCRIPTS / "ready-check.sh")], cwd=linked, capture_output=True, text=True, env=env)
+
+    assert ran.returncode == 2, (ran.returncode, ran.stdout, ran.stderr)
+    assert ran.stdout == "", (ran.stdout, ran.stderr)
+    assert any("main working tree cannot be found" in line for line in ran.stderr.splitlines()), ran.stderr
+
+
 @pytest.mark.process("ready-check.sh, a /bin/sh shim over veri/ready_check.py, run as a subprocess in a repository where no workflow triggers on pull_request but VERI_CI_ON_PR is set")
 def test_issue_3055_ready_check_with_no_pull_request_workflow_but_veri_ci_on_pr_set_exits_0_with_the_row_ok(tmp_path):
     repo, env = build_ready_repo(tmp_path)
