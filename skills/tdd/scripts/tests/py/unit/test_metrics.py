@@ -2943,3 +2943,22 @@ def test_6644_the_conductor_in_rework_is_its_cost_times_the_leaves_share_of_reje
 
     assert [line for line in lines if line.startswith("Rework:")] == [
         "Rework: rejected=0.50 repairs=0.75 lost=0.30 conductor=3.10 total=5.40"]
+
+
+def test_6644_one_unpriced_conductor_session_beside_a_priced_one_leaves_conductor_and_total_off_the_rework_line(
+        tmp_path, monkeypatch, capsys, metrics):
+    def spent(ts, actor, attempt, dollars, verdict=None):
+        return leaf("1", ts, actor, "green", attempt, 10, usage=cost(1, dollars, (1, 1, 1, 1)), verdict=verdict)
+
+    write_log(tmp_path, spent(100, "developer", 1, "0.40") + spent(120, "verifier", 1, "0.10", "REJECT")
+              + spent(140, "developer", 2, "0.20") + spent(160, "verifier", 2, "0.05", "PASS"))
+    turn = {"type": "assistant", "message": {"model": "mystery-9", "usage": {"input_tokens": 10, "output_tokens": 5}}}
+    sessions = [{"type": "system", "subtype": "init"},
+                {"type": "result", "total_cost_usd": 1.25, "num_turns": 40},
+                {"type": "system", "subtype": "init"}, turn]
+    (tmp_path / ".tdd" / "conductor-108.log").write_text("".join(json.dumps(r) + "\n" for r in sessions))
+    monkeypatch.chdir(tmp_path)
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("Rework:")] == ["Rework: rejected=0.50 repairs=0.00 lost=0.00"]
