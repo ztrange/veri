@@ -166,16 +166,25 @@ def test_6715_an_extra_code_prompt_with_no_removed_behaviour_has_nothing_added_a
         assert code == 0, err
         return rendered + [out.encode()]
 
-    seen, unlisted = [], []
+    fragments = [(SCRIPTS / "prompts" / name).read_bytes().rstrip(b"\n")
+                 for name in ["_develop-diff-extra-code.md"] * 2 + ["_verify-diff-extra-code.md"]]
+    seen = []
     for plan in (None, "# Plan for #12\n\n- [ ] %s\n" % step):
         if plan:
             (tmp_path / "issue-12.md").write_text(plan)
-        seen.append(prompts())
-        with monkeypatch.context() as patch:
-            patch.setattr(extra_code, "removed_listing", lambda spec: b"")
-            unlisted.append(prompts())
+        for fragment, prompt in zip(fragments, prompts(), strict=True):
+            after = prompt.partition(fragment)[2].lstrip(b"\n").split(b"\n")[0]
+            last = prompt.rstrip(b"\n").rsplit(b"\n", 1)[1]
+            seen.append((after, last, prompt.count(b"already removed")))
 
-    added = [prompt.count(b"already removed") - bare.count(b"already removed")
-             for with_listing, without in zip(seen, unlisted, strict=True)
-             for prompt, bare in zip(with_listing, without, strict=True)]
-    assert (added, seen) == ([0] * 6, unlisted)
+    assert seen == [
+        (b"### The issue's behavior spec (context only)",
+         b"REPORT-FORMAT diff-possible-bug | keys POSSIBLE-BUG: | suite exempt: the strengthened case was reverted, "
+         b"so nothing changed and no suite ran", 1),
+        (b"### The verifier's rejection reason (address exactly this)",
+         b"REPORT-FORMAT revise-diff-possible-bug | keys POSSIBLE-BUG: | suite exempt: the strengthened case was "
+         b"reverted, so nothing changed and no suite ran", 1),
+        (b"PASS if the diff satisfies the step's criterion. REJECT, naming where the diff falls short,",
+         b"A reply without the `VERDICT:` line counts as a system failure, not as an answer, and the conductor pays "
+         b"for the whole verification again.", 1),
+    ] * 2
