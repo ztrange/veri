@@ -145,6 +145,7 @@ Seconds the machine was not running inside that span: 0 s, excluded from it.
 Steps done: 4 of 4 planned.
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/999.
 Lane: lane-x
+Rework: rejected=1.17 repairs=0.00 lost=0.30 conductor=1.00 total=6.62
 Suite flakes: a_test.py, b_test.py.
 Cost is every leaf of the run, and the conductor own spending.
 Conductor own spending: $2.68 over 6 turns, in 2 sessions, on opus (estimate).
@@ -286,4 +287,4 @@ Green rejects by route: none
 def test_the_rich_journal_renders_the_whole_page_byte_for_byte(tmp_path, monkeypatch, metrics):
     page = rich_report(tmp_path, monkeypatch, metrics)
 
-    assert re.sub(r"(?m)^(Wall time for the issue: \d+ s).*", r"\1", re.sub(r"(?m)^(GitHub calls:|Rework: ).*\n", "", page)) == EXPECTED
+    assert re.sub(r"(?m)^(Wall time for the issue: \d+ s).*", r"\1", re.sub(r"(?m)^(GitHub calls:).*\n", "", page)) == EXPECTED
