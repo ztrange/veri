@@ -57,7 +57,7 @@ def open_tool_call(text, head_of):
     if found is None:
         return None
     call, seconds = found
-    return f"{_label(call, head_of)} ({int(seconds)}s)"
+    return f"{_label(call, head_of)} ({seconds}s)"
 
 
 def lock_waited(marker):

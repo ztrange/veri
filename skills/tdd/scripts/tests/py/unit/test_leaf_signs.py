@@ -382,3 +382,17 @@ def test_leaf_end_is_none_while_the_leaf_runs_or_when_the_exit_code_file_appears
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
     assert leaf_signs.leaf_end(types.SimpleNamespace(poll=poll), str(rcfile)) is None
+
+
+def test_open_tool_call_prints_fractional_and_non_numeric_elapsed_seconds_as_they_are():
+    open_tool_call = importlib.import_module("veri.leaf_signs").open_tool_call
+
+    def call_after(seconds):
+        records = [
+            {"message": {"content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}},
+            {"type": "tool_progress", "parent_tool_use_id": "a", "elapsed_time_seconds": seconds},
+        ]
+        return open_tool_call("".join(json.dumps(record) + "\n" for record in records), str)
+
+    assert call_after(1.5) == "Read (1.5s)"
+    assert call_after("soon") == "Read (soons)"
