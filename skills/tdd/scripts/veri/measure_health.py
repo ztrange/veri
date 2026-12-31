@@ -102,7 +102,7 @@ def run(n):
             sys.stderr.write(STDERR_PREFIX + "the measurement could not be started\n")
             return 0
         fused.save_wait(wt, n, NAME, name, {})
-    waited, code, _ = fused.call(detach, "wait", name, "--total", total_seconds, cwd=wt)
+    waited, code, _ = fused.call(detach, "wait", name, "--total", total_seconds, cwd=wt, err=".tdd/%s.wait.err" % name)
     if waited == 3:
         raise fused.Waiting(name)
     if waited == 2:

@@ -121,6 +121,35 @@ def test_6606_a_measurement_past_its_600_second_total_is_given_up_with_one_stder
     assert len(err.splitlines()) == 1, err
 
 
+def test_6606_the_line_detach_command_writes_on_giving_up_goes_to_the_wait_err_file_leaving_one_stderr_line(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    stopped = "detach-command.sh: still running past --total 600 seconds; stopped its process group\n"
+
+    def fake(name, *args, cwd=None, env=None, err=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "wait":
+            if err is None:
+                return 2, "", stopped
+            with open(os.path.join(str(cwd), err), "w") as f:
+                f.write(stopped)
+            return 2, "", ""
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, err
+    assert len(err.splitlines()) == 1, err
+    assert (wt / ".tdd" / "issue-12-codebase-health.wait.err").read_text() == stopped
+
+
 @pytest.mark.parametrize("status", [3, 1, 2])
 def test_6606_a_measuring_command_that_exits_non_zero_is_one_stderr_line_naming_its_code_and_no_event(
         status, monkeypatch, run_cli, tmp_path):
