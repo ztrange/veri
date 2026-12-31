@@ -565,6 +565,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `key(behaviour)`: the form two spellings of one behaviour compare equal in.
 - `unjudged(step, lines)`: the behaviours an extra-code step names without exactly one reasoned line among `lines`.
 - `judged(step, lines)`: an extra-code step's text with `lines` before its trailing markers.
+- `removed(plan)`: the behaviours a ledger's extra-code steps name that its `## Extra code this run removed` section gives a reason for, without the reasons.
 - `repairs(step, needed)`: one red/green `⟦branch-repair⟧` step per behaviour an extra-code step names that a line of `needed` gives a reason for; `needed` is the leaf's `NEEDED:` lines, its `NOT_NEEDED:` ones going to the pull request's `## Extra code this run removed`, and such a step's Red may not pass before its code is written.
 - `REJECTED`: the phrase that precedes the behaviour in the text of a `⟦branch-repair⟧` step.
 

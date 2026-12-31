@@ -43,6 +43,16 @@ def reasoned(lines):
     return found
 
 
+def removed(plan):
+    """The behaviours <plan>'s extra-code steps name that its removed section gives a reason for."""
+    section = plan.partition("\n## Extra code this run removed\n")[2]
+    found = reasoned(line.removeprefix("- ") for line in section.split("\n"))
+    bodies = (ledger.body(each.text) for each in ledger.ledger_steps(plan))
+    return [behaviour for body in bodies
+            for behaviour in named(body.removesuffix(ledger.trailing_markers(body)))
+            if key(behaviour) in found]
+
+
 def repairs(step, needed):
     """One red/green step per behaviour <step> names that a line of <needed> gives a reason for, and one per line
     with a reason naming none of them."""
