@@ -989,6 +989,40 @@ def test_6661_a_caller_break_row_the_second_run_leaves_without_an_answer_stops_t
     assert (diff.wt / ".tdd" / "issue-12.md").read_text() == ledger
 
 
+def test_6661_a_caller_break_row_the_second_run_leaves_unchecked_still_gets_its_pair_of_steps(diff, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    caller_breaks = importlib.import_module("veri.caller_breaks")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / "app.py").write_text("one = strip(a)\n")
+    row = "CALLER_BREAK: app.py | strip(a) | strip(z)"
+    (diff.wt / ".tdd" / "develop-diff.out").write_text(row + "\nSUITE: make unit 1 passed\n")
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    monkeypatch.setattr(caller_breaks, "naming_tests", lambda *a: ["tests/test_slow_app.py"])
+    runs = [row + ": unpinned\n", row + ": unchecked\n"]
+
+    class Runs(Fake):
+        """Each started check prints the next of <runs>."""
+
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-command.sh" and args[0] == "start":
+                (diff.wt / ".tdd" / "caller-breaks.out").write_text(runs.pop(0))
+            return super().__call__(name, *args, **kw)
+
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    code, out, err, fake = diff(step=step, fake=Runs({("git", "rev-list"): (0, STEP_BASE + "\n")}))
+
+    assert (code, runs, fake.launched()) == (0, [], ["verdict-diff"]), (out, err)
+    ledger = (diff.wt / ".tdd" / "issue-12.md").read_text()
+    added = [line for line in ledger.split(step + "\n", 1)[1].splitlines() if line.startswith("- [ ] ")]
+    assert ["⟦diff-checked⟧" in line for line in added] == [True, False], ledger
+    assert ["⟦replacement⟧" in line for line in added] == [False, True], ledger
+
+
 def test_6574_a_caller_break_rows_escaped_pipe_reaches_break_check_as_a_pipe_unless_the_file_holds_it_escaped(
         diff, monkeypatch):
     case_history = importlib.import_module("veri.case_history")
