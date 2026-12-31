@@ -523,6 +523,15 @@ def test_green_rejects_settle_of_a_reroute_with_a_kind_gives_the_reject_of_its_s
     assert [row[2] for row in green.rows] == ["test-defect"]
 
 
+def test_green_rejects_settle_of_a_reroute_with_no_kind_gives_the_reject_of_its_step_an_empty_route():
+    green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
+    green.add("one", {"attempt": "1", "check": "tests", "reason": "red suite"})
+
+    green.settle("reroute", "one", {"event": "reroute", "step": "one"})
+
+    assert [row[2] for row in green.rows] == [""]
+
+
 def test_green_rejects_settle_of_a_reroute_of_one_step_leaves_another_steps_route_none():
     green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
     green.add("one", {"attempt": "1", "check": "tests", "reason": "red suite"})
