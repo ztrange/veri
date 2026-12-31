@@ -366,6 +366,32 @@ def test_functions_tested_counts_both_of_two_called_line_1_functions_of_one_name
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 2), err
 
 
+@pytest.mark.process("git ls-files and a real pytest run by the fast command, over two code files of one name")
+def test_functions_tested_counts_the_called_functions_of_each_of_two_code_files_of_one_name_in_two_folders(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "left").mkdir()
+    (repo / "left" / "shared.py").write_text("def called():\n    return 1\n\n\ndef never():\n    return 0\n")
+    (repo / "right").mkdir()
+    (repo / "right" / "shared.py").write_text(
+        "def called():\n    return 2\n\n\ndef also_called():\n    return 3\n\n\ndef never():\n    return 0\n")
+    (repo / "test_cases.py").write_text(
+        "import left.shared\n"
+        "import right.shared\n\n\n"
+        "def test_calls_them():\n"
+        "    assert (left.shared.called(), right.shared.called(), right.shared.also_called()) == (1, 2, 3)\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 5, 3), err
+
+
 @pytest.mark.process("git ls-files and a real python3 script as the fast command, which calls no line-1 function")
 def test_functions_tested_is_still_given_when_the_fast_run_calls_no_line_1_function(
         tmp_path, run_cli, monkeypatch, request):
