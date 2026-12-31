@@ -483,3 +483,13 @@ def test_green_rejects_settle_of_a_revise_of_their_step_gives_both_rows_the_rout
     green.settle("revise", "one", {"event": "revise", "step": "one", "phase": "green"})
 
     assert [row[2] for row in green.rows] == ["revise", "revise"]
+
+
+def test_green_rejects_settle_of_a_revise_of_one_step_leaves_another_steps_route_none():
+    green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
+    green.add("one", {"attempt": "1", "check": "tests", "reason": "red suite"})
+    green.add("two", {"attempt": "1", "check": "scope", "reason": "extra file"})
+
+    green.settle("revise", "one", {"event": "revise", "step": "one", "phase": "green"})
+
+    assert [(row[0], row[2]) for row in green.rows] == [("one", "revise"), ("two", None)]
