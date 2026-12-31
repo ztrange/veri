@@ -1403,6 +1403,21 @@ def test_6715_a_needed_line_for_a_behaviour_the_extra_code_step_does_not_name_ap
     assert at < fake.names().index("step-tick.sh")
 
 
+def test_6715_a_needed_line_with_no_reason_for_a_behaviour_the_extra_code_step_does_not_name_appends_no_step(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
+    held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
+            "NEEDED: a pawl catches |\n")
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, _ = diff(step=step, report=held)
+
+    assert code == 0, out + err
+    steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
+    added = [line.removeprefix("- [ ] ") for line in steps if line not in (LEDGER % step).split("\n")]
+    behaviours = [line.partition("what verify-branch rejected: ")[2].partition(" ⟦branch-repair⟧")[0] for line in added]
+    assert behaviours == ["a cam lifts"], steps
+
+
 def test_6660_a_refused_append_of_the_needed_steps_stops_exit_2_and_does_not_tick_the_extra_code_step(diff):
     step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
     ledger = diff.wt / ".tdd" / "issue-12.md"
