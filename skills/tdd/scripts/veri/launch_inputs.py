@@ -9,7 +9,7 @@ def unusable(argv, step):
     """None for usable inputs; `argv` is the leaf's name and command, `step` the value of VERI_STEP."""
     if "VERI_STEP" in tunables.environment() and not step:
         return "VERI_STEP is set but empty"
-    if "--step" in argv and argv[argv.index("--step") + 1:][:1] == [""]:
+    if "" in argv:
         return "--step is empty"
     if os.path.basename(argv[1]) == "run-leaf.sh":
         if len(argv) < 3:
