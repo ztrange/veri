@@ -1584,6 +1584,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 - `launch_verdict(where, ctx, settled)`: verdict-diff's launch, stopping at `where`: the one set of `run-verdict.sh` arguments `diff-step.sh` and `revise_verdict`'s re-verify share.
 - `reject_unjudged(step_run, reject)`: the check of an extra-code step on its leaf's report, which `diff_step` and `revise_checks` share, each passing its own `reject` callable, which is called as `reject(step_run, "verify", reason)` when a behaviour the step names does not have exactly one `NEEDED:` or `NOT_NEEDED:` line with a reason.
+- `judged_text(step_run)`: the verifier's step text, an extra-code step's with its leaf's `NEEDED:` and `NOT_NEEDED:` lines; `revise_checks` hands a revised extra-code step's to the re-verify.
 
 ## assertion_change
 - `diff_names(wt, base, *flags)`: what `git diff --name-only` prints for the commits since `base`.

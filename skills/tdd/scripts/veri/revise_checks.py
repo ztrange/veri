@@ -184,6 +184,7 @@ def diff_checks(ctx, settled):
     revised = ctx._replace(values=dict(values, leaf=leaf))
     if extra_code.recognises(step):
         diff_step.reject_unjudged(revised, refuse)
+        ctx = ctx._replace(values=dict(values, judged=diff_step.judged_text(revised)))
     if ledger.has_kind(step, ledger.RETIRE_PINS_MARK):
         if retire_pins.start_checks(revised, refuse):
             fused.save_wait(wt, n, revise_verdict.NAME, caller_breaks.LOOK, values)

@@ -2145,3 +2145,29 @@ def test_6660_a_revised_extra_code_step_whose_revise_report_lacks_a_line_for_a_b
     assert (code, fake.launched()) == (3, ["revise-diff-2"]), out + err
     said = (revise.wt / ".tdd" / "verify-diff.reason").read_text()
     assert ("a spring recoils" in said, "a cam lifts" in said) == (True, False)
+
+
+class EchoesReport(Fake):
+    """extract-result.sh answers the report it is handed, so each leaf's own lines are told apart."""
+
+    def __call__(self, name, *args, **kw):
+        answered = super().__call__(name, *args, **kw)
+        return (0, kw["stdin"], "") if os.path.basename(name) == "extract-result.sh" else answered
+
+
+def test_6660_a_revised_extra_code_steps_verifier_is_handed_the_revise_reports_lines_not_the_first_attempts(revise):
+    extra_code = importlib.import_module("veri.extra_code")
+    step = extra_code.step(["a cam lifts"])
+    _diff_files(revise, step=step)
+    (revise.wt / ".tdd" / "develop-diff.out").write_text("SUITE: ok\nNOT_NEEDED: a cam lifts | nothing asks for it\n")
+    (revise.wt / ".tdd" / "revise-diff-1.out").write_text(
+        "OUTCOME: REWRITTEN\nSUITE: ok\nNEEDED: a cam lifts | the goal asks for it\n")
+    revise(argv=("12", "diff"), missing=("red-half",),
+           fake=EchoesReport({("wait-leaf.sh", "revise-diff-1"): (3, "")}))
+
+    code, out, err, fake = revise(argv=("12", "diff"), missing=("red-half",),
+                                  fake=EchoesReport({("wait-leaf.sh", "verdict-diff"): (3, "")}))
+
+    assert (code, fake.launched()) == (3, ["verdict-diff"]), out + err
+    launch = fake.call("detach-leaf.sh")[1]
+    assert launch[launch.index("--step") + 1] == extra_code.judged(step, ["NEEDED: a cam lifts | the goal asks for it"])
