@@ -49,8 +49,9 @@ def repairs(step, needed):
     found = reasoned(needed)
     behaviours = named(step.removesuffix(ledger.trailing_markers(step)))
     keys = {key(behaviour) for behaviour in behaviours}
-    unnamed = [ledger.flat(re.match(r"(?:`[^`]*`|[^|])*", line)[0]) for line in needed
-               if (given := reasoned([line])) and keys.isdisjoint(given)]
+    heads = [(re.match(r"(?:`[^`]*`|[^|])*", line)[0], line) for line in needed]
+    unnamed = [ledger.flat(head) for head, line in heads
+               if line[len(head) + 1:].strip() and keys.isdisjoint(reasoned([line]))]
     return ["fix %s%s %s" % (REJECTED, behaviour, ledger.BRANCH_REPAIR_MARK)
             for behaviour in [each for each in behaviours if key(each) in found] + unnamed]
 
