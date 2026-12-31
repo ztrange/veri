@@ -302,6 +302,15 @@ class _Prompt:
         removed = extra_code.removed(read_ledger(re.sub(r"-spec\.md$", ".md", spec)))
         return f"\n\nBehaviours this run has already removed:{_bullets(removed)}".encode()
 
+    def _apply_rejection_reason(self):
+        """Rewords the rejection reason for the phase, and grants the test edit its `TEST_CHANGE:` lines call for."""
+        phase, revised_phase, values = self.parsed.phase, self.parsed.revised_phase, self.values
+        values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
+        if (phase, revised_phase) == ("revise", "refactor") and re.search(
+                rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
+            values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason "
+                                       b"name, and the helpers they call, only to put the lost check back.")
+
     def filled(self, text):
         """`text` with its placeholders filled from `self.values`, or a `Refusal`."""
         parsed, chosen, values = self.parsed, self.chosen, self.values
@@ -309,11 +318,7 @@ class _Prompt:
         spec, step = args[0], args[1]
         prompts_b = os.fsencode(PROMPTS)
         freeze = [f"{PROMPTS}/{name}" for name in chosen.freeze]
-        values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
-        if (phase, revised_phase) == ("revise", "refactor") and re.search(
-                rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
-            values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason "
-                                       b"name, and the helpers they call, only to put the lost check back.")
+        self._apply_rejection_reason()
         values["REPLACES_CASE"] += self._replaces_case_addendum()
         if chosen.marked.get(TEST_QUALITY_SLOT) == "_develop-diff-extra-code.md":
             values[TEST_QUALITY_SLOT] += self._removed_behaviours()
