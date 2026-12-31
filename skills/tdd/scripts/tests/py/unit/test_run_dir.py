@@ -609,3 +609,18 @@ def test_main_tree_from_files_reads_a_bare_mark_value_in_any_case_as_a_bare_mark
             run_dir.main_tree_from_files(tmp_path / "bwt")
 
         assert str(caught.value).endswith(" is bare"), value
+
+
+def test_main_tree_from_files_reads_a_bare_value_merely_containing_a_true_spelling_as_not_bare_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    for value in ("untrue", "trueish", "10x"):
+        (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = %s\n" % value)
+
+        assert run_dir.main_tree_from_files(tmp_path / "bwt") == str(tmp_path / "project"), value

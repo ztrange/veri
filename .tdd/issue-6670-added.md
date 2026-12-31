@@ -18,7 +18,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a non-zero integer `core.bare` counts as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: an integer `core.bare` with a k, m or g suffix counts as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `core.bare` values are matched in any case ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `core.bare` must match a true spelling in full, not merely contain one ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: `core.bare` must match a true spelling in full, not merely contain one ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `core.worktree` in `config.worktree` takes precedence over the one in `config` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the search above a linked worktree compares git directories by real path, so symlinks are followed ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the `core.worktree` checkout check compares git directories by real path ⟦passes-at-base⟧ ⟦branch-repair⟧
