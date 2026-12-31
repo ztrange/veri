@@ -7,11 +7,12 @@ REJECTED = "what verify-branch rejected: "
 PREFIX = "delete the extra code of " + REJECTED
 SEPARATOR = "; "
 INSIDE = ";\N{NO-BREAK SPACE}"
+REPAIR_MARK = "⟦branch-repair⟧"
 
 
 def step(behaviours):
     held = (ledger.unmarked(behaviour).replace(SEPARATOR, INSIDE) for behaviour in behaviours)
-    return PREFIX + "%s ⟦diff-checked⟧ ⟦branch-repair⟧" % SEPARATOR.join(held)
+    return PREFIX + "%s ⟦diff-checked⟧ %s" % (SEPARATOR.join(held), REPAIR_MARK)
 
 
 def recognises(step):
@@ -46,7 +47,7 @@ def reasoned(lines):
 def repairs(step, needed):
     """One red/green step per behaviour <step> names that a line of <needed> gives a reason for."""
     found = reasoned(needed)
-    return ["fix %s%s ⟦branch-repair⟧" % (REJECTED, behaviour)
+    return ["fix %s%s %s" % (REJECTED, behaviour, REPAIR_MARK)
             for behaviour in named(step.removesuffix(ledger.trailing_markers(step))) if key(behaviour) in found]
 
 

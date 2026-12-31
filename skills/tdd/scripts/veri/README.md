@@ -432,6 +432,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `judged(step, lines)`: an extra-code step's text with `lines` before its trailing markers.
 - `repairs(step, needed)`: one red/green `⟦branch-repair⟧` step per behaviour an extra-code step names that a line of `needed` gives a reason for; `needed` is the leaf's `NEEDED:` lines, its `NOT_NEEDED:` ones going to the pull request's `## Extra code this run removed`, and such a step's Red may not pass before its code is written.
 - `REJECTED`: the phrase that precedes the behaviour in the text of a `⟦branch-repair⟧` step.
+- `REPAIR_MARK`: the mark of a `⟦branch-repair⟧` step.
 
 ## pid_file
 - `number_in(file)`: the number on a pid file's first line, `None` when missing or malformed.

@@ -162,9 +162,9 @@ def repair(n, wt):
     unpinned = [UNPINNED_RE.sub("", line) for line in reason.split("\n") if UNPINNED_RE.match(line)]
     unpinned = [line for line in unpinned if extra_code.key(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
-    repair_mark = "⟦branch-repair⟧"
     closed = [ledger.body(step.text).removesuffix(ledger.trailing_markers(step.text))
-              for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)]
+              for step in held
+              if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, extra_code.REPAIR_MARK)]
     repaired = {extra_code.key(behaviour) for body in closed
                 for behaviour in (body.partition(extra_code.REJECTED)[2], *extra_code.named(body))} - {""}
     plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
@@ -175,7 +175,7 @@ def repair(n, wt):
         return reject_branch(n, wt)
     steps = [extra_code.step(unpinned)] if unpinned else []
     steps = steps or ["fix " + extra_code.REJECTED + "%s ⟦diff-checked⟧ %s" % (
-        ledger.flat(plain) or "see .tdd/verify-branch.reason", repair_mark)]
+        ledger.flat(plain) or "see .tdd/verify-branch.reason", extra_code.REPAIR_MARK)]
     here = fused_step.StageRun("1", wt, n)
     code = fused_step.append_repair(here, steps, SUBJECT)
     return code or 1
