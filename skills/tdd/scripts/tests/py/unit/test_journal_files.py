@@ -62,7 +62,6 @@ def test_journal_path_names_the_issues_journal_and_is_none_without_an_issue_or_a
 
 
 def test_journal_path_of_a_separate_git_dir_checkout_is_the_plain_clones_6672(tmp_path):
-    clone = make_clone(tmp_path / "clone")
     gitdir = tmp_path / "sepgit"
     (gitdir / "objects").mkdir(parents=True)
     (gitdir / "config").write_text(ORIGIN)
@@ -70,7 +69,7 @@ def test_journal_path_of_a_separate_git_dir_checkout_is_the_plain_clones_6672(tm
     separate.mkdir()
     (separate / ".git").write_text(f"gitdir: {gitdir}\n")
 
-    assert journal_files.journal_path(str(separate), "12") == journal_files.journal_path(clone, "12")
+    assert journal_files.journal_path(str(separate), "12") == str(tmp_path / "runs" / "acme-widgets" / "12.jsonl")
 
 
 def test_journal_path_of_a_submodule_checkout_reads_its_relative_gitdir_from_the_checkout_6672(tmp_path, monkeypatch):
