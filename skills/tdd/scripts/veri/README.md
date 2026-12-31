@@ -430,7 +430,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `key(behaviour)`: the form two spellings of one behaviour compare equal in.
 - `unjudged(step, lines)`: the behaviours an extra-code step names without exactly one reasoned line among `lines`.
 - `judged(step, lines)`: an extra-code step's text with `lines` before its trailing markers.
-- `repairs(step, needed)`: one red/green `⟦branch-repair⟧` step per behaviour an extra-code step names that a line of `needed` gives a reason for.
+- `repairs(step, needed)`: one red/green `⟦branch-repair⟧` step per behaviour an extra-code step names that a line of `needed` gives a reason for; `needed` is the leaf's `NEEDED:` lines, its `NOT_NEEDED:` ones going to the pull request's `## Extra code this run removed`, and such a step's Red may not pass before its code is written.
 - `REJECTED`: the phrase that precedes the behaviour in the text of a `⟦branch-repair⟧` step.
 
 ## pid_file
@@ -709,9 +709,9 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 What a leaf is told (the prompt builders) and what it answers (the `KEY: value` report and the readers of each leaf's report), and the test cases a diff step deleted or a run pinned. Builds on Ledger and plan, Run state and journal, Leaf launch and supervision, Target suites and tiers (the run lines a prompt gives, `run_line`), Frozen tests and case history (the refused test edit an adjudicator's prompt shows, `diff`, and which commits are a step's own) and Foundations.
 
 - `build-adjudicate-prompt.sh`: render the adjudicator leaf's prompt.
-- `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise); a ⟦retire-pins⟧ step's `diff` and `revise diff` prompts alone carry `_develop-diff-retire-pins.md`.
+- `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise); a ⟦retire-pins⟧ step's `diff` and `revise diff` prompts alone carry `_develop-diff-retire-pins.md`, and an extra-code step's alone `_develop-diff-extra-code.md`.
 - `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
-- `build-verify-prompt.sh`: render the blind verifier's prompt; a ⟦retire-pins⟧ step's `diff` prompt alone carries `_verify-diff-retire-pins.md`, listing the pins at `HEAD` from git, or `none`.
+- `build-verify-prompt.sh`: render the blind verifier's prompt; a ⟦retire-pins⟧ step's `diff` prompt alone carries `_verify-diff-retire-pins.md`, listing the pins at `HEAD` from git, or `none`; an extra-code step's alone carries `_verify-diff-extra-code.md`.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed, and for the run's pins, which build-verify-prompt.sh lists.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
 - `legacy-functions.sh`: record the functions of the `develop-legacy` leaf's report whose breaks all stay green.
@@ -1234,7 +1234,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `merge-lock.sh`: take, release and gate on the merge lock.
 - `merge_common`: the merge call, the settle-window read (`VERI_MERGE_SETTLE_READS`, `VERI_MERGE_SETTLE_SLEEP`) and the CI wait a landing makes, each taking the call it makes so the caller keeps its own process seam; the merge call's optional `driver` is used instead of `VERI_GH_DRIVER`, so a caller can demand `gh pr merge <pr> --rebase --match-head-commit <head>`.
 - `stack_live`: what keeps the stack live, for `stack_land`: the open pull requests onto it, else the living conductors.
-- `pr-body.sh`: write a pull request's body, ending the run's part with `## Untested code this run only moved` when `.tdd/issue-<n>-moved-gaps.md` lies beside the body file.
+- `pr-body.sh`: write a pull request's body, ending the run's part with `## Untested code this run only moved` when `.tdd/issue-<n>-moved-gaps.md` lies beside the body file, and with `## Extra code this run removed` when the ledger beside it holds that heading, one bullet per `NOT_NEEDED:` behaviour.
 - `pr-ready.sh`: mark a pull request ready.
 - `push-branch.sh`: push the run's branch.
 - `queued_merge_cleanup`: `queued_merge`'s tag cut and cleanup after the online merge.
@@ -1480,8 +1480,8 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `resume-start.sh`: RESUME.md sub-steps 1-4's fixed calls and the owed verify-plan launch, in one call.
 - `resume_rebase`: `carried_rebase(resume, preflight, text)`, which settles the rebase conflict preflight carried (develop-rebase, then a blind verify-rebase; the tip published, or reset and a bail), with `SPEC`, `SUBSTEP_4` and `NEXT_PENDING`; `resume_start` imports it.
 - `fused_step`: the step helpers the fused halves share above `fused`.
-- `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage; `VERI_BRANCH_REPAIRS` defaults to 4 repair rounds, and a REJECT naming a behaviour that a closed `⟦branch-repair⟧` step already repaired (marks and spacing aside; the whole reason when it holds no `UNPINNED:` line) bails `branch-rejected` at once, with that behaviour in the bail's note; on a PASS with `MOVED_GAP:` lines it writes `.tdd/issue-<n>-moved-gaps.md` and files or updates the `legacy` candidate issue `Replace the untested code #<n> moved` (exit 2 with no answer from GitHub, the issue queued on a secondary rate limit).
-- `extra_code`: `step(behaviours)`, the text of the one `⟦diff-checked⟧ ⟦branch-repair⟧` step that deletes the code of every behaviour a branch REJECT left unpinned.
+- `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage; `VERI_BRANCH_REPAIRS` defaults to 4 repair rounds, and a REJECT naming a behaviour that a closed `⟦branch-repair⟧` step already repaired (marks and spacing aside; the whole reason when it holds no `UNPINNED:` line) bails `branch-rejected` at once, with that behaviour in the bail's note; any other REJECT with rounds left appends one step, in a run with a `⟦replacement⟧` step as in one without, for `UNPINNED:` lines the `extra_code` one; on a PASS with `MOVED_GAP:` lines it writes `.tdd/issue-<n>-moved-gaps.md` and files or updates the `legacy` candidate issue `Replace the untested code #<n> moved` (exit 2 with no answer from GitHub, the issue queued on a secondary rate limit).
+- `extra_code`: `step(behaviours)`, the text of the one `⟦diff-checked⟧ ⟦branch-repair⟧` step that deletes the code of every behaviour a branch REJECT left unpinned. Its leaf answers each with one `NEEDED: <behaviour> | <why>` or `NOT_NEEDED: <behaviour> | <why>` line; each `NEEDED:` behaviour then becomes a red/green `⟦branch-repair⟧` step whose Red may not pass before its code is written, and each `NOT_NEEDED:` one is listed in the pull request under `## Extra code this run removed`.
 - `branch_review`: the branch verifier's review of a run's branch; `start_reviewer(run, leaf, reason)` stops stage `1` with exit 2 when the main working tree holds no branch-base record of issue `run.n`.
 - `seam_contract`: per record-writing stage, the keys the next stage reads that no committed fact holds.
 - `red-half.sh`: a step's Red half on the FAILS path, in one call.

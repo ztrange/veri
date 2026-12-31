@@ -355,9 +355,17 @@ _Avoid_: rewrite, port
 Two steps that build one behaviour of a **replacement component** again: a `⟦diff-checked⟧` step
 that removes its code, then a `⟦replacement⟧` step that builds it, so no case is added for code
 as it stands. `replacement-proof.sh` appends one per surviving break, in a single round per
-**replacement group**; `verify-branch` appends one per `UNPINNED:` line in a run whose ledger
-holds a `⟦replacement⟧` step. PRD 063.
+**replacement group**. PRD 063.
 _Avoid_: repair pair
+
+**Extra-code step**:
+The one `⟦diff-checked⟧ ⟦branch-repair⟧` step `verify-branch` appends for a REJECT with
+`UNPINNED:` lines, naming every such behaviour. Its leaf deletes the code of each and answers one
+`NEEDED: <behaviour> | <why>` or `NOT_NEEDED: <behaviour> | <why>` line apiece. Each `NEEDED:`
+behaviour becomes a red/green `⟦branch-repair⟧` step, whose case may not pass before its code is
+written; each `NOT_NEEDED:` one stays out and is listed in the pull request under
+`## Extra code this run removed`.
+_Avoid_: pin step
 
 ## Scope ladder
 
