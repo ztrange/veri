@@ -7,7 +7,7 @@
 - [x] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_run_dir.py::test_main_tree_from_files_reads_a_bare_mark_spelled_otherwise_than_git_writes_it_as_no_main_working_tree_6670: if `_marks_bare` missed `bare=true` or `bare = yes`, a bare `project/.git` would wrongly answer `project`, but this `bare.git` fixture still raises through the fallback and passes; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a bare repository reached directly through a checkout's `.git` file (`proj/.git` → `./.bare`) has no main working tree and is refused, but the branch answers `proj` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` joins backslash-continued config lines ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` does not treat a backslash ending a comment line as a continuation ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: `_core_setting` does not treat a backslash ending a comment line as a continuation ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` matches the section name in any case ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` reads a setting on the same line as its section header ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` matches the key in any case ⟦passes-at-base⟧ ⟦branch-repair⟧
