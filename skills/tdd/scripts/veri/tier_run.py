@@ -151,14 +151,7 @@ class TierRuns:
         elif self.deadline - self.clock.monotonic() <= 0:
             return NOT_STARTED
         else:
-            why = added_worktree(wt, tip)
-            if why is None:
-                self.state[wt] = "added"
-                os.makedirs(os.path.join(wt, ".tdd"), exist_ok=True)
-                with open(record_path(wt, tier), "w") as record:
-                    record.write(f"{self.clock.time()!r}\n{tip}\n{command}\n")
-                subprocess.run([script("detach-command.sh"), "start", "ready-" + tier, "sh", "-c", command], cwd=wt,
-                               capture_output=True, text=True)
+            why = self.start_run(tier, command, wt, tip)
         if why:
             return row, why
         self.state[wt] = "started"
@@ -169,6 +162,19 @@ class TierRuns:
             return None
         self.state[wt] = "done"
         return self.finished_row(tier, wt, waited)
+
+    def start_run(self, tier, command, wt, tip):
+        """Add <wt> at <tip>, write its record and start ready-<tier>'s detached run of <command> there; why <wt> could
+        not be added, else None."""
+        why = added_worktree(wt, tip)
+        if why is None:
+            self.state[wt] = "added"
+            os.makedirs(os.path.join(wt, ".tdd"), exist_ok=True)
+            with open(record_path(wt, tier), "w") as record:
+                record.write(f"{self.clock.time()!r}\n{tip}\n{command}\n")
+            subprocess.run([script("detach-command.sh"), "start", "ready-" + tier, "sh", "-c", command], cwd=wt,
+                           capture_output=True, text=True)
+        return why
 
     def finished_row(self, tier, wt, waited):
         """The row of ready-<tier>'s run in <wt>, which <waited> (detach-command.sh wait's answer) says has ended; a red
