@@ -288,3 +288,21 @@ def test_clocks_stuck_reason_parses_a_very_deeply_nested_new_line_though_the_cpu
 
     with pytest.raises(RecursionError):
         clocks.stuck_reason(1000, 1000, 4242)
+
+
+@pytest.mark.parametrize("new_lines", [
+    "\ntext\n",
+    '{"type": "tool_progress", "heartbeat": true}\ntext\n',
+], ids=["after-a-blank-line", "after-a-heartbeat"])
+def test_clocks_stuck_reason_counts_new_text_as_activity_only_on_the_turn_that_first_reads_it(
+        monkeypatch, tmp_path, leaf_watch, new_lines):
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: 0)
+    log = tmp_path / "log"
+    log.write_text("")
+    watch = leaf_watch.Watch(True, "100000", "100000", "1", 0.0)
+    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks.stuck_reason(1000, 1000, 4242)
+    log.write_text(new_lines)
+
+    assert clocks.stuck_reason(1600, 1600, 4242) == ""
+    assert clocks.stuck_reason(2200, 2200, 4242) == "no descendant CPU for 600s (VERI_TOOL_IDLE window 600s)"
