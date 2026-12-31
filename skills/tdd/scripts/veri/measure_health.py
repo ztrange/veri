@@ -92,7 +92,7 @@ def run(n):
                     if run["tier"] == "all" and not run.get("reused")]
             source = "run"
             if not full:
-                with contextlib.suppress(ValueError, KeyError, TypeError):
+                with contextlib.suppress(ValueError, KeyError, TypeError, FileNotFoundError):
                     full, source = ci_seconds(wt, settled), "ci"
             if full:
                 figures.update(full_seconds=full[-1], full_source=source)

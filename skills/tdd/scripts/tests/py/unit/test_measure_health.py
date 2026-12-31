@@ -653,3 +653,36 @@ def test_6606_an_unexpected_error_is_one_stderr_line_naming_it_no_event_and_exit
     assert (code, events) == (0, []), err
     assert len(err.splitlines()) == 1 and "issue-12-preflight" in err, err
     assert run_cli(measure_health, ["twelve"], cwd=str(tmp_path))[0] == 2
+
+
+def test_6606_with_no_gh_to_start_the_event_has_the_figures_and_no_full_seconds_or_source(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    workflows = wt / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text("name: CI\non:\n  push:\n    branches: [trunk]\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=make unit\nfull_cmd=make check-all\ndefault_branch=trunk\n" % wt)
+    events = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "event.sh":
+            events.append((args[0], sorted(args[1:])))
+        elif base == "gh":
+            raise FileNotFoundError(2, "No such file or directory", "gh")
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
+    assert code == 0, err
