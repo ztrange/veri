@@ -87,7 +87,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a redirect target must be exactly `/dev/null` or a descriptor digit, so a longer target that only starts that way is not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the `conductor.by_kind` table right-aligns its three figure columns ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] a turn whose Bash command joins a veri script to another command by `&` with no space after it, as `$S/a.sh 1&git status` does, is `other`, not `next`, after a result that exited 0 ⟦added⟧
-- [x] a Bash command running only a veri script with an `&>` redirect, as `$S/a.sh &>log`, should not be split at that `&` and counted `other` ⟦added⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] a Bash command running only a veri script with an `&>` redirect, as `$S/a.sh &>log`, should not be split at that `&` and counted `other` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn whose Bash command runs only a veri script and redirects its output with `>&2` is `next`, not `other`, after a result that exited 0, since the `&` of a redirect joins nothing ⟦added⟧
 - [ ] a turn whose `sed` command writes a file through its `w` command, as `sed -n "/x/w out" a` does, is `other`, not `read` ⟦added⟧
 - [ ] a turn whose `sed` pattern only holds the letter `w`, as `sed -n "/word/p" a` does, writes no file and is `read`, not `other` ⟦added⟧
