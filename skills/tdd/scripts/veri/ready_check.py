@@ -9,7 +9,6 @@ import os
 import secrets
 import shlex
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
@@ -22,12 +21,12 @@ import github
 import launch_floor
 import paths
 import permission_probe
-import pid_file as pid_file_module
 import run_dir
 import tunables
 from case_reader import is_test_path
 from github import gh_probe as gh
 from github import push_dry_run
+from tier_run import TierRuns, default_tip, resolved_tier
 from wait_ci import trigger_lines
 
 USAGE = "usage: ready-check.sh [--no-suites] [--no-permissions] [repo-root]"
@@ -44,11 +43,6 @@ def remaining(cap):
     return max(0, min(cap, int(call_deadline - time.monotonic())))
 
 
-def default_tip():
-    name = git.default_branch(remote=False)
-    return "refs/remotes/origin/" + name if name else "main"
-
-
 def workflow_names(tip):
     """The paths under .github/workflows/ at <tip>."""
     return git.git("ls-tree", "--name-only", tip, ".github/workflows/", capture_output=True, text=True).stdout.split()
@@ -63,217 +57,9 @@ def triggers_on(event):
     return False
 
 
-def script(name):
-    return os.path.join(paths.resolved_scripts_of(__file__), name)
-
-
-def resolved_tier(tier):
-    """detect-test-command.sh --tier <tier>'s (exit code, command)."""
-    found = subprocess.run([script("detect-test-command.sh"), "--tier", tier], capture_output=True, text=True)
-    return found.returncode, found.stdout.strip()
-
-
 def detect_tier(tier):
     """detect-test-command.sh --tier <tier>'s exit code."""
     return resolved_tier(tier)[0]
-
-
-def tip_commit():
-    """(the default branch's tip commit, None), or (None, why it does not resolve)."""
-    ref = default_tip()
-    found = git.git("rev-parse", "--verify", "--quiet", ref + "^{commit}", capture_output=True, text=True)
-    sha = found.stdout.strip()
-    if found.returncode != 0 or not sha:
-        return None, f"the default branch's tip, {ref}, does not resolve to a commit"
-    return sha, None
-
-
-def record_path(wt, tier):
-    """The record a tier run leaves in its worktree: its start time, the tip commit and the command, a line each."""
-    return os.path.join(wt, ".tdd", f"ready-{tier}.record")
-
-
-def read_record(wt, tier):
-    """(start time, tip, command) from <wt>'s record, or None when there is none to read."""
-    try:
-        with open(record_path(wt, tier)) as record:
-            began, tip, command = record.read().split("\n", 2)
-        return float(began), tip, command.rstrip("\n")
-    except (OSError, ValueError):
-        return None
-
-
-def listed(wt):
-    """Whether `git worktree list` names <wt> as one of the repository's worktrees."""
-    answer = git.git("worktree", "list", "--porcelain", capture_output=True, text=True).stdout
-    paths = {os.path.realpath(line[len("worktree "):]) for line in answer.splitlines() if line.startswith("worktree ")}
-    return os.path.realpath(wt) in paths
-
-
-def run_state(wt, tier):
-    """What is known of ready-<tier>'s detached run in <wt>: "ended" (it recorded an exit), "dead" (no exit, and its
-    recorded pid answers no more, or now names a process started at another time), "running", or "unknown" (no
-    exit and no readable pid file: it may be running). Only "ended" and "dead" let its worktree be removed."""
-    base = os.path.join(wt, ".tdd", f"ready-{tier}")
-    if os.path.exists(base + ".exit"):
-        return "ended"
-    try:
-        with open(base + ".pid") as pid_file:
-            lines = pid_file.read().split("\n")
-        pid = int(lines[0])
-    except (OSError, ValueError):
-        return "unknown"
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return "dead"
-    except PermissionError:
-        pass
-    except OSError:
-        return "unknown"
-    started = lines[1].strip() if len(lines) > 1 else ""
-    if not started:
-        return "running"
-    if pid_file_module.ps_field("lstart", pid) is False:
-        return "unknown"
-    return "running" if pid_file_module.same_start(started, pid) else "dead"
-
-
-def removable(wt, tier):
-    """Whether <wt> may be removed: no suite of ready-<tier> is, or may be, still running in it."""
-    return run_state(wt, tier) in ("ended", "dead")
-
-
-def placed(tier, wt, tip, command):
-    """How <wt> holds ready-<tier>'s run of <command> at <tip>: "reuse" when git lists it and its record names this
-    tip and command; "fresh" when nothing is there, or only a stale tier worktree of ours whose run is over, removed
-    first; else why it cannot hold the run."""
-    if not os.path.lexists(wt):
-        return "fresh"
-    ours = listed(wt) and read_record(wt, tier)
-    if ours and ours[1:] == (tip, command):
-        return "reuse"
-    if ours and not removable(wt, tier):
-        return ("no answer was obtained: an earlier run for another tip or command still runs, or may, in "
-                f"{wt}; wait for it to end")
-    if ours and git.git("worktree", "remove", "--force", wt, capture_output=True, text=True).returncode == 0:
-        return "fresh"
-    return f"no answer was obtained: {wt} is in the way and is not a tier worktree this check made; move it aside"
-
-
-NOT_STARTED = object()  # tier_run_row's answer when the call's deadline passed before the tier could start
-
-
-def tier_run_row(tier, command, wt, deadline, state):
-    """Run <command> once in <wt>, a detached worktree of the default branch's tip, through detach-command.sh; a run
-    an earlier call started there for this tip and command is waited on, not started again. None while it is still
-    running at wait's bound. <state>[wt] says how far this call got: added, started, or done."""
-    row = f"{tier} tier run"
-    tip, why = tip_commit()
-    if tip is None:
-        return row, f"no answer was obtained: {why}"
-    how = placed(tier, wt, tip, command)
-    if how not in ("reuse", "fresh"):
-        return row, how
-    if how == "reuse":
-        state[wt] = "started"
-        why = lost_run(wt, tier)
-    elif deadline - time.monotonic() <= 0:
-        return NOT_STARTED
-    else:
-        why = added_worktree(wt, tip)
-        if why is None:
-            state[wt] = "added"
-            os.makedirs(os.path.join(wt, ".tdd"), exist_ok=True)
-            with open(record_path(wt, tier), "w") as record:
-                record.write(f"{time.time()!r}\n{tip}\n{command}\n")
-            subprocess.run([script("detach-command.sh"), "start", "ready-" + tier, "sh", "-c", command], cwd=wt,
-                           capture_output=True, text=True)
-    if why:
-        return row, why
-    state[wt] = "started"
-    bound = str(max(0, int(deadline - time.monotonic())))
-    waited = subprocess.run([script("detach-command.sh"), "wait", "ready-" + tier, bound], cwd=wt,
-                            capture_output=True, text=True)
-    if waited.returncode == 3:
-        return None
-    state[wt] = "done"
-    return finished_row(tier, wt, waited)
-
-
-def lost_run(wt, tier):
-    """Why an earlier call's run of ready-<tier> in <wt> can yield no result, or None when it can be waited on."""
-    known = run_state(wt, tier)
-    if known == "unknown":
-        return (f"no answer was obtained: a run started in {wt} left no pid file and no exit, "
-                "so it may still run; wait for it to end")
-    if known == "dead":
-        return f"no answer was obtained: the run in {wt} ended without recording an exit"
-    return None
-
-
-def added_worktree(wt, tip):
-    """Add <wt>, detached at <tip>; why it could not be added, else None."""
-    added = git.git("worktree", "add", "--detach", wt, tip, capture_output=True, text=True)
-    if added.returncode == 0:
-        return None
-    said = [line.strip() for line in (added.stderr or "").splitlines() if line.strip()]
-    return "no answer was obtained: " + (said[-1] if said else f"git worktree add exited {added.returncode}")
-
-
-def finished_row(tier, wt, waited):
-    """The row of ready-<tier>'s run in <wt>, which <waited> (detach-command.sh wait's answer) says has ended; a red
-    run's whole output is kept beside <wt>, and a green run removes one kept before."""
-    name = "ready-" + tier
-    exit_file, output = (os.path.join(wt, ".tdd", name + suffix) for suffix in (".exit", ".out"))
-    ended = os.path.getmtime(exit_file) if os.path.exists(exit_file) else time.time()
-    row = f"{tier} tier run ({int(ended - read_record(wt, tier)[0])}s)"
-    kept = os.path.join(os.path.dirname(wt), name + ".out")
-    if waited.returncode == 0:
-        with contextlib.suppress(FileNotFoundError):
-            os.remove(kept)
-        return row, None
-    said = []
-    if os.path.exists(output):
-        shutil.copyfile(output, kept)
-        with open(output, errors="replace") as out:
-            said = [line.strip() for line in out if line.strip()]
-    if waited.returncode == 2:
-        return row, f"no answer was obtained (exit 2 from detach-command.sh wait {name})"
-    return row, f"exit {waited.stdout.strip()}: {said[-1] if said else '(no output)'}"
-
-
-def tier_run_rows(root):
-    """(a row per tier RD2 resolves, None) — or, while a tier is still running at wait's bound, (the rows so far, the
-    name it runs under). The tier worktrees this call added or used, and a .tdd/ made for those, are removed on every
-    way out but that one, which leaves every tier's worktree in place for the call that waits again — save one whose
-    detached run was started and not yet waited out, which an exception leaves in place, record and all."""
-    rows, state, waiting, not_started = [], {}, None, []
-    tdd = os.path.join(root, ".tdd")
-    made_tdd = not os.path.exists(tdd)
-    deadline = call_deadline if call_deadline is not None else time.monotonic() + CALL_BOUND
-    try:
-        for tier in ("fast", "all"):
-            code, command = resolved_tier(tier)
-            if code == 0:
-                row = tier_run_row(tier, command, os.path.join(tdd, "ready-" + tier), deadline, state)
-                if row is NOT_STARTED:
-                    not_started.append("ready-" + tier)
-                    continue
-                if row is None:
-                    waiting = "ready-" + tier
-                    break
-                rows.append(row)
-        if not_started and waiting is None:
-            waiting = f"{not_started[0]} (not started, the call's deadline passed: {', '.join(not_started)})"
-    finally:
-        if waiting is None:
-            for wt in [wt for wt in state if removable(wt, os.path.basename(wt)[len("ready-"):])]:
-                git.git("worktree", "remove", "--force", wt, capture_output=True, text=True)
-            if made_tdd:
-                with contextlib.suppress(OSError):
-                    os.rmdir(tdd)
-    return rows, waiting
 
 
 def tier_row(tier):
@@ -584,7 +370,8 @@ def checked(argv):
         print(f"ready-check.sh: not a git repository\n{USAGE}", file=sys.stderr)
         return 2
     results = [check() for check in CHECKS if permissions or check not in PERMISSION_CHECKS]
-    tier_runs, waiting = tier_run_rows(root) if suites else ([], None)
+    deadline = call_deadline if call_deadline is not None else time.monotonic() + CALL_BOUND
+    tier_runs, waiting = TierRuns(time, deadline).rows(root) if suites else ([], None)
     results += tier_runs
     failed = sum(1 for _, verdict in results if verdict and not isinstance(verdict, Neutral))
     rows = [rendered(name, verdict) for name, verdict in results]
