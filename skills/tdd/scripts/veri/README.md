@@ -358,7 +358,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `event_fields`: the field helpers of an event's line: byte escaping, the `structural-pass` check and the journal readers.
 - `event_table`: the one table of every event veri emits, its keys, which are required and each key's format (`EVENTS`, the run context's in `CONTEXT`); `format(event, key)` and `valid(event, key, value)` read it; imports no veri module.
 - `launch_evidence`: what the run's journal shows of a step's red leaf (`red_unpassed(step)`).
-- `journal_files`: where the run journals live (`common_dir`, `origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_whole`, `write_identity`, `write_journal`); callers import them from here.
+- `journal_files`: where the run journals live (`origin_slug`, `veri_home`, `journal_path`), their readers (`journals`, `run_name`) and writers (`append_once`, `write_whole`, `write_identity`, `write_journal`); callers import them from here.
 - `journal_schema`: what JOURNAL.md's table documents per event kind (keys, and their formats with `formats`/`context_formats`), and the literal kinds and fields writer calls pass, found with `ast`.
 - `journal_sample`: prints `fixtures/journal/sample.jsonl`, one invented line per event `event_table` declares, every key carried, built through `event.line`.
 - `pinned-scripts.sh`: the directory of a run's pinned scripts.
@@ -390,7 +390,6 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `state_labels(event, issue)`: mirrors a `bail`, `stop`, `resume` or `start` onto the issue's labels; no issue, no call.
 
 ## journal_files
-- `common_dir(clone)`: the git directory holding the config of the checkout at `clone`: its `.git` directory, else the directory its `.git` file names (a relative one read from `clone`), followed through that directory's `commondir` when it has one (a submodule's and a `--separate-git-dir` checkout's have none).
 - `veri_home`: veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); `journal_files` is the only module that resolves it, so `session_cost` and `journal_path` both get it here.
 - `journal_path`: issue `<issue>`'s shared journal, `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` from the clone's `origin` remote; `None` when the git config is unreadable, there is no `origin` or no issue.
 - `origin_slug`: `(owner, repo)` of the `origin` remote of the clone at or above the one given, read from its git config without a process; `None` when the config is unreadable or names none.
