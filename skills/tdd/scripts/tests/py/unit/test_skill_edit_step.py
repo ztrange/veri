@@ -4028,3 +4028,18 @@ def test_a_refused_added_step_on_an_unclaimed_unit_puts_back_the_requirements_li
     assert (code, err) == (
         2, "added step names a unit no requirements list claims, so nothing would change: paint it\n"), out
     assert (path.read_text() if path.exists() else None) == listing
+
+
+def test_a_refused_added_step_on_an_unclaimed_unit_puts_back_the_unit_file_6710(tmp_path, skill_edit, run_cli):
+    original = UNIT_TEXT + "\n## Requirements\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+    case = skill_edit(
+        unit=original, listing=None,
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+              "| A9 | (dropped) | gone |\n")
+    (tmp_path / "GRADED").write_text("unit.md abc123 2026-01-01 g1 t1")
+
+    code, out, err = run_cli(case.step, ["--added", "paint it", str(tmp_path / "issue.md"), "unit.md"])
+
+    assert (code, err) == (
+        2, "added step names a unit no requirements list claims, so nothing would change: paint it\n"), out
+    assert (tmp_path / "unit.md").read_bytes() == original.encode()
