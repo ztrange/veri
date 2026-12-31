@@ -1170,3 +1170,12 @@ def test_6615_a_turn_running_a_project_s_own_sh_file_under_scripts_is_of_kind_ot
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_a_sed_s_command_w_flag_behind_a_regular_expression_address_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    writing = calling(turn(1, 150), ("Bash", {"command": 'sed "/x/s/a/b/wout" a'}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*writing, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
