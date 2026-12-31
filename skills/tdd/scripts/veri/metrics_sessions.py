@@ -70,10 +70,7 @@ def printed_status(command, output):
 
 def only_reads(command):
     """Whether `command` runs only READING_COMMANDS and assignments, joined by JOINERS, redirected by REDIRECTS."""
-    READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
     PUNCTUATION = "();<>|&\n"
-    JOINERS = {"", "|", ";", "&&", "||"}
-    REDIRECTS = {">": "/dev/null", ">&": r"\d"}
     if "`" in command or "$(" in command:
         return False
     lexer = shlex.shlex(command, posix=True, punctuation_chars=PUNCTUATION)
@@ -82,6 +79,14 @@ def only_reads(command):
         words = list(lexer)
     except ValueError:
         return False
+    return words_only_read(words, PUNCTUATION)
+
+
+def words_only_read(words, punctuation):
+    """only_reads over a command's lexed `words`, `punctuation` being the characters its operators are made of."""
+    READING_COMMANDS = {"cat", "head", "tail", "sed", "grep", "ls", "wc", "cut", "cd", "echo", "printf"}
+    JOINERS = {"", "|", ";", "&&", "||"}
+    REDIRECTS = {">": "/dev/null", ">&": r"\d"}
     name, target, previous = None, None, ""
     for word in words:
         if target:
@@ -92,7 +97,7 @@ def only_reads(command):
         elif word in REDIRECTS:
             target = REDIRECTS[word]
             continue
-        elif not word.strip(PUNCTUATION):
+        elif not word.strip(punctuation):
             if word.replace("\n", "") not in JOINERS:
                 return False
             name = None
