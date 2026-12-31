@@ -437,3 +437,15 @@ def test_an_attempt_with_two_reject_verdict_lines_in_one_launch_is_rework_once(m
 
     rework = {phase: (row["rework wall s"], row["rework $"]) for phase, row in tally.lost().items()}
     assert rework == {"green": (30, 0.5)}
+
+
+def test_green_rejects_add_appends_one_unrouted_row_per_reject_in_the_order_added():
+    green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
+
+    green.add("one", {"attempt": "1", "check": "tests", "reason": "red suite"})
+    green.add("two", {"attempt": "3", "check": "scope", "reason": "extra file"})
+
+    assert [tuple(row) for row in green.rows] == [
+        ("one", "1", None, "tests", "red suite"),
+        ("two", "3", None, "scope", "extra file"),
+    ]
