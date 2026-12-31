@@ -68,3 +68,4 @@ taken | Magic Literal: Replace Magic Literal — give the `⟦branch-repair⟧` 
 applied | 92ff39bd960042a73e4fb750e9ceddf763938161 | Magic Literal: Replace Magic Literal — give the `⟦branch-repair⟧` mark, written out in `diff_step.py`, `extra_code.py` and `verify_branch.py`, one named constant	refactor: Replace Magic Literal, the branch-repair mark named extra_code.REPAIR_MARK (#6660)
 not-done | no-progress | Leaky Scope: Move Statements into Function — move `INSIDE` in `extra_code.py`, used only by `step`, into that function
 taken | Magic Literal: Replace Magic Literal — the stage label "verify" is written out 3 or more times in `skills/tdd/scripts/veri/diff_step.py`, including in `judgement_lines`; name it once, as `DEVELOP` already is
+not-done | uncovered | Magic Literal: Replace Magic Literal — the stage label "verify" is written out 3 or more times in `skills/tdd/scripts/veri/diff_step.py`, including in `judgement_lines`; name it once, as `DEVELOP` already is
