@@ -377,6 +377,16 @@ def test_leaf_end_is_killed_external_and_0_when_the_leaf_has_ended_and_there_is_
     assert leaf_signs.leaf_end(leaf, str(tmp_path / "rc")) == ("killed-external", "killed-external", "0")
 
 
+def test_leaf_end_raises_unicode_decode_error_for_an_exit_code_file_that_is_not_utf_8(tmp_path):
+    rcfile = tmp_path / "rc"
+    rcfile.write_bytes(b"\xff\n")
+    leaf = types.SimpleNamespace(poll=lambda: None)
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    with pytest.raises(UnicodeDecodeError):
+        leaf_signs.leaf_end(leaf, str(rcfile))
+
+
 @pytest.mark.parametrize("polled, written", [(None, False), (0, True)],
                          ids=["leaf_running", "file_appears_while_polled"])
 def test_leaf_end_is_none_while_the_leaf_runs_or_when_the_exit_code_file_appears_as_it_is_polled(
