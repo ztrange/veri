@@ -2156,7 +2156,10 @@ def test_6660_a_revised_extra_code_steps_verifier_is_handed_the_revise_reports_l
 
     assert (code, fake.launched()) == (3, ["verdict-diff"]), out + err
     launch = fake.call("detach-leaf.sh")[1]
-    assert launch[launch.index("--step") + 1] == extra_code.judged(step, ["NEEDED: a cam lifts | the goal asks for it"])
+    assert launch[launch.index("--step") + 1] == (
+        "delete the extra code of what verify-branch rejected: a cam lifts\n"
+        "NEEDED: a cam lifts | the goal asks for it\n"
+        " ⟦diff-checked⟧ ⟦branch-repair⟧")
 
 
 def test_6661_diff_a_revised_break_neither_run_notices_spends_no_attempt_and_gets_the_only_pair_of_steps(
