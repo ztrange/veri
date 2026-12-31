@@ -96,8 +96,8 @@ def main(argv):
     call = json.loads(sys.stdin.read())
     try:
         parts = shell_line.commands(unbroken(call["tool_input"]["command"]))
-    except ValueError as error:
-        return refuse(f"{message} ({error})")
+    except ValueError:
+        return refuse(message)
     if any(wide(words) for words in parts):
         return refuse(message)
     if any(slow_grep(words) for words in parts):
