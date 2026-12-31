@@ -1176,7 +1176,7 @@ The outage file `.tdd/github-outage` of the main working tree, behind `github-ou
 The posting of one comment on a run's issue, for `comment` and `row_rewording`.
 - `Comment(issue, kind, body)`: a comment to post.
 - `held_off(top)`: whether the queue hold in <top> stands, so a comment is queued with no GitHub call; False when <top> is None.
-- `post_and_record(comment, target=None)`: post it, to <target> when given, else with the run's held texts, or queue it while GitHub is down or refusing; either way it is journaled. 0, or 2 when the saved entries cannot be replayed; `github.NoAnswer` when GitHub gives no answer and it cannot be queued.
+- `send_parts(comment, target=None)`: post it, to <target> when given, else with the run's held texts, or queue it while GitHub is down or refusing; either way it is journaled. 0, or 2 when the saved entries cannot be replayed; `github.NoAnswer` when GitHub gives no answer and it cannot be queued.
 - `queue(top, comment, taken=...)`: queue a `QueuedComment` GitHub did not take, print `queued <key>` and journal it.
 
 ## github_queue
