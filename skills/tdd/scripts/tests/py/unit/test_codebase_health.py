@@ -1252,6 +1252,28 @@ def test_a_failing_go_list_leaves_build_bytes_out_and_names_it_with_that_failure
     assert (code, "build_bytes" in json.loads(out or "{}"), named) == (0, False, [(True, False)])
 
 
+def test_a_failing_go_build_leaves_build_bytes_out_and_names_it_with_that_failure(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+             "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (0, "", ""),
+                            "go list": (0, "example.test/m\n", ""),
+                            "go build": (7, "", "main.go:2: undefined: x\n")},
+                           default=(1, "", ""))
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = [line for line in err.splitlines() if re.search(r"\bbuild_bytes\b", line)]
+    named = [bool(re.search(r"\bgo build\b.*\b7\b", line)) for line in reasons]
+    assert (code, "build_bytes" in json.loads(out or "{}"), named) == (0, False, [True])
+
+
 def test_a_go_repository_whose_tracked_root_go_mod_is_missing_from_the_working_tree_leaves_the_figures_read_from_it_out(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)

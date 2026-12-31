@@ -105,5 +105,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: a source whose parent folder is now a file is reported as "is missing from the working tree" (dropping `NotADirectoryError` from that branch leaves every test green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: a fast run in which no line-1 function is called still gives `functions_tested`, because the recorder creates the calls file at start-up ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: the line-1 recorder records a function's resolved path, so one imported through a symlinked path counts as tested ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a failed `go build` leaves `build_bytes` out with a stderr reason naming the `go build` failure ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: a failed `go build` leaves `build_bytes` out with a stderr reason naming the `go build` failure ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `selects_subset` accepts only a command that starts with the declared all-tests command followed by ` TESTS=` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
