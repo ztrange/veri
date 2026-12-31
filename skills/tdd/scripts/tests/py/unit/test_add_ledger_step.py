@@ -1649,6 +1649,25 @@ def test_6357_main_under_a_live_conductor_refuses_with_2_changing_nothing_while_
     assert (got, commits) == (kept, [])
 
 
+def test_6687_main_under_a_live_conductor_refuses_with_2_changing_nothing_while_a_live_verify_pid_has_a_recorded_exit_file(tmp_path, monkeypatch, run_cli, add_ledger_step, fake_processes):
+    started = "Fri Dec 25 01:00:00 2026"
+    monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree: "1")
+    monkeypatch.setattr(add_ledger_step.pid_file, "ancestors", lambda: set())
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    git = fake_processes.answers(dict(PLAN_COMMIT, git=(0, "abc1234\n", ""), ps=(0, started + "\n", "")))
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    ledger.write_bytes(LEDGER)
+    (ledger.parent / "verify-red.pid").write_text(f"111\n{started}\n")
+    (ledger.parent / "verify-red.exit").write_text("0\n")
+
+    code, _, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it"])
+
+    writes = [argv for argv in git.argvs if argv[:2] in (["git", "add"], ["git", "commit"])]
+    assert (code, ledger.read_bytes(), sorted(os.listdir(ledger.parent)), "verify-red" in err, writes) == (
+        2, LEDGER, ["issue-42.md", "verify-red.exit", "verify-red.pid"], True, [])
+
+
 def test_6091_add_given_a_request_and_no_options_inserts_marked_added_steps_with_the_anchor_criterion(tmp_path, capsys, add_ledger_step):
     ledger = tmp_path / ".tdd" / "issue-42.md"
     ledger.parent.mkdir()
