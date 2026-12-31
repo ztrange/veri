@@ -73,8 +73,7 @@ def run_setup(wt):
 
 def read_branch_base(top, n):
     """(base, None) from the run's branch-base record, or (None, the refusal's exit code)."""
-    main_tree = run_git("worktree", "list", "--porcelain", cwd=top).stdout.decode().split("\n")[0][len("worktree "):]
-    for tree in (top, main_tree):
+    for tree in (top, run_dir.main_tree(top)):
         try:
             with open(os.path.join(tree, ".tdd", "issue-%s-branch-base" % n), encoding="utf-8") as f:
                 base = f.read().strip()
