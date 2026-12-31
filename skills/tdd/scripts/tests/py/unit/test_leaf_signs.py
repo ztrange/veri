@@ -465,3 +465,13 @@ def test_open_tool_call_is_none_when_a_tool_result_without_a_tool_use_id_follows
 def test_open_tool_call_raises_recursion_error_for_a_very_deeply_nested_log_line():
     with pytest.raises(RecursionError):
         importlib.import_module("veri.leaf_signs").open_tool_call("[" * 100_000 + "\n", str)
+
+
+def test_open_tool_call_gives_a_last_call_without_an_id_the_seconds_of_an_unparented_progress_record():
+    records = [
+        {"message": {"content": [{"type": "tool_use", "name": "Read", "input": {}}]}},
+        {"type": "tool_progress", "elapsed_time_seconds": 7},
+    ]
+    text = "".join(json.dumps(record) + "\n" for record in records)
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (7s)"

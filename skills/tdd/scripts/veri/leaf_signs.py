@@ -31,7 +31,7 @@ def _log_entries(text):
 def _find_open_call(entries):
     last, results, elapsed = None, set(), {}
     for progress, blocks in entries:
-        if progress is not None and progress.get("parent_tool_use_id") is not None:
+        if progress is not None:
             elapsed[progress.get("parent_tool_use_id")] = progress.get("elapsed_time_seconds", 0)
         for block in blocks:
             kind = block.get(TYPE_KEY)
