@@ -25,3 +25,7 @@
 ### `GreenRejects.settle` with a `reroute` whose line has no `kind` gives the reject of its step the empty string as its route ⟦replacement⟧ ⟦criterion 3⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py`, move the repeated setup of the `GreenRejects` cases (import and construct, then `add` one or two rejects) into a helper that returns the populated object
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py` is over 400 lines, so move the `test_green_rejects_*` cases into their own test file
+### A route once given by `GreenRejects.settle` is kept when a later event would give another: one parametrized case, a later `bail` changing neither the route `revise` nor the empty route of a `reroute` with no `kind` ⟦replacement⟧ ⟦criterion 5⟧
+- test-only | Duplicated Code: Extract Function — in `test_metrics_tally.py`, the `GreenRejects` cases repeat the same import-and-construct line followed by the same `add` calls (for example, the two-step setup in the `revise`, `bail` and `reroute` other-step cases); move that setup into a helper, leaving the assertions and expected values as they are
+- test-only | Large Module: Extract Class — `test_metrics_tally.py` is over 400 lines; move the `GreenRejects` cases into their own test file
+- test-only | Magic Literal: Replace Magic Literal — the `GreenRejects` cases read the route as `row[2]` in many places; name that index
