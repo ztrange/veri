@@ -209,8 +209,16 @@ def read_result(ran, case, read):
     return read(ran, marks)
 
 
-def record_answer(top, n, case, code):
-    """Replace <top>'s .tdd/fails-at-base.record with the open step's text, <case> and <code>."""
+class Question(NamedTuple):
+    """Whether the case <case> of issue <n> in the worktree <top> fails at the base."""
+    top: str
+    n: str
+    case: str
+
+
+def record_answer(question, code):
+    """Replace the worktree's .tdd/fails-at-base.record with the open step's text, the case and <code>."""
+    top, n, case = question
     try:
         steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(top, n)))
     except OSError:
@@ -221,8 +229,9 @@ def record_answer(top, n, case, code):
         f.write("%s\n%s\n%d\n" % (step, case, code))
 
 
-def judge(top, n, case):
-    """The exit code for <case> of issue <n> in the worktree <top>."""
+def judge(question):
+    """The exit code that answers <question>."""
+    top, n, case = question
     base, refusal = read_branch_base(top, n)
     if refusal:
         return refusal
@@ -241,13 +250,13 @@ def judge(top, n, case):
 def main(argv):
     if len(argv) != 2:
         return entry.refuse(usage=USAGE)
-    n, case = argv
     top = run_git("rev-parse", "--show-toplevel").stdout.decode().strip()
+    question = Question(top, *argv)
     code = 2
     try:
-        code = judge(top, n, case)
+        code = judge(question)
     finally:
-        record_answer(top, n, case, code)
+        record_answer(question, code)
     return code
 
 
