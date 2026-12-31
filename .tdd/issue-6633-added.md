@@ -30,5 +30,5 @@
 - [x] build again what verify-branch rejected: UNPINNED: `lock_waited` counts a marker as blank only on ASCII whitespace, so one holding only a non-ASCII space is not waiting (`text.strip()` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: `lock_waited` accepts only ASCII digits as a pid (`\d+` survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: `lock_waited` accepts only ASCII digits as a pid (`\d+` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] remove the code of what verify-branch rejected: UNPINNED: `lock_waited` strips non-ASCII whitespace around the start time, as the old decode-then-strip did (stripping ASCII only survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] remove the code of what verify-branch rejected: UNPINNED: `lock_waited` strips non-ASCII whitespace around the start time, as the old decode-then-strip did (stripping ASCII only survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] build again what verify-branch rejected: UNPINNED: `lock_waited` strips non-ASCII whitespace around the start time, as the old decode-then-strip did (stripping ASCII only survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
