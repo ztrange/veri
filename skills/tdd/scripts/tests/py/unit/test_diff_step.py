@@ -1402,6 +1402,15 @@ def test_6715_a_needed_line_for_a_behaviour_the_extra_code_step_does_not_name_ap
     assert at < fake.names().index("step-tick.sh")
 
 
+def test_6715_two_needed_lines_for_behaviours_the_extra_code_step_does_not_name_each_append_their_own_repair_step(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
+    held = ("SUITE: make unit 1 passed\nNOT_NEEDED: a cam lifts | nothing asks for it\n"
+            "NEEDED: a pawl catches | it takes the place of the cam\n"
+            "NEEDED: a dial turns | it takes the place of the cam\n")
+    _, behaviours, steps, _ = _passed(diff, step, held)
+    assert behaviours == ["a pawl catches", "a dial turns"], steps
+
+
 def test_6715_a_needed_line_with_no_reason_for_a_behaviour_the_extra_code_step_does_not_name_appends_no_step(diff):
     step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
     held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
