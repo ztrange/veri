@@ -277,6 +277,24 @@ def test_functions_tested_leaves_out_a_never_called_one_line_function_on_line_1_
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 2), out
 
 
+@pytest.mark.process("git ls-files and a real python3 script as the fast command, which calls no line-1 function")
+def test_functions_tested_is_still_given_when_the_fast_run_calls_no_line_1_function(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py collects the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 check.py`\n")
+    (repo / "first_line.py").write_text("def never(): return 1\n\n\ndef called():\n    return 2\n")
+    (repo / "check.py").write_text("import first_line\n\nfirst_line.called()\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1), err
+
+
 @pytest.mark.process("git ls-files and a real pytest run by the fast command, with coverage.py tracing decorated definitions")
 def test_functions_tested_counts_a_function_that_ran_and_whose_first_statement_is_a_decorated_def_or_class(
         tmp_path, run_cli, monkeypatch, request):
