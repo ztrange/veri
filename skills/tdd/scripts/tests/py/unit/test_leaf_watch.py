@@ -208,11 +208,11 @@ def test_how_it_ended_answers_from_the_exit_code_file_then_from_the_leaf(
 
     watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
     launch = types.SimpleNamespace(name="exp-leaf", log=str(tmp_path / "log"), rcfile=str(rcfile), watch=watch)
-    holder = types.SimpleNamespace(seen={})
+    holder = types.SimpleNamespace(leaf=a_leaf(ended), seen={})
     clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
     try:
-        answer = leaf_watch.watch_leaf(holder, launch, a_leaf(ended), clocks, 0)
+        answer = leaf_watch.watch_leaf(holder, launch, clocks, 0)
     except StillRunning:
         answer = None
 
@@ -244,10 +244,10 @@ def watched(monkeypatch, tmp_path, leaf_watch, timeout):
     monkeypatch.setattr(leaf_watch, "descendant_starts", lambda pid: {pid + 1: "started"})
     watch = leaf_watch.Watch(False, timeout, "180", "7", 2.5)
     launch = types.SimpleNamespace(name="exp-leaf", log=str(tmp_path / "log"), rcfile=str(rcfile), watch=watch)
-    holder = types.SimpleNamespace(seen={})
+    holder = types.SimpleNamespace(leaf=a_leaf(), seen={})
     clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
-    answer = leaf_watch.watch_leaf(holder, launch, a_leaf(), clocks, 0)
+    answer = leaf_watch.watch_leaf(holder, launch, clocks, 0)
 
     return answer, holder.seen, polls, kills
 
