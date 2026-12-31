@@ -1,17 +1,18 @@
 """The correction of an issue row the trace called untrue."""
 import collections
+import functools
 import os
 import pathlib
 import re
 import sys
 
-import comment_post
 import event
 import event_log
 import event_table
 import fused
 import issue_body
 import requirements
+import row_rewording
 import run_dir
 import skill_edit_rows
 import tunables
@@ -172,30 +173,6 @@ def _writes(body, unit, rows, corrections):
     return writes
 
 
-def _apply(request, number, correction, write):
-    """Writes one correction's body to the issue, then records its event, comment and list row;
-    2 when the write or the comment fails, else None."""
-    row_id, old, new, why = correction
-    body, rewording = write
-    try:
-        _write_row(number, request.rows.issue, body, rewording)
-    except NoAnswer:
-        return _no_body()
-    event.append_at(event.RunPlace(".", event.context(os.environ)), _REWORDED,
-                    ["unit=" + request.unit, "id=" + row_id, "old=" + old, "new=" + new])
-    text = "### ✏️ Row reworded — %s\n\nOld: %s\n\nNew: %s\n\n%s\n" % (row_id, old, new, why)
-    try:
-        unrecorded = comment_post.post_and_record(comment_post.Comment(number, _REWORDED, text))
-    except NoAnswer:
-        unrecorded = 2
-    if unrecorded:
-        print(_NO_VERDICT + "the row-reworded comment was not confirmed on GitHub or queued; "
-              "old: %s new: %s" % (old, new), file=sys.stderr)
-        return 2
-    skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, row_id, new)
-    request.rows[request.rows.index((row_id, old))] = (row_id, new)
-
-
 def correct(request, corrections):
     """Puts each passed correction's text in the issue, the event log, the issue's comments and the unit's list;
     2 when GitHub gives no answer to the body's read or a write, or a comment is neither confirmed nor queued,
@@ -214,7 +191,11 @@ def correct(request, corrections):
         print(_PREFIX + "row-untraced: the row on GitHub is no longer the one the run read",
               file=sys.stderr)
         return 1
-    for correction, write in zip(corrections, writes, strict=True):
-        code = _apply(request, number, correction, write)
+    for correction, (body, rewording) in zip(corrections, writes, strict=True):
+        try:
+            code = row_rewording.record(request, number, correction,
+                                        functools.partial(_write_row, number, issue, body, rewording))
+        except NoAnswer:
+            return _no_body()
         if code is not None:
             return code
