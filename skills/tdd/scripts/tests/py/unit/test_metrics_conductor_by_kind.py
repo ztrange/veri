@@ -1115,3 +1115,14 @@ def test_6615_a_bare_cd_or_echo_with_no_argument_beside_a_veri_script_leaves_the
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 2}
+
+
+def test_6615_a_command_after_a_veri_script_argument_holding_an_escaped_double_quote_makes_the_turn_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = '$S/event.sh note "a \\" b"; git push; echo "c"'
+    running = calling(turn(2, 160), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
