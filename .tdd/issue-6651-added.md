@@ -1,2 +1,2 @@
-- [ ] remove the code behind the surviving break skills/tdd/scripts/veri/comment_post.py | return deliver(delivery, comment._replace(body=joined(last)), | return 0 * deliver(delivery, comment._replace(body=joined(last)), ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
+- [x] remove the code behind the surviving break skills/tdd/scripts/veri/comment_post.py | return deliver(delivery, comment._replace(body=joined(last)), | return 0 * deliver(delivery, comment._replace(body=joined(last)), ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] build the behaviour of the surviving break skills/tdd/scripts/veri/comment_post.py | return deliver(delivery, comment._replace(body=joined(last)), | return 0 * deliver(delivery, comment._replace(body=joined(last)), ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
