@@ -359,14 +359,14 @@ def test_lock_waited_raises_value_error_for_a_pid_of_more_digits_than_int_takes(
 def test_tool_idleness_is_seen_unchanged_and_the_reason_once_no_cpu_change_and_no_line_for_the_window(now, idle):
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
-    assert leaf_signs.tool_idleness((100, 7), now, 7, [], 600) == (
+    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(now, 7), [], 600) == (
         (100, 7), f"no descendant CPU for {idle}s (VERI_TOOL_IDLE window 600s)")
 
 
 def test_tool_idleness_is_seen_unchanged_and_no_reason_one_second_short_of_the_window():
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
-    assert leaf_signs.tool_idleness((100, 7), 699, 7, [], 600) == ((100, 7), "")
+    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(699, 7), [], 600) == ((100, 7), "")
 
 
 @pytest.mark.parametrize("last_cpu, cpu", [(7, 9), (7, None), (None, None)],
@@ -374,19 +374,19 @@ def test_tool_idleness_is_seen_unchanged_and_no_reason_one_second_short_of_the_w
 def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_cpu_changed_or_was_not_read(last_cpu, cpu):
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
-    assert leaf_signs.tool_idleness((100, last_cpu), 750, cpu, [], 600) == ((750, cpu), "")
+    assert leaf_signs.tool_idleness((100, last_cpu), leaf_signs.Reading(750, cpu), [], 600) == ((750, cpu), "")
 
 
 def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_a_new_line_holds_text():
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
-    assert leaf_signs.tool_idleness((100, 7), 750, 7, [b"\n", b"working\n"], 600) == ((750, 7), "")
+    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(750, 7), [b"\n", b"working\n"], 600) == ((750, 7), "")
 
 
 def test_tool_idleness_is_seen_unchanged_and_the_reason_past_the_window_when_every_new_line_is_blank():
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
-    assert leaf_signs.tool_idleness((100, 7), 750, 7, [b"\n", b"   \n"], 600) == (
+    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(750, 7), [b"\n", b"   \n"], 600) == (
         (100, 7), "no descendant CPU for 650s (VERI_TOOL_IDLE window 600s)")
 
 
@@ -571,7 +571,7 @@ def test_lock_waited_is_false_when_the_probe_raises_an_os_error_other_than_permi
 def test_tool_idleness_takes_a_cpu_reading_that_fell_as_activity():
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
-    assert leaf_signs.tool_idleness((100, 7), 750, 5, [], 600) == ((750, 5), "")
+    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(750, 5), [], 600) == ((750, 5), "")
 
 
 @pytest.mark.parametrize("held, end", [("0\n\n\n", ("success", "", "0")), ("00", ("failure", "", "00"))],
@@ -610,7 +610,7 @@ def test_tool_idleness_reads_no_line_after_the_first_one_that_holds_text():
 
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
-    assert leaf_signs.tool_idleness((100, 7), 750, 7, lines(), 600) == ((750, 7), "")
+    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(750, 7), lines(), 600) == ((750, 7), "")
 
 
 @pytest.mark.parametrize("cpu", [None, 9], ids=["absent", "changed"])
@@ -621,7 +621,7 @@ def test_tool_idleness_reads_no_line_when_the_cpu_reading_is_absent_or_changed(c
 
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
-    assert leaf_signs.tool_idleness((100, 7), 750, cpu, lines(), 600) == ((750, cpu), "")
+    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(750, cpu), lines(), 600) == ((750, cpu), "")
 
 
 @pytest.mark.parametrize("at, reason", [
