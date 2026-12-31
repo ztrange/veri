@@ -305,6 +305,12 @@ class _Prompt:
             values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason "
                                        b"name, and the helpers they call, only to put the lost check back.")
 
+    def _apply_step_addenda(self):
+        """Adds the step's addenda to the values of the paragraphs they follow."""
+        self.values["REPLACES_CASE"] += self._replaces_case_addendum()
+        if self.chosen.marked.get(TEST_QUALITY_SLOT) == "_develop-diff-extra-code.md":
+            self.values[TEST_QUALITY_SLOT] += extra_code.removed_listing(self.parsed.args[0])
+
     def filled(self, text):
         """`text` with its placeholders filled from `self.values`, or a `Refusal`."""
         parsed, chosen, values = self.parsed, self.chosen, self.values
@@ -313,9 +319,7 @@ class _Prompt:
         prompts_b = os.fsencode(PROMPTS)
         freeze = [f"{PROMPTS}/{name}" for name in chosen.freeze]
         self._apply_rejection_reason()
-        values["REPLACES_CASE"] += self._replaces_case_addendum()
-        if chosen.marked.get(TEST_QUALITY_SLOT) == "_develop-diff-extra-code.md":
-            values[TEST_QUALITY_SLOT] += extra_code.removed_listing(spec)
+        self._apply_step_addenda()
         values.update(_run_values(spec, step, args[2]))
         if b"{{SMELL_NAMES}}" in text:
             values["SMELL_NAMES"] = tidy_first.catalogue_names().encode()
