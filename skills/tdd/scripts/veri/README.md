@@ -1266,6 +1266,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `delete-run-records.sh`: delete origin's `refs/veri/runs/<n>` and `refs/heads/veri-runs/<n>` for a merged run's branch, a delete a cloud session's origin refuses recorded owed (exit 3: the branch is no run's).
 - `record-test-commands.sh`: commit a project's test commands to its CLAUDE.md on the branch `veri-install` and open its pull request.
 - `ready-check.sh`: the checks before a pull request is readied.
+- `tier_run`: `ready-check.sh`'s tier runs, each in a detached worktree of the default branch's tip.
 - `rebase-onto-default.sh`: rebase the branch onto the default branch; on a run's branch, re-record its branch base as the onto sha, already up to date included.
 - `stack-carry.sh`: carry the stack onto the new default branch after a slice landed, by `rebase --onto` in a worktree of its own, pushed under a pinned lease only when a merge-tree check agrees with the new tip.
 - `stack-culprit.sh`: name the issue whose end turned the stack red, and the cases it broke, by running them alone at each issue end in a worktree of its own.

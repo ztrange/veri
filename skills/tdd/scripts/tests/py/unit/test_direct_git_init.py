@@ -6,7 +6,7 @@ running `git init` each time (#3931). repo_builder.py is exempt: it is the one t
 "Directly" is lexical (#4813): a list or tuple literal whose first element is "git" and whose first element after it that
 is neither an option nor an option's value (`-C <dir>`, `-c <key=value>`) is "init", or a call to a callable whose name
 contains `git` with "init" as its first or second positional argument. A site that assembles its argv (`git + ["init"]`)
-is outside the rule.
+is outside the rule, and so is one that passes `--separate-git-dir`, a layout new_repo cannot make.
 """
 import ast
 
@@ -105,6 +105,7 @@ FILES_RUNNING_GIT_INIT = (
 
 EXEMPT = ("repo_builder.py",)
 TAKES_A_VALUE = ("-C", "-c")
+NOT_MADE_BY_NEW_REPO = "--separate-git-dir"
 
 
 def _subcommand(elements):
@@ -124,13 +125,18 @@ def _callee(call):
     return call.func.id if isinstance(call.func, ast.Name) else call.func.attr if isinstance(call.func, ast.Attribute) else ""
 
 
+def _separates_the_git_dir(elements):
+    return any(isinstance(e, ast.Constant) and e.value == NOT_MADE_BY_NEW_REPO for e in elements)
+
+
 def _runs_git_init(node):
     if isinstance(node, (ast.List, ast.Tuple)):
         first = node.elts[0] if node.elts else None
         return (isinstance(first, ast.Constant) and first.value == "git"
-                and _subcommand(node.elts[1:]) == "init")
+                and _subcommand(node.elts[1:]) == "init" and not _separates_the_git_dir(node.elts))
     return (isinstance(node, ast.Call) and "git" in _callee(node)
-            and any(isinstance(a, ast.Constant) and a.value == "init" for a in node.args[:2]))
+            and any(isinstance(a, ast.Constant) and a.value == "init" for a in node.args[:2])
+            and not _separates_the_git_dir(node.args))
 
 
 def _files_running_git_init(tests_py_index):
