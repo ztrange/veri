@@ -90,9 +90,8 @@ def pause(poll):
 class Clocks:
     """One attempt's kill windows: hard timeout, log silence, idle tool, and the lock wait that shifts all three."""
 
-    def __init__(self, log, waitfile, watch, t0, a0=None):
-        if isinstance(t0, Start):
-            t0, a0 = t0
+    def __init__(self, log, waitfile, watch, start):
+        t0, a0 = start
         self.log, self.waitfile, self.watch = log, waitfile, watch
         self.a0, self.prev_t, self.prev_a = a0, int(t0), a0
         self.seen_at = int(t0)
