@@ -48,7 +48,7 @@ def entered(function, arcs, line_1_calls):
     body = range((getattr(first, "decorator_list", None) or [first])[0].lineno, function.end_lineno + 1)
     if body.start == 1:
         return function.name in line_1_calls
-    return any(start < 0 and end in body for start, end in arcs)
+    return any(start < 0 and end in body and (start, end) != (-1, function.lineno) for start, end in arcs)
 
 
 def record_line_1_calls(scratch, import_path):
