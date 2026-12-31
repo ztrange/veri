@@ -208,6 +208,26 @@ def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree
     assert (code, {key: printed.get(key) for key in counted}, named) == (0, dict.fromkeys(counted, 1), [])
 
 
+def test_a_tracked_test_go_file_missing_or_unreadable_in_a_python_repository_keeps_total_tests_and_unit_tests(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: fast tests: `./check.sh`\n")
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    (tmp_path / "dir_test.go").mkdir()
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "CLAUDE.md\0app.py\0dir_test.go\0gone_test.go\0", ""),
+                            fast_in_a_shell: (0, "1 passed in 0.01s\n", ""),
+                            "python3 -m pytest": (0, "test_app.py::test_main\n", "")},
+                           default=(1, "", ""))
+    counted = ("total_tests", "unit_tests")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    named = [key for key in counted if re.search(rf"\b{key}\b", err)]
+    assert (code, {key: printed.get(key) for key in counted}, named) == (0, dict.fromkeys(counted, 1), [])
+
+
 def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree_leaves_functions_tested_out_and_names_it(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "go.mod").write_text("module example.test/m\n")
