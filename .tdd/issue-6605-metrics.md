@@ -1,19 +1,20 @@
 ### 📊 Metrics — issue 6605
 
-Wall time for the issue: 105582 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 107247 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 3 s, excluded from it.
-Steps done: 154 of 156 planned.
-GitHub calls: 2389; largest kinds: GET repos/{owner}/{repo}/issues/{n} 428, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 358, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 234
-Outcome: the run bailed — ci-timeout, a system failure.
+Steps done: 156 of 156 planned.
+GitHub calls: 2448; largest kinds: GET repos/{owner}/{repo}/issues/{n} 433, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 373, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 238
+Outcome: the run bailed — branch-rejected, a process failure.
 Lane: ready-for-agent
 Bail: 1798666187 branch-rejected
 Bail: 1798685248 branch-rejected
 Bail: 1798688868 branch-rejected
 Bail: 1798692395 branch-rejected
 Bail: 1798709735 ci-timeout
-Rework: rejected=15.23 repairs=7.68 lost=0.57 conductor=16.32 total=139.10
+Bail: 1798711986 branch-rejected
+Rework: rejected=15.75 repairs=7.68 lost=0.57 conductor=17.37 total=142.82
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $57.04 over 1137 turns, in 25 sessions, on opus (estimate).
+Conductor own spending: $59.95 over 1195 turns, in 26 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22132 tokens, largest 142570 tokens
 Conductor context: first turn 22132 tokens, largest 130296 tokens
@@ -638,7 +639,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | legacy | 1 | 0 | 0 | 0 | 17 | 14 | 4 | 6 | 1657 | 46769 | 35568 | 0.11 |
-| plan | 22 | 13 | 9 | 0 | 1246 | 1119 | 161 | 220 | 163287 | 5355920 | 1544427 | 6.03 |
+| plan | 23 | 14 | 9 | 0 | 1287 | 1144 | 169 | 234 | 166766 | 5767696 | 1628714 | 6.32 |
 | diff | 27 | 14 | 0 | 0 | 2897 | 444 | 185 | 326 | 63789 | 2980006 | 504794 | 2.20 |
 | red | 251 | 88 | 3 | 0 | 13593 | 5057 | 1949 | 3264 | 738170 | 38019951 | 6595568 | 28.76 |
 | green | 187 | 87 | 5 | 0 | 13396 | 3611 | 1173 | 2038 | 505896 | 21149305 | 4083523 | 18.29 |
@@ -653,7 +654,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | structural | 11 | 0 | 0 | 0 | 465 | 167 | 73 | 146 | 24156 | 1506886 | 227518 | 0.96 |
 | transform | 11 | 10 | 1 | 0 | 877 | 110 | 60 | 102 | 15401 | 705424 | 130727 | 0.55 |
 | test-quality | 1 | 0 | 0 | 0 | 35 | 34 | 8 | 6 | 4997 | 43391 | 66367 | 0.22 |
-| branch | 10 | 1 | 8 | 0 | 12625 | 767 | 165 | 174 | 114083 | 4090783 | 1915561 | 6.34 |
+| branch | 11 | 1 | 9 | 0 | 13264 | 850 | 183 | 192 | 126426 | 4673775 | 2051974 | 6.86 |
 | ci-timeout | 1 | 0 | 0 | 0 | 57 | 36 | 10 | 14 | 4261 | 179315 | 55190 | 0.40 |
 
 #### REJECT outcomes
@@ -665,14 +666,14 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | green | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | refactor | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | transform | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| branch | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
+| branch | 9 | 8 | 0 | 0 | 1 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | developer | claude-sonnet-5-6 | 385 | 0 | 0 | 0 | 20363 | 7951 | 2755 | 4840 | 1142832 | 56035560 | 10108307 | 42.67 |
-| verifier | claude-sonnet-5-6 | 314 | 285 | 28 | 0 | 29561 | 5684 | 1782 | 2814 | 824309 | 29200526 | 8716935 | 32.96 |
+| verifier | claude-sonnet-5-6 | 316 | 286 | 29 | 0 | 30241 | 5792 | 1808 | 2846 | 840131 | 30195294 | 8937635 | 33.77 |
 | adjudicator | claude-opus-5-6 | 2 | 0 | 0 | 0 | 77 | 53 | 15 | 20 | 6244 | 218806 | 95799 | 0.65 |
 | developer | claude-opus-5-6 | 23 | 0 | 0 | 0 | 1739 | 861 | 204 | 320 | 109392 | 4501699 | 855838 | 5.78 |
 
@@ -864,7 +865,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | `build_bytes` in a Python repository adds nothing for a folder whose path only contains the shipped folder's name, such as `other/skills/` beside `skills/`; earlier steps of this plan already give this, so its one case passes as the code stands and no production code changes; small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 10 | 20 | 3280 | 197297 | 50388 | 0.18 | 166 | unknown | unknown | unknown |  |  | pin |
 | `build_bytes` in a Go repository with a plain file named `cmd` and no `cmd/` folder is still the size of its main packages; earlier steps of this plan already give this, so its one case passes as the code stands and no production code changes; medium, `process`, in `skills/tdd/scripts/tests/py/test_codebase_health_process.py` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 28 | 11 | 20 | 4164 | 192015 | 37800 | 0.16 | 185 | unknown | unknown | unknown |  |  | pin |
 | `functions` in a Python repository does not count a lambda; earlier steps of this plan already give this, so its one case passes as the code stands and no production code changes; small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 32 | 13 | 26 | 4388 | 247465 | 37033 | 0.16 | 174 | unknown | unknown | unknown |  |  | pin |
-| fix the CI failure: `skills/tdd/scripts/tests/py/test_codebase_health_process.py` — 17 cases fail on CI, such as `test_total_tests_is_the_number_of_cases_pytest_collects_at_the_root_each_parametrized_case_counted` with `assert (0, None) == (0, 5)` and `total_tests left out: pytest collection exited 1`: the measured repository's `python3` is the first one on `PATH`, and on CI that one has no pytest, coverage or xdist, since `make install-dev` puts them in the `VERI_VENV` environment that CI does not put on `PATH`; every case of the file passes whatever `python3` comes first on the caller's `PATH`, the cases that need these tools giving the measured repository a `python3` that has them; reproduced here by running the file through `make test TESTS=…` with the `VERI_VENV` `bin` folder taken off `PATH`; no production code and no assertion changes ⟦ci-repair⟧ ⟦criterion 4⟧ | 5 | 1 | 0 | 0 | 0 | 0 | 130 | 38 | 62 | 16307 | 1153932 | 251121 | 1.00 | unknown | 1/2 | 0/5 | nothing-left |  |  | full |
+| fix the CI failure: `skills/tdd/scripts/tests/py/test_codebase_health_process.py` — 17 cases fail on CI, such as `test_total_tests_is_the_number_of_cases_pytest_collects_at_the_root_each_parametrized_case_counted` with `assert (0, None) == (0, 5)` and `total_tests left out: pytest collection exited 1`: the measured repository's `python3` is the first one on `PATH`, and on CI that one has no pytest, coverage or xdist, since `make install-dev` puts them in the `VERI_VENV` environment that CI does not put on `PATH`; every case of the file passes whatever `python3` comes first on the caller's `PATH`, the cases that need these tools giving the measured repository a `python3` that has them; reproduced here by running the file through `make test TESTS=…` with the `VERI_VENV` `bin` folder taken off `PATH`; no production code and no assertion changes ⟦ci-repair⟧ ⟦criterion 4⟧ | 5 | 1 | 0 | 0 | 0 | 0 | 130 | 38 | 62 | 16307 | 1153932 | 251121 | 1.00 | 3478 | 1/2 | 0/5 | nothing-left |  |  | full |
 
 Adjudications: retry 0, bail 1, route 0, unparsed 0
 
@@ -1054,15 +1055,15 @@ Stopped: nothing-structural
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 24 | 24 | 0 | 0 | 0 | 0 | 3418 |
-| baseline | 25 | 25 | 0 | 0 | 0 | 0 | 2509 |
+| preflight | 25 | 25 | 0 | 0 | 0 | 0 | 3883 |
+| baseline | 26 | 26 | 0 | 0 | 0 | 0 | 2868 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 197 |
-| push | 233 | 233 | 0 | 0 | 0 | 0 | 489 |
-| rebase | 58 | 16 | 1 | 15 | 26 | 0 | 534 |
+| push | 237 | 237 | 0 | 0 | 0 | 0 | 507 |
+| rebase | 61 | 18 | 1 | 16 | 26 | 0 | 639 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 78 | 72 | 0 | 0 | 0 | 6 | 11197 |
+| refactor-loop | 78 | 73 | 0 | 0 | 0 | 5 | 13237 |
 | structural | 8 | 8 | 0 | 0 | 0 | 0 | 2486 |
-| branch-checks | 12 | 11 | 1 | 0 | 0 | 0 | 1503 |
+| branch-checks | 13 | 12 | 1 | 0 | 0 | 0 | 1641 |
 | ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | ci-wait | 4 | 0 | 1 | 1 | 2 | 0 | 1701 |
 
@@ -1070,7 +1071,7 @@ Stopped: nothing-structural
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 5816 | 9340 | 2565742 | 159328631 | 23240296 | 139.10 (estimate) |
+| total | 5965 | 9536 | 2652545 | 177017953 | 23818890 | 142.82 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -1092,6 +1093,6 @@ Green rejects by check: 2 1, 3 1, unnamed 3
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
 | developer | claude-sonnet-5-6 | 392 | 3645439 | 2548470 | 784 |
-| verifier | claude-sonnet-5-6 | 313 | 3372039 | 1999194 | 626 |
+| verifier | claude-sonnet-5-6 | 315 | 3445204 | 1999194 | 630 |
 | developer | claude-opus-5-6 | 16 | 236218 | 12290 | 32 |
 | adjudicator | claude-opus-5-6 | 2 | 20880 | 0 | 4 |
