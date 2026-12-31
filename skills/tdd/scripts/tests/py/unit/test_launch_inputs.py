@@ -45,6 +45,13 @@ def test_empty_word_after_the_first_step_is_named(tmp_path, monkeypatch):
     assert launch_inputs.unusable([*PLAIN, "--step", "", "--step", "1"], "") == "--step is empty"
 
 
+def test_empty_word_elsewhere_than_after_the_first_step_is_usable(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_STEP", raising=False)
+
+    assert launch_inputs.unusable([*PLAIN, "", "--step", "1", "--step", ""], "") is None
+
+
 def test_run_leaf_with_no_prompt_argument_is_named(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("VERI_STEP", raising=False)
