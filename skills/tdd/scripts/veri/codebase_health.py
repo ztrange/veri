@@ -123,7 +123,7 @@ def with_fast_command(reasons, measure, *measured):
 
 
 def fast_run_figures(command, reasons, functions):
-    on_line_1 = any(function.body[0].lineno == 1 for found in functions.values() for function in found)
+    on_line_1 = any(python_coverage.starts_on_line_1(function) for found in functions.values() for function in found)
     line_1_calls = {}
     with tempfile.TemporaryDirectory() as scratch:
         config = os.path.join(scratch, "coveragerc")

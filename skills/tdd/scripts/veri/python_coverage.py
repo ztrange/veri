@@ -43,11 +43,16 @@ def coverage_init(registry, options):
 """
 
 
+def starts_on_line_1(function):
+    first_line = (function.decorator_list or [function])[0].lineno
+    return first_line == 1 and function.body[0].lineno == function.lineno
+
+
 def entered(function, arcs, line_1_calls):
+    if starts_on_line_1(function):
+        return function.name in line_1_calls
     first = function.body[0]
     body = range((getattr(first, "decorator_list", None) or [first])[0].lineno, function.end_lineno + 1)
-    if body.start == 1:
-        return function.name in line_1_calls
     return any(start < 0 and end in body and (start, end) != (-1, function.lineno) for start, end in arcs)
 
 
