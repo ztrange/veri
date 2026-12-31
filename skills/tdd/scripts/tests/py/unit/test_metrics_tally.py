@@ -580,3 +580,11 @@ def test_first_try_figures_gives_a_phase_with_verdicts_its_count_of_revise_cycle
     tries = figures.first_try_figures(first_verdicts, collections.Counter({"red": 2}))
 
     assert tries["red"]["revise_cycles"] == 2
+
+
+def test_first_try_figures_gives_a_phase_with_revise_cycles_and_no_verdict_a_row_of_its_own():
+    figures = importlib.import_module("veri.metrics_verdict_figures")
+
+    tries = figures.first_try_figures({}, collections.Counter({"red": 2}))
+
+    assert tries == {"red": {"verified_steps": 0, "first_try_pass": 0, "revise_cycles": 2}}
