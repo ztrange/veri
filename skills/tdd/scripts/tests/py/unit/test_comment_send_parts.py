@@ -314,3 +314,20 @@ def test_the_code_of_the_last_part_whose_comment_event_is_not_written_is_returne
     code = comment_post.send_parts(comment_post.Comment("7", "red", "the body\n"))
 
     assert code == 2
+
+
+def test_each_earlier_part_of_a_split_comment_is_posted_to_the_comments_own_issue(monkeypatch, tmp_path):
+    comment_post = importlib.import_module("veri.comment_post")
+    github = importlib.import_module("github")
+    held_comments = importlib.import_module("held_comments")
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    held = pathlib.Path(held_comments.held_file())
+    held.parent.mkdir(exist_ok=True)
+    held_comments.keep_held(str(held), [("green", "green\n" * 8000), ("refactor", "tidy\n" * 10000)])
+    posted = []
+    monkeypatch.setattr(github, "gh_issue_comment", lambda number, body: posted.append(number) or URL)
+
+    comment_post.send_parts(comment_post.Comment("7", "red", "own\n" * 10000))
+
+    assert posted == ["7", "7", "7"]

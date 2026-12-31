@@ -36,7 +36,7 @@
 - [x] remove the code of what verify-branch rejected: UNPINNED: `settle_rows` on a unit no requirements list claims, without `--added`, returns 3 without putting the files back (no `step.undo()`) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: `settle_rows` on a unit no requirements list claims, without `--added`, returns 3 without putting the files back (no `step.undo()`) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: `send_parts` posts each earlier part of a split comment to the comment's own issue ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] build again what verify-branch rejected: UNPINNED: `send_parts` posts each earlier part of a split comment to the comment's own issue ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] build again what verify-branch rejected: UNPINNED: `send_parts` posts each earlier part of a split comment to the comment's own issue ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
 
 ## Odd behaviour kept
 
