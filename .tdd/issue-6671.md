@@ -27,7 +27,7 @@
 - [x] `merge-lock.sh take`, run in a `--separate-git-dir` checkout whose git directory is itself named `.git` in another directory, takes the lock at `<checkout>/.tdd/merge.lock`, not beside that git directory (one medium case with real git in `test_merge_lock_process.py`) ⟦added⟧ ⟦criterion 1⟧
 - [x] `merge-lock.sh release`, and a `take` that takes over a dead holder's lock, each run in a submodule checkout and in a `--separate-git-dir` checkout, remove the holder's `veri-merge-<pr>.token` from the git common directory, where `<checkout>/.git` is a file (one parametrized medium case with real git in `test_merge_lock_process.py`) ⟦added⟧ ⟦criterion 1⟧
 - [x] `merge-lock.sh take`, run in a linked worktree of a bare repository, exits 2 saying the main working tree cannot be found and creates no `.tdd` beside the bare repository (one medium case with real git in `test_merge_lock_process.py`)
-- [ ] The `main_tree` entry of `skills/tdd/scripts/veri/README.md`, the docstrings of `run_dir.py`, and the `preflight.sh` entry of `skills/tdd/SCRIPTS.md` (which calls the main working tree "the first entry of `git worktree list`") say which layouts `main_tree` answers and that it refuses where git's files name none; no behaviour changes ⟦diff-checked⟧
+- [x] The `main_tree` entry of `skills/tdd/scripts/veri/README.md`, the docstrings of `run_dir.py`, and the `preflight.sh` entry of `skills/tdd/SCRIPTS.md` (which calls the main working tree "the first entry of `git worktree list`") say which layouts `main_tree` answers and that it refuses where git's files name none; no behaviour changes ⟦diff-checked⟧
 
 ## Left out, on purpose
 
