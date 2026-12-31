@@ -295,6 +295,8 @@ def test_main_tree_from_files_reads_a_quoted_core_worktree_holding_a_comment_cha
     (common / "objects").mkdir()
     (common / "config").write_text('[core]\n\tbare = false\n\tworktree = "../../../../lib/%s"\n' % name)
     (admin / "commondir").write_text("../..\n")
+    (tmp_path / "super/lib" / name).mkdir(parents=True)
+    (tmp_path / "super/lib" / name / ".git").write_text("gitdir: ../../.git/modules/lib/%s\n" % name)
     (tmp_path / "outside").mkdir()
     (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % admin)
 
@@ -314,6 +316,8 @@ def test_main_tree_from_files_reads_a_core_worktree_moved_to_config_worktree_as_
         "[core]\n\trepositoryformatversion = 1\n\tbare = false\n[extensions]\n\tworktreeConfig = true\n")
     (common / "config.worktree").write_text("[core]\n\tworktree = ../../../../lib/sub\n")
     (admin / "commondir").write_text("../..\n")
+    (tmp_path / "super/lib/sub").mkdir(parents=True)
+    (tmp_path / "super/lib/sub/.git").write_text("gitdir: ../../.git/modules/lib/sub\n")
     (tmp_path / "outside").mkdir()
     (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % admin)
 
