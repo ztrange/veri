@@ -79,7 +79,8 @@ def run(n):
                     if run["tier"] == "all" and not run.get("reused")]
             source = "run"
             if not full:
-                full, source = ci_seconds(wt, settled), "ci"
+                with contextlib.suppress(ValueError, KeyError):
+                    full, source = ci_seconds(wt, settled), "ci"
             if full:
                 figures.update(full_seconds=full[-1], full_source=source)
             fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
