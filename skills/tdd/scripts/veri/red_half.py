@@ -307,11 +307,16 @@ def plain(step):
                 or ci_repair(step))
 
 
+def red_green_repair(step):
+    return ledger.has_kind(step, "⟦branch-repair⟧") and not ledger.has_kind(step, "⟦passes-at-base⟧")
+
+
 def red_report(ctx):
     """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, UNTESTABLE or a
     non-plain PASSES with 1, and HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding
-    spaces stays whole (PRD 044.2, #4907). A ⟦replacement⟧ step's PASSES, or HOLDS naming a case no earlier
-    ⟦replacement⟧ step added, is first left as a rejected Red for revise.sh."""
+    spaces stays whole (PRD 044.2, #4907). A ⟦replacement⟧ or red/green ⟦branch-repair⟧ step's PASSES, or a
+    ⟦replacement⟧ step's HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left as a rejected Red
+    for revise.sh."""
     n, wt, step, values = ctx
     against_key = "AGAINST_UNMODIFIED"
     got = fused.report(RED_1, wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS")
@@ -328,7 +333,9 @@ def red_report(ctx):
         raise fused.Stop(RED_2, "COVERING_TESTS: " + " | ".join(held), 1)
     if against == PASSES and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
         reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
-    if against == "UNTESTABLE" or against == PASSES and not plain(step):
+    if against == PASSES and red_green_repair(step):
+        reject(ctx, "a red/green ⟦branch-repair⟧ step's case passes before the code it asks for exists")
+    if against == "UNTESTABLE" or against == PASSES and (red_green_repair(step) or not plain(step)):
         raise fused.Stop(RED_2, against_key + ": " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", against_key):
         if not got[key] or key == against_key and against not in ("FAILS", PASSES):
