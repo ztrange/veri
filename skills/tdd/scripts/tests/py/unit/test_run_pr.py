@@ -151,6 +151,24 @@ def test_6606_measure_health_exiting_3_stops_there_with_next_run_pr_and_the_next
     assert code == 1, err
 
 
+@pytest.mark.parametrize("exit_code", [1, 2])
+def test_6606_after_measure_health_is_over_a_pr_ready_wait_stopping_with_1_or_2_is_where_the_next_call_starts(
+        monkeypatch, run_cli, tmp_path, exit_code):
+    codes = {}
+    run, calls = _late_run(monkeypatch, run_cli, tmp_path, codes)
+    run()
+    codes["pr-ready-wait.sh"] = exit_code
+    code, out, err = run()
+    assert calls == ["measure-health.sh", "pr-ready-wait.sh"]
+    assert code == exit_code, err
+    del codes["pr-ready-wait.sh"]
+
+    code, out, err = run()
+
+    assert calls == ["pr-ready-wait.sh", "pr-finish.sh"]
+    assert code == 1, err
+
+
 def test_4432_the_title_seam_record_holds_the_sha_of_the_ledgers_last_commit(monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     run_pr = importlib.import_module("veri.run_pr")
