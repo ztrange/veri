@@ -107,3 +107,32 @@ def test_an_added_step_on_a_unit_no_requirements_list_claims_ends_the_step_with_
     assert len(said) == 1
     assert "nothing would change" in said[0]
     assert "say the widget is round" in said[0]
+
+
+def test_an_added_step_refused_on_an_unclaimed_unit_leaves_list_unit_and_graded_byte_identical(tmp_path,
+                                                                                               monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    names = ("REQUIREMENTS.md", "unit.md", "GRADED")
+    before = [("## other.md\n\n" + HEAD + A1).encode(),
+              ("The widget is painted a deep blue.\n\n## Requirements\n\n" + HEAD).encode(),
+              b"other.md sig2 2026-01-01 g2 t2"]
+    for name, data in zip(names, before, strict=True):
+        (tmp_path / name).write_bytes(data)
+    (tmp_path / "issue.md").write_text("Make the widget round.\n")
+    module = importlib.import_module("veri.skill_edit_step")
+    files = importlib.import_module("skill_edit_files")
+    snapshot = files.read_existing(names)
+    applied = []
+
+    def undo():
+        applied.extend((tmp_path / name).read_bytes() for name in names)
+        files.restore(snapshot, *names)
+
+    step = types.SimpleNamespace(issue="issue.md", unit="unit.md",
+                                 flags={"--added": "say the widget is round", "--change": None}, undo=undo)
+
+    answer = module.settle_rows(step)
+
+    assert answer == (2, None)
+    assert [(tmp_path / name).read_bytes() for name in names] == before
+    assert [then != was for then, was in zip(applied, before, strict=True)] == [True, True, True]
