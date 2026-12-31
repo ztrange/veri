@@ -3,6 +3,8 @@ import os
 import re
 
 import caller_breaks
+import diff_step
+import extra_code
 import fused
 import fused_step
 import green_half
@@ -179,8 +181,11 @@ def diff_checks(ctx, settled):
     fused.checked(CHECKS, fused.script("suite-reported.sh"), leaf, cwd=wt, err=".tdd/suite-reported.err")
     fused.checked(CHECKS, fused.script("diff-leaf-deviation.sh"), leaf, values["step_base"], LEDGER % n, cwd=wt,
                   ok=(0, 3))
+    revised = ctx._replace(values=dict(values, leaf=leaf))
+    if extra_code.recognises(step):
+        diff_step.reject_unjudged(revised, refuse)
     if ledger.has_kind(step, ledger.RETIRE_PINS_MARK):
-        if retire_pins.start_checks(ctx._replace(values=dict(values, leaf=leaf)), refuse):
+        if retire_pins.start_checks(revised, refuse):
             fused.save_wait(wt, n, revise_verdict.NAME, caller_breaks.LOOK, values)
             return caller_breaks.LOOK
     return revise_verdict.verify(ctx, settled)

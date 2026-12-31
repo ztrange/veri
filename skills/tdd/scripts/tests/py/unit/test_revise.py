@@ -1468,15 +1468,15 @@ RENAMED = ("step renamed and changed test cases, so the step must be split: "
            "tests/test_a.py::test_old -> test_new\n")
 
 
-def _diff_files(revise, reason=REASON, rejected=True):
+def _diff_files(revise, reason=REASON, rejected=True, step=DSTEP):
     """A ⟦diff-checked⟧ step diff-step.sh rejected: its ledger, its reason and its rejected record."""
     tdd = revise.wt / ".tdd"
-    (tdd / "issue-12.md").write_text(LEDGER % DSTEP)
+    (tdd / "issue-12.md").write_text(LEDGER % step)
     (tdd / "verify-diff.reason").write_text(reason)
     (tdd / "revise-diff-1.out").write_text("OUTCOME: REWRITTEN\nSUITE: ok\n")
     if rejected:
         (tdd / "issue-12-diff-step-rejected-wait").write_text(json.dumps(
-            {"conductor": None, "at": "verdict-diff", "step": DSTEP,
+            {"conductor": None, "at": "verdict-diff", "step": step,
              "values": {"step_base": STEP_BASE, "leaf": "develop-diff"}}))
 
 
@@ -2129,3 +2129,19 @@ def test_5639_a_passing_replanned_event_naming_another_step_leaves_the_spent_cou
         "".join(json.dumps(e) + "\n" for e in (mark, dict(mark, attempt="2"), replanned)))
 
     assert module.spent(str(tmp_path), STEP, "green") == 2
+
+
+def test_6660_a_revised_extra_code_step_whose_revise_report_lacks_a_line_for_a_behaviour_spends_the_attempt(revise):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    _diff_files(revise, step=step)
+    report = "OUTCOME: REWRITTEN\nSUITE: ok\nNEEDED: a cam lifts | the goal asks for it\n"
+    revise(argv=("12", "diff"), missing=("red-half",),
+           fake=Fake({("wait-leaf.sh", "revise-diff-1"): (3, "")}, report=report))
+    (revise.wt / ".tdd" / "revise-diff-2.out").write_text(report)
+
+    code, out, err, fake = revise(argv=("12", "diff"), missing=("red-half",), fake=Fake(
+        {("wait-leaf.sh", "verdict-diff"): (3, ""), ("wait-leaf.sh", "revise-diff-2"): (3, "")}, report=report))
+
+    assert (code, fake.launched()) == (3, ["revise-diff-2"]), out + err
+    said = (revise.wt / ".tdd" / "verify-diff.reason").read_text()
+    assert ("a spring recoils" in said, "a cam lifts" in said) == (True, False)

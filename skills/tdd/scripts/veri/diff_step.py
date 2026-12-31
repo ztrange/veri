@@ -153,7 +153,7 @@ def verify(step_run, settled):
         undo_whole_leaf(wt, values)
         return "undone"
     if extra_code.recognises(step):
-        reject_unjudged(step_run)
+        reject_unjudged(step_run, reject)
     if has_kind(step, RETIRE_PINS_MARK):
         if retire_pins.start_checks(step_run, reject):
             fused.save_wait(wt, n, NAME, caller_breaks.LOOK, values)
@@ -166,7 +166,7 @@ def judgement_lines(step_run):
                         every=True)
 
 
-def reject_unjudged(step_run):
+def reject_unjudged(step_run, reject):
     report = judgement_lines(step_run)
     missing = extra_code.unjudged(step_run.step, report["NEEDED"] + report["NOT_NEEDED"])
     if missing:
