@@ -15,7 +15,7 @@ def poll_interval():
 
 
 def _log_entries(text):
-    for line in text.splitlines():
+    for line in text.split("\n"):
         try:
             record = json.loads(line)
             if record.get(TYPE_KEY) == "tool_progress":
