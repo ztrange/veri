@@ -33,3 +33,20 @@ def test_github_outage_sh_from_a_linked_worktree_reads_and_writes_the_main_worki
     assert (off, not_held, refused[0], held) == ((3, "mode off\nwait none\n"), (3, ""), 2, (0, "held\n"))
     assert (main / ".tdd" / "github-outage").read_text().endswith(URL + "\n")
     assert not (linked / ".tdd" / "github-outage").exists()
+
+
+@pytest.mark.process("github-outage.sh and git in a scratch submodule checkout")
+def test_github_outage_sh_in_a_submodule_checkout_reads_the_outage_file_of_that_checkout_6671(tmp_path):
+    library, superproject = tmp_path / "library", tmp_path / "super"
+    for repo in (library, superproject):
+        repo.mkdir()
+    identity = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    for repo, args in ((library, ["init", "-q"]), (library, [*identity, "commit", "-q", "--allow-empty", "-m", "i"]),
+                       (superproject, ["init", "-q"]),
+                       (superproject, ["-c", "protocol.file.allow=always", "submodule", "add", "-q", str(library), "lib/sub"])):
+        subprocess.run(["git", *args], cwd=repo, check=True, stdin=subprocess.DEVNULL, capture_output=True)
+    checkout = superproject / "lib" / "sub"
+    (checkout / ".tdd").mkdir()
+    (checkout / ".tdd" / "github-outage").write_text(URL + "\n")
+
+    assert _run(checkout, "status") == (0, f"mode on\nheld {URL}\nwait none\n")
