@@ -1,8 +1,10 @@
 """The report's printing: a Fold laid out as markdown, and the tables' figures and words."""
 from typing import NamedTuple
 
+from metrics_print_conductor import print_conductor
 from metrics_runs import REJECT_OUTCOMES, STAGE_KEYS, rejects_json
 from metrics_sessions import COST_KEY, DOLLAR_FIGURE, DOLLARS, UNPRICED
+from metrics_table import RIGHT, UNKNOWN, heading_block, row, table_head
 
 COUNTS = ["attempts", "PASS", "REJECT", "kills"]
 
@@ -50,11 +52,7 @@ MONEY = {DOLLARS, REWORK_COST, WASTE_COST}
 
 PHASE_COLUMNS = COUNTS + TIMES + COST_COLUMNS
 
-UNKNOWN = "unknown"
-
 MISSING = "?"
-
-RIGHT = "---:"
 
 NOT_APPLICABLE = "n/a"
 
@@ -64,9 +62,6 @@ UNBUDGETED_PHASES = {"cover", "transform", "diff"}
 def known(number):
     """`number` as text, or "unknown" when it is None."""
     return UNKNOWN if number is None else "%d" % number
-
-def row(cells):
-    print("| " + " | ".join(cells) + " |")
 
 def figure(column, value):
     return "%.2f" % value if column in MONEY else "%d" % value
@@ -98,16 +93,6 @@ def step_cells(f, step):
     mark = f.step_marks.get(step, {})
     return ([known(f.step_walls[step])] + budget_cells(mark) + [mark.get(column, "") for column in MARK_COLUMNS]
             + [mark.get(KIND, "full")])
-
-def heading_block(heading):
-    print()
-    print(heading)
-    print()
-
-def table_head(heading, key_column, columns, aligns):
-    heading_block(heading)
-    row([key_column] + columns)
-    row(["---"] + aligns)
 
 class Section(NamedTuple):
     """A table of `columns` per key; `text` is ((extra headings), cells_for(key)); `estimate` marks the dollars."""
@@ -197,61 +182,6 @@ def print_outcome(f):
         print("Caused by: #%s" % f.caused_by)
     if f.flaked:
         print("Suite flakes: %s." % ", ".join(f.flaked))
-
-def print_conductor_spending(f):
-    """The sentences about the conductor's own spending."""
-    sessions, turn_rows = f.sessions, f.turn_rows
-    if sessions or f.conductor_estimated:
-        priced = f.conductor_priced
-        print("Cost is every leaf of the run, and the conductor own spending." if priced else
-              "Cost is every leaf of the run; the total row includes the priced sessions' conductor spending and "
-              "leaves out the unpriced ones."
-              if f.conductor_some_priced else
-              "Cost is every leaf of the run; the total row excludes the conductor own spending, which is "
-              "unpriced.")
-        print("Conductor own spending: %s over %d turns, in %d sessions%s%s."
-              % (DOLLAR_FIGURE % f.conductor_spend if priced else UNPRICED,
-                 f.conductor_turns, f.conductor_session_count,
-                 ", on %s" % f.conductor_model if f.conductor_model else "",
-                 " (estimate)" if f.conductor_estimated else ""))
-        if f.conductor_estimated:
-            print("The Conductor own spending figure is estimated: the output tokens of a session without a "
-                  "result record are not yet known.")
-        for contexts in turn_rows.session_contexts:
-            print("Conductor context: first turn %d tokens, largest %d tokens" % (contexts[0], max(contexts)))
-    else:
-        print("Cost is every leaf of the run, and the conductor own %s."
-              % ("closing accounting with them, which this log carries"
-                 if f.conductor_counted else
-                 "spending is not in it: this log carries no usage record of the conductor own"))
-
-def print_conductor_tables(f):
-    """The tables of the conductor's spending, per turn, comment family and phase."""
-    turn_rows = f.turn_rows
-    if turn_rows:
-        if turn_rows.estimated:
-            print("The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the "
-                  "result record's remaining cost.")
-        table_head("#### Conductor per turn", "turn", ["dollars", "context"], [RIGHT, RIGHT])
-        for turn_row in turn_rows:
-            row(turn_row)
-    if turn_rows:
-        table_head("#### Conductor comments, by family", "family", ["turns", "output tokens", "dollars"],
-                   [RIGHT, RIGHT, RIGHT])
-        for name, (turns, tokens, dollars) in turn_rows.families.items():
-            row([name, str(turns), str(tokens), DOLLAR_FIGURE % dollars])
-    if f.conductor_by_phase:
-        table_head("#### Conductor by phase (estimated: each turn placed by its timestamp)", "phase",
-                   ["turns", DOLLARS], [RIGHT, RIGHT])
-        for window, entry in f.conductor_by_phase.items():
-            cost = entry["cost_usd"]
-            row([window, "%d" % entry["turns"], UNKNOWN if cost is None else "%.2f" % cost])
-        print()  # a line straight after a table would read as one more row of it
-
-def print_conductor(f):
-    """The sentences and tables about the conductor's own spending."""
-    print_conductor_spending(f)
-    print_conductor_tables(f)
 
 def print_reject_outcomes(f):
     """What each phase's REJECTs led to (PRD 035.7a, MD1): one row per phase with a REJECT, the figures `as_json` gives

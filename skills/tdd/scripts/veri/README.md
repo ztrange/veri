@@ -1444,6 +1444,8 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `metrics_refactor`: the refactor and structural pass figures of a metrics report; `metrics_fold` imports it.
 - `metrics_attempts`: the attempts a run's event log spent and which were lost; `metrics_tally` imports it.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
+- `metrics_print_conductor`: the conductor's spending in a metrics report; `metrics_print` imports it.
+- `metrics_table`: the markdown table rows and headings of a metrics report; `metrics_print` and `metrics_print_conductor` import it.
 - `session-cost.sh`: the `Stop` hook that appends a session's turns and cost to its record under `VERI_HOME`.
 - `reject-breakdown.sh`: the verifier REJECTs of dated metrics reports per week, per phase and per reason class.
 - `no-product-caller.sh`: scan for callers of a product name.
@@ -1612,6 +1614,13 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `REWORK_COST`, `REWORK_WALL`, `WASTE_COST`, `WASTE_WALL`, `MONEY`, `KIND`, `LEAVES`, `UNKNOWN`, `NOT_APPLICABLE`: the rework and waste keys, the dollar columns and the table's words; `metrics`, `metrics_tally` and `metrics_attempts` read them.
 - `BUDGETS`, `UNBUDGETED_PHASES`, `CROSSED`, `SPLIT`, `CELL_MARKS`, `STAGE_HEADINGS`: the budget table's rows, its phases without a budget, its cell marks and the stage table's headings; `metrics` re-exports them.
 
+## metrics_print_conductor
+- `print_conductor(f)`: the sentences and tables about the conductor's own spending; `metrics_print.layout` calls it.
+
+## metrics_table
+- `row(cells)`, `heading_block(heading)`, `table_head(heading, key_column, columns, aligns)`: a markdown table's row, heading and head; `metrics_print` and `metrics_print_conductor` print with them.
+- `UNKNOWN`, `RIGHT`: the word for a figure not known, and a right-aligned column's rule; `metrics_print` and `metrics_print_conductor` import them.
+
 ## metrics_runs
 - `RUN_ENDINGS`, `CUT`, `cut_as_done(marks)`: the journal's run endings, the `metrics-cut` event and the journal with a standing cut read as `done`; `metrics` re-exports them.
 - `runs_of(marks)`, `stages_of(marks)`, `STAGE_ENDS`, `STAGE_KEYS`: the journal split into runs and into stages; `metrics_fold.fold` and `metrics_print` read them.
@@ -1628,7 +1637,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics_fold.fold` calls it.
 - `ConductorLog`: the sessions and turns of a conductor's stream; `conductor_launch` prices a relayed turn with it.
 - `COST_KEY`, `DOLLARS`, `COMMENT_FAMILIES`: the cost key, the dollars column and the comment families `metrics` and `comment` read.
-- `DOLLAR_FIGURE`, `UNPRICED`: the format of a dollar figure and the word shown in place of one; `metrics_print` prints with them.
+- `DOLLAR_FIGURE`, `UNPRICED`: the format of a dollar figure and the word shown in place of one; `metrics_print` and `metrics_print_conductor` print with them.
 
 ## role_state
 - `state_path(tree, role, lane=None)`: `.tdd/role-<role>[-<lane>].state` under `tree`.
