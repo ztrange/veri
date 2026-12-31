@@ -8,6 +8,7 @@ import event
 import full_run_lock
 import launch_inputs
 import launch_proof
+import leaf_signs
 import leaf_timeout
 import leaf_watch
 import paths
@@ -272,7 +273,7 @@ def launch_plan(argv):
     if isinstance(numbers, Refusal):
         return numbers
     heartbeat, tool_idle, retries = numbers
-    poll = leaf_watch.poll_setting()
+    poll = leaf_signs.poll_interval()
     name = argv[0]
     if top := event.toplevel():
         os.chdir(top)

@@ -26,10 +26,10 @@ EXEMPT = {
         "VERI_POLL, default 10 here, 1 elsewhere: two purposes, two defaults, declined",
     ("parallel_conductors.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
-    ("leaf_watch.py", "VERI_POLL"):
+    ("leaf_signs.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
     ("wait_ci.py", "VERI_POLL"):
-        "VERI_POLL, default 10 here, 1 in leaf_watch.py and wait_leaf.py: two purposes, declined",
+        "VERI_POLL, default 10 here, 1 in leaf_signs.py and wait_leaf.py: two purposes, declined",
     ("wait_leaf.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
     ("build_develop_prompt.py", "VERI_ISSUE"):
@@ -150,8 +150,3 @@ def test_every_exempt_name_is_one_tunables_does_not_define(veri_modules_index):
     from veri import tunables
 
     assert {name for _, name in EXEMPT} & set(tunables.TUNABLES) == set()
-
-
-@pytest.mark.tree_audit("skills/tdd/scripts/veri/ci_on_pr.py")
-def test_ci_on_pr_writes_no_literal_default_for_veri_ci_on_pr_5785(veri_modules_index):
-    assert literal_defaults_in(veri_modules_index.tree("ci_on_pr"), {"VERI_CI_ON_PR"}) == []

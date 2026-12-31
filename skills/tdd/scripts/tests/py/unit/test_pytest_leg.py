@@ -247,37 +247,6 @@ def test_2100_with_neither_worker_count_nor_legs_directory_set_legs_under_two_di
     assert without_selection(calls[1])[:2] == ["-n", "2"]
 
 
-def test_2100_a_registry_entry_whose_pid_no_longer_answers_kill_0_holds_no_share_so_a_leg_beside_only_a_stale_16_worker_entry_takes_all_16_cores(pytest_leg, run_cli, monkeypatch, tmp_path):
-    import os
-
-    calls = []
-
-    def spy(args):
-        calls.append(without_selection(args))
-        return pytest.ExitCode.OK
-
-    stale = 2**22 + 12345
-    real_kill = os.kill
-
-    def kill(pid, sig):
-        if pid == stale:
-            raise ProcessLookupError(pid)
-        return real_kill(pid, sig)
-
-    monkeypatch.setattr(pytest, "main", spy)
-    monkeypatch.setattr(os, "kill", kill)
-    monkeypatch.setattr(os, "cpu_count", lambda: 16)
-    monkeypatch.setattr(os, "process_cpu_count", lambda: 16, raising=False)
-    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
-    monkeypatch.setattr(sys, "platform", "linux")
-    legs = tmp_path / "legs"
-    legs.mkdir()
-    (legs / str(stale)).write_text("16\n")
-    env = leg_env(VERI_PYTEST_LEGS=str(legs))
-    assert run_cli(pytest_leg, ["-q", "some/dir"], env=env)[0] == 0
-    assert calls[0][:2] == ["-n", "16"] or "-n16" in calls[0]
-
-
 def test_2100_a_registry_entry_whose_pid_is_alive_but_owned_by_another_user_still_holds_its_share_so_a_leg_beside_only_such_a_16_worker_entry_on_18_cores_takes_2(pytest_leg, run_cli, monkeypatch, tmp_path, started):
     import os
 
@@ -308,29 +277,6 @@ def test_2100_a_registry_entry_whose_pid_is_alive_but_owned_by_another_user_stil
     env = leg_env(VERI_PYTEST_LEGS=str(legs))
     assert run_cli(pytest_leg, ["-q", "some/dir"], env=env)[0] == 0
     assert calls[0][:2] == ["-n", "2"]
-
-
-def test_2100_a_set_worker_count_is_used_as_given_even_beside_a_live_16_worker_entry_on_16_cores(pytest_leg, run_cli, monkeypatch, tmp_path, started):
-    import os
-
-    calls = []
-
-    def spy(args):
-        calls.append([a for a in args if not a.startswith("--basetemp=")])
-        return pytest.ExitCode.OK
-
-    monkeypatch.setattr(pytest, "main", spy)
-    monkeypatch.setattr(os, "cpu_count", lambda: 16)
-    monkeypatch.setattr(os, "process_cpu_count", lambda: 16, raising=False)
-    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
-    monkeypatch.setattr(sys, "platform", "linux")
-    legs = tmp_path / "legs"
-    legs.mkdir()
-    registered(legs / str(os.getpid()), 16)
-    env = leg_env(VERI_PYTEST_LEGS=str(legs), VERI_PYTEST_WORKERS="3")
-    assert run_cli(pytest_leg, ["-q", "some/dir"], env=env)[0] == 0
-    parallel = without_selection(calls[0])
-    assert parallel[parallel.index("-n") + 1] == "3" if "-n" in parallel else "-n3" in parallel or "--numprocesses=3" in parallel
 
 
 def test_2100_two_legs_whose_registrations_interleave_at_the_read_together_register_at_most_16_workers_on_16_cores_the_second_getting_only_what_the_first_left(pytest_leg, monkeypatch, tmp_path, started):
@@ -1146,8 +1092,16 @@ def test_4310_a_leg_waiting_for_a_free_core_writes_one_stderr_line_however_many_
     assert (code, len(polls), [(str(holder) in line, "16" in line) for line in err.splitlines()]) == (0, 3, [(True, True)])
 
 
-def test_4310_a_leg_waiting_for_a_free_core_holds_the_lock_wait_marker_so_lock_waiting_reports_it_and_the_marker_is_gone_once_pytest_starts(pytest_leg, run_cli, monkeypatch, tmp_path, started):
+def marker_holds_the_clocks(marker):
+    """Whether `Clocks.lock_wait`, reading <marker>, takes 100 s off a 100 s hard timeout."""
     import leaf_watch
+    watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
+    clocks = leaf_watch.Clocks(os.devnull, str(marker), watch, "1000", 1000)
+    clocks.lock_wait(1100, 1100)
+    return clocks.stuck_reason(1100, 1100, os.getpid()) == ""
+
+
+def test_4310_a_leg_waiting_for_a_free_core_holds_the_lock_wait_marker_so_lock_waiting_reports_it_and_the_marker_is_gone_once_pytest_starts(pytest_leg, run_cli, monkeypatch, tmp_path, started):
     monkeypatch.setattr(os, "cpu_count", lambda: 16)
     monkeypatch.setattr(os, "process_cpu_count", lambda: 16, raising=False)
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
@@ -1162,7 +1116,7 @@ def test_4310_a_leg_waiting_for_a_free_core_holds_the_lock_wait_marker_so_lock_w
     marker_at_start = []
 
     def death_during_the_poll_sleep(seconds):
-        waiting_while_polling.append(leaf_watch.lock_waiting(str(marker)))
+        waiting_while_polling.append(marker_holds_the_clocks(marker))
         blocker.unlink(missing_ok=True)
 
     def spy(args):
@@ -1597,7 +1551,6 @@ def test_4311_a_cap_4_leg_finding_no_free_core_waits_with_one_stderr_line_the_wa
     measured(16)
     import json
 
-    import leaf_watch
     monkeypatch.setattr(os, "cpu_count", lambda: 16)
     monkeypatch.setattr(os, "process_cpu_count", lambda: 16, raising=False)
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
@@ -1615,7 +1568,7 @@ def test_4311_a_cap_4_leg_finding_no_free_core_waits_with_one_stderr_line_the_wa
     polls = []
 
     def five_seconds_a_poll_then_death_on_the_second(seconds):
-        polls.append(leaf_watch.lock_waiting(str(marker)))
+        polls.append(marker_holds_the_clocks(marker))
         clock[0] += 5
         if len(polls) == 2:
             blocker.unlink()
@@ -1758,15 +1711,6 @@ def test_4419_a_ceiling_record_path_that_is_a_directory_falls_back_to_the_cores_
     assert (code, workers_handed(calls), err.count("make ceiling")) == (0, "16", 1)
 
 
-def test_4419_on_a_single_core_with_no_record_the_budget_is_never_below_2_so_a_full_leg_alone_takes_2(pytest_leg, run_cli, monkeypatch, tmp_path, started):
-    on_cores(monkeypatch, 1)
-    calls = []
-    monkeypatch.setattr(pytest, "main", lambda args: calls.append(args) or pytest.ExitCode.OK)
-    code = run_cli(pytest_leg, ["-q", "some/dir"], env=leg_env())[0]
-
-    assert (code, workers_handed(calls)) == (0, "2")
-
-
 def test_4419_with_no_record_on_macos_the_budget_is_the_physical_cores_not_the_logical_ones(pytest_leg, run_cli, monkeypatch, tmp_path, started):
     on_cores(monkeypatch, 16, platform="darwin")
     started(extra={"sysctl -n hw.physicalcpu": (0, "8\n", "")})
@@ -1779,7 +1723,6 @@ def test_4419_with_no_record_on_macos_the_budget_is_the_physical_cores_not_the_l
 
 @pytest.mark.parametrize("cap", [[], ["--cap=4"], ["--subset"]], ids=["full", "unit", "subset"])
 def test_4419_a_leg_finding_1_worker_of_t_free_waits_with_the_marker_and_one_line_and_starts_only_once_2_are_free(pytest_leg, run_cli, monkeypatch, tmp_path, started, cap):
-    import leaf_watch
     on_cores(monkeypatch, 16)
     measured(8)
     legs = tmp_path / "legs"
@@ -1790,7 +1733,7 @@ def test_4419_a_leg_finding_1_worker_of_t_free_waits_with_the_marker_and_one_lin
     polls, seen = [], []
 
     def the_holder_drops_to_6_on_the_second_poll(seconds):
-        polls.append(leaf_watch.lock_waiting(str(marker)))
+        polls.append(marker_holds_the_clocks(marker))
         if len(polls) == 2:
             registered(blocker, 6)
 

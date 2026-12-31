@@ -110,8 +110,11 @@ def test_cli_refuses_a_develop_green_launch_on_a_step_whose_red_launch_has_no_pa
     assert (code, err) == (2, "supervise: refusing to launch develop-green: step 1 has no verify-red PASS after its latest red leaf\n")
 
     log.write_bytes(b'{"note": "bad \xff byte"}\n' + launch + verdict)
-    _, _, err = run_cli(supervise, ["develop-green", "true"], cwd=tmp_path)
-    assert "has no verify-red PASS" not in err
+    leaf_launched(monkeypatch, fake_processes, {}, lambda: (tmp_path / ".tdd" / "develop-green.rc").write_text("0\n"))
+    monkeypatch.setattr(os, "killpg", lambda *_: None)
+    monkeypatch.setattr(os, "kill", lambda *_: None)
+    code, _, err = run_cli(supervise, ["develop-green", "true"], cwd=tmp_path)
+    assert (code, err.splitlines()[-1]) == (0, "supervise[develop-green]: success"), "the green launch after a PASS"
 
 
 def ps_answering(monkeypatch, supervise, rows):
@@ -377,7 +380,7 @@ def marker_outcome(monkeypatch, tmp_path, supervise, run_cli, fake_processes, ma
     monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: clock["t"])
     monkeypatch.setattr(leaf_watch, "pause", pause)
     monkeypatch.setattr(leaf_watch.time, "sleep", lambda _s: None)
-    monkeypatch.setattr(leaf_watch, "open", open_then_rewrite, raising=False)
+    monkeypatch.setattr("builtins.open", open_then_rewrite)
     monkeypatch.setattr(os, "kill", kill)
     monkeypatch.setattr(os, "killpg", lambda *_: None)
     monkeypatch.setattr(pid_file, "ps_field", lambda field, pid: started if (field, int(pid)) == ("lstart", 4343) else None)
