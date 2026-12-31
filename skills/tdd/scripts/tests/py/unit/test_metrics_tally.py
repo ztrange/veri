@@ -540,3 +540,14 @@ def test_green_rejects_settle_of_a_reroute_of_one_step_leaves_another_steps_rout
     green.settle("reroute", "one", {"event": "reroute", "step": "one", "kind": "test-defect"})
 
     assert [(row[0], row[2]) for row in green.rows] == [("one", "test-defect"), ("two", None)]
+
+
+@pytest.mark.parametrize("event, route", [("revise", "revise"), ("reroute", "")], ids=["revise", "reroute-no-kind"])
+def test_green_rejects_settle_of_a_later_bail_keeps_the_route_already_given(event, route):
+    green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
+    green.add("one", {"attempt": "1", "check": "tests", "reason": "red suite"})
+    green.settle(event, "one", {"event": event, "step": "one"})
+
+    green.settle("bail", "one", {"event": "bail", "step": "one"})
+
+    assert [row[2] for row in green.rows] == [route]
