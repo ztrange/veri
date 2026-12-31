@@ -82,14 +82,14 @@ class Attempts:
             row_of[wall_column] += attempt[WALL]
             row_of[cost_column] += attempt[DOLLARS]
 
-        thrown = set(excluded)
+        counted = set(excluded)
         for attempts, thrown_away in self.launches():
             for key, attempt in attempts.items():
                 _step, phase, _attempt_no = key
-                if key in thrown_away and id(attempt) not in thrown:
-                    thrown.add(id(attempt))
+                if key in thrown_away and id(attempt) not in counted:
+                    counted.add(id(attempt))
                     lose(phase, attempt, WASTE_WALL, WASTE_COST)
         for phase, attempt in self.rejected.values():
-            if id(attempt) not in thrown:
+            if id(attempt) not in counted:
                 lose(phase, attempt, REWORK_WALL, REWORK_COST)
         return lost
