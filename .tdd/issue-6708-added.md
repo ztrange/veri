@@ -1,0 +1,2 @@
+- [ ] The pins of the replaced splitting and refusal, the cases of `skills/tdd/scripts/tests/py/unit/test_shell_line_pins.py`, are all deleted, the file with them, and none is kept; no production file changes ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
+- [ ] The pins of the replaced prefix skipping, the cases of `skills/tdd/scripts/tests/py/unit/test_command_prefix_pins.py`, are all deleted, the file with them, and none is kept; no production file changes ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
