@@ -1630,10 +1630,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics_fold` uses them.
 - `UNNAMED`, `ROLES`, `STEP_COLUMNS`, `FIRST_TRY_KEYS`, `SWITCHED_OFF_EVENTS`: the key of a leaf with no name, and the tally's roles, columns, first-try keys and switched-off events; `metrics` re-exports them.
 
-## metrics_verdicts
-- `Verdicts()`, `RefactorPasses()`: the tally's first verdicts, revise cycles and green-REJECT routes, and its refactor passes; `metrics_tally` uses them.
-- `FIRST_TRY_KEYS`: the first-try keys; `metrics_tally` re-exports it.
-
 ## metrics_sessions
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
 - `read_conductor(issue, beside, roots, tally)`: the conductor's `Fold` fields; `metrics_fold.fold` calls it.
