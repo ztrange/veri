@@ -229,6 +229,7 @@ def main_clone(worktree):
     if not os.path.exists(os.path.join(worktree, ".git")):
         return None
     try:
-        return os.path.realpath(run_dir.main_tree_from_files(worktree))
+        main = run_dir.main_tree_from_files(worktree)
+        return main if os.path.isdir(os.path.join(worktree, ".git")) else os.path.realpath(main)
     except (OSError, UnicodeDecodeError):
         return None
