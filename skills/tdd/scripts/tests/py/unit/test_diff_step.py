@@ -1331,12 +1331,7 @@ def test_6660_the_verifier_of_a_judged_extra_code_step_is_given_the_steps_text_w
     assert ("the goal asks for it" in record, ledger) == (False, LEDGER % step)
 
 
-def test_6660_a_passed_extra_code_step_appends_one_red_green_repair_step_per_needed_behaviour_before_the_tick(diff):
-    extra_code = importlib.import_module("veri.extra_code")
-    behaviours = ["a cam lifts", "a spring recoils", "a pawl catches"]
-    step = extra_code.step(behaviours)
-    held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
-            "NOT_NEEDED: a spring recoils | nothing asks for it\nNEEDED: a pawl catches | a criterion asks for it\n")
+def _passed(diff, step, held):
     diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
     diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
     code, out, err, fake = diff(step=step, report=held)
@@ -1344,6 +1339,17 @@ def test_6660_a_passed_extra_code_step_appends_one_red_green_repair_step_per_nee
     assert code == 0, out + err
     steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
     added = [line.removeprefix("- [ ] ") for line in steps if line not in (LEDGER % step).split("\n")]
+    behaviours = [line.partition("what verify-branch rejected: ")[2].partition(" ⟦branch-repair⟧")[0] for line in added]
+    return added, behaviours, steps, fake
+
+
+def test_6660_a_passed_extra_code_step_appends_one_red_green_repair_step_per_needed_behaviour_before_the_tick(diff):
+    extra_code = importlib.import_module("veri.extra_code")
+    behaviours = ["a cam lifts", "a spring recoils", "a pawl catches"]
+    step = extra_code.step(behaviours)
+    held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
+            "NOT_NEEDED: a spring recoils | nothing asks for it\nNEEDED: a pawl catches | a criterion asks for it\n")
+    added, _, steps, fake = _passed(diff, step, held)
     assert [[b for b in behaviours if "what verify-branch rejected: " + b in line] for line in added] == [
         ["a cam lifts"], ["a pawl catches"]], steps
     ledger = importlib.import_module("veri.ledger")
@@ -1383,14 +1389,7 @@ def test_6715_a_needed_line_for_a_behaviour_the_extra_code_step_does_not_name_ap
     held = ("SUITE: make unit 1 passed\nNEEDED: %s | the goal asks for it\n"
             "NOT_NEEDED: a spring recoils | nothing asks for it\n"
             "NEEDED: a pawl ⟦catches⟧⟂ twice | it takes the place of the cam\n" % named)
-    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
-    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
-    code, out, err, fake = diff(step=step, report=held)
-
-    assert code == 0, out + err
-    steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
-    added = [line.removeprefix("- [ ] ") for line in steps if line not in (LEDGER % step).split("\n")]
-    behaviours = [line.partition("what verify-branch rejected: ")[2].partition(" ⟦branch-repair⟧")[0] for line in added]
+    added, behaviours, steps, fake = _passed(diff, step, held)
     assert sorted(behaviours) == [named, "a pawl [catches] twice"], steps
     ledger = importlib.import_module("veri.ledger")
     kinds = ["⟦branch-repair⟧", "⟦diff-checked⟧", "⟦replacement⟧", "⟦passes-at-base⟧"]
@@ -1407,14 +1406,7 @@ def test_6715_a_needed_line_with_no_reason_for_a_behaviour_the_extra_code_step_d
     step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
     held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
             "NEEDED: a pawl catches |\n")
-    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
-    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
-    code, out, err, _ = diff(step=step, report=held)
-
-    assert code == 0, out + err
-    steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
-    added = [line.removeprefix("- [ ] ") for line in steps if line not in (LEDGER % step).split("\n")]
-    behaviours = [line.partition("what verify-branch rejected: ")[2].partition(" ⟦branch-repair⟧")[0] for line in added]
+    _, behaviours, steps, _ = _passed(diff, step, held)
     assert behaviours == ["a cam lifts"], steps
 
 
@@ -1422,14 +1414,7 @@ def test_6715_an_unnamed_needed_behaviour_with_a_bar_in_backticks_is_held_whole_
     step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
     held = ("SUITE: make unit 1 passed\nNOT_NEEDED: a cam lifts | nothing asks for it\n"
             "NEEDED: a dial reads `left | right` | it takes the place of the cam\n")
-    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
-    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
-    code, out, err, _ = diff(step=step, report=held)
-
-    assert code == 0, out + err
-    steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
-    added = [line.removeprefix("- [ ] ") for line in steps if line not in (LEDGER % step).split("\n")]
-    behaviours = [line.partition("what verify-branch rejected: ")[2].partition(" ⟦branch-repair⟧")[0] for line in added]
+    _, behaviours, steps, _ = _passed(diff, step, held)
     assert behaviours == ["a dial reads `left | right`"], steps
 
 
