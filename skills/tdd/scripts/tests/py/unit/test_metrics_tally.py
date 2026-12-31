@@ -449,3 +449,11 @@ def test_green_rejects_add_appends_one_unrouted_row_per_reject_in_the_order_adde
         ("one", "1", None, "tests", "red suite"),
         ("two", "3", None, "scope", "extra file"),
     ]
+
+
+def test_green_rejects_add_of_a_line_with_no_attempt_gives_a_row_with_an_empty_attempt():
+    green = importlib.import_module("veri.metrics_verdict_figures").GreenRejects()
+
+    green.add("one", {"check": "tests", "reason": "red suite"})
+
+    assert [row[1] for row in green.rows] == [""]
