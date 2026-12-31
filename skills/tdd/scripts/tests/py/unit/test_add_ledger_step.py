@@ -1832,3 +1832,34 @@ def test_6422_an_ordinary_diff_checked_text_after_a_last_step_with_no_criterion_
     code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "rename only", "fix the bug: x ⟦diff-checked⟧"])
 
     assert (code, out, "needs a ⟦criterion k⟧ tag" in err, ledger.read_bytes()) == (2, "", True, untagged), err
+
+
+def test_6687_main_refuses_with_2_changing_nothing_while_a_verdict_pid_files_process_is_live_after_the_reviewer_has_exited(tmp_path, monkeypatch, run_cli, add_ledger_step, fake_processes):
+    started = "Fri Dec 25 01:00:00 2026"
+
+    def kill(pid, sig):
+        if pid == 111:
+            raise ProcessLookupError(pid)
+
+    monkeypatch.setattr(os, "kill", kill)
+    git = fake_processes.answers(dict(PLAN_COMMIT, git=(0, "abc1234\n", ""), ps=(0, started + "\n", "")))
+    got = {}
+    for name, conductor, ancestors in (("outside conductor", "1", set()),
+                                       ("ancestor conductor", "1", {1}),
+                                       ("no conductor", None, set())):
+        monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree, found=conductor: found)
+        monkeypatch.setattr(add_ledger_step.pid_file, "ancestors", lambda found=ancestors: found)
+        tdd = tmp_path / name / ".tdd"
+        tdd.mkdir(parents=True)
+        ledger = tdd / "issue-42.md"
+        ledger.write_bytes(LEDGER)
+        (tdd / "verify-red.pid").write_text(f"111\n{started}\n")
+        (tdd / "verdict-red.pid").write_text(f"222\n{started}\n")
+
+        code, _, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it"])
+
+        got[name] = (code, ledger.read_bytes(), sorted(os.listdir(tdd)), "verdict-red" in err)
+
+    writes = [argv for argv in git.argvs if argv[:2] in (["git", "add"], ["git", "commit"])]
+    kept = (2, LEDGER, ["issue-42.md", "verdict-red.pid", "verify-red.pid"], True)
+    assert (got, writes) == ({"outside conductor": kept, "ancestor conductor": kept, "no conductor": kept}, [])

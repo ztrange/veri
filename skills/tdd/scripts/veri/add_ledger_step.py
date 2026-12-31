@@ -142,8 +142,8 @@ def outside_live_conductor(tree):
     return live is not None and int(live) not in pid_file.ancestors()
 
 
-def running_verifier(tree):
-    for name in glob.glob(".tdd/verify-*.pid", root_dir=tree):
+def running_leaf(tree, kind):
+    for name in glob.glob(f".tdd/{kind}-*.pid", root_dir=tree):
         file = os.path.join(tree, name)
         pid = pid_file.alive_in(file)
         if pid and pid_file.start_matches(file, pid):
@@ -296,8 +296,8 @@ def insert_checked(request, options, lines):
     if bare:
         return entry.refuse(f"{PREFIX}a diff-checked step needs a ⟦criterion k⟧ tag: " + bare)
     tree = worktree_of(request.path)
-    verifier = running_verifier(tree)
-    if verifier and outside_live_conductor(tree):
+    verifier = running_leaf(tree, "verdict") or (outside_live_conductor(tree) and running_leaf(tree, "verify"))
+    if verifier:
         return entry.refuse(f"{PREFIX}{verifier} is running and would undo the step; "
                             "run this again when it has ended")
     awake = event.awake_reading()
