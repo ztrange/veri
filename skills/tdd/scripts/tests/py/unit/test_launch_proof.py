@@ -68,3 +68,25 @@ def test_a_verify_leaf_whose_work_tree_git_cannot_write_is_answered_the_uncomput
 
     assert launch_proof.missing(name, "1", lambda: "first", lambda: False) == \
         "the work-tree hash could not be computed"
+
+
+@pytest.mark.parametrize("name, step, text, marked_tree, shown", [
+    ("verify-red", "1", "first", None, "1"),
+    ("verify-green", "1", "first", "other", "1"),
+    ("verify-red-2", "1", None, "tree", "1"),
+    ("verify-green-2", "", "first", "tree", "(unset)"),
+], ids=["no-marker", "marker-of-another-tree", "no-step-text", "empty-step"])
+def test_a_verify_leaf_without_a_current_pass_marker_is_answered_the_missing_marker(
+        tmp_path, monkeypatch, fake_processes, name, step, text, marked_tree, shown):
+    fake_processes.answers({
+        "git check-ignore": (1, "", ""),
+        "git add": (0, "", ""),
+        "git write-tree": (0, "tree\n", ""),
+        "git rev-parse HEAD": (0, "head\n", ""),
+    })
+    monkeypatch.chdir(tmp_path)
+    if marked_tree:
+        frozen_record.write_pass_marker("first", marked_tree)
+
+    assert launch_proof.missing(name, step, lambda: text, lambda: False) == \
+        f"step {shown} has no current check-earlier pass marker (run tests-frozen.sh check-earlier first)"
