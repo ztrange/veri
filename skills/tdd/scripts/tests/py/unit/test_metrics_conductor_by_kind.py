@@ -263,6 +263,18 @@ def test_6615_a_turn_running_only_a_veri_script_right_after_a_result_that_exited
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
 
 
+def test_6615_a_veri_script_run_after_a_non_zero_result_and_a_turn_with_no_tool_call_is_of_kind_other_not_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Bash", {"command": "cat /r/missing"}))
+    saying = turn(2, 155)
+    running = calling(turn(3, 160), ("Bash", {"command": "/tmp/veri-snapshot-1/scripts/next-step.sh 6615"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, failed("t0", 1), saying, *running, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 2}
+
+
 def test_6615_a_turn_whose_bash_command_mixes_a_veri_script_with_git_status_is_of_kind_other_not_next(
         tmp_path, monkeypatch, capsys, metrics):
     reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))

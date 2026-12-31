@@ -179,7 +179,7 @@ def count_families(turn_rows, open_turn_rows, result_output):
 
 def start_session(opened):
     opened.update(rows=[], turns=0, cost=0.0, priced=True, contexts=[], turns_of=[], families=[], answered=False,
-                  exited_3=set())
+                  exited_3=set(), failed=False)
 
 
 def result_session(record, sessions, shown_turns):
@@ -297,7 +297,7 @@ class ConductorLog:
         if results:
             self.opened["answered"] = True
             if self.opened.pop("results_over", False):
-                self.opened[EXITED_3_KEY] = set()
+                self.opened[EXITED_3_KEY], self.opened["failed"] = set(), False
             self.opened[EXITED_3_KEY] |= {self.commands.get(block.get(TOOL_USE_ID_KEY)) for block in results
                                         if (block.get("is_error")
                                             and str(block.get(CONTENT_KEY)).split("\n")[0] == "Exit code 3")
@@ -307,14 +307,14 @@ class ConductorLog:
                or printed_status(self.commands.get(block.get(TOOL_USE_ID_KEY)),
                                  str(block.get(CONTENT_KEY))) not in (None, "0")
                for block in results):
-            self.turn_rows.not_next.add(self.next_position())
+            self.opened["failed"] = True
 
     def add_turn(self, record, names, called):
         opened, turn_rows = self.opened, self.turn_rows
         message = record.get(MESSAGE_KEY) or {}
         usage = message.get(USAGE_KEY) or {}
         turn_rows.calls[self.next_position()] = called
-        if not opened["answered"]:
+        if opened["failed"] or not opened["answered"]:
             turn_rows.not_next.add(self.next_position())
         opened[TURNS_KEY] += 1
         opened[SESSION_ID_KEY] = record.get(SESSION_ID_KEY)

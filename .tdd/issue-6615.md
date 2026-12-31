@@ -97,5 +97,5 @@
 - [x] a turn whose reading command has an argument that is itself the name of a reading command keeps its own name, so `grep sed -i f` is `read` ⟦added⟧
 - [x] a turn whose Bash command starts with a word that only holds a `NAME=` further on, as `./x=1 cat a` does, is `other`, not `read` ⟦added⟧
 - [x] a turn whose `sed` argument only holds the in-place flag further on, as `sed s/x-i/y/ a` does, is `read` ⟦added⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a veri script turn is not `next` when the last tool results before it exited non-zero and a turn with no tool call came in between ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a veri script turn is not `next` when the last tool results before it exited non-zero and a turn with no tool call came in between ⟦branch-repair⟧ ⟂ refactor pending
 - [ ] fix what verify-branch rejected: UNPINNED: a turn running only a veri script written over backslash-continued lines is `next` ⟦branch-repair⟧
