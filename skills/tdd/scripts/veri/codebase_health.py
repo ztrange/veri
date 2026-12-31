@@ -288,7 +288,8 @@ def count_file(name, kind, line_limit, figures):
         text = source.read()
     tests = go_test_count(text)
     figures[TOTAL_TESTS] = figures.get(TOTAL_TESTS, 0) + tests
-    return 0 if GO_BUILD_LINE.search((b"\n" + text).partition(b"\npackage ")[0]) else tests
+    uncommented = GO_UNDECLARING.sub(lambda found: b"" if found[0].startswith(b"/*") else found[0], text)
+    return 0 if GO_BUILD_LINE.search((b"\n" + uncommented).partition(b"\npackage ")[0]) else tests
 
 
 def tally_files(names, language, reasons):
