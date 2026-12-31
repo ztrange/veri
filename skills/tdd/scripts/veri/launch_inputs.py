@@ -14,10 +14,11 @@ def unusable(argv, step):
     if os.path.basename(argv[1]) == "run-leaf.sh":
         if len(argv) < 3:
             return "run-leaf.sh was given no prompt argument"
-        if not os.path.exists(argv[2]):
-            return f"the prompt file {argv[2]} does not exist"
-        if os.path.isfile(argv[2]) and not os.path.getsize(argv[2]):
-            return f"the prompt file {argv[2]} is empty"
+        prompt = argv[2]
+        if not os.path.exists(prompt):
+            return f"the prompt file {prompt} does not exist"
+        if os.path.isfile(prompt) and not os.path.getsize(prompt):
+            return f"the prompt file {prompt} is empty"
     if os.path.isfile(stop_requested.FILE):
         with open(stop_requested.FILE) as requested:
             mode = requested.read().strip()
