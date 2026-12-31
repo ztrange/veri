@@ -95,6 +95,19 @@ def test_journal_only_on_main_still_appends_to_events_jsonl_in_a_linked_run_work
     assert (code, per_run.read_bytes().count(b"\n")) == (0, 1)
 
 
+def test_6672_journal_only_on_main_still_appends_to_events_jsonl_in_a_directory_with_no_dot_git(tmp_path):
+    import importlib
+    event = importlib.import_module("veri.event")
+    directory = tmp_path / "plain"
+    directory.mkdir()
+
+    code = event.append_at(event.RunPlace(str(directory), {"issue": "42"}, True), "done", ["pr=https://x/pull/1"],
+                           ts=1700000000)
+
+    per_run = directory / ".tdd" / "events.jsonl"
+    assert (code, per_run.read_bytes().count(b"\n")) == (0, 1)
+
+
 def test_journal_defaults_to_dot_veri_and_skips_a_clone_without_origin_url_or_an_event_without_issue(
         tmp_path, monkeypatch):
     import importlib
