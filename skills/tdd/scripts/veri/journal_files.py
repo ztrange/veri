@@ -14,6 +14,8 @@ HOME_SETTING = "VERI_HOME"
 
 
 def common_dir(clone):
+    """The git directory holding the config of the checkout at `clone`: `.git`, or the one a `.git` file names,
+    followed through its `commondir` when it has one."""
     git = os.path.join(clone, DOT_GIT)
     if os.path.isdir(git):
         return git
@@ -106,7 +108,8 @@ def write_whole(target, text):
 
 
 def write_identity(top, directory):
-    """Leave `identity.json` in the journal directory, written whole by renaming a temporary file."""
+    """Leave `identity.json` in the journal directory, written whole by renaming a temporary file; no clone is added
+    where git's files name no main working tree."""
     target = os.path.join(directory, "identity.json")
     try:
         main = run_dir.main_tree_from_files(top)

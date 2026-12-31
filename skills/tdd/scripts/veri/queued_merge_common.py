@@ -225,7 +225,8 @@ def _delete_records_branch(failed, worktree, run_issue, runner):
 def main_clone(worktree):
     """The main working tree <worktree> belongs to, read from its `.git` as git reads it, with no process: the merge's
     stage is run there, never in the worktree the merge removes, and its lines reach only the issue's journal, never
-    the main clone's `.tdd/events.jsonl` (event.stage's journal_only_on_main). None when it cannot be read."""
+    the main clone's `.tdd/events.jsonl` (event.stage's journal_only_on_main). None when <worktree> has no `.git`, or
+    git's files name no main working tree or cannot be read."""
     if not os.path.exists(os.path.join(worktree, ".git")):
         return None
     try:

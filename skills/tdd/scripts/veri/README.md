@@ -381,7 +381,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `append_at(place, event, fields=(), ts=None)`: appends an event to the run journal at `place`, and to its issue's journal; returns 2 for an empty event name or a bad `structural-pass`, and, under `VERI_EVENT_STRICT=1`, for an event or a value `event_table` does not allow (`strict_refusal(args, context)` says why); after a metrics-rewriting line on a `tdd/<n>-` branch it replaces the run record, as `SCRIPTS.md`'s `event.sh` entry says.
 - `mark_at(place, event, fields=(), ts=None)`: `append_at` with a catch; returns 0, or 2 after printing the refusal on any exception.
 - `context(environ)`: the run's context fields (issue, step, …) read from an environment.
-- `stage(name, body, place=RunPlace("", None))`: runs `body()` (it returns an exit code) as stage `name`, a `stage-start` line before it and a `stage-end` line (`status`, whole `secs`) after it on every exit, a raise being status 2 and raised on, and a code outside 0 to 3 status 2 (the code returned unchanged); a line whose write exits the process (a short journal write) is dropped, never the body's code; returns the body's code whatever the writes did (a `place` context of None is `context(os.environ)`, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset); a directory with no `.tdd/` runs the body unmarked; with `place.journal_only_on_main` (the merge-time stages ci-wait, release, rebase, merge) and the directory a main working tree (`.git` a directory), both lines go to the issue's journal alone, never to that tree's `.tdd/events.jsonl` (#4866).
+- `stage(name, body, place=RunPlace("", None))`: runs `body()` (it returns an exit code) as stage `name`, a `stage-start` line before it and a `stage-end` line (`status`, whole `secs`) after it on every exit, a raise being status 2 and raised on, and a code outside 0 to 3 status 2 (the code returned unchanged); a line whose write exits the process (a short journal write) is dropped, never the body's code; returns the body's code whatever the writes did (a `place` context of None is `context(os.environ)`, its issue `VERI_STATE_LABEL_ISSUE` when `VERI_ISSUE` is unset); a directory with no `.tdd/` runs the body unmarked; with `place.journal_only_on_main` (the merge-time stages ci-wait, release, rebase, merge) and the directory a main working tree (its git directory holds a `config`: a plain clone, a submodule or a `--separate-git-dir` checkout), both lines go to the issue's journal alone, never to that tree's `.tdd/events.jsonl` (#4866).
 - `preload_metrics()`: loads `metrics` now, so a later event runs that code even after the checkout under it changes; a failure is silent and left to that event. `queued_merge_cleanup` calls it before its fast-forward.
 - `line(args, context, ts, awake)`, `awake_reading()`, `toplevel()`: the JSON line (bytes); the uptime reading (bytes, or an int exit code on a failed clock); the repo top (`""` outside one).
 
@@ -390,6 +390,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `state_labels(event, issue)`: mirrors a `bail`, `stop`, `resume` or `start` onto the issue's labels; no issue, no call.
 
 ## journal_files
+- `common_dir(clone)`: the git directory holding the config of the checkout at `clone`: its `.git` directory, else the directory its `.git` file names (a relative one read from `clone`), followed through that directory's `commondir` when it has one (a submodule's and a `--separate-git-dir` checkout's have none).
 - `veri_home`: veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); `journal_files` is the only module that resolves it, so `session_cost` and `journal_path` both get it here.
 - `journal_path`: issue `<issue>`'s shared journal, `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` from the clone's `origin` remote; `None` when the git config is unreadable, there is no `origin` or no issue.
 - `origin_slug`: `(owner, repo)` of the `origin` remote of the clone at or above the one given, read from its git config without a process; `None` when the config is unreadable or names none.
@@ -397,7 +398,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `append_once(path, data)`: appends `data` to `path` in one write; a short write is one stderr line and exit 2.
 - `write_whole(target, text)`: writes `text` to `target`, renamed into place from a temporary file beside it that is removed when anything fails. `write_identity` calls it for the identity file's write, `metrics.publish` for the metrics file's.
 - `HOME_SETTING`: the name of the shared home's setting, `VERI_HOME`, for its readers.
-- `write_journal(top, context, text)`: appends `text` to the issue's journal, after which `write_identity` leaves `identity.json` beside it; the journal's path when written, else None.
+- `write_journal(top, context, text)`: appends `text` to the issue's journal, after which `write_identity` leaves `identity.json` beside it, adding no clone where git's files name no main working tree; the journal's path when written, else None.
 
 ## event_log
 - `path(run)`: the journal of a run directory, `<run>/.tdd/events.jsonl`.
@@ -1342,7 +1343,7 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 - `step(failed, what, cwd, *args, label=None, runner=git)`: one cleanup call, a failure said and appended to `failed`. `delete_branch(failed, worktree, branch, runner)`: deletes origin's `branch` under a lease pinned to HEAD. `delete_run_records(failed, worktree, branch, runner)`: deletes origin's `refs/veri/runs/<n>` for the branch's run.
 - `repo(pr)`, `number(pr)`: the `<owner>/<repo>` and the number of a pull request URL. `pull(repo, pr)`: GitHub's pull record, `None` when it cannot be read.
 - `say(message)`: one stderr line prefixed `queued-merge:`.
-- `main_clone(worktree)`: the main working tree `worktree` belongs to, read with no process, `None` when it cannot be read.
+- `main_clone(worktree)`: the main working tree `worktree` belongs to, as `run_dir.main_tree_from_files` gives it (resolved when `worktree`'s `.git` is not a directory), read with no process; `None` when `worktree` has no `.git`, or git's files name no main working tree or cannot be read.
 
 ## merge_common
 - `merge(gate, pr, repo, number, head, driver=None, method="rebase")`: the exit code of merging `pr` at `head` by `method`, each command run as `gate(*argv)`: `gh pr merge <pr> --<method> --match-head-commit <head>` under the `graphql` driver, the REST PUT under `rest`, the REST PUT after a failed `gh pr merge` under `auto`; `driver` overrides `VERI_GH_DRIVER`.
