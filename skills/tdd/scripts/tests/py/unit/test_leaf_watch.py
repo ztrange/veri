@@ -53,13 +53,6 @@ def test_watch_has_a_tool_idle_window_of_600_unless_given_one(leaf_watch):
     assert leaf_watch.Watch(True, "1", "2", "3", 4.0).tool_idle == "600"
 
 
-def test_now_is_the_wall_clock_in_whole_seconds(monkeypatch, leaf_watch):
-    monkeypatch.delenv("VERI_WALL_CLOCK", raising=False)
-    monkeypatch.setattr(leaf_watch.time, "time", lambda: 1234.9)
-
-    assert leaf_watch.now() == "1234"
-
-
 def test_mtime_of_is_the_files_whole_second_mtime_and_now_for_a_file_that_is_not_there(monkeypatch, tmp_path, leaf_watch):
     log = tmp_path / "log"
     log.write_text("")

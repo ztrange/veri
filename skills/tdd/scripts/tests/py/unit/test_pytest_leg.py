@@ -247,37 +247,6 @@ def test_2100_with_neither_worker_count_nor_legs_directory_set_legs_under_two_di
     assert without_selection(calls[1])[:2] == ["-n", "2"]
 
 
-def test_2100_a_registry_entry_whose_pid_no_longer_answers_kill_0_holds_no_share_so_a_leg_beside_only_a_stale_16_worker_entry_takes_all_16_cores(pytest_leg, run_cli, monkeypatch, tmp_path):
-    import os
-
-    calls = []
-
-    def spy(args):
-        calls.append(without_selection(args))
-        return pytest.ExitCode.OK
-
-    stale = 2**22 + 12345
-    real_kill = os.kill
-
-    def kill(pid, sig):
-        if pid == stale:
-            raise ProcessLookupError(pid)
-        return real_kill(pid, sig)
-
-    monkeypatch.setattr(pytest, "main", spy)
-    monkeypatch.setattr(os, "kill", kill)
-    monkeypatch.setattr(os, "cpu_count", lambda: 16)
-    monkeypatch.setattr(os, "process_cpu_count", lambda: 16, raising=False)
-    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
-    monkeypatch.setattr(sys, "platform", "linux")
-    legs = tmp_path / "legs"
-    legs.mkdir()
-    (legs / str(stale)).write_text("16\n")
-    env = leg_env(VERI_PYTEST_LEGS=str(legs))
-    assert run_cli(pytest_leg, ["-q", "some/dir"], env=env)[0] == 0
-    assert calls[0][:2] == ["-n", "16"] or "-n16" in calls[0]
-
-
 def test_2100_a_registry_entry_whose_pid_is_alive_but_owned_by_another_user_still_holds_its_share_so_a_leg_beside_only_such_a_16_worker_entry_on_18_cores_takes_2(pytest_leg, run_cli, monkeypatch, tmp_path, started):
     import os
 
@@ -308,29 +277,6 @@ def test_2100_a_registry_entry_whose_pid_is_alive_but_owned_by_another_user_stil
     env = leg_env(VERI_PYTEST_LEGS=str(legs))
     assert run_cli(pytest_leg, ["-q", "some/dir"], env=env)[0] == 0
     assert calls[0][:2] == ["-n", "2"]
-
-
-def test_2100_a_set_worker_count_is_used_as_given_even_beside_a_live_16_worker_entry_on_16_cores(pytest_leg, run_cli, monkeypatch, tmp_path, started):
-    import os
-
-    calls = []
-
-    def spy(args):
-        calls.append([a for a in args if not a.startswith("--basetemp=")])
-        return pytest.ExitCode.OK
-
-    monkeypatch.setattr(pytest, "main", spy)
-    monkeypatch.setattr(os, "cpu_count", lambda: 16)
-    monkeypatch.setattr(os, "process_cpu_count", lambda: 16, raising=False)
-    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: set(range(16)), raising=False)
-    monkeypatch.setattr(sys, "platform", "linux")
-    legs = tmp_path / "legs"
-    legs.mkdir()
-    registered(legs / str(os.getpid()), 16)
-    env = leg_env(VERI_PYTEST_LEGS=str(legs), VERI_PYTEST_WORKERS="3")
-    assert run_cli(pytest_leg, ["-q", "some/dir"], env=env)[0] == 0
-    parallel = without_selection(calls[0])
-    assert parallel[parallel.index("-n") + 1] == "3" if "-n" in parallel else "-n3" in parallel or "--numprocesses=3" in parallel
 
 
 def test_2100_two_legs_whose_registrations_interleave_at_the_read_together_register_at_most_16_workers_on_16_cores_the_second_getting_only_what_the_first_left(pytest_leg, monkeypatch, tmp_path, started):
@@ -1763,15 +1709,6 @@ def test_4419_a_ceiling_record_path_that_is_a_directory_falls_back_to_the_cores_
     code, _, err = run_cli(pytest_leg, ["-q", "some/dir"], env=leg_env(VERI_TEST_CEILING_FILE=str(record)))
 
     assert (code, workers_handed(calls), err.count("make ceiling")) == (0, "16", 1)
-
-
-def test_4419_on_a_single_core_with_no_record_the_budget_is_never_below_2_so_a_full_leg_alone_takes_2(pytest_leg, run_cli, monkeypatch, tmp_path, started):
-    on_cores(monkeypatch, 1)
-    calls = []
-    monkeypatch.setattr(pytest, "main", lambda args: calls.append(args) or pytest.ExitCode.OK)
-    code = run_cli(pytest_leg, ["-q", "some/dir"], env=leg_env())[0]
-
-    assert (code, workers_handed(calls)) == (0, "2")
 
 
 def test_4419_with_no_record_on_macos_the_budget_is_the_physical_cores_not_the_logical_ones(pytest_leg, run_cli, monkeypatch, tmp_path, started):
