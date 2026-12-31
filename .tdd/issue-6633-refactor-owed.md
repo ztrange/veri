@@ -142,3 +142,6 @@ not-done | step-failed | in-step | skills/tdd/scripts/veri/leaf_signs.py,skills/
 - test-only | Duplicated Code: Extract Function — in test_leaf_signs.py, move the repeated `os.kill`, `pid_file.ps_field` and `pid_file.caller_start` monkeypatch setup of the `lock_waited` cases into one helper
 - test-only | Magic Literal: Replace Magic Literal — in test_leaf_signs.py, name the repeated `"veri.leaf_signs"` import once
 - test-only | Large Module: Move Function — test_leaf_signs.py is 438 lines, over the 400 limit; move the `lock_waited` cases to their own test file
+### build again what verify-branch rejected: UNPINNED: `lock_waited` accepts only ASCII digits as a pid (`\d+` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `test_leaf_signs.py`, move the repeated `pid_file` import and the `os.kill`, `ps_field` and `caller_start` monkeypatch lines of the `lock_waited` cases, including this cycle's non-ASCII digits case, into one helper
+- test-only | Large Module: Move Function — `test_leaf_signs.py` is 449 lines, over the 400-line limit; move the `lock_waited` cases into their own test file
