@@ -187,3 +187,9 @@ not-done | no-progress | Large Module: Extract Class — move the turn-kind clas
 ### a turn whose `sed` command reads a file whose path holds a `w` at the start of a name, as `sed -n 1p /tmp/work.txt` does, writes no file and is `read`, not `other` ⟦added⟧ ⟦criterion 1⟧
 - Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_sessions.py` is 432 lines; move the tool-call classification (`printed_status`, `only_reads`, `may_follow`, `runs_only_veri_scripts`, `call_kind`) into a module of its own
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_metrics_conductor_by_kind.py`, the two tests this cycle added (the `w`-in-path and `--` cases) repeat the same build-turn, run `conductor` and assert-`read` lines, differing only in the command; extract a helper that takes the command
+### `sed -n 2>/dev/null "1w out" a` writes a file but is classed `read`; it should be `other` ⟦added⟧ ⟦criterion 1⟧
+- Large Module: Extract Class — `skills/tdd/scripts/veri/metrics_sessions.py` is 434 lines; move the call classification (`only_reads`, `may_follow`, `runs_only_veri_scripts`, `call_kind`) into its own module
+- Long Function: Extract Function — `only_reads` in `metrics_sessions.py` has a 33-line body; extract the word-walking loop from the lexing that precedes it
+- Magic Literal: Replace Magic Literal — the turn kinds `"next"` and `"other"` are each written out 3 or more times across `call_kind` and `runs_only_veri_scripts` in `metrics_sessions.py` and `conductor_by_kind` in `metrics_fold.py`; name them once
+- test-only | Duplicated Code: Extract Function — `test_metrics_conductor_by_kind.py` repeats the same build-the-records, call `conductor(...)`, assert-`by_kind` block across many cases
+- test-only | Large Module: Move Function — `test_metrics_conductor_by_kind.py` is 988 lines; split the `sed`, veri-script and `wait` cases into separate test files
