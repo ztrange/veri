@@ -92,7 +92,7 @@ def test_6679_outlast_leaf_keeps_asking_until_an_owner_alive_over_three_polls_is
     run_step.outlast_leaf(str(wt))
 
     assert (slept, printed_before_each_sleep, capsys.readouterr().out) == (
-        [run_step.LEAF_POLL] * 4, [""] * 4, "waited for leaf verify-green (pid %d)\n" % os.getpid())
+        [5] * 4, [""] * 4, "waited for leaf verify-green (pid %d)\n" % os.getpid())
 
 
 def test_6679_outlast_leaf_names_an_owner_that_gives_a_pid_and_no_name_with_a_question_mark(
