@@ -3270,3 +3270,25 @@ def test_6660_a_reject_with_two_unpinned_lines_appends_one_diff_checked_branch_r
     assert ([("⟦diff-checked⟧" in m, "⟦passes-at-base⟧" in m) for m in marks],
             named(steps, "a gear meshes", "a spring recoils"),
             [step.startswith(other_openings) for step in steps]) == ([(True, False)], [True, True], [False])
+
+
+def test_6660_a_reject_whose_only_unpinned_line_names_no_behaviour_appends_the_fix_step_carrying_the_reason(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "the usage string omits the flag\nUNPINNED:\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "run_script",
+                        lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    assert [(step.startswith("- [ ] fix what verify-branch rejected: "), "the usage string omits the flag" in step)
+            for step in open_repairs(wt)] == [(True, True)]

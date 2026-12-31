@@ -164,6 +164,7 @@ def repair(n, wt):
         return reject_branch(n, wt)
     reason = read_reason(wt)
     unpinned = [UNPINNED_RE.sub("", line) for line in reason.split("\n") if UNPINNED_RE.match(line)]
+    unpinned = [line for line in unpinned if behaviour_key(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
     repair_mark = "⟦branch-repair⟧"
     rejected = "what verify-branch rejected: "
