@@ -10,7 +10,7 @@ from github import NoAnswer
 
 
 def record(request, number, correction, write):
-    """Calls `write`, then appends the `row-reworded` event, posts the comment and rewords the unit's list row."""
+    """Calls `write`, appends the `row-reworded` event, posts the comment and rewords the list and `request.rows`."""
     write()
     event.append_at(event.RunPlace(".", event.context(os.environ)), "row-reworded",
                     ["unit=" + request.unit, "id=" + correction.row_id, "old=" + correction.old,
@@ -26,3 +26,4 @@ def record(request, number, correction, write):
               "old: %s new: %s" % (correction.old, correction.new), file=sys.stderr)
         return 2
     skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, correction.row_id, correction.new)
+    request.rows[request.rows.index((correction.row_id, correction.old))] = (correction.row_id, correction.new)
