@@ -210,3 +210,21 @@ def test_an_attempt_is_judged_as_its_regrade_answers(tmp_path, monkeypatch, chan
                                       regrade=lambda: answer)
 
     assert attempt_verdict.judged(_job(change=change), attempt) == answer
+
+
+def test_an_attempt_that_changed_the_units_file_outside_the_scope_fails_on_the_scope_line_without_a_regrade(
+        tmp_path, monkeypatch):
+    attempt_verdict = importlib.import_module("veri.attempt_verdict")
+    monkeypatch.chdir(tmp_path)
+    text = "## Paint\n\nThe widget is painted a deep blue.\n\n## Size\n\nThe widget is small.\n"
+    before = {"unit.md": text.encode(), "REQUIREMENTS.md": LISTING.encode()}
+    (tmp_path / "unit.md").write_text(text.replace("small", "large"))
+    (tmp_path / "REQUIREMENTS.md").write_text(LISTING)
+    regrades = []
+    attempt = attempt_verdict.Attempt(before=before, given=dict(before), put_back=lambda named: None,
+                                      regrade=lambda: regrades.append(1) or (None, (0, "graded\n")))
+    job = _job()
+    job.scope = ["deep blue"]
+
+    assert (attempt_verdict.judged(job, attempt), regrades) == (
+        (None, (1, "FAIL: the edit changed text outside the step's scope: The widget is small.\n")), [])
