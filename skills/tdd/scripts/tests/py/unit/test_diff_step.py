@@ -1236,27 +1236,27 @@ def test_6661_one_unpinned_and_one_no_answer_caller_break_row_stop_the_step_with
 
 
 def test_6574_a_kept_pin_or_caller_break_marker_counts_only_at_the_start_of_a_report_line(diff, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
     retire_pins = importlib.import_module("veri.retire_pins")
     step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
     (diff.wt / ".tdd" / "issue-12.md").write_text(
         "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
     (diff.wt / "app.py").write_text("one = strip(a)\n")
     (diff.wt / ".tdd" / "develop-diff.out").write_text(
-        "KEPT_PIN: tests/test_pins.py::test_first\n"
-        "KEPT_PIN: tests/test_pins.py::test_second\n"
-        "I wrote no KEPT_PIN: tests/test_pins.py::test_prose\n"
         "CALLER_BREAK: app.py | strip(a) | strip(z)\n"
         "I dropped CALLER_BREAK: app.py | one | two\n"
         "SUITE: make unit 1 passed\n")
-    monkeypatch.setattr(retire_pins, "pins_left", lambda *a: None)
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
     diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
 
-    code, out, err, _ = diff(step=step)
+    code, out, err, fake = diff(step=step, answers={("git", "rev-list"): (0, STEP_BASE + "\n"),
+                                                    ("detach-command.sh", "wait"): (3, "")})
 
-    reason = diff.wt / ".tdd" / "verify-diff.reason"
-    text = reason.read_text() if reason.exists() else ""
-    named = [name for name in ("test_first", "test_second", "test_prose") if name in text]
-    assert (code, named) == (1, ["test_first", "test_second"]), (text, out, err)
+    breaks = diff.wt / fake.call("detach-command.sh", "start")[1][3]
+    rows = [json.loads(line) for line in breaks.read_text().splitlines()]
+    assert (code, [(row["file"], row["old"], row["new"]) for row in rows]) == (
+        3, [("app.py", "strip(a)", "strip(z)")]), (out, err)
 
 
 @pytest.mark.parametrize("lines", [
