@@ -3,7 +3,7 @@
 Reads the tool call Claude Code hands it as JSON on stdin;
 exit 2 with one stderr line for a `find` or `fd` from a root, or a `locate` or `mdfind`,
 in any segment of the line, behind a path, `sudo` or `VAR=`; exit 2 too for a `grep` or `egrep`
-whose pattern has a repeat count over 500, unless it runs under `LC_ALL=C` or with `-P` or `-F`,
+whose pattern has a repeat count over 100, unless it runs with `-P` or `-F`,
 the one line saying to use `-P` or a repeat count of 100 or less; else 0.
 
 Interface:
@@ -81,8 +81,6 @@ def slow_grep(words):
     repeat = r"\{(?:\d*,)?(\d+),?\\?\}"
     command = unprefixed(words)
     if not any(os.path.basename(word) in ("grep", "egrep") for word in command[:1]):
-        return False
-    if "LC_ALL=C" in words[:-len(command)]:
         return False
     args = command[1:]
     if any(arg == "--perl-regexp" or re.match(r"-[^-e]*[FP]", arg) for arg in args):
