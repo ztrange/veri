@@ -220,9 +220,8 @@ A leaf's dollars count once in `rework`: in a repair step as `repairs`, else as 
 
 The markdown metrics file of a run with a leaf has the line `Rework:`, followed by ` <key>=<value>` for
 `rejected`, `repairs`, `lost`, `conductor` and `total`, in that order, each in dollars with two decimals.
-It comes after the `Lane:` line and any `Bail:`, `Switch to vish:` or `Codebase health:` line. When the
-conductor's cost is not known or is unpriced, the line leaves out `conductor` and `total`. A run with no
-leaf has no such line.
+It comes after the `Lane:` line and any `Bail:` or `Switch to vish:` line. When the conductor's cost is
+not known or is unpriced, the line leaves out `conductor` and `total`. A run with no leaf has no such line.
 
 ## `report-owed.json` (optional)
 
