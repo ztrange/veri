@@ -6,12 +6,12 @@ import ledger
 REJECTED = "what verify-branch rejected: "
 PREFIX = "delete the extra code of " + REJECTED
 SEPARATOR = "; "
-INSIDE = ";\N{NO-BREAK SPACE}"
 REPAIR_MARK = "⟦branch-repair⟧"
 
 
 def step(behaviours):
-    held = (ledger.unmarked(behaviour).replace(SEPARATOR, INSIDE) for behaviour in behaviours)
+    inside = ";\N{NO-BREAK SPACE}"
+    held = (ledger.unmarked(behaviour).replace(SEPARATOR, inside) for behaviour in behaviours)
     return PREFIX + "%s ⟦diff-checked⟧ %s" % (SEPARATOR.join(held), REPAIR_MARK)
 
 
