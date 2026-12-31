@@ -126,7 +126,7 @@ class Clocks:
         lines, self.log_offset = log_growth(self.log, self.log_offset)
         output = next((line for line in lines if line.strip() and not heartbeat_line(line)), b"")
         (self.idle_since, self.last_cpu), idle = leaf_signs.tool_idleness(
-            (self.idle_since, self.last_cpu), a, cpu, [output], self.tool_idle)
+            (self.idle_since, self.last_cpu), leaf_signs.Reading(a, cpu), [output], self.tool_idle)
         return idle or silent
 
 
