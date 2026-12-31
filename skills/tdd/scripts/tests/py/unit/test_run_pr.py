@@ -133,6 +133,24 @@ def test_6606_measure_health_exiting_neither_0_nor_3_is_one_stderr_line_and_pr_r
     assert code == 1, err
 
 
+def test_6606_measure_health_exiting_3_stops_there_with_next_run_pr_and_the_next_call_resumes_at_measure_health(
+        monkeypatch, run_cli, tmp_path):
+    codes = {}
+    run, calls = _late_run(monkeypatch, run_cli, tmp_path, codes)
+    run()
+    codes["measure-health.sh"] = 3
+
+    code, out, err = run()
+
+    assert calls == ["measure-health.sh"]
+    assert out.splitlines()[-1] == "seam=measure-health code=3 next=run-pr.sh 12"
+    assert code == 3, err
+    del codes["measure-health.sh"]
+    code, out, err = run()
+    assert calls == ["measure-health.sh", "pr-ready-wait.sh", "pr-finish.sh"]
+    assert code == 1, err
+
+
 def test_4432_the_title_seam_record_holds_the_sha_of_the_ledgers_last_commit(monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     run_pr = importlib.import_module("veri.run_pr")
