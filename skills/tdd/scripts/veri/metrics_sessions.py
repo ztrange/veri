@@ -125,7 +125,7 @@ def runs_only_veri_scripts(command):
     BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
     joined = re.sub(r"(?<!\\)\\\n", "", command)
     COMMENT = r"(?<![^\s;|&])#.*"
-    bare = re.sub(rf"{QUOTED}|{COMMENT}", lambda found: re.sub("[;|&\n]", "_", found[0]), joined).rstrip(";\n")
+    bare = re.sub(rf"\\.|{QUOTED}|{COMMENT}", lambda found: re.sub("[;|&\n]", "_", found[0]), joined).rstrip(";\n")
     parts = re.split(JOINED, bare)
     beside = [part for part in parts if not re.match(VERI_SCRIPT, part)]
     substituted = [{NAME_KEY: BASH_TOOL, INPUT_KEY: {COMMAND_KEY: inner}}

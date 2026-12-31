@@ -1137,3 +1137,14 @@ def test_6615_a_command_on_the_line_after_a_veri_script_s_comment_holding_a_quot
         turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
+def test_6615_a_command_between_backslash_escaped_quotes_after_a_veri_script_makes_the_turn_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = "$S/a.sh don\\'t; git push; echo can\\'t"
+    running = calling(turn(2, 160), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
