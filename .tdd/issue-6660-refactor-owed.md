@@ -69,3 +69,4 @@ applied | 92ff39bd960042a73e4fb750e9ceddf763938161 | Magic Literal: Replace Magi
 not-done | no-progress | Leaky Scope: Move Statements into Function — move `INSIDE` in `extra_code.py`, used only by `step`, into that function
 taken | Magic Literal: Replace Magic Literal — the stage label "verify" is written out 3 or more times in `skills/tdd/scripts/veri/diff_step.py`, including in `judgement_lines`; name it once, as `DEVELOP` already is
 not-done | uncovered | Magic Literal: Replace Magic Literal — the stage label "verify" is written out 3 or more times in `skills/tdd/scripts/veri/diff_step.py`, including in `judgement_lines`; name it once, as `DEVELOP` already is
+taken | Long Function: Extract Function — `run` in skills/tdd/scripts/veri/diff_step.py is just over 30 lines; move the post-verdict bookkeeping (the test-quality, owed-refactor and extra-code branches before the tick) into its own function
