@@ -106,28 +106,14 @@ def _common_dir(gitdir, lost):
         raise FileNotFoundError(f"{lost} no {pointer}") from error
 
 
-def main_tree_from_files(start=None):
-    """The main working tree of the checkout at or above `start` (default: the current directory), found by
-    reading `.git` files, starting no process. Walks up to the first `.git`; none up to the root answers `start`.
-
-    Plain clone: `.git` is a directory, and the directory holding it is the answer.
-    Submodule, `--separate-git-dir`: the `.git` file names a gitdir holding `objects`; the checkout is the answer.
-    Linked worktree (of any of these): the gitdir's `commondir` leads to the common directory, and the answer is
-    the checkout `core.worktree` names (a submodule's), else the nearest directory above whose `.git` leads to
-    the common directory, else the parent of a common directory named `.git`.
-
-    Raises FileNotFoundError when a gitdir without `objects` has no `commondir`, the common directory is bare,
-    `core.worktree` names no checkout of it, or neither a directory above nor the `.git` name gives the tree (a
-    `--separate-git-dir` worktree outside its checkout). Another OSError from reading git's files passes through."""
-    directory = _first_upward(
-        start, lambda d: os.path.isdir(os.path.join(d, DOT_GIT)) or os.path.isfile(os.path.join(d, DOT_GIT))
-    )
-    if not os.path.isfile(os.path.join(directory, DOT_GIT)):
-        return directory
+def _linked_common_dir(directory, lost):
+    """For `directory`, whose `.git` is a file: None when the gitdir holds `objects` (a submodule or
+    `--separate-git-dir` checkout), else (common directory, its `core.worktree` or None) of the linked worktree.
+    FileNotFoundError opening with `lost` when the gitdir has no `commondir` or the common directory is bare;
+    another OSError from reading git's files passes through."""
     gitdir = _gitdir(directory)
-    lost = f"{directory}: its main working tree cannot be found,"
     if os.path.isdir(os.path.join(gitdir, "objects")):
-        return directory
+        return None
     common = _common_dir(gitdir, lost)
     worktree = None
     for name in ("config.worktree", "config"):
@@ -139,6 +125,26 @@ def main_tree_from_files(start=None):
         if _marks_bare(text):
             raise FileNotFoundError(f"{lost} {common} is bare")
         worktree = worktree or _core_setting(text, "worktree")
+    return common, worktree
+
+
+def main_tree_from_files(start=None):
+    """The main working tree of the checkout at or above `start` (default: the current directory), found by
+    reading `.git` files, starting no process. Walks up to the first `.git`; none up to the root answers `start`.
+
+    A plain clone, submodule or `--separate-git-dir` checkout is its own answer. A linked worktree's is the checkout
+    `core.worktree` names, else the nearest directory above leading to the common directory, else `.git`'s parent.
+    Raises FileNotFoundError when none of these gives it, and as _linked_common_dir does."""
+    directory = _first_upward(
+        start, lambda d: os.path.isdir(os.path.join(d, DOT_GIT)) or os.path.isfile(os.path.join(d, DOT_GIT))
+    )
+    if not os.path.isfile(os.path.join(directory, DOT_GIT)):
+        return directory
+    lost = f"{directory}: its main working tree cannot be found,"
+    linked = _linked_common_dir(directory, lost)
+    if linked is None:
+        return directory
+    common, worktree = linked
     if worktree:
         checkout = os.path.normpath(os.path.join(common, worktree))
         if os.path.realpath(_gitdir(checkout)) != os.path.realpath(common):
