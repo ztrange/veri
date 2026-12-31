@@ -20,9 +20,6 @@ import sys
 import entry
 
 ROOTS = ("/", "~", "$HOME", "/Users", "/System", "/private", "/Volumes")
-PREFIXES = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
-XARGS_VALUED = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
-SEPARATORS = "();<>|&\n"
 REPEAT_LIMIT = 100
 MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
 SLOW_MESSAGE = (f"leaf-search-ban: a repeat count over {REPEAT_LIMIT} can take minutes on long lines; "
@@ -31,11 +28,12 @@ SLOW_MESSAGE = (f"leaf-search-ban: a repeat count over {REPEAT_LIMIT} can take m
 
 def segments(command):
     """The commands of a shell line as word lists, split at `;`, `&&`, `||`, `|` and `&` even when glued to a word."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=SEPARATORS)
+    separators = "();<>|&\n"
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=separators)
     lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t", True, ""
     parts = [[]]
     for word in lexer:
-        if word.strip(SEPARATORS) == "":
+        if word.strip(separators) == "":
             parts.append([])
         else:
             parts[-1].append(word)
@@ -53,9 +51,10 @@ def is_root(word):
 
 def after_xargs(args):
     """`args` without xargs's leading options, and the value of those that take one."""
+    valued = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
     i = 0
     while i < len(args) and args[i].startswith("-"):
-        i += 2 if args[i] in XARGS_VALUED else 1
+        i += 2 if args[i] in valued else 1
     return args[i:]
 
 
@@ -74,7 +73,8 @@ def find_paths(args):
 
 def unprefixed(words):
     """`words` from the name of the command they run, past prefixes, `VAR=` and `xargs`."""
-    while words and (words[0] in PREFIXES or "=" in words[0] or words[0] == "xargs"):
+    prefixes = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
+    while words and (words[0] in prefixes or "=" in words[0] or words[0] == "xargs"):
         words = after_xargs(words[1:]) if words[0] == "xargs" else words[1:]
     return words
 
