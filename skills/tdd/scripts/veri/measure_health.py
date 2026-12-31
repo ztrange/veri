@@ -13,6 +13,7 @@ import event_log
 import event_table
 import fused
 import github
+import pid_file
 import preflight_baseline
 import run_start
 import tunables
@@ -89,13 +90,33 @@ def record_figures(n, settled, name):
                    cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
 
 
+def old_one_ended(detach, name, wt):
+    """Stop the measurement a dead conductor left with its process group; whether it is over."""
+    code = fused.call(detach, "wait", name, "--total", "0", cwd=wt)[0]
+    if code in (0, 1):
+        return True
+    recorded = os.path.join(wt, ".tdd", name + ".pid")
+    pid = pid_file.alive_in(recorded)
+    return (pid is None or (pid_file.ps_field("stat", pid) or "").startswith("Z")
+            or not pid_file.start_matches(recorded, pid))
+
+
 def run(n):
     settled = fused.read_settled(run_start.preflight_file(n))
     wt = settled["worktree"]
     name = "issue-%s-codebase-health" % n
     detach = fused.script("detach-command.sh")
     total_seconds = "600"
+    record, left = fused.wait_record(wt, n, NAME), None
+    if os.path.exists(record):
+        with open(record) as f:
+            left = f.read()
     if fused.load_wait(wt, n, NAME) is None:
+        if left is not None and not old_one_ended(detach, name, wt):
+            with open(record, "w") as f:
+                f.write(left)
+            sys.stderr.write(STDERR_PREFIX + "the measurement another conductor started could not be stopped\n")
+            return 0
         with contextlib.redirect_stderr(io.StringIO()):
             started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt)[0]
         if started != 0:
@@ -103,7 +124,7 @@ def run(n):
             return 0
         fused.save_wait(wt, n, NAME, name, {})
     waited, code, _ = fused.call(detach, "wait", name, "--total", total_seconds, cwd=wt, err=".tdd/%s.wait.err" % name)
-    fused.wait_over(waited, name, fused.wait_record(wt, n, NAME))
+    fused.wait_over(waited, name, record)
     if waited == 2:
         sys.stderr.write(STDERR_PREFIX + "the measurement was given up\n")
     if waited == 1:
