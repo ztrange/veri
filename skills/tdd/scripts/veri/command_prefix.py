@@ -4,12 +4,12 @@ Interface:
   without(words)   `words` from the name of the command they run, past leading prefixes, `VAR=` and `xargs` options
 """
 
-PREFIXES = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
 XARGS_VALUED = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
 
 
 def without(words):
-    while words and (words[0] in PREFIXES or "=" in words[0]):
+    prefixes = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
+    while words and (words[0] in prefixes or "=" in words[0]):
         words = words[1:]
     if words[:1] == ["xargs"]:
         words = words[1:]
