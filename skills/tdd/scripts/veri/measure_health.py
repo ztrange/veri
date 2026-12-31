@@ -10,6 +10,7 @@ import tunables
 
 NAME = "measure-health"
 USAGE = "usage: measure-health.sh <n>"
+TOTAL_SECONDS = "600"
 
 
 def main(argv):
@@ -23,8 +24,10 @@ def run(n):
     if fused.load_wait(wt, n, NAME) is None:
         fused.call(detach, "start", name, fused.script("codebase-health.sh"), cwd=wt)
         fused.save_wait(wt, n, NAME, name, {})
-    waited = fused.call(detach, "wait", name, cwd=wt)[0]
+    waited = fused.call(detach, "wait", name, "--total", TOTAL_SECONDS, cwd=wt, err=".tdd/%s.wait.err" % name)[0]
     fused.wait_over(waited, name, fused.wait_record(wt, n, NAME))
+    if waited == 2:
+        sys.stderr.write("measure-health.sh: the measurement was given up\n")
     output = os.path.join(wt, ".tdd", name + ".out")
     if waited == 0 and os.path.exists(output):
         with open(output) as f:
