@@ -108,7 +108,10 @@ def write_whole(target, text):
 def write_identity(top, directory):
     """Leave `identity.json` in the journal directory, written whole by renaming a temporary file."""
     target = os.path.join(directory, "identity.json")
-    clone = os.path.realpath(run_dir.main_tree_from_files(top))
+    try:
+        clone = os.path.realpath(run_dir.main_tree_from_files(top))
+    except FileNotFoundError:
+        clone = None
     repo = "/".join(origin_slug(top))
     clones = []
     try:
@@ -121,7 +124,7 @@ def write_identity(top, directory):
             clones = []
     except (ValueError, KeyError, TypeError):
         clones = []
-    if clone not in clones:
+    if clone and clone not in clones:
         clones.append(clone)
     held = {"repo": repo, "clones": clones}
     try:

@@ -216,6 +216,38 @@ def test_write_journal_appends_to_the_issues_journal_and_answers_its_path(tmp_pa
     assert json.loads((journal.parent / "identity.json").read_text())["clones"] == [clone]
 
 
+@pytest.mark.parametrize("held, earlier", [
+    (None, []),
+    (json.dumps({"repo": "acme/widgets", "clones": ["/elsewhere"]}), ["/elsewhere"]),
+], ids=["no-identity", "listed-clones"])
+@pytest.mark.parametrize("gitdir, core", [
+    ("bare.git", "[core]\n\tbare = true\n"),
+    ("sepgit", ""),
+], ids=["bare-linked-worktree", "separate-git-dir-outside-linked-worktree"])
+def test_write_journal_without_a_main_tree_writes_the_line_and_lists_no_clone_6672(
+        tmp_path, capsys, gitdir, core, held, earlier):
+    gitdir = tmp_path / gitdir
+    admin = gitdir / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (gitdir / "objects").mkdir()
+    (gitdir / "config").write_text(core + ORIGIN)
+    (admin / "commondir").write_text("../..\n")
+    linked = tmp_path / "linked"
+    linked.mkdir()
+    (linked / ".git").write_text(f"gitdir: {admin}\n")
+    journal = tmp_path / "runs" / "acme-widgets" / "12.jsonl"
+    identity = journal.parent / "identity.json"
+    if held is not None:
+        journal.parent.mkdir(parents=True)
+        identity.write_text(held)
+
+    written = journal_files.write_journal(str(linked), {b"issue": b"12"}, b"line\n")
+
+    assert (written, capsys.readouterr().err) == (str(journal), "")
+    assert journal.read_bytes() == b"line\n"
+    assert json.loads(identity.read_text()) == {"repo": "acme/widgets", "clones": earlier}
+
+
 def test_write_journal_writes_nothing_without_an_issue(tmp_path):
     clone = make_clone(tmp_path / "clone")
 
