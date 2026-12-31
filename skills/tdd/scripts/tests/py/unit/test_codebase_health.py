@@ -1373,6 +1373,27 @@ def test_a_tracked_requirements_file_whose_parent_folder_is_now_a_file_leaves_it
     assert re.search(rf"reqs/{re.escape(gone)}|not a directory", named[0], re.IGNORECASE)
 
 
+def test_a_tracked_source_file_replaced_by_a_directory_leaves_the_figures_read_from_it_out_and_names_each(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    (tmp_path / "skills").mkdir()
+    (tmp_path / "skills" / "gone.py").write_text("def gone():\n    return 0\n")
+    answer_git(fake_processes, ["CLAUDE.md", "app.py", "skills/gone.py"])
+    _, complete, _ = run_cli(codebase_health, [], cwd=tmp_path)
+    read_from_it = ("code_lines", "code_files_over", "functions", "build_bytes")
+    others = {key: value for key, value in json.loads(complete).items() if key not in read_from_it}
+    (tmp_path / "skills" / "gone.py").unlink()
+    (tmp_path / "skills" / "gone.py").mkdir()
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = {key: [line for line in err.splitlines() if re.search(rf"\b{key}\b", line)] for key in read_from_it}
+    assert (code, json.loads(out or "{}"), {key: len(lines) for key, lines in named.items()}) == (
+        0, others, dict.fromkeys(read_from_it, 1))
+    assert all(re.search(r"gone\.py|is a directory", lines[0], re.IGNORECASE) for lines in named.values())
+
+
 PYTHON_INPUTS = {"app.py": "def main():\n    return 0\n", "test_app.py": "def test_main():\n    pass\n",
                  "requirements.in": "alpha\n", "requirements.txt": "alpha==1.0\n", "skills/guide.md": "guide\n",
                  "CLAUDE.md": "veri: fast tests: `./check.sh`\nveri: shipped folder: skills\n"}

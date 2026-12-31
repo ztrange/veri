@@ -7,6 +7,7 @@ import fnmatch
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -219,13 +220,20 @@ def go_fast_run_figures(command, reasons, unit_tests, names):
         return {"unit_seconds": seconds, "unit_tests": unit_tests, **tested}
 
 
+def tracked_size(name):
+    status = os.lstat(name)
+    if stat.S_ISDIR(status.st_mode):
+        raise IsADirectoryError(f"{name} is a directory")
+    return status.st_size
+
+
 def build_bytes(names, reasons):
     with reading("a file the shipped folder is read from", reasons, "build_bytes"):
         if os.path.isfile(detect_test_command.CLAUDE_MD):
             declared = detect_test_command.declared_in(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
             if declared is not None:
                 folder = os.fsdecode(declared).rstrip("/") + "/"
-                return {"build_bytes": sum(os.lstat(name).st_size for name in names if name.startswith(folder))}
+                return {"build_bytes": sum(tracked_size(name) for name in names if name.startswith(folder))}
         left_out("build_bytes", "CLAUDE.md names no shipped folder")
     return {}
 
