@@ -73,3 +73,4 @@ taken | Magic Literal: Replace Magic Literal — the `measure-health.sh: ` stder
 - Magic Literal: Replace Magic Literal — `codebase-health.sh` is written out 3 times in `run` in `skills/tdd/scripts/veri/measure_health.py`; name it once
 - test-only | Duplicated Code: Extract Function — `skills/tdd/scripts/tests/py/unit/test_measure_health.py`: this step's no-`gh` case repeats the run-tree, CI workflow and preflight setup and the detach/event fake of the other CI cases; extract shared helpers
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_measure_health.py` is longer than 400 lines; split the `full_seconds` cases into their own test file
+taken | Magic Literal: Replace Magic Literal — `codebase-health.sh` is written out 3 times in `run` in `skills/tdd/scripts/veri/measure_health.py`; name it once
