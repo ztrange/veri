@@ -13,26 +13,12 @@ if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0
 import json
 import os
 import re
-import shlex
 import sys
 
 import entry
+import shell_line
 
 REPEAT_LIMIT = 100
-
-
-def segments(command):
-    """The commands of a shell line as word lists, split at `;`, `&&`, `||`, `|` and `&` even when glued to a word."""
-    separators = "();<>|&\n"
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=separators)
-    lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t", True, ""
-    parts = [[]]
-    for word in lexer:
-        if word.strip(separators) == "":
-            parts.append([])
-        else:
-            parts[-1].append(word)
-    return parts
 
 
 def unbroken(command):
@@ -109,9 +95,9 @@ def main(argv):
                     f"use grep -P or a repeat count of {REPEAT_LIMIT} or less")
     call = json.loads(sys.stdin.read())
     try:
-        parts = segments(unbroken(call["tool_input"]["command"]))
-    except ValueError:
-        return refuse(message + " (the command does not parse)")
+        parts = shell_line.commands(unbroken(call["tool_input"]["command"]))
+    except ValueError as error:
+        return refuse(f"{message} ({error})")
     if any(wide(words) for words in parts):
         return refuse(message)
     if any(slow_grep(words) for words in parts):
