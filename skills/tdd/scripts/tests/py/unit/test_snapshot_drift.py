@@ -72,6 +72,25 @@ def test_drift_names_the_first_entry_that_differs_from_the_main_trees_digest(tmp
     assert answer == f"the skill snapshot {snapshot / first} changed since extraction"
 
 
+def test_drift_still_checks_a_run_whose_unpinned_is_not_exactly_1(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_SKILL_UNPINNED", "0")
+    snapshot = tmp_path / (pinned_scripts.SNAPSHOT_PREFIX + "x")
+    (snapshot / "scripts").mkdir(parents=True)
+    (snapshot / "scripts" / "leaf.sh").write_text("recorded\n")
+    digest = tree_digest.digest_text(tree_digest.snapshot_digest(str(snapshot)))
+    run_pins.write_snapshot_digest(str(tmp_path), "7", digest)
+    (snapshot / "scripts" / "leaf.sh").write_text("edited\n")
+
+    snapshot_drift = importlib.import_module("veri.snapshot_drift")
+
+    answer = snapshot_drift.drift("7", str(snapshot / "scripts"))
+
+    assert answer == f"the skill snapshot {snapshot / 'scripts/leaf.sh'} changed since extraction"
+
+
 @pytest.mark.parametrize("linked", [False, True], ids=["from-the-main-tree", "from-a-linked-worktree"])
 def test_drift_names_the_main_trees_digest_file_when_the_run_recorded_none(tmp_path, monkeypatch, linked):
     main = tmp_path / "main"
