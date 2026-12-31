@@ -231,7 +231,7 @@ def main(argv):
     snapshot = skill_edit_files.read_existing((path, file, graded_target))
 
     def undo():
-        names = (path, file, graded_target) if skill_edit_rows.claimed(path, unit) else (path,)
+        names = (path, file, graded_target) if skill_edit_rows.claimed(path, unit) else (path, file)
         skill_edit_files.restore(snapshot, *names)
 
     step = types.SimpleNamespace(issue=issue, unit=unit, flags=flags, undo=undo)
