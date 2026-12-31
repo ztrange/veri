@@ -51,3 +51,5 @@ not-done | out-of-bounds | Long Parameter List: Introduce Parameter Object — `
 - test-only | Duplicated Code: Extract Function — the two cases in `skills/tdd/scripts/tests/py/unit/test_settle_rows.py` repeat the chdir and file-writing setup and the step construction; a shared helper could build both
 ### `settle_rows` returns `(3, None)` for a unit no requirements list claims, grading nothing ⟦replacement⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — the three cases in `skills/tdd/scripts/tests/py/unit/test_settle_rows.py` repeat the same setup (chdir and write the unit, list and issue files; fake `grade_unit`; import the module; build `step`), which could move into shared helpers with the expected values left literal
+### `settle_rows` commits the list and `GRADED` and returns `(0, None)` when the issue's rows drop every row of a unit the list claimed ⟦replacement⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in skills/tdd/scripts/tests/py/unit/test_settle_rows.py, move the repeated module import, `step` namespace construction and `settle_rows(step)` call of the four cases into one helper that takes the flags
