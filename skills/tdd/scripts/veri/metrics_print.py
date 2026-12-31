@@ -154,6 +154,11 @@ def rework_figures(f):
         spent.update(conductor=f.conductor_spend * share, total=f.total[DOLLARS])
     return spent
 
+def print_rework(f):
+    """The `Rework:` line; nothing when the run has no leaf."""
+    if f.leaves:
+        print("Rework: " + " ".join("%s=%.2f" % item for item in rework_figures(f).items()))
+
 def print_outcome(f):
     """The sentences that open the report: wall time, steps done, the outcome, the lane, flakes."""
     print("### 📊 Metrics — issue %s" % f.issue)
@@ -176,8 +181,7 @@ def print_outcome(f):
     print("Lane: %s" % f.lane)
     for label, at, what in f.bails_and_switches:
         print("%s: %s %s" % (label, at, what or UNKNOWN))
-    if f.leaves:
-        print("Rework: " + " ".join("%s=%.2f" % item for item in rework_figures(f).items()))
+    print_rework(f)
     if f.caused_by:
         print("Caused by: #%s" % f.caused_by)
     if f.flaked:
