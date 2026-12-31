@@ -14,3 +14,4 @@
 taken | Leaky Scope: Move Statements into Function — move `SEPARATORS` in skills/tdd/scripts/veri/shell_line.py into `commands`, its only user
 applied | f79753f0464f68ca5e3cdd57ab5bf2aaa6ee875c | Leaky Scope: Move Statements into Function — move `SEPARATORS` in skills/tdd/scripts/veri/shell_line.py into `commands`, its only user	refactor: Move Statements into Function — SEPARATORS into shell_line.commands (#6708)
 taken | Leaky Scope: Move Statements into Function — move the module-level `PREFIXES` tuple in `skills/tdd/scripts/veri/command_prefix.py` into `without`, its only user
+applied | 75380b203e984d39788191b8cf00af9030fe7232 | Leaky Scope: Move Statements into Function — move the module-level `PREFIXES` tuple in `skills/tdd/scripts/veri/command_prefix.py` into `without`, its only user	refactor: Move Statements into Function for command_prefix's prefixes (#6708)
