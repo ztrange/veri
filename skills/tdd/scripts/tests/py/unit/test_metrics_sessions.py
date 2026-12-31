@@ -44,3 +44,11 @@ def test_6623_a_conductor_turn_of_an_opus_model_the_table_does_not_name_is_count
 
     assert list(turn_rows) == [["1", "unpriced", "600"]]
     assert sessions == [{"total_cost_usd": None, "num_turns": 1, "open": True, "session_id": "s"}]
+
+
+def test_each_record_takes_the_object_of_every_line_in_the_order_of_the_lines():
+    taken = []
+
+    importlib.import_module("veri.conductor_records").each_record(['{"n": 1}', '{"n": 2}'], taken.append)
+
+    assert taken == [{"n": 1}, {"n": 2}]
