@@ -2184,6 +2184,60 @@ def test_an_oserror_or_valueerror_reading_an_input_leaves_out_only_its_figures_a
         0, {key: value for key, value in complete.items() if key not in lost}, dict.fromkeys(lost, 1))
 
 
+@pytest.mark.parametrize("files,unreadable,source,lost", [
+    (PYTHON_INPUTS, "run python3 -m pytest", "pytest collection", ("total_tests",)),
+    (PYTHON_INPUTS, "run ./check.sh", "the fast run", ("unit_tests", "unit_seconds", "functions_tested")),
+    (PYTHON_INPUTS, "run python3 -c", "the coverage data", ("functions_tested",)),
+    (GO_INPUTS, "run go tool cover", "go tool cover", ("functions_tested",)),
+    (GO_INPUTS, "run go list", "the built programs", ("build_bytes",)),
+    (PYTHON_INPUTS, "lstat skills/guide.md", "a file the shipped folder is read from", ("build_bytes",)),
+], ids=["collection", "fast-run", "coverage-data", "cover-report", "built-programs", "shipped-file"])
+def test_the_stderr_line_for_a_figure_whose_input_named_in_words_raises_an_oserror_gives_the_input_and_the_error(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path, files, unreadable, source, lost):
+    monkeypatch.delenv("COVERAGE_PROCESS_START", raising=False)
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text)
+
+    def fast_run(line, **kwargs):
+        if "COVERAGE_PROCESS_START" in kwargs["env"]:
+            scratch = os.path.dirname(kwargs["env"]["COVERAGE_PROCESS_START"])
+            with open(os.path.join(scratch, "data.host.1"), "w") as data:
+                data.write("")
+        return 0, "1 passed in 0.01s\n", ""
+
+    def in_a_shell(command):
+        return " ".join(str(byte) for byte in command.encode())
+
+    answers = {"git rev-parse HEAD": (0, SHA + "\n", ""),
+               "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+               in_a_shell("./check.sh"): fast_run,
+               "python3 -m pytest": (0, "test_app.py::test_main\n", ""),
+               "python3 -c": (0, "{}", ""),
+               "go tool cover": (0, "example.test/m/main.go:2:\tmain\t100.0%\n", ""),
+               "go list": (0, "", "")}
+    how, target = unreadable.split(" ", 1)
+    failure = OSError("injected failure")
+    if how == "run":
+        answers[in_a_shell(target) if target == "./check.sh" else target] = failure
+    else:
+        real_lstat = os.lstat
+
+        def failing_lstat(path, *args, **kwargs):
+            if os.path.basename(str(path)) == os.path.basename(target):
+                raise failure
+            return real_lstat(path, *args, **kwargs)
+
+        monkeypatch.setattr(os, "lstat", failing_lstat)
+    fake_processes.answers(answers)
+
+    code, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = {key: [line.partition(f"{key} left out: ")[2] for line in err.splitlines()
+                     if f"{key} left out: " in line] for key in lost}
+    assert (code, reasons) == (0, dict.fromkeys(lost, [f"{source}: injected failure"]))
+
+
 def test_this_repository_names_skills_as_its_shipped_folder(codebase_health):
     claude_md = Path(__file__).resolve().parents[6] / "CLAUDE.md"
 
