@@ -1,5 +1,7 @@
 """measure-health.sh's stage of the Draft PR step, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
+import io
 import json
 import os
 import sys
@@ -22,7 +24,11 @@ def run(n):
     name = "issue-%s-codebase-health" % n
     detach = fused.script("detach-command.sh")
     if fused.load_wait(wt, n, NAME) is None:
-        fused.call(detach, "start", name, fused.script("codebase-health.sh"), cwd=wt)
+        with contextlib.redirect_stderr(io.StringIO()):
+            started = fused.call(detach, "start", name, fused.script("codebase-health.sh"), cwd=wt)[0]
+        if started != 0:
+            sys.stderr.write("measure-health.sh: the measurement could not be started\n")
+            return 0
         fused.save_wait(wt, n, NAME, name, {})
     waited, code, _ = fused.call(detach, "wait", name, "--total", TOTAL_SECONDS, cwd=wt, err=".tdd/%s.wait.err" % name)
     fused.wait_over(waited, name, fused.wait_record(wt, n, NAME))

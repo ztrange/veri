@@ -11,7 +11,7 @@
 - [x] When the wait's slice runs out (`detach-command.sh wait` exits 3), `measure-health.sh` exits 3 and writes no event, and its next call waits on the same measurement without starting a second one ⟦criterion 1⟧
 - [x] A measurement still running 10 minutes after it started, over however many calls, is given up: its wait carries `--total 600`, and on that wait's exit 2 `measure-health.sh` writes one line on stderr, no event, and exits 0 ⟦criterion 1⟧
 - [x] When `codebase-health.sh` itself exits non-zero, 3 for a language it does not measure and 1 or 2 for a failure (one parametrized case), `measure-health.sh` writes one line on stderr naming that code, no event, and exits 0 ⟦criterion 1⟧
-- [ ] When the measurement cannot be started (`detach-command.sh start` exits non-zero), `measure-health.sh` writes one line on stderr, no event, and exits 0 ⟦criterion 1⟧
+- [x] When the measurement cannot be started (`detach-command.sh start` exits non-zero), `measure-health.sh` writes one line on stderr, no event, and exits 0 ⟦criterion 1⟧ ⟂ refactor pending
 - [ ] When the measurement exits 0 but its output file is missing or holds no JSON object (one parametrized case), `measure-health.sh` writes one line on stderr, no event, and exits 0 ⟦criterion 1⟧
 - [ ] When `event.sh` refuses the `codebase-health` event, `measure-health.sh` writes one line on stderr and exits 0 ⟦criterion 1⟧
 - [ ] The `codebase-health` event carries `full_seconds`, the `seconds` of the last `test-run` line of tier `all` in the run's journal, `.tdd/events.jsonl` of its worktree, with `full_source=run`; lines of other tiers after it are not taken ⟦criterion 2⟧
