@@ -1445,6 +1445,32 @@ def test_record_returns_2_with_one_no_verdict_line_naming_old_and_new_when_posti
     assert (returned, capsys.readouterr().err.splitlines()) == (2, [line])
 
 
+def test_record_puts_the_new_text_in_the_corrected_rows_requirement_cell_of_the_units_list_and_no_other_line_6665(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    new_text = "The widget has round corners."
+    listed = ("# Requirements\n\n## parts/unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
+              + "| A2 | %s | shape |\n| A3 | The widget is small. | size |\n\n" % ROW_TEXT
+              + "## parts/other.md\n\n" + HEADER + "| A2 | %s | shape |\n" % ROW_TEXT)
+    (tmp_path / "parts").mkdir()
+    (tmp_path / "parts" / "REQUIREMENTS.md").write_text(listed)
+    fake_processes.answers({}, default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.github"), "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at",
+                        lambda place, event, fields=(), ts=None: 0)
+    request = importlib.import_module("veri.skill_edit_tracing").TraceRequest(
+        "parts/unit.md", [("A2", ROW_TEXT)], [])
+    correction = types.SimpleNamespace(row_id="A2", old=ROW_TEXT, new=new_text, why="true of the code")
+
+    importlib.import_module("veri.row_rewording").record(request, "7", correction, lambda: None)
+
+    assert (tmp_path / "parts" / "REQUIREMENTS.md").read_text() == listed.replace(
+        "| A2 | %s |" % ROW_TEXT, "| A2 | %s |" % new_text, 1)
+
+
 def test_record_returns_2_with_one_no_verdict_line_naming_old_and_new_when_posting_raises_no_answer_6665(
         tmp_path, monkeypatch, capsys, fake_processes):
     monkeypatch.chdir(tmp_path)

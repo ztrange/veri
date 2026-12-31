@@ -4,11 +4,13 @@ import sys
 
 import comment_post
 import event
+import requirements
+import skill_edit_rows
 from github import NoAnswer
 
 
 def record(request, number, correction, write):
-    """Calls `write`, then appends the correction's `row-reworded` event and posts its comment."""
+    """Calls `write`, then appends the `row-reworded` event, posts the comment and rewords the unit's list row."""
     write()
     event.append_at(event.RunPlace(".", event.context(os.environ)), "row-reworded",
                     ["unit=" + request.unit, "id=" + correction.row_id, "old=" + correction.old,
@@ -23,3 +25,4 @@ def record(request, number, correction, write):
         print("skill-edit-step.sh: no-verdict: the row-reworded comment was not confirmed on GitHub or queued; "
               "old: %s new: %s" % (correction.old, correction.new), file=sys.stderr)
         return 2
+    skill_edit_rows.reword(requirements.list_path(request.unit), request.unit, correction.row_id, correction.new)
