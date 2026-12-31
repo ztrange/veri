@@ -7,7 +7,6 @@ whose pattern has a repeat count over 500, unless it runs under `LC_ALL=C` or wi
 the one line saying to use `-P` or a repeat count of 100 or less; else 0.
 
 Interface:
-  ROOTS        the words a find may not take as a path operand
   main(argv)   reads the call on stdin; 2 for a wide find or a slow grep, else 0
 """
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
@@ -19,9 +18,7 @@ import sys
 
 import entry
 
-ROOTS = ("/", "~", "$HOME", "/Users", "/System", "/private", "/Volumes")
 REPEAT_LIMIT = 100
-MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
 SLOW_MESSAGE = (f"leaf-search-ban: a repeat count over {REPEAT_LIMIT} can take minutes on long lines; "
                 f"use grep -P or a repeat count of {REPEAT_LIMIT} or less")
 
@@ -46,7 +43,8 @@ def unbroken(command):
 
 
 def is_root(word):
-    return (os.path.normpath(word).rstrip("/") or "/") in ROOTS
+    roots = ("/", "~", "$HOME", "/Users", "/System", "/private", "/Volumes")
+    return (os.path.normpath(word).rstrip("/") or "/") in roots
 
 
 def after_xargs(args):
@@ -110,13 +108,14 @@ def refuse(message):
 
 
 def main(argv):
+    message = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
     call = json.loads(sys.stdin.read())
     try:
         parts = segments(unbroken(call["tool_input"]["command"]))
     except ValueError:
-        return refuse(MESSAGE + " (the command does not parse)")
+        return refuse(message + " (the command does not parse)")
     if any(wide(words) for words in parts):
-        return refuse(MESSAGE)
+        return refuse(message)
     if any(slow_grep(words) for words in parts):
         return refuse(SLOW_MESSAGE)
     return 0
