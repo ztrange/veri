@@ -23,7 +23,7 @@ from develop_arguments import (  # noqa: F401
     Refusal,
     arguments,
 )
-from ledger import carries_mark, trailing_markers
+from ledger import carries_mark, read_ledger, trailing_markers
 from prompt_template import (
     IncludeRefused,
     expand_includes,
@@ -296,6 +296,12 @@ class _Prompt:
             addendum += b"\n\nStill owed for deletion: " + os.fsencode(args[6])
         return addendum
 
+    def _removed_behaviours(self):
+        """What follows the extra-code fragment: the behaviours the ledger beside the spec records as removed."""
+        spec = self.parsed.args[0]
+        removed = extra_code.removed(read_ledger(re.sub(r"-spec\.md$", ".md", spec)))
+        return f"\n\nBehaviours this run has already removed:{_bullets(removed)}".encode()
+
     def filled(self, text):
         """`text` with its placeholders filled from `self.values`, or a `Refusal`."""
         parsed, chosen, values = self.parsed, self.chosen, self.values
@@ -309,6 +315,8 @@ class _Prompt:
             values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason "
                                        b"name, and the helpers they call, only to put the lost check back.")
         values["REPLACES_CASE"] += self._replaces_case_addendum()
+        if chosen.marked.get(TEST_QUALITY_SLOT) == "_develop-diff-extra-code.md":
+            values[TEST_QUALITY_SLOT] += self._removed_behaviours()
         values.update(_run_values(spec, step, args[2]))
         if b"{{SMELL_NAMES}}" in text:
             values["SMELL_NAMES"] = tidy_first.catalogue_names().encode()

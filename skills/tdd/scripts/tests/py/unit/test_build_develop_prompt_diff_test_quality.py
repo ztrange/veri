@@ -79,3 +79,30 @@ def test_6660_the_diff_prompt_carries_the_extra_code_fragment_for_an_extra_code_
                             ["revise", "diff", "<spec>", step, "make test", str(reason), "make unit"])]
 
     assert carried == [True, True, False, False, False, False, False, False]
+
+
+def test_6715_the_extra_code_prompt_lists_the_ledgers_removed_behaviours_without_their_reasons(bdp, tmp_path, monkeypatch):
+    fragment = (SCRIPTS / "prompts" / "_develop-diff-extra-code.md").read_bytes().rstrip(b"\n")
+    extra_code = importlib.import_module("veri.extra_code")
+    removed = ["a cam lifts", "the gauge reads psi | bar"]
+    spec = tmp_path / "issue-12-spec.md"
+    spec.write_bytes(b"# spec\nthe issue body\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] %s\n\n## Extra code this run removed\n\n"
+        "- %s | QUOIN asks for it nowhere\n- %s | TENON is unnamed | MORTISE too\n"
+        % (extra_code.step(removed), *removed))
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"the cam still lifts\n")
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    step = extra_code.step(["a spring recoils"])
+
+    seen = []
+    for argv in (["diff", str(spec), step, "make test", "make unit"],
+                 ["revise", "diff", str(spec), step, "make test", str(reason), "make unit"]):
+        parsed = bdp.arguments(argv)
+        text = bdp.render(parsed, bdp.fragments(parsed.phase, parsed.revised_phase, step, False))
+        after = text.partition(fragment)[2]
+        seen.append(([behaviour.encode() in after for behaviour in removed],
+                     [word for word in (b"QUOIN", b"TENON", b"MORTISE") if word in text]))
+
+    assert seen == [([True, True], []), ([True, True], [])]
