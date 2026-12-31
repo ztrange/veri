@@ -147,6 +147,18 @@ def test_a_python_code_file_that_does_not_parse_leaves_functions_out_and_names_i
     assert re.search("pars|syntax", named[0], re.IGNORECASE)
 
 
+def test_the_stderr_line_for_functions_and_functions_tested_of_a_code_file_with_a_syntax_error_says_it_does_not_parse(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "broken.py").write_text("def broken(:\n")
+    answer_git(fake_processes, ["broken.py"])
+
+    code, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = {key: [line.partition(f"{key} left out: ")[2] for line in err.splitlines()
+                     if f"{key} left out: " in line] for key in ("functions", "functions_tested")}
+    assert (code, reasons) == (0, dict.fromkeys(reasons, ["broken.py does not parse"]))
+
+
 def test_a_tracked_code_file_missing_from_the_working_tree_leaves_the_figures_read_from_it_out_names_them_and_exits_0(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "app.py").write_text("def main():\n    return 0\n")
