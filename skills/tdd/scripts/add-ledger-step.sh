@@ -26,6 +26,9 @@
 #            unit whose list the issue's Requirements restate no differing row of,
 #            or a ⟦diff-checked⟧ text with no criterion tag, unless it is also marked ⟦suite-repair⟧,
 #            ⟦branch-repair⟧ or ⟦quality-repair⟧, or its anchor is an unticked step marked ⟦ci-repair⟧, ⟦suite-repair⟧ or
-#            ⟦branch-repair⟧: either is inserted with no criterion tag when there is none to give or inherit
+#            ⟦branch-repair⟧: either is inserted with no criterion tag when there is none to give or inherit,
+#            or a review not yet ended, to be run again when it has: a .tdd/verdict-<phase>.pid of the worktree records a
+#            running process with no .tdd/verdict-<phase>.exit recorded, whatever conductor is live, or a
+#            .tdd/verify-<phase>.pid records one and a conductor that is not an ancestor of the call is live
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/add_ledger_step.py" "$@"
