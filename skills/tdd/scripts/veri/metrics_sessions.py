@@ -98,7 +98,7 @@ def only_reads(command):
             return False
         elif name is None and word in READING_COMMANDS:
             name = word
-        previous = word
+        previous = previous if word == "--" else word
     return True
 
 
