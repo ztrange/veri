@@ -65,25 +65,31 @@ def _first_upward(start, found):
     return directory
 
 
-def _marks_bare(config):
-    """Whether the text of a git config file sets `core.bare` to true, as git reads it: section and key in any case,
-    any spelling of a true boolean, the last setting winning. Never raises."""
-    bare, section = False, ""
+def _core_setting(config, key):
+    """The value the text of a git config file gives `core.<key>`, as git reads it: section and key in any case,
+    the last setting winning, "true" for a key with no `=`; None when unset. Never raises."""
+    found, section = None, ""
     for line in re.sub(r"(?m)^([^#;\n]*)\\\n", r"\1", config).split("\n"):
         header = re.match(r"\s*\[([^]]*)\]", line)
         if header:
             section, line = header.group(1).strip().lower(), line[header.end():]
-        setting = re.fullmatch(r"\s*bare\s*(?:=\s*(.*?))?\s*(?:[#;].*)?", line, re.IGNORECASE)
+        setting = re.fullmatch(rf"\s*{key}\s*(?:=\s*(.*?))?\s*(?:[#;].*)?", line, re.IGNORECASE)
         if section == "core" and setting:
-            value = "true" if setting.group(1) is None else setting.group(1).replace('"', "")
-            bare = bool(re.fullmatch(r"true|yes|on|[+-]?0*[1-9]\d*[kmg]?", value, re.IGNORECASE))
-    return bare
+            found = "true" if setting.group(1) is None else setting.group(1).replace('"', "")
+    return found
+
+
+def _marks_bare(config):
+    """Whether the text of a git config file sets `core.bare` to any spelling of a true boolean. Never raises."""
+    value = _core_setting(config, "bare") or ""
+    return bool(re.fullmatch(r"true|yes|on|[+-]?0*[1-9]\d*[kmg]?", value, re.IGNORECASE))
 
 
 def main_tree_from_files(start=None):
     """The main working tree above `start` (default: the current directory), found by reading `.git`
     files, starting no process: walks up to the first `.git`; a directory is the tree itself, as is a file
-    naming a gitdir that holds `objects`; any other gitdir's `commondir` leads to the main tree.
+    naming a gitdir that holds `objects`; any other gitdir's `commondir` leads to the common directory, whose
+    `config` may name the main tree as `core.worktree`, else the main tree holds the common directory.
     No `.git` up to the root answers `start` itself. OSError when a linked gitdir
     has no readable `commondir`, or it leads to a bare repository."""
     directory = _first_upward(
@@ -103,12 +109,17 @@ def main_tree_from_files(start=None):
             common = os.path.join(gitdir, f.read().strip())
     except FileNotFoundError as error:
         raise FileNotFoundError(f"{directory}: its main working tree cannot be found, no {pointer}") from error
-    for name in ("config", "config.worktree"):
+    worktree = None
+    for name in ("config.worktree", "config"):
         config = os.path.join(common, name)
         if os.path.isfile(config):
             with open(config) as f:
-                if _marks_bare(f.read()):
-                    raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
+                text = f.read()
+            if _marks_bare(text):
+                raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
+            worktree = _core_setting(text, "worktree")
+    if worktree:
+        return os.path.normpath(os.path.join(common, worktree))
     return os.path.dirname(os.path.normpath(common))
 
 

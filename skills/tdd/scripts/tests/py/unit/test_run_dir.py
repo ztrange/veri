@@ -262,3 +262,23 @@ def test_main_tree_from_files_reads_a_bare_mark_spelled_otherwise_than_git_write
     message = str(caught.value)
     assert (type(caught.value), len(message.splitlines()), str(tmp_path / "bwt") in message,
             "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
+
+
+@pytest.mark.parametrize("worktree", ["super/lib/sub/.tdd/wt/12", "outside"], ids=["below-the-checkout", "outside-it"])
+def test_main_tree_from_files_answers_a_submodules_checkout_from_a_linked_worktree_of_the_submodule_6670(
+        fake_processes, tmp_path, worktree):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    common = tmp_path / "super/.git/modules/lib/sub"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text(
+        "[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = ../../../../lib/sub\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "super/lib/sub").mkdir(parents=True)
+    (tmp_path / "super/lib/sub/.git").write_text("gitdir: ../../.git/modules/lib/sub\n")
+    (tmp_path / worktree).mkdir(parents=True)
+    (tmp_path / worktree / ".git").write_text("gitdir: %s\n" % admin)
+
+    assert (run_dir.main_tree_from_files(tmp_path / worktree), started.argvs) == (str(tmp_path / "super/lib/sub"), [])
