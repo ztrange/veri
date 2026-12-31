@@ -841,9 +841,11 @@ def test_6655_a_reject_whose_reason_holds_unpinned_lines_and_unchecked_lines_app
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    assert (code, named(open_repairs(wt), "a gear meshes", "a spring recoils",
+    removal = ("delete the extra code of what verify-branch rejected: "
+               "UNPINNED: a gear meshes; UNPINNED: a spring recoils")
+    assert (code, named(open_repairs(wt), removal,
                         "UNCHECKED", "an empty train raises", "a slack spring is refused")) == (
-        1, [True, True, False, False, False])
+        1, [True, False, False, False])
 
 
 @pytest.mark.parametrize("gap_line", [
