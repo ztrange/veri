@@ -1026,3 +1026,12 @@ def test_6615_a_reading_command_with_an_argument_naming_a_reading_command_keeps_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*searching, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_turn_whose_first_word_only_holds_an_assignment_further_on_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    running = calling(turn(1, 150), ("Bash", {"command": "./x=1 cat a"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*running, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
