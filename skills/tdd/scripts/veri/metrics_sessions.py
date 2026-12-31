@@ -105,7 +105,7 @@ def may_follow(name, word, reading_commands):
     """Whether only_reads accepts `word` in the command named `name`, None while no name has been read."""
     if name is None:
         return word in reading_commands or bool(re.match(r"[A-Za-z_]\w*=", word))
-    return not (name == "sed" and re.match(r"-[nErsuz]*i|--in-place", word))
+    return not (name == "sed" and (re.match(r"-[nErsuz]*i|--in-place", word) or re.search(r"\bw ", word)))
 
 
 def runs_only_veri_scripts(command):

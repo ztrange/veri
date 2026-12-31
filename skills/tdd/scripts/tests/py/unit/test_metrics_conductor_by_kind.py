@@ -939,3 +939,12 @@ def test_6615_a_veri_script_run_redirecting_its_output_with_greater_ampersand_2_
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
+
+
+def test_6615_a_turn_whose_sed_command_writes_a_file_through_its_w_command_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    writing = calling(turn(1, 150), ("Bash", {"command": "sed -n \"/x/w out\" a"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*writing, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
