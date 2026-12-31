@@ -4007,3 +4007,24 @@ def test_the_trace_is_asked_no_sentence_of_a_moved_requirements_table_the_author
                              env={"VERI_SKILL_EDIT_BUDGET": "1"})
 
     assert (code, asked) == (0, ["The widget is painted a bright blue."]), (code, out, err)
+
+
+@pytest.mark.parametrize("listing", [
+    "## other.md\n\n| ID | Requirement | Why |\n|---|---|---|\n| B1 | Other. | o |\n",
+    None,
+], ids=["another_units_section", "no_list"])
+def test_a_refused_added_step_on_an_unclaimed_unit_puts_back_the_requirements_list_6710(
+        tmp_path, skill_edit, run_cli, listing):
+    case = skill_edit(
+        unit=UNIT_TEXT + "\n## Requirements\n\n| ID | Requirement | Why |\n|---|---|---|\n",
+        listing=listing,
+        issue="## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
+              "| A9 | (dropped) | gone |\n")
+    (tmp_path / "GRADED").write_text("unit.md abc123 2026-01-01 g1 t1")
+    path = tmp_path / "REQUIREMENTS.md"
+
+    code, out, err = run_cli(case.step, ["--added", "paint it", str(tmp_path / "issue.md"), "unit.md"])
+
+    assert (code, err) == (
+        2, "added step names a unit no requirements list claims, so nothing would change: paint it\n"), out
+    assert (path.read_text() if path.exists() else None) == listing
