@@ -88,11 +88,12 @@ def main_tree_from_files(start=None):
             common = os.path.join(gitdir, f.read().strip())
     except FileNotFoundError as error:
         raise FileNotFoundError(f"{directory}: its main working tree cannot be found, no {pointer}") from error
-    config = os.path.join(common, "config")
-    if os.path.isfile(config):
-        with open(config) as f:
-            if "\tbare = true\n" in f.read():
-                raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
+    for name in ("config", "config.worktree"):
+        config = os.path.join(common, name)
+        if os.path.isfile(config):
+            with open(config) as f:
+                if "\tbare = true\n" in f.read():
+                    raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
     return os.path.dirname(os.path.normpath(common))
 
 
