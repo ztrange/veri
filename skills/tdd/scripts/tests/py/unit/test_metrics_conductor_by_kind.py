@@ -1227,3 +1227,13 @@ def test_6615_a_command_after_a_comment_right_after_a_semicolon_bar_or_ampersand
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 4, 400)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 4}
+
+
+def test_6615_a_turn_running_a_sh_file_in_a_directory_below_the_s_variable_is_of_kind_other_not_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    running = calling(turn(2, 160), ("Bash", {"command": "$S/sub/x.sh"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [
+        turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
