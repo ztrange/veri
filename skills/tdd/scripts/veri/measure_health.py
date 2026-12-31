@@ -6,6 +6,7 @@ import json
 import os
 import sys
 
+import event_log
 import fused
 import run_start
 import tunables
@@ -45,6 +46,9 @@ def run(n):
         if figures is None:
             sys.stderr.write("measure-health.sh: codebase-health.sh gave no figures\n")
         else:
+            full = [run["seconds"] for run in event_log.events(wt, "test-run") if run["tier"] == "all"]
+            if full:
+                figures.update(full_seconds=full[-1], full_source="run")
             fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
                        cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
     return 0
