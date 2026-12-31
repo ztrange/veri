@@ -124,7 +124,7 @@ class Clocks:
         silent = self.log_silence(t)
         cpu = tree_cpu_seconds(pid)
         lines, self.log_offset = log_growth(self.log, self.log_offset)
-        output = (line for line in lines if not heartbeat_line(line))
+        output = [line for line in lines if not heartbeat_line(line)]
         (self.idle_since, self.last_cpu), idle = leaf_signs.tool_idleness(
             (self.idle_since, self.last_cpu), a, cpu, output, self.tool_idle)
         return idle or silent
