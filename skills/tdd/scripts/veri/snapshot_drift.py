@@ -10,7 +10,7 @@ import tunables
 
 def drift(issue, scripts):
     snapshot = os.path.dirname(scripts)
-    if not issue or tunables.read("VERI_SKILL_UNPINNED") == "1" \
+    if not issue or tunables.read("VERI_SKILL_UNPINNED") \
             or not os.path.basename(snapshot).startswith(pinned_scripts.SNAPSHOT_PREFIX):
         return None
     try:
