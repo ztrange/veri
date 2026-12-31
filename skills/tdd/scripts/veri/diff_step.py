@@ -189,6 +189,8 @@ def append_needed(step_run):
 
 def record_not_needed(step_run):
     bullets = ["- %s\n" % ledger.flat(value) for value in judgement_lines(step_run)["NOT_NEEDED"]]
+    if not bullets:
+        return
     with open(run_dir.ledger(step_run.wt, step_run.n), "a") as f:
         f.write("\n## Extra code this run removed\n\n" + "".join(bullets))
 

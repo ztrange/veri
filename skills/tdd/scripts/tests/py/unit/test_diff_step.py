@@ -1242,3 +1242,16 @@ def test_6660_a_passed_extra_code_step_writes_each_not_needed_behaviour_as_a_bul
     assert ("⟦" in section, "⟂" in section) == (False, False), section
     ledger = importlib.import_module("veri.ledger")
     assert ledger.ledger_steps(at_tick[0]) == ledger.ledger_steps(LEDGER % step)
+
+
+def test_6660_a_passed_extra_code_step_with_every_behaviour_needed_gives_the_ledger_no_removed_code_heading(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
+            "NEEDED: a spring recoils | a criterion asks for it\n")
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, _ = diff(step=step, report=held)
+
+    assert code == 0, out + err
+    text = (diff.wt / ".tdd" / "issue-12.md").read_text()
+    assert "## Extra code this run removed" not in text, text
