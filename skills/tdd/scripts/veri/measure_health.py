@@ -46,7 +46,8 @@ def run(n):
         if figures is None:
             sys.stderr.write("measure-health.sh: codebase-health.sh gave no figures\n")
         else:
-            full = [run["seconds"] for run in event_log.events(wt, "test-run") if run["tier"] == "all"]
+            full = [run["seconds"] for run in event_log.events(wt, "test-run")
+                    if run["tier"] == "all" and not run.get("reused")]
             if full:
                 figures.update(full_seconds=full[-1], full_source="run")
             fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
