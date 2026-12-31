@@ -949,6 +949,21 @@ def test_a_go_require_block_left_open_after_a_closed_one_leaves_both_dependency_
     assert (code, {"dependencies", "dependencies_direct"} & json.loads(out or "{}").keys()) == (0, set())
 
 
+def test_the_stderr_line_for_each_dependency_figure_of_a_require_block_left_open_gives_the_reason_it_is_never_closed(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "module example.test/m\n\nrequire (\n\texample.test/a v1.0.0\n",
+             "main.go": "package main\nfunc main() {}\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = {key: [line.partition(f"{key} left out: ")[2] for line in err.splitlines()
+                     if f"{key} left out: " in line] for key in ("dependencies", "dependencies_direct")}
+    assert (code, reasons) == (0, dict.fromkeys(reasons, ["a require block in go.mod is never closed"]))
+
+
 def test_a_repository_with_no_fast_command_leaves_unit_tests_unit_seconds_and_functions_tested_out_and_names_each(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
