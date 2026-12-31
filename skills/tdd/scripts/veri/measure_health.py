@@ -17,12 +17,13 @@ import run_start
 import tunables
 
 NAME = "measure-health"
-USAGE = "usage: measure-health.sh <n>"
+SCRIPT = NAME + ".sh"
+USAGE = "usage: %s <n>" % SCRIPT
 TOTAL_SECONDS = "600"
 
 
 def main(argv):
-    return fused.entry(argv, NAME + ".sh", measure)
+    return fused.entry(argv, SCRIPT, measure)
 
 
 def measure(n):
@@ -68,15 +69,15 @@ def run(n):
         with contextlib.redirect_stderr(io.StringIO()):
             started = fused.call(detach, "start", name, fused.script("codebase-health.sh"), cwd=wt)[0]
         if started != 0:
-            sys.stderr.write("measure-health.sh: the measurement could not be started\n")
+            sys.stderr.write("%s: the measurement could not be started\n" % SCRIPT)
             return 0
         fused.save_wait(wt, n, NAME, name, {})
     waited, code, _ = fused.call(detach, "wait", name, "--total", TOTAL_SECONDS, cwd=wt, err=".tdd/%s.wait.err" % name)
     fused.wait_over(waited, name, fused.wait_record(wt, n, NAME))
     if waited == 2:
-        sys.stderr.write("measure-health.sh: the measurement was given up\n")
+        sys.stderr.write("%s: the measurement was given up\n" % SCRIPT)
     if waited == 1:
-        sys.stderr.write("measure-health.sh: codebase-health.sh exited %s\n" % code.strip())
+        sys.stderr.write("%s: codebase-health.sh exited %s\n" % (SCRIPT, code.strip()))
     output = os.path.join(wt, ".tdd", name + ".out")
     if waited == 0:
         figures = None
@@ -84,7 +85,7 @@ def run(n):
             with open(output) as f, contextlib.suppress(ValueError):
                 figures = next((json.loads(line) for line in f if line.startswith("{")), None)
         if figures is None:
-            sys.stderr.write("measure-health.sh: codebase-health.sh gave no figures\n")
+            sys.stderr.write("%s: codebase-health.sh gave no figures\n" % SCRIPT)
         else:
             full = [run["seconds"] for run in event_log.events(wt, "test-run")
                     if run["tier"] == "all" and not run.get("reused")]
