@@ -820,6 +820,20 @@ def test_6615_a_veri_script_run_after_an_echoed_exit_0_ending_output_that_holds_
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 2}
 
 
+def test_6615_a_veri_script_run_after_a_call_to_a_command_whose_name_only_ends_in_echo_is_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    calling_recho = calling(turn(2, 160), ("Bash", {"command": "$S/run-step.sh 7; recho $?"}))
+    running = calling(turn(3, 170), ("Bash", {"command": "$S/next-step.sh 7"}))
+    printed = {"type": "user", "message": {"role": "user", "content": [
+        {"tool_use_id": "t0", "type": "tool_result", "content": "exit=1", "is_error": False}]}}
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *calling_recho, printed, *running, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1, "next": 1}
+
+
 def test_6615_the_report_prints_an_estimated_conductor_by_kind_table_its_figures_those_of_the_json(
         tmp_path, monkeypatch, capsys, metrics):
     reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
