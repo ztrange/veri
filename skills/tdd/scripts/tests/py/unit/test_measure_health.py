@@ -174,3 +174,32 @@ def test_6606_a_measurement_that_cannot_be_started_is_one_stderr_line_and_no_eve
 
     assert (code, events) == (0, []), err
     assert len(err.splitlines()) == 1, err
+
+
+@pytest.mark.parametrize("output", [None, LEFT_OUT], ids=["missing", "no-json-object"])
+def test_6606_a_clean_measurement_with_no_figures_is_one_stderr_line_and_no_event(
+        output, monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    events = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            if output is not None:
+                (wt / ".tdd" / (args[1] + ".out")).write_text(output)
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "event.sh":
+            events.append(args[0])
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert (code, events) == (0, []), err
+    assert len(err.splitlines()) == 1, err

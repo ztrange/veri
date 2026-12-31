@@ -37,11 +37,16 @@ def run(n):
     if waited == 1:
         sys.stderr.write("measure-health.sh: codebase-health.sh exited %s\n" % code.strip())
     output = os.path.join(wt, ".tdd", name + ".out")
-    if waited == 0 and os.path.exists(output):
-        with open(output) as f:
-            figures = next(json.loads(line) for line in f if line.startswith("{"))
-        fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
-                   env=tunables.with_values(VERI_ISSUE=n))
+    if waited == 0:
+        figures = None
+        if os.path.exists(output):
+            with open(output) as f:
+                figures = next((json.loads(line) for line in f if line.startswith("{")), None)
+        if figures is None:
+            sys.stderr.write("measure-health.sh: codebase-health.sh gave no figures\n")
+        else:
+            fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
+                       env=tunables.with_values(VERI_ISSUE=n))
     return 0
 
 
