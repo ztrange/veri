@@ -295,3 +295,9 @@ def test_6708_without_passes_an_xargs_that_follows_a_prefix_or_a_var_value_word(
     command_prefix = importlib.import_module("veri.command_prefix")
 
     assert [command_prefix.without([word, "xargs", "find", "/"]) for word in ("sudo", "A=1")] == [["find", "/"]] * 2
+
+
+def test_6708_without_returns_no_words_for_an_xargs_with_options_and_no_command():
+    command_prefix = importlib.import_module("veri.command_prefix")
+
+    assert command_prefix.without(["xargs", "-0"]) == []
