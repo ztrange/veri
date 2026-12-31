@@ -26,10 +26,6 @@ LOOK = "caller-breaks"
 LABEL = "verify"
 DIFF_REASON = run_dir.run_file("", "verify-diff.reason")
 DETACH = fused.script("detach-command.sh")
-REMOVE = ("in `%(file)s` replace `%(old)s` with `%(new)s`; the old behaviour is missing on purpose until the next "
-          "step restores it " + ledger.DIFF_CHECKED_MARK)
-REBUILD = "build again in `%(file)s` the caller's old behaviour `%(old)s` " + ledger.REPLACEMENT_MARK
-
 
 def report_of(step_run):
     """The report of the step's leaf."""
@@ -180,7 +176,10 @@ def append_rebuilds(step_run):
     if any(row.get("again") for row in started_rows(wt)):
         unnoticed.append(break_check.UNCHECKED)
     rows = [row_of(wt, line) for line in breaks if any("%s: %s" % (line, answer) in answers for answer in unnoticed)]
-    texts = [text % row for row in rows for text in (REMOVE, REBUILD)]
+    remove = ("in `%(file)s` replace `%(old)s` with `%(new)s`; the old behaviour is missing on purpose until the "
+              "next step restores it " + ledger.DIFF_CHECKED_MARK)
+    rebuild = "build again in `%(file)s` the caller's old behaviour `%(old)s` " + ledger.REPLACEMENT_MARK
+    texts = [text % row for row in rows for text in (remove, rebuild)]
     fused_step.insert_at_tick(step_run, step, texts, "plan: build again what no test notices")
 
 
