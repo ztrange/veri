@@ -40,11 +40,11 @@ def _no_main_tree(missing, message, cause=None):
 
 def main_tree(cwd=None, *, missing=_RAISE):
     """The repository's main working tree (the first `git worktree list --porcelain` entry, or
-    main_tree_from_files() when that entry is a git directory), as a str.
+    main_tree_from_files() when the checkout at `cwd` has a `.git` file), as a str.
 
     Asks git from `cwd` (default: the current directory); a first line without the `worktree `
     prefix is taken as the tree itself, as the copies this replaced did. When git is missing, `cwd` is
-    unusable, git names no worktree or no file names a git directory's checkout, raises NoMainTree, or
+    unusable, git names no worktree or no file names a `.git` file's main working tree, raises NoMainTree, or
     returns `missing` (any value, "" and None included) when the caller gave one; never returns bytes."""
     try:
         answer = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=cwd, capture_output=True, text=True)
@@ -54,7 +54,7 @@ def main_tree(cwd=None, *, missing=_RAISE):
     if answer.returncode or not first:
         return _no_main_tree(missing, f"git names no main working tree from {cwd or os.getcwd()}")
     tree = first.removeprefix("worktree ")
-    if tree and os.path.isfile(os.path.join(tree, "HEAD")) and not os.path.exists(os.path.join(tree, DOT_GIT)):
+    if os.path.isfile(os.path.join(worktree_root_from_files(cwd), DOT_GIT)):
         try:
             return main_tree_from_files(cwd)
         except FileNotFoundError as error:
