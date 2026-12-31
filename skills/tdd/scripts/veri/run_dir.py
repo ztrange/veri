@@ -37,9 +37,8 @@ def main_tree(cwd=None, *, missing=_RAISE):
 
     Asks git from `cwd` (default: the current directory); a first line without the `worktree `
     prefix is taken as the tree itself, as the copies this replaced did. When git is missing, `cwd` is
-    unusable or git names no worktree, raises NoMainTree, or returns `missing` (any value,
-    "" and None included) when the caller gave one; never returns bytes. A git directory whose checkout
-    no file names raises NoMainTree."""
+    unusable, git names no worktree or no file names a git directory's checkout, raises NoMainTree, or
+    returns `missing` (any value, "" and None included) when the caller gave one; never returns bytes."""
     try:
         answer = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=cwd, capture_output=True, text=True)
     except OSError as error:
@@ -56,6 +55,8 @@ def main_tree(cwd=None, *, missing=_RAISE):
         try:
             return main_tree_from_files(cwd)
         except FileNotFoundError as error:
+            if missing is not _RAISE:
+                return missing
             raise NoMainTree(str(error)) from error
     return tree
 
