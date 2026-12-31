@@ -7,6 +7,8 @@ import re
 import tunables
 from pid_file import same_start
 
+TYPE_KEY = "type"
+
 
 def poll_interval():
     return tunables.read("VERI_POLL", unless_empty="1")
@@ -16,7 +18,7 @@ def _log_entries(text):
     for line in text.splitlines():
         try:
             record = json.loads(line)
-            if record.get("type") == "tool_progress":
+            if record.get(TYPE_KEY) == "tool_progress":
                 progress, content = record, ()
             else:
                 progress, content = None, record["message"]["content"]
@@ -32,7 +34,7 @@ def _find_open_call(entries):
         if progress is not None:
             elapsed[progress.get("parent_tool_use_id")] = progress.get("elapsed_time_seconds", 0)
         for block in blocks:
-            kind = block.get("type")
+            kind = block.get(TYPE_KEY)
             if kind == "tool_use":
                 last = block
             elif kind == "tool_result":

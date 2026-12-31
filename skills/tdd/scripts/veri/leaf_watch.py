@@ -50,7 +50,9 @@ def heartbeat_line(line):
         record = json.loads(line)
     except ValueError:
         return False
-    return isinstance(record, dict) and record.get("type") == "tool_progress" and record.get("heartbeat") is True
+    if not isinstance(record, dict):
+        return False
+    return record.get(leaf_signs.TYPE_KEY) == "tool_progress" and record.get("heartbeat") is True
 
 
 TOOL_COMMAND_LIMIT = 120
