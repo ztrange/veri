@@ -562,3 +562,10 @@ not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"bu
 - Magic Literal: Replace Magic Literal — the `"build_bytes"` key is written out many times across `build_bytes` and `go_build_bytes`
 - test-only | Duplicated Code: Extract Function — the new raw-string test and the no-build-line `unit_tests` test in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` share the same file-writing, `fake_processes.answers` and `run_cli` lines for a Go fast run
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` is far longer than 400 lines
+### `unit_tests` in a Go repository does not count the tests of a `_test.go` file whose `//go:build ` line follows a `/* … */` comment that holds a line starting `package ` (they are counted today, because `count_file` ends the header at that line); small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 2⟧
+- Deep Nesting: Replace Nested Conditional with Guard Clauses — `build_bytes` in `codebase_health.py` puts the empty-shipped-folder branch four blocks deep
+- Deep Nesting: Extract Function — `fast_run_figures` puts the line-1 calls read four blocks deep; move the coverage-data read into its own function
+- Magic Literal: Replace Magic Literal — `"build_bytes"`, `"unit_tests"`, `"functions"`, `"dependencies"` and `"dependencies_direct"` are each written out three or more times in `codebase_health.py`
+- Repeated Switch: Extract Function — `repository_figures` tests `language == PYTHON_SUFFIX` twice; give each language its own figures function
+- test-only | Duplicated Code: Extract Function — the new block-comment `package` case in `test_codebase_health.py` repeats the write-files, fake `go test ./...`, run and read `unit_tests` block of the raw-string `//go:build` case above it; a shared helper would take the files and return the exit code and `unit_tests`, with the expected values staying literal in each test
+- test-only | Large Module: Extract Class — `test_codebase_health.py` is 1700 lines; split it by figure group (Go test counting, dependencies, fast run, build bytes)
