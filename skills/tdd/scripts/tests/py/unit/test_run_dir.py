@@ -812,3 +812,11 @@ def test_main_tree_from_files_reads_a_zero_bare_mark_as_not_bare_6670(tmp_path):
     (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
 
     assert run_dir.main_tree_from_files(tmp_path / "bwt") == str(tmp_path / "project")
+
+
+def test_main_tree_from_files_reads_a_bare_key_with_an_empty_value_as_not_bare_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    lay_out(tmp_path, str(tmp_path / "main/.git/worktrees/linked"))
+    (tmp_path / "main/.git/config").write_text("[core]\n\tbare =\n")
+
+    assert run_dir.main_tree_from_files(tmp_path / "linked") == str(tmp_path / "main")
