@@ -28,6 +28,7 @@ _RAISE = object()
 REBASE_LEASE = "rebase-lease"
 SPEC_SUFFIX = "-spec.md"
 STATE_DIR = ".tdd"
+DOT_GIT = ".git"
 
 
 def main_tree(cwd=None, *, missing=_RAISE):
@@ -71,9 +72,9 @@ def main_tree_from_files(start=None):
     No `.git` up to the root answers `start` itself. OSError when a linked gitdir
     has no readable `commondir`, or it leads to a bare repository."""
     directory = _first_upward(
-        start, lambda d: os.path.isdir(os.path.join(d, ".git")) or os.path.isfile(os.path.join(d, ".git"))
+        start, lambda d: os.path.isdir(os.path.join(d, DOT_GIT)) or os.path.isfile(os.path.join(d, DOT_GIT))
     )
-    dotgit = os.path.join(directory, ".git")
+    dotgit = os.path.join(directory, DOT_GIT)
     if not os.path.isfile(dotgit):
         return directory
     with open(dotgit) as f:
@@ -99,7 +100,7 @@ def worktree_root_from_files(start=None):
     """The working tree holding `start` (default: the current directory), a linked worktree's own root included,
     found by walking up to the first `.git` (directory or file), starting no process; no `.git` up to the root
     answers `start` itself. str, never raises."""
-    return _first_upward(start, lambda d: os.path.exists(os.path.join(d, ".git")))
+    return _first_upward(start, lambda d: os.path.exists(os.path.join(d, DOT_GIT)))
 
 
 def main_file(main, name):
