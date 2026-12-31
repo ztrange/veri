@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import re
+from pathlib import Path
 
 import pytest
 
@@ -1499,3 +1500,11 @@ def test_an_oserror_or_valueerror_reading_an_input_leaves_out_only_its_figures_a
     named = {key: len([line for line in err.splitlines() if re.search(rf"\b{key}\b", line)]) for key in lost}
     assert (code, json.loads(out or "{}"), named) == (
         0, {key: value for key, value in complete.items() if key not in lost}, dict.fromkeys(lost, 1))
+
+
+def test_this_repository_names_skills_as_its_shipped_folder(codebase_health):
+    claude_md = Path(__file__).resolve().parents[6] / "CLAUDE.md"
+
+    declared = codebase_health.detect_test_command.declared_in(str(claude_md), b"veri: shipped folder:")
+
+    assert declared == b"skills"
