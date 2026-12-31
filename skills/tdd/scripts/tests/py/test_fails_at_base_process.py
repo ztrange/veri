@@ -1,4 +1,5 @@
 """Cases for fails-at-base.sh (PRD 050.3b D12) that drive a real git repository."""
+import importlib
 import os
 import re
 import shutil
@@ -8,6 +9,7 @@ import pytest
 
 from conftest import ROOT, SCRIPTS
 from repo_builder import commit_all, git, new_repo
+from test_run_dir_process import separate_git_dir, submodule
 
 CLAUDE = "veri: one test file: PYTHONPATH=. python3 \"$1\"\n"
 
@@ -678,3 +680,16 @@ def test_6441_each_call_replaces_the_run_worktrees_record_with_the_open_step_the
     assert call("tests/test_old.py") == (1, True, True, ["1"], False)
     assert call("tests/test_gone.py") == (2, True, True, ["2"], False)
     assert "tests/test_old.py" not in record.read_text()
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("make_checkout", [submodule, separate_git_dir], ids=["submodule", "separate-git-dir"])
+def test_read_branch_base_reads_the_checkouts_record_from_a_linked_worktree_6671(tmp_path, make_checkout):
+    fails_at_base = importlib.import_module("veri.fails_at_base")
+    checkout = make_checkout(tmp_path)
+    linked = checkout / ".tdd" / "wt" / "12"
+    git(checkout, "worktree", "add", "-q", str(linked), "-b", "r")
+    base = git(checkout, "rev-parse", "HEAD")
+    (checkout / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    assert fails_at_base.read_branch_base(str(linked), "7") == (base, None)
