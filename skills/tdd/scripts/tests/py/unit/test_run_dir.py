@@ -266,6 +266,22 @@ def test_main_tree_from_files_reads_a_bare_mark_spelled_otherwise_than_git_write
             "cannot be found" in message, message.endswith(" is bare")) == (FileNotFoundError, 1, True, True, True, True)
 
 
+def test_main_tree_from_files_reads_a_bare_mark_under_a_section_name_padded_with_a_space_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (tmp_path / "project" / ".git" / "config").write_text("[core ]\n\tbare = true\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "bwt")
+
+    assert str(caught.value).endswith(" is bare")
+
+
 def test_main_tree_from_files_says_a_git_file_reaching_a_bare_repository_directly_has_no_main_working_tree_6670(
         tmp_path):
     run_dir = importlib.import_module("veri.run_dir")
