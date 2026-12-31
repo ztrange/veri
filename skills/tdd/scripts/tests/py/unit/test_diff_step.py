@@ -1177,3 +1177,17 @@ def test_6660_a_passed_extra_code_step_appends_one_red_green_repair_step_per_nee
     subject = args[args.index("-m") + 1]
     assert (subject.startswith("plan:"), subject == "plan: verify-branch repair step") == (True, False)
     assert at < fake.names().index("step-tick.sh")
+
+
+def test_6660_a_passed_extra_code_step_with_every_behaviour_not_needed_appends_no_step_and_is_ticked(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    held = ("SUITE: make unit 1 passed\nNOT_NEEDED: a cam lifts | nothing asks for it\n"
+            "NOT_NEEDED: a spring recoils | nothing asks for it\n")
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, fake = diff(step=step, report=held)
+
+    assert code == 0, out + err
+    assert (diff.wt / ".tdd" / "issue-12.md").read_text() == LEDGER % step
+    assert [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)] == []
+    assert _short(fake.call("step-tick.sh")[1]) == ("12",)
