@@ -308,16 +308,16 @@ _Avoid_: test parser, case finder
 Code a legacy step names, as a file and a symbol or line range, which no test covers and which
 is treated as opaque: it is surrounded with tests, then replaced in the same run by a
 **replacement component**, and deleted; the `⟦retire-pins⟧` step then deletes its **pins**, a
-hand-filed `legacy` issue's included, but for one kept for a caller's use of the component that no
-other case notices. PRDs 031 and 063.
+hand-filed `legacy` issue's included, since a pin is a test written after its code. A use a caller
+makes of the component that nobody else notices is built again test first. PRDs 031 and 063.
 _Avoid_: legacy code (unqualified), hotspot
 
 **Seam**:
 A command or callable a test can drive from outside a **region** without editing it: an
 entry-point CLI, an exported function, an HTTP handler. The plan step names it; veri detects
 none per language. The **pins** drive the region through it until the region is replaced, in the
-same run, and the `⟦retire-pins⟧` step deletes them, a hand-filed `legacy` issue's included, but
-for one kept for a caller's use of the component that no other case notices. PRDs 031 and 063.
+same run, and the `⟦retire-pins⟧` step deletes every one, a hand-filed `legacy` issue's included,
+since a pin is a test written after its code. PRDs 031 and 063.
 _Avoid_: hook, entry point (unqualified)
 
 **Characterization test**:
@@ -325,17 +325,21 @@ A black-box case a legacy step writes around a **region**, driving it only throu
 and pinning what the unmodified code does; these cases are the region's **pins**. It is in the
 slow tier and judged by verify-surround. A pin is temporary, a hand-filed `legacy` issue's
 included: the region is replaced in the same run, and the `⟦retire-pins⟧` step of its
-**replacement group** deletes it. The exception is a pin that alone notices a moved caller's use of
-the **replacement component**: it is kept, because the caller was changed, so it must be tested, and
-the component's own cases do not drive it. PRDs 031 and 063.
+**replacement group** deletes every pin, since a pin is a test written after its code. A use a moved
+caller makes of the **replacement component** that nobody notices once the pins are gone is run once
+more against the test files naming the caller that were not run yet; each one still unnoticed adds two
+steps, which break it and build it again test first. PRDs 031 and 063.
 _Avoid_: scaffolding test
 
 **Replacement group**:
 The steps a plan writes for one **region**, in this order: a `⟦phases: seam,surround⟧` step, one
 or more `⟦replacement⟧` Red/Green steps, a `⟦phases: migrate, contract-b⟧` step that moves the
 callers and deletes the region, and a `⟦retire-pins⟧ ⟦diff-checked⟧` step that deletes the
-**pins**. That last step keeps a pin that alone notices a moved caller's use of the component, since
-deleting it would leave that use untested. `skills/tdd/LEGACY.md`, PRD 063.
+**pins**, every one, since a pin is a test written after its code. That step also breaks each use a
+moved caller makes of the component. A break nobody notices is run once more against the test files
+naming the caller that were not run yet, and each one still unnoticed adds two steps to the plan: a
+`⟦diff-checked⟧` step that applies the break and a `⟦replacement⟧` step that builds the old behaviour
+again. `skills/tdd/LEGACY.md`, PRD 063.
 _Avoid_: legacy plan
 
 **Legacy function**:
