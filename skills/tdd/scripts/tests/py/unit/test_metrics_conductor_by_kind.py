@@ -1292,3 +1292,14 @@ def test_6615_a_veri_script_run_behind_two_environment_assignments_is_of_kind_ne
                        [*reading, answered("t0"), *running, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 1}
+
+
+def test_6615_a_reading_command_with_an_assignment_in_front_beside_a_veri_script_makes_the_turn_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    mixing = calling(turn(2, 160), ("Bash", {"command": "X=1 cat a; $S/a.sh"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*reading, answered("t0"), *mixing, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
