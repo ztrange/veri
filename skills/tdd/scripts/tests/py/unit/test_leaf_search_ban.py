@@ -269,3 +269,9 @@ def test_6708_without_passes_var_value_words_before_between_and_after_the_prefix
     command_prefix = importlib.import_module("veri.command_prefix")
 
     assert command_prefix.without(["A=1", "sudo", "B=2", "env", "C=3", "find", "."]) == ["find", "."]
+
+
+def test_6708_without_passes_a_leading_xargs_its_options_that_take_no_value_and_the_prefixes_after_them():
+    command_prefix = importlib.import_module("veri.command_prefix")
+
+    assert command_prefix.without(["xargs", "-0", "-r", "nice", "find", "/"]) == ["find", "/"]
