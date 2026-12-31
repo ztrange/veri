@@ -365,3 +365,29 @@ def test_main_tree_from_files_answers_a_separate_git_dir_checkout_from_a_linked_
     (tmp_path / "sep/.tdd/wt/12/.git").write_text("gitdir: %s\n" % admin)
 
     assert (run_dir.main_tree_from_files(tmp_path / "sep/.tdd/wt/12"), started.argvs) == (str(tmp_path / "sep"), [])
+
+
+@pytest.mark.parametrize("worktree, above", [("swt", None), ("other/swt", "other/.git")],
+                         ids=["no-repository-above", "another-repositorys-checkout-above"])
+def test_main_tree_from_files_says_no_main_working_tree_from_a_separate_git_dir_worktree_not_below_its_checkout_6670(
+        tmp_path, worktree, above):
+    run_dir = importlib.import_module("veri.run_dir")
+    common = tmp_path / "sepgit"
+    admin = common / "worktrees" / "swt"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\trepositoryformatversion = 0\n\tbare = false\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "sep").mkdir()
+    (tmp_path / "sep/.git").write_text("gitdir: %s\n" % common)
+    if above:
+        (tmp_path / above / "objects").mkdir(parents=True)
+    (tmp_path / worktree).mkdir(parents=True)
+    (tmp_path / worktree / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / worktree)
+
+    message = str(caught.value)
+    assert (type(caught.value), len(message.splitlines()), str(tmp_path / worktree) in message,
+            "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
