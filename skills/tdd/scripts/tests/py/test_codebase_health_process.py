@@ -535,6 +535,40 @@ def test_functions_tested_counts_a_function_that_ran_only_in_an_xdist_worker_of_
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1)
 
 
+@pytest.mark.process("git ls-files and the real python3 processes the fast command starts, each with coverage.py watching")
+@pytest.mark.parametrize("sources, fast_command, functions", [
+    pytest.param(
+        {"apart.py": "def one():\n    return 1\n\n\ndef two():\n    return 2\n",
+         "first.py": "import apart\napart.one()\n",
+         "second.py": "import apart\napart.two()\n"},
+        "python3 first.py && python3 second.py", 2, id="each-entered-in-a-process-of-its-own"),
+    pytest.param(
+        {"one_line.py": "def called(): return 1\n",
+         "first.py": "import one_line\none_line.called()\n",
+         "second.py": "import one_line\n"},
+        "python3 first.py && python3 second.py", 1, id="on-line-1-called-before-another-process-starts"),
+    pytest.param(
+        {"one_line.py": "def called(): return (lambda: 1)()\n",
+         "first.py": "import one_line\none_line.called()\n"},
+        "python3 first.py", 1, id="on-line-1-that-calls-a-lambda-of-its-own-line"),
+])
+def test_functions_tested_counts_every_function_the_fast_run_called_in_any_of_its_processes(
+        tmp_path, run_cli, monkeypatch, request, sources, fast_command, functions):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py collects the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text(f"veri: fast tests: `{fast_command}`\n")
+    for name, text in sources.items():
+        (repo / name).write_text(text)
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, functions, functions), err
+
+
 def environment_with_pytest_and_no_coverage(path):
     venv.EnvBuilder(with_pip=False, symlinks=True).create(path)
     site = next(path.glob("lib/python*/site-packages"))
