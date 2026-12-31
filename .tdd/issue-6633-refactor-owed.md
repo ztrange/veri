@@ -107,3 +107,4 @@ applied | 15154abb0eb2dd56e81a16b9549178fa9f89879b | Deep Nesting: Extract Funct
 taken | Magic Literal: Replace Magic Literal — name the `"type"` record key, written out 3 times in `open_tool_call` in `skills/tdd/scripts/veri/leaf_signs.py`
 applied | 49feb60a6c5a3768e739b698e0c9526724f6a209 | Magic Literal: Replace Magic Literal — name the `"type"` record key, written out 3 times in `open_tool_call` in `skills/tdd/scripts/veri/leaf_signs.py`	refactor: name the stream log "type" record key as leaf_signs.TYPE_KEY (#6633)
 taken | Long Parameter List: Introduce Parameter Object — `leaf_signs.tool_idleness(seen, now, cpu, lines, window)` takes 5 parameters; left because the plan's steps fix this signature
+not-done | transform-rejected | Long Parameter List: Introduce Parameter Object — `leaf_signs.tool_idleness(seen, now, cpu, lines, window)` takes 5 parameters; left because the plan's steps fix this signature
