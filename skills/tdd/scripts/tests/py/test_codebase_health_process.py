@@ -48,6 +48,18 @@ def counts(out):
     return {key: printed.get(key) for key in ("code_files", "code_lines", "test_files", "test_lines")}
 
 
+@pytest.mark.process("codebase-health.sh itself, started by /bin/sh with a bad argument")
+def test_the_script_hands_its_arguments_to_the_module_so_a_bad_one_prints_the_usage_line_and_exits_2(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    (repo / "README.md").write_text("neither language\n")
+    commit_all(repo, "tree")
+    script = Path(__file__).resolve().parents[2] / "codebase-health.sh"
+
+    ran = subprocess.run(["sh", str(script), "extra"], cwd=repo, capture_output=True, text=True)
+
+    assert (ran.returncode, ran.stdout, "usage: codebase-health.sh" in ran.stderr.splitlines()) == (2, "", True)
+
+
 @pytest.mark.process("git ls-files over a repository holding a symbolic link and an untracked file")
 @pytest.mark.parametrize("go_mod", [False, True], ids=["python", "go"])
 def test_counts_the_tracked_code_and_test_files_and_their_lines(tmp_path, run_cli, go_mod):
