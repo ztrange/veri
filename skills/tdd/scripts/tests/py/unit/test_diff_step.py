@@ -914,6 +914,47 @@ def test_6574_the_caller_breaks_run_in_slices_and_the_next_call_only_waits_on_th
     assert (diff.wt / ".tdd" / "issue-12-diff-step-wait").exists()
 
 
+def test_6661_the_second_caller_break_run_is_sliced_and_the_next_call_only_waits_on_it(diff, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    caller_breaks = importlib.import_module("veri.caller_breaks")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    (diff.wt / ".tdd" / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (diff.wt / "app.py").write_text("one = strip(a)\n")
+    row = "CALLER_BREAK: app.py | strip(a) | strip(z)"
+    (diff.wt / ".tdd" / "develop-diff.out").write_text(row + "\nSUITE: make unit 1 passed\n")
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    monkeypatch.setattr(caller_breaks, "naming_tests", lambda *a: ["tests/test_slow_app.py"])
+    answered = diff.wt / ".tdd" / "caller-breaks.out"
+
+    class Runs(Fake):
+        """A started check has no output, and is still running until <answered> holds some."""
+
+        def __call__(self, name, *args, **kw):
+            result = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "detach-command.sh" and args[0] == "start":
+                answered.write_text("")
+            if os.path.basename(name) == "detach-command.sh" and args[0] == "wait":
+                return (1, "2\n", "") if answered.read_text() else (3, "", "")
+            return result
+
+    answers = {("git", "rev-list"): (0, STEP_BASE + "\n"), ("affected-suites.sh", None): (0, "tests/test_a.py\n")}
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, fake=Runs(answers))
+    answered.write_text(row + ": unpinned\n")
+
+    third = diff(step=step, fake=Runs(answers))
+    fourth = diff(step=step, fake=Runs(answers))
+
+    assert [(c, out.splitlines()[-1]) for c, out, _, _ in (third, fourth)] == [(3, "waiting on caller-breaks")] * 2
+    started = [_short(c[1]) for c in third[3].calls if c[0] == "detach-command.sh" and c[1][0] == "start"]
+    assert started == [("start", "caller-breaks", "break-check.sh",
+                        ".tdd/caller-breaks.jsonl", "tests/test_slow_app.py", "--", "make", "unit")]
+    assert [(c[0], c[1][:2]) for c in fourth[3].calls] == [("detach-command.sh", ("wait", "caller-breaks"))]
+
+
 def test_6574_a_caller_break_rows_escaped_pipe_reaches_break_check_as_a_pipe_unless_the_file_holds_it_escaped(
         diff, monkeypatch):
     case_history = importlib.import_module("veri.case_history")
