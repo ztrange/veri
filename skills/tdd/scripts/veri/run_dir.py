@@ -130,7 +130,8 @@ def _linked_common_dir(directory, lost):
         return None
     worktree = None
     for text in _config_texts(common):
-        worktree = worktree or _core_setting(text, "worktree")
+        if worktree is None:
+            worktree = _core_setting(text, "worktree")
     return common, worktree
 
 
@@ -154,7 +155,7 @@ def main_tree_from_files(start=None):
     if worktree:
         checkout = os.path.normpath(os.path.join(common, worktree))
         if os.path.realpath(_gitdir(checkout)) != os.path.realpath(common):
-            raise FileNotFoundError(f"{lost} {checkout} is not {common}'s")
+            raise FileNotFoundError(f"{lost} {checkout} is not its checkout")
         return checkout
 
     def leads_to_common(candidate):
