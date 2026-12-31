@@ -50,3 +50,21 @@ def test_github_outage_sh_in_a_submodule_checkout_reads_the_outage_file_of_that_
     (checkout / ".tdd" / "github-outage").write_text(URL + "\n")
 
     assert _run(checkout, "status") == (0, f"mode on\nheld {URL}\nwait none\n")
+
+
+@pytest.mark.process("github-outage.sh and git in a scratch linked worktree of a bare repository")
+def test_github_outage_sh_in_a_linked_worktree_of_a_bare_repository_refuses_6671(tmp_path):
+    source, bare, linked = tmp_path / "source", tmp_path / "bare.git", tmp_path / "bwt"
+    identity = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    for cwd, args in ((tmp_path, ["init", "-q", str(source)]),
+                      (source, [*identity, "commit", "-q", "--allow-empty", "-m", "i"]),
+                      (tmp_path, ["clone", "-q", "--bare", str(source), str(bare)]),
+                      (bare, ["worktree", "add", "-q", str(linked)])):
+        subprocess.run(["git", *args], cwd=cwd, check=True, stdin=subprocess.DEVNULL, capture_output=True)
+
+    done = subprocess.run([str(SCRIPTS / "github-outage.sh"), "status"], cwd=linked, capture_output=True, text=True,
+                          stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+
+    assert (done.returncode, done.stdout) == (2, "")
+    [line] = done.stderr.splitlines()
+    assert line.startswith("github-outage.sh: no main working tree: ")
