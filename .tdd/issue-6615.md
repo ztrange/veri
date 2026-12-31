@@ -86,8 +86,11 @@
 - [x] fix what verify-branch rejected: UNPINNED: a reading command using other shell punctuation, such as `<` or a `( … )` subshell, is not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a redirect target must be exactly `/dev/null` or a descriptor digit, so a longer target that only starts that way is not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the `conductor.by_kind` table right-aligns its three figure columns ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] a turn whose Bash command joins a veri script to another command by `&` with no space after it, as `$S/a.sh 1&git status` does, is `other`, not `next`, after a result that exited 0; a `2>&1` or `>&2` redirect still joins nothing, so that command stays `next` ⟦added⟧
-- [ ] a turn whose `sed` command writes a file through its `w` command or the `w` flag of `s`, as `sed -n "/x/w out" a` and `sed "s/a/b/w out" a` do, is `other`, not `read`; a `sed` whose pattern or replacement only holds the letter, as `sed -n "/word/p" a` does, stays `read` ⟦added⟧
-- [ ] a turn whose reading command has an argument that is itself the name of a reading command keeps its own name, so `grep sed -i f` is `read` ⟦passes-at-base⟧ ⟦added⟧
-- [ ] a turn whose Bash command starts with a word that only holds a `NAME=` further on, as `./x=1 cat a` does, is `other`, not `read` ⟦passes-at-base⟧ ⟦added⟧
-- [ ] a turn whose `sed` argument only holds the in-place flag further on, as `sed s/x-i/y/ a` does, is `read` ⟦passes-at-base⟧ ⟦added⟧
+- [ ] a turn whose Bash command joins a veri script to another command by `&` with no space after it, as `$S/a.sh 1&git status` does, is `other`, not `next`, after a result that exited 0 ⟦added⟧
+- [ ] a turn whose Bash command runs only a veri script and redirects its output with `>&2` is `next`, not `other`, after a result that exited 0, since the `&` of a redirect joins nothing ⟦added⟧
+- [ ] a turn whose `sed` command writes a file through its `w` command, as `sed -n "/x/w out" a` does, is `other`, not `read` ⟦added⟧
+- [ ] a turn whose `sed` pattern only holds the letter `w`, as `sed -n "/word/p" a` does, writes no file and is `read`, not `other` ⟦added⟧
+- [ ] a turn whose `sed` command writes a file through the `w` flag of its `s` command, as `sed "s/a/b/w out" a` does, is `other`, not `read` ⟦added⟧
+- [ ] a turn whose reading command has an argument that is itself the name of a reading command keeps its own name, so `grep sed -i f` is `read` ⟦added⟧
+- [ ] a turn whose Bash command starts with a word that only holds a `NAME=` further on, as `./x=1 cat a` does, is `other`, not `read` ⟦added⟧
+- [ ] a turn whose `sed` argument only holds the in-place flag further on, as `sed s/x-i/y/ a` does, is `read` ⟦added⟧
