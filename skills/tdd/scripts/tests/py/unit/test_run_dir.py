@@ -783,3 +783,19 @@ def test_main_tree_from_files_reads_a_signed_non_zero_integer_bare_mark_as_a_bar
             run_dir.main_tree_from_files(tmp_path / "bwt")
 
         assert str(caught.value).endswith(" is bare"), value
+
+
+def test_main_tree_from_files_reads_an_integer_bare_mark_with_a_leading_zero_as_a_bare_mark_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = 01\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "bwt")
+
+    assert str(caught.value).endswith(" is bare")
