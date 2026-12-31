@@ -390,7 +390,6 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `state_labels(event, issue)`: mirrors a `bail`, `stop`, `resume` or `start` onto the issue's labels; no issue, no call.
 
 ## journal_files
-- `common_dir`: the git common directory of a clone or linked worktree, read from its `.git` without a process; OSError when unreadable.
 - `veri_home`: veri's shared home, `$VERI_HOME` (`~/.veri` when unset or empty); `journal_files` is the only module that resolves it, so `session_cost` and `journal_path` both get it here.
 - `journal_path`: issue `<issue>`'s shared journal, `$VERI_HOME/runs/<owner>-<repo>/<issue>.jsonl` from the clone's `origin` remote; `None` when the git config is unreadable, there is no `origin` or no issue.
 - `origin_slug`: `(owner, repo)` of the `origin` remote of the clone at or above the one given, read from its git config without a process; `None` when the config is unreadable or names none.

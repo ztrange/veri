@@ -1,6 +1,8 @@
 """veri/queued_merge_common.py in-process: the merge cleanup's branch delete, git and gh faked."""
+import os
 import subprocess
 
+import pytest
 from veri import queued_merge_common as common
 
 
@@ -210,3 +212,28 @@ def test_issue_6672_main_clone_answers_gits_path_from_a_worktree_reached_through
     (tmp_path / "link").symlink_to(clone)
 
     assert common.main_clone(str(tmp_path / "link" / ".tdd" / "wt" / "12")) == str(clone)
+
+
+@pytest.mark.parametrize("gitdir, checkout, start", [
+    ("super/.git/modules/lib/sub", "super/lib/sub", "super/lib/sub"),
+    ("super/.git/modules/lib/sub", "super/lib/sub", "linked"),
+    ("sepgit", "sep", "sep"),
+    ("sepgit", "sep", "sep/.tdd/wt/12"),
+], ids=["submodule", "submodule-linked-worktree", "separate-git-dir", "separate-git-dir-linked-worktree"])
+def test_issue_6672_main_clone_answers_the_checkout_where_it_is_not_beside_gits_directory(
+        tmp_path, gitdir, checkout, start):
+    gitdir, checkout, start = tmp_path / gitdir, tmp_path / checkout, tmp_path / start
+    (gitdir / "objects").mkdir(parents=True)
+    submodule = "modules" in gitdir.parts
+    if submodule:
+        (gitdir / "config").write_text(f"[core]\n\tworktree = {os.path.relpath(checkout, gitdir)}\n")
+    checkout.mkdir(parents=True)
+    (checkout / ".git").write_text(f"gitdir: {os.path.relpath(gitdir, checkout) if submodule else gitdir}\n")
+    if start != checkout:
+        admin = gitdir / "worktrees" / "12"
+        admin.mkdir(parents=True)
+        (admin / "commondir").write_text("../..\n")
+        start.mkdir(parents=True)
+        (start / ".git").write_text(f"gitdir: {admin}\n")
+
+    assert common.main_clone(str(start)) == str(checkout)
