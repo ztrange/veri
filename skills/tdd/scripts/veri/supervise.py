@@ -208,7 +208,7 @@ def attempt_once(holder, launch, preexec):
     waitfile = launch.leaf_env["PYTEST_LEG_LOCK_WAIT_MARKER"]
     alive_every = tunables.run_alive_interval()
     clocks = leaf_watch.Clocks(launch.log, waitfile, launch.watch, leaf_watch.Start(t0, a0))
-    status, reason, rc = leaf_watch.watch_leaf(holder, launch, leaf, clocks, alive_every)
+    status, reason, rc = leaf_watch.watch_leaf(holder, launch, clocks, alive_every)
     status, reason = settle_outcome(holder, launch, leaf, status, reason)
     return status, reason, rc, clocks.a0
 
