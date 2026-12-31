@@ -802,3 +802,45 @@ def test_6717_a_call_that_finds_another_conductors_running_measurement_stops_it_
     assert running_at_each_start == [[], []], err
     assert list(group_of) == [900002, 900012], err
     assert code == 3, err
+
+
+def test_6717_a_call_that_finds_another_conductors_ended_measurement_starts_one_new_one_and_writes_its_one_event(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    output, exit_file = (wt / ".tdd" / ("issue-12-codebase-health" + suffix) for suffix in (".out", ".exit"))
+    started, events = [], []
+
+    def end(figures):
+        output.write_text(json.dumps(figures) + "\n")
+        exit_file.write_text("0\n")
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            started.append(args[1])
+            exit_file.unlink(missing_ok=True)
+            output.write_text("")
+            if len(started) > 1:
+                end(FIGURES)
+        elif base == "detach-command.sh":
+            return 0 if exit_file.exists() else 3, "", ""
+        elif base == "event.sh":
+            events.append((args[0], sorted(args[1:])))
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    (wt / ".tdd" / "conductor.pid").write_text("111\nfirst\n")
+    run_cli(measure_health, ["12"], cwd=str(tmp_path))
+    end(dict(FIGURES, commit="b" * 40))
+    (wt / ".tdd" / "conductor.pid").write_text("222\nresumed\n")
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert len(started) == 2, err
+    assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
+    assert code == 0, err
