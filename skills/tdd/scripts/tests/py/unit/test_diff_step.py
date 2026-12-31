@@ -1064,6 +1064,28 @@ def test_6574_a_caller_break_row_with_no_answer_stops_the_step_with_exit_2_and_n
     assert (code, launched, "step-tick.sh" in fake.names(), rejected) == (2, [], False, False), (out, err)
 
 
+def test_6661_one_unpinned_and_one_no_answer_caller_break_row_stop_the_step_with_exit_2_and_add_no_step(
+        diff, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    ledger = "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step
+    (diff.wt / ".tdd" / "issue-12.md").write_text(ledger)
+    (diff.wt / "app.py").write_text("one = strip(a)\ntwo = strip(b)\n")
+    unpinned, unanswered = "CALLER_BREAK: app.py | strip(a) | strip(z)", "CALLER_BREAK: app.py | strip(b) | strip(z)"
+    (diff.wt / ".tdd" / "develop-diff.out").write_text("%s\n%s\nSUITE: make unit 1 passed\n" % (unpinned, unanswered))
+    (diff.wt / ".tdd" / "caller-breaks.out").write_text("%s: unpinned\n%s: no-answer\n" % (unpinned, unanswered))
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+
+    code, out, err, fake = diff(step=step, answers={("git", "rev-list"): (0, STEP_BASE + "\n"),
+                                                    ("detach-command.sh", "wait"): (1, "2\n")})
+
+    after = (diff.wt / ".tdd" / "issue-12.md").read_text()
+    assert (code, fake.launched(), after) == (2, [], ledger), (out, err)
+
+
 def test_6574_a_kept_pin_or_caller_break_marker_counts_only_at_the_start_of_a_report_line(diff, monkeypatch):
     retire_pins = importlib.import_module("veri.retire_pins")
     step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
