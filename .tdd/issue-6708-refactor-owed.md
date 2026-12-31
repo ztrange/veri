@@ -25,3 +25,5 @@ applied | 75380b203e984d39788191b8cf00af9030fe7232 | Leaky Scope: Move Statement
 - Leaky Scope: Move Statements into Function — move `XARGS_VALUED` in `skills/tdd/scripts/veri/command_prefix.py` into `without`, its only reader
 - Leaky Scope: Move Statements into Function — nest `past_prefixes` in `skills/tdd/scripts/veri/command_prefix.py` inside `without`, its only caller
 - test-only | Duplicated Code: Extract Function — the earlier `test_main_5269_*` and `test_6481_allows_a_fast_search_*` cases in `test_leaf_search_ban.py` build the hook call with inline `json.dumps`; have them call the existing `_bash_call`
+### fix what verify-branch rejected: UNPINNED: `command_prefix.without` passes a second `xargs` after the first, as in `xargs xargs find /`. Stopping at the second `xargs` leaves every case green. ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Magic Literal: Replace Magic Literal — name the `"veri.command_prefix"` module string, written out in every `without` case of `test_leaf_search_ban.py`, once (or import it through one helper)
