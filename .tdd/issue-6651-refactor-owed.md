@@ -49,3 +49,5 @@
 not-done | out-of-bounds | Long Parameter List: Introduce Parameter Object — `_guard(unit, base, issue, pins, own)` in `skills/tdd/scripts/veri/skill_edit_step.py` takes 5 parameters; not done because #6651 limits the change to `post_and_record` and `_before_author` and says the rest of the file stays
 ### `settle_rows` returns `(<exit code>, None)` when `_grade_before_author` ends the step: an added step whose unit already grades PASS gives `(2, None)` ⟦replacement⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — the two cases in `skills/tdd/scripts/tests/py/unit/test_settle_rows.py` repeat the chdir and file-writing setup and the step construction; a shared helper could build both
+### `settle_rows` returns `(3, None)` for a unit no requirements list claims, grading nothing ⟦replacement⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the three cases in `skills/tdd/scripts/tests/py/unit/test_settle_rows.py` repeat the same setup (chdir and write the unit, list and issue files; fake `grade_unit`; import the module; build `step`), which could move into shared helpers with the expected values left literal
