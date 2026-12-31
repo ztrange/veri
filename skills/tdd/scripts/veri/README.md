@@ -723,7 +723,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise); a ⟦retire-pins⟧ step's `diff` and `revise diff` prompts alone carry `_develop-diff-retire-pins.md` (delete every pin, since a pin is a test written after its code; a use nobody notices is run once more against the test files naming the caller not run yet, and each one still unnoticed is built again by two added steps), and an extra-code step's alone `_develop-diff-extra-code.md`.
 - `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
 - `build-verify-prompt.sh`: render the blind verifier's prompt; a ⟦retire-pins⟧ step's `diff` prompt is a plain ⟦diff-checked⟧ step's and lists no pin, since every pin is deleted (a pin is a test written after its code; a break nobody notices is run once more and then built again by two added steps, `caller_breaks`); an extra-code step's alone carries `_verify-diff-extra-code.md`.
-- `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed, and for the run's pins, which build-verify-prompt.sh lists.
+- `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed, and for the pins the Surround steps added, which verify.sh lets a ⟦retire-pins⟧ step delete and `retire_pins` holds it to deleting.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
 - `legacy-functions.sh`: record the functions of the `develop-legacy` leaf's report whose breaks all stay green.
 - `near-duplicates.sh`: list the blocks a commit added that repeat code in the files it touched.
