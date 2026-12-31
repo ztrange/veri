@@ -56,3 +56,4 @@ not-done | transform-rejected | in-step | skills/tdd/scripts/veri/measure_health
 - Deep Nesting: Extract Function — in `run` in `measure_health.py`, the `ci_seconds` call sits 4 blocks deep; move the choice of `full_seconds` and `full_source` into its own function
 - test-only | Duplicated Code: Extract Function — `skills/tdd/scripts/tests/py/unit/test_measure_health.py` repeats the module imports, run-tree and preflight setup, and fake `run_script` bodies across its cases; share them through helpers
 - test-only | Large Module: Move Function — `test_measure_health.py` is over 400 lines; split the `full_seconds` cases into their own test file
+taken | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/measure_health.py`, name the `measure-health.sh` text written out in `USAGE` and in the three stderr messages once, built from `NAME`
