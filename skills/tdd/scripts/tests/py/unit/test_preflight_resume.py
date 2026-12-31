@@ -445,7 +445,7 @@ def test_a_setup_command_that_fails_after_the_resume_rebase_stops_at_3_and_start
 def test_a_resume_rebase_that_printed_no_pre_rebase_sha_writes_no_rebase_lease_6423(drive):
     code, out, fake = drive(ledger=True, handed_back=True, answers={("rebase-onto-default.sh", None): (0, "")})
 
-    assert "rebase-onto-default.sh" in fake.names()
+    assert (code, "rebase-onto-default.sh" in fake.names()) == (0, True)
     assert not (drive.wt / ".tdd" / "rebase-lease").exists()
 
 
