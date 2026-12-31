@@ -9,7 +9,7 @@ import pytest
 from conftest import SCRIPTS
 from repo_builder import commit_all, git, new_repo, origin_head_at
 from stub_script import write_stub
-from test_run_dir_process import separate_git_dir, submodule
+from test_run_dir_process import bare_repository, separate_git_dir, submodule
 
 
 @pytest.fixture
@@ -1200,3 +1200,35 @@ def test_check_readiness_skips_the_permission_rows_on_the_checkouts_own_record_6
 
     assert (answer, ready_checks) == (None, [("--no-suites", "--no-permissions")])
     assert "permission rows skipped: checked 2026-01-02\n" in capsys.readouterr().out
+
+
+@pytest.mark.process("git makes a bare repository and its linked worktree, then check_readiness's git calls run in it")
+def test_check_readiness_runs_the_permission_rows_and_leaves_a_bare_repositorys_record_alone_6671(
+        tmp_path, monkeypatch, capsys):
+    readiness = importlib.import_module("veri.preflight_readiness")
+    bare = bare_repository(tmp_path)
+    linked = tmp_path / "linked"
+    git(bare, "worktree", "add", "-q", str(linked), "-b", "r")
+    (bare / ".tdd").mkdir()
+    origin = hashlib.sha256(git(linked, "remote", "get-url", "origin").encode()).hexdigest()
+    version = readiness.ready_check.PERMISSIONS_CHECK_VERSION
+    record = f"login=octo\norigin={origin}\nversion={version}\ndate=2026-01-02\n"
+    (bare / ".tdd" / "permissions-checked").write_text(record)
+    passing = "".join(f"ok    {name}\n" for name in readiness.ready_check.permission_row_names())
+    ready_checks = []
+
+    def run_script(name, *args, cwd=None, env=None):
+        if os.path.basename(name) == "ready-check.sh":
+            ready_checks.append(args)
+            return 0, passing, ""
+        proc = subprocess.run([name, *args], capture_output=True, text=True, cwd=cwd, env=env)
+        return proc.returncode, proc.stdout, proc.stderr
+
+    monkeypatch.setattr(readiness.preflight_support, "run_script", run_script)
+    monkeypatch.chdir(linked)
+
+    answer = readiness.check_readiness('{"login": "octo"}')
+
+    assert (answer, ready_checks) == (None, [("--no-suites",)])
+    assert (bare / ".tdd" / "permissions-checked").read_text() == record
+    assert "permission rows skipped" not in capsys.readouterr().out
