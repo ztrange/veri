@@ -350,6 +350,15 @@ def test_leaf_end_is_success_and_0_when_the_exit_code_file_holds_0_whatever_the_
     assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(rcfile)) == ("success", "", "0")
 
 
+@pytest.mark.parametrize("held", [b"0\r\n", b"0\r"], ids=["crlf", "bare_cr"])
+def test_leaf_end_is_success_and_0_when_the_exit_code_file_holds_0_and_a_carriage_return_ending(tmp_path, held):
+    rcfile = tmp_path / "rc"
+    rcfile.write_bytes(held)
+    leaf = types.SimpleNamespace(poll=lambda: None)
+
+    assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(rcfile)) == ("success", "", "0")
+
+
 @pytest.mark.parametrize(
     "held, rc", [("3\n", "3"), (" 0 ", " 0 "), ("0 ", "0 "), ("", "")],
     ids=["3_and_a_newline", "0_in_spaces", "0_and_a_space", "empty"])
