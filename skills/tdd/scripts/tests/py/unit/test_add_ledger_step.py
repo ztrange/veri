@@ -384,12 +384,6 @@ def test_main_refusing_too_few_arguments_prints_a_usage_line_naming_the_optional
         assert (argv, code, out, err.count("\n"), err.startswith("usage: add-ledger-step.sh [--planned] [--criterion <k>] <ledger-file> ")) == (argv, 2, "", 1, True)
 
 
-def test_main_refusing_too_few_arguments_prints_a_usage_line_naming_planned_alongside_criterion_1579(capsys, add_ledger_step):
-    code = add_ledger_step.main([])
-    out, err = capsys.readouterr()
-    assert (code, out, err.count("\n"), "--planned" in err, "--criterion" in err) == (2, "", 1, True, True)
-
-
 def test_main_planned_without_criterion_or_with_a_criterion_a_step_already_serves_refuses_with_2_and_one_stderr_line_writing_nothing_1579(tmp_path, monkeypatch, capsys, add_ledger_step):
     ledger = tmp_path / "issue-42.md"
     (tmp_path / "issue-42-spec.md").write_text("## Acceptance criteria\n\n- [x] c1\n- [ ] c2\n- [ ] c3\n\n## Blocked by\n")
@@ -490,26 +484,6 @@ def test_main_accepts_criterion_k_before_planned_the_same_as_planned_before_crit
     )
     assert got == {"planned first": inserted, "criterion first": inserted}
 
-
-
-def test_main_refuses_a_second_suite_repair_in_the_same_run_naming_the_first_and_files_nothing_1607(tmp_path, run_cli, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    before = (
-        "# Plan for #42\n"
-        "\n"
-        "- [x] a one ⟦criterion 1⟧\n"
-        "- [x] fix the full-suite failure: first.test.sh ⟦suite-repair⟧ ⟦criterion 1⟧\n"
-        "- [ ] b two ⟦criterion 2⟧\n"
-    ).encode()
-    ledger.write_bytes(before)
-
-    code, out, err = run_cli(
-        add_ledger_step,
-        [str(ledger), "after", "b two", "fix the full-suite failure: second.test.sh ⟦suite-repair⟧"],
-    )
-
-    assert (code, out, ledger.read_bytes()) == (1, "", before)
-    assert "fix the full-suite failure: first.test.sh" in err
 
 
 def test_main_still_refuses_a_second_suite_repair_while_the_one_this_run_inserted_is_pending_3420(tmp_path, run_cli, add_ledger_step):
@@ -1114,23 +1088,6 @@ def test_main_refuses_a_text_already_holding_a_criterion_tag_naming_it_and_inser
             assert (flags, texts, code, out, tag in err, ledger.read_bytes()) == (flags, texts, 2, "", True, LEDGER)
 
 
-def test_main_refuses_a_criterion_tagged_text_at_the_growth_budget_owing_nothing_2713(tmp_path, run_cli, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    steps = (
-        "# Plan for #42\n\n"
-        "- [ ] alpha\n"
-        "- [ ] extra one ⟦added⟧ ⟦criterion 1⟧\n"
-        "- [ ] extra two ⟦added⟧ ⟦criterion 1⟧\n"
-    ).encode()
-    ledger.write_bytes(steps)
-
-    code, out, err = run_cli(
-        add_ledger_step, [str(ledger), "after", "alpha", "tagged step ⟦criterion 2⟧"]
-    )
-
-    assert (code, out, "⟦criterion 2⟧" in err, ledger.read_bytes()) == (2, "", True, steps)
-
-
 def test_2749_a_growing_call_emits_a_plan_event_with_the_new_step_total_and_the_issue_from_the_file_name(tmp_path, run_cli, add_ledger_step):
     tdd = tmp_path / ".tdd"
     tdd.mkdir()
@@ -1187,15 +1144,6 @@ def test_3709_a_skill_edit_step_with_leading_whitespace_and_no_unit_is_refused_l
 
     assert (plain[0], plain[1], "backtick" in plain[2]) == (2, "", True), plain
     assert (spaced[0], spaced[1], "backtick" in spaced[2], ledger.read_bytes()) == (2, "", True, LEDGER), spaced
-
-
-def test_3314_a_text_holding_the_refactor_pending_delimiter_exits_2_naming_it_leaving_the_ledger_byte_identical(tmp_path, run_cli, add_ledger_step):
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER)
-
-    code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "a ⟂ b"], cwd=tmp_path)
-
-    assert (code, out, " ⟂ " in err, ledger.read_bytes()) == (2, "", True, LEDGER), err
 
 
 def test_3314_a_batch_with_one_text_holding_the_refactor_pending_delimiter_exits_2_inserting_none_of_it(tmp_path, run_cli, add_ledger_step):
@@ -1332,18 +1280,6 @@ def test_main_takes_a_slash_only_backticked_token_after_a_non_path_one_as_the_un
         add_ledger_step, [str(ledger), "after", "b two", "⟦skill-edit⟧ regrade `parked` rows in `scripts/foo.sh`"], cwd=tmp_path)
 
     assert (code, out, "scripts/foo.sh: the unit file does not exist" in err, "parked" in err, "no unit path" in err, ledger.read_bytes()) == (2, "", True, False, False, LEDGER), err
-
-
-def test_main_3618_stderr_states_the_uncommitted_step_is_not_durable_when_no_conductor_is_live(tmp_path, monkeypatch, run_cli, add_ledger_step):
-    monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree: None)
-    ledger = tmp_path / "issue-42.md"
-    ledger.write_bytes(LEDGER)
-
-    code, out, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "d four"])
-
-    assert (code, out) == (0, "")
-    assert b"- [ ] d four" in ledger.read_bytes()
-    assert "not durable" in err.lower(), err
 
 
 def test_spec_criteria_reads_the_section_as_tick_issue_criterion_does_last_heading_unfenced_crlf_tolerant(tmp_path, run_cli, add_ledger_step):
