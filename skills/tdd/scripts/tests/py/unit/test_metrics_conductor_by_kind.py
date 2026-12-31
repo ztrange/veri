@@ -1215,3 +1215,15 @@ def test_6615_a_command_after_a_veri_script_argument_holding_a_hash_inside_a_wor
         turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
+def test_6615_a_command_after_a_comment_right_after_a_semicolon_bar_or_ampersand_makes_the_turn_of_kind_other(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = ["$S/a.sh%s# don't\ngit push # can't" % joiner for joiner in (";", "|", "&")]
+    records = [turn(1, 150)]
+    for number, command in enumerate(commands, start=2):
+        records += [answered("t0"), *calling(turn(number, 150 + 10 * number), ("Bash", {"command": command}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 4, 400)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 4}
