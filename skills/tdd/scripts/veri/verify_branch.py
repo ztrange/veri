@@ -154,26 +154,22 @@ def reject_branch(n, wt):
     return code or 1
 
 
-def behaviour_key(behaviour):
-    return ledger.flat(re.sub("(?i)unpinned:", "", behaviour).strip().strip("`"))
-
-
 def repair(n, wt):
     base = fused_step.branch_base("1", wt, n)
     if repairs_spent(wt, base) >= int(tunables.get("VERI_BRANCH_REPAIRS")):
         return reject_branch(n, wt)
     reason = read_reason(wt)
     unpinned = [UNPINNED_RE.sub("", line) for line in reason.split("\n") if UNPINNED_RE.match(line)]
-    unpinned = [line for line in unpinned if behaviour_key(line)]
+    unpinned = [line for line in unpinned if extra_code.key(line)]
     held = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(wt, n)))
     repair_mark = "⟦branch-repair⟧"
     rejected = "what verify-branch rejected: "
     closed = [ledger.body(step.text).removesuffix(ledger.trailing_markers(step.text))
               for step in held if step.state != ledger.STATE_OPEN and ledger.has_kind(step.text, repair_mark)]
-    repaired = {behaviour_key(behaviour) for body in closed
+    repaired = {extra_code.key(behaviour) for body in closed
                 for behaviour in (body.partition(rejected)[2], *extra_code.named(body))} - {""}
     plain = "\n".join(line for line in reason.split("\n") if not parse_verdict.BRANCH_RES[0].match(line))
-    returned = [behaviour for behaviour in unpinned or [plain] if behaviour_key(behaviour) in repaired]
+    returned = [behaviour for behaviour in unpinned or [plain] if extra_code.key(behaviour) in repaired]
     if returned:
         with open(os.path.join(wt, REASON), "a") as f:
             f.write("Came back after its repair: %s\n" % "; ".join(returned))

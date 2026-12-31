@@ -1109,3 +1109,25 @@ def test_6574_a_kept_pin_or_caller_break_marker_counts_only_at_the_start_of_a_re
     text = reason.read_text() if reason.exists() else ""
     named = [name for name in ("test_first", "test_second", "test_prose") if name in text]
     assert (code, named) == (1, ["test_first", "test_second"]), (text, out, err)
+
+
+@pytest.mark.parametrize("lines", [
+    "",
+    "NEEDED: a spring recoils | the goal asks for it\nNEEDED: a spring recoils | a criterion asks for it\n",
+    "NEEDED: a spring recoils | the goal asks for it\nNOT_NEEDED: a spring recoils | nothing asks for it\n",
+    "NOT_NEEDED: a spring recoils |\n",
+], ids=["no-line", "two-lines", "one-of-each", "no-reason"])
+def test_6660_an_extra_code_step_whose_report_lacks_exactly_one_reasoned_line_for_a_behaviour_is_a_verify_diff_reject(
+        diff, lines):
+    step = importlib.import_module("veri.extra_code").step(
+        ["a cam ⟦lifts⟧ on `up | down`; then rests", "a spring recoils"])
+    held = ("SUITE: ok\nNOT_NEEDED: `UNPINNED:  a cam  ⟦lifts⟧ on `up | down`;  then rests` | nothing asks for it\n"
+            + lines)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=step, report=held)
+
+    assert code == 1, out + err
+    reason = (diff.wt / ".tdd" / "verify-diff.reason").read_text()
+    assert ("a spring recoils" in reason, "then rests" in reason) == (True, False)
+    assert (fake.launched(), "step-tick.sh" in fake.names()) == ([], False)
+    assert _rejected(diff)["step"] == step

@@ -427,6 +427,8 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `step(behaviours)`: the extra-code step's text for those behaviours.
 - `recognises(step)`: whether a ledger step is an extra-code step.
 - `named(body)`: the behaviours an extra-code step's body names.
+- `key(behaviour)`: the form two spellings of one behaviour compare equal in.
+- `unjudged(step, lines)`: the behaviours an extra-code step names without exactly one reasoned line among `lines`.
 
 ## pid_file
 - `number_in(file)`: the number on a pid file's first line, `None` when missing or malformed.

@@ -8,6 +8,7 @@ import sys
 import add_ledger_step
 import assertion_change
 import caller_breaks
+import extra_code
 import fused
 import fused_step
 import quality_step
@@ -151,11 +152,22 @@ def verify(step_run, settled):
                                                or assertion_change.changed_assertions(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
         return "undone"
+    if extra_code.recognises(step):
+        reject_unjudged(step_run)
     if has_kind(step, RETIRE_PINS_MARK):
         if retire_pins.start_checks(step_run, reject):
             fused.save_wait(wt, n, NAME, caller_breaks.LOOK, values)
             return caller_breaks.LOOK
     return launch_judge(step_run, settled)
+
+
+def reject_unjudged(step_run):
+    report = fused.report("verify", step_run.wt, ".tdd/%s.out" % step_run.values["leaf"], "NEEDED", "NOT_NEEDED",
+                          every=True)
+    missing = extra_code.unjudged(step_run.step, report["NEEDED"] + report["NOT_NEEDED"])
+    if missing:
+        reject(step_run, "verify", "".join(
+            "not exactly one NEEDED: or NOT_NEEDED: line with a reason for: %s\n" % each for each in missing))
 
 
 def after_caller_breaks(step_run, settled):
