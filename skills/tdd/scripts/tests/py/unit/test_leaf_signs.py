@@ -290,6 +290,17 @@ def test_lock_waited_is_true_for_a_padded_start_time_or_one_that_more_lines_foll
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
 
 
+def test_lock_waited_is_true_for_a_start_time_with_non_ascii_whitespace_around_it(monkeypatch, tmp_path):
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_bytes("4343\n\u00a0started\u3000\n".encode("utf-8"))
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
+
+
 def test_lock_waited_is_true_for_a_waiter_whose_marker_has_a_line_that_is_not_utf8_after_its_start_time(monkeypatch, tmp_path):
     pid_file = importlib.import_module("pid_file")
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
