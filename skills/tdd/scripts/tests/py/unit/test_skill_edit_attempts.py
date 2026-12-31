@@ -188,3 +188,25 @@ def test_the_author_attempts_end_with_the_traces_exit_code_and_restore_the_unit_
 
     assert attempts.author_attempts(_job(), (1, "A1: FAIL - no\n"), _snapshot()) == (1, "")
     assert (tmp_path / "unit.md").read_text() == UNIT_TEXT
+
+
+@pytest.mark.parametrize("change, edited, answer", [
+    (None, "unit.md", (None, (0, "graded\n"))),
+    (None, "unit.md", (None, (1, "A1: FAIL - no\n"))),
+    ("drop deep", "REQUIREMENTS.md", (None, (0, "graded\n"))),
+    (None, None, (None, (0, "graded\n"))),
+    ("drop deep", None, (None, (1, "A1: FAIL - no\n"))),
+    ("drop deep", None, (2, None)),
+], ids=["edited-pass", "edited-fail", "list-only-pass", "unedited-pass-no-change", "unedited-fail", "unedited-stop"])
+def test_an_attempt_is_judged_as_its_regrade_answers(tmp_path, monkeypatch, change, edited, answer):
+    attempt_verdict = importlib.import_module("veri.attempt_verdict")
+    monkeypatch.chdir(tmp_path)
+    given = {"unit.md": UNIT_TEXT.encode(), "REQUIREMENTS.md": LISTING.encode()}
+    for name, content in given.items():
+        (tmp_path / name).write_bytes(content)
+    if edited:
+        (tmp_path / edited).write_bytes(given[edited] + b"More.\n")
+    attempt = attempt_verdict.Attempt(before=dict(given), given=given, put_back=lambda named: None,
+                                      regrade=lambda: answer)
+
+    assert attempt_verdict.judged(_job(change=change), attempt) == answer
