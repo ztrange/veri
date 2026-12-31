@@ -416,6 +416,25 @@ def test_functions_counts_the_go_functions_between_quoted_strings_and_rune_liter
     assert (code, json.loads(out or "{}").get("functions")) == (0, 2)
 
 
+def test_functions_does_not_count_a_go_func_that_stands_in_the_middle_of_a_line(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": "module example.test/m\n",
+        "main.go": ("package main\n"
+                    "var double = func (n int) int { return n * 2 }\n"
+                    "func main() {\n"
+                    "\tdefer func () {}()\n"
+                    "}\n"),
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions")) == (0, 1)
+
+
 @pytest.mark.parametrize("root_files,expected", [({"go.mod": "module example.test/m\n"}, 2), ({}, 3)],
                          ids=["go", "python"])
 def test_functions_counts_only_the_code_files_of_the_language_measured(
