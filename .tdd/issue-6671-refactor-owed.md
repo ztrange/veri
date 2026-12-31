@@ -17,3 +17,6 @@ not-done | out-of-bounds | skills/tdd/scripts/veri/issue_worktree.py | Magic Lit
 - Data Clumps: Introduce Parameter Object — `top, n, case` travel together in `judge` and `record_answer` in `fails_at_base.py`; neither signature was written by this cycle
 - test-only | Magic Literal: Replace Magic Literal — the `(repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")` record write is repeated throughout `test_fails_at_base_process.py`, including the new case
 - test-only | Large Module: Extract Class — `test_fails_at_base_process.py` is longer than 400 lines
+### `fails_at_base.read_branch_base`, called for a linked worktree of a bare repository that holds its own `.tdd/issue-<n>-branch-base` record, reads that record as before, instead of raising `NoMainTree` before the worktree's own record is tried (one medium case with real git in `test_fails_at_base_process.py`) ⟦added⟧ ⟦criterion 4⟧
+- test-only | Large Module: Move Function — `test_fails_at_base_process.py` is 707 lines, over the 400 limit; move a cohesive group of its cases into a second test file
+- test-only | Magic Literal: Replace Magic Literal — the `issue-7-branch-base` record name is written out in many cases of `test_fails_at_base_process.py`, including the two this cycle added; name it once, in a helper that writes the record
