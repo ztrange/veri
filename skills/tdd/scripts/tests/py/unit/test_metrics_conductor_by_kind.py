@@ -1078,3 +1078,14 @@ def test_6615_a_command_after_a_line_ending_in_an_escaped_backslash_makes_a_veri
         turn(1, 150), answered("t0"), *running, result(3.0, 2, 200)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
+def test_6615_a_bare_sed_w_command_after_a_dollar_address_or_a_space_makes_the_turn_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    records = []
+    for number, command in enumerate(['sed -n "$w out" a', 'sed -n "/x/ w out" a'], start=1):
+        records += calling(turn(number, 140 + 10 * number), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
