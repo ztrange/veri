@@ -12,7 +12,7 @@ import tempfile
 
 import pytest
 
-from test_run_dir_process import separate_git_dir, submodule
+from test_run_dir_process import bare_repository, separate_git_dir, submodule
 
 
 @pytest.fixture(autouse=True)
@@ -596,6 +596,20 @@ def test_called_in_a_checkout_whose_git_directory_lives_elsewhere_cuts_and_print
     code, out, _ = run_cli(issue_worktree, ["7", "elsewhere"], cwd=checkout)
 
     assert (code, out, scratch_git(want, "branch", "--show-current")) == (0, want + "\n", "tdd/7-elsewhere")
+
+
+@pytest.mark.process("git worktree add in a linked worktree of a bare repository")
+def test_called_in_a_linked_worktree_of_a_bare_repository_refuses_in_one_line_and_adds_no_worktree_6671(
+        tmp_path, issue_worktree, run_cli):
+    bare = bare_repository(tmp_path)
+    linked = scratch_linked(bare, "outside", "r")
+    before = scratch_registry(bare)
+
+    code, out, err = run_cli(issue_worktree, ["7", "nowhere"], cwd=linked)
+
+    lines = err.splitlines()
+    assert (code, out, len(lines), lines[0].startswith("issue-worktree: "),
+            "main working tree cannot be found" in lines[0], scratch_registry(bare)) == (2, "", 1, True, True, before)
 
 
 def scratch_clone(tmp_path, name):
