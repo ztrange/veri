@@ -2923,3 +2923,23 @@ def test_6644_leaves_that_cost_nothing_leave_the_conductor_no_share_of_rework_an
     assert [line for line in out.split("\n") if line.startswith("Rework:")] == [
         "Rework: rejected=0.00 repairs=0.00 lost=0.00 conductor=0.00 total=3.00"]
     assert cells(out, "#### Total", ["$"]) == {"total": ["3.00"]}
+
+
+def test_6644_the_conductor_in_rework_is_its_cost_times_the_leaves_share_of_rejected_repairs_and_lost(
+        tmp_path, monkeypatch, capsys, metrics):
+    def spent(step, ts, actor, attempt, dollars, **verdict):
+        return leaf(step, ts, actor, "green", attempt, 10, usage=cost(1, dollars, (1, 1, 1, 1)), **verdict)
+
+    write_log(tmp_path, spent("1", 100, "developer", 1, "0.40") + spent("1", 120, "verifier", 1, "0.10", verdict="REJECT")
+              + spent("1", 140, "developer", 2, "0.20") + spent("1", 160, "verifier", 2, "0.05", verdict="PASS")
+              + spent("mend ⟦branch-repair⟧", 200, "developer", 1, "0.60")
+              + spent("mend ⟦branch-repair⟧", 220, "verifier", 1, "0.15", verdict="PASS")
+              + spent("2", 300, "developer", 1, "0.30")
+              + [{"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200}]
+              + conductor("", 400, "usage", **cost(12, "3.60", (800, 400, 20000, 2500))))
+    monkeypatch.chdir(tmp_path)
+
+    lines = render(metrics, capsys).split("\n")
+
+    assert [line for line in lines if line.startswith("Rework:")] == [
+        "Rework: rejected=0.50 repairs=0.75 lost=0.30 conductor=3.10 total=5.40"]
