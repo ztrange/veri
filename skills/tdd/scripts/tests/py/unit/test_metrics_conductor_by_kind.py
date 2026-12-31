@@ -986,3 +986,12 @@ def test_6615_a_sed_w_command_after_a_redirect_that_follows_the_flags_makes_the_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*writing, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_turn_whose_sed_pattern_only_holds_the_letter_w_writes_no_file_and_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Bash", {"command": 'sed -n "/word/p" a'}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
