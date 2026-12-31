@@ -524,3 +524,20 @@ def test_main_tree_from_files_reads_a_bare_key_with_no_value_as_a_bare_mark_6670
         run_dir.main_tree_from_files(tmp_path / "bwt")
 
     assert str(caught.value).endswith(" is bare")
+
+
+@pytest.mark.parametrize("comment", ["#", ";"], ids=["hash", "semicolon"])
+def test_main_tree_from_files_reads_a_bare_mark_followed_by_a_trailing_comment_6670(tmp_path, comment):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = true %s note\n" % comment)
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "bwt")
+
+    assert str(caught.value).endswith(" is bare")
