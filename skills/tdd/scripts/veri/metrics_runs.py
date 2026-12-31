@@ -17,7 +17,7 @@ def whole(text):
 
 def codebase_health(marks):
     """The figures of the last `codebase-health` event in the event table's key order, or None with no such event."""
-    event = "codebase-health"
+    event = event_table.CODEBASE_HEALTH
     last = next((mark for mark in reversed(marks) if mark.get("event") == event), None)
     if last is None:
         return None

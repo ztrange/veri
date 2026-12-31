@@ -10,6 +10,7 @@ import time
 
 import entry
 import event_log
+import event_table
 import fused
 import github
 import preflight_baseline
@@ -81,7 +82,7 @@ def record_figures(n, settled, name):
                 full, source = ci_seconds(wt, settled), "ci"
         if full:
             figures.update(full_seconds=full[-1], full_source=source)
-        fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
+        fused.call(fused.script("event.sh"), event_table.CODEBASE_HEALTH, *("%s=%s" % item for item in figures.items()),
                    cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
 
 

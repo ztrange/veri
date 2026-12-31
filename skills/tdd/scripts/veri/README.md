@@ -422,6 +422,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `format(event, key)`: `(format, empty allowed)`, the format a `FORMATS` name or a tuple of values; `valid(event, key, value)`: whether a value matches it; `stated(event, key)`: the format in `JOURNAL.md`'s words.
 - `declaring(event, key)`: the table line to write to declare `key` for `event` (`event` None: the `CONTEXT` line).
 - `NO_VERDICT_CAUSE`: the `cause=` argument of a `relaunch` or `verdict` event that got no verdict.
+- `CODEBASE_HEALTH`: the name of the event that carries a run's codebase-health figures.
 
 ## pid_file
 - `number_in(file)`: the number on a pid file's first line, `None` when missing or malformed.
