@@ -59,3 +59,16 @@ def test_main_tree_answers_the_path_git_lists_for_a_plain_clone_holding_a_head_f
     (tmp_path / "link").symlink_to(clone)
 
     assert run_dir.main_tree(tmp_path / reached) == str(clone)
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("start", ["clone", "clone/below", "linked", "linked/below"],
+                         ids=["clone-root", "clone-below", "worktree-root", "worktree-below"])
+def test_main_tree_answers_the_clone_in_a_plain_clone_and_its_linked_worktree_6671(tmp_path, start):
+    run_dir = importlib.import_module("veri.run_dir")
+    clone = new_repo(tmp_path / "clone")
+    commit_all(clone, "a", allow_empty=True)
+    git(clone, "worktree", "add", "-q", str(tmp_path / "linked"), "-b", "r")
+    (tmp_path / start).mkdir(exist_ok=True)
+
+    assert run_dir.main_tree(tmp_path / start) == str(clone)
