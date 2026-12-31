@@ -47,7 +47,7 @@ def _find_open_call(entries):
 def _label(call, head_of):
     name = f"{call.get('name')}"
     tool_input = call.get("input")
-    if isinstance(tool_input, dict) and isinstance(tool_input.get("command"), str):
+    if isinstance(tool_input, dict) and isinstance(tool_input.get("command"), str) and tool_input["command"]:
         return f"{name}: {head_of(tool_input['command'])}"
     return name
 
