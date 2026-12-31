@@ -104,6 +104,9 @@ def old_one_ended(detach, name, wt):
 def run(n):
     settled = fused.read_settled(run_start.preflight_file(n))
     wt = settled["worktree"]
+    head = fused.call("git", "rev-parse", "HEAD", cwd=wt)[1].strip()
+    if any(event.get("commit") == head for event in event_log.events(wt, event_table.CODEBASE_HEALTH)):
+        return 0
     name = "issue-%s-codebase-health" % n
     detach = fused.script("detach-command.sh")
     total_seconds = "600"
