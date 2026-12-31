@@ -294,3 +294,18 @@ def test_merge_lock_sh_take_in_a_submodule_checkout_takes_the_lock_of_that_check
                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
 
     assert (taken.returncode, (checkout / ".tdd" / "merge.lock" / "holder").is_file()) == (0, True)
+
+
+@pytest.mark.process("merge-lock.sh take and git in a scratch --separate-git-dir checkout")
+def test_merge_lock_sh_take_with_a_separate_git_dir_named_dot_git_elsewhere_takes_the_lock_of_the_checkout_6671(
+        tmp_path):
+    checkout, elsewhere = tmp_path / "sep", tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    subprocess.run(["git", "init", "-q", "--separate-git-dir", str(elsewhere / ".git"), str(checkout)], cwd=tmp_path, check=True,
+                   stdin=subprocess.DEVNULL, capture_output=True)
+
+    taken = subprocess.run(["/bin/sh", str(SCRIPTS / "merge-lock.sh"), "take", "--pid", str(os.getpid())], cwd=checkout,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+
+    assert (taken.returncode, (checkout / ".tdd" / "merge.lock" / "holder").is_file(),
+            (elsewhere / ".tdd").exists()) == (0, True, False)

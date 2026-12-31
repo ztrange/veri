@@ -376,7 +376,9 @@ def main(argv):
         return 2
     common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
                             stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
-    main_tree = os.path.dirname(common) if os.path.basename(common) == ".git" else run_dir.main_tree()
+    plain = os.path.basename(common) == ".git" and not os.path.isfile(
+        os.path.join(run_dir.worktree_root_from_files(), ".git"))
+    main_tree = os.path.dirname(common) if plain else run_dir.main_tree()
     lock = run_dir.main_file(main_tree, "merge.lock")
     return _HANDLERS[argv[0]](lock, os.path.join(lock, RECORD_NAME), argv[1:])
 
