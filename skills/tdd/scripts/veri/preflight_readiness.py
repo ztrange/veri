@@ -10,6 +10,7 @@ import tempfile
 
 import preflight_support
 import ready_check
+import run_dir
 import tunables
 from preflight_support import call, label, script, stopped
 
@@ -50,13 +51,6 @@ def refusing_rows():
 
 
 RECORD_KEYS = ("login", "origin", "version", "date")
-
-
-def main_working_tree():
-    """The main working tree's path, from `git worktree list`'s first entry; None when git gives none."""
-    code, out, _ = preflight_support.run_script("git", "worktree", "list", "--porcelain")
-    first = out.split("\n", 1)[0] if code == 0 else ""
-    return first[len("worktree "):] or None if first.startswith("worktree ") else None
 
 
 def permission_facts(user_answer):
@@ -144,7 +138,7 @@ def check_readiness(user_answer=""):
     if not tunables.parses("VERI_RECHECK_PERMISSIONS", recheck):
         sys.stdout.write("VERI_RECHECK_PERMISSIONS=%s: not 0 or 1\n" % recheck)
         return stopped(2, "VERI_RECHECK_PERMISSIONS", 2)
-    main = main_working_tree()
+    main = run_dir.main_tree(missing=None)
     facts = permission_facts(user_answer) if main else None
     record = permissions_record(main) if facts else None
     on = today()
