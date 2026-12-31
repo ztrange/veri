@@ -2157,3 +2157,52 @@ def test_6660_a_revised_extra_code_steps_verifier_is_handed_the_revise_reports_l
     assert (code, fake.launched()) == (3, ["verdict-diff"]), out + err
     launch = fake.call("detach-leaf.sh")[1]
     assert launch[launch.index("--step") + 1] == extra_code.judged(step, ["NEEDED: a cam lifts | the goal asks for it"])
+
+
+def test_6661_diff_a_revised_break_neither_run_notices_spends_no_attempt_and_gets_the_only_pair_of_steps(
+        revise, monkeypatch, run_cli, tmp_path):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    caller_breaks = importlib.import_module("veri.caller_breaks")
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧"
+    _diff_files(revise, step=step)
+    tdd = revise.wt / ".tdd"
+    (tdd / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (revise.wt / "app.py").write_text("one = strip(a)\ntwo = strip(b)\n")
+    rejected_row, row = "CALLER_BREAK: app.py | strip(b) | strip(y)", "CALLER_BREAK: app.py | strip(a) | strip(z)"
+    (tdd / "develop-diff.out").write_text(rejected_row + "\nSUITE: make unit 1 passed\n")
+    (tdd / "revise-diff-1.out").write_text("OUTCOME: REWRITTEN\n%s\nSUITE: make unit 1 passed\n" % row)
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    monkeypatch.setattr(caller_breaks, "naming_tests", lambda *a: ["tests/test_slow_app.py"])
+    runs = [row + ": unpinned\n"] * 2
+
+    class Runs(Fake):
+        """Each started check prints the next of <runs>."""
+
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "detach-command.sh" and args[0] == "start":
+                (tdd / "caller-breaks.out").write_text(runs.pop(0))
+            return super().__call__(name, *args, **kw)
+
+    revise(argv=("12", "diff"), missing=("red-half",), answers={("wait-leaf.sh", "revise-diff-1"): (3, "")})
+    code, out, err, fake = revise(argv=("12", "diff"), missing=("red-half",), fake=Runs(
+        {("git", "rev-list"): (0, STEP_BASE + "\n"), ("wait-leaf.sh", "verdict-diff"): (3, "")}))
+
+    assert (code, out.splitlines()[-1], runs, fake.launched()) == (
+        3, "waiting on verdict-diff", [], ["verdict-diff"]), (out, err)
+
+    passed, out, err, fake = revise(argv=("12", "diff"), missing=("red-half",))
+    assert (passed, fake.launched()) == (0, []), (out, err)
+    monkeypatch.setattr(fused, "run_script", Fake())
+    finished, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert finished == 0, (out, err)
+    ledger = (tdd / "issue-12.md").read_text()
+    added = [line for line in ledger.split(step + "\n", 1)[1].splitlines() if line.startswith("- [ ] ")]
+    assert [("strip(a)" in line, "strip(b)" in line) for line in added] == [(True, False)] * 2, ledger
+    assert ["⟦diff-checked⟧" in line for line in added] == [True, False], ledger
+    assert ["⟦replacement⟧" in line for line in added] == [False, True], ledger
