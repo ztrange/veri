@@ -1109,6 +1109,19 @@ def test_a_tracked_source_file_whose_parent_folder_is_now_a_file_leaves_the_figu
     assert all(re.search(r"gone\.py|not a directory", lines[0], re.IGNORECASE) for lines in named.values())
 
 
+def test_a_tracked_source_file_whose_parent_folder_is_now_a_file_is_reported_as_missing_from_the_working_tree(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    (tmp_path / "pkg").write_text("now a file\n")
+    answer_git(fake_processes, ["app.py", "pkg/gone.py"])
+
+    code, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = [line for line in err.splitlines() if re.search(r"\bcode_lines\b", line)]
+    assert (code, named) == (
+        0, ["codebase-health.sh: code_lines left out: pkg/gone.py is missing from the working tree"])
+
+
 def test_the_fast_run_keeps_the_callers_pythonpath_beside_the_folder_of_the_line_1_plugin(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     callers = [str(tmp_path / "lib"), str(tmp_path / "vendor")]

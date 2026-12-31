@@ -102,4 +102,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: CH3, this repository's `CLAUDE.md` names `skills` as its shipped folder (changing it to `docs` leaves every test green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: CH4, `SCRIPTS.md` has the script's entry (removing the entry's heading leaves every test green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: CH4, `codebase-health.sh` passes its arguments to the module, so bad arguments exit 2 (dropping `"$@"` from the shim leaves every test green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a source whose parent folder is now a file is reported as "is missing from the working tree" (dropping `NotADirectoryError` from that branch leaves every test green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: a source whose parent folder is now a file is reported as "is missing from the working tree" (dropping `NotADirectoryError` from that branch leaves every test green) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
