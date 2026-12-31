@@ -37,3 +37,6 @@ not-done | transform-rejected | in-step | skills/tdd/scripts/veri/measure_health
 - Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/measure_health.py` is longer than 30 lines; extract the block that reads the figures, adds `full_seconds` and `full_source` and writes the event
 - test-only | Duplicated Code: Extract Function — the cases in `skills/tdd/scripts/tests/py/unit/test_measure_health.py`, including this step's, repeat the same run-tree and preflight-file setup; extract one helper that builds them
 - test-only | Duplicated Code: Extract Function — the same file repeats the `fake` branches that write the measurement's `.out` and `.exit` files and record the `event.sh` call, including in this step's case; extract one shared fake
+### The JSON figures (`metrics.as_json`) of a journal with no `codebase-health` event hold the top-level key `codebase_health` with the value `null`; small, in `unit/test_metrics_json.py` ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — the three-line `write_log` / `monkeypatch.chdir(tmp_path)` / `as_json` arrange in `unit/test_metrics_json.py`, which the new `test_6606_…` case repeats, could move into one helper
+- test-only | Large Module: Extract Class — `unit/test_metrics_json.py` is 764 lines, over the 400-line threshold, and could be split by the figures it covers
