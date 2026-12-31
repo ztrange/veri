@@ -27,7 +27,13 @@ PYTHON_SUFFIX = ".py"
 GO_SUFFIX = ".go"
 TOTAL_TESTS = "total_tests"
 FUNCTIONS_TESTED = "functions_tested"
-RUN_KEYS = ("unit_tests", "unit_seconds", FUNCTIONS_TESTED)
+BUILD_BYTES = "build_bytes"
+FUNCTIONS = "functions"
+DEPENDENCIES = "dependencies"
+DEPENDENCIES_DIRECT = "dependencies_direct"
+UNIT_TESTS = "unit_tests"
+UNIT_SECONDS = "unit_seconds"
+RUN_KEYS = (UNIT_TESTS, UNIT_SECONDS, FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
 PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
@@ -148,7 +154,7 @@ def fast_run_figures(command, reasons, functions):
             return failed_run(run.returncode, reasons)
         arcs, line_1_calls, unread = coverage_data(scratch, on_line_1, reasons)
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
-    figures = {"unit_seconds": seconds, **({"unit_tests": ran} if ran else {})}
+    figures = {UNIT_SECONDS: seconds, **({UNIT_TESTS: ran} if ran else {})}
     if unread:
         reasons[FUNCTIONS_TESTED] = unread
         return figures
@@ -159,8 +165,8 @@ def fast_run_figures(command, reasons, functions):
 
 
 def package_count(key, reasons, names):
-    files, package = {"dependencies": ("requirements*.txt", PINNED_PACKAGE),
-                      "dependencies_direct": ("requirements*.in", NAMED_PACKAGE)}[key]
+    files, package = {DEPENDENCIES: ("requirements*.txt", PINNED_PACKAGE),
+                      DEPENDENCIES_DIRECT: ("requirements*.in", NAMED_PACKAGE)}[key]
     matched = [name for name in names if fnmatch.fnmatchcase(os.path.basename(name), files)]
     if not matched:
         left_out(key, f"no tracked {files} file")
@@ -175,7 +181,7 @@ def package_count(key, reasons, names):
 
 
 def no_go_dependencies(reason):
-    for key in ("dependencies", "dependencies_direct"):
+    for key in (DEPENDENCIES, DEPENDENCIES_DIRECT):
         left_out(key, reason)
     return {}
 
@@ -185,7 +191,7 @@ def go_dependencies(reasons):
     GO_COMMENT_LINE = re.compile(r"^\s*//.*", re.MULTILINE)
     GO_MODULE = re.compile(r" v\S+(.*)")
     required = None
-    with reading(GO_MOD, reasons, "dependencies", "dependencies_direct"):
+    with reading(GO_MOD, reasons, DEPENDENCIES, DEPENDENCIES_DIRECT):
         with open(GO_MOD) as go_mod:
             required = GO_REQUIRE.findall(GO_COMMENT_LINE.sub("", go_mod.read()))
     if required is None:
@@ -193,8 +199,8 @@ def go_dependencies(reasons):
     module_tails = [tail for block, line in required for tail in GO_MODULE.findall(block or line)]
     if any(line.startswith("(") for _, line in required):
         return no_go_dependencies(f"a require block in {GO_MOD} is never closed")
-    return {"dependencies": len(module_tails),
-            "dependencies_direct": sum("// indirect" not in tail for tail in module_tails)}
+    return {DEPENDENCIES: len(module_tails),
+            DEPENDENCIES_DIRECT: sum("// indirect" not in tail for tail in module_tails)}
 
 
 def go_entered(profile, reasons, names):
@@ -223,7 +229,7 @@ def go_fast_run_figures(command, reasons, unit_tests, names):
         if run.returncode:
             return failed_run(run.returncode, reasons)
         tested = go_entered(profile, reasons, names)
-        return {"unit_seconds": seconds, "unit_tests": unit_tests, **tested}
+        return {UNIT_SECONDS: seconds, UNIT_TESTS: unit_tests, **tested}
 
 
 def tracked_size(name):
@@ -243,23 +249,23 @@ def shipped_folder():
 
 
 def build_bytes(names, reasons):
-    with reading("a file the shipped folder is read from", reasons, "build_bytes"):
+    with reading("a file the shipped folder is read from", reasons, BUILD_BYTES):
         folder = shipped_folder()
         if folder is None:
-            left_out("build_bytes", "CLAUDE.md names no shipped folder")
+            left_out(BUILD_BYTES, "CLAUDE.md names no shipped folder")
             return {}
         shipped = [name for name in names if name.startswith(folder)]
         if not shipped:
-            left_out("build_bytes", f"the shipped folder {folder} holds no tracked file")
+            left_out(BUILD_BYTES, f"the shipped folder {folder} holds no tracked file")
             return {}
-        return {"build_bytes": sum(map(tracked_size, shipped))}
+        return {BUILD_BYTES: sum(map(tracked_size, shipped))}
     return {}
 
 
 def go_build_bytes(reasons):
     main_packages = '{{if eq .Name "main"}}{{.ImportPath}}{{end}}'
     pattern = "./cmd/..." if os.path.isdir("cmd") else "./..."
-    with reading("the built programs", reasons, "build_bytes"), tempfile.TemporaryDirectory() as scratch:
+    with reading("the built programs", reasons, BUILD_BYTES), tempfile.TemporaryDirectory() as scratch:
         try:
             listed = subprocess.run(["go", "list", "-f", main_packages, pattern],
                                     capture_output=True, check=True)
@@ -268,15 +274,15 @@ def go_build_bytes(reasons):
                 programs.append(os.path.join(scratch, str(number)))
                 subprocess.run(["go", "build", "-o", programs[-1], package], check=True)
         except subprocess.CalledProcessError as failed:
-            left_out("build_bytes", f"go {failed.cmd[1]} exited {failed.returncode}")
+            left_out(BUILD_BYTES, f"go {failed.cmd[1]} exited {failed.returncode}")
             return {}
         except FileNotFoundError:
-            left_out("build_bytes", "no go executable")
+            left_out(BUILD_BYTES, "no go executable")
             return {}
         if not programs:
-            left_out("build_bytes", "no main package")
+            left_out(BUILD_BYTES, "no main package")
             return {}
-        return {"build_bytes": sum(os.path.getsize(program) for program in programs)}
+        return {BUILD_BYTES: sum(os.path.getsize(program) for program in programs)}
     return {}
 
 
@@ -311,7 +317,7 @@ def tally_files(names, language, reasons):
     code_kind = "code"
     line_limits = {code_kind: 400, "test": 1000}
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
-               "code_files_over": 0, "test_files_over": 0, "functions": 0}
+               "code_files_over": 0, "test_files_over": 0, FUNCTIONS: 0}
     functions = {}
     go_unit_tests = 0
     go_code_files = []
@@ -320,7 +326,7 @@ def tally_files(names, language, reasons):
             continue
         kind = "test" if is_test_file(name) else code_kind
         lost = (f"{kind}_lines", f"{kind}_files_over")
-        tests_lost = ((TOTAL_TESTS, "unit_tests")
+        tests_lost = ((TOTAL_TESTS, UNIT_TESTS)
                       if language == GO_SUFFIX and name.endswith(f"_test{GO_SUFFIX}") else ())
         with reading(name, reasons, *lost, *tests_lost):
             try:
@@ -329,12 +335,12 @@ def tally_files(names, language, reasons):
                 reasons.update(dict.fromkeys(tests_lost, f"{name}: {error}"))
         if kind != code_kind or not name.endswith(language):
             continue
-        with reading(name, reasons, "functions"):
+        with reading(name, reasons, FUNCTIONS):
             found = function_count(name, functions, go_code_files)
             if found is None:
-                reasons["functions"] = f"{name} does not parse"
+                reasons[FUNCTIONS] = f"{name} does not parse"
             else:
-                figures["functions"] += found
+                figures[FUNCTIONS] += found
     return figures, functions, go_unit_tests, go_code_files
 
 
@@ -346,16 +352,16 @@ def repository_figures(names):
         figures.update(with_fast_command(reasons, fast_run_figures, functions))
         figures.pop(TOTAL_TESTS, None)
         figures.update(python_total_tests(reasons))
-        figures.update(package_count("dependencies", reasons, names))
-        figures.update(package_count("dependencies_direct", reasons, names))
+        figures.update(package_count(DEPENDENCIES, reasons, names))
+        figures.update(package_count(DEPENDENCIES_DIRECT, reasons, names))
         figures.update(build_bytes(names, reasons))
     else:
         figures.update(with_fast_command(reasons, go_fast_run_figures, go_unit_tests, go_code_files))
         figures.setdefault(TOTAL_TESTS, 0)
         figures.update(go_dependencies(reasons))
         figures.update(go_build_bytes(reasons))
-    if "functions" in reasons:
-        reasons[FUNCTIONS_TESTED] = reasons["functions"]
+    if FUNCTIONS in reasons:
+        reasons[FUNCTIONS_TESTED] = reasons[FUNCTIONS]
     figures = {key: value for key, value in figures.items() if key not in reasons}
     for key in RUN_KEYS:
         if key not in figures:
