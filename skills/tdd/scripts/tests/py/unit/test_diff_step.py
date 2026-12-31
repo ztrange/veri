@@ -1227,6 +1227,21 @@ def test_6660_a_refused_append_of_the_needed_steps_stops_exit_2_and_does_not_tic
     assert (commits, "step-tick.sh" in fake.names(), ledger.read_text()) == ([], False, before)
 
 
+def test_6660_a_refused_append_of_the_needed_steps_writes_no_not_needed_bullet_to_the_ledger(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    ledger = diff.wt / ".tdd" / "issue-12.md"
+    before = LEDGER % step + "- [ ] three, tagged twice ⟦criterion 1⟧ ⟦criterion 2⟧\n"
+    ledger.write_text(before)
+    held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
+            "NOT_NEEDED: a spring recoils | nothing asks for it\n")
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, _ = diff(step=step, report=held)
+
+    assert code == 2, out + err
+    assert ledger.read_text() == before
+
+
 def test_6660_a_passed_extra_code_step_writes_each_not_needed_behaviour_as_a_bullet_ending_the_ledger_for_its_commit(
         diff):
     step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
