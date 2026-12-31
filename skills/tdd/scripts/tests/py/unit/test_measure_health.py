@@ -1,0 +1,41 @@
+"""In-process cases for veri/measure_health.py, the module measure-health.sh is a shim over: the inner calls are faked
+through fused.run_script, so no script runs."""
+import importlib
+import json
+import os
+
+FIGURES = {"commit": "a" * 40, "cores": 4, "unit_tests": 12, "unit_seconds": 0, "code_files": 7, "code_lines": 310}
+LEFT_OUT = ("codebase-health.sh: functions_tested left out: the fast run recorded no coverage\n"
+            "codebase-health.sh: build_bytes left out: no shipped folder is declared\n")
+
+
+def test_6606_one_detached_measure_in_the_worktree_becomes_one_codebase_health_event_of_the_issue(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    started, waited, events = [], [], []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            started.append(([os.path.basename(a) for a in args[2:]], str(cwd)))
+            (wt / ".tdd" / (args[1] + ".out")).write_text(LEFT_OUT + json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "detach-command.sh":
+            waited.append((args[0], str(cwd)))
+        elif base == "event.sh":
+            events.append((args[0], sorted(args[1:]), (env or {}).get("VERI_ISSUE")))
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert started == [(["codebase-health.sh"], str(wt))], err
+    assert waited == [("wait", str(wt))]
+    assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()), "12")]
+    assert code == 0, err
