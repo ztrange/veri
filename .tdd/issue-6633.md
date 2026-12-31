@@ -57,7 +57,7 @@
 - [x] build again what verify-branch rejected: UNPINNED: `leaf_end` reads the exit-code file with universal newlines, so `0` followed by CRLF or a bare CR is success (`newline=""` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] remove the code of what verify-branch rejected: UNPINNED: `leaf_end` raises `UnicodeDecodeError` for an exit-code file that is not UTF-8 (`errors="replace"` survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] build again what verify-branch rejected: UNPINNED: `leaf_end` raises `UnicodeDecodeError` for an exit-code file that is not UTF-8 (`errors="replace"` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] remove the code of what verify-branch rejected: UNPINNED: `lock_waited` counts a marker as blank only on ASCII whitespace, so one holding only a non-ASCII space is not waiting (`text.strip()` survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] remove the code of what verify-branch rejected: UNPINNED: `lock_waited` counts a marker as blank only on ASCII whitespace, so one holding only a non-ASCII space is not waiting (`text.strip()` survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] build again what verify-branch rejected: UNPINNED: `lock_waited` counts a marker as blank only on ASCII whitespace, so one holding only a non-ASCII space is not waiting (`text.strip()` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] remove the code of what verify-branch rejected: UNPINNED: `lock_waited` accepts only ASCII digits as a pid (`\d+` survives) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] build again what verify-branch rejected: UNPINNED: `lock_waited` accepts only ASCII digits as a pid (`\d+` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
