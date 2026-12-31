@@ -101,6 +101,18 @@ def test_open_tool_call_is_none_when_a_tool_result_answers_the_last_call_and_an_
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) is None
 
 
+def test_open_tool_call_is_none_when_the_tool_result_for_the_last_call_stands_before_it_in_the_log():
+    text = "".join(
+        json.dumps({"message": {"content": [block]}}) + "\n"
+        for block in [
+            {"type": "tool_result", "tool_use_id": "a"},
+            {"type": "tool_use", "id": "a", "name": "Read", "input": {}},
+        ]
+    )
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) is None
+
+
 def test_open_tool_call_is_none_when_the_only_tool_use_block_is_in_the_message_of_a_tool_progress_record():
     text = json.dumps({"type": "tool_progress", "message": {"content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}}) + "\n"
 
