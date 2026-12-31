@@ -1133,6 +1133,19 @@ def test_6660_an_extra_code_step_whose_report_lacks_exactly_one_reasoned_line_fo
     assert _rejected(diff)["step"] == step
 
 
+def test_6660_an_extra_code_step_with_an_unjudged_behaviour_is_a_verify_diff_reject_with_diff_switched_off(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    held = "SUITE: ok\nNOT_NEEDED: a cam lifts | nothing asks for it\n"
+    diff(step=step, skip="diff", answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=step, skip="diff", report=held)
+
+    assert code == 1, out + err
+    reason = (diff.wt / ".tdd" / "verify-diff.reason").read_text()
+    assert ("a spring recoils" in reason, "a cam lifts" in reason) == (True, False)
+    assert (fake.launched(), "step-tick.sh" in fake.names()) == ([], False)
+    assert _rejected(diff)["step"] == step
+
+
 def test_6660_the_verifier_of_a_judged_extra_code_step_is_given_the_steps_text_with_the_needed_and_not_needed_lines(
         diff):
     extra_code = importlib.import_module("veri.extra_code")
