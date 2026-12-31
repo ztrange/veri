@@ -71,3 +71,4 @@ applied | 876dfc600c4592cee79b2b058c24db7b737e510c | Long Function: Extract Func
 taken | Leaky Scope: Move Statements into Function — move the one line of `_is_bare` into `_linked_common_dir`, its only caller, in skills/tdd/scripts/veri/run_dir.py
 applied | ce9545a88f88295d0cc7b9e72cc449b6418f4076 | Leaky Scope: Move Statements into Function — move the one line of `_is_bare` into `_linked_common_dir`, its only caller, in skills/tdd/scripts/veri/run_dir.py	refactor: move the bare check into _linked_common_dir (#6670)
 taken | Leaky Scope: Move Statements into Function — move the match in `_marks_bare` into `_is_bare`, its only caller, in skills/tdd/scripts/veri/run_dir.py
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — move the match in `_marks_bare` into `_is_bare`, its only caller, in skills/tdd/scripts/veri/run_dir.py
