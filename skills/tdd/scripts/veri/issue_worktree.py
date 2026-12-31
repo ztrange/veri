@@ -118,7 +118,7 @@ def main(argv):
     registry = subprocess.run(["git", "worktree", "list", "--porcelain"], stdout=subprocess.PIPE, text=True)
     if registry.returncode != 0:
         return entry.to_contract(registry.returncode)
-    main_tree = registry.stdout.split("\n", 1)[0].removeprefix("worktree ")
+    main_tree = run_dir.main_tree()
     if argv[0] == "--remove":
         return remove_worktree(run_dir.worktree(main_tree, argv[1]))
     path = run_dir.worktree(main_tree, argv[0])
