@@ -1426,6 +1426,20 @@ def test_6715_an_unnamed_needed_line_with_a_bar_in_backticks_and_no_reason_appen
     assert behaviours == ["a cam lifts"], steps
 
 
+def test_6715_a_needed_line_for_an_unnamed_behaviour_stands_in_for_no_named_one_left_unanswered(diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    held = ("SUITE: ok\nNOT_NEEDED: a cam lifts | nothing asks for it\n"
+            "NEEDED: a pawl catches | it takes the place of the cam\n")
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=step, report=held)
+
+    assert code == 1, out + err
+    reason = (diff.wt / ".tdd" / "verify-diff.reason").read_text()
+    assert ("a spring recoils" in reason, "a cam lifts" in reason) == (True, False)
+    assert (fake.launched(), "step-tick.sh" in fake.names()) == ([], False)
+    assert _rejected(diff)["step"] == step
+
+
 def test_6660_a_refused_append_of_the_needed_steps_stops_exit_2_and_does_not_tick_the_extra_code_step(diff):
     step = importlib.import_module("veri.extra_code").step(["a cam lifts"])
     ledger = diff.wt / ".tdd" / "issue-12.md"
