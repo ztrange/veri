@@ -210,6 +210,26 @@ def test_6645_the_report_prints_one_caused_by_line_from_the_last_event_between_t
     assert [line for line in lines if line.startswith("Caused by:")] == ["Caused by: #7"]
 
 
+def test_6606_the_report_prints_one_codebase_health_line_from_the_last_event_between_the_lane_and_bail_lines(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, ONE_STEP + [
+        {"event": "codebase-health", "commit": "aaa111", "total_tests": "90", "ts": 1790000100},
+        {"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200},
+        {"event": "codebase-health", "full_source": "ci", "full_seconds": "610", "build_bytes": "4096",
+         "unit_tests": "40", "cores": "8", "commit": "bbb222", "ts": 1790000300}])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_LABEL", raising=False)
+
+    lines = render(metrics, capsys).split("\n")
+
+    at = lines.index("Lane: ready-for-agent")
+    assert lines[at:at + 3] == [
+        "Lane: ready-for-agent",
+        "Codebase health: commit=bbb222 cores=8 unit_tests=40 build_bytes=4096 full_seconds=610 full_source=ci",
+        "Bail: 1790000200 stuck"]
+    assert len([line for line in lines if line.startswith("Codebase health:")]) == 1
+
+
 def test_a_bail_or_vish_takeover_with_no_ts_prints_no_line_beside_the_ones_that_have_a_ts_6224(tmp_path, monkeypatch, capsys, metrics):
     write_log(tmp_path, ONE_STEP + [
         {"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200},

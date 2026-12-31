@@ -1669,6 +1669,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `reworded(marks)`: the journal with `step-reworded` lines applied, and the former texts.
 - `reject_outcome(reject, later)`, `reject_outcomes(marks)`, `REJECT_OUTCOMES`, `rejects_json(outcomes, wanted)`: what each REJECT verdict led to, and its counts.
 - `span(start, end)`, `whole(text)`: seconds between two readings and a whole-number mark value, both None when unknown; `metrics_fold` uses `span` and `metrics` uses `whole`.
+- `codebase_health(marks)`: the figures of the last `codebase-health` event, or None with no such event; `metrics` and `metrics_print` use it.
 
 ## metrics_tally
 - `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics_fold` uses them.

@@ -1,4 +1,5 @@
 """The report's run splitting, stage counts and REJECT outcomes, read off the event journal."""
+import event_table
 import run_end
 from metrics_sessions import COST_KEY
 
@@ -12,6 +13,16 @@ def span(start, end):
 def whole(text):
     """A mark's whole-number value as an int; None when the mark lacks it or it is not a whole number."""
     return int(text) if isinstance(text, str) and text.isdigit() else None
+
+
+def codebase_health(marks):
+    """The figures of the last `codebase-health` event in the event table's key order, or None with no such event."""
+    event = "codebase-health"
+    last = next((mark for mark in reversed(marks) if mark.get("event") == event), None)
+    if last is None:
+        return None
+    return {key: whole(last[key]) if event_table.format(event, key)[0] == "whole" else last[key]
+            for key in event_table.keys(event) if key in last}
 
 
 RUN_ENDINGS = ("done", "bail", "stop")

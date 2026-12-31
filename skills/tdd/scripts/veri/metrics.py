@@ -13,7 +13,6 @@ import os
 import sys
 import tempfile
 
-import event_table
 import metrics_fold
 import run_dir
 import run_ref
@@ -56,6 +55,7 @@ from metrics_runs import REJECT_OUTCOMES as REJECT_OUTCOMES
 from metrics_runs import RUN_ENDINGS as RUN_ENDINGS
 from metrics_runs import STAGE_ENDS as STAGE_ENDS
 from metrics_runs import STAGE_KEYS as STAGE_KEYS
+from metrics_runs import codebase_health
 from metrics_runs import cut_as_done as cut_as_done
 from metrics_runs import reject_outcome as reject_outcome
 from metrics_runs import reject_outcomes as reject_outcomes
@@ -137,16 +137,6 @@ def as_json(f):
                       if f.leaves else None,
             "codebase_health": codebase_health(f.marks),
             "total": dict(json_row(f.total, COST_COLUMNS), includes_conductor=f.total_includes_conductor)}
-
-
-def codebase_health(marks):
-    """The figures of the last `codebase-health` event in the event table's key order, or None with no such event."""
-    event = "codebase-health"
-    last = next((mark for mark in reversed(marks) if mark.get("event") == event), None)
-    if last is None:
-        return None
-    return {key: whole(last[key]) if event_table.format(event, key)[0] == "whole" else last[key]
-            for key in event_table.keys(event) if key in last}
 
 
 def conductor_json(f):
