@@ -34,7 +34,7 @@
 - [ ] fix what verify-branch rejected: UNPINNED: the bare-repository error message names the common directory ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the "is not …'s" error message names the checkout that `core.worktree` gave ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the "no checkout above it leads to …" error message names the common directory ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a linked worktree of a submodule whose path holds a backslash answers the submodule's checkout (criterion 2; the branch refuses) ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a linked worktree of a submodule whose path holds a backslash answers the submodule's checkout (criterion 2; the branch refuses) ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads a signed integer such as `+1` as bare ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads an integer with a leading zero such as `01` as bare ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` strips spaces around a section name (`[core ]`) ⟦branch-repair⟧

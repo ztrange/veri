@@ -321,6 +321,25 @@ def test_main_tree_from_files_reads_a_quoted_core_worktree_holding_a_comment_cha
         str(tmp_path / "super/lib" / name), [])
 
 
+def test_main_tree_from_files_answers_a_submodules_checkout_whose_path_holds_a_backslash_6670(
+        fake_processes, tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    common = tmp_path / "super/.git/modules/lib/a\\b"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\tbare = false\n\tworktree = ../../../../lib/a\\\\b\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "super/lib/a\\b").mkdir(parents=True)
+    (tmp_path / "super/lib/a\\b/.git").write_text("gitdir: ../../.git/modules/lib/a\\b\n")
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % admin)
+
+    assert (run_dir.main_tree_from_files(tmp_path / "outside"), started.argvs) == (
+        str(tmp_path / "super/lib/a\\b"), [])
+
+
 def test_main_tree_from_files_reads_a_core_worktree_moved_to_config_worktree_as_the_submodules_checkout_6670(
         fake_processes, tmp_path):
     run_dir = importlib.import_module("veri.run_dir")
