@@ -139,3 +139,22 @@ def test_main_tree_answers_the_checkout_from_two_levels_below_it_as_from_its_roo
     below.mkdir(parents=True)
 
     assert [run_dir.main_tree(checkout), run_dir.main_tree(below)] == [str(checkout)] * 2
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("make_checkout", [submodule, separate_git_dir], ids=["submodule", "separate-git-dir"])
+def test_journal_path_of_a_linked_worktree_in_the_layouts_git_makes_is_the_plain_clones_6672(
+        tmp_path, monkeypatch, make_checkout):
+    journal_files = importlib.import_module("veri.journal_files")
+    url = "https://github.com/acme/widgets.git"
+    plain = new_repo(tmp_path / "plain")
+    git(plain, "remote", "add", "origin", url)
+    checkout = make_checkout(tmp_path)
+    git(checkout, "remote", "set-url", "origin", url)
+    git(checkout, "worktree", "add", "-q", ".tdd/wt/12", "-b", "r")
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")
+
+    answers = [journal_files.journal_path(str(tree), "12") for tree in (plain, checkout / ".tdd" / "wt" / "12")]
+
+    assert answers == [str(tmp_path / "runs" / "acme-widgets" / "12.jsonl")] * 2
