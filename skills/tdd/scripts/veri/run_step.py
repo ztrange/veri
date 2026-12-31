@@ -222,21 +222,6 @@ def resumes(wt, n, stage):
     return any(fused.load_wait(wt, n, owner) is not None for owner in (stage, revise_stage.NAME, reroute_stage.NAME))
 
 
-def wait_for_leaf(wt):
-    """Wait until no live leaf owns <wt>, as `.tdd/leaf.owner` names it, saying `waited for leaf <name> (pid <p>)` on
-    stdout when one was: a leaf an earlier call left running keeps its outputs, never truncated by a relaunch
-    (#5044)."""
-    from leaf_alive import live_leaf
-    ownerfile = os.path.join(wt, ".tdd", "leaf.owner")
-    owner = live_leaf(ownerfile, wt)
-    if owner is None:
-        return
-    while live_leaf(ownerfile, wt) is not None:
-        SLEEP(LEAF_POLL)
-    sys.stdout.write("waited for leaf %s (pid %s)\n" % (owner[1] or "?", owner[0]))
-    sys.stdout.flush()
-
-
 def outlast_leaf(wt):
     from leaf_alive import live_leaf
     ownerfile = os.path.join(wt, ".tdd", "leaf.owner")
