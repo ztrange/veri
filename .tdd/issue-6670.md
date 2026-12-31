@@ -46,5 +46,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` strips spaces around a section name (`[core ]`) ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_config_texts` skips a `config` or `config.worktree` that is not a file ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the bare-repository error message names the common directory ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the "is not …'s" error message names the checkout that `core.worktree` gave ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: the "is not …'s" error message names the checkout that `core.worktree` gave ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the "no checkout above it leads to …" error message names the common directory ⟦branch-repair⟧

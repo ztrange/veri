@@ -39,6 +39,6 @@
 - [x] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads an integer with a leading zero such as `01` as bare ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` strips spaces around a section name (`[core ]`) ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the bare-repository error message names the common directory ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: the "is not …'s" error message names the checkout that `core.worktree` gave ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: the "is not …'s" error message names the checkout that `core.worktree` gave ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the "no checkout above it leads to …" error message names the common directory ⟦branch-repair⟧
 - [x] a linked worktree of a submodule whose path holds a `"` should answer the submodule's checkout, but `_core_setting` drops the escaped quote and keeps its backslash, so the lookup would refuse ⟦added⟧ ⟦criterion 2⟧

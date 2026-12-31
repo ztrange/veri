@@ -478,6 +478,25 @@ def test_main_tree_from_files_says_no_main_working_tree_when_core_worktree_names
             "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
 
 
+def test_main_tree_from_files_names_the_checkout_core_worktree_gave_that_is_not_the_repositorys_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    common = tmp_path / "super/.git/modules/lib/sub"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\tbare = false\n\tworktree = ../../../../lib/sub\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "super/lib/sub").mkdir(parents=True)
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "outside")
+
+    named = str(caught.value).partition("cannot be found, ")[2].partition(" is not ")[0]
+    assert named == str(tmp_path / "super/lib/sub")
+
+
 def test_main_tree_from_files_answers_a_separate_git_dir_checkout_from_a_linked_worktree_below_it_6670(
         fake_processes, tmp_path):
     run_dir = importlib.import_module("veri.run_dir")
