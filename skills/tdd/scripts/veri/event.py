@@ -1,6 +1,5 @@
 """event.sh's mark, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import collections
 import contextlib
 import dataclasses
 import errno
@@ -23,7 +22,6 @@ ISSUE = b"issue"
 CONTEXT = ((ISSUE, b"VERI_ISSUE"), (b"actor", b"VERI_ACTOR"), (b"phase", b"VERI_PHASE"),
            (b"step", b"VERI_STEP"), (b"event", None), (b"attempt", b"VERI_ATTEMPT"),
            (b"skill_commit", b"VERI_SKILL_COMMIT"))
-DOT_GIT = ".git"
 
 
 def run_program(path):
@@ -47,7 +45,7 @@ def run_clock(clock):
 def toplevel():
     here = os.getcwd()
     while True:
-        if os.path.exists(os.path.join(here, DOT_GIT)):
+        if os.path.exists(os.path.join(here, ".git")):
             return here
         parent = os.path.dirname(here)
         if parent == here:
@@ -154,18 +152,11 @@ class RunPlace:
     journal_only_on_main: bool = False
 
 
-AppendedLine = collections.namedtuple("AppendedLine", "top context event ts")
-
-
-def publish_line(appended, journal, run):
-    top, context, event, ts = appended
-    METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
-    if journal and (event in METRICS_EVENTS or (event, context.get(b"actor")) == (b"usage", b"conductor")):
-        write_metrics(top, os.fsdecode(context[ISSUE]), journal, run=run)
-        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, event)
-    elif journal and event in (b"run-alive", b"conductor-turn"):
-        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, event)
-    run_mirror.state_labels(event, tunables.read("VERI_STATE_LABEL_ISSUE"))
+def follow_ups(event, actor):
+    """Whether the event rewrites its issue's metrics file, and whether it replaces origin's run record."""
+    metrics = (event in (b"exit", b"step-done", b"bail", b"done", b"stage-end")
+               or (event, actor) == (b"usage", b"conductor"))
+    return metrics, metrics or event in (b"run-alive", b"conductor-turn")
 
 
 def append_at(place, event, fields=(), ts=None):
@@ -192,7 +183,12 @@ def append_at(place, event, fields=(), ts=None):
     if local:
         journal_files.append_once(tdd + "/events.jsonl", text)
     journal = journal_files.write_journal(top, context, text)
-    publish_line(AppendedLine(top, context, args[0], ts), journal, run=local)
+    metrics_due, record_due = follow_ups(args[0], context.get(b"actor"))
+    if journal and metrics_due:
+        write_metrics(top, os.fsdecode(context[ISSUE]), journal, run=local)
+    if journal and record_due:
+        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, args[0])
+    run_mirror.state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
     return 0
 
 
