@@ -136,3 +136,20 @@ def test_an_added_step_refused_on_an_unclaimed_unit_leaves_list_unit_and_graded_
     assert answer == (2, None)
     assert [(tmp_path / name).read_bytes() for name in names] == before
     assert [then != was for then, was in zip(applied, before, strict=True)] == [True, True, True]
+
+
+def test_a_requirements_table_moved_out_of_a_claimed_unit_into_the_list_is_reported_as_moved(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n\n## Requirements\n\n" + HEAD + A1)
+    (tmp_path / "REQUIREMENTS.md").write_text("## other.md\n\n" + HEAD + A1)
+    (tmp_path / "issue.md").write_text(ISSUE)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit",
+                        lambda path, unit: types.SimpleNamespace(code=1, out="A2: FAIL - not round\n"))
+    module = importlib.import_module("veri.skill_edit_step")
+    step = types.SimpleNamespace(issue="issue.md", unit="unit.md", flags={"--added": None, "--change": None},
+                                 undo=lambda: None)
+
+    answer = module.settle_rows(step)
+
+    assert answer == (None, (True, [("A1", "The widget is blue."), ("A2", "The widget is round.")], 1,
+                             "A2: FAIL - not round\n"))

@@ -169,7 +169,7 @@ def settle_rows(step):
     stop, verdict = _grade_before_author(step, changed)
     if stop is not None:
         return stop, None
-    return None, (False, changed.rows, *verdict)
+    return None, (changed.moved, changed.rows, *verdict)
 
 
 def _before_author(step):
