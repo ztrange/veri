@@ -353,7 +353,12 @@ def parsed_arguments(argv):
 
 def entered_root(argv):
     """chdir to <argv>'s root, else to the main working tree, and return it absolute; with neither, the cwd."""
-    root = argv[0] if argv else run_dir.main_tree(missing=None)
+    try:
+        root = argv[0] if argv else run_dir.main_tree()
+    except run_dir.NoMainTree:
+        if git.git("rev-parse", "--git-dir", capture_output=True).returncode == 0:
+            raise
+        root = None
     if root is not None:
         os.chdir(root)
     return os.path.abspath(root) if root is not None else os.getcwd()
