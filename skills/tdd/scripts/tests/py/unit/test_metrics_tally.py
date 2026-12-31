@@ -551,3 +551,13 @@ def test_green_rejects_settle_of_a_later_bail_keeps_the_route_already_given(even
     green.settle("bail", "one", {"event": "bail", "step": "one"})
 
     assert [row[2] for row in green.rows] == [route]
+
+
+def test_first_try_figures_counts_the_steps_of_each_phase_as_its_verified_steps():
+    figures = importlib.import_module("veri.metrics_verdict_figures")
+    first_verdicts = {("red", "one"): "REJECT", ("red", "two"): "REJECT", ("green", "one"): "REJECT"}
+
+    tries = figures.first_try_figures(first_verdicts, {})
+
+    assert tries == {"red": {"verified_steps": 2, "first_try_pass": 0, "revise_cycles": 0},
+                     "green": {"verified_steps": 1, "first_try_pass": 0, "revise_cycles": 0}}

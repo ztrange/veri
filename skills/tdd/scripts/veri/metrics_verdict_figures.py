@@ -1,4 +1,5 @@
 """The verdict figures of the per-run tally."""
+from metrics_verdicts import FIRST_TRY_KEYS
 
 
 class GreenRejects:
@@ -16,3 +17,10 @@ class GreenRejects:
                      if row[2] is None and (event == "bail" or (event in ("revise", "reroute") and row[0] == step))
                      else row
                      for row in self.rows]
+
+
+def first_try_figures(first_verdicts, revise_cycles):
+    tries = {}
+    for phase, _step in first_verdicts:
+        tries.setdefault(phase, dict.fromkeys(FIRST_TRY_KEYS, 0))["verified_steps"] += 1
+    return tries

@@ -1489,7 +1489,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `metrics_refactor`: the refactor and structural pass figures of a metrics report; `metrics_fold` imports it.
 - `metrics_attempts`: the attempts a run's event log spent and which were lost; `metrics_tally` imports it.
 - `metrics_verdicts`: the verdict and refactor-pass bookkeeping of the tally; `metrics_tally` imports it.
-- `metrics_verdict_figures`: the green REJECT rows of the tally (`GreenRejects`).
+- `metrics_verdict_figures`: the green REJECT rows of the tally (`GreenRejects`) and its first-try figures.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
 - `metrics_print_conductor`: the conductor's spending in a metrics report; `metrics_print` imports it.
 - `metrics_table`: the markdown table rows and headings of a metrics report; `metrics_print` and `metrics_print_conductor` import it.
@@ -1691,6 +1691,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `call_kind(block)`: the kind, `next`, `read` or `other`, of a turn making only calls like this `tool_use` block.
 - `printed_status(command, output)`: None when `command` echoes no `$?`; else the code ending `output` when the echo ends `command`, or "".
 - `INPUT_KEY`, `COMMAND_KEY`: a `tool_use` block's input key and its command key; `metrics_sessions` reads calls with them.
+
+## metrics_verdicts
+- `Verdicts`, `RefactorPasses`: the tally's verdict and refactor-pass bookkeeping; `metrics_tally` holds one of each.
+- `FIRST_TRY_KEYS`: the keys of a phase's first-try figures; `metrics_tally` and `metrics_verdict_figures` import it.
 
 ## metrics_sessions
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
