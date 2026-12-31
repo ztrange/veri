@@ -253,6 +253,12 @@ def test_6708_commands_keeps_a_carriage_return_as_an_ordinary_character_of_the_w
     assert shell_line.commands("find /\r") == [["find", "/\r"]]
 
 
+def test_6708_commands_separates_words_at_a_tab():
+    shell_line = importlib.import_module("veri.shell_line")
+
+    assert shell_line.commands("find\t/") == [["find", "/"]]
+
+
 @pytest.mark.parametrize("words, expected", [
     *[([prefix, "find", "/"], ["find", "/"]) for prefix in ("sudo", "env", "command", "exec", "nohup", "time", "nice")],
     (["sudo", "nice", "find", "/"], ["find", "/"]),
