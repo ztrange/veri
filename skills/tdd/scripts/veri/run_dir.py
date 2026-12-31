@@ -31,6 +31,13 @@ STATE_DIR = ".tdd"
 DOT_GIT = ".git"
 
 
+def _no_main_tree(missing, message, cause=None):
+    """`missing` when the caller gave one, else raises NoMainTree(message) from `cause`."""
+    if missing is not _RAISE:
+        return missing
+    raise NoMainTree(message) from cause
+
+
 def main_tree(cwd=None, *, missing=_RAISE):
     """The repository's main working tree (the first `git worktree list --porcelain` entry, or
     main_tree_from_files() when that entry is a git directory), as a str.
@@ -42,22 +49,16 @@ def main_tree(cwd=None, *, missing=_RAISE):
     try:
         answer = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=cwd, capture_output=True, text=True)
     except OSError as error:
-        if missing is not _RAISE:
-            return missing
-        raise NoMainTree(str(error)) from error
+        return _no_main_tree(missing, str(error), error)
     first = answer.stdout.split("\n", 1)[0]
     if answer.returncode or not first:
-        if missing is not _RAISE:
-            return missing
-        raise NoMainTree(f"git names no main working tree from {cwd or os.getcwd()}")
+        return _no_main_tree(missing, f"git names no main working tree from {cwd or os.getcwd()}")
     tree = first.removeprefix("worktree ")
     if tree and os.path.isfile(os.path.join(tree, "HEAD")) and not os.path.exists(os.path.join(tree, DOT_GIT)):
         try:
             return main_tree_from_files(cwd)
         except FileNotFoundError as error:
-            if missing is not _RAISE:
-                return missing
-            raise NoMainTree(str(error)) from error
+            return _no_main_tree(missing, str(error), error)
     return tree
 
 
