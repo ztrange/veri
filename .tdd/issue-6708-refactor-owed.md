@@ -40,3 +40,4 @@ applied | b2b5c20d525063d942a0e075eb4be6910a642816 | Leaky Scope: Move Statement
 taken | Leaky Scope: Move Statements into Function — move `XARGS_VALUED` in `command_prefix.py` into `without`, its only user
 applied | aebe46586cd8002b1f7dc21909fe24e25714f5b2 | Leaky Scope: Move Statements into Function — move `XARGS_VALUED` in `command_prefix.py` into `without`, its only user	chore: record the structural pass's taken candidate (#6708)
 taken | Leaky Scope: Move Statements into Function — move `past_prefixes` in `command_prefix.py` inside `without`, its only caller
+applied | 726de398f5fc9befcb07530966110975cabdda57 | Leaky Scope: Move Statements into Function — move `past_prefixes` in `command_prefix.py` inside `without`, its only caller	chore: record the structural pass's taken candidate (#6708)
