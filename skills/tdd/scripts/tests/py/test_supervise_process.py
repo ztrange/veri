@@ -849,8 +849,8 @@ def group_alive(pgid):
 
 @pytest.mark.process("a real sleep killed and left unreaped beside a real running sleep, both asked about by ps")
 def test_real_kill_teardown_counts_a_killed_but_unreaped_pid_as_gone_and_a_running_one_as_alive_5489():
-    running = subprocess.Popen(["sleep", "30"])
-    killed = subprocess.Popen(["sleep", "30"])
+    running = subprocess.Popen(["/bin/sleep", "30"])
+    killed = subprocess.Popen(["/bin/sleep", "30"])
     try:
         killed.kill()
         os.waitid(os.P_PID, killed.pid, os.WEXITED | os.WNOWAIT)
@@ -863,8 +863,8 @@ def test_real_kill_teardown_counts_a_killed_but_unreaped_pid_as_gone_and_a_runni
 
 @pytest.mark.process("a real sleep leading its own group, killed and left unreaped, beside a running one leading another")
 def test_real_kill_teardown_counts_a_group_whose_only_member_is_unreaped_as_gone_and_one_with_a_running_member_as_alive_5489():
-    running = subprocess.Popen(["sleep", "30"], start_new_session=True)
-    killed = subprocess.Popen(["sleep", "30"], start_new_session=True)
+    running = subprocess.Popen(["/bin/sleep", "30"], start_new_session=True)
+    killed = subprocess.Popen(["/bin/sleep", "30"], start_new_session=True)
     try:
         killed.kill()
         os.waitid(os.P_PID, killed.pid, os.WEXITED | os.WNOWAIT)
