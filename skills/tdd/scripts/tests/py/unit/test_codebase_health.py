@@ -49,6 +49,21 @@ def test_in_a_repository_with_no_tracked_py_file_and_no_root_go_mod_prints_nothi
     assert (code, out, bool(err.strip())) == (3, "", True)
 
 
+def test_a_repository_with_no_tracked_py_file_and_its_only_go_mod_in_a_subfolder_prints_nothing_and_exits_3(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"README.md": "# notes\n",
+             "tools/go.mod": "module example.test/tools\n",
+             "tools/main.go": "package main\nfunc main() {}\n"}
+    (tmp_path / "tools").mkdir()
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, out) == (3, "")
+
+
 def test_counts_the_code_files_over_400_lines_and_the_test_files_over_1000(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {"at_limit.py": 400, "past_limit.py": 401, "test_at_limit.py": 1000, "test_past_limit.py": 1001}
