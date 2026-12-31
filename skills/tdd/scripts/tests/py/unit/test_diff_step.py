@@ -1131,3 +1131,23 @@ def test_6660_an_extra_code_step_whose_report_lacks_exactly_one_reasoned_line_fo
     assert ("a spring recoils" in reason, "then rests" in reason) == (True, False)
     assert (fake.launched(), "step-tick.sh" in fake.names()) == ([], False)
     assert _rejected(diff)["step"] == step
+
+
+def test_6660_the_verifier_of_a_judged_extra_code_step_is_given_the_steps_text_with_the_needed_and_not_needed_lines(
+        diff):
+    extra_code = importlib.import_module("veri.extra_code")
+    step = extra_code.step(["a cam lifts", "a spring recoils"])
+    needed = "NEEDED: a cam lifts | the goal asks for it"
+    not_needed = "NOT_NEEDED: a spring recoils | nothing asks for it"
+    held = "MARKER-6660 why I did it\nSUITE: make unit 1 passed\n%s\n%s\n" % (needed, not_needed)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+
+    assert (code, fake.launched()) == (3, ["verdict-diff"]), out + err
+    args = fake.call("detach-leaf.sh")[1]
+    judged = args[args.index("--step") + 1]
+    assert [line in judged for line in (needed, not_needed)] == [True, True], judged
+    assert (extra_code.recognises(judged), "MARKER-6660" in judged, "SUITE:" in judged) == (True, False, False)
+    record = (diff.wt / ".tdd" / "issue-12-diff-step-wait").read_text()
+    ledger = (diff.wt / ".tdd" / "issue-12.md").read_text()
+    assert ("the goal asks for it" in record, ledger) == (False, LEDGER % step)

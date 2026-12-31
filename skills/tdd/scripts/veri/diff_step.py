@@ -161,9 +161,13 @@ def verify(step_run, settled):
     return launch_judge(step_run, settled)
 
 
+def judgement_lines(step_run):
+    return fused.report("verify", step_run.wt, ".tdd/%s.out" % step_run.values["leaf"], "NEEDED", "NOT_NEEDED",
+                        every=True)
+
+
 def reject_unjudged(step_run):
-    report = fused.report("verify", step_run.wt, ".tdd/%s.out" % step_run.values["leaf"], "NEEDED", "NOT_NEEDED",
-                          every=True)
+    report = judgement_lines(step_run)
     missing = extra_code.unjudged(step_run.step, report["NEEDED"] + report["NOT_NEEDED"])
     if missing:
         reject(step_run, "verify", "".join(
@@ -211,8 +215,12 @@ def text_to_judge(step_run):
 
 
 def judged_text(step_run):
-    """The verifier's step text, a removal or owed-refactor step's rewritten; None as judged_removal."""
+    """The verifier's step text, a removal or owed-refactor step's rewritten, an extra-code step's with its leaf's
+    NEEDED: and NOT_NEEDED: lines; None as judged_removal."""
     judged = step_run.step
+    if extra_code.recognises(judged):
+        report = judgement_lines(step_run)
+        judged = extra_code.judged(judged, ["%s: %s" % (key, value) for key in report for value in report[key]])
     if has_kind(step_run.step, "⟦redundant-case⟧"):
         judged = judged_removal(step_run)
     if judged is not None and has_kind(step_run.step, OWED_REFACTOR_MARK):

@@ -34,3 +34,9 @@ def unjudged(step, lines):
             if line[bar.end():].strip():
                 judged.append(key(line[:bar.start()]))
     return [behaviour for behaviour in behaviours if judged.count(key(behaviour)) != 1]
+
+
+def judged(step, lines):
+    """<step> with <lines> before its trailing markers, so that it is still recognised."""
+    markers = ledger.trailing_markers(step)
+    return "\n".join((step.removesuffix(markers), *lines, markers))
