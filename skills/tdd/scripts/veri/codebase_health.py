@@ -342,15 +342,15 @@ def repository_figures(names):
     language = GO_SUFFIX if GO_MOD in names else PYTHON_SUFFIX
     reasons = {}
     figures, functions, go_unit_tests, go_code_files = tally_files(names, language, reasons)
-    figures.update(with_fast_command(reasons, fast_run_figures, functions) if language == PYTHON_SUFFIX
-                   else with_fast_command(reasons, go_fast_run_figures, go_unit_tests, go_code_files))
     if language == PYTHON_SUFFIX:
+        figures.update(with_fast_command(reasons, fast_run_figures, functions))
         figures.pop(TOTAL_TESTS, None)
         figures.update(python_total_tests(reasons))
         figures.update(package_count("dependencies", reasons, names))
         figures.update(package_count("dependencies_direct", reasons, names))
         figures.update(build_bytes(names, reasons))
     else:
+        figures.update(with_fast_command(reasons, go_fast_run_figures, go_unit_tests, go_code_files))
         figures.setdefault(TOTAL_TESTS, 0)
         figures.update(go_dependencies(reasons))
         figures.update(go_build_bytes(reasons))
