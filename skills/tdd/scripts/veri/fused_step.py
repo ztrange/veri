@@ -292,8 +292,20 @@ def plan_commit_commands(path, subject):
 
 def append_repair(here, texts, subject):
     """insert_after the ledger's last step."""
-    lines = read_ledger(run_dir.ledger(here.wt, here.n)).split("\n")
-    return insert_after(here, [line for line in lines if STEP_RE.fullmatch(line)][-1], texts, subject)
+    return insert_after(here, last_step(here.wt, here.n), texts, subject)
+
+
+def last_step(wt, n):
+    """The ledger's last step line."""
+    return [line for line in read_ledger(run_dir.ledger(wt, n)).split("\n") if STEP_RE.fullmatch(line)][-1]
+
+
+def insert_at_tick(step_run, anchor, texts, subject):
+    """insert_after ahead of the tick, nothing with no <texts>; a refusal is a stop with exit 2."""
+    if not texts:
+        return
+    if insert_after(StageRun("tick", step_run.wt, step_run.n), anchor, texts, subject) != 0:
+        raise Stop("tick", "add-ledger-step.sh refused the steps of `%s`" % subject, 2)
 
 
 def insert_after(here, anchor, texts, subject):
