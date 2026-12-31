@@ -972,3 +972,23 @@ def test_main_tree_from_files_reads_a_bare_mark_before_any_section_header_as_not
     (tmp_path / "main/.git/config").write_text("\tbare = true\n[core]\n\trepositoryformatversion = 0\n")
 
     assert run_dir.main_tree_from_files(tmp_path / "linked") == str(tmp_path / "main")
+
+
+def test_main_tree_from_files_does_not_read_config_once_config_worktree_marks_the_repository_bare_6670(
+        monkeypatch, tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    lay_out(tmp_path, str(tmp_path / "main/.git/worktrees/linked"))
+    (tmp_path / "main/.git/config.worktree").write_text("[core]\n\tbare = true\n")
+    (tmp_path / "main/.git/config").write_text("[core]\n\trepositoryformatversion = 1\n")
+
+    def unreadable(path, *args, **kwargs):
+        if os.path.basename(path) == "config":
+            raise PermissionError("unreadable")
+        return open(path, *args, **kwargs)
+
+    monkeypatch.setattr(run_dir, "open", unreadable, raising=False)
+
+    with pytest.raises(OSError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "linked")
+
+    assert (type(caught.value), str(caught.value).endswith(" is bare")) == (FileNotFoundError, True)
