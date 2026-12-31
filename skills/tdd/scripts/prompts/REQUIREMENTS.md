@@ -1406,8 +1406,7 @@
 | ID | Requirement | Why |
 |---|---|---|
 | RPD1 | The fragment says this step deletes the pins, the cases the run's Surround commits added, and asks for at least one line `CALLER_BREAK: <file> \| <old> \| <new>` for each non-test file the migrate step changed and the run did not add: a literal replacement, `<old>` occurring exactly once in `<file>`, that breaks how that file uses the new component (another argument, another result), or `CALLER_BREAK: <file> \| none` for a file that uses no component. It says a `\|` inside `<old>` or `<new>` is escaped with a backslash. | Only a break shows whether a case that is left notices the use, and the script needs it literal. |
-| RPD2 | It says a script runs each break against the tests left and rejects the step when nobody notices one; that the leaf keeps one pin that notices such a use, unchanged and in its place, and deletes every other pin; and that no pin is kept for a behaviour of the component or for a use another case notices. | One case per use is enough, and the component has its own cases (PRD 063 D4). |
-| RPD3 | It asks for one line `KEPT_PIN: <test file>::<case>` per kept pin and none when no pin is kept. | A pin left with no line is one the step forgot to delete. |
+| RPD2 | It says a script runs each break against the tests left, that a use nobody notices is built again test first by later steps, and that the leaf deletes every pin and keeps none, whatever the breaks would show. | A pin is a test written after its code, so none stays (the owner, 2026-12-30). |
 
 ## skills/tdd/scripts/prompts/_verify-diff-retire-pins.md
 
