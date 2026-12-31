@@ -1096,7 +1096,7 @@ def marker_holds_the_clocks(marker):
     """Whether `Clocks.lock_wait`, reading <marker>, takes 100 s off a 100 s hard timeout."""
     import leaf_watch
     watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
-    clocks = leaf_watch.Clocks(os.devnull, str(marker), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(os.devnull, str(marker), watch, leaf_watch.Start("1000", 1000))
     clocks.lock_wait(1100, 1100)
     return clocks.stuck_reason(1100, 1100, os.getpid()) == ""
 

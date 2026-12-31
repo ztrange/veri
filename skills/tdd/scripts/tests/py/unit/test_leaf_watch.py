@@ -44,7 +44,7 @@ def fake_clock(monkeypatch, leaf_watch, step, on_pause=lambda t: None):
 def waits_on(leaf_watch, marker):
     """Whether `Clocks.lock_wait`, reading <marker>, takes 100 s off a 100 s hard timeout."""
     watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
-    clocks = leaf_watch.Clocks(str(marker.parent / "log"), str(marker), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(str(marker.parent / "log"), str(marker), watch, leaf_watch.Start("1000", 1000))
     clocks.lock_wait(1100, 1100)
     return clocks.stuck_reason(1100, 1100, 4242) == ""
 
@@ -167,7 +167,7 @@ def test_clocks_lock_wait_takes_the_wait_off_the_hard_timeout(monkeypatch, tmp_p
     if waiting:
         (tmp_path / "wait").write_text("")
     watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
-    clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
     clocks.lock_wait(1100, 1100)
 
@@ -178,7 +178,7 @@ def test_clocks_silence_window_leaves_out_a_suspension(monkeypatch, tmp_path, le
     monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: "1000")
     monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: None)
     watch = leaf_watch.Watch(True, "100000", "100", "1", 0.0)
-    clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
     clocks.lock_wait(1500, 1050)
 
@@ -209,7 +209,7 @@ def test_how_it_ended_answers_from_the_exit_code_file_then_from_the_leaf(
     watch = leaf_watch.Watch(False, "100", "180", "1", 0.0)
     launch = types.SimpleNamespace(name="exp-leaf", log=str(tmp_path / "log"), rcfile=str(rcfile), watch=watch)
     holder = types.SimpleNamespace(seen={})
-    clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
     try:
         answer = leaf_watch.watch_leaf(holder, launch, a_leaf(ended), clocks, 0)
@@ -245,7 +245,7 @@ def watched(monkeypatch, tmp_path, leaf_watch, timeout):
     watch = leaf_watch.Watch(False, timeout, "180", "7", 2.5)
     launch = types.SimpleNamespace(name="exp-leaf", log=str(tmp_path / "log"), rcfile=str(rcfile), watch=watch)
     holder = types.SimpleNamespace(seen={})
-    clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
     answer = leaf_watch.watch_leaf(holder, launch, a_leaf(), clocks, 0)
 
@@ -272,7 +272,7 @@ def test_clocks_stuck_reason_leaves_a_very_deeply_nested_line_after_one_with_tex
     log = tmp_path / "log"
     log.write_text("text\n" + "[" * 100_000 + "\n")
     watch = leaf_watch.Watch(True, "1000", "180", "1", 0.0)
-    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
     assert clocks.stuck_reason(1000, 1000, 4242) == ""
 
@@ -284,7 +284,7 @@ def test_clocks_stuck_reason_parses_a_very_deeply_nested_new_line_though_the_cpu
     log = tmp_path / "log"
     log.write_text("[" * 100_000 + "\n")
     watch = leaf_watch.Watch(True, "1000", "180", "1", 0.0)
-    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
     with pytest.raises(RecursionError):
         clocks.stuck_reason(1000, 1000, 4242)
@@ -300,7 +300,7 @@ def test_clocks_stuck_reason_counts_new_text_as_activity_only_on_the_turn_that_f
     log = tmp_path / "log"
     log.write_text("")
     watch = leaf_watch.Watch(True, "100000", "100000", "1", 0.0)
-    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
     clocks.stuck_reason(1000, 1000, 4242)
     log.write_text(new_lines)
 

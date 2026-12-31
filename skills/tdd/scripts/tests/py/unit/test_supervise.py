@@ -1118,7 +1118,7 @@ def test_clocks_stuck_reason_reports_the_idle_tool_over_the_silent_log_when_both
     monkeypatch.setattr(leaf_watch, "mtime_of", lambda _log: "1000")
     monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: 7.0)
     watch = leaf_watch.Watch(True, "100000", "100", "1", 0.0, "100")
-    clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, "1000", 1000)
+    clocks = leaf_watch.Clocks(str(tmp_path / "log"), str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
 
     reasons = [clocks.stuck_reason(t, t, 4242) for t in (1000, 1101)]
 
