@@ -22,7 +22,6 @@ NAME = "measure-health"
 SCRIPT = NAME + ".sh"
 USAGE = "usage: %s <n>" % SCRIPT
 MEASUREMENT = "codebase-health.sh"
-TOTAL_SECONDS = "600"
 
 
 def main(argv):
@@ -94,6 +93,7 @@ def run(n):
     wt = settled["worktree"]
     name = "issue-%s-codebase-health" % n
     detach = fused.script("detach-command.sh")
+    total_seconds = "600"
     if fused.load_wait(wt, n, NAME) is None:
         with contextlib.redirect_stderr(io.StringIO()):
             started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt)[0]
@@ -101,7 +101,7 @@ def run(n):
             sys.stderr.write("%s: the measurement could not be started\n" % SCRIPT)
             return 0
         fused.save_wait(wt, n, NAME, name, {})
-    waited, code, _ = fused.call(detach, "wait", name, "--total", TOTAL_SECONDS, cwd=wt, err=".tdd/%s.wait.err" % name)
+    waited, code, _ = fused.call(detach, "wait", name, "--total", total_seconds, cwd=wt, err=".tdd/%s.wait.err" % name)
     fused.wait_over(waited, name, fused.wait_record(wt, n, NAME))
     if waited == 2:
         sys.stderr.write("%s: the measurement was given up\n" % SCRIPT)
