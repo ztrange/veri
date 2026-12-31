@@ -1,6 +1,7 @@
 """Whether the inputs a leaf was launched with are usable."""
 import os
 
+import stop_modes
 import stop_requested
 import tunables
 
@@ -22,6 +23,6 @@ def unusable(argv, step):
     if os.path.isfile(stop_requested.FILE):
         with open(stop_requested.FILE) as requested:
             mode = requested.read().strip()
-        if mode in ("at-leaf", "now"):
+        if mode in stop_modes.STOP_MODES[1:]:
             return f"a stop ({mode}) is pending"
     return None
