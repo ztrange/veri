@@ -1,4 +1,5 @@
 """The ledger step that removes the code of the behaviours a branch REJECT left unpinned."""
+import os
 import re
 
 import ledger
@@ -52,6 +53,14 @@ def removed(plan):
     return [behaviour for body in bodies
             for behaviour in named(body.removesuffix(ledger.trailing_markers(body)))
             if key(behaviour) in found]
+
+
+def removed_listing(spec):
+    """What follows an extra-code fragment: the behaviours the ledger beside <spec> records as removed."""
+    path = re.sub(r"-spec\.md$", ".md", spec)
+    behaviours = removed(ledger.read_ledger(path)) if os.path.exists(path) else []
+    listed = "".join(f"\n- {behaviour}" for behaviour in behaviours)
+    return f"\n\nBehaviours this run has already removed:{listed}".encode()
 
 
 def repairs(step, needed):

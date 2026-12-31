@@ -249,7 +249,7 @@ def _diff_paragraphs(request):
         supersede = _read(f"{PROMPTS}/_verify-diff-frozen.md").replace(b"{{FROZEN_EDIT}}", os.fsencode(sha)) + b"\n"
     markers = trailing_markers(request.step_arg)
     if extra_code.recognises(request.step_arg):
-        extra = _read(f"{PROMPTS}/_verify-diff-extra-code.md") + b"\n"
+        extra = _read(f"{PROMPTS}/_verify-diff-extra-code.md") + extra_code.removed_listing(request.spec_arg) + b"\n"
         return ((supersede_slot, supersede), (step_kind_slot, extra)), None
     if request.phase != "diff" or not carries_mark(markers, "lint-repair"):
         return ((supersede_slot, supersede), (step_kind_slot, b"")), None
