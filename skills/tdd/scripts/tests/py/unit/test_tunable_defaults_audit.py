@@ -26,20 +26,15 @@ EXEMPT = {
         "VERI_POLL, default 10 here, 1 elsewhere: two purposes, two defaults, declined",
     ("parallel_conductors.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
-    ("leaf_watch.py", "VERI_POLL"):
-        "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
     ("leaf_signs.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
     ("wait_ci.py", "VERI_POLL"):
-        "VERI_POLL, default 10 here, 1 in leaf_watch.py and wait_leaf.py: two purposes, declined",
+        "VERI_POLL, default 10 here, 1 in leaf_signs.py and wait_leaf.py: two purposes, declined",
     ("wait_leaf.py", "VERI_POLL"):
         "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
     ("build_develop_prompt.py", "VERI_ISSUE"):
         "a run-context field the conductor exports, not a tunable: `or \"\"` states no default, only its absence",
 }
-
-# Holds only while #6633 moves the read from leaf_watch.py to leaf_signs.py.
-MOVING = {("leaf_watch.py", "VERI_POLL"), ("leaf_signs.py", "VERI_POLL")}
 
 
 class _AnyVeri:
@@ -146,7 +141,7 @@ def test_no_module_writes_a_literal_default_for_any_veri_name(veri_modules_index
             found[(f"{module}.py", name)] = found.get((f"{module}.py", name), []) + [line]
 
     assert {key: lines for key, lines in found.items() if key not in EXEMPT} == {}
-    assert set(EXEMPT) - MOVING == set(found) - MOVING, "an exemption names a site that no longer writes a literal default"
+    assert set(EXEMPT) == set(found), "an exemption names a site that no longer writes a literal default"
     assert all(EXEMPT.values())
 
 
