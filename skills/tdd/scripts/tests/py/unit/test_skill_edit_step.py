@@ -4027,7 +4027,7 @@ def test_a_refused_added_step_on_an_unclaimed_unit_puts_back_the_requirements_li
 
     assert (code, err) == (
         2, "added step names a unit no requirements list claims, so nothing would change: paint it\n"), out
-    assert (path.read_text() if path.exists() else None) == listing
+    assert (path.read_bytes() if path.exists() else None) == (None if listing is None else listing.encode())
 
 
 def test_a_refused_added_step_on_an_unclaimed_unit_puts_back_the_unit_file_6710(tmp_path, skill_edit, run_cli):
