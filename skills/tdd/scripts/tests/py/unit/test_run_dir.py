@@ -444,3 +444,19 @@ def test_main_tree_from_files_does_not_continue_a_comment_line_ending_in_a_backs
         run_dir.main_tree_from_files(tmp_path / "bwt")
 
     assert str(caught.value).endswith(" is bare")
+
+
+def test_main_tree_from_files_reads_a_bare_mark_under_a_section_name_in_any_case_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (tmp_path / "project" / ".git" / "config").write_text("[CoRe]\n\tbare = true\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "bwt")
+
+    assert str(caught.value).endswith(" is bare")
