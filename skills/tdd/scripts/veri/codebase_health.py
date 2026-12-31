@@ -293,10 +293,13 @@ def tally_files(names, language, reasons):
             continue
         kind = "test" if is_test_file(name) else code_kind
         lost = (f"{kind}_lines", f"{kind}_files_over")
-        if language == GO_SUFFIX and name.endswith(f"_test{GO_SUFFIX}"):
-            lost += (TOTAL_TESTS, "unit_tests")
-        with reading(name, reasons, *lost):
-            go_unit_tests += count_file(name, kind, line_limits[kind], figures)
+        tests_lost = ((TOTAL_TESTS, "unit_tests")
+                      if language == GO_SUFFIX and name.endswith(f"_test{GO_SUFFIX}") else ())
+        with reading(name, reasons, *lost, *tests_lost):
+            try:
+                go_unit_tests += count_file(name, kind, line_limits[kind], figures)
+            except UnicodeDecodeError as error:
+                reasons.update(dict.fromkeys(tests_lost, f"{name}: {error}"))
         if kind != code_kind or not name.endswith(language):
             continue
         with reading(name, reasons, "functions"):

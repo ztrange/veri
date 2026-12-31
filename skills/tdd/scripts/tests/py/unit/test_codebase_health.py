@@ -163,6 +163,32 @@ def test_a_tracked_go_test_file_missing_from_the_working_tree_leaves_total_tests
     assert (code, [key for key in absent if key in printed], named) == (0, [], dict.fromkeys(absent, 1))
 
 
+def test_a_go_test_file_that_is_not_utf_8_leaves_only_total_tests_and_unit_tests_out_and_names_each_in_one_stderr_line(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    (tmp_path / "go.mod").write_text("module example.test/m\n")
+    (tmp_path / "main.go").write_text("package main\nfunc main() {}\n")
+    (tmp_path / "main_test.go").write_text("package main\nfunc TestOne(t *testing.T) {}\n")
+    (tmp_path / "wide_test.go").write_bytes("package main\nfunc TestTwo(t *testing.T) {}".encode("utf-16"))
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "go.mod\0main.go\0main_test.go\0wide_test.go\0", ""),
+                            fast_in_a_shell: (0, "ok  \texample.test/m\t0.01s\n", ""),
+                            "go tool cover": (0, "example.test/m/main.go:2:\tmain\t100.0%\n", ""),
+                            "go list": (0, "", "")},
+                           default=(1, "", ""))
+    others = {"commit": SHA, "cores": 2, "unit_seconds": 0, "functions": 1, "functions_tested": 1,
+              "code_files": 1, "code_lines": 2, "test_files": 2, "test_lines": 4, "code_files_over": 0,
+              "test_files_over": 0, "dependencies": 0, "dependencies_direct": 0}
+    absent = ("total_tests", "unit_tests")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = {key: len([line for line in err.splitlines() if re.search(rf"\b{key}\b", line)]) for key in absent}
+    assert (code, json.loads(out or "{}"), named) == (0, others, dict.fromkeys(absent, 1))
+
+
 def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree_keeps_total_tests_and_unit_tests(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "go.mod").write_text("module example.test/m\n")
