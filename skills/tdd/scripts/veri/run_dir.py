@@ -75,7 +75,7 @@ def _core_setting(config, key):
             section, line = header.group(1).strip().lower(), line[header.end():]
         setting = re.fullmatch(rf'\s*{key}\s*(?:=\s*((?:"[^"]*"|.)*?))?\s*(?:[#;].*)?', line, re.IGNORECASE)
         if section == "core" and setting:
-            found = "true" if setting.group(1) is None else setting.group(1).replace('"', "").replace("\\\\", "\\")
+            found = "true" if setting.group(1) is None else re.sub(r'\\([\\"])|"', r"\1", setting.group(1))
     return found
 
 
