@@ -183,7 +183,10 @@ def print_outcome(f):
     for label, at, what in f.bails_and_switches:
         print("%s: %s %s" % (label, at, what or UNKNOWN))
     if f.leaves:
-        print("Rework: rejected=%(rejected).2f repairs=%(repairs).2f lost=%(lost).2f" % f.rework)
+        line = "Rework: rejected=%(rejected).2f repairs=%(repairs).2f lost=%(lost).2f" % f.rework
+        if f.conductor_priced:
+            line += " conductor=0.00 total=%.2f" % f.total[DOLLARS]
+        print(line)
     if f.caused_by:
         print("Caused by: #%s" % f.caused_by)
     if f.flaked:
