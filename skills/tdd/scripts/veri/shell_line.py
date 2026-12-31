@@ -5,17 +5,16 @@ Interface:
 """
 import shlex
 
-SEPARATORS = "();<>|&\n"
-
 
 def commands(line):
-    lexer = shlex.shlex(line, posix=True, punctuation_chars=SEPARATORS)
+    separators = "();<>|&\n"
+    lexer = shlex.shlex(line, posix=True, punctuation_chars=separators)
     lexer.whitespace = " \t"
     lexer.whitespace_split, lexer.commenters = True, ""
     found = [[]]
     try:
         for word in lexer:
-            if word.strip(SEPARATORS):
+            if word.strip(separators):
                 found[-1].append(word)
             else:
                 found.append([])
