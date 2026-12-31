@@ -76,7 +76,7 @@
 - [ ] a turn whose Bash command starts with a word that only holds a `NAME=` further on, as `./x=1 cat a` does, is `other`, not `read` ⟦passes-at-base⟧ ⟦added⟧
 - [ ] a turn whose `sed` argument only holds the in-place flag further on, as `sed s/x-i/y/ a` does, is `read` ⟦passes-at-base⟧ ⟦added⟧
 - [x] a turn whose Bash command joins a veri script to another command by `&` with no space after it, as `$S/a.sh 1&git status` does, is `other`, not `next`, after a result that exited 0 ⟦added⟧
-- [ ] a turn whose Bash command runs only a veri script and redirects its output with `>&2` is `next`, not `other`, after a result that exited 0, since the `&` of a redirect joins nothing ⟦added⟧
+- [x] a turn whose Bash command runs only a veri script and redirects its output with `>&2` is `next`, not `other`, after a result that exited 0, since the `&` of a redirect joins nothing ⟦added⟧
 - [ ] a turn whose `sed` command writes a file through its `w` command, as `sed -n "/x/w out" a` does, is `other`, not `read` ⟦added⟧
 - [ ] a turn whose `sed` pattern only holds the letter `w`, as `sed -n "/word/p" a` does, writes no file and is `read`, not `other` ⟦added⟧
 - [ ] a turn whose `sed` command writes a file through the `w` flag of its `s` command, as `sed "s/a/b/w out" a` does, is `other`, not `read` ⟦added⟧
