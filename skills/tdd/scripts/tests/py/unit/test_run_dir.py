@@ -348,3 +348,20 @@ def test_main_tree_from_files_says_no_main_working_tree_when_core_worktree_names
     message = str(caught.value)
     assert (type(caught.value), len(message.splitlines()), str(tmp_path / "outside") in message,
             "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
+
+
+def test_main_tree_from_files_answers_a_separate_git_dir_checkout_from_a_linked_worktree_below_it_6670(
+        fake_processes, tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    common = tmp_path / "sepgit"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\trepositoryformatversion = 0\n\tbare = false\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "sep/.tdd/wt/12").mkdir(parents=True)
+    (tmp_path / "sep/.git").write_text("gitdir: %s\n" % common)
+    (tmp_path / "sep/.tdd/wt/12/.git").write_text("gitdir: %s\n" % admin)
+
+    assert (run_dir.main_tree_from_files(tmp_path / "sep/.tdd/wt/12"), started.argvs) == (str(tmp_path / "sep"), [])

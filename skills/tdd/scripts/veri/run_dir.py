@@ -99,7 +99,8 @@ def main_tree_from_files(start=None):
     """The main working tree above `start` (default: the current directory), found by reading `.git`
     files, starting no process: walks up to the first `.git`; a directory is the tree itself, as is a file
     naming a gitdir that holds `objects`; any other gitdir's `commondir` leads to the common directory, whose
-    `config.worktree` or `config` may name the main tree as `core.worktree`, else the main tree holds it.
+    `config.worktree` or `config` may name the main tree as `core.worktree`, else it is the nearest directory
+    above whose `.git` leads there, else the one holding the common directory.
     No `.git` up to the root answers `start` itself. OSError when a linked gitdir
     has no readable `commondir`, it leads to a bare repository, or `core.worktree` names no checkout of it."""
     directory = _first_upward(
@@ -131,6 +132,13 @@ def main_tree_from_files(start=None):
         if os.path.realpath(_gitdir(checkout)) != os.path.realpath(common):
             raise FileNotFoundError(f"{lost} {checkout} is not {common}'s")
         return checkout
+
+    def leads_to_common(candidate):
+        return os.path.realpath(_gitdir(candidate)) == os.path.realpath(common)
+
+    above = _first_upward(directory, leads_to_common)
+    if leads_to_common(above):
+        return above
     return os.path.dirname(os.path.normpath(common))
 
 
