@@ -44,3 +44,4 @@
 - [x] a linked worktree of a submodule whose path holds a `"` should answer the submodule's checkout, but `_core_setting` drops the escaped quote and keeps its backslash, so the lookup would refuse ⟦added⟧ ⟦criterion 2⟧
 - [ ] fix what verify-branch rejected: UNPINNED: an `OSError` from reading the common directory's `config` or `config.worktree` passes through to the caller (swallowing it in `_config_texts` turns no case red) ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a checkout whose git directory holds `objects` answers itself without consulting `core.worktree` (disabling the `if own: return None` branch in `_linked_common_dir` turns no case red) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_snapshot_drift.py — FAILED test_drift_says_why_when_the_main_tree_cannot_be_found[gitdir-does-not-exist]: assert answer.endswith(error_text(gone)) ⟦suite-repair⟧
