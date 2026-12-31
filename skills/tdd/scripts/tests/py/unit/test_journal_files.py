@@ -61,6 +61,18 @@ def test_journal_path_names_the_issues_journal_and_is_none_without_an_issue_or_a
     assert (journal_files.journal_path(clone, ""), journal_files.journal_path(anonymous, "42")) == (None, None)
 
 
+def test_journal_path_of_a_separate_git_dir_checkout_is_the_plain_clones_6672(tmp_path):
+    clone = make_clone(tmp_path / "clone")
+    gitdir = tmp_path / "sepgit"
+    (gitdir / "objects").mkdir(parents=True)
+    (gitdir / "config").write_text(ORIGIN)
+    separate = tmp_path / "sep"
+    separate.mkdir()
+    (separate / ".git").write_text(f"gitdir: {gitdir}\n")
+
+    assert journal_files.journal_path(str(separate), "12") == journal_files.journal_path(clone, "12")
+
+
 @pytest.mark.parametrize("given, who", [({}, "status.sh"), ({"who": "report.sh"}, "report.sh")])
 def test_journals_reads_each_journal_in_path_order_and_says_the_torn_line(tmp_path, monkeypatch, capsys, given, who):
     clone = make_clone(tmp_path / "clone")
