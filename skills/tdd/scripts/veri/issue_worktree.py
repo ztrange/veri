@@ -124,19 +124,23 @@ def main(argv):
         return entry.refuse(str(lost), prefix=PREFIX)
     if argv[0] == "--remove":
         return remove_worktree(run_dir.worktree(main_tree, argv[1]))
-    path = run_dir.worktree(main_tree, argv[0])
-    if "worktree " + path in registry.stdout.split("\n"):
-        return hand_back(path)
-    branch = "tdd/%s-%s" % (argv[0], argv[1])
-    holder = checkout_holder(registry.stdout, branch)
+    checkout = Checkout(run_dir.worktree(main_tree, argv[0]), "tdd/%s-%s" % (argv[0], argv[1]), main_tree)
+    return provide_checkout(checkout, registry.stdout, guarded_take_over if take_over else ordinary_cut)
+
+
+def provide_checkout(checkout, registry, cut):
+    """Hand back <checkout> when <registry> lists it, refuse a branch checked out elsewhere, else <cut> it."""
+    if "worktree " + checkout.path in registry.split("\n"):
+        return hand_back(checkout.path)
+    holder = checkout_holder(registry, checkout.branch)
     if holder:
         sys.stderr.write("issue-worktree: branch %s is already checked out in %s"
-                         " — another conductor owns it\n" % (branch, holder))
+                         " — another conductor owns it\n" % (checkout.branch, holder))
         return 2
-    with seeded_log_set_aside(path):
-        code = (guarded_take_over if take_over else ordinary_cut)(Checkout(path, branch, main_tree))
+    with seeded_log_set_aside(checkout.path):
+        code = cut(checkout)
     if code == 0:
-        pinned_scripts.give_to_leaf_user(path)
+        pinned_scripts.give_to_leaf_user(checkout.path)
     return code
 
 
