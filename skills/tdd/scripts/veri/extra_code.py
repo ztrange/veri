@@ -58,7 +58,7 @@ def removed_listing(spec):
     """What follows an extra-code fragment: the behaviours the ledger beside <spec> records as removed."""
     path = re.sub(r"-spec\.md$", ".md", spec)
     behaviours = removed(ledger.read_ledger(path)) if os.path.exists(path) else []
-    listed = " ".join(behaviours)
+    listed = "\n".join(f"- {behaviour}" for behaviour in behaviours)
     return f"\n\nBehaviours this run has already removed:\n{listed}".encode() if behaviours else b""
 
 
