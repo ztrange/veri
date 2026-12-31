@@ -97,9 +97,9 @@ def test_main_5269_refuses_a_command_with_an_unterminated_quote_with_exit_2_and_
 
 
 @pytest.mark.parametrize("command", [
-    "LC_ALL=C grep -oE '.{0,900}x' f", "env LC_ALL=C grep -oE '.{0,900}x' f", "grep -P '.{0,900}x' f",
+    "LC_ALL=C grep -oE '.{0,100}x' f", "env LC_ALL=C grep -P '.{0,900}x' f", "grep -P '.{0,900}x' f",
     "grep -oP '.{0,900}x' f", "grep -o --perl-regexp '.{0,900}x' f", "grep -F '.{0,900}x' f",
-    "grep -oE '.{0,500}x.{500}' f", """echo "grep -oE '.{0,900}x' f\"""", """git commit -m "grep -oE '.{0,900}x' f\""""])
+    "grep -oE '.{0,100}x.{100}' f", """echo "grep -oE '.{0,900}x' f\"""", """git commit -m "grep -oE '.{0,900}x' f\""""])
 def test_6481_allows_a_fast_search_or_a_mention_of_a_slow_one_with_exit_0_and_no_output(command, run_cli):
     ban = importlib.import_module("veri.leaf_search_ban")
     call = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}})
@@ -120,7 +120,7 @@ def test_6481_blocks_a_grep_with_a_repeat_count_over_500_with_exit_2_and_one_lin
 
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
-    assert (code, out, err.count("\n"), "minutes" in err, "long lines" in err, "LC_ALL=C" in err, "grep" in err,
+    assert (code, out, err.count("\n"), "minutes" in err, "long lines" in err, "repeat count" in err, "grep" in err,
             "bail" in err) == (2, "", 1, True, True, True, True, False)
 
 
@@ -144,7 +144,7 @@ def test_6481_blocks_a_search_continued_onto_the_next_line_with_exit_2_and_one_l
 
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
-    assert (code, out, err.count("\n"), "LC_ALL=C" in err, "bail" in err, "parse" in err) == (2, "", 1, *told)
+    assert (code, out, err.count("\n"), "repeat count" in err, "bail" in err, "parse" in err) == (2, "", 1, *told)
 
 
 @pytest.mark.parametrize("command,told", [
@@ -156,7 +156,7 @@ def test_6481_blocks_a_search_on_the_line_after_an_escaped_backslash_with_exit_2
 
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
-    assert (code, out, err.count("\n"), "LC_ALL=C" in err, "bail" in err, "parse" in err) == (2, "", 1, *told)
+    assert (code, out, err.count("\n"), "repeat count" in err, "bail" in err, "parse" in err) == (2, "", 1, *told)
 
 
 @pytest.mark.parametrize("command,told", [
@@ -167,7 +167,7 @@ def test_6481_blocks_a_search_on_the_second_line_of_a_command_with_exit_2_and_on
 
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
-    assert (code, out, err.count("\n"), "LC_ALL=C" in err, "bail" in err, "parse" in err) == (2, "", 1, *told)
+    assert (code, out, err.count("\n"), "repeat count" in err, "bail" in err, "parse" in err) == (2, "", 1, *told)
 
 
 def test_6481_blocks_a_slow_grep_whose_pattern_attached_to_e_holds_a_capital_f_with_exit_2_and_one_line_on_stderr(
@@ -176,7 +176,7 @@ def test_6481_blocks_a_slow_grep_whose_pattern_attached_to_e_holds_a_capital_f_w
 
     code, out, err = run_cli(ban, [], stdin=_bash_call("grep -e'.{0,900}Final' f"))
 
-    assert (code, out, err.count("\n"), "LC_ALL=C" in err, "bail" in err, "parse" in err) == (2, "", 1, True, False, False)
+    assert (code, out, err.count("\n"), "repeat count" in err, "bail" in err, "parse" in err) == (2, "", 1, True, False, False)
 
 
 def test_6481_blocks_a_grep_whose_largest_repeat_count_is_501_with_exit_2_and_one_line_on_stderr(run_cli):
@@ -184,4 +184,4 @@ def test_6481_blocks_a_grep_whose_largest_repeat_count_is_501_with_exit_2_and_on
 
     code, out, err = run_cli(ban, [], stdin=_bash_call("grep -oE '.{0,501}x.{0,100}' f"))
 
-    assert (code, out, err.count("\n"), "LC_ALL=C" in err, "bail" in err, "parse" in err) == (2, "", 1, True, False, False)
+    assert (code, out, err.count("\n"), "repeat count" in err, "bail" in err, "parse" in err) == (2, "", 1, True, False, False)
