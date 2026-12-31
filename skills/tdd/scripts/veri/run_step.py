@@ -239,7 +239,10 @@ def wait_for_leaf(wt):
 
 def outlast_leaf(wt):
     from leaf_alive import live_leaf
-    pid, name = live_leaf(os.path.join(wt, ".tdd", "leaf.owner"), wt)
+    owner = live_leaf(os.path.join(wt, ".tdd", "leaf.owner"), wt)
+    if owner is None:
+        return
+    pid, name = owner
     SLEEP(LEAF_POLL)
     sys.stdout.write("waited for leaf %s (pid %s)\n" % (name, pid))
 
