@@ -1255,3 +1255,21 @@ def test_6660_a_passed_extra_code_step_with_every_behaviour_needed_gives_the_led
     assert code == 0, out + err
     text = (diff.wt / ".tdd" / "issue-12.md").read_text()
     assert "## Extra code this run removed" not in text, text
+
+
+def test_6660_a_second_passed_extra_code_steps_not_needed_bullet_joins_the_first_ones_under_the_one_heading(diff):
+    step = importlib.import_module("veri.extra_code").step(["a spring recoils"])
+    ledger = diff.wt / ".tdd" / "issue-12.md"
+    first = "- a cam lifts | nothing asks for it"
+    ledger.write_text(LEDGER % step + "\n## Extra code this run removed\n\n%s\n" % first)
+    held = "SUITE: make unit 1 passed\nNOT_NEEDED: a spring recoils | the goal is silent on it\n"
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, _ = diff(step=step, report=held)
+
+    assert code == 0, out + err
+    text = ledger.read_text()
+    assert text.count("## Extra code this run removed") == 1, text
+    section = text.partition("\n## Extra code this run removed\n")[2]
+    assert [line for line in section.split("\n") if line] == [
+        first, "- a spring recoils | the goal is silent on it"], text

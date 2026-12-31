@@ -25,6 +25,7 @@ from ledger import (
     RETIRE_PINS_MARK,
     handed_out,
     has_kind,
+    read_ledger,
 )
 
 NAME = "diff-step"
@@ -191,8 +192,11 @@ def record_not_needed(step_run):
     bullets = ["- %s\n" % ledger.flat(value) for value in judgement_lines(step_run)["NOT_NEEDED"]]
     if not bullets:
         return
-    with open(run_dir.ledger(step_run.wt, step_run.n), "a") as f:
-        f.write("\n## Extra code this run removed\n\n" + "".join(bullets))
+    path = run_dir.ledger(step_run.wt, step_run.n)
+    heading = "\n## Extra code this run removed\n"
+    opening = "" if heading in read_ledger(path) else heading + "\n"
+    with open(path, "a") as f:
+        f.write(opening + "".join(bullets))
 
 
 def after_caller_breaks(step_run, settled):
