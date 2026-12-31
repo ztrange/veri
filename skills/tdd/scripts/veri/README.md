@@ -903,6 +903,10 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `surround-mutants.sh`: run a legacy step's mutant table through `mutation-probe.sh`.
 - `timed-test-run.sh`: run a test command, a `changed` one only when its suites name every path `affected-suites.sh` lists against `HEAD`, save its whole output under `.tdd/test-runs/`, print in its place a declared quiet command's own output (its exit 2 named a broken run), a foreign tree's `changed` run's exit code and last 20 lines, or else a bounded report, and journal one `test-run` event.
 
+## foreign_suites
+- `foreign(files)`: prints the test files covering `files` in a tree outside veri's own, one per line: 0, or 3 when none does.
+- `is_test_file(path)`: whether the file is itself a Python, Go or JavaScript test file by its name; `caller_breaks` picks with it the files that may name a caller.
+
 ## affected_suites
 - `listing(revisions)`: the suites `affected-suites.sh` prints for `revisions`, as `(exit code, paths)`.
 - `TREE_AUDITS`: the tree-wide audit files `affected-suites.sh` adds because a `.py` changed; `mutation-probe.sh` drops them from its control and mutated runs' `TESTS=`.
