@@ -222,6 +222,53 @@ def _take_stale_lock(record, text, staged_record, retry):
     return 2
 
 
+def _claim(staged, lock):
+    """Renames <staged> to <lock> when no lock stands there: 0 taken, 2 with the refusal printed when <staged> is gone,
+    or None."""
+    if not os.path.isdir(lock):
+        try:
+            os.rename(staged, lock)
+            return 0
+        except OSError:
+            if not os.path.isdir(staged):
+                print(f"merge-lock.sh: staged lock dir {staged} is gone", file=sys.stderr)
+                return 2
+    return None
+
+
+def _wait_for_lock(record, claimant, retry, wait):
+    """Polls until the take is over and returns its exit code. <claimant> is (staged, pid), <retry> is
+    (worktree, pr) and <wait> is (started, limit)."""
+    staged, pid = claimant
+    started, limit = wait
+    missing = 0
+    while True:
+        if not _alive(int(pid)):
+            print(f"merge-lock.sh: pid {pid} is no longer alive", file=sys.stderr)
+            return 2
+        code = _claim(staged, os.path.dirname(record))
+        if code is not None:
+            return code
+        try:
+            text, holder = _read_pid(record)
+        except (OSError, ValueError, IndexError) as err:
+            missing = _poll_unreadable_record(record, err, missing, wait)
+            if missing is None:
+                return 2
+            continue
+        missing = 0
+        if _reused(text, holder):
+            code = _take_stale_lock(record, text, os.path.join(staged, RECORD_NAME), retry)
+            if code is None:
+                continue
+            return code
+        if _clock() - started >= limit:
+            print(f"merge-lock.sh: lock still held by {text.strip()} after VERI_MERGE_LOCK_WAIT={limit} seconds; "
+                  "not taken", file=sys.stderr)
+            return 2
+        _poll_wait()
+
+
 @_usage_guarded
 def _take(lock, record, args):
     if _needs_pid(args, False):
@@ -241,38 +288,7 @@ def _take(lock, record, args):
     try:
         pr = _stage_record(staged, pid, args)
         worktree = _value(args, "--worktree")
-        missing = 0
-        while True:
-            if not _alive(int(pid)):
-                print(f"merge-lock.sh: pid {pid} is no longer alive", file=sys.stderr)
-                return 2
-            if not os.path.isdir(lock):
-                try:
-                    os.rename(staged, lock)
-                    return 0
-                except OSError:
-                    if not os.path.isdir(staged):
-                        print(f"merge-lock.sh: staged lock dir {staged} is gone", file=sys.stderr)
-                        return 2
-            try:
-                text, holder = _read_pid(record)
-            except (OSError, ValueError, IndexError) as err:
-                missing = _poll_unreadable_record(record, err, missing, (started, limit))
-                if missing is None:
-                    return 2
-                continue
-            missing = 0
-            if _reused(text, holder):
-                code = _take_stale_lock(record, text, os.path.join(staged, RECORD_NAME), (worktree, pr))
-                if code is None:
-                    continue
-                return code
-            if _clock() - started >= limit:
-                print(f"merge-lock.sh: lock still held by {text.strip()} after VERI_MERGE_LOCK_WAIT={limit} seconds; "
-                      "not taken",
-                      file=sys.stderr)
-                return 2
-            _poll_wait()
+        return _wait_for_lock(record, (staged, pid), (worktree, pr), (started, limit))
     finally:
         shutil.rmtree(staged, ignore_errors=True)
 
