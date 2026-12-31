@@ -56,6 +56,11 @@ EVENTS = {
     "caused-by": "caused_by:whole",
     "ci-flake": "head:sha run:whole files:text",
     "ci-rerun": "head:sha run:whole files:text",
+    "codebase-health": "commit:sha cores:whole unit_tests?:whole total_tests?:whole unit_seconds?:whole"
+                       " functions?:whole functions_tested?:whole code_files?:whole code_lines?:whole"
+                       " test_files?:whole test_lines?:whole code_files_over?:whole test_files_over?:whole"
+                       " build_bytes?:whole dependencies?:whole dependencies_direct?:whole full_seconds?:whole"
+                       " full_source?:(run|ci)",
     "comment": _comment_entry("url:url"),
     "comment-held": "kind:(red|verify-red|green|verify-green|refactor|verify-refactor)",
     "comment-queued": _comment_entry("key:text"),
