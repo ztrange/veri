@@ -70,16 +70,16 @@ def probe_ceiling(problems, text):
     probe(problems, text, "comment beside the timeout does not name the 6-hour default ceiling", r"(6[ -]?h|six[ -]?hour)")
 
 
-def test_ci_yml_gates_timeout_minutes_10_with_a_comment_citing_the_ceiling_the_measurement_its_date_and_3653_for_the_history():
+def test_ci_yml_gates_timeout_minutes_15_with_a_comment_citing_the_ceiling_the_measurement_its_date_and_3653_for_the_history():
     problems = []
-    text = timeout_comment(CI_YML, "gates", 10, problems)
+    text = timeout_comment(CI_YML, "gates", 15, problems)
     if text is not None:
         probe_ceiling(problems, text)
-        probe(problems, text, "comment does not cite the measured 245-381 s the 10 minutes were set against", r"245-381 s")
-        probe(problems, text, "comment does not date that measurement", r"2026-11-11")
+        probe(problems, text, "comment does not cite the measured 404-591 s the 15 minutes were set against", r"404-591 s")
+        probe(problems, text, "comment does not date that measurement", r"2026-12-31")
         probe(problems, text, "comment does not name #3653 for the history", r"#3653")
-        if re.search(r"\b(5|8|five|eight)[ -]minutes?\b|\*\*[58] minutes\*\*", text):
-            problems.append("comment still holds the 5- or 8-minute history")
+        if re.search(r"\b(5|8|10|five|eight|ten)[ -]minutes?\b", text):
+            problems.append("comment still holds the 5-, 8- or 10-minute history")
 
     assert problems == []
 
@@ -113,15 +113,15 @@ def timeouts_over(path, cap):
     return problems
 
 
-def test_a_ci_yml_job_declaring_timeout_minutes_above_10_fails_named_and_every_job_in_ci_yml_declares_at_most_10(tmp_path):
+def test_a_ci_yml_job_declaring_timeout_minutes_above_15_fails_named_and_every_job_in_ci_yml_declares_at_most_15(tmp_path):
     fixture = tmp_path / "ci.yml"
     fixture.write_text(
-        "jobs:\n  slow:\n    runs-on: ubuntu-latest\n    timeout-minutes: 11\n"
-        "  capped:\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
+        "jobs:\n  slow:\n    runs-on: ubuntu-latest\n    timeout-minutes: 16\n"
+        "  capped:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n"
     )
 
-    assert timeouts_over(fixture, 10) == ["ci.yml: job 'slow' declares timeout-minutes 11, above 10"]
-    assert timeouts_over(CI_YML, 10) == []
+    assert timeouts_over(fixture, 15) == ["ci.yml: job 'slow' declares timeout-minutes 16, above 15"]
+    assert timeouts_over(CI_YML, 15) == []
 
 
 def test_ci_yml_gates_python_from_setup_python_at_3_12_cached_on_requirements_dev_then_make_install_dev_before_make_test():

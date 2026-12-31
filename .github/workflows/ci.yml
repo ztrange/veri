@@ -51,12 +51,12 @@ jobs:
     # running past this cap is stuck, not slow, and the cap turns a six-hour silent bill
     # into a red tick that says so.
     #
-    # It is **10 minutes**, a measurement: the last 12 green runs took 245-381 s from
-    # creation to completion on 2026-11-11, and one took 538 s against the cap then in
+    # It is **15 minutes**, a measurement: the last 12 green runs took 404-591 s, read on
+    # 2026-12-31, and a green suite was cancelled twice that day against the cap then in
     # force. It costs nothing on a green run (the repo is public, so runner minutes are
     # free); the price is that a STUCK job is noticed later. How the cap got here is
     # #3653's history, and `git log` holds every earlier value.
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     env:
       VERI_PYCACHE: /home/runner/veri-pycache
