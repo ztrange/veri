@@ -83,19 +83,27 @@ class Fragments:
     __slots__ = ("template", "bug", "marked", "freeze", "inline", "repair", "replaces_red")
 
 
+def _test_quality_fragment(phase, revised_phase, step):
+    markers = trailing_markers(step)
+    if extra_code.recognises(step):
+        return "_develop-diff-extra-code.md"
+    if carries_mark(markers, "retire-pins"):
+        return "_develop-diff-retire-pins.md"
+    if carries_mark(markers, "redundant-case"):
+        return "_develop-diff-redundant.md"
+    if "diff" in (phase, revised_phase) and carries_mark(markers, "test-quality"):
+        return "_develop-diff-test-quality.md"
+    return None
+
+
 def _marker_fragments(phase, revised_phase, step, replaces_case):
     markers = trailing_markers(step)
     marked = {}
     freeze = []
     repair = False
-    if "diff" in (phase, revised_phase) and carries_mark(markers, "test-quality"):
-        marked[TEST_QUALITY_SLOT] = "_develop-diff-test-quality.md"
-    if carries_mark(markers, "redundant-case"):
-        marked[TEST_QUALITY_SLOT] = "_develop-diff-redundant.md"
-    if carries_mark(markers, "retire-pins"):
-        marked[TEST_QUALITY_SLOT] = "_develop-diff-retire-pins.md"
-    if extra_code.recognises(step):
-        marked[TEST_QUALITY_SLOT] = "_develop-diff-extra-code.md"
+    test_quality = _test_quality_fragment(phase, revised_phase, step)
+    if test_quality:
+        marked[TEST_QUALITY_SLOT] = test_quality
     if phase == "red" and carries_mark(markers, "ci-repair"):
         marked["CI_REPAIR"] = "_develop-red-ci-repair.md"
     if phase == "red" and carries_mark(markers, "fixture-repair"):
