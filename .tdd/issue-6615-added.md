@@ -127,7 +127,7 @@
 - [x] a veri script in a snapshot whose name is not a number and whose parent is not `/tmp`, as `/var/tmp/veri-snapshot-9a6818ce/scripts/a.sh`, is a veri script, so the turn running it is `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a file under `$S` whose name goes on after `.sh`, as `$S/a.sh.py`, is no veri script, so the turn running it is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn running only a veri script behind two environment assignments, as `A=1 B=2 $S/a.sh` does, is `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
-- [ ] a turn running a veri script beside an assignment whose quoted value holds a space, as `X="a b"; $S/a.sh` does, is `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
+- [x] a turn running a veri script beside an assignment whose quoted value holds a space, as `X="a b"; $S/a.sh` does, is `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [ ] a turn running a veri script beside a reading command that has an assignment in front, as `X=1 cat a; $S/a.sh` does, is `other`, not `next`, after a result that exited 0 ⟦added⟧ ⟦criterion 1⟧
 - [ ] a reading command behind an assignment whose name holds a digit after its first character, as `A1=2 cat a` does, is `read` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a word before a reading command whose part before the `=` begins with a digit is no assignment, so a turn running `1x=2 cat a` is `other`, not `read` ⟦added⟧ ⟦criterion 1⟧
