@@ -33,3 +33,18 @@ def test_main_tree_from_files_answers_the_checkout_in_the_layouts_git_makes_6670
     answers = [run_dir.main_tree_from_files(checkout), run_dir.main_tree_from_files(checkout / ".tdd" / "wt" / "12")]
 
     assert answers == [str(checkout)] * 2
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("make_checkout, linked",
+                         [(submodule, None), (submodule, "super/lib/sub/.tdd/wt/12"), (submodule, "outside"),
+                          (separate_git_dir, None), (separate_git_dir, "sep/.tdd/wt/12")],
+                         ids=["submodule", "submodule-worktree-below", "submodule-worktree-outside",
+                              "separate-git-dir", "separate-git-dir-worktree-below"])
+def test_main_tree_answers_the_checkout_in_the_layouts_git_makes_6671(tmp_path, make_checkout, linked):
+    run_dir = importlib.import_module("veri.run_dir")
+    checkout = make_checkout(tmp_path)
+    if linked:
+        git(checkout, "worktree", "add", "-q", str(tmp_path / linked), "-b", "r")
+
+    assert run_dir.main_tree(tmp_path / linked if linked else checkout) == str(checkout)
