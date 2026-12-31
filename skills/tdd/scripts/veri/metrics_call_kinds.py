@@ -8,6 +8,10 @@ NAME_KEY = "name"
 
 BASH_TOOL = "Bash"
 
+NEXT = "next"
+READ = "read"
+OTHER = "other"
+
 
 def printed_status(command, output):
     """None when `command` echoes no `$?`; else the code ending `output` when the echo ends `command`, or ""."""
@@ -83,7 +87,7 @@ def runs_only_veri_scripts(command):
     substituted = [{NAME_KEY: BASH_TOOL, INPUT_KEY: {COMMAND_KEY: inner}}
                    for inner in re.findall(r"\$\(([^()]*)\)", command)]
     runs_nothing = "`" not in command and len(re.findall(r"[$<>]\(", command)) == len(substituted) and all(
-        call_kind(inner) == "next" for inner in substituted) and all(
+        call_kind(inner) == NEXT for inner in substituted) and all(
         re.fullmatch(BESIDE_VERI_SCRIPT, part) and only_reads(part) for part in beside)
     return runs_nothing and len(beside) < len(parts)
 
@@ -94,6 +98,6 @@ def call_kind(block):
     if block.get(NAME_KEY) == BASH_TOOL:
         command = (block.get(INPUT_KEY) or {}).get(COMMAND_KEY) or ""
         if only_reads(command):
-            return "read"
-        return "next" if runs_only_veri_scripts(command) else "other"
-    return "read" if block.get(NAME_KEY) in READING_TOOLS else "other"
+            return READ
+        return NEXT if runs_only_veri_scripts(command) else OTHER
+    return READ if block.get(NAME_KEY) in READING_TOOLS else OTHER
