@@ -228,3 +228,12 @@ def test_6708_commands_returns_the_word_lists_of_a_shell_line_starting_a_new_com
     shell_line = importlib.import_module("veri.shell_line")
 
     assert shell_line.commands(line) == expected
+
+
+def test_6708_commands_raises_a_value_error_saying_the_command_does_not_parse_for_an_unterminated_quote():
+    shell_line = importlib.import_module("veri.shell_line")
+
+    with pytest.raises(ValueError) as raised:
+        shell_line.commands('echo "a b')
+
+    assert str(raised.value) == "the command does not parse"
