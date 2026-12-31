@@ -1247,6 +1247,32 @@ def test_a_go_repository_whose_tracked_root_go_mod_is_missing_from_the_working_t
         0, others, [], {key: [True] for key in absent})
 
 
+def test_a_go_repository_whose_root_go_mod_is_not_utf_8_leaves_the_figures_read_from_it_out_and_names_each(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    (tmp_path / "go.mod").write_bytes("// caf\u00e9\nmodule example.test/m\n".encode("latin-1"))
+    (tmp_path / "main.go").write_text("package main\nfunc main() {}\n")
+    (tmp_path / "main_test.go").write_text("package main\nfunc TestOne(t *testing.T) {}\n")
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "go.mod\0main.go\0main_test.go\0", ""),
+                            fast_in_a_shell: (0, "ok  \texample.test/m\t0.01s\n", ""),
+                            "go tool cover": (0, "example.test/m/main.go:2:\tmain\t100.0%\n", ""),
+                            "go list": (0, "", "")},
+                           default=(1, "", ""))
+    absent = ("dependencies", "dependencies_direct", "functions_tested")
+    others = {"commit": SHA, "cores": 2, "unit_tests": 1, "unit_seconds": 0, "total_tests": 1, "functions": 1,
+              "code_files": 1, "code_lines": 2, "test_files": 1, "test_lines": 2,
+              "code_files_over": 0, "test_files_over": 0}
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = {key: [bool(re.search(r"go\.mod|utf-?8|decode", line, re.IGNORECASE)) for line in err.splitlines()
+                   if re.search(rf"\b{key}\b", line)] for key in absent}
+    assert (code, json.loads(out or "{}"), named) == (0, others, {key: [True] for key in absent})
+
+
 def test_a_go_repository_with_no_root_go_mod_on_disk_and_no_declared_fast_command_leaves_the_three_run_figures_out(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "CLAUDE.md").write_text("# notes\n")
