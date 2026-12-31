@@ -1,5 +1,6 @@
 """In-process cases for veri/run_dir.py, the one spelling of a path inside a run's .tdd/ directory."""
 import importlib
+import os
 
 import pytest
 
@@ -222,6 +223,23 @@ def test_main_tree_from_files_says_a_linked_worktree_of_a_bare_repository_has_no
     message = str(caught.value)
     assert (type(caught.value), len(message.splitlines()), str(tmp_path / "bwt") in message,
             "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
+
+
+def test_main_tree_from_files_names_the_common_directory_it_found_bare_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "bare.git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "bare.git" / "objects").mkdir()
+    (tmp_path / "bare.git" / "config").write_text("[core]\n\tbare = true\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "bwt")
+
+    named = str(caught.value).partition("cannot be found, ")[2].removesuffix(" is bare")
+    assert os.path.normpath(named) == str(tmp_path / "bare.git")
 
 
 def test_main_tree_from_files_reads_a_bare_mark_moved_to_config_worktree_as_no_main_working_tree_6670(tmp_path):
