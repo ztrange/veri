@@ -1891,3 +1891,20 @@ def test_6687_main_under_a_live_conductor_commits_the_added_step_when_the_verdic
 
     kept = (0, [add, commit], "- [ ] fix it ⟦added⟧ ⟦criterion 2⟧")
     assert got == {"answers no signal": kept, "another start time": kept}
+
+
+def test_6687_main_inserts_with_exit_0_once_the_verdict_exit_file_records_the_review_though_its_pid_is_still_live(tmp_path, monkeypatch, run_cli, add_ledger_step, fake_processes):
+    started = "Fri Dec 25 01:00:00 2026"
+    monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree: "1")
+    monkeypatch.setattr(add_ledger_step.pid_file, "ancestors", lambda: set())
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    fake_processes.answers(dict(PLAN_COMMIT, git=(0, "abc1234\n", ""), ps=(0, started + "\n", "")))
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    ledger.write_bytes(LEDGER)
+    (ledger.parent / "verdict-red.pid").write_text(f"222\n{started}\n")
+    (ledger.parent / "verdict-red.exit").write_text("0\n")
+
+    code, _, _ = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it"])
+
+    assert (code, ledger.read_bytes().decode().split("\n")[4]) == (0, "- [ ] fix it ⟦added⟧ ⟦criterion 2⟧")
