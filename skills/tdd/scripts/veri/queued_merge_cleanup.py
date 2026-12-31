@@ -135,8 +135,8 @@ def _fast_forward(failed, clone):
         failed.append("fast-forward")
     else:
         event.preload_metrics()
-        common.step(failed, "fast-forward of main to origin/main", clone, "pull", "--ff-only", ".", "origin/main",
-                    label="fast-forward")
+        common.step(failed, common.Step("fast-forward of main to origin/main", clone, label="fast-forward"),
+                    "pull", "--ff-only", ".", "origin/main")
 
 
 def cleanup(pid, merged):
@@ -153,8 +153,8 @@ def cleanup(pid, merged):
     _tag_and_record(failed, merged)
     common.delete_branch(failed, worktree, branch, common.network_git)
     common.delete_run_records(failed, worktree, branch, common.network_git)
-    common.step(failed, "worktree remove", worktree, "worktree", "remove", worktree)
-    common.step(failed, "local branch delete", clone, "branch", "-D", branch)
+    common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
+    common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
     if common.release(pid, scripts, clone):
         failed.append("release")
     shutil.rmtree(spare)
