@@ -46,7 +46,7 @@ def run(n):
             sys.stderr.write("measure-health.sh: codebase-health.sh gave no figures\n")
         else:
             fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
-                       env=tunables.with_values(VERI_ISSUE=n))
+                       cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
     return 0
 
 
