@@ -9,11 +9,11 @@ but get the same object as flat `x` (the finder in `tests/py/conftest.py`). `tes
 `entry.run(main, argv)` is the one `__main__` path: it turns an uncaught exception into exit 2. Exit codes 0/1/2/3 are
 the API; they are defined in the root `CLAUDE.md`.
 
-This file indexes `veri/` by **group**, then by module. Within a group, the entry modules (each with a
-`<name>.sh` shim) and the modules nothing shares are listed in one line each; the **shared modules** (imported by
-two or more other modules here) also have a `## <module>` section naming what other modules use. A test
-(`tests/py/unit/test_veri_interface_index.py`, a tree audit: `make test` runs it, `make unit` does not) fails when a
-module is in no group or in two, when a listed name does not exist, when a shared module lacks a section or a section
+This file indexes `veri/` by **group**, then by module. Within a group, the entry modules (each with a `<name>.sh`
+shim) and the modules nothing shares are listed in one line each; the **shared modules** (imported by two or more other
+modules here) must also have a `## <module>` section naming what other modules use; any other module may have one. A
+test (`tests/py/unit/test_veri_interface_index.py`, a tree audit: `make test` runs it, `make unit` does not) fails when
+a module is in no group or in two, when a listed name does not exist, when a shared module lacks a section or a section
 sits outside its module's group, when a group imports against the directions below, when a module reads a sibling's
 underscore name, or when a module has no docstring. Related names share a line where the list would otherwise pass
 about twelve lines.
