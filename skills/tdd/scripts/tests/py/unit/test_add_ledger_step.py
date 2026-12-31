@@ -1863,3 +1863,31 @@ def test_6687_main_refuses_with_2_changing_nothing_while_a_verdict_pid_files_pro
     writes = [argv for argv in git.argvs if argv[:2] in (["git", "add"], ["git", "commit"])]
     kept = (2, LEDGER, ["issue-42.md", "verdict-red.pid", "verify-red.pid"], True)
     assert (got, writes) == ({"outside conductor": kept, "ancestor conductor": kept, "no conductor": kept}, [])
+
+
+def test_6687_main_under_a_live_conductor_commits_the_added_step_when_the_verdict_pid_files_process_has_ended(tmp_path, monkeypatch, run_cli, add_ledger_step, fake_processes):
+    monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree: "1")
+    monkeypatch.setattr(add_ledger_step.pid_file, "ancestors", lambda: set())
+
+    def kill(pid, sig):
+        if pid == 111:
+            raise ProcessLookupError(pid)
+
+    monkeypatch.setattr(os, "kill", kill)
+    git = fake_processes.answers(dict(PLAN_COMMIT, git=(0, "abc1234\n", ""), ps=(0, "Fri Dec 25 01:02:50 2026\n", "")))
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    paths = [str(ledger), str(ledger.parent / "issue-42-added.md")]
+    add = ["git", "add", "--", *paths]
+    commit = ["git", "commit", "-q", "-m", "plan: step added while the conductor is live", "--", *paths]
+    got = {}
+    for name, pid in (("answers no signal", 111), ("another start time", 222)):
+        ledger.write_bytes(LEDGER)
+        (ledger.parent / "verdict-red.pid").write_text(f"{pid}\nFri Dec 25 01:00:00 2026\n")
+        before = len(git.argvs)
+        code, _, _ = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it"])
+        writes = [argv for argv in git.argvs[before:] if argv[:2] in (["git", "add"], ["git", "commit"])]
+        got[name] = (code, writes, ledger.read_bytes().decode().split("\n")[4])
+
+    kept = (0, [add, commit], "- [ ] fix it ⟦added⟧ ⟦criterion 2⟧")
+    assert got == {"answers no signal": kept, "another start time": kept}
