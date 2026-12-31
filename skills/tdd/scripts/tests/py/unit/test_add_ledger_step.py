@@ -1873,3 +1873,20 @@ def test_6687_main_refuses_with_2_changing_nothing_while_the_verdict_exit_file_o
     writes = [argv for argv in git.argvs if argv[:2] in (["git", "add"], ["git", "commit"])]
     kept = (2, LEDGER, ["issue-42.md", "verdict-red.exit", "verdict-red.pid"], True)
     assert (got, writes) == ({"empty": kept, "not a number": kept}, [])
+
+
+def test_6687_main_names_the_verdict_process_in_its_refusal_when_the_verify_process_is_live_too(tmp_path, monkeypatch, run_cli, add_ledger_step, fake_processes):
+    started = "Fri Dec 25 01:00:00 2026"
+    monkeypatch.setattr(add_ledger_step.pid_file, "recorded_started", lambda tree: "1")
+    monkeypatch.setattr(add_ledger_step.pid_file, "ancestors", lambda: set())
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    fake_processes.answers(dict(PLAN_COMMIT, git=(0, "abc1234\n", ""), ps=(0, started + "\n", "")))
+    ledger = tmp_path / ".tdd" / "issue-42.md"
+    ledger.parent.mkdir()
+    ledger.write_bytes(LEDGER)
+    (ledger.parent / "verify-red.pid").write_text(f"111\n{started}\n")
+    (ledger.parent / "verdict-red.pid").write_text(f"222\n{started}\n")
+
+    code, _, err = run_cli(add_ledger_step, [str(ledger), "after", "b two", "fix it"])
+
+    assert (code, "verdict-red" in err, ledger.read_bytes()) == (2, True, LEDGER), err
