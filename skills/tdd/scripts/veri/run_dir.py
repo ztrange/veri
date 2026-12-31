@@ -124,14 +124,15 @@ def _is_bare(common):
 def _linked_common_dir(directory, lost):
     """For `directory`, whose `.git` is a file: None when the gitdir holds `objects` (a submodule or
     `--separate-git-dir` checkout), else (common directory, its `core.worktree` or None) of the linked worktree.
-    FileNotFoundError opening with `lost` when the gitdir has no `commondir` or the common directory is bare;
+    FileNotFoundError opening with `lost` when a linked gitdir has no `commondir` or the repository is bare;
     another OSError from reading git's files passes through."""
     gitdir = _gitdir(directory)
-    if os.path.isdir(os.path.join(gitdir, "objects")):
-        return None
-    common = _common_dir(gitdir, lost)
+    own = os.path.isdir(os.path.join(gitdir, "objects"))
+    common = gitdir if own else _common_dir(gitdir, lost)
     if _is_bare(common):
         raise FileNotFoundError(f"{lost} {common} is bare")
+    if own:
+        return None
     worktree = None
     for text in _config_texts(common):
         worktree = worktree or _core_setting(text, "worktree")
