@@ -2910,3 +2910,16 @@ def test_6644_a_rejected_plan_review_naming_no_step_adds_nothing_to_the_plan_row
                  ["rework wall s", "rework $", "waste wall s", "waste $"])
 
     assert rows["plan"] == ["0", "0.00", "0", "0.00"]
+
+
+def test_6644_leaves_that_cost_nothing_leave_the_conductor_no_share_of_rework_and_total_is_its_cost_alone(
+        tmp_path, monkeypatch, capsys, metrics):
+    write_log(tmp_path, leaf("1", 100, "developer", "red", 1, 10, status="137")
+              + conductor("", 200, "usage", **cost(12, "3.00", (800, 400, 20000, 2500))))
+    monkeypatch.chdir(tmp_path)
+
+    out = render(metrics, capsys)
+
+    assert [line for line in out.split("\n") if line.startswith("Rework:")] == [
+        "Rework: rejected=0.00 repairs=0.00 lost=0.00 conductor=0.00 total=3.00"]
+    assert cells(out, "#### Total", ["$"]) == {"total": ["3.00"]}
