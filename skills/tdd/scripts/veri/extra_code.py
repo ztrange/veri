@@ -3,7 +3,8 @@ import re
 
 import ledger
 
-PREFIX = "delete the extra code of what verify-branch rejected: "
+REJECTED = "what verify-branch rejected: "
+PREFIX = "delete the extra code of " + REJECTED
 SEPARATOR = "; "
 INSIDE = ";\N{NO-BREAK SPACE}"
 
@@ -28,12 +29,25 @@ def key(behaviour):
 def unjudged(step, lines):
     """The behaviours <step> names that do not have exactly one `<behaviour> | <why>` in <lines>."""
     behaviours = named(step.removesuffix(ledger.trailing_markers(step)))
-    judged = []
+    judged = reasoned(lines)
+    return [behaviour for behaviour in behaviours if judged.count(key(behaviour)) != 1]
+
+
+def reasoned(lines):
+    """The key of each behaviour a `<behaviour> | <why>` of <lines> gives a reason for."""
+    found = []
     for line in lines:
         for bar in re.finditer(r"\|", line):
             if line[bar.end():].strip():
-                judged.append(key(line[:bar.start()]))
-    return [behaviour for behaviour in behaviours if judged.count(key(behaviour)) != 1]
+                found.append(key(line[:bar.start()]))
+    return found
+
+
+def repairs(step, needed):
+    """One red/green step per behaviour <step> names that a line of <needed> gives a reason for."""
+    found = reasoned(needed)
+    return ["fix %s%s ⟦branch-repair⟧" % (REJECTED, behaviour)
+            for behaviour in named(step.removesuffix(ledger.trailing_markers(step))) if key(behaviour) in found]
 
 
 def judged(step, lines):

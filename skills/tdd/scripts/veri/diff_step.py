@@ -78,6 +78,8 @@ def run(n):
             quality_step.flip(fused_step.StepRun(n, wt, step, values), reject)
     if has_kind(step, OWED_REFACTOR_MARK):
         (record_failed if undone else record_applied)(fused_step.StepRun(n, wt, step, values))
+    if extra_code.recognises(step):
+        append_needed(fused_step.StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
 
@@ -172,6 +174,15 @@ def reject_unjudged(step_run, reject):
     if missing:
         reject(step_run, "verify", "".join(
             "not exactly one NEEDED: or NOT_NEEDED: line with a reason for: %s\n" % each for each in missing))
+
+
+def append_needed(step_run):
+    texts = extra_code.repairs(step_run.step, judgement_lines(step_run)["NEEDED"])
+    if not texts:
+        return
+    here = fused_step.StageRun("tick", step_run.wt, step_run.n)
+    if fused_step.append_repair(here, texts, "plan: needed behaviour of the removed extra code") != 0:
+        raise fused.Stop("tick", "add-ledger-step.sh refused the needed steps", 2)
 
 
 def after_caller_breaks(step_run, settled):

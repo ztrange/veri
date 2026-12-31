@@ -1151,3 +1151,29 @@ def test_6660_the_verifier_of_a_judged_extra_code_step_is_given_the_steps_text_w
     record = (diff.wt / ".tdd" / "issue-12-diff-step-wait").read_text()
     ledger = (diff.wt / ".tdd" / "issue-12.md").read_text()
     assert ("the goal asks for it" in record, ledger) == (False, LEDGER % step)
+
+
+def test_6660_a_passed_extra_code_step_appends_one_red_green_repair_step_per_needed_behaviour_before_the_tick(diff):
+    extra_code = importlib.import_module("veri.extra_code")
+    behaviours = ["a cam lifts", "a spring recoils", "a pawl catches"]
+    step = extra_code.step(behaviours)
+    held = ("SUITE: make unit 1 passed\nNEEDED: a cam lifts | the goal asks for it\n"
+            "NOT_NEEDED: a spring recoils | nothing asks for it\nNEEDED: a pawl catches | a criterion asks for it\n")
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, fake = diff(step=step, report=held)
+
+    assert code == 0, out + err
+    steps = [line for line in (diff.wt / ".tdd" / "issue-12.md").read_text().split("\n") if line.startswith("- [")]
+    added = [line.removeprefix("- [ ] ") for line in steps if line not in (LEDGER % step).split("\n")]
+    assert [[b for b in behaviours if "what verify-branch rejected: " + b in line] for line in added] == [
+        ["a cam lifts"], ["a pawl catches"]], steps
+    ledger = importlib.import_module("veri.ledger")
+    kinds = ["⟦branch-repair⟧", "⟦diff-checked⟧", "⟦replacement⟧", "⟦passes-at-base⟧"]
+    assert [[kind for kind in kinds if ledger.has_kind(line, kind)] for line in added] == [["⟦branch-repair⟧"]] * 2
+    commits = [(at, c[1]) for at, c in enumerate(fake.calls) if c[0] == "git" and c[1][:1] == ("commit",)]
+    assert len(commits) == 1, commits
+    at, args = commits[0]
+    subject = args[args.index("-m") + 1]
+    assert (subject.startswith("plan:"), subject == "plan: verify-branch repair step") == (True, False)
+    assert at < fake.names().index("step-tick.sh")

@@ -430,6 +430,8 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `key(behaviour)`: the form two spellings of one behaviour compare equal in.
 - `unjudged(step, lines)`: the behaviours an extra-code step names without exactly one reasoned line among `lines`.
 - `judged(step, lines)`: an extra-code step's text with `lines` before its trailing markers.
+- `repairs(step, needed)`: one red/green `⟦branch-repair⟧` step per behaviour an extra-code step names that a line of `needed` gives a reason for.
+- `REJECTED`: the phrase that precedes the behaviour in the text of a `⟦branch-repair⟧` step.
 
 ## pid_file
 - `number_in(file)`: the number on a pid file's first line, `None` when missing or malformed.
