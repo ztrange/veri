@@ -8,4 +8,4 @@ class GreenRejects:
         self.rows = []
 
     def add(self, step, line):
-        self.rows.append((step, line.get("attempt", ""), None, line.get("check", ""), line["reason"]))
+        self.rows.append((step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")))
