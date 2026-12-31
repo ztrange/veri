@@ -72,3 +72,23 @@ def test_main_tree_answers_the_clone_in_a_plain_clone_and_its_linked_worktree_66
     (tmp_path / start).mkdir(exist_ok=True)
 
     assert run_dir.main_tree(tmp_path / start) == str(clone)
+
+
+def bare_repository(tmp_path):
+    source = new_repo(tmp_path / "source")
+    commit_all(source, "a", allow_empty=True)
+    git(tmp_path, "clone", "-q", "--bare", str(source), str(tmp_path / "bare.git"))
+    return tmp_path / "bare.git"
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("make_repository", [bare_repository, separate_git_dir], ids=["bare", "separate-git-dir"])
+def test_main_tree_raises_no_main_tree_in_a_linked_worktree_that_names_none_6671(tmp_path, make_repository):
+    run_dir = importlib.import_module("veri.run_dir")
+    linked = tmp_path / "outside"
+    git(make_repository(tmp_path), "worktree", "add", "-q", str(linked), "-b", "r")
+
+    with pytest.raises(run_dir.NoMainTree) as raised:
+        run_dir.main_tree(linked)
+
+    assert f"{linked}: its main working tree cannot be found" in str(raised.value)
