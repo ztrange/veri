@@ -24,6 +24,9 @@ LOOK = "caller-breaks"
 LABEL = "verify"
 DIFF_REASON = run_dir.run_file("", "verify-diff.reason")
 DETACH = fused.script("detach-command.sh")
+REMOVE = ("in `%(file)s` replace `%(old)s` with `%(new)s`; the old behaviour is missing on purpose until the next "
+          "step restores it " + ledger.DIFF_CHECKED_MARK)
+REBUILD = "build again in `%(file)s` the caller's old behaviour `%(old)s` " + ledger.REPLACEMENT_MARK
 
 
 def report_of(step_run):
@@ -97,27 +100,41 @@ def row_of(wt, line):
     return {"name": name, "file": file, "old": old, "new": new}
 
 
-def reject_unnoticed(step_run, reject, record):
+def record_unnoticed(step_run, record):
     """Waits on the started break-check.sh, fused.Waiting with the wait <record> kept while it still runs; then
-    prints each row it answered `unchecked` and calls reject(step_run, "verify", reason) when it answered `unpinned`
-    for a row, else raises fused.Stop with exit 2 unless every row was answered `caught` or `unchecked`."""
+    prints each row it answered `unchecked`, raising fused.Stop with exit 2 unless every row was answered."""
     wt = step_run.wt
-    caught = ": " + break_check.CAUGHT
     fused.wait_over(fused.call(DETACH, "wait", LOOK, cwd=wt)[0], LOOK, record)
-    with open(run_dir.run_file(wt, LOOK + ".out")) as f:
-        answers = f.read().splitlines()
+    answers = break_answers(wt)
     for line in answers:
         if line.endswith(break_check.UNCHECKED):
             print(line)
-    unpinned = ": " + break_check.UNPINNED
-    unnoticed = [line.removesuffix(unpinned) for line in answers if line.endswith(unpinned)]
-    if unnoticed:
-        reject(step_run, LABEL, "REJECT: no test left notices these breaks, so keep one pin that notices each:\n"
-               + "".join(row + "\n" for row in unnoticed))
     with open(os.path.join(wt, BREAKS)) as f:
         rows = len(f.readlines())
-    if sum(line.endswith((caught, break_check.UNCHECKED)) for line in answers) < rows:
+    answered = tuple(": " + answer for answer in (break_check.CAUGHT, break_check.UNCHECKED, break_check.UNPINNED))
+    if sum(line.endswith(answered) for line in answers) < rows:
         raise fused.Stop(LABEL, "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
+
+
+def break_answers(wt):
+    """The lines the last break-check.sh printed."""
+    with open(run_dir.run_file(wt, LOOK + ".out")) as f:
+        return f.read().splitlines()
+
+
+def append_rebuilds(step_run):
+    """Adds after the step, per row of the last leaf's report answered `unpinned`, a step that applies the break and
+    one that builds the old behaviour again, in one plan: commit."""
+    n, wt, step, _ = step_run
+    breaks = read_rows(report_of(step_run))[0]
+    rows = [row_of(wt, line) for line in breaks if "%s: %s" % (line, break_check.UNPINNED) in break_answers(wt)]
+    texts = [text % row
+             for row in rows for text in (REMOVE, REBUILD)]
+    if not texts:
+        return
+    here = fused_step.StageRun("tick", wt, n)
+    if fused_step.insert_after(here, step, texts, "plan: build again what no test notices") != 0:
+        raise fused.Stop("tick", "add-ledger-step.sh refused the rebuild steps", 2)
 
 
 def migrate_commits(n, wt):

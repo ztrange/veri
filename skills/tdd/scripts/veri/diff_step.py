@@ -78,9 +78,11 @@ def run(n):
 
 
 def record_verdict(step_run, undone):
-    """The bookkeeping after the verdict, ahead of the tick: what a ⟦test-quality⟧, owed-refactor or extra-code
-    step records."""
+    """The bookkeeping after the verdict, ahead of the tick: what a ⟦retire-pins⟧, ⟦test-quality⟧, owed-refactor or
+    extra-code step records."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
+    if has_kind(step, RETIRE_PINS_MARK):
+        caller_breaks.append_rebuilds(step_run)
     if has_kind(step, "⟦test-quality⟧"):
         found = quality_step.possible_bug(wt, values["leaf"])
         if found:
@@ -208,7 +210,7 @@ def record_not_needed(step_run):
 
 def after_caller_breaks(step_run, settled):
     """The caller breaks' wait, then launch_judge()."""
-    caller_breaks.reject_unnoticed(step_run, reject, fused.wait_record(step_run.wt, step_run.n, NAME))
+    caller_breaks.record_unnoticed(step_run, fused.wait_record(step_run.wt, step_run.n, NAME))
     return launch_judge(step_run, settled)
 
 

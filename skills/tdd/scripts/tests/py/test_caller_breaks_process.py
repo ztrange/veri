@@ -924,3 +924,61 @@ def test_6574_diff_step_gives_the_breaks_the_fast_command_alone_when_no_file_to_
     rejected = (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
     assert (code, launched, answered, rejected) == (3, ["develop-diff", "verdict-diff"], ["caught"], False), (
         text, out, err)
+
+
+@pytest.mark.process("a real git repository walked through diff-step.sh and break-check.sh, every leaf and verifier"
+                     " faked")
+def test_6661_diff_step_adds_a_pair_of_steps_per_unnoticed_break_after_the_retire_pins_step(
+        tmp_path, run_cli, monkeypatch):
+    diff_step = importlib.import_module("veri.diff_step")
+    fused = importlib.import_module("veri.fused")
+    wt = new_repo(tmp_path / ".tdd" / "wt" / "12", branch="tdd/12-replace")
+    git(wt, "config", "user.name", "veri")
+    git(wt, "config", "user.email", "veri@example.test")
+    whisper = "\n\ndef whisper(line):\n    return %s(line).lower()\n"
+    replacement_group(wt, based={"app.py": APP % ("region", "old_strip", "old_strip") + whisper % "old_strip"},
+                      migrated={"app.py": APP % ("component", "strip", "strip") + whisper % "strip"})
+    later = "a later step ⟦criterion 1⟧"
+    plan = (wt / ".tdd" / "issue-12.md").read_text().replace(RETIRE, RETIRE + " ⟦criterion 1⟧") + "- [ ] %s\n" % later
+    commit_all(wt, "plan: a later step", **{".tdd__issue-12.md": plan})
+    rows = [(USE, BROKEN), ("return strip(line).lower()", "return line.lower()")]
+    run_script = fused.run_script
+    launched, deleted = [], []
+
+    def scripts(name, *args, **kw):
+        base = os.path.basename(name)
+        if base == "detach-leaf.sh":
+            launched.append(args[1])
+            if args[1] == "develop-diff":
+                git(wt, "rm", "-q", "tests/test_pins.py")
+                git(wt, "commit", "-q", "-m", "test: delete the pins")
+                deleted.append(git(wt, "rev-parse", "HEAD").strip())
+                (wt / ".tdd" / "develop-diff.out").write_text(
+                    "".join("CALLER_BREAK: app.py | %s | %s\n" % row for row in rows)
+                    + "SUITE: make unit 2 passed\n")
+            return 0, "", ""
+        if base in ("wait-leaf.sh", "step-tick.sh"):
+            return 0, "", ""
+        if base == "stop-requested.sh":
+            return 3, "", ""
+        return run_script(name, *args, **kw)
+
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.setenv("VERI_POLL", "0.05")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(fused, "run_script", scripts)
+
+    code, out, err = run_cli(diff_step, ["12"], cwd=wt)
+
+    assert (code, launched) == (0, ["develop-diff", "verdict-diff"]), (out, err)
+    steps = [line for line in git(wt, "show", "HEAD:.tdd/issue-12.md").splitlines() if line.startswith("- [")]
+    at = next(i for i, line in enumerate(steps) if RETIRE in line)
+    added = steps[at + 1:-1]
+    assert (len(added), steps[-1]) == (4, "- [ ] " + later), steps
+    for (old, new), removal, rebuild in zip(rows, added[::2], added[1::2], strict=True):
+        assert all(part in removal for part in ("app.py", old, new, "on purpose", "next step", "⟦diff-checked⟧")), removal
+        assert all(part in rebuild for part in ("app.py", old, "⟦replacement⟧")), rebuild
+    record = (wt / ".tdd" / "issue-12-added.md").read_text().splitlines()
+    assert record == added
+    subjects = git(wt, "log", "--format=%s", deleted[0] + "..HEAD").splitlines()
+    assert [subject.split(":")[0] for subject in subjects] == ["plan"], subjects
