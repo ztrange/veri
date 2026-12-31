@@ -94,6 +94,28 @@ def test_4432_called_again_after_the_title_seam_it_runs_pr_ready_wait_and_pr_fin
     assert code == 1, err
 
 
+def test_6606_called_again_after_the_title_seam_it_calls_measure_health_before_pr_ready_wait_and_pr_finish(
+        monkeypatch, run_cli, tmp_path):
+    run, calls = _late_run(monkeypatch, run_cli, tmp_path, {})
+    run()
+
+    run()
+
+    assert calls == ["measure-health.sh", "pr-ready-wait.sh", "pr-finish.sh"]
+    measure_health = importlib.import_module("veri.measure_health")
+    assert run_cli(measure_health, ["12"], cwd=str(tmp_path))[0] == 0
+    for argv in ([], ["12", "13"]):
+        code, out, err = run_cli(measure_health, argv, cwd=str(tmp_path))
+        assert code == 2
+        assert "usage: measure-health.sh <n>" in err
+    scripts = os.path.dirname(os.path.dirname(measure_health.__file__))
+    assert os.path.isfile(os.path.join(scripts, "measure-health.sh"))
+    for doc, name in ((os.path.join(scripts, "..", "SCRIPTS.md"), "measure-health.sh"),
+                      (os.path.join(scripts, "veri", "README.md"), "measure_health.py")):
+        with open(doc, encoding="utf-8") as f:
+            assert name in f.read()
+
+
 def test_4432_the_title_seam_record_holds_the_sha_of_the_ledgers_last_commit(monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     run_pr = importlib.import_module("veri.run_pr")
