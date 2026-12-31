@@ -31,3 +31,4 @@ applied | 75380b203e984d39788191b8cf00af9030fe7232 | Leaky Scope: Move Statement
 - Leaky Scope: Move Statements into Function — move `XARGS_VALUED` in `command_prefix.py` into `without`, its only user
 - Leaky Scope: Move Statements into Function — move `past_prefixes` in `command_prefix.py` inside `without`, its only caller
 - test-only | Magic Literal: Replace Magic Literal — name the `"veri.command_prefix"` module string that the `command_prefix` cases in `test_leaf_search_ban.py` repeat
+taken | Leaky Scope: Move Statements into Function — `XARGS_VALUED` in `skills/tdd/scripts/veri/command_prefix.py` is read by `without` only; move it into `without`
