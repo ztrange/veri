@@ -1186,6 +1186,23 @@ def test_6574_an_unchecked_caller_break_row_is_printed_and_the_step_goes_on_to_t
     assert (len(named), launched, code) == (1, ["verdict-diff"], 3), (out, err)
 
 
+def test_6661_a_retire_pins_step_with_no_caller_break_to_run_is_ticked_and_adds_no_step(diff, monkeypatch):
+    retire_pins = importlib.import_module("veri.retire_pins")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧"
+    (diff.wt / ".tdd" / "develop-diff.out").write_text("CALLER_BREAK: app.py | none\nSUITE: make unit 1 passed\n")
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+
+    code, out, err, fake = diff(step=step)
+
+    assert code == 0, out + err
+    assert not (diff.wt / ".tdd" / "caller-breaks.out").exists()
+    assert "step-tick.sh" in fake.names()
+    assert (diff.wt / ".tdd" / "issue-12.md").read_text() == LEDGER % step
+    assert [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)] == []
+
+
 @pytest.mark.parametrize("answered", [
     "CALLER_BREAK: app.py | strip(a) | strip(z): no-answer\n",
     "break-check.sh: the command is red with no break applied\n",

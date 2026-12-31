@@ -171,6 +171,8 @@ def append_rebuilds(step_run):
     a step that applies the break and one that builds the old behaviour again, in one plan: commit."""
     wt, step = step_run.wt, step_run.step
     breaks = read_rows(report_of(step_run))[0]
+    if not breaks:
+        return
     answers = break_answers(wt)
     unnoticed = [break_check.UNPINNED]
     if any(row.get("again") for row in started_rows(wt)):
