@@ -124,3 +124,8 @@ not-done | step-failed | in-step | skills/tdd/scripts/veri/leaf_signs.py,skills/
 - test-only | Duplicated Code: Extract Function — the `pid_file` import and the `ps_field` / `caller_start` monkeypatch lines, repeated across the `lock_waited` cases in `test_leaf_signs.py`, into one helper
 - test-only | Duplicated Code: Extract Function — the joining of records into JSON lines, repeated across the `open_tool_call` cases in `test_leaf_signs.py`, into one helper
 - test-only | Large Module: Extract Class — `test_leaf_signs.py` is 407 lines; split the `open_tool_call` cases from the `lock_waited`, `tool_idleness` and `leaf_end` cases
+### build again what verify-branch rejected: UNPINNED: `open_tool_call` lets a `RecursionError` from a very deeply nested log line propagate, as the old code did (a minor edge; catching it survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- Long Parameter List: Introduce Parameter Object — `tool_idleness` in `leaf_signs.py` takes 5 parameters (`seen`, `now`, `cpu`, `lines`, `window`)
+- test-only | Duplicated Code: Extract Function — in `test_leaf_signs.py`, move the repeated `pid_file` lookup and `os.kill`, `ps_field` and `caller_start` patches in the `lock_waited` cases into one helper
+- test-only | Duplicated Code: Extract Function — in `test_leaf_signs.py`, move the repeated building of a JSON-lines log from content blocks in the `open_tool_call` cases into one helper
+- test-only | Large Module: Extract Class — `test_leaf_signs.py` is longer than 400 lines; split the cases by the function they drive
