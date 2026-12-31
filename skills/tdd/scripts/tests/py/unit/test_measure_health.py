@@ -1,6 +1,8 @@
 """In-process cases for veri/measure_health.py, the module measure-health.sh is a shim over: the inner calls are faked
 through fused.run_script, so no script runs."""
+import contextlib
 import importlib
+import io
 import json
 import os
 import re
@@ -241,3 +243,42 @@ def test_6606_a_clean_measurement_with_no_figures_is_one_stderr_line_and_no_even
 
     assert (code, events) == (0, []), err
     assert len(err.splitlines()) == 1, err
+
+
+def test_6606_an_event_that_event_sh_refuses_is_one_stderr_line_and_exit_0(monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    event = importlib.import_module("veri.event")
+    wt = tmp_path / "run-tree"
+    (wt / ".git").mkdir(parents=True)
+    (wt / ".tdd").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    monkeypatch.setenv("VERI_HOME", str(tmp_path / "veri-home"))
+    monkeypatch.setenv("VERI_EVENT_STRICT", "1")
+    refused = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(dict(FIGURES, undeclared=1)) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "event.sh":
+            said = io.StringIO()
+            with monkeypatch.context() as script, contextlib.redirect_stderr(said):
+                script.chdir(cwd)
+                for key, value in (env or {}).items():
+                    script.setenv(key, value)
+                status = event.main(list(args))
+            refused.append(status)
+            return status, "", said.getvalue()
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert refused == [2], err
+    assert code == 0, err
+    assert len(err.splitlines()) == 1 and "codebase-health" in err, err
+    assert not (wt / ".tdd" / "events.jsonl").exists()
