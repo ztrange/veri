@@ -159,7 +159,7 @@ def _poll_wait():
 
 
 def _token_files(lock):
-    git_dir = os.path.join(os.path.dirname(os.path.dirname(lock)), ".git")
+    git_dir = run_dir.gitdir_of(os.path.dirname(os.path.dirname(lock)))
     return glob.glob(os.path.join(git_dir, "veri-merge-*.token"))
 
 

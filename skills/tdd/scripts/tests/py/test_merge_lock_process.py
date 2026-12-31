@@ -309,3 +309,39 @@ def test_merge_lock_sh_take_with_a_separate_git_dir_named_dot_git_elsewhere_take
 
     assert (taken.returncode, (checkout / ".tdd" / "merge.lock" / "holder").is_file(),
             (elsewhere / ".tdd").exists()) == (0, True, False)
+
+
+@pytest.mark.process("merge-lock.sh release and takeover and git in a scratch checkout whose .git is a file")
+@pytest.mark.parametrize("layout", ["submodule", "separate-git-dir"])
+@pytest.mark.parametrize("verb", ["release", "takeover"])
+def test_merge_lock_sh_removes_the_holders_token_from_the_git_common_dir_when_dot_git_is_a_file_6671(
+        tmp_path, layout, verb):
+    def git(cwd, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always", *args],
+                       cwd=cwd, check=True, stdin=subprocess.DEVNULL, capture_output=True)
+
+    if layout == "submodule":
+        git(tmp_path, "init", "-q", "library")
+        git(tmp_path / "library", "commit", "-q", "--allow-empty", "-m", "i")
+        git(tmp_path, "init", "-q", "super")
+        git(tmp_path / "super", "submodule", "add", "-q", str(tmp_path / "library"), "lib/sub")
+        checkout, common = tmp_path / "super" / "lib" / "sub", tmp_path / "super" / ".git" / "modules" / "lib" / "sub"
+    else:
+        git(tmp_path, "init", "-q", "--separate-git-dir", str(tmp_path / "sepgit"), "sep")
+        checkout, common = tmp_path / "sep", tmp_path / "sepgit"
+    if verb == "release":
+        holder, args = os.getpid(), ["release", "--pid", str(os.getpid()), "--owner", "tok"]
+    else:
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        child.wait()
+        holder, args = child.pid, ["take", "--pid", str(os.getpid()), "--pr", "7", "--worktree", str(checkout)]
+    lock = checkout / ".tdd" / "merge.lock"
+    lock.mkdir(parents=True)
+    (lock / "holder").write_text(f"{holder} {socket.gethostname()} gone tok pr=7\n")
+    token = common / "veri-merge-7.token"
+    token.write_text("tok\n")
+
+    done = subprocess.run(["/bin/sh", str(SCRIPTS / "merge-lock.sh"), *args], cwd=checkout,
+                          stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+
+    assert (done.returncode, token.exists()) == (0, False)
