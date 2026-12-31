@@ -21,6 +21,8 @@ class GreenRejects:
 
 def first_try_figures(first_verdicts, revise_cycles):
     tries = {}
-    for phase, _step in first_verdicts:
-        tries.setdefault(phase, dict.fromkeys(FIRST_TRY_KEYS, 0))["verified_steps"] += 1
+    for (phase, _step), word in first_verdicts.items():
+        counts = tries.setdefault(phase, dict.fromkeys(FIRST_TRY_KEYS, 0))
+        counts["verified_steps"] += 1
+        counts["first_try_pass"] += word == "PASS"
     return tries
