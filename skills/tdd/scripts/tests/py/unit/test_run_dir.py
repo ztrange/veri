@@ -992,3 +992,19 @@ def test_main_tree_from_files_does_not_read_config_once_config_worktree_marks_th
         run_dir.main_tree_from_files(tmp_path / "linked")
 
     assert (type(caught.value), str(caught.value).endswith(" is bare")) == (FileNotFoundError, True)
+
+
+def test_main_tree_from_files_reads_a_bare_mark_under_an_indented_section_header_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (tmp_path / "project" / ".git" / "config").write_text("  [core]\n\tbare = true\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "bwt")
+
+    assert str(caught.value).endswith(" is bare")

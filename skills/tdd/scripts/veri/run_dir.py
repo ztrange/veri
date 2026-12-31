@@ -70,7 +70,7 @@ def _core_setting(config, key):
     the last setting winning, "true" for a key with no `=`; None when unset. Never raises."""
     found, section = None, ""
     for line in re.sub(r"(?m)^([^#;\n]*)\\\n", r"\1", config).split("\n"):
-        header = re.match(r"\[([^]]*)\]", line)
+        header = re.match(r"\s*\[([^]]*)\]", line)
         if header:
             section, line = header.group(1).strip().lower(), line[header.end():]
         setting = re.fullmatch(rf'\s*{key}\s*(?:=\s*((?:"(?:\\"|[^"])*"|.)*?))?\s*(?:[#;].*)?', line, re.IGNORECASE)
