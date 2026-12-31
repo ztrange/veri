@@ -111,7 +111,7 @@ def may_follow(name, word, reading_commands):
 def runs_only_veri_scripts(command):
     """Whether `command` runs a veri script and, beside those, only what picks no command of its own."""
     QUOTED = r"'[^']*'|\"[^\"]*\""
-    JOINED = r"\s*(?:;|&&|(?<!>)&|\|\|?|\n)\s*"
+    JOINED = r"\s*(?:;|&&|(?<!>)&(?!>)|\|\|?|\n)\s*"
     VERI_SCRIPT = rf"(?:\w+=(?:{QUOTED}|[^\s\"'])*\s+)*(?:\S*/scripts|\"?\$S|\"\$S\"|\$\{{S\}})/[\w-]+\.sh"
     BESIDE_VERI_SCRIPT = rf"(?:cd|echo)(?:\s.*)?|\w+=(?:{QUOTED}|[^\s\"'])*"
     bare = re.sub(QUOTED, lambda quoted: re.sub("[;|&\n]", "_", quoted[0]), command).rstrip(";\n")
