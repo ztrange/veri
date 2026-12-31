@@ -11,4 +11,4 @@ class GreenRejects:
         self.rows.append((step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")))
 
     def settle(self, event, step, line):
-        self.rows = [(row[0], row[1], "revise", row[3], row[4]) for row in self.rows]
+        self.rows = [(row[0], row[1], "revise", row[3], row[4]) if row[0] == step else row for row in self.rows]
