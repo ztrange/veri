@@ -1508,3 +1508,11 @@ def test_this_repository_names_skills_as_its_shipped_folder(codebase_health):
     declared = codebase_health.detect_test_command.declared_in(str(claude_md), b"veri: shipped folder:")
 
     assert declared == b"skills"
+
+
+def test_scripts_md_has_one_entry_for_codebase_health_sh():
+    scripts_md = Path(__file__).resolve().parents[4] / "SCRIPTS.md"
+
+    entries = re.findall(r"^- `\$S/codebase-health\.sh[` ]", scripts_md.read_text(), re.M)
+
+    assert len(entries) == 1
