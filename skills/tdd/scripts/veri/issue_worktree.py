@@ -97,7 +97,7 @@ def hand_back(path):
         sys.stderr.write("issue-worktree: %s is held by a live conductor (pid %s)"
                          " — refusing to hand back a run in flight\n" % (path, pid))
         return 2
-    if os.path.isdir(path + "/.tdd"):
+    if os.path.isdir(path + "/" + run_dir.STATE_DIR):
         open(run_dir.run_file(path, "handed-back"), "w").close()
     pinned_scripts.give_to_leaf_user(path)
     sys.stdout.write(path + "\n")
@@ -146,8 +146,8 @@ def provide_checkout(checkout, registry, cut):
 
 @contextlib.contextmanager
 def seeded_log_set_aside(path):
-    tdd = path + "/.tdd"
-    found = os.listdir(tdd) if os.path.isdir(tdd) and os.listdir(path) == [".tdd"] else None
+    tdd = path + "/" + run_dir.STATE_DIR
+    found = os.listdir(tdd) if os.path.isdir(tdd) and os.listdir(path) == [run_dir.STATE_DIR] else None
     # A launch may seed the run directory with its journal, its pid and the timeout pin it restored from origin.
     if found is None or not all(name in ("events.jsonl", "conductor.pid") or re.fullmatch(r"issue-\d+-timeout", name)
                                 for name in found):
