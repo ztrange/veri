@@ -568,6 +568,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `removed(plan)`: the behaviours a ledger's extra-code steps name that its `## Extra code this run removed` section gives a reason for, without the reasons.
 - `repairs(step, needed)`: one red/green `⟦branch-repair⟧` step per behaviour an extra-code step names that a line of `needed` gives a reason for; `needed` is the leaf's `NEEDED:` lines, its `NOT_NEEDED:` ones going to the pull request's `## Extra code this run removed`, and such a step's Red may not pass before its code is written.
 - `REJECTED`: the phrase that precedes the behaviour in the text of a `⟦branch-repair⟧` step.
+- `REMOVED_HEADING`: the line that opens a ledger's section of removed extra code, its newlines included.
 
 ## issue_body
 The one reading of a GitHub issue's markdown body: its `## <heading>` sections, acceptance criteria and blockers. Built on `markdown_sections.fenced_lines`; indexes count lines of `body.split("\n")`. It sits here because it reads the checkbox lines with `ledger.STEP_RE` and the GitHub modules may build on Ledger and plan.
