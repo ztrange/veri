@@ -12,6 +12,7 @@ import time
 import pytest
 from veri import launch_gates, supervise
 
+import frozen_record
 from conftest import fake_clock
 
 THIS = sys.modules[__name__]
@@ -353,9 +354,9 @@ def test_gate_18_a_step_reference_of_zero_names_no_step_like_one_past_the_ledger
     ledger_of(work_tree, "first", "second")
     monkeypatch.setenv("VERI_ISSUE", "7")
     monkeypatch.setenv("VERI_STEP", reference)
-    monkeypatch.setattr(launch_gates, "pass_marker_current", lambda text: True)
     fake_processes.answers({TOP: (1, "", ""), HEAD: (0, "abc\n", ""), "git check-ignore": (1, "", ""), "git add": (0, "", ""),
-                            "git write-tree": (0, "tree\n", "")})
+                            "git write-tree": (0, "tree\n", ""), "git rev-parse HEAD": (0, "head\n", "")})
+    frozen_record.write_pass_marker("second", "tree")
 
     assert shape(launch_gates.launch_plan(["verify-red", "true"])) == hand_exit(
         "verify-red", f"step {reference} has no current check-earlier pass marker (run tests-frozen.sh check-earlier first)")

@@ -146,21 +146,6 @@ def test_kill_poll_and_whole_number_settings_answer_the_values_or_the_first_refu
     assert launch_gates.whole_number_settings().lines == ("supervise: VERI_TOOL_IDLE is not a number: 'y'",)
 
 
-def test_evidence_refusal_holds_a_verifier_to_a_current_pass_marker(work_tree, monkeypatch):
-    ledger_of(work_tree, "first")
-    asked = []
-    monkeypatch.setattr(launch_gates, "work_tree_hash", lambda: "tree")
-    monkeypatch.setattr(launch_gates, "pass_marker_current", lambda text: asked.append(text) or len(asked) > 1)
-
-    refused = launch_gates.evidence_refusal("verify-red", "1", "7", ".tdd/verify-red.exit")
-
-    assert (refused.lines, refused.exit_file, refused.journal) == (
-        (REFUSING.format("verify-red", "step 1 has no current check-earlier pass marker"
-                                       " (run tests-frozen.sh check-earlier first)"),), ".tdd/verify-red.exit", None)
-    assert launch_gates.evidence_refusal("verify-red", "1", "7", ".tdd/verify-red.exit") is None
-    assert asked == ["first", "first"]
-
-
 @pytest.mark.parametrize("leaf, exit_file", [("revise-red", ".tdd/revise-red.exit"), ("develop-red", None)],
                          ids=["other-leaf", "same-name"])
 def test_owner_refusal_refuses_a_live_owner_and_writes_no_exit_for_its_own_name(work_tree, monkeypatch, leaf, exit_file):
