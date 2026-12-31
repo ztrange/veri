@@ -72,19 +72,26 @@ def run(n):
     if at == caller_breaks.LOOK:
         at = after_caller_breaks(fused_step.StepRun(n, wt, step, values), settled)
     undone = at == "undone" or at == VERDICT_DIFF and await_verdict(fused_step.StepRun(n, wt, step, values))
+    record_verdict(fused_step.StepRun(n, wt, step, values), undone)
+    fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
+    return 0
+
+
+def record_verdict(step_run, undone):
+    """The bookkeeping after the verdict, ahead of the tick: what a ⟦test-quality⟧, owed-refactor or extra-code
+    step records."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     if has_kind(step, "⟦test-quality⟧"):
         found = quality_step.possible_bug(wt, values["leaf"])
         if found:
             quality_step.route_possible_bug(n, wt, found)
         else:
-            quality_step.flip(fused_step.StepRun(n, wt, step, values), reject)
+            quality_step.flip(step_run, reject)
     if has_kind(step, OWED_REFACTOR_MARK):
-        (record_failed if undone else record_applied)(fused_step.StepRun(n, wt, step, values))
+        (record_failed if undone else record_applied)(step_run)
     if extra_code.recognises(step):
-        append_needed(fused_step.StepRun(n, wt, step, values))
-        record_not_needed(fused_step.StepRun(n, wt, step, values))
-    fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
-    return 0
+        append_needed(step_run)
+        record_not_needed(step_run)
 
 
 def await_verdict(step_run):
