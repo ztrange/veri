@@ -12,6 +12,8 @@ import tempfile
 
 import pytest
 
+from test_run_dir_process import separate_git_dir, submodule
+
 
 @pytest.fixture(autouse=True)
 def case_works_in_its_scratch_tree(tmp_path, monkeypatch):
@@ -582,6 +584,18 @@ def test_called_from_a_linked_worktree_creates_and_prints_the_main_working_trees
 
     assert (code, out.strip(), scratch_git(want, "rev-parse", "--show-toplevel"),
             os.path.exists(scratch_wt_path(linked, 27))) == (0, want, want, False)
+
+
+@pytest.mark.process("git worktree add in a submodule checkout and in a --separate-git-dir checkout")
+@pytest.mark.parametrize("make_checkout", [submodule, separate_git_dir], ids=["submodule", "separate-git-dir"])
+def test_called_in_a_checkout_whose_git_directory_lives_elsewhere_cuts_and_prints_its_dot_tdd_wt_7_6671(
+        tmp_path, issue_worktree, run_cli, make_checkout):
+    checkout = make_checkout(tmp_path)
+    want = scratch_wt_path(checkout, 7)
+
+    code, out, _ = run_cli(issue_worktree, ["7", "elsewhere"], cwd=checkout)
+
+    assert (code, out, scratch_git(want, "branch", "--show-current")) == (0, want + "\n", "tdd/7-elsewhere")
 
 
 def scratch_clone(tmp_path, name):
