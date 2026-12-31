@@ -100,8 +100,7 @@ def start_again(step_run):
     """Starts a second check of the rows the first answered `unpinned`, over the test files naming their callers;
     False, starting nothing, with no such row or file, or after a second check."""
     wt = step_run.wt
-    with open(os.path.join(wt, BREAKS)) as f:
-        rows = [json.loads(line) for line in f]
+    rows = started_rows(wt)
     answers = break_answers(wt)
     left = [dict(row, again=True) for row in rows
             if not row.get("again") and "%s: %s" % (row["name"], break_check.UNPINNED) in answers]
@@ -154,10 +153,15 @@ def await_answers(step_run, record):
         raise fused.Stop(LABEL, "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
 
 
+def started_rows(wt):
+    """The rows the last break-check.sh was given."""
+    with open(os.path.join(wt, BREAKS)) as f:
+        return [json.loads(line) for line in f]
+
+
 def every_row_answered(wt):
     """Whether the last break-check.sh answered each of its rows."""
-    with open(os.path.join(wt, BREAKS)) as f:
-        rows = len(f.readlines())
+    rows = len(started_rows(wt))
     answered = tuple(": " + answer for answer in (break_check.CAUGHT, break_check.UNCHECKED, break_check.UNPINNED))
     return sum(line.endswith(answered) for line in break_answers(wt)) >= rows
 
@@ -169,13 +173,15 @@ def break_answers(wt):
 
 
 def append_rebuilds(step_run):
-    """Adds after the step, per row of the last leaf's report answered `unpinned` or `unchecked`, a step that applies
-    the break and one that builds the old behaviour again, in one plan: commit."""
+    """Adds after the step, per row of the last leaf's report answered `unpinned`, or `unchecked` by a second check,
+    a step that applies the break and one that builds the old behaviour again, in one plan: commit."""
     wt, step = step_run.wt, step_run.step
     breaks = read_rows(report_of(step_run))[0]
     answers = break_answers(wt)
-    rows = [row_of(wt, line) for line in breaks
-            if any("%s: %s" % (line, answer) in answers for answer in (break_check.UNPINNED, break_check.UNCHECKED))]
+    unnoticed = [break_check.UNPINNED]
+    if any(row.get("again") for row in started_rows(wt)):
+        unnoticed.append(break_check.UNCHECKED)
+    rows = [row_of(wt, line) for line in breaks if any("%s: %s" % (line, answer) in answers for answer in unnoticed)]
     texts = [text % row for row in rows for text in (REMOVE, REBUILD)]
     fused_step.insert_at_tick(step_run, step, texts, "plan: build again what no test notices")
 
