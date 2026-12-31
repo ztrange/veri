@@ -11,6 +11,7 @@ import caller_breaks
 import extra_code
 import fused
 import fused_step
+import ledger
 import quality_step
 import refactor_owed
 import removal_proof
@@ -80,6 +81,7 @@ def run(n):
         (record_failed if undone else record_applied)(fused_step.StepRun(n, wt, step, values))
     if extra_code.recognises(step):
         append_needed(fused_step.StepRun(n, wt, step, values))
+        record_not_needed(fused_step.StepRun(n, wt, step, values))
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
 
@@ -183,6 +185,12 @@ def append_needed(step_run):
     here = fused_step.StageRun("tick", step_run.wt, step_run.n)
     if fused_step.append_repair(here, texts, "plan: needed behaviour of the removed extra code") != 0:
         raise fused.Stop("tick", "add-ledger-step.sh refused the needed steps", 2)
+
+
+def record_not_needed(step_run):
+    bullets = ["- %s\n" % ledger.flat(value) for value in judgement_lines(step_run)["NOT_NEEDED"]]
+    with open(run_dir.ledger(step_run.wt, step_run.n), "a") as f:
+        f.write("\n## Extra code this run removed\n\n" + "".join(bullets))
 
 
 def after_caller_breaks(step_run, settled):

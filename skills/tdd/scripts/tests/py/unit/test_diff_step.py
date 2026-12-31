@@ -1188,7 +1188,13 @@ def test_6660_a_passed_extra_code_step_with_every_behaviour_not_needed_appends_n
     code, out, err, fake = diff(step=step, report=held)
 
     assert code == 0, out + err
-    assert (diff.wt / ".tdd" / "issue-12.md").read_text() == LEDGER % step
+    before, heading, section = (diff.wt / ".tdd" / "issue-12.md").read_text().partition(
+        "\n## Extra code this run removed\n")
+    assert (before.rstrip("\n"), bool(heading)) == ((LEDGER % step).rstrip("\n"), True), section
+    bullets = [line for line in section.split("\n") if line]
+    assert len(bullets) == 2, section
+    assert [(line[:2], behaviour in line, "nothing asks for it" in line) for line, behaviour in
+            zip(bullets, ["a cam lifts", "a spring recoils"], strict=True)] == [("- ", True, True)] * 2, section
     assert [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)] == []
     assert _short(fake.call("step-tick.sh")[1]) == ("12",)
 
@@ -1206,3 +1212,33 @@ def test_6660_a_refused_append_of_the_needed_steps_stops_exit_2_and_does_not_tic
     commits = [c[1] for c in fake.calls if c[0] == "git" and c[1][:1] == ("commit",)]
     assert code == 2, out + err
     assert (commits, "step-tick.sh" in fake.names(), ledger.read_text()) == ([], False, before)
+
+
+def test_6660_a_passed_extra_code_step_writes_each_not_needed_behaviour_as_a_bullet_ending_the_ledger_for_its_commit(
+        diff):
+    step = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    held = ("SUITE: make unit 1 passed\nNOT_NEEDED: a cam lifts | no ⟦criterion 9⟧ asks ⟂ for it\n"
+            "NOT_NEEDED: a spring recoils | the goal is silent on it\n")
+    path = diff.wt / ".tdd" / "issue-12.md"
+    at_tick = []
+
+    class AtTick(Fake):
+        def __call__(self, name, *args, **kw):
+            if os.path.basename(name) == "step-tick.sh":
+                at_tick.append(path.read_text())
+            return super().__call__(name, *args, **kw)
+
+    diff(step=step, answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    diff(step=step, report=held, answers={("wait-leaf.sh", "verdict-diff"): (3, "")})
+    code, out, err, _ = diff(step=step, fake=AtTick(report=held))
+
+    assert (code, len(at_tick)) == (0, 1), out + err
+    before, heading, section = at_tick[0].partition("\n## Extra code this run removed\n")
+    assert heading, at_tick[0]
+    bullets = [line for line in section.split("\n") if line]
+    assert [line[:2] for line in bullets] == ["- ", "- "], section
+    assert all(part in bullets[0] for part in ("a cam lifts", "[criterion 9]", "for it")), section
+    assert all(part in bullets[1] for part in ("a spring recoils", "the goal is silent on it")), section
+    assert ("⟦" in section, "⟂" in section) == (False, False), section
+    ledger = importlib.import_module("veri.ledger")
+    assert ledger.ledger_steps(at_tick[0]) == ledger.ledger_steps(LEDGER % step)
