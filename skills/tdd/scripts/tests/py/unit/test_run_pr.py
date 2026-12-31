@@ -100,10 +100,19 @@ def test_6606_called_again_after_the_title_seam_it_calls_measure_health_before_p
         monkeypatch, run_cli, tmp_path):
     run, calls = _late_run(monkeypatch, run_cli, tmp_path, {})
     run()
+    fused = importlib.import_module("veri.fused")
+    spy, argued = fused.call, []
+
+    def arguing(name, *args, **kw):
+        argued.append((os.path.basename(name), args))
+        return spy(name, *args, **kw)
+
+    monkeypatch.setattr(fused, "call", arguing)
 
     run()
 
     assert calls == ["measure-health.sh", "pr-ready-wait.sh", "pr-finish.sh"]
+    assert [args for stage, args in argued if stage == "measure-health.sh"] == [("12",)]
     measure_health = importlib.import_module("veri.measure_health")
     assert run_cli(measure_health, ["12"], cwd=str(tmp_path))[0] == 0
     for argv in ([], ["12", "13"]):
