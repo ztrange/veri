@@ -108,6 +108,7 @@ def main_tree_from_files(start=None):
     if not os.path.isfile(os.path.join(directory, DOT_GIT)):
         return directory
     gitdir = _gitdir(directory)
+    lost = f"{directory}: its main working tree cannot be found,"
     if os.path.isdir(os.path.join(gitdir, "objects")):
         return directory
     pointer = os.path.join(gitdir, "commondir")
@@ -115,7 +116,7 @@ def main_tree_from_files(start=None):
         with open(pointer) as f:
             common = os.path.join(gitdir, f.read().strip())
     except FileNotFoundError as error:
-        raise FileNotFoundError(f"{directory}: its main working tree cannot be found, no {pointer}") from error
+        raise FileNotFoundError(f"{lost} no {pointer}") from error
     worktree = None
     for name in ("config.worktree", "config"):
         config = os.path.join(common, name)
@@ -123,12 +124,12 @@ def main_tree_from_files(start=None):
             with open(config) as f:
                 text = f.read()
             if _marks_bare(text):
-                raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
+                raise FileNotFoundError(f"{lost} {common} is bare")
             worktree = worktree or _core_setting(text, "worktree")
     if worktree:
         checkout = os.path.normpath(os.path.join(common, worktree))
         if os.path.realpath(_gitdir(checkout)) != os.path.realpath(common):
-            raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {checkout} is not {common}'s")
+            raise FileNotFoundError(f"{lost} {checkout} is not {common}'s")
         return checkout
     return os.path.dirname(os.path.normpath(common))
 
