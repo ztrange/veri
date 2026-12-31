@@ -17,7 +17,7 @@ def unusable(argv, step):
         prompt = argv[2]
         if not os.path.exists(prompt):
             return f"the prompt file {prompt} does not exist"
-        if not os.path.getsize(prompt):
+        if os.path.isfile(prompt) and not os.path.getsize(prompt):
             return f"the prompt file {prompt} is empty"
     if os.path.isfile(stop_requested.FILE):
         with open(stop_requested.FILE) as requested:
