@@ -87,7 +87,7 @@ def reading(source, reasons, *keys):
 
 def writing_no_files():
     return {"PYTHONDONTWRITEBYTECODE": "1",
-            "PYTEST_ADDOPTS": "-p no:cacheprovider"}
+            "PYTEST_ADDOPTS": f"{os.environ.get('PYTEST_ADDOPTS', '')} -p no:cacheprovider"}
 
 
 def python_total_tests(reasons):

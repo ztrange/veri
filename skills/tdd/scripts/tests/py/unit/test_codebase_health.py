@@ -1188,6 +1188,33 @@ def test_the_fast_run_keeps_the_callers_pythonpath_beside_the_folder_of_the_line
     assert (code, seen) == (0, [(callers, 1)])
 
 
+def test_the_fast_run_and_the_pytest_collection_keep_the_callers_pytest_addopts_beside_the_no_cache_option(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--durations=5")
+    files = {"app.py": "def main(): return 0\n", "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    seen = {}
+
+    def started_as(run):
+        def answer(line, **kwargs):
+            options = kwargs["env"]["PYTEST_ADDOPTS"].split()
+            seen[run] = ("--durations=5" in options, "-p no:cacheprovider" in " ".join(options))
+            return 0, "", ""
+        return answer
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "python3 -m pytest": started_as("collection"),
+                            fast_in_a_shell: started_as("fast run")},
+                           default=(1, "", ""))
+
+    code, _, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, seen) == (0, {"fast run": (True, True), "collection": (True, True)})
+
+
 def test_a_failure_to_read_the_coverage_data_leaves_functions_tested_out_and_names_it_with_the_readers_exit_code(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
