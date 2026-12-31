@@ -1,14 +1,15 @@
 ### 📊 Metrics — issue 6670
 
-Wall time for the issue: 31825 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 35733 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 0 s, excluded from it.
-Steps done: 56 of 56 planned.
-GitHub calls: 808; largest kinds: GET repos/{owner}/{repo}/issues/{n} 166, POST repos/{owner}/{repo}/issues/{n}/comments 80, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 76
-Outcome: the run bailed — branch-rejected, a process failure.
+Steps done: 60 of 60 planned.
+GitHub calls: 882; largest kinds: GET repos/{owner}/{repo}/issues/{n} 175, POST repos/{owner}/{repo}/issues/{n}/comments 88, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 85
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6674.
 Lane: ready-for-agent
 Bail: 1798704112 branch-rejected
+Rework: rejected=3.96 repairs=12.47 lost=0.83 conductor=16.07 total=56.74
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $25.82 over 519 turns, in 14 sessions, on opus (estimate).
+Conductor own spending: $27.35 over 549 turns, in 15 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22134 tokens, largest 196134 tokens
 Conductor context: first turn 22134 tokens, largest 146595 tokens
@@ -23,7 +24,7 @@ Conductor context: first turn 22134 tokens, largest 187696 tokens
 Conductor context: first turn 22134 tokens, largest 153892 tokens
 Conductor context: first turn 22134 tokens, largest 140276 tokens
 Conductor context: first turn 22134 tokens, largest 134215 tokens
-Conductor context: first turn 22134 tokens, largest 91824 tokens
+Conductor context: first turn 22134 tokens, largest 118344 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -349,18 +350,21 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 317 | $0.05 | 129148 |
 | 318 | $0.08 | 133135 |
 | 319 | $0.05 | 134215 |
-| 320 | $0.00 | 22134 |
+| 320 | $0.02 | 22134 |
 | 321 | $0.06 | 28619 |
-| 322 | $0.13 | 44556 |
-| 323 | $0.07 | 52689 |
-| 324 | $0.03 | 55467 |
-| 325 | $0.09 | 65384 |
-| 326 | $0.02 | 66553 |
-| 327 | $0.03 | 69183 |
-| 328 | $0.06 | 75409 |
-| 329 | $0.11 | 87129 |
-| 330 | $0.03 | 88349 |
-| 331 | $0.05 | 91824 |
+| 322 | $0.15 | 44556 |
+| 323 | $0.09 | 52689 |
+| 324 | $0.04 | 55467 |
+| 325 | $0.10 | 65384 |
+| 326 | $0.04 | 66553 |
+| 327 | $0.04 | 69183 |
+| 328 | $0.08 | 75409 |
+| 329 | $0.12 | 87129 |
+| 330 | $0.04 | 88349 |
+| 331 | $0.06 | 91824 |
+| 332 | $0.15 | 107070 |
+| 333 | $0.10 | 115983 |
+| 334 | $0.06 | 118344 |
 
 #### Conductor comments, by family
 
@@ -385,11 +389,11 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 247 | 18.86 |
+| between | 250 | 19.30 |
 | plan | 3 | 0.44 |
 | verify-green | 8 | 0.38 |
 | refactor-loop | 37 | 3.35 |
-| untimed | 188 | 0.00 |
+| untimed | 200 | 0.00 |
 | develop-green | 7 | 0.37 |
 | develop-refactor | 2 | 0.07 |
 | develop-red | 6 | 0.53 |
@@ -398,7 +402,7 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | develop-exhausted | 1 | 0.09 |
 | structural | 4 | 0.27 |
 | develop-structural | 1 | 0.07 |
-| verify-branch | 10 | 1.14 |
+| verify-branch | 10 | 1.15 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-6.
 
@@ -408,19 +412,19 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | legacy | 1 | 0 | 0 | 0 | 13 | 8 | 3 | 6 | 838 | 41427 | 26944 | 0.08 |
 | plan | 9 | 8 | 1 | 0 | 365 | 314 | 69 | 104 | 46780 | 2162079 | 498963 | 1.93 |
-| red | 76 | 17 | 1 | 0 | 3420 | 1563 | 620 | 1066 | 233504 | 13002872 | 2122121 | 9.56 |
-| green | 37 | 17 | 1 | 0 | 4948 | 700 | 251 | 426 | 101552 | 4487472 | 949402 | 4.06 |
-| refactor | 21 | 2 | 1 | 0 | 1258 | 388 | 94 | 150 | 55913 | 1492500 | 561121 | 2.20 |
+| red | 82 | 20 | 1 | 0 | 3767 | 1688 | 669 | 1146 | 252544 | 13935048 | 2279743 | 10.23 |
+| green | 43 | 20 | 1 | 0 | 5298 | 778 | 288 | 490 | 113374 | 5087467 | 1062039 | 4.52 |
+| refactor | 24 | 2 | 1 | 0 | 1303 | 426 | 109 | 172 | 61616 | 1687990 | 659509 | 2.52 |
 | cover | 8 | 0 | 0 | 0 | 462 | 122 | 48 | 90 | 17266 | 915415 | 183395 | 0.72 |
 | structural | 8 | 0 | 0 | 0 | 520 | 145 | 62 | 112 | 21911 | 1093346 | 155276 | 0.72 |
 | rebase | 2 | 1 | 0 | 0 | 401 | 26 | 13 | 20 | 3922 | 184694 | 68413 | 0.23 |
 | exhausted | 1 | 0 | 0 | 0 | 56 | 12 | 4 | 6 | 1422 | 53145 | 29679 | 0.19 |
-| diff | 8 | 4 | 0 | 0 | 784 | 139 | 54 | 96 | 21028 | 900433 | 156350 | 0.69 |
+| diff | 11 | 5 | 0 | 0 | 1085 | 275 | 85 | 138 | 39403 | 1603005 | 298313 | 1.62 |
 | pin | 36 | 35 | 1 | 0 | 648 | 388 | 142 | 270 | 57356 | 2228319 | 690681 | 2.52 |
 | predicate | 13 | 0 | 0 | 0 | 178 | 148 | 44 | 88 | 20536 | 620521 | 179842 | 0.72 |
 | transform | 5 | 5 | 0 | 0 | 361 | 57 | 28 | 50 | 8453 | 369172 | 62472 | 0.28 |
 | test-quality | 1 | 0 | 0 | 0 | 27 | 25 | 8 | 10 | 3725 | 101734 | 30205 | 0.12 |
-| branch | 5 | 0 | 5 | 0 | 3377 | 355 | 64 | 80 | 55469 | 1151343 | 477601 | 1.86 |
+| branch | 7 | 1 | 6 | 0 | 5238 | 558 | 96 | 122 | 90418 | 1981132 | 753056 | 2.99 |
 
 #### REJECT outcomes
 
@@ -431,15 +435,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | green | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | refactor | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | pin | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| branch | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| branch | 6 | 6 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 121 | 0 | 0 | 0 | 6883 | 2300 | 863 | 1528 | 343329 | 17573557 | 3127292 | 13.15 |
-| verifier | claude-sonnet-5-6 | 99 | 89 | 10 | 0 | 8935 | 1754 | 530 | 886 | 261902 | 9197044 | 2718115 | 10.34 |
-| developer | claude-opus-5-6 | 11 | 0 | 0 | 0 | 1000 | 336 | 111 | 160 | 44444 | 2033871 | 347058 | 2.40 |
+| developer | claude-sonnet-5-6 | 130 | 0 | 0 | 0 | 7341 | 2461 | 933 | 1644 | 367583 | 18892814 | 3391930 | 14.18 |
+| verifier | claude-sonnet-5-6 | 108 | 97 | 11 | 0 | 11176 | 2075 | 600 | 988 | 314919 | 10539512 | 3126481 | 12.02 |
+| developer | claude-opus-5-6 | 13 | 0 | 0 | 0 | 1205 | 434 | 135 | 192 | 57062 | 2632168 | 460119 | 3.18 |
 
 #### Revise-green, by model
 
@@ -527,6 +531,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix what verify-branch rejected: UNPINNED: a setting that comes before any section header is not read as a `core` setting (break `section-reset`) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 23 | 9 | 18 | 3529 | 183754 | 50511 | 0.18 | 99 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: a checkout above a linked worktree that leads to the common directory wins over the parent of a common directory named `.git`, as with a separate git directory named `.git`; with the order swapped the function answers the wrong tree and every case stays green (break `above-before-dotgit`) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 32 | 14 | 24 | 5104 | 271489 | 54652 | 0.21 | 120 | unknown | unknown | unknown |  |  | pin |
 | fix what verify-branch rejected: UNPINNED: `config` is not read once `config.worktree` marks the repository bare, so an unreadable `config` does not replace the bare refusal (break `lazy-config`) ⟦passes-at-base⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 25 | 11 | 20 | 3743 | 205437 | 45621 | 0.17 | 138 | unknown | unknown | unknown |  |  | pin |
+| delete the extra code of what verify-branch rejected: UNPINNED: `_core_setting` reads an indented section header such as `  [core]` (break `header-indent`, dropping the leading `\s*`, stays green); UNPINNED: `_gitdir` answers the `.git` path itself when it is not a file, so a candidate whose `.git` is the common directory (a directory, or a symlink to it) counts as leading to it, both above a linked worktree and in the `core.worktree` check (break `gitdir-nonfile` stays green); UNPINNED: an empty `core.worktree` in `config.worktree` falls back to the one in `config` (break `empty-worktree` stays green); UNPINNED: the rewritten upward walk in `main_tree_from_files` stops only at a `.git` that is a directory or a file, and passes over anything else (break `pred-exists`, using `os.path.exists`, stays green); UNPINNED: the "… is not …'s" error message names the common directory (break `msg-isnot-common` stays green) ⟦diff-checked⟧ ⟦branch-repair⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 136 | 31 | 42 | 18375 | 702572 | 141963 | 0.92 | 356 | 1/2 | unknown | unknown |  |  | full |
+| fix what verify-branch rejected: UNPINNED: `_core_setting` reads an indented section header such as `  [core]` (break `header-indent`, dropping the leading `\s*`, stays green) ⟦branch-repair⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 68 | 31 | 54 | 10052 | 558406 | 116008 | 0.45 | 403 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: `_gitdir` answers the `.git` path itself when it is not a file, so a candidate whose `.git` is the common directory (a directory, or a symlink to it) counts as leading to it, both above a linked worktree and in the `core.worktree` check (break `gitdir-nonfile` stays green) ⟦branch-repair⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 94 | 37 | 58 | 14409 | 617712 | 139973 | 0.56 | 426 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: the rewritten upward walk in `main_tree_from_files` stops only at a `.git` that is a directory or a file, and passes over anything else (break `pred-exists`, using `os.path.exists`, stays green) ⟦branch-repair⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 79 | 33 | 54 | 12104 | 551543 | 112666 | 0.46 | 486 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -550,6 +558,9 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | fix what verify-branch rejected: UNPINNED: a linked worktree of a submodule whose path holds a backslash answers the submodule's checkout (criterion 2; the branch refuses) ⟦branch-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 27 | 0.15 |
 | a linked worktree of a submodule whose path holds a `"` should answer the submodule's checkout, but `_core_setting` drops the escaped quote and keeps its backslash, so the lookup would refuse ⟦added⟧ ⟦criterion 2⟧ | 2 | 0/5 | nothing-left | skipped | 0 | 43 | 0.27 |
 | fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_snapshot_drift.py — FAILED test_drift_says_why_when_the_main_tree_cannot_be_found[gitdir-does-not-exist]: assert answer.endswith(error_text(gone)) ⟦suite-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 11 | 0.06 |
+| fix what verify-branch rejected: UNPINNED: `_core_setting` reads an indented section header such as `  [core]` (break `header-indent`, dropping the leading `\s*`, stays green) ⟦branch-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 15 | 0.10 |
+| fix what verify-branch rejected: UNPINNED: `_gitdir` answers the `.git` path itself when it is not a file, so a candidate whose `.git` is the common directory (a directory, or a symlink to it) counts as leading to it, both above a linked worktree and in the `core.worktree` check (break `gitdir-nonfile` stays green) ⟦branch-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.14 |
+| fix what verify-branch rejected: UNPINNED: the rewritten upward walk in `main_tree_from_files` stops only at a `.git` that is a directory or a file, and passes over anything else (break `pred-exists`, using `os.path.exists`, stays green) ⟦branch-repair⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 13 | 0.08 |
 
 #### Structural pass
 
@@ -575,36 +586,39 @@ Stopped: nothing-structural
 | fix what verify-branch rejected: UNPINNED: a linked worktree of a submodule whose path holds a backslash answers the submodule's checkout (criterion 2; the branch refuses) ⟦branch-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
 | a linked worktree of a submodule whose path holds a `"` should answer the submodule's checkout, but `_core_setting` drops the escaped quote and keeps its backslash, so the lookup would refuse ⟦added⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix the full-suite failure: skills/tdd/scripts/tests/py/unit/test_snapshot_drift.py — FAILED test_drift_says_why_when_the_main_tree_cannot_be_found[gitdir-does-not-exist]: assert answer.endswith(error_text(gone)) ⟦suite-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 17 | ? | ? | nothing-left 15, nothing-structural 2 |
+| fix what verify-branch rejected: UNPINNED: `_core_setting` reads an indented section header such as `  [core]` (break `header-indent`, dropping the leading `\s*`, stays green) ⟦branch-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: `_gitdir` answers the `.git` path itself when it is not a file, so a candidate whose `.git` is the common directory (a directory, or a symlink to it) counts as leading to it, both above a linked worktree and in the `core.worktree` check (break `gitdir-nonfile` stays green) ⟦branch-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: the rewritten upward walk in `main_tree_from_files` stops only at a `.git` that is a directory or a file, and passes over anything else (break `pred-exists`, using `os.path.exists`, stays green) ⟦branch-repair⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 20 | ? | ? | nothing-left 18, nothing-structural 2 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| changed | 9 | 10 | 141 | 526 | 128 | 9 | 8 | 130 | 134 | 543 | 137 | 9 | 9 | 133 | 291 | 0 | 125 | 125 | 143 | 122 | 125 | 120 | 135 | 8 | 6 | 124 | 278 | 122 | 10 | 6 | 128 | 299 | 135 | 123 | 271 | 125 | 9 | 9 | 131 | 281 | 0 | 10 | 8 | 128 | 129 | 285 | 0 | 9 | 8 | 127 | 289 | 127 | 10 | 10 | 9 | 9 | 9 | 134 | 8 | 8 | 127 | 295 | 0 | 124 | 119 | 8 | 8 | 123 | 274 | 0 | 8 | 9 | 126 | 313 | 0 | 9 | 3 | 6 | 11 | 7 | 6 | 7 | 6 | 10 | 5 | 9 | 6 | 7 | 5 | 63 | 6 | 17 | 14 | 12 | 9 | 9 | 9 | 9 | 11 | 11 | 11 | 0 | 9 | 11 | 6 | 6 | 5 | 7 | 8 | 6 | 7 | 9 | 10 | 11 | 10 | 9 | 9 | 8 | 8 | 9 | 6 | 11 | 7 | 7 | 9 | 9 | 9 | 9 | 0 | 9 | 8 | 8 | 6 | 0 | 9 | 8 | 8 | 7 | 0 | 8 | 8 | 9 | 7 | 6 | 10 | 9 | 9 | 6 | 8 | 8 | 8 | 8 | 9 | 6 | 2 | 2 | 8 | 8 | 0 | 8 | 9 | 9 | 12 | 8 | 9 | 9 |
-| fast | 51 | 87 | 0 | 45 | 45 | 72 | 0 | 47 | 52 | 0 | 43 | 44 | 49 | 41 | 53 | 0 | 40 | 49 | 0 | 40 | 42 | 0 | 45 | 47 | 0 | 44 | 54 | 42 | 42 | 0 | 42 | 45 | 0 | 49 | 41 | 41 | 55 | 0 | 41 | 42 | 41 | 0 | 41 | 46 | 0 | 49 | 55 | 52 | 47 | 48 | 44 | 58 | 48 | 55 | 52 | 48 | 56 | 0 | 65 | 45 | 60 | 0 | 42 | 43 | 0 | 41 | 44 | 0 | 43 | 40 | 41 | 44 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| target | 0 | 2 | 3 | 2 | 2 | 3 | 2 | 0 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| all | 54 | 311 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s | run 124 s | run 125 s | run 126 s | run 127 s | run 128 s | run 129 s | run 130 s | run 131 s | run 132 s | run 133 s | run 134 s | run 135 s | run 136 s | run 137 s | run 138 s | run 139 s | run 140 s | run 141 s | run 142 s | run 143 s | run 144 s | run 145 s | run 146 s | run 147 s | run 148 s | run 149 s | run 150 s | run 151 s | run 152 s | run 153 s | run 154 s | run 155 s | run 156 s | run 157 s | run 158 s | run 159 s | run 160 s | run 161 s | run 162 s | run 163 s | run 164 s | run 165 s | run 166 s | run 167 s | run 168 s | run 169 s | run 170 s | run 171 s | run 172 s | run 173 s | run 174 s | run 175 s | run 176 s | run 177 s | run 178 s | run 179 s | run 180 s | run 181 s | run 182 s | run 183 s | run 184 s | run 185 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| changed | 9 | 10 | 141 | 526 | 128 | 9 | 8 | 130 | 134 | 543 | 137 | 9 | 9 | 133 | 291 | 0 | 125 | 125 | 143 | 122 | 125 | 120 | 135 | 8 | 6 | 124 | 278 | 122 | 10 | 6 | 128 | 299 | 135 | 123 | 271 | 125 | 9 | 9 | 131 | 281 | 0 | 10 | 8 | 128 | 129 | 285 | 0 | 9 | 8 | 127 | 289 | 127 | 10 | 10 | 9 | 9 | 9 | 134 | 8 | 8 | 127 | 295 | 0 | 124 | 119 | 8 | 8 | 123 | 274 | 0 | 8 | 9 | 126 | 313 | 0 | 9 | 3 | 6 | 11 | 7 | 6 | 7 | 6 | 10 | 5 | 9 | 6 | 7 | 5 | 63 | 6 | 17 | 14 | 12 | 9 | 9 | 9 | 9 | 11 | 11 | 11 | 0 | 9 | 11 | 6 | 6 | 5 | 7 | 8 | 6 | 7 | 9 | 10 | 11 | 10 | 9 | 9 | 8 | 8 | 9 | 6 | 11 | 7 | 7 | 9 | 9 | 9 | 9 | 0 | 9 | 8 | 8 | 6 | 0 | 9 | 8 | 8 | 7 | 0 | 8 | 8 | 9 | 7 | 6 | 10 | 9 | 9 | 6 | 8 | 8 | 8 | 8 | 9 | 6 | 2 | 2 | 8 | 8 | 0 | 8 | 9 | 9 | 12 | 8 | 9 | 9 | 9 | 6 | 9 | 9 | 9 | 9 | 9 | 0 | 9 | 9 | 10 | 9 | 0 | 8 | 9 | 10 | 9 | 10 | 0 |
+| fast | 51 | 87 | 0 | 45 | 45 | 72 | 0 | 47 | 52 | 0 | 43 | 44 | 49 | 41 | 53 | 0 | 40 | 49 | 0 | 40 | 42 | 0 | 45 | 47 | 0 | 44 | 54 | 42 | 42 | 0 | 42 | 45 | 0 | 49 | 41 | 41 | 55 | 0 | 41 | 42 | 41 | 0 | 41 | 46 | 0 | 49 | 55 | 52 | 47 | 48 | 44 | 58 | 48 | 55 | 52 | 48 | 56 | 0 | 65 | 45 | 60 | 0 | 42 | 43 | 0 | 41 | 44 | 0 | 43 | 40 | 41 | 44 | 0 | 48 | 45 | 47 | 48 | 56 | 0 | 48 | 53 | 0 | 50 | 44 | 59 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| target | 0 | 2 | 3 | 2 | 2 | 3 | 2 | 0 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 54 | 311 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 14 | 14 | 0 | 0 | 0 | 0 | 1190 |
-| baseline | 14 | 14 | 0 | 0 | 0 | 0 | 863 |
+| preflight | 15 | 15 | 0 | 0 | 0 | 0 | 1269 |
+| baseline | 15 | 15 | 0 | 0 | 0 | 0 | 918 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 91 |
-| push | 65 | 65 | 0 | 0 | 0 | 0 | 90 |
+| push | 73 | 73 | 0 | 0 | 0 | 0 | 103 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 16 | 16 | 0 | 0 | 0 | 0 | 3449 |
-| rebase | 34 | 6 | 1 | 12 | 15 | 0 | 97 |
+| refactor-loop | 19 | 19 | 0 | 0 | 0 | 0 | 3603 |
+| rebase | 39 | 6 | 1 | 14 | 18 | 0 | 100 |
 | structural | 2 | 2 | 0 | 0 | 0 | 0 | 1051 |
-| branch-checks | 7 | 6 | 1 | 0 | 0 | 0 | 503 |
+| branch-checks | 9 | 8 | 1 | 0 | 0 | 0 | 655 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 2011 | 3214 | 871859 | 59786245 | 8002812 | 51.71 (estimate) |
+| total | 2202 | 3494 | 970776 | 64038720 | 8885087 | 56.74 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -621,6 +635,6 @@ Green rejects by check: 3 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 125 | 1278731 | 810447 | 250 |
-| verifier | claude-sonnet-5-6 | 99 | 1145411 | 590010 | 198 |
-| developer | claude-opus-5-6 | 7 | 102627 | 12290 | 14 |
+| developer | claude-sonnet-5-6 | 135 | 1385397 | 876577 | 270 |
+| verifier | claude-sonnet-5-6 | 108 | 1236845 | 642914 | 216 |
+| developer | claude-opus-5-6 | 8 | 118094 | 12290 | 16 |
