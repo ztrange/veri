@@ -86,3 +86,5 @@
 - [x] a Bash command running only a veri script with an `&>` redirect, as `$S/a.sh &>log`, should not be split at that `&` and counted `other` ⟦added⟧ ⟦criterion 1⟧
 - [x] a turn whose `sed` command reads a file whose path holds a `w` at the start of a name, as `sed -n 1p /tmp/work.txt` does, writes no file and is `read`, not `other` ⟦added⟧ ⟦criterion 1⟧
 - [x] `sed -n 2>/dev/null "1w out" a` writes a file but is classed `read`; it should be `other` ⟦added⟧ ⟦criterion 1⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a veri script turn is not `next` when the last tool results before it exited non-zero and a turn with no tool call came in between ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [ ] fix what verify-branch rejected: UNPINNED: a turn running only a veri script written over backslash-continued lines is `next` ⟦passes-at-base⟧ ⟦branch-repair⟧
