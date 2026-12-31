@@ -1,0 +1,3 @@
+### `shell_line.commands` raises a `ValueError` whose text is exactly `the command does not parse` for a line with an unterminated quote; a line that parses is pinned by the step before ⟦replacement⟧ ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — move `SEPARATORS` in skills/tdd/scripts/veri/shell_line.py into `commands`, its only user
+- test-only | Duplicated Code: Extract Function — in skills/tdd/scripts/tests/py/unit/test_leaf_search_ban.py, the earlier cases that build the hook's JSON call inline can use `_bash_call`, and their repeated import, run and assert-refusal block can become one helper
