@@ -62,3 +62,4 @@ not-done | out-of-bounds | Mysterious Name: Rename Variable — `TEST_QUALITY_SL
 - test-only | Duplicated Code: Extract Function — the three-line arrange block in `skills/tdd/scripts/tests/py/unit/test_pr_body.py` (fake gh body, `issue-12-pr-body.md` path, writing `Closes #12 — ready`) repeats across several cases and could be one helper
 taken | Leaky Scope: Move Statements into Function — move `INSIDE` in skills/tdd/scripts/veri/extra_code.py into `step`, its only user
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — move `INSIDE` in skills/tdd/scripts/veri/extra_code.py into `step`, its only user
+taken | Long Function: Extract Function — `_marker_fragments` in `skills/tdd/scripts/veri/build_develop_prompt.py` has a body longer than 30 lines; extract the choice of the fragment for the `TEST_QUALITY_SLOT` into its own function
