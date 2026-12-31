@@ -611,3 +611,14 @@ def test_tool_idleness_reads_no_line_after_the_first_one_that_holds_text():
     leaf_signs = importlib.import_module("veri.leaf_signs")
 
     assert leaf_signs.tool_idleness((100, 7), 750, 7, lines(), 600) == ((750, 7), "")
+
+
+@pytest.mark.parametrize("cpu", [None, 9], ids=["absent", "changed"])
+def test_tool_idleness_reads_no_line_when_the_cpu_reading_is_absent_or_changed(cpu):
+    def lines():
+        raise AssertionError("read a line")
+        yield
+
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, 7), 750, cpu, lines(), 600) == ((750, cpu), "")
