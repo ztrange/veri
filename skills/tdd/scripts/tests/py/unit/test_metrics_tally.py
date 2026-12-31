@@ -561,3 +561,12 @@ def test_first_try_figures_counts_the_steps_of_each_phase_as_its_verified_steps(
 
     assert tries == {"red": {"verified_steps": 2, "first_try_pass": 0, "revise_cycles": 0},
                      "green": {"verified_steps": 1, "first_try_pass": 0, "revise_cycles": 0}}
+
+
+def test_first_try_figures_counts_as_first_try_pass_the_steps_whose_first_verdict_is_pass():
+    figures = importlib.import_module("veri.metrics_verdict_figures")
+    first_verdicts = {("red", "one"): "PASS", ("red", "two"): "REJECT", ("red", "three"): "PASS"}
+
+    tries = figures.first_try_figures(first_verdicts, {})
+
+    assert tries["red"]["first_try_pass"] == 2
