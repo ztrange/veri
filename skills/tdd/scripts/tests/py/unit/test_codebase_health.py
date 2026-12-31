@@ -395,6 +395,21 @@ def test_functions_counts_only_the_code_files_of_the_language_measured(
     assert (code, json.loads(out or "{}").get("functions")) == (0, expected)
 
 
+def test_a_repository_whose_only_go_mod_is_in_a_subfolder_is_measured_as_python_and_functions_counts_its_python_ones(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"app.py": "def one():\n    pass\ndef two():\n    pass\ndef three():\n    pass\n",
+             "tools/go.mod": "module example.test/tools\n",
+             "tools/main.go": "package main\nfunc main() {}\nfunc run() {}\n"}
+    (tmp_path / "tools").mkdir()
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions")) == (0, 3)
+
+
 def test_total_tests_counts_every_top_level_go_test_function_of_the_test_files_whatever_the_build_line_and_not_test_main(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {
