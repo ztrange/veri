@@ -132,12 +132,13 @@ def main_tree_from_files(start=None):
     worktree = None
     for name in ("config.worktree", "config"):
         config = os.path.join(common, name)
-        if os.path.isfile(config):
-            with open(config) as f:
-                text = f.read()
-            if _marks_bare(text):
-                raise FileNotFoundError(f"{lost} {common} is bare")
-            worktree = worktree or _core_setting(text, "worktree")
+        if not os.path.isfile(config):
+            continue
+        with open(config) as f:
+            text = f.read()
+        if _marks_bare(text):
+            raise FileNotFoundError(f"{lost} {common} is bare")
+        worktree = worktree or _core_setting(text, "worktree")
     if worktree:
         checkout = os.path.normpath(os.path.join(common, worktree))
         if os.path.realpath(_gitdir(checkout)) != os.path.realpath(common):
