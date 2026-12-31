@@ -140,3 +140,41 @@ def test_6715_the_diff_prompt_lists_no_removed_behaviour_and_is_the_same_as_with
     without_ledger = prompts()
 
     assert with_ledger == without_ledger
+
+
+def test_6715_an_extra_code_prompt_with_no_removed_behaviour_has_nothing_added_after_its_fragment(
+        bdp, tmp_path, monkeypatch, run_cli):
+    extra_code = importlib.import_module("veri.extra_code")
+    bvp = importlib.import_module("veri.build_verify_prompt")
+    step = extra_code.step(["a spring recoils"])
+    spec = tmp_path / "issue-12-spec.md"
+    spec.write_bytes(b"# spec\nthe issue body\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"the cam still lifts\n")
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.chdir(tmp_path)
+
+    def prompts():
+        rendered = []
+        for argv in (["diff", str(spec), step, "make test", "make unit"],
+                     ["revise", "diff", str(spec), step, "make test", str(reason), "make unit"]):
+            parsed = bdp.arguments(argv)
+            rendered.append(bdp.render(parsed, bdp.fragments(parsed.phase, parsed.revised_phase, step, False)))
+        code, out, err = run_cli(bvp, ["--step", step, "--fast-cmd", "make unit", "--branch-base", "0123abc",
+                                       "diff", str(spec), "4567def"])
+        assert code == 0, err
+        return rendered + [out.encode()]
+
+    seen, unlisted = [], []
+    for plan in (None, "# Plan for #12\n\n- [ ] %s\n" % step):
+        if plan:
+            (tmp_path / "issue-12.md").write_text(plan)
+        seen.append(prompts())
+        with monkeypatch.context() as patch:
+            patch.setattr(extra_code, "removed_listing", lambda spec: b"")
+            unlisted.append(prompts())
+
+    added = [prompt.count(b"already removed") - bare.count(b"already removed")
+             for with_listing, without in zip(seen, unlisted, strict=True)
+             for prompt, bare in zip(with_listing, without, strict=True)]
+    assert (added, seen) == ([0] * 6, unlisted)

@@ -60,7 +60,7 @@ def removed_listing(spec):
     path = re.sub(r"-spec\.md$", ".md", spec)
     behaviours = removed(ledger.read_ledger(path)) if os.path.exists(path) else []
     listed = "".join(f"\n- {behaviour}" for behaviour in behaviours)
-    return f"\n\nBehaviours this run has already removed:{listed}".encode()
+    return f"\n\nBehaviours this run has already removed:{listed}".encode() if behaviours else b""
 
 
 def repairs(step, needed):
