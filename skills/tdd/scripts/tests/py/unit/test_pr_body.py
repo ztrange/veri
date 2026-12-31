@@ -379,3 +379,17 @@ def test_6660_main_ends_the_run_part_with_the_removed_extra_code_bullets_of_the_
         True,
         ["- a cam lifts | nothing asks for it", "- a spring recoils | the goal is silent on it"],
         "\n\n" + notes)
+
+
+def test_6660_main_writes_no_removed_extra_code_section_when_the_ledger_has_no_such_heading(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "")
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] the body ends with `## Extra code this run removed` ⟦criterion 1⟧\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    assert written == ["%s\nCloses #12 — ready\n\n%s" % (BEGIN, END)]
