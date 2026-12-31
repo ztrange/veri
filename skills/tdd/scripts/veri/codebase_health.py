@@ -22,7 +22,6 @@ clock = time.monotonic
 NAME = "codebase-health.sh"
 USAGE = f"usage: {NAME}"
 GO_MOD = "go.mod"
-MISSING = "is missing from the working tree"
 PYTHON_SUFFIX = ".py"
 GO_SUFFIX = ".go"
 TOTAL_TESTS = "total_tests"
@@ -35,13 +34,6 @@ UNIT_TESTS = "unit_tests"
 UNIT_SECONDS = "unit_seconds"
 RUN_KEYS = (UNIT_TESTS, UNIT_SECONDS, FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
-GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
-PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
-NAMED_PACKAGE = re.compile(r"^([\w+]+://\S+|\w[\w.-]*)", re.MULTILINE)
-PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
-PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
-GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
-GO_BUILD_LINE = re.compile(rb"^//go:build ", re.MULTILINE)
 
 
 def is_test_file(name):
@@ -61,10 +53,12 @@ def go_code(text):
 
 
 def go_test_count(text):
+    GO_TEST = re.compile(r"^func Test(?!Main\()(.)", re.MULTILINE)
     return sum(not first.islower() for first in GO_TEST.findall(go_code(text).decode()))
 
 
 def go_function_count(name):
+    GO_DECLARATION = re.compile(rb"^func ", re.MULTILINE)
     with open(name, "rb") as source:
         return len(GO_DECLARATION.findall(go_code(source.read())))
 
@@ -81,6 +75,7 @@ def left_out(key, reason):
 
 @contextlib.contextmanager
 def reading(source, reasons, *keys):
+    MISSING = "is missing from the working tree"
     try:
         yield
     except (OSError, ValueError) as error:
@@ -141,6 +136,8 @@ def coverage_data(scratch, on_line_1, reasons):
 
 
 def fast_run_figures(command, reasons, functions):
+    PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
+    PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
     on_line_1 = any(python_coverage.starts_on_line_1(function) for found in functions.values() for function in found)
     with tempfile.TemporaryDirectory() as scratch:
         config = os.path.join(scratch, "coveragerc")
@@ -165,6 +162,8 @@ def fast_run_figures(command, reasons, functions):
 
 
 def package_count(key, reasons, names):
+    PINNED_PACKAGE = re.compile(r"^(\w[\w.-]*)[^<>=!~;#\n]*==", re.MULTILINE)
+    NAMED_PACKAGE = re.compile(r"^([\w+]+://\S+|\w[\w.-]*)", re.MULTILINE)
     files, package = {DEPENDENCIES: ("requirements*.txt", PINNED_PACKAGE),
                       DEPENDENCIES_DIRECT: ("requirements*.in", NAMED_PACKAGE)}[key]
     matched = [name for name in names if fnmatch.fnmatchcase(os.path.basename(name), files)]
@@ -298,6 +297,7 @@ def function_count(name, functions, go_code_files):
 
 
 def count_file(name, kind, line_limit, figures):
+    GO_BUILD_LINE = re.compile(rb"^//go:build ", re.MULTILINE)
     figures[kind + "_files"] += 1
     count = line_count(name)
     figures[kind + "_lines"] += count
