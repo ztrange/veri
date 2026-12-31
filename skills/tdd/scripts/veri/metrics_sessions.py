@@ -26,7 +26,6 @@ MESSAGE_KEY = "message"
 CONTEXTS_KEY = "contexts"
 INPUT_KEY = "input"
 COMMAND_KEY = "command"
-TOOL_USE_ID_KEY = "tool_use_id"
 CONTENT_KEY = "content"
 NAME_KEY = "name"
 EXITED_3_KEY = "exited_3"
@@ -295,6 +294,7 @@ class ConductorLog:
         return len(self.turn_rows.turns) + len(self.opened[TURNS_OF_KEY])
 
     def take_user(self, record):
+        TOOL_USE_ID_KEY = "tool_use_id"
         results = content_blocks(record, "tool_result")
         if results:
             self.opened["answered"] = True
