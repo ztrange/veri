@@ -20,4 +20,5 @@ def without(words):
         words = words[1:]
         while words and words[0].startswith("-"):
             words = words[2 if words[0] in XARGS_VALUED else 1:]
-    return past_prefixes(words)
+        words = past_prefixes(words)
+    return words

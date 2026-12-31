@@ -307,3 +307,10 @@ def test_6708_without_passes_a_second_xargs_after_the_first():
     command_prefix = importlib.import_module("veri.command_prefix")
 
     assert command_prefix.without(["xargs", "xargs", "find", "/"]) == ["find", "/"]
+
+
+def test_6708_without_passes_xargs_and_prefixes_in_whatever_order_they_alternate():
+    command_prefix = importlib.import_module("veri.command_prefix")
+
+    assert [command_prefix.without(line.split()) for line in (
+        "xargs sudo xargs find /", "xargs A=1 xargs -n 1 nice xargs find /")] == [["find", "/"]] * 2
