@@ -1303,3 +1303,12 @@ def test_6615_a_reading_command_with_an_assignment_in_front_beside_a_veri_script
                        [*reading, answered("t0"), *mixing, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "other": 1}
+
+
+def test_6615_a_reading_command_behind_an_assignment_whose_name_holds_a_digit_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Bash", {"command": "A1=2 cat a"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
