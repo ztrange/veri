@@ -251,3 +251,15 @@ def test_6708_commands_keeps_a_carriage_return_as_an_ordinary_character_of_the_w
     shell_line = importlib.import_module("veri.shell_line")
 
     assert shell_line.commands("find /\r") == [["find", "/\r"]]
+
+
+@pytest.mark.parametrize("words, expected", [
+    *[([prefix, "find", "/"], ["find", "/"]) for prefix in ("sudo", "env", "command", "exec", "nohup", "time", "nice")],
+    (["sudo", "nice", "find", "/"], ["find", "/"]),
+    (["find", "/", "-name", "x"], ["find", "/", "-name", "x"]),
+    (["sudo", "env"], []),
+])
+def test_6708_without_returns_the_words_from_the_command_name_past_any_leading_run_of_prefixes(words, expected):
+    command_prefix = importlib.import_module("veri.command_prefix")
+
+    assert command_prefix.without(words) == expected
