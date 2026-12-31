@@ -29,7 +29,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` ignores a trailing comment after a value ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `core.bare = on` counts as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a non-zero integer `core.bare` counts as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: an integer `core.bare` with a k, m or g suffix counts as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: an integer `core.bare` with a k, m or g suffix counts as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `core.bare` values are matched in any case ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `core.bare` must match a true spelling in full, not merely contain one ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `core.worktree` in `config.worktree` takes precedence over the one in `config` ⟦passes-at-base⟧ ⟦branch-repair⟧
