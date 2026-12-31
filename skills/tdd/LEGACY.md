@@ -2,8 +2,7 @@
    spec carries the `## Legacy` section `capture-spec.sh` writes for the `legacy` label, an issue
    never also labelled `refactor`) or another whose plan holds a `⟦phases: seam,surround⟧` step.
    Once a region's behaviour is pinned, a new replacement component is created using TDD beside it,
-   the callers move to it, the old code is deleted, and the pins are deleted, but for one kept for
-   a caller's use that no other case notices.
+   the callers move to it, the old code is deleted, and every pin is deleted.
 
    **Planning.** Each region gets a replacement group of steps, in this order:
    1. A step that names one **region**, a file and a symbol or line range, and one **seam**, a
@@ -13,8 +12,7 @@
       with black-box tests (the **pins**) driven through that seam, then verify them.
    2. One or more `⟦replacement⟧` Red/Green steps, one per behaviour of the component.
    3. A `⟦phases: migrate, contract-b⟧` step that moves the callers and deletes the region.
-   4. A `⟦retire-pins⟧ ⟦diff-checked⟧` step, which deletes the pins but for one
-      kept for a caller's use that no other case notices.
+   4. A `⟦retire-pins⟧ ⟦diff-checked⟧` step, which deletes every pin.
 
    The plan verifier rejects a step naming no region, no seam, or a seam inside its own region. The
    steps written at plan time are what a resume reads.
@@ -39,7 +37,7 @@
    this call themselves.
 
    **Behaviour stays.** The pins stay unchanged and green from Surround until the `⟦retire-pins⟧`
-   step, which deletes them but for those it keeps for a caller. A step that changes behaviour comes
+   step, which deletes them all. A step that changes behaviour comes
    after its region's whole group. Odd
    behaviour of the old code is kept in the component and listed in the pull request's body.
 
@@ -174,11 +172,11 @@
      `<base directory>/BAIL.md`).
    - 2: **bail** as a system failure (`no-verdict`) (`Read` `<base directory>/BAIL.md`).
 
-   **Retiring the pins.** On the `⟦retire-pins⟧` step the leaf reports a break of each use a moved
-   caller makes of the new component, as `CALLER_BREAK:` lines. A script runs those breaks against
-   the tests left and rejects the step when nobody notices one. The step then keeps, unchanged, one
-   pin that notices it, named on a `KEPT_PIN:` line. No pin is kept for a behaviour of the component
-   or for a use another case notices.
+   **Retiring the pins.** On the `⟦retire-pins⟧` step the leaf deletes every pin and reports a
+   break of each use a moved caller makes of the new component, as `CALLER_BREAK:` lines. A script
+   runs those breaks against the tests left, the slow ones that name the caller included. For each
+   break nobody notices, the run adds two steps: a `⟦diff-checked⟧` step that applies that break to
+   the caller, then a `⟦replacement⟧` step that builds the old behaviour again test first.
 
    **After the run is done.** Once `DRAFT-PR.md` sub-step 4 has made the ✅ Done comment (or
    `run-done.sh` has, where it makes that comment), run `$S/release-covered.sh <n>`: when this
