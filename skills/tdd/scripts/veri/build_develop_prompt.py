@@ -299,7 +299,8 @@ class _Prompt:
     def _removed_behaviours(self):
         """What follows the extra-code fragment: the behaviours the ledger beside the spec records as removed."""
         spec = self.parsed.args[0]
-        removed = extra_code.removed(read_ledger(re.sub(r"-spec\.md$", ".md", spec)))
+        ledger = re.sub(r"-spec\.md$", ".md", spec)
+        removed = extra_code.removed(read_ledger(ledger)) if os.path.exists(ledger) else []
         return f"\n\nBehaviours this run has already removed:{_bullets(removed)}".encode()
 
     def _apply_rejection_reason(self):

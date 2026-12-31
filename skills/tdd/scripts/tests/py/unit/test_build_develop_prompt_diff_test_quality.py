@@ -106,3 +106,37 @@ def test_6715_the_extra_code_prompt_lists_the_ledgers_removed_behaviours_without
                      [word for word in (b"QUOIN", b"TENON", b"MORTISE") if word in text]))
 
     assert seen == [([True, True], []), ([True, True], [])]
+
+
+@pytest.mark.parametrize(("behaviours", "closed", "section"), [
+    (["a spring recoils"], None, ""),
+    (["a spring recoils"], ["a cam lifts"], ""),
+    (None, ["a cam lifts"], "\n## Extra code this run removed\n\n- a cam lifts | nothing asks for it\n"),
+], ids=["extra-code-no-section", "extra-code-all-needed", "other-step-with-section"])
+def test_6715_the_diff_prompt_lists_no_removed_behaviour_and_is_the_same_as_with_no_ledger(
+        bdp, tmp_path, monkeypatch, behaviours, closed, section):
+    extra_code = importlib.import_module("veri.extra_code")
+    step = extra_code.step(behaviours) if behaviours else PLAIN
+    spec = tmp_path / "issue-12-spec.md"
+    spec.write_bytes(b"# spec\nthe issue body\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"the cam still lifts\n")
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    argvs = (["diff", str(spec), step, "make test", "make unit"],
+             ["revise", "diff", str(spec), step, "make test", str(reason), "make unit"])
+    ledger = tmp_path / "issue-12.md"
+    done = "- [x] %s\n" % extra_code.step(closed) if closed else ""
+    ledger.write_text("# Plan for #12\n\n%s- [ ] %s\n%s" % (done, step, section))
+
+    def prompts():
+        rendered = []
+        for argv in argvs:
+            parsed = bdp.arguments(argv)
+            rendered.append(bdp.render(parsed, bdp.fragments(parsed.phase, parsed.revised_phase, step, False)))
+        return rendered
+
+    with_ledger = prompts()
+    ledger.unlink()
+    without_ledger = prompts()
+
+    assert with_ledger == without_ledger
