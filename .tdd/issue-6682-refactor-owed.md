@@ -9,3 +9,7 @@
 - test-only | Duplicated Code: Extract Function — the two `settle` cases in `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py` repeat the same construct, two `add` calls and `settle` shape; a helper could build the `GreenRejects` with its rows
 - test-only | Magic Literal: Replace Magic Literal — the string `"veri.metrics_verdict_figures"` is written out in each `GreenRejects` case of `test_metrics_tally.py`; name it once, or build the component in one fixture
 - test-only | Large Module: Extract Class — `test_metrics_tally.py` is longer than 400 lines; the `GreenRejects` cases could move to their own file, though the plan currently places them there
+### `GreenRejects.settle` with an event that is no route, a `launch` of the reject's own step, leaves its route None ⟦replacement⟧ ⟦criterion 5⟧
+- test-only | Magic Literal: Replace Magic Literal — the `importlib.import_module("veri.metrics_verdict_figures").GreenRejects()` construction is written out in each `GreenRejects` case of `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py`; give those cases one fixture
+- test-only | Duplicated Code: Extract Function — the cases in `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py` that build a `GreenRejects` and add two rejects repeat the same three setup lines (near lines 479-481 and 489-491); extract a builder
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py` is over 400 lines; move the `GreenRejects` cases to their own test file
