@@ -83,3 +83,4 @@
 - [ ] a turn whose reading command has an argument that is itself the name of a reading command keeps its own name, so `grep sed -i f` is `read` ⟦added⟧
 - [ ] a turn whose Bash command starts with a word that only holds a `NAME=` further on, as `./x=1 cat a` does, is `other`, not `read` ⟦added⟧
 - [ ] a turn whose `sed` argument only holds the in-place flag further on, as `sed s/x-i/y/ a` does, is `read` ⟦added⟧
+- [ ] a Bash command running only a veri script with an `&>` redirect, as `$S/a.sh &>log`, should not be split at that `&` and counted `other` ⟦added⟧ ⟦criterion 1⟧
