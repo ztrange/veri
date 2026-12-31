@@ -25,7 +25,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` reads a setting on the same line as its section header ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` matches the key in any case ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: `_core_setting` lets the last setting win ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` reads a key with no `=` as "true" ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: `_core_setting` reads a key with no `=` as "true" ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_core_setting` ignores a trailing comment after a value ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `core.bare = on` counts as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a non-zero integer `core.bare` counts as bare ⟦passes-at-base⟧ ⟦branch-repair⟧
