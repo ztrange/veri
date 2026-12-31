@@ -120,3 +120,7 @@ not-done | step-failed | in-step | skills/tdd/scripts/veri/leaf_signs.py,skills/
 ### build again what verify-branch rejected: UNPINNED: `open_tool_call` prints a non-numeric or fractional `elapsed_time_seconds` as is (wrapping it in `int()` survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `test_leaf_signs.py`, the lines that import `pid_file` and stub `os.kill`, `ps_field` and `caller_start` before writing a marker repeat across several `lock_waited` tests and could move into one helper
 - test-only | Magic Literal: Replace Magic Literal — in `test_leaf_signs.py`, the module name `"veri.leaf_signs"` is written out in far more than 3 places and could be named once
+### build again what verify-branch rejected: UNPINNED: `open_tool_call` treats a `tool_result` with no `tool_use_id` as answering a last call with no `id` (changing this survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `pid_file` import and the `ps_field` / `caller_start` monkeypatch lines, repeated across the `lock_waited` cases in `test_leaf_signs.py`, into one helper
+- test-only | Duplicated Code: Extract Function — the joining of records into JSON lines, repeated across the `open_tool_call` cases in `test_leaf_signs.py`, into one helper
+- test-only | Large Module: Extract Class — `test_leaf_signs.py` is 407 lines; split the `open_tool_call` cases from the `lock_waited`, `tool_idleness` and `leaf_end` cases
