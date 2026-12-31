@@ -487,3 +487,8 @@ not-done | budget-spent | Leaky Scope: Move Statements into Function — move mo
 - Magic Literal: Replace Magic Literal — `"dependencies"`, `"dependencies_direct"`, `"build_bytes"` and `"functions"` are each written out 3 or more times in `codebase_health.py`
 - test-only | Duplicated Code: Extract Function — the two URL cases for `dependencies_direct` in `test_codebase_health.py` differ only in the test name and the two URLs; fold them into one parametrized case or a shared helper, keeping the expected 2 literal
 - test-only | Large Module: Extract Class — `test_codebase_health.py` is longer than 400 lines; split its cases by the figures they cover
+### in a Go repository with a tracked `_test.go` file that cannot be decoded as UTF-8, such as one in UTF-16, `total_tests` and `unit_tests` are left out of the object and each named with its reason in one stderr line, every figure that can still be had printed, exit 0 (it currently exits 2); small, in `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` ⟦added⟧ ⟦criterion 4⟧
+- Long Parameter List: Introduce Parameter Object — `package_count` in `skills/tdd/scripts/veri/codebase_health.py` takes 5 parameters (`key, reasons, names, files, package`)
+- Magic Literal: Replace Magic Literal — `"build_bytes"`, `"functions"`, `"unit_tests"`, `"dependencies"` and `"dependencies_direct"` are each written out in 3 or more places in `skills/tdd/scripts/veri/codebase_health.py`
+- test-only | Duplicated Code: Extract Function — the Go cases in `test_codebase_health.py` repeat the same setup (write `go.mod` and a source file, encode the fast command, answer the fake processes)
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_codebase_health.py` is over 400 lines (1435)
