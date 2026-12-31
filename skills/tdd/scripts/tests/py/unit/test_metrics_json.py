@@ -11,7 +11,7 @@ import re
 import pytest
 from test_metrics import conductor, cost, table, write_log
 from test_metrics import leaf as journal_leaf
-from test_metrics_page import build_rich_root
+from test_metrics_page import EXPECTED, build_rich_root
 
 
 @pytest.fixture
@@ -48,14 +48,16 @@ def as_json(metrics, capsys, argv=("108", "--json")):
 
 def test_json_prints_one_object_with_the_five_top_level_keys_and_the_markdown_report_is_unchanged(
         rich, monkeypatch, capsys, metrics):
-    markdown = metrics.report("108", ".tdd/events.jsonl", ".tdd/issue-108.md")
+    monkeypatch.setenv("VERI_MODEL", "opus")
+    monkeypatch.setenv("VERI_MODEL_DEVELOPER", "sonnet")
 
     printed = as_json(metrics, capsys)
     code = metrics.main(["108"])
-    again, _ = capsys.readouterr()
+    markdown, _ = capsys.readouterr()
+    page = re.sub(r"(?m)^(Wall time for the issue: \d+ s).*", r"\1", re.sub(r"(?m)^(GitHub calls:).*\n", "", markdown))
 
     assert sorted(set(printed) - {"rework"}) == ["conductor", "leaves", "phases", "run", "runs", "stages", "steps", "total"]
-    assert (code, again) == (0, markdown)
+    assert (code, page) == (0, EXPECTED)
 
 
 PHASE_KEYS = {"attempts": "attempts", "pass": "PASS", "reject": "REJECT", "kills": "kills", "wall_seconds": "wall s",
