@@ -13,3 +13,7 @@
 - test-only | Duplicated Code: Extract Function — in `test_issue_worktree_process.py`, the hand-back case repeats the `routing_git` / `issue_worktree.main` / `assert` block in both of its loops
 - test-only | Large Module: Extract Class — `test_issue_worktree_process.py` is 1339 lines; split it by behaviour (hand back and remove, take over, cut)
 not-done | out-of-bounds | skills/tdd/scripts/veri/issue_worktree.py | Magic Literal: Replace Magic Literal — use `run_dir.STATE_DIR` for the `.tdd` written out in `hand_back` and `seeded_log_set_aside`
+### `fails_at_base.read_branch_base`, called for a submodule's linked worktree and for one below a `--separate-git-dir` checkout, neither holding a record of its own, reads the base recorded in the checkout's `.tdd/issue-<n>-branch-base` (one parametrized medium case with real git in `test_fails_at_base_process.py`) ⟦criterion 4⟧
+- Data Clumps: Introduce Parameter Object — `top, n, case` travel together in `judge` and `record_answer` in `fails_at_base.py`; neither signature was written by this cycle
+- test-only | Magic Literal: Replace Magic Literal — the `(repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")` record write is repeated throughout `test_fails_at_base_process.py`, including the new case
+- test-only | Large Module: Extract Class — `test_fails_at_base_process.py` is longer than 400 lines
