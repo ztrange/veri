@@ -275,3 +275,16 @@ def test_clocks_stuck_reason_leaves_a_very_deeply_nested_line_after_one_with_tex
     clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, "1000", 1000)
 
     assert clocks.stuck_reason(1000, 1000, 4242) == ""
+
+
+@pytest.mark.parametrize("cpu", [None, 0], ids=["absent", "changed"])
+def test_clocks_stuck_reason_parses_a_very_deeply_nested_new_line_though_the_cpu_reading_is_absent_or_changed(
+        monkeypatch, tmp_path, leaf_watch, cpu):
+    monkeypatch.setattr(leaf_watch, "tree_cpu_seconds", lambda _pid: cpu)
+    log = tmp_path / "log"
+    log.write_text("[" * 100_000 + "\n")
+    watch = leaf_watch.Watch(True, "1000", "180", "1", 0.0)
+    clocks = leaf_watch.Clocks(str(log), str(tmp_path / "wait"), watch, "1000", 1000)
+
+    with pytest.raises(RecursionError):
+        clocks.stuck_reason(1000, 1000, 4242)
