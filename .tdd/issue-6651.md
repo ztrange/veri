@@ -26,6 +26,12 @@
 - [x] `settle_rows` commits the list and `GRADED` and returns `(0, None)` when the issue's rows drop every row of a unit the list claimed ⟦replacement⟧ ⟦criterion 1⟧
 - [x] `settle_rows` returns `(2, None)` for an added step on a unit no requirements list claims, one stderr line saying nothing would change and naming the step; putting the files back is the next step ⟦replacement⟧ ⟦criterion 1⟧
 - [x] `settle_rows` refusing an added step on a unit no requirements list claims leaves the list, the unit and `GRADED` byte-identical, in a case where applying the rows changes all three: the unit holds a `## Requirements` table of its own with no rows, which is moved into the list, and `GRADED` ends without a newline ⟦replacement⟧ ⟦criterion 3⟧
+- [ ] remove the code behind the surviving break skills/tdd/scripts/veri/skill_edit_step.py | return None, (changed.moved, changed.rows, *verdict) | return None, (False, changed.rows, *verdict) ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
+- [ ] build the behaviour of the surviving break skills/tdd/scripts/veri/skill_edit_step.py | return None, (changed.moved, changed.rows, *verdict) | return None, (False, changed.rows, *verdict) ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
+- [ ] remove the code behind the surviving break skills/tdd/scripts/veri/skill_edit_step.py | filled - skill_edit_rows.filled_sections(path) | set() ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
+- [ ] build the behaviour of the surviving break skills/tdd/scripts/veri/skill_edit_step.py | filled - skill_edit_rows.filled_sections(path) | set() ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
+- [ ] remove the code behind the surviving break skills/tdd/scripts/veri/skill_edit_step.py | graded, said = 1, "FAIL: unit is empty\n" | graded, said = 0, "FAIL: unit is empty\n" ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
+- [ ] build the behaviour of the surviving break skills/tdd/scripts/veri/skill_edit_step.py | graded, said = 1, "FAIL: unit is empty\n" | graded, said = 0, "FAIL: unit is empty\n" ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] `main` of `skills/tdd/scripts/veri/skill_edit_step.py` calls `settle_rows` in place of `_before_author`, and `_before_author` is deleted; `_grade_before_author` stays as it is and `skill-edit-step.sh` behaves as before ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧
 - [ ] The pins of `_before_author` in `skills/tdd/scripts/tests/py/unit/test_settle_rows_pins.py` are deleted, but for one kept for a caller's use of `settle_rows` that no other case notices ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
 
