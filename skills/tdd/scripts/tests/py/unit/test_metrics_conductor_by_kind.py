@@ -1179,3 +1179,16 @@ def test_6615_a_sed_s_command_w_flag_behind_a_regular_expression_address_is_of_k
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*writing, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_sed_s_command_w_flag_behind_any_address_or_after_another_command_is_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = ["sed '$s/a/b/wout' a", "sed '1,2s/a/b/wout' a", "sed '/x/,/y/s/a/b/wout' a", "sed '/x/ s/a/b/wout' a",
+                "sed 's/a/b/;s/c/d/wout' a"]
+    records = []
+    for number, command in enumerate(commands, start=1):
+        records += calling(turn(number, 140 + 10 * number), ("Bash", {"command": command}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 5, 500)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 5}
