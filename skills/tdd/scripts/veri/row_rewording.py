@@ -20,7 +20,7 @@ def record(request, number, correction, write):
     text = "### ✏️ Row reworded — %s\n\nOld: %s\n\nNew: %s\n\n%s\n" % (
         correction.row_id, correction.old, correction.new, correction.why)
     try:
-        unrecorded = comment_post.post_and_record(comment_post.Comment(number, REWORDED, text))
+        unrecorded = comment_post.send_parts(comment_post.Comment(number, REWORDED, text))
     except NoAnswer:
         unrecorded = 2
     if unrecorded:

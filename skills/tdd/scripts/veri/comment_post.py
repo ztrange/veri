@@ -18,20 +18,20 @@ def held_off(top):
     return top is not None and github_queue.on_hold(top)
 
 
-def post_and_record(comment, target=None):
-    issue, kind, body = comment
-    journaled_url = operator.methodcaller("rstrip", "\n") if kind == "step-done" else str
+def send_parts(comment, target=None):
+    journaled_url = operator.methodcaller("rstrip", "\n") if comment.kind == "step-done" else str
+    limit = None if comment.kind in ENDING_KINDS else 3
     held = None if target else held_file()
     uncarried = [piece for section in held_sections(held) for piece in pieces(*section)] if held else []
-    *earlier, last = comments_of([(kind, body), *uncarried])
-    limit = None if kind in ENDING_KINDS else 3
-    send = functools.partial(deliver, Delivery(journaled_url, target, limit, queued=[]))
+    *earlier, last = comments_of([(comment.kind, comment.body), *uncarried])
+    delivery = Delivery(journaled_url, target, limit, queued=[])
     for part in earlier:
         del uncarried[:len(part)]
-        code = send(Comment(issue, part[0][0], joined(part)), taken=functools.partial(keep_held, held, uncarried))
+        code = deliver(delivery, comment._replace(kind=part[0][0], body=joined(part)),
+                       taken=functools.partial(keep_held, held, uncarried))
         if code != 0:
             return code
-    return send(Comment(issue, kind, joined(last)), taken=functools.partial(keep_held, held))
+    return deliver(delivery, comment._replace(body=joined(last)), taken=functools.partial(keep_held, held))
 
 
 def deliver(delivery, comment, taken):

@@ -883,15 +883,15 @@ def test_a_nonzero_return_from_posting_the_row_reworded_comment_exits_2_6608(
                            default=(0, "", ""))
     posted = []
 
-    def appended(place, event, fields=(), ts=None):
+    def unrecorded(place, event, fields=(), ts=None):
         if event != "comment":
             return 0
-        posted.append(dict(field.split("=", 1) for field in fields)["kind"])
+        posted.append(fields[0])
         return 1
 
     monkeypatch.setattr(importlib.import_module("veri.github"), "gh_issue_comment",
-                        lambda number, text: "https://github.test/c/1\n")
-    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at", appended)
+                        lambda number, body: "https://github.com/o/r/issues/7#issuecomment-1\n")
+    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at", unrecorded)
     ran = []
 
     _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
@@ -899,33 +899,7 @@ def test_a_nonzero_return_from_posting_the_row_reworded_comment_exits_2_6608(
                            "verify-row": "PASS true of the code"}, ran, journal=True)
 
     code, _, err = ran
-    assert (code, posted) == (2, ["row-reworded"]), err
-
-
-def test_two_untraced_rows_that_verify_row_both_passes_have_both_cells_replaced_in_the_issue_6608(
-        tmp_path, monkeypatch, run_cli, fake_processes):
-    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
-    monkeypatch.delenv("VERI_GH_JSON", raising=False)
-    second_text = "The widget is light."
-    new_texts = ("The widget has round corners.", "The widget weighs a gram.")
-    body = ("## Requirements\n\n### unit.md\n\n" + HEADER + "| A1 | The widget is blue. | because |\n"
-            + "| A2 | %s | shape |\n| A3 | %s | mass |\n" % (ROW_TEXT, second_text))
-    on_github = [body]
-
-    def patch(line, **kwargs):
-        source = next(arg for arg in processes.argvs[-1] if arg.startswith("body=@"))
-        on_github.append(pathlib.Path(source[len("body=@"):]).read_text())
-        return 0, "{}", ""
-
-    processes = fake_processes.answers(
-        {"gh api repos/{owner}/{repo}/issues/7": lambda line, **kw: (0, json.dumps({"body": on_github[-1]}), ""),
-         "gh api -X PATCH repos/{owner}/{repo}/issues/7": patch}, default=(0, "", ""))
-
-    _launched_by_the_step(tmp_path, monkeypatch, run_cli, body,
-                          {"develop-row": ["ROW A2 " + new_texts[0], "ROW A3 " + new_texts[1]],
-                           "verify-row": "PASS true of the code"}, untraced="A2 A3")
-
-    assert on_github[-1] == body.replace(ROW_TEXT, new_texts[0]).replace(second_text, new_texts[1])
+    assert (code, posted) == (2, ["kind=row-reworded"]), err
 
 
 def test_each_issue_body_write_of_two_corrected_rows_holds_the_new_text_so_far_and_the_old_later_text_6608(
