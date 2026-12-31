@@ -64,6 +64,7 @@ def test_a_line_whose_command_is_no_wide_search_is_let_through(command, hook):
 
 @pytest.mark.parametrize("command", [
     "sudo -u root find /",
+    "sudo -u find /",
     "sudo -E find /",
     "env -i find /",
     "nice -n 5 find /",
