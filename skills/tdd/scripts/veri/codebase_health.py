@@ -158,7 +158,9 @@ def fast_run_figures(command, reasons, functions):
     return figures
 
 
-def package_count(key, reasons, names, files, package):
+def package_count(key, reasons, names):
+    files, package = {"dependencies": ("requirements*.txt", PINNED_PACKAGE),
+                      "dependencies_direct": ("requirements*.in", NAMED_PACKAGE)}[key]
     matched = [name for name in names if fnmatch.fnmatchcase(os.path.basename(name), files)]
     if not matched:
         left_out(key, f"no tracked {files} file")
@@ -345,8 +347,8 @@ def repository_figures(names):
     if language == PYTHON_SUFFIX:
         figures.pop(TOTAL_TESTS, None)
         figures.update(python_total_tests(reasons))
-        figures.update(package_count("dependencies", reasons, names, "requirements*.txt", PINNED_PACKAGE))
-        figures.update(package_count("dependencies_direct", reasons, names, "requirements*.in", NAMED_PACKAGE))
+        figures.update(package_count("dependencies", reasons, names))
+        figures.update(package_count("dependencies_direct", reasons, names))
         figures.update(build_bytes(names, reasons))
     else:
         figures.setdefault(TOTAL_TESTS, 0)
