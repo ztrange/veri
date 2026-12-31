@@ -92,3 +92,14 @@ def test_main_tree_raises_no_main_tree_in_a_linked_worktree_that_names_none_6671
         run_dir.main_tree(linked)
 
     assert f"{linked}: its main working tree cannot be found" in str(raised.value)
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("make_repository", [bare_repository, separate_git_dir], ids=["bare", "separate-git-dir"])
+def test_main_tree_returns_the_callers_missing_in_a_linked_worktree_that_names_none_6671(tmp_path, make_repository):
+    run_dir = importlib.import_module("veri.run_dir")
+    linked = tmp_path / "outside"
+    git(make_repository(tmp_path), "worktree", "add", "-q", str(linked), "-b", "r")
+    given = ["", None, "fallback"]
+
+    assert [run_dir.main_tree(linked, missing=missing) for missing in given] == given
