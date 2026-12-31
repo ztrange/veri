@@ -185,7 +185,9 @@ def print_outcome(f):
     if f.leaves:
         line = "Rework: rejected=%(rejected).2f repairs=%(repairs).2f lost=%(lost).2f" % f.rework
         if f.conductor_priced:
-            line += " conductor=0.00 total=%.2f" % f.total[DOLLARS]
+            leaves_cost = sum(row[DOLLARS] for row in f.leaves.values())
+            share = sum(f.rework.values()) / leaves_cost if leaves_cost else 0
+            line += " conductor=%.2f total=%.2f" % (f.conductor_spend * share, f.total[DOLLARS])
         print(line)
     if f.caused_by:
         print("Caused by: #%s" % f.caused_by)
