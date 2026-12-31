@@ -67,3 +67,27 @@ def test_6679_outlast_leaf_sleeps_a_second_time_for_an_owner_its_later_ask_under
     seen = {exit_at: wait_with_exit_appearing_in_sleep(exit_at) for exit_at in (2, 1)}
     line = "waited for leaf verify-green (pid %d)\n" % os.getpid()
     assert seen == {2: (["", ""], line), 1: ([""], line)}
+
+
+def test_6679_outlast_leaf_keeps_asking_until_an_owner_alive_over_three_polls_is_gone_after_the_fourth(
+        monkeypatch, capsys, tmp_path):
+    run_step = importlib.import_module("veri.run_step")
+    wt = tmp_path / "wt"
+    (wt / ".tdd").mkdir(parents=True)
+    (wt / ".tdd" / "leaf.owner").write_text("%d verify-green\n" % os.getpid())
+    slept, printed_before_each_sleep = [], []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        printed_before_each_sleep.append(capsys.readouterr().out)
+        if len(slept) == 4:
+            (wt / ".tdd" / "verify-green.exit").write_text("0\n")
+        if len(slept) == 5:
+            pytest.fail("a fifth SLEEP: the owner was gone after the fourth")
+
+    monkeypatch.setattr(run_step, "SLEEP", sleep)
+
+    run_step.outlast_leaf(str(wt))
+
+    assert (slept, printed_before_each_sleep, capsys.readouterr().out) == (
+        [run_step.LEAF_POLL] * 4, [""] * 4, "waited for leaf verify-green (pid %d)\n" % os.getpid())
