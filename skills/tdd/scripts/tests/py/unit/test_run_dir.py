@@ -492,3 +492,19 @@ def test_main_tree_from_files_reads_a_bare_mark_under_a_key_in_any_case_6670(tmp
         run_dir.main_tree_from_files(tmp_path / "bwt")
 
     assert str(caught.value).endswith(" is bare")
+
+
+def test_main_tree_from_files_reads_the_last_of_two_bare_marks_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = false\n\tbare = true\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "bwt")
+
+    assert str(caught.value).endswith(" is bare")
