@@ -50,9 +50,7 @@ def removed(plan):
     section = plan.partition(REMOVED_HEADING)[2]
     found = reasoned(line.removeprefix("- ") for line in section.split("\n"))
     bodies = (ledger.body(each.text) for each in ledger.ledger_steps(plan))
-    return [behaviour for body in bodies
-            for behaviour in named(body.removesuffix(ledger.trailing_markers(body)))
-            if key(behaviour) in found]
+    return [behaviour for body in bodies for behaviour in named(body) if key(behaviour) in found]
 
 
 def removed_listing(spec):
