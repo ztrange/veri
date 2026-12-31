@@ -457,3 +457,51 @@ def test_6606_with_no_run_to_take_full_seconds_is_the_all_tests_step_of_the_newe
     expected = dict(FIGURES, full_seconds=532, full_source="ci")
     assert events == [("codebase-health", sorted("%s=%s" % item for item in expected.items()))], err
     assert code == 0, err
+
+
+GREEN_RUN = (0, json.dumps([{"databaseId": 3}]), "")
+READ_FAILED = (1, "", "HTTP 502\n")
+
+
+def jobs_with(step):
+    return 0, json.dumps({"jobs": [{"steps": [
+        {"name": step, "started_at": "2026-12-30T10:00:00Z", "completed_at": "2026-12-30T10:08:52Z"}]}]}), ""
+
+
+@pytest.mark.parametrize("listed, viewed", [
+    ((0, "[]\n", ""), jobs_with("make check-all")),
+    (GREEN_RUN, jobs_with("make install-dev")),
+    (READ_FAILED, jobs_with("make check-all")),
+    (GREEN_RUN, READ_FAILED),
+], ids=["no-green-run", "no-step-of-that-name", "run-list-read-fails", "jobs-read-fails"])
+def test_6606_with_a_workflow_that_gives_no_answer_the_event_has_the_figures_and_no_full_seconds_or_source(
+        listed, viewed, monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    workflows = wt / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text("name: CI\non:\n  push:\n    branches: [trunk]\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=make unit\nfull_cmd=make check-all\ndefault_branch=trunk\n" % wt)
+    events = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "event.sh":
+            events.append((args[0], sorted(args[1:])))
+        elif base == "gh":
+            return listed if args[:2] == ("run", "list") else viewed
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
+    assert code == 0, err

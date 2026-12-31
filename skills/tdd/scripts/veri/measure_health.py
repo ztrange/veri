@@ -37,9 +37,10 @@ def ci_seconds(wt, settled):
     code, out, _ = fused.run_script(
         "gh", "run", "list", "--workflow", workflow, "--event", "push", "--branch", settled["default_branch"],
         "--status", "success", "--json", "databaseId", run=github.bounded)
-    if code != 0:
+    listed = json.loads(out) if code == 0 else []
+    if not listed:
         return []
-    path = "repos/{owner}/{repo}/actions/runs/%s/jobs" % json.loads(out)[0]["databaseId"]
+    path = "repos/{owner}/{repo}/actions/runs/%s/jobs" % listed[0]["databaseId"]
     code, out, _ = fused.run_script("gh", "api", path, run=github.bounded)
     if code != 0:
         return []
