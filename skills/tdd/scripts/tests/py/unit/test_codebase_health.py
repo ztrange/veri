@@ -1085,7 +1085,34 @@ def test_a_fast_command_killed_by_a_signal_leaves_the_three_run_figures_out_of_t
         0, SHA, set())
 
 
-@pytest.mark.parametrize("claude_md", [{"CLAUDE.md": "# notes\n"}, {}], ids=["no-shipped-folder-line", "no-claude-md"])
+@pytest.mark.parametrize("fast, files, passed", [
+    ("make unit",
+     {"CLAUDE.md": "veri: fast tests: `make unit`\n", "app.py": "def main():\n    return 0\n"},
+     "1 passed in 0.01s\n"),
+    ("go test ./...",
+     {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+      "main_test.go": "package main\nfunc TestOne(t *testing.T) {}\n"},
+     "ok  \texample.test/m\t0.01s\n"),
+], ids=["python", "go"])
+def test_a_fast_command_that_exits_5_leaves_the_three_run_figures_out_of_the_object(
+        codebase_health, run_cli, fake_processes, tmp_path, fast, files, passed):
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in fast.encode())
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (5, passed, ""),
+                            "go tool cover": (0, "example.test/m/main.go:2:\tmain\t100.0%\n", "")},
+                           default=(1, "", ""))
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("commit"), {"unit_tests", "unit_seconds", "functions_tested"} & set(printed)) == (
+        0, SHA, set())
+
+
+@pytest.mark.parametrize("claude_md",[{"CLAUDE.md": "# notes\n"}, {}], ids=["no-shipped-folder-line", "no-claude-md"])
 def test_a_python_repository_that_names_no_shipped_folder_leaves_build_bytes_out_and_names_it_in_one_stderr_line(
         codebase_health, run_cli, fake_processes, tmp_path, claude_md):
     files = {"app.py": "def main():\n    return 0\n", **claude_md}
