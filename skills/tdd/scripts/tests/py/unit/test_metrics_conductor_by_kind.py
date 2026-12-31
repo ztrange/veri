@@ -1321,3 +1321,12 @@ def test_6615_a_reading_command_behind_a_word_whose_part_before_the_equals_begin
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*running, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_reading_command_with_a_tab_between_its_words_is_of_kind_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    reading = calling(turn(1, 150), ("Bash", {"command": "cat\ta.py"}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
