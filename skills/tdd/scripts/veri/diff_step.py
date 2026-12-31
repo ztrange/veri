@@ -199,8 +199,7 @@ def record_not_needed(step_run):
     if not bullets:
         return
     path = run_dir.ledger(step_run.wt, step_run.n)
-    heading = "\n## Extra code this run removed\n"
-    opening = "" if heading in read_ledger(path) else heading + "\n"
+    opening = "" if extra_code.REMOVED_HEADING in read_ledger(path) else extra_code.REMOVED_HEADING + "\n"
     with open(path, "a") as f:
         f.write(opening + "".join(bullets))
 

@@ -5,6 +5,7 @@ import os
 import re
 import sys
 
+import extra_code
 import github
 import run_dir
 import run_records
@@ -55,7 +56,7 @@ def unchecked_section(body_file):
 
 def removed_section(body_file, text):
     ledger = issue_file(body_file, text, ".md") or ""
-    _, heading, bullets = ledger.partition("\n## Extra code this run removed\n")
+    _, heading, bullets = ledger.partition(extra_code.REMOVED_HEADING)
     return heading + bullets
 
 

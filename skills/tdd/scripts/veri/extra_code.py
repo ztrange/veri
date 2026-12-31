@@ -6,6 +6,7 @@ import ledger
 REJECTED = "what verify-branch rejected: "
 PREFIX = "delete the extra code of " + REJECTED
 SEPARATOR = "; "
+REMOVED_HEADING = "\n## Extra code this run removed\n"
 
 
 def step(behaviours):
@@ -45,7 +46,7 @@ def reasoned(lines):
 
 def removed(plan):
     """The behaviours <plan>'s extra-code steps name that its removed section gives a reason for."""
-    section = plan.partition("\n## Extra code this run removed\n")[2]
+    section = plan.partition(REMOVED_HEADING)[2]
     found = reasoned(line.removeprefix("- ") for line in section.split("\n"))
     bodies = (ledger.body(each.text) for each in ledger.ledger_steps(plan))
     return [behaviour for body in bodies
