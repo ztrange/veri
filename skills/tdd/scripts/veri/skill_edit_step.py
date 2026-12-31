@@ -146,6 +146,15 @@ def _graded_outcome(step, changed):
     return None, (changed.moved, changed.rows, *verdict)
 
 
+def _unclaimed_stop(added):
+    """The exit code ending a step on a unit no requirements list claims."""
+    if added is not None:
+        print("added step names a unit no requirements list claims, so nothing would change: " + added,
+              file=sys.stderr)
+        return 2
+    return 3
+
+
 def settle_rows(step):
     """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
     step, None)."""
@@ -154,12 +163,7 @@ def settle_rows(step):
     if not skill_edit_rows.claimed(path, step.unit):
         if changed.held:
             return _commit_emptied(path, graded_file.graded_path(step.unit), step.unit), None
-        added = step.flags[ADDED_FLAG]
-        if added is not None:
-            print("added step names a unit no requirements list claims, so nothing would change: " + added,
-                  file=sys.stderr)
-            return 2, None
-        return 3, None
+        return _unclaimed_stop(step.flags[ADDED_FLAG]), None
     return _graded_outcome(step, changed)
 
 
@@ -172,12 +176,10 @@ def _before_author(step):
     if changed.held and not skill_edit_rows.claimed(path, unit):
         return _commit_emptied(path, graded_target, unit), None
     if not skill_edit_rows.claimed(path, unit):
+        stop = _unclaimed_stop(added)
         if added is not None:
-            print("added step names a unit no requirements list claims, so nothing would change: " + added,
-                  file=sys.stderr)
             step.undo()
-            return 2, None
-        return 3, None
+        return stop, None
     return _graded_outcome(step, changed)
 
 
