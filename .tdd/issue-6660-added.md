@@ -1,0 +1,1 @@
+- [ ] a behaviour whose own text contains `"; "`, named in a closed extra-code step beside other behaviours, is split by `extra_code.named`, so a later REJECT naming it appends a step instead of bailing | criterion 3: "A later REJECT naming a behaviour already settled either way bails `branch-rejected`" ⟦added⟧ ⟦criterion 3⟧
