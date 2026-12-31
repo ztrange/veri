@@ -4014,6 +4014,7 @@ def test_6715_the_extra_code_verify_prompt_lists_the_ledgers_removed_behaviours_
     fragment = (SCRIPTS / "prompts" / "_verify-diff-extra-code.md").read_text().rstrip("\n")
     extra_code = importlib.import_module("veri.extra_code")
     removed = ["a cam lifts", "the gauge reads psi | bar"]
+    needed = "a sluice opens"
     elsewhere = "a lever locks"
     plan = "# Plan for #12\n\n- [x] %s\n\n## Extra code this run removed\n\n%s"
     beside = tmp_path / "run"
@@ -4021,7 +4022,7 @@ def test_6715_the_extra_code_verify_prompt_lists_the_ledgers_removed_behaviours_
     spec = beside / "issue-12-spec.md"
     spec.write_bytes(b"# spec\nthe issue body\n")
     (beside / "issue-12.md").write_text(plan % (
-        extra_code.step(removed),
+        extra_code.step([*removed, needed]),
         "- %s | QUOIN asks for it nowhere\n- %s | TENON is unnamed | MORTISE too\n" % tuple(removed)))
     (tmp_path / "issue-12.md").write_text(plan % (
         extra_code.step([elsewhere]), "- %s | nothing asks for it\n" % elsewhere))
@@ -4032,8 +4033,9 @@ def test_6715_the_extra_code_verify_prompt_lists_the_ledgers_removed_behaviours_
         "diff", str(spec), "4567def"])
 
     after = out.partition(fragment)[2]
-    assert (code, [behaviour in after for behaviour in removed],
-            [word for word in ("QUOIN", "TENON", "MORTISE", elsewhere) if word in out]) == (0, [True, True], []), err
+    assert (code, [behaviour in after for behaviour in [*removed, needed]],
+            [word for word in ("QUOIN", "TENON", "MORTISE", elsewhere) if word in out]) == (
+                0, [True, True, False], []), err
 
 
 @pytest.mark.parametrize(("behaviours", "closed", "section"), [
