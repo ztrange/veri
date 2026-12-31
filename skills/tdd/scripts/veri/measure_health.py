@@ -103,8 +103,7 @@ def run(n):
             return 0
         fused.save_wait(wt, n, NAME, name, {})
     waited, code, _ = fused.call(detach, "wait", name, "--total", total_seconds, cwd=wt, err=".tdd/%s.wait.err" % name)
-    if waited == 3:
-        raise fused.Waiting(name)
+    fused.wait_over(waited, name, fused.wait_record(wt, n, NAME))
     if waited == 2:
         sys.stderr.write(STDERR_PREFIX + "the measurement was given up\n")
     if waited == 1:

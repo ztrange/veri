@@ -715,3 +715,29 @@ def test_6606_with_no_gh_to_start_the_event_has_the_figures_and_no_full_seconds_
 
     assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
     assert code == 0, err
+
+
+def test_6606_a_call_after_the_wait_is_over_starts_a_new_measurement(monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    started = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            started.append(args[1])
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    run_cli(measure_health, ["12"], cwd=str(tmp_path))
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert len(started) == 2, err
+    assert code == 0, err
