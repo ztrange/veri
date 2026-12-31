@@ -169,19 +169,6 @@ def settle_rows(step):
     return _graded_outcome(step, changed)
 
 
-def _before_author(step):
-    """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
-    step, None)."""
-    unit = step.unit
-    path, graded_target = requirements.list_path(unit), graded_file.graded_path(unit)
-    changed = _apply_rows(step.issue, unit)
-    if changed.held and not skill_edit_rows.claimed(path, unit):
-        return _commit_emptied(path, graded_target, unit), None
-    if not skill_edit_rows.claimed(path, unit):
-        return _unclaimed_stop(step), None
-    return _graded_outcome(step, changed)
-
-
 def _author_due(graded, change):
     return graded == 1 or change is not None
 
@@ -247,7 +234,7 @@ def main(argv):
         skill_edit_files.restore(snapshot, path, file, graded_target)
 
     step = types.SimpleNamespace(issue=issue, unit=unit, flags=flags, undo=undo)
-    stop, applied = _before_author(step)
+    stop, applied = settle_rows(step)
     if stop is not None:
         return stop
     _, rows, graded, said = applied
