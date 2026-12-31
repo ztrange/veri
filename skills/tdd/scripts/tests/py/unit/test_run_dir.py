@@ -514,6 +514,24 @@ def test_main_tree_from_files_answers_a_separate_git_dir_checkout_from_a_linked_
     assert (run_dir.main_tree_from_files(tmp_path / "sep/.tdd/wt/12"), started.argvs) == (str(tmp_path / "sep"), [])
 
 
+def test_main_tree_from_files_prefers_a_checkout_above_over_the_parent_of_a_separate_git_dir_named_dot_git_6670(
+        fake_processes, tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    common = tmp_path / "store/.git"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\trepositoryformatversion = 0\n\tbare = false\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "store/sep/.tdd/wt/12").mkdir(parents=True)
+    (tmp_path / "store/sep/.git").write_text("gitdir: %s\n" % common)
+    (tmp_path / "store/sep/.tdd/wt/12/.git").write_text("gitdir: %s\n" % admin)
+
+    assert (run_dir.main_tree_from_files(tmp_path / "store/sep/.tdd/wt/12"), started.argvs) == (
+        str(tmp_path / "store/sep"), [])
+
+
 @pytest.mark.parametrize("worktree, above", [("swt", None), ("other/swt", "other/.git")],
                          ids=["no-repository-above", "another-repositorys-checkout-above"])
 def test_main_tree_from_files_says_no_main_working_tree_from_a_separate_git_dir_worktree_not_below_its_checkout_6670(
