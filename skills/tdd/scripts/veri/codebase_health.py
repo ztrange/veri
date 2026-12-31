@@ -122,9 +122,20 @@ def with_fast_command(reasons, measure, *measured):
     return {}
 
 
+def coverage_data(scratch, on_line_1, reasons):
+    arcs, line_1_calls, unread = {}, {}, None
+    with reading("the coverage data", reasons, FUNCTIONS_TESTED):
+        arcs, unread = python_coverage.measured_arcs(scratch)
+        if on_line_1 and not unread:
+            try:
+                line_1_calls = python_coverage.recorded_line_1_calls(scratch)
+            except FileNotFoundError:
+                unread = "coverage did not start in the fast run"
+    return arcs, line_1_calls, unread
+
+
 def fast_run_figures(command, reasons, functions):
     on_line_1 = any(python_coverage.starts_on_line_1(function) for found in functions.values() for function in found)
-    line_1_calls = {}
     with tempfile.TemporaryDirectory() as scratch:
         config = os.path.join(scratch, "coveragerc")
         with open(config, "w") as rc:
@@ -135,14 +146,7 @@ def fast_run_figures(command, reasons, functions):
         run, seconds = timed_run(command, {**writing_no_files(), **import_path, "COVERAGE_PROCESS_START": config})
         if run.returncode:
             return failed_run(run.returncode, reasons)
-        arcs, unread = {}, None
-        with reading("the coverage data", reasons, FUNCTIONS_TESTED):
-            arcs, unread = python_coverage.measured_arcs(scratch)
-            if on_line_1 and not unread:
-                try:
-                    line_1_calls = python_coverage.recorded_line_1_calls(scratch)
-                except FileNotFoundError:
-                    unread = "coverage did not start in the fast run"
+        arcs, line_1_calls, unread = coverage_data(scratch, on_line_1, reasons)
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
     figures = {"unit_seconds": seconds, **({"unit_tests": ran} if ran else {})}
     if unread:
