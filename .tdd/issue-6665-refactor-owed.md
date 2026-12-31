@@ -9,3 +9,6 @@
 - test-only | Duplicated Code: Extract Function — the four `test_record_*` cases at the end of `test_skill_edit_reword.py` repeat the chdir, list-file, request and correction setup; move it into one helper
 - test-only | Large Module: Extract Class — `test_skill_edit_reword.py` is over 400 lines; move the `row_rewording` cases to their own file (the plan currently places them in this one)
 - out-of-bounds | Duplicated Code: Extract Function — `skill_edit_reword.py` `_apply` and `row_rewording.py` `record` repeat the event append and comment text; left because the plan's migrate step deletes `_apply`
+### `row_rewording.record` ends the same way, 2 and that one stderr line, when posting the comment raises `github.NoAnswer` ⟦replacement⟧ ⟦criterion 1⟧
+- Duplicated Code: Extract Function — `row_rewording.record` (skills/tdd/scripts/veri/row_rewording.py) repeats the event, comment and `NoAnswer` handling of `_apply` (skills/tdd/scripts/veri/skill_edit_reword.py). Not applied, because the plan's later step has `correct` call `record` and deletes `_apply`.
+- test-only | Duplicated Code: Extract Function — the `record` cases in skills/tdd/scripts/tests/py/unit/test_skill_edit_reword.py repeat the same setup (chdir, environment variables, `REQUIREMENTS.md`, request and correction), so one helper could build it.
