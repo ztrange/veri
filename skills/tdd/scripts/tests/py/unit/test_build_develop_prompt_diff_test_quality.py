@@ -220,3 +220,33 @@ def test_6715_the_extra_code_prompts_list_a_removed_behaviour_an_earlier_step_na
     listed = [[behaviour.encode() in prompt for behaviour in (alone, last, first)] for prompt in prompts]
 
     assert listed == [[True, True, False]] * 3
+
+
+def test_6715_the_extra_code_prompts_introduce_the_removed_behaviour_list_with_its_line(
+        bdp, tmp_path, monkeypatch, run_cli):
+    extra_code = importlib.import_module("veri.extra_code")
+    bvp = importlib.import_module("veri.build_verify_prompt")
+    spec = tmp_path / "issue-12-spec.md"
+    spec.write_bytes(b"# spec\nthe issue body\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] %s\n\n## Extra code this run removed\n\n- a cam lifts | nothing asks for it\n"
+        % extra_code.step(["a cam lifts"]))
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"the cam still lifts\n")
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    monkeypatch.chdir(tmp_path)
+    step = extra_code.step(["a spring recoils"])
+
+    prompts = []
+    for argv in (["diff", str(spec), step, "make test", "make unit"],
+                 ["revise", "diff", str(spec), step, "make test", str(reason), "make unit"]):
+        parsed = bdp.arguments(argv)
+        prompts.append(bdp.render(parsed, bdp.fragments(parsed.phase, parsed.revised_phase, step, False)))
+    code, out, err = run_cli(bvp, ["--step", step, "--fast-cmd", "make unit", "--branch-base", "0123abc",
+                                   "diff", str(spec), "4567def"])
+
+    fragments = [(SCRIPTS / "prompts" / name).read_bytes().rstrip(b"\n")
+                 for name in ["_develop-diff-extra-code.md"] * 2 + ["_verify-diff-extra-code.md"]]
+    introducing = [prompt.partition(fragment)[2].lstrip(b"\n").split(b"\n")[0]
+                   for fragment, prompt in zip(fragments, [*prompts, out.encode()], strict=True)]
+    assert (code, introducing) == (0, [b"Behaviours this run has already removed:"] * 3), err
