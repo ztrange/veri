@@ -70,7 +70,7 @@ def lock_waited(marker):
         return True
     lines = text.split("\n")
     first = lines[0].strip(" \t")
-    if not re.fullmatch(r"[0-9]+", first):
+    if not re.fullmatch(r"\d+", first):
         return False
     pid = int(first)
     if pid < 1 or len(lines) < 2:
