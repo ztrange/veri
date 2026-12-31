@@ -106,6 +106,21 @@ def _common_dir(gitdir, lost):
         raise FileNotFoundError(f"{lost} no {pointer}") from error
 
 
+def _config_texts(common):
+    """The text of `common`'s `config.worktree` and `config`, in that order, each read as it is asked for and
+    skipped when not a file. OSError when one cannot be read."""
+    for name in ("config.worktree", "config"):
+        config = os.path.join(common, name)
+        if os.path.isfile(config):
+            with open(config) as f:
+                yield f.read()
+
+
+def _is_bare(common):
+    """Whether a git config file of the common directory `common` marks it bare. OSError as _config_texts."""
+    return any(_marks_bare(text) for text in _config_texts(common))
+
+
 def _linked_common_dir(directory, lost):
     """For `directory`, whose `.git` is a file: None when the gitdir holds `objects` (a submodule or
     `--separate-git-dir` checkout), else (common directory, its `core.worktree` or None) of the linked worktree.
@@ -115,15 +130,10 @@ def _linked_common_dir(directory, lost):
     if os.path.isdir(os.path.join(gitdir, "objects")):
         return None
     common = _common_dir(gitdir, lost)
+    if _is_bare(common):
+        raise FileNotFoundError(f"{lost} {common} is bare")
     worktree = None
-    for name in ("config.worktree", "config"):
-        config = os.path.join(common, name)
-        if not os.path.isfile(config):
-            continue
-        with open(config) as f:
-            text = f.read()
-        if _marks_bare(text):
-            raise FileNotFoundError(f"{lost} {common} is bare")
+    for text in _config_texts(common):
         worktree = worktree or _core_setting(text, "worktree")
     return common, worktree
 
