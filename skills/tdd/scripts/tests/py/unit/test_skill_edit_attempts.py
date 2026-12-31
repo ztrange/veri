@@ -118,17 +118,18 @@ def test_restoring_stray_paths_rewrites_a_held_file_removes_a_new_one_and_leaves
 
 
 @pytest.mark.parametrize("traced, expected", [
-    ((2, []), (2, None)),
-    ((None, ["UNTRACED S1 none", "UNTRACED S2 none"]), (None, (1, "UNTRACED S1 none\nUNTRACED S2 none\n"))),
-    ((None, []), (None, (0, "graded\n"))),
+    ((2, []), (2, "")),
+    ((None, ["UNTRACED S1 none", "UNTRACED S2 none"]), (1, "UNTRACED S1 none\nUNTRACED S2 none\n")),
+    ((None, []), (0, "graded\n")),
 ], ids=["stopped", "untraced", "traced"])
 def test_regrading_traces_the_changed_sentences_and_grades_only_a_wholly_traced_unit(
-        attempts, monkeypatch, tmp_path, traced, expected):
+        attempts, monkeypatch, traced, expected):
+    monkeypatch.setenv("VERI_SKILL_EDIT_BUDGET", "1")
+    _fake_author(attempts, monkeypatch, edit=EDITED_TEXT)
     requests = _fake_trace(attempts, monkeypatch, traced)
     graded = _fake_grades(attempts, monkeypatch, (0, "graded\n"))
-    (tmp_path / "unit.md").write_text(EDITED_TEXT)
 
-    assert attempts._regrade(_job(), _snapshot()) == expected
+    assert attempts.author_attempts(_job(), (1, "A1: FAIL - no\n"), _snapshot()) == expected
 
     [request] = requests
     assert (request.unit, request.rows) == ("unit.md", _job().rows)
