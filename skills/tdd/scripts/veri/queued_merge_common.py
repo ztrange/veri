@@ -20,15 +20,19 @@ NETWORK = "VERI_GIT_NETWORK_TIMEOUT"
 rebasing = merge_lock.rebasing
 
 
-def start(name, *args, scripts=SCRIPTS, cwd=None, capture=False):
+Script = collections.namedtuple("Script", "name scripts cwd capture", defaults=(SCRIPTS, None, False))
+
+
+def start(call, *args):
     try:
-        return subprocess.run([os.path.join(scripts, name), *args], cwd=cwd, capture_output=capture, text=True)
+        return subprocess.run([os.path.join(call.scripts, call.name), *args], cwd=call.cwd,
+                              capture_output=call.capture, text=True)
     except OSError:
-        return subprocess.CompletedProcess(name, 2, "", "")
+        return subprocess.CompletedProcess(call.name, 2, "", "")
 
 
 def script(name, *args, scripts=SCRIPTS, cwd=None):
-    return start(name, *args, scripts=scripts, cwd=cwd).returncode
+    return start(Script(name, scripts, cwd), *args).returncode
 
 
 def gate(pid, *cmd, keep=False, cwd=None):
@@ -56,7 +60,7 @@ def network_gate(pid, *cmd, keep=False, limit=NETWORK):
 
 
 def _gate_output(pid, *cmd):
-    run = start("merge-lock.sh", "gate", "--keep", "--pid", pid, "--", *cmd, capture=True)
+    run = start(Script("merge-lock.sh", capture=True), "gate", "--keep", "--pid", pid, "--", *cmd)
     sys.stdout.write(run.stdout or "")
     sys.stderr.write(run.stderr or "")
     return run.returncode, (run.stdout or "") + (run.stderr or "")

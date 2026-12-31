@@ -127,8 +127,8 @@ def _await_ci(pid, pr, worktree, head):
     lookup = []
 
     def wait():
-        run = common.start("merge-lock.sh", "gate", "--keep", "--pid", pid, "--",
-                           os.path.join(SCRIPTS, "wait-ci.sh"), pr, "540", "", head, cwd=worktree, capture=True)
+        run = common.start(common.Script("merge-lock.sh", cwd=worktree, capture=True), "gate", "--keep", "--pid", pid,
+                           "--", os.path.join(SCRIPTS, "wait-ci.sh"), pr, "540", "", head)
         sys.stdout.write(run.stdout or "")
         sys.stderr.write(run.stderr or "")
         lookup[:] = [ci_on_pr.WORKFLOW_LOOKUP_REFUSAL in (run.stderr or "")]
