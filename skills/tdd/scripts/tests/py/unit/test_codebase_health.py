@@ -350,6 +350,27 @@ def test_functions_counts_every_function_and_method_of_the_go_code_files_and_non
     assert (code, json.loads(out or "{}").get("functions")) == (0, 5)
 
 
+def test_functions_counts_both_go_functions_that_each_stand_between_two_block_comments(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {
+        "go.mod": "module example.test/m\n",
+        "main.go": ("package main\n"
+                    "/* before first */\n"
+                    "func first() {}\n"
+                    "/* after first */\n"
+                    "/* before second */\n"
+                    "func second() {}\n"
+                    "/* after second */\n"),
+    }
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, files)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions")) == (0, 2)
+
+
 def test_functions_counts_the_go_functions_between_comment_openers_and_backticks_held_in_strings_runes_and_line_comments(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {
