@@ -9,7 +9,8 @@ import os
 import re
 
 import pytest
-from test_metrics import table, write_log
+from test_metrics import conductor, cost, table, write_log
+from test_metrics import leaf as journal_leaf
 from test_metrics_page import build_rich_root
 
 
@@ -699,3 +700,26 @@ def test_5912_the_preflight_figure_counts_the_relaunches_that_skipped_the_baseli
     preflight = as_json(metrics, capsys)["stages"]["preflight"]
 
     assert (preflight.get("baseline_skipped"), preflight.get("baseline_ran")) == (1, 1)
+
+
+def test_6644_rework_holds_the_five_figures_of_the_rework_line_in_order_and_unrounded(tmp_path, monkeypatch, capsys, metrics):
+    def spent(step, ts, actor, attempt, dollars, **verdict):
+        return journal_leaf(step, ts, actor, "green", attempt, 10, usage=cost(1, dollars, (1, 1, 1, 1)), **verdict)
+
+    write_log(tmp_path, spent("1", 100, "developer", 1, "0.40") + spent("1", 120, "verifier", 1, "0.10", verdict="REJECT")
+              + spent("1", 140, "developer", 2, "0.20") + spent("1", 160, "verifier", 2, "0.05", verdict="PASS")
+              + spent("mend ⟦branch-repair⟧", 200, "developer", 1, "0.60")
+              + spent("mend ⟦branch-repair⟧", 220, "verifier", 1, "0.15", verdict="PASS")
+              + spent("2", 300, "developer", 1, "0.30")
+              + [{"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200}]
+              + conductor("", 400, "usage", **cost(12, "1.00", (800, 400, 20000, 2500))))
+    monkeypatch.chdir(tmp_path)
+
+    rework = as_json(metrics, capsys).get("rework") or {}
+    assert metrics.main(["108"]) == 0
+    lines = capsys.readouterr().out.split("\n")
+
+    assert list(rework) == ["rejected", "repairs", "lost", "conductor", "total"]
+    assert rework == pytest.approx({"rejected": 0.5, "repairs": 0.75, "lost": 0.3, "conductor": 1.55 / 1.8, "total": 2.8})
+    assert [line for line in lines if line.startswith("Rework:")] == [
+        "Rework: " + " ".join("%s=%.2f" % item for item in rework.items())]

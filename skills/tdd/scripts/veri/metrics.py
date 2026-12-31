@@ -49,6 +49,7 @@ from metrics_print import WASTE_COST as WASTE_COST
 from metrics_print import WASTE_WALL as WASTE_WALL
 from metrics_print import layout as layout
 from metrics_print import outcome as outcome
+from metrics_print import rework_figures as rework_figures
 from metrics_runs import CUT as CUT
 from metrics_runs import REJECT_OUTCOMES as REJECT_OUTCOMES
 from metrics_runs import RUN_ENDINGS as RUN_ENDINGS
@@ -130,6 +131,7 @@ def as_json(f):
                            former=list(f.former.get(step, [])))
                       for step, row_counts in f.steps.items()],
             "conductor": conductor_json(f),
+            "rework": rework_figures(f),
             "total": dict(json_row(f.total, COST_COLUMNS), includes_conductor=f.total_includes_conductor)}
 
 

@@ -160,6 +160,15 @@ def print_outcome_sentence(f):
         print("Outcome: the run bailed — %s, a %s failure."
               % (ending.get("cause") or UNKNOWN, ending.get("classification") or UNKNOWN))
 
+def rework_figures(f):
+    """The figures of the `Rework:` line by key, in its order."""
+    spent = dict(f.rework)
+    if f.conductor_priced:
+        leaves_cost = sum(row[DOLLARS] for row in f.leaves.values())
+        share = sum(f.rework.values()) / leaves_cost if leaves_cost else 0
+        spent.update(conductor=f.conductor_spend * share, total=f.total[DOLLARS])
+    return spent
+
 def print_outcome(f):
     """The sentences that open the report: wall time, steps done, the outcome, the lane, flakes."""
     print("### 📊 Metrics — issue %s" % f.issue)
@@ -183,12 +192,7 @@ def print_outcome(f):
     for label, at, what in f.bails_and_switches:
         print("%s: %s %s" % (label, at, what or UNKNOWN))
     if f.leaves:
-        line = "Rework: rejected=%(rejected).2f repairs=%(repairs).2f lost=%(lost).2f" % f.rework
-        if f.conductor_priced:
-            leaves_cost = sum(row[DOLLARS] for row in f.leaves.values())
-            share = sum(f.rework.values()) / leaves_cost if leaves_cost else 0
-            line += " conductor=%.2f total=%.2f" % (f.conductor_spend * share, f.total[DOLLARS])
-        print(line)
+        print("Rework: " + " ".join("%s=%.2f" % item for item in rework_figures(f).items()))
     if f.caused_by:
         print("Caused by: #%s" % f.caused_by)
     if f.flaked:
