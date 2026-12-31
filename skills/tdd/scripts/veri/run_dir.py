@@ -112,7 +112,7 @@ def _config_texts(common):
     for name in ("config.worktree", "config"):
         config = os.path.join(common, name)
         if os.path.isfile(config):
-            with open(config) as f:
+            with open(config, errors="surrogateescape") as f:
                 yield f.read()
 
 

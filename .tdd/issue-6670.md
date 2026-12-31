@@ -36,7 +36,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: the search above a linked worktree compares git directories by real path, so symlinks are followed ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the `core.worktree` checkout check compares git directories by real path ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: an `OSError` other than `FileNotFoundError` from reading `commondir` passes through unchanged ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a linked worktree of a plain clone whose config holds non-UTF-8 bytes answers the main tree as before (criterion 4; the branch raises `UnicodeDecodeError`) ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: a linked worktree of a plain clone whose config holds non-UTF-8 bytes answers the main tree as before (criterion 4; the branch raises `UnicodeDecodeError`) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟂ refactor pending
 - [ ] fix what verify-branch rejected: UNPINNED: a linked worktree of a submodule whose path holds a backslash answers the submodule's checkout (criterion 2; the branch refuses) ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads a signed integer such as `+1` as bare ⟦branch-repair⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `_marks_bare` reads an integer with a leading zero such as `01` as bare ⟦branch-repair⟧

@@ -699,3 +699,12 @@ def test_main_tree_from_files_passes_on_unchanged_an_os_error_other_than_a_missi
 
     error = caught.value
     assert (type(error), error.filename, error.__cause__) == (IsADirectoryError, str(admin / "commondir"), None)
+
+
+def test_main_tree_from_files_answers_the_main_tree_when_its_config_holds_non_utf_8_bytes_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    lay_out(tmp_path, str(tmp_path / "main/.git/worktrees/linked"))
+    (tmp_path / "main/.git/config").write_bytes(
+        b"[core]\n\trepositoryformatversion = 0\n\tbare = false\n[user]\n\tname = Ren\xe9\n")
+
+    assert run_dir.main_tree_from_files(tmp_path / "linked") == str(tmp_path / "main")
