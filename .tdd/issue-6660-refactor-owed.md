@@ -60,3 +60,4 @@ not-done | out-of-bounds | Mysterious Name: Rename Variable — `TEST_QUALITY_SL
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_diff_step.py`, which is over 400 lines, by step kind
 ### `pr-body.sh` ends the run's marked part, after the moved-gaps and unchecked sections, with `## Extra code this run removed` and the bullets the ledger `issue-<n>.md` beside the body file holds under that heading, `<n>` read from the body's `Closes #<n>`; the case gives it no other file of the run, as after a resume on another machine ⟦criterion 4⟧
 - test-only | Duplicated Code: Extract Function — the three-line arrange block in `skills/tdd/scripts/tests/py/unit/test_pr_body.py` (fake gh body, `issue-12-pr-body.md` path, writing `Closes #12 — ready`) repeats across several cases and could be one helper
+taken | Leaky Scope: Move Statements into Function — move `INSIDE` in skills/tdd/scripts/veri/extra_code.py into `step`, its only user
