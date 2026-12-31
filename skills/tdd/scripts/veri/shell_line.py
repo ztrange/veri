@@ -9,7 +9,7 @@ import shlex
 def commands(line):
     separators = "();<>|&\n"
     lexer = shlex.shlex(line, posix=True, punctuation_chars=separators)
-    lexer.whitespace = " \t"
+    lexer.whitespace = " "
     lexer.whitespace_split, lexer.commenters = True, ""
     found = [[]]
     try:
