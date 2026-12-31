@@ -6,7 +6,6 @@ import sys
 
 import event
 import github
-import journal_files
 import merge_lock
 import owed_ops
 import paths
@@ -227,7 +226,9 @@ def main_clone(worktree):
     """The main working tree <worktree> belongs to, read from its `.git` as git reads it, with no process: the merge's
     stage is run there, never in the worktree the merge removes, and its lines reach only the issue's journal, never
     the main clone's `.tdd/events.jsonl` (event.stage's journal_only_on_main). None when it cannot be read."""
+    if not os.path.exists(os.path.join(worktree, ".git")):
+        return None
     try:
-        return os.path.dirname(os.path.normpath(os.path.abspath(journal_files.common_dir(worktree))))
+        return os.path.realpath(run_dir.main_tree_from_files(worktree))
     except (OSError, UnicodeDecodeError):
         return None
