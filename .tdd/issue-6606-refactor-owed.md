@@ -58,3 +58,4 @@ not-done | transform-rejected | in-step | skills/tdd/scripts/veri/measure_health
 - test-only | Large Module: Move Function — `test_measure_health.py` is over 400 lines; split the `full_seconds` cases into their own test file
 taken | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/measure_health.py`, name the `measure-health.sh` text written out in `USAGE` and in the three stderr messages once, built from `NAME`
 applied | cc5710e2f372e9ef485bd90f1b1dcb98bf84f16d | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/measure_health.py`, name the `measure-health.sh` text written out in `USAGE` and in the three stderr messages once, built from `NAME`	refactor: name the measure-health.sh text once (#6606)
+taken | Magic Literal: Replace Magic Literal — the `measure-health.sh: ` stderr prefix is written out in four `sys.stderr.write` calls in `skills/tdd/scripts/veri/measure_health.py`; left because it is not duplication removal
