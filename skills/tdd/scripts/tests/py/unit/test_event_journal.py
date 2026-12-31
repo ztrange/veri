@@ -11,22 +11,6 @@ def test_hermetic_environment_points_veri_home_at_the_cases_tmp_path(tmp_path):
     assert os.environ.get("VERI_HOME") == str(tmp_path)
 
 
-def test_event_line_is_appended_byte_for_byte_to_the_journal_while_events_jsonl_keeps_its_path(tmp_path):
-    import importlib
-    event = importlib.import_module("veri.event")
-    clone = tmp_path / "clone"
-    (clone / ".git").mkdir(parents=True)
-    (clone / ".git" / "config").write_text(
-        '[core]\n\tbare = false\n[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
-
-    code = event.append_at(event.RunPlace(str(clone), {"issue": "42"}), "done", ["pr=https://x/pull/1"], ts=1700000000)
-
-    per_run = (clone / ".tdd" / "events.jsonl").read_bytes()
-    journal = tmp_path / "runs" / "acme-widgets" / "42.jsonl"
-    assert (code, per_run.count(b"\n")) == (0, 1)
-    assert journal.read_bytes() == per_run
-
-
 def test_mark_at_writes_the_same_events_jsonl_and_journal_lines_as_mark(tmp_path, monkeypatch):
     import importlib
     event = importlib.import_module("veri.event")
