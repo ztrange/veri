@@ -150,3 +150,7 @@ not-done | step-failed | in-step | skills/tdd/scripts/veri/leaf_signs.py,skills/
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py` is over 400 lines; move the `lock_waited` cases to their own test file
 not-done | no-progress | Long Parameter List: Introduce Parameter Object — `tool_idleness` in `skills/tdd/scripts/veri/leaf_signs.py` takes 5 parameters (`seen, now, cpu, lines, window`); not applied because it is not duplication removal, and an earlier step fixed that signature
 not-done | no-progress | Long Parameter List: Introduce Parameter Object — `tool_idleness` in `leaf_signs.py` takes 5 parameters (`seen`, `now`, `cpu`, `lines`, `window`)
+### build again what verify-branch rejected: UNPINNED: `open_tool_call` labels a call whose `command` is the empty string as `<name>: ` (requiring a non-empty command survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — the `lock_waited` cases in `test_leaf_signs.py` repeat the same `pid_file` import, `ps_field`/`caller_start` monkeypatches and marker setup; a shared helper would hold them
+- test-only | Duplicated Code: Extract Function — the `open_tool_call` cases in `test_leaf_signs.py` repeat the JSON-lines log construction from content blocks; one helper would build it
+- test-only | Large Module: Extract Class — `test_leaf_signs.py` is over 400 lines; its `open_tool_call`, `lock_waited` and `leaf_end` cases could be split into separate files
