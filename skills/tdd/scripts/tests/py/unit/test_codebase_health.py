@@ -1528,6 +1528,20 @@ def test_a_tracked_dangling_symlink_under_the_shipped_folder_does_not_abort_the_
     assert (code, json.loads(out or "{}").get("commit")) == (0, SHA)
 
 
+def test_build_bytes_of_a_python_repository_adds_nothing_for_a_folder_whose_path_only_contains_the_shipped_name(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    tracked = {"CLAUDE.md": "veri: shipped folder: skills\n", "app.py": "x\n", "skills/run.py": "y\n" * 5,
+               "other/skills/run.py": "w" * 1000}
+    for name, text in tracked.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, tracked)
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("build_bytes")) == (0, 10)
+
+
 def test_build_bytes_of_a_python_repository_counts_a_tracked_symlink_as_the_links_own_size_not_its_targets(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
