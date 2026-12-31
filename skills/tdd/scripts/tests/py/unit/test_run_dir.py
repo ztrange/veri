@@ -644,3 +644,22 @@ def test_main_tree_from_files_reads_a_bare_value_merely_containing_a_true_spelli
         (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = %s\n" % value)
 
         assert run_dir.main_tree_from_files(tmp_path / "bwt") == str(tmp_path / "project"), value
+
+
+def test_main_tree_from_files_follows_symlinks_when_matching_a_checkout_above_a_linked_worktree_6670(
+        fake_processes, tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    started = fake_processes.answers({})
+    common = tmp_path / "sepgit"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\trepositoryformatversion = 0\n\tbare = false\n")
+    (admin / "commondir").write_text("../..\n")
+    for link in ("checkout-link", "worktree-link"):
+        (tmp_path / link).symlink_to(common)
+    (tmp_path / "sep/.tdd/wt/12").mkdir(parents=True)
+    (tmp_path / "sep/.git").write_text("gitdir: %s\n" % (tmp_path / "checkout-link"))
+    (tmp_path / "sep/.tdd/wt/12/.git").write_text("gitdir: %s\n" % (tmp_path / "worktree-link/worktrees/12"))
+
+    assert (run_dir.main_tree_from_files(tmp_path / "sep/.tdd/wt/12"), started.argvs) == (str(tmp_path / "sep"), [])
