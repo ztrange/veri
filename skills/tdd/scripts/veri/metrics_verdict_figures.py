@@ -13,5 +13,5 @@ class GreenRejects:
     def settle(self, event, step, line):
         route = line["kind"] if event == "reroute" else event
         self.rows = [(row[0], row[1], route, row[3], row[4])
-                     if event in ("bail", "reroute") or (event == "revise" and row[0] == step) else row
+                     if event == "bail" or (event in ("revise", "reroute") and row[0] == step) else row
                      for row in self.rows]
