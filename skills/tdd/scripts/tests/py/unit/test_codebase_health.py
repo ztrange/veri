@@ -1170,6 +1170,19 @@ def test_the_stderr_line_for_each_run_figure_of_a_failed_fast_command_gives_the_
     assert reasons == {key: ["the fast command exited 7"] for key in absent}
 
 
+def test_the_stderr_line_for_each_run_figure_of_a_repository_with_no_fast_command_gives_the_reason_no_command_gave_it(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    answer_git(fake_processes, ["app.py"])
+    absent = ("unit_tests", "unit_seconds", "functions_tested")
+
+    _, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = {key: [line.partition(f"{key} left out: ")[2] for line in err.splitlines()
+                     if re.search(rf"\b{key}\b", line)] for key in absent}
+    assert reasons == {key: ["no fast test command gave it"] for key in absent}
+
+
 @pytest.mark.parametrize("fast, files, passed", [
     ("make unit",
      {"CLAUDE.md": "veri: fast tests: `make unit`\n", "app.py": "def main():\n    return 0\n"},
