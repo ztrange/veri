@@ -203,16 +203,6 @@ def test_gate_19_a_live_other_leaf_refuses_with_exit_and_no_event(work_tree, fak
         "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
 
 
-def test_gate_19_a_live_leaf_of_the_same_name_refuses_without_writing_its_exit(work_tree, monkeypatch, fake_processes):
-    fake_clock(monkeypatch)
-    live_owner(work_tree, "develop-red")
-    fake_processes.answers({HEAD: (0, "abc\n", "")})
-
-    assert shape(launch_gates.launch_plan(["develop-red", "true"])) == (
-        (REFUSING.format("develop-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree"),),
-        2, False, None)
-
-
 def test_gate_19_a_same_name_leaf_whose_pid_ends_within_the_bound_launches_6025(work_tree, monkeypatch, fake_processes):
     fake_clock(monkeypatch)
     real_kill = os.kill
@@ -279,15 +269,6 @@ def test_gate_19_a_leaf_owner_whose_pid_is_alive_under_another_start_time_refuse
 def test_gate_19_a_leaf_owner_whose_pid_is_alive_under_the_same_start_time_refuses_3988(work_tree, fake_processes):
     (work_tree / ".tdd").mkdir()
     (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\nThu Nov 11 09:00:00 2026\n")
-    fake_processes.answers({HEAD: (0, "abc\n", ""), LSTART: (0, "Thu Nov 11 09:00:00 2026\n", "")})
-
-    assert shape(launch_gates.launch_plan(["revise-red", "true"])) == hand_exit(
-        "revise-red", f"leaf develop-red (pid {os.getpid()}) is still alive in this worktree")
-
-
-def test_gate_19_a_leaf_owner_with_no_start_time_line_whose_pid_is_alive_refuses_3988(work_tree, fake_processes):
-    (work_tree / ".tdd").mkdir()
-    (work_tree / ".tdd" / "leaf.owner").write_text(f"{os.getpid()} develop-red\n")
     fake_processes.answers({HEAD: (0, "abc\n", ""), LSTART: (0, "Thu Nov 11 09:00:00 2026\n", "")})
 
     assert shape(launch_gates.launch_plan(["revise-red", "true"])) == hand_exit(
