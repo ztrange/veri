@@ -684,3 +684,18 @@ def test_main_tree_from_files_follows_symlinks_when_checking_the_checkout_core_w
 
     assert (run_dir.main_tree_from_files(tmp_path / "outside"), started.argvs) == (
         str(tmp_path / "super/lib/sub"), [])
+
+
+def test_main_tree_from_files_passes_on_unchanged_an_os_error_other_than_a_missing_file_from_reading_commondir_6670(
+        tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "main/.git/worktrees/linked"
+    (admin / "commondir").mkdir(parents=True)
+    (tmp_path / "linked").mkdir()
+    (tmp_path / "linked" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(OSError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "linked")
+
+    error = caught.value
+    assert (type(error), error.filename, error.__cause__) == (IsADirectoryError, str(admin / "commondir"), None)

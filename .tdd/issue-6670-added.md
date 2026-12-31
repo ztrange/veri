@@ -22,4 +22,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: `core.worktree` in `config.worktree` takes precedence over the one in `config` ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the search above a linked worktree compares git directories by real path, so symlinks are followed ⟦passes-at-base⟧ ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: the `core.worktree` checkout check compares git directories by real path ⟦passes-at-base⟧ ⟦branch-repair⟧
-- [ ] fix what verify-branch rejected: UNPINNED: an `OSError` other than `FileNotFoundError` from reading `commondir` passes through unchanged ⟦passes-at-base⟧ ⟦branch-repair⟧
+- [x] fix what verify-branch rejected: UNPINNED: an `OSError` other than `FileNotFoundError` from reading `commondir` passes through unchanged ⟦passes-at-base⟧ ⟦branch-repair⟧
