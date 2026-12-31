@@ -114,7 +114,7 @@ def test_6481_allows_a_fast_search_or_a_mention_of_a_slow_one_with_exit_0_and_no
     "grep -o -e '.{0,900}x' f", "egrep -o '.{0,900}x' f", "/usr/bin/grep -oE '.{0,900}x' f",
     "cat f | grep -oE '.{0,900}x'", "cd d && grep -oE '.{0,900}x' f", "ls | xargs grep -oE '.{0,900}x'",
     "LC_ALL=C.UTF-8 grep -oE '.{0,900}x' f", "grep -rE --include='*.PF' '.{0,900}x' d"])
-def test_6481_blocks_a_grep_with_a_repeat_count_over_500_with_exit_2_and_one_line_telling_the_leaf_to_use_lc_all_c(
+def test_6481_blocks_a_grep_with_a_repeat_count_over_the_limit_with_exit_2_and_one_line_that_does_not_tell_it_to_bail(
         command, run_cli):
     ban = importlib.import_module("veri.leaf_search_ban")
 
