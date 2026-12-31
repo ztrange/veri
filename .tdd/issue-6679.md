@@ -9,6 +9,7 @@
 - [x] `outlast_leaf(wt)` has flushed its line when it returns: with stdout a buffered text stream, the bytes under it hold the whole line `waited for leaf verify-green (pid <p>)` on return; one small case ⟦replacement⟧ ⟦criterion 4⟧
 - [ ] `main` of `skills/tdd/scripts/veri/run_step.py` calls `outlast_leaf` in place of `wait_for_leaf`, on the same condition, and `wait_for_leaf` is deleted; `leaf_alive.live_leaf` and the rest of `run_step.py` stay as they are, `run-step.sh` behaves as before, and the pins stay unchanged and green ⟦phases: migrate, contract-b⟧ ⟦criterion 1⟧ ⟂ proof done ⟂ migrate done ⟂ contract-b done
 - [x] The pins of `wait_for_leaf`, the file `skills/tdd/scripts/tests/py/unit/test_leaf_wait_pins.py`, are deleted; no production file changes ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
+- [ ] fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_outlast_leaf.py::test_6679_outlast_leaf_keeps_asking_until_an_owner_alive_over_three_polls_is_gone_after_the_fourth: the expected sleep list is computed from the code's own `run_step.LEAF_POLL` instead of a literal 5, so a wrong poll interval such as 0 would pass; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 
