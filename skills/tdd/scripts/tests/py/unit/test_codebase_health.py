@@ -1705,6 +1705,34 @@ def test_coverage_data_with_no_calls_file_of_the_line_1_plugin_leaves_functions_
             coverage_named) == (0, 1, 0, False, [True])
 
 
+@pytest.mark.parametrize("data_files", [[], ["data.host.1"]], ids=["no-data-file", "no-calls-file"])
+def test_the_stderr_line_for_functions_tested_of_a_run_with_no_coverage_record_gives_the_reason_coverage_did_not_start(
+        codebase_health, run_cli, fake_processes, tmp_path, data_files):
+    files = {"app.py": "def main(): return 0\n", "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+
+    def fast_run(line, **kwargs):
+        scratch = os.path.dirname(kwargs["env"]["COVERAGE_PROCESS_START"])
+        for name in data_files:
+            with open(os.path.join(scratch, name), "w") as data:
+                data.write("")
+        return 0, "1 passed in 0.01s\n", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            "python3 -c": (0, "{}", ""),
+                            fast_in_a_shell: fast_run},
+                           default=(1, "", ""))
+
+    _, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = [line.partition("functions_tested left out: ")[2] for line in err.splitlines()
+               if re.search(r"\bfunctions_tested\b", line)]
+    assert reasons == ["coverage did not start in the fast run"]
+
+
 def test_functions_tested_of_a_go_repository_is_matched_by_its_module_line_not_a_comment_above_that_holds_module_x(
         codebase_health, run_cli, fake_processes, tmp_path):
     files = {"go.mod": "// module x\nmodule example.test/m\n",
