@@ -232,7 +232,7 @@ def build_bytes(names, reasons):
         if os.path.isfile(detect_test_command.CLAUDE_MD):
             declared = detect_test_command.declared_in(detect_test_command.CLAUDE_MD, b"veri: shipped folder:")
             if declared is not None:
-                folder = os.fsdecode(declared).rstrip("/") + "/"
+                folder = os.fsdecode(declared).removeprefix("./").rstrip("/") + "/"
                 shipped = [name for name in names if name.startswith(folder)]
                 if not shipped:
                     left_out("build_bytes", f"the shipped folder {folder} holds no tracked file")

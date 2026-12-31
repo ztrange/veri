@@ -1046,6 +1046,24 @@ def test_build_bytes_of_a_python_repository_is_the_same_when_its_shipped_folder_
     assert measured == {"skills": (0, 70), "skills/": (0, 70)}
 
 
+def test_build_bytes_of_a_python_repository_is_the_same_when_its_shipped_folder_is_written_with_a_leading_dot_slash(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    tracked = {"CLAUDE.md": "", "app.py": "x\n", "skills/run.py": "y\n" * 5, "skills/docs/guide.md": "z" * 60,
+               "skills-old/run.py": "w" * 1000}
+    for name, text in tracked.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    answer_git(fake_processes, tracked)
+
+    measured = {}
+    for written in ("skills", "./skills"):
+        (tmp_path / "CLAUDE.md").write_text(f"veri: shipped folder: {written}\n")
+        code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+        measured[written] = (code, json.loads(out or "{}").get("build_bytes"))
+
+    assert measured == {"skills": (0, 70), "./skills": (0, 70)}
+
+
 def test_a_shipped_folder_that_holds_no_tracked_file_leaves_build_bytes_out_and_names_it_in_one_stderr_line(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
