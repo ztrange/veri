@@ -390,7 +390,8 @@ def test_4707_an_unpinned_line_indented_or_written_as_a_backticked_bullet_is_sti
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    assert named(open_repairs(wt), "a gear meshes") == [True]
+    removal = "delete the extra code of what verify-branch rejected: " + line.lstrip(" -")
+    assert named(open_repairs(wt), removal) == [True]
 
 
 def test_5346_a_reject_whose_reason_holds_only_a_missing_test_line_appends_the_one_diff_checked_branch_repair_step_carrying_it(
