@@ -150,6 +150,8 @@ def settle_rows(step):
     """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
     step, None)."""
     changed = _apply_rows(step.issue, step.unit)
+    if not skill_edit_rows.claimed(requirements.list_path(step.unit), step.unit):
+        return 3, None
     return _graded_outcome(step, changed)
 
 

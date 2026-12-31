@@ -45,3 +45,25 @@ def test_an_added_step_whose_unit_already_grades_pass_ends_the_step_with_2(tmp_p
     answer = module.settle_rows(step)
 
     assert answer == (2, None)
+
+
+def test_a_unit_no_requirements_list_claims_ends_the_step_with_3_grading_nothing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text("## other.md\n\n" + HEAD + A1)
+    (tmp_path / "issue.md").write_text("Make the widget round.\n")
+    graded_units = []
+
+    def grade_unit(path, unit):
+        graded_units.append(unit)
+        return types.SimpleNamespace(code=1, out="FAIL: graded\n")
+
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit", grade_unit)
+    module = importlib.import_module("veri.skill_edit_step")
+    step = types.SimpleNamespace(issue="issue.md", unit="unit.md", flags={"--added": None, "--change": None},
+                                 undo=lambda: None)
+
+    answer = module.settle_rows(step)
+
+    assert answer == (3, None)
+    assert graded_units == []
