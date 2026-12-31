@@ -88,8 +88,10 @@ def only_reads(command):
             if not re.fullmatch(target, word):
                 return False
             target = None
+            continue
         elif word in REDIRECTS:
             target = REDIRECTS[word]
+            continue
         elif not word.strip(PUNCTUATION):
             if word.replace("\n", "") not in JOINERS:
                 return False
@@ -98,7 +100,7 @@ def only_reads(command):
             return False
         elif name is None and word in READING_COMMANDS:
             name = word
-        previous = previous if word == "--" else word
+        previous = previous if word == "--" or word.isdigit() else word
     return True
 
 

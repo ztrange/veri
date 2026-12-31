@@ -977,3 +977,12 @@ def test_6615_a_turn_whose_sed_command_names_its_file_after_a_double_dash_is_of_
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*reading, result(3.0, 1, 100)])
 
     assert shaped["by_kind"] == {"read": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
+
+
+def test_6615_a_sed_w_command_after_a_redirect_that_follows_the_flags_makes_the_turn_of_kind_other_not_read(
+        tmp_path, monkeypatch, capsys, metrics):
+    writing = calling(turn(1, 150), ("Bash", {"command": 'sed -n 2>/dev/null "1w out" a'}))
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*writing, result(3.0, 1, 100)])
+
+    assert shaped["by_kind"] == {"other": {"turns": 1, "output_tokens": 100, "cost_usd": 3.0}}
