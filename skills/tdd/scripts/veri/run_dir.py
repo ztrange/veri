@@ -96,14 +96,18 @@ def _gitdir(directory):
 
 
 def main_tree_from_files(start=None):
-    """The main working tree above `start` (default: the current directory), found by reading `.git`
-    files, starting no process: walks up to the first `.git`; a directory is the tree itself, as is a file
-    naming a gitdir that holds `objects`; any other gitdir's `commondir` leads to the common directory, whose
-    `config.worktree` or `config` may name the main tree as `core.worktree`, else it is the nearest directory
-    above whose `.git` leads there, else the one holding a common directory named `.git`.
-    No `.git` up to the root answers `start` itself. OSError when a linked gitdir
-    has no readable `commondir`, it leads to a bare repository, `core.worktree` names no checkout of it,
-    or nothing above names the main tree of a common directory not named `.git`."""
+    """The main working tree of the checkout at or above `start` (default: the current directory), found by
+    reading `.git` files, starting no process. Walks up to the first `.git`; none up to the root answers `start`.
+
+    Plain clone: `.git` is a directory, and the directory holding it is the answer.
+    Submodule, `--separate-git-dir`: the `.git` file names a gitdir holding `objects`; the checkout is the answer.
+    Linked worktree (of any of these): the gitdir's `commondir` leads to the common directory, and the answer is
+    the checkout `core.worktree` names (a submodule's), else the nearest directory above whose `.git` leads to
+    the common directory, else the parent of a common directory named `.git`.
+
+    Raises FileNotFoundError when a gitdir without `objects` has no `commondir`, the common directory is bare,
+    `core.worktree` names no checkout of it, or neither a directory above nor the `.git` name gives the tree (a
+    `--separate-git-dir` worktree outside its checkout). Another OSError from reading git's files passes through."""
     directory = _first_upward(
         start, lambda d: os.path.isdir(os.path.join(d, DOT_GIT)) or os.path.isfile(os.path.join(d, DOT_GIT))
     )
