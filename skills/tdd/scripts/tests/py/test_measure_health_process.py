@@ -1,0 +1,99 @@
+"""Cases for measure-health.sh that start real processes: the measurement it detaches, and the death of its caller."""
+import contextlib
+import os
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+import pytest
+
+from repo_builder import commit_all, new_repo
+
+SCRIPT = Path(__file__).resolve().parents[2] / "measure-health.sh"
+DRIVEN_CLOCK = """import time
+
+_time, _monotonic, _sleep = time.time, time.monotonic, time.sleep
+
+
+def _offset():
+    with open(%r) as handle:
+        return float(handle.read())
+
+
+def _sleep_on_the_driven_clock(seconds):
+    until = _monotonic() + _offset() + seconds
+    while (left := until - _monotonic() - _offset()) > 0:
+        _sleep(min(left, 0.05))
+
+
+time.time = lambda: _time() + _offset()
+time.monotonic = lambda: _monotonic() + _offset()
+time.sleep = _sleep_on_the_driven_clock
+"""
+
+
+def running(pid):
+    ps = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
+    return ps.returncode == 0 and not ps.stdout.strip().startswith("Z")
+
+
+def number_written(path):
+    with contextlib.suppress(FileNotFoundError, ValueError):
+        return int(path.read_text())
+    return None
+
+
+@pytest.mark.process("measure-health.sh, its detached measurement and that measurement's fast command, the caller killed")
+def test_a_measurement_whose_waiting_caller_is_dead_is_stopped_600_seconds_after_its_start(tmp_path):
+    offset, fast_pid = tmp_path / "offset", tmp_path / "fast.pid"
+    offset.write_text("0")
+    (tmp_path / "clock").mkdir()
+    (tmp_path / "clock" / "sitecustomize.py").write_text(DRIVEN_CLOCK % str(offset))
+    wt = new_repo(tmp_path / "run-tree")
+    (wt / "app.py").write_text("x = 1\n")
+    (wt / "CLAUDE.md").write_text("veri: fast tests: `echo $$ > '%s'; exec sleep 120`\n" % fast_pid)
+    commit_all(wt, "tree")
+    (wt / ".tdd").mkdir()
+    wait_record = wt / ".tdd" / "issue-12-measure-health-wait"
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    env = dict(os.environ, PYTHONPATH=str(tmp_path / "clock"), VERI_HOME=str(tmp_path / "veri-home"),
+               VERI_POLL="0.05", VERI_STOP_KILL_GRACE="0.2")
+
+    def drive_clock(seconds):
+        (tmp_path / "offset.tmp").write_text(str(seconds))
+        os.replace(tmp_path / "offset.tmp", offset)
+
+    with open(tmp_path / "caller.log", "w") as log:
+        caller = subprocess.Popen([str(SCRIPT), "12"], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+                                  stdout=log, stderr=log, start_new_session=True)
+    measurement = None
+    try:
+        deadline = time.monotonic() + 30
+        while (number_written(fast_pid) is None or not wait_record.exists()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        fast = number_written(fast_pid)
+        assert fast is not None, (tmp_path / "caller.log").read_text()
+        measurement = os.getpgid(fast)
+        assert wait_record.exists(), (tmp_path / "caller.log").read_text()
+        time.sleep(1)
+
+        os.killpg(caller.pid, signal.SIGKILL)
+        caller.wait()
+        drive_clock(500)
+        time.sleep(0.5)
+        running_before_the_limit = running(fast)
+
+        drive_clock(601)
+        deadline = time.monotonic() + 10
+        while running(fast) and time.monotonic() < deadline:
+            time.sleep(0.1)
+
+        assert (running_before_the_limit, running(fast)) == (True, False)
+    finally:
+        for group in (caller.pid, measurement):
+            if group is not None:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(group, signal.SIGKILL)
+        caller.wait()
