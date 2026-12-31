@@ -1,4 +1,5 @@
 """In-process cases for veri/leaf_signs.py: the signs that tell whether a running leaf is stuck."""
+import errno
 import importlib
 import json
 import os
@@ -487,3 +488,105 @@ def test_open_tool_call_gives_a_last_call_without_an_id_the_seconds_of_an_unpare
     text = "".join(json.dumps(record) + "\n" for record in records)
 
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (7s)"
+
+
+@pytest.mark.parametrize(
+    "records, call",
+    [
+        ([{"message": {"content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}},
+          {"type": "tool_progress", "parent_tool_use_id": "a", "elapsed_time_seconds": None}], "Read (Nones)"),
+        ([{"type": "tool_progress", "parent_tool_use_id": "a", "elapsed_time_seconds": 8},
+          {"message": {"content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}}], "Read (8s)"),
+    ],
+    ids=["null_seconds", "progress_before_its_call"])
+def test_open_tool_call_gives_the_seconds_a_progress_record_holds_wherever_it_stands(records, call):
+    text = "".join(json.dumps(record) + "\n" for record in records)
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == call
+
+
+def test_open_tool_call_reads_a_last_log_line_that_has_no_final_newline():
+    text = json.dumps({"message": {"content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {}}]}})
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
+
+
+def test_lock_waited_probes_the_pid_with_signal_0_and_no_other(monkeypatch, tmp_path):
+    probes = set()
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", lambda pid, sig: probes.add((pid, sig)))
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_text("4343\nstarted\n")
+
+    importlib.import_module("veri.leaf_signs").lock_waited(str(marker))
+
+    assert probes == {(4343, 0)}
+
+
+@pytest.mark.parametrize("content, waiter", [("1\nstarted\n", 1), ("007\nstarted\n", 7), ("4343\nstarted", 4343)],
+                         ids=["pid_1", "leading_zeros", "no_final_newline"])
+def test_lock_waited_is_true_for_the_lowest_pid_a_zero_led_pid_and_an_unended_start_time(monkeypatch, tmp_path, content, waiter):
+    def kill(pid, _sig):
+        if pid != waiter:
+            raise ProcessLookupError(pid)
+
+    pid_file = importlib.import_module("pid_file")
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(pid_file, "ps_field", lambda _field, pid: "started" if pid == waiter else None)
+    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    marker = tmp_path / "wait"
+    marker.write_text(content)
+
+    assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
+
+
+@pytest.mark.parametrize("content", [b"4343", b"4343\xff\nstarted\n", b"4343\n \t\n"],
+                         ids=["pid_alone_without_a_newline", "non_utf8_byte_beside_the_pid", "blank_start_time"])
+def test_lock_waited_is_false_for_a_marker_without_a_clean_pid_and_start_time_that_would_else_be_accepted(
+        monkeypatch, tmp_path, content):
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+    monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(leaf_signs, "same_start", lambda _started, _pid: True)
+    marker = tmp_path / "wait"
+    marker.write_bytes(content)
+
+    assert leaf_signs.lock_waited(str(marker)) is False
+
+
+def test_lock_waited_is_false_when_the_probe_raises_an_os_error_other_than_permission_error(monkeypatch, tmp_path):
+    def kill(_pid, _sig):
+        raise OSError(errno.EINVAL, "invalid argument")
+
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+    monkeypatch.setattr(os, "kill", kill)
+    monkeypatch.setattr(leaf_signs, "same_start", lambda _started, _pid: True)
+    marker = tmp_path / "wait"
+    marker.write_text("4343\nstarted\n")
+
+    assert leaf_signs.lock_waited(str(marker)) is False
+
+
+def test_tool_idleness_takes_a_cpu_reading_that_fell_as_activity():
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, 7), 750, 5, [], 600) == ((750, 5), "")
+
+
+@pytest.mark.parametrize("held, end", [("0\n\n\n", ("success", "", "0")), ("00", ("failure", "", "00"))],
+                         ids=["0_and_three_newlines", "00"])
+def test_leaf_end_takes_off_every_trailing_newline_and_is_success_for_0_alone(tmp_path, held, end):
+    rcfile = tmp_path / "rc"
+    rcfile.write_text(held)
+    leaf = types.SimpleNamespace(poll=lambda: None)
+
+    assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(rcfile)) == end
+
+
+@pytest.mark.parametrize("polled, end", [(None, None), (0, ("killed-external", "killed-external", "0"))],
+                         ids=["leaf_running", "leaf_ended"])
+def test_leaf_end_takes_a_directory_at_the_exit_code_path_for_no_exit_code_file(tmp_path, polled, end):
+    leaf = types.SimpleNamespace(poll=lambda: polled)
+
+    assert importlib.import_module("veri.leaf_signs").leaf_end(leaf, str(tmp_path)) == end
