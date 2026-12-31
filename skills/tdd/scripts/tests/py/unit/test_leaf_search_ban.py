@@ -195,3 +195,12 @@ def test_6697_blocks_a_grep_with_a_repeat_count_over_100_with_exit_2_and_one_lin
     code, out, err = run_cli(ban, [], stdin=_bash_call(command))
 
     assert (code, out, err.count("\n")) == (2, "", 1)
+
+
+def test_6697_the_slow_grep_refusal_tells_the_leaf_to_use_P_or_a_count_of_100_or_less_and_not_LC_ALL_or_bail(run_cli):
+    ban = importlib.import_module("veri.leaf_search_ban")
+
+    code, out, err = run_cli(ban, [], stdin=_bash_call("grep -oE '.{0,900}x' f"))
+
+    assert (code, out, err.count("\n"), "-P" in err, "100 or less" in err, "LC_ALL" in err, "bail" in err,
+            "minutes" in err, "long lines" in err) == (2, "", 1, True, True, False, False, True, True)

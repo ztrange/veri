@@ -4,7 +4,7 @@ Reads the tool call Claude Code hands it as JSON on stdin;
 exit 2 with one stderr line for a `find` or `fd` from a root, or a `locate` or `mdfind`,
 in any segment of the line, behind a path, `sudo` or `VAR=`; exit 2 too for a `grep` or `egrep`
 whose pattern has a repeat count over 500, unless it runs under `LC_ALL=C` or with `-P` or `-F`,
-the one line saying to put `LC_ALL=C` before `grep`, not to bail; else 0.
+the one line saying to use `-P` or a repeat count of 100 or less; else 0.
 
 Interface:
   ROOTS        the words a find may not take as a path operand
@@ -23,7 +23,7 @@ ROOTS = ("/", "~", "$HOME", "/Users", "/System", "/private", "/Volumes")
 REPEAT_LIMIT = 100
 MESSAGE = "leaf-search-ban: the script paths are in your prompt; bail rather than search the disk"
 SLOW_MESSAGE = (f"leaf-search-ban: a repeat count over {REPEAT_LIMIT} can take minutes on long lines; "
-                "run it again with LC_ALL=C before grep")
+                f"use grep -P or a repeat count of {REPEAT_LIMIT} or less")
 
 
 def segments(command):
