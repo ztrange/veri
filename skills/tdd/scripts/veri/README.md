@@ -700,7 +700,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 
 ## leaf_watch
 - `watch_leaf(holder, launch, leaf, clocks, alive_every)`: watches the leaf until it ends or is killed, `(status, reason, rc)`.
-- `Watch`: a launch's kill settings. `Clocks(log, waitfile, watch, start)`: one attempt's kill windows.
+- `Watch`: a launch's kill settings. `Clocks(log, waitfile, watch, start)`: one attempt's kill windows, `start` a `Start(wall, awake)`.
 - `now()`: the wall clock an attempt's start is read from.
 - `log_in_flight_tool(log)`: the tool call in flight at the end of a leaf's stream log, which a retry's prompt names.
 
