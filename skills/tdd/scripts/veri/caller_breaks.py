@@ -9,6 +9,7 @@ import break_check
 import case_history
 import case_reader
 import extract_result
+import foreign_suites
 import fused
 import fused_step
 import green_half
@@ -16,6 +17,7 @@ import ledger
 import run_dir
 import run_line
 import run_start
+import stem_walk
 import surround_mutants
 
 MARK = "CALLER_BREAK:"
@@ -62,14 +64,46 @@ def start(step_run, reject):
                + "".join(file + "\n" for file in missing))
     if not rows:
         return False
-    with open(os.path.join(wt, BREAKS), "w") as f:
-        for _, row in rows:
-            f.write(json.dumps(row) + "\n")
     tests = fused.call(fused.script("affected-suites.sh"), "%s~1..%s" % (commits[-1], commits[0]),
                        cwd=wt)[1].split()
-    command = command_after(n, wt, report, tests)
+    start_check(step_run, [row for _, row in rows], tests)
+    return True
+
+
+def start_check(step_run, rows, tests):
+    """Starts break-check.sh detached over <rows> and the <tests> files."""
+    n, wt, _, _ = step_run
+    with open(os.path.join(wt, BREAKS), "w") as f:
+        for row in rows:
+            f.write(json.dumps(row) + "\n")
+    command = command_after(n, wt, report_of(step_run), tests)
     fused.checked(LABEL, DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
                   *command, cwd=wt)
+
+
+def naming_tests(wt, rows):
+    """The test files that name the module or script of a row's file."""
+    with contextlib.chdir(wt):
+        tests = [path for path in stem_walk.tree_files() if foreign_suites.is_test_file(path)]
+        return [path for row in rows for path in stem_walk.naming(stem_walk.stem(row["file"]), tests)]
+
+
+def start_again(step_run):
+    """Starts a second check of the rows the first answered `unpinned`, over the test files naming their callers;
+    False, starting nothing, with no such row or file, or after a second check."""
+    wt = step_run.wt
+    with open(os.path.join(wt, BREAKS)) as f:
+        rows = [json.loads(line) for line in f]
+    answers = break_answers(wt)
+    left = [dict(row, again=True) for row in rows
+            if not row.get("again") and "%s: %s" % (row["name"], break_check.UNPINNED) in answers]
+    tests = left and naming_tests(wt, left)
+    if not tests:
+        return False
+    for line in answers:
+        if line.endswith(break_check.UNCHECKED):
+            print(line)
+    start_check(step_run, left, tests)
     return True
 
 
@@ -104,16 +138,24 @@ def await_answers(step_run, record):
     """Waits on the started break-check.sh, fused.Waiting with the wait <record> kept while it still runs; then
     prints each row it answered `unchecked`, raising fused.Stop with exit 2 unless every row was answered."""
     wt = step_run.wt
-    fused.wait_over(fused.call(DETACH, "wait", LOOK, cwd=wt)[0], LOOK, record)
+    code = fused.call(DETACH, "wait", LOOK, cwd=wt)[0]
+    if code != 3 and every_row_answered(wt) and start_again(step_run):
+        code = fused.call(DETACH, "wait", LOOK, cwd=wt)[0]
+    fused.wait_over(code, LOOK, record)
     answers = break_answers(wt)
     for line in answers:
         if line.endswith(break_check.UNCHECKED):
             print(line)
+    if not every_row_answered(wt):
+        raise fused.Stop(LABEL, "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
+
+
+def every_row_answered(wt):
+    """Whether the last break-check.sh answered each of its rows."""
     with open(os.path.join(wt, BREAKS)) as f:
         rows = len(f.readlines())
     answered = tuple(": " + answer for answer in (break_check.CAUGHT, break_check.UNCHECKED, break_check.UNPINNED))
-    if sum(line.endswith(answered) for line in answers) < rows:
-        raise fused.Stop(LABEL, "break-check.sh left a row with no answer:\n" + "\n".join(answers), 2)
+    return sum(line.endswith(answered) for line in break_answers(wt)) >= rows
 
 
 def break_answers(wt):
