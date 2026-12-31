@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import re
+import signal
 from pathlib import Path
 
 import pytest
@@ -1055,6 +1056,33 @@ def test_a_fast_command_that_exits_non_zero_leaves_out_the_three_run_figures_and
     exit_code_named = {key: [bool(re.search(r"\b7\b", line)) for line in err.splitlines()
                              if re.search(rf"\b{key}\b", line)] for key in absent}
     assert (code, json.loads(out or "{}"), exit_code_named) == (0, others, {key: [True] for key in absent})
+
+
+@pytest.mark.parametrize("fast, files, passed", [
+    ("make unit",
+     {"CLAUDE.md": "veri: fast tests: `make unit`\n", "app.py": "def main():\n    return 0\n"},
+     "1 passed in 0.01s\n"),
+    ("go test ./...",
+     {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+      "main_test.go": "package main\nfunc TestOne(t *testing.T) {}\n"},
+     "ok  \texample.test/m\t0.01s\n"),
+], ids=["python", "go"])
+def test_a_fast_command_killed_by_a_signal_leaves_the_three_run_figures_out_of_the_object(
+        codebase_health, run_cli, fake_processes, tmp_path, fast, files, passed):
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in fast.encode())
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (-signal.SIGKILL, passed, ""),
+                            "go tool cover": (0, "example.test/m/main.go:2:\tmain\t100.0%\n", "")},
+                           default=(1, "", ""))
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("commit"), {"unit_tests", "unit_seconds", "functions_tested"} & set(printed)) == (
+        0, SHA, set())
 
 
 @pytest.mark.parametrize("claude_md", [{"CLAUDE.md": "# notes\n"}, {}], ids=["no-shipped-folder-line", "no-claude-md"])
