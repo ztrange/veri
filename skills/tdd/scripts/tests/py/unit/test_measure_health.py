@@ -590,3 +590,25 @@ def test_6606_with_a_null_in_githubs_answer_the_event_has_the_figures_and_no_ful
 
     assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
     assert code == 0, err
+
+
+def test_6606_an_unexpected_error_is_one_stderr_line_naming_it_no_event_and_exit_0_while_bad_arguments_still_exit_2(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    (tmp_path / ".tdd" / "issue-12-preflight").mkdir(parents=True)
+    events = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "event.sh":
+            events.append(args[0])
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert (code, events) == (0, []), err
+    assert len(err.splitlines()) == 1 and "issue-12-preflight" in err, err
+    assert run_cli(measure_health, ["twelve"], cwd=str(tmp_path))[0] == 2

@@ -8,6 +8,7 @@ import os
 import sys
 import time
 
+import entry
 import event_log
 import fused
 import github
@@ -21,7 +22,17 @@ TOTAL_SECONDS = "600"
 
 
 def main(argv):
-    return fused.entry(argv, NAME + ".sh", run)
+    return fused.entry(argv, NAME + ".sh", measure)
+
+
+def measure(n):
+    try:
+        return run(n)
+    except fused.Waiting:
+        raise
+    except Exception as error:
+        sys.stderr.write(entry.refusal(main, error))
+        return 0
 
 
 def seconds_between(start, end):
@@ -89,5 +100,4 @@ def run(n):
 
 
 if __name__ == "__main__":
-    import entry
     entry.run(main, sys.argv[1:])
