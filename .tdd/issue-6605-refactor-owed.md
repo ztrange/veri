@@ -541,3 +541,4 @@ not-done | budget-spent | Long Parameter List: Introduce Parameter Object — in
 - test-only | Duplicated Code: Extract Function — in `test_codebase_health.py`, move the repeated setup (write the `files` dict into `tmp_path`, then register the `git rev-parse HEAD` and `git ls-files` answers), which this step's case also repeats, into one helper
 - test-only | Large Module: Move Function — split `test_codebase_health.py` (1619 lines) by the figure under test
 not-done | budget-spent | Long Parameter List: Introduce Parameter Object — `package_count` in `codebase_health.py` takes 5 parameters
+not-done | budget-spent | Magic Literal: Replace Magic Literal — name the `"build_bytes"`, `"dependencies"` and `"dependencies_direct"` keys in `codebase_health.py`, each written 3 or more times
