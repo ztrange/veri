@@ -176,7 +176,8 @@ def test_6606_a_measurement_that_cannot_be_started_is_one_stderr_line_and_no_eve
     assert len(err.splitlines()) == 1, err
 
 
-@pytest.mark.parametrize("output", [None, LEFT_OUT], ids=["missing", "no-json-object"])
+@pytest.mark.parametrize("output", [None, LEFT_OUT, LEFT_OUT + '{"commit": \n'],
+                         ids=["missing", "no-json-object", "cut-short-object"])
 def test_6606_a_clean_measurement_with_no_figures_is_one_stderr_line_and_no_event(
         output, monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")

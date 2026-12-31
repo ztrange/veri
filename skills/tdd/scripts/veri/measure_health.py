@@ -40,7 +40,7 @@ def run(n):
     if waited == 0:
         figures = None
         if os.path.exists(output):
-            with open(output) as f:
+            with open(output) as f, contextlib.suppress(ValueError):
                 figures = next((json.loads(line) for line in f if line.startswith("{")), None)
         if figures is None:
             sys.stderr.write("measure-health.sh: codebase-health.sh gave no figures\n")
