@@ -362,7 +362,7 @@ def test_4707_a_reject_whose_reason_holds_no_missing_test_line_still_appends_a_d
 
 
 @pytest.mark.parametrize("line", ["   UNPINNED: a gear meshes", "- `UNPINNED: a gear meshes`"])
-def test_4707_an_unpinned_line_indented_or_written_as_a_backticked_bullet_still_drops_diff_checked(
+def test_4707_an_unpinned_line_indented_or_written_as_a_backticked_bullet_is_still_named_by_a_branch_repair_step(
         monkeypatch, run_cli, tmp_path, line):
     fused = importlib.import_module("veri.fused")
     verify_branch = importlib.import_module("veri.verify_branch")
@@ -432,7 +432,7 @@ def test_4760_a_reject_whose_repair_step_add_ledger_step_refuses_exits_2_not_1(m
     assert "⟦branch-repair⟧" not in (wt / ".tdd" / "issue-12.md").read_text()
 
 
-def test_5343_a_reject_whose_reason_holds_two_unpinned_lines_appends_one_red_green_branch_repair_step_per_line_each_naming_its_behaviour(
+def test_5343_a_reject_whose_reason_holds_two_unpinned_lines_appends_branch_repair_steps_naming_each_behaviour(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     verify_branch = importlib.import_module("veri.verify_branch")
@@ -684,7 +684,7 @@ def test_6607_with_veri_branch_repairs_unset_and_three_repair_rounds_since_the_b
     assert (code, "bail.sh" in calls, repairs) == (1, False, 1)
 
 
-def test_6324_in_a_run_with_a_replacement_step_each_unpinned_line_appends_a_removal_and_replacement_pair_in_one_commit(
+def test_6324_in_a_run_with_a_replacement_step_every_unpinned_behaviour_is_appended_in_one_commit(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     verify_branch = importlib.import_module("veri.verify_branch")
@@ -803,7 +803,7 @@ def test_6655_a_reject_whose_reason_holds_a_plain_reason_and_unchecked_lines_app
     assert (code, carried) == (1, [(True, True, [])])
 
 
-def test_6655_a_reject_whose_reason_holds_unpinned_lines_and_unchecked_lines_appends_a_step_for_each_unpinned_line_alone(
+def test_6655_a_reject_whose_reason_holds_unpinned_lines_and_unchecked_lines_appends_steps_naming_the_unpinned_behaviours_alone(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     verify_branch = importlib.import_module("veri.verify_branch")
