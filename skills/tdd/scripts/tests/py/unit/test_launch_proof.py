@@ -90,3 +90,12 @@ def test_a_verify_leaf_without_a_current_pass_marker_is_answered_the_missing_mar
 
     assert launch_proof.missing(name, step, lambda: text, lambda: False) == \
         f"step {shown} has no current check-earlier pass marker (run tests-frozen.sh check-earlier first)"
+
+
+def test_a_develop_red_or_refactor_leaf_over_an_unpassed_red_is_answered_none(tmp_path, monkeypatch):
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "events.jsonl").write_text(json.dumps(LAUNCHED) + "\n")
+    monkeypatch.chdir(tmp_path)
+
+    assert [launch_proof.missing(name, "1", lambda: "first", lambda: False)
+            for name in ("develop-red", "develop-refactor")] == [None, None]
