@@ -36,6 +36,10 @@ class Attempts:
     def settle(self, step):
         self.unsettled = {key for key in self.unsettled if key[0] != step}
 
+    def close(self, key):
+        if not key[0]:
+            self.attempts_spent.pop(key, None)
+
     def reject(self, key, attempt):
         step, phase, _attempt_no = key
         if step:

@@ -233,6 +233,7 @@ class Tally:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
             self.attempts.reject((step, phase, line.get("attempt", "")), attempt)
+        self.attempts.close((step, phase, line.get("attempt", "")))
         if phase in (GREEN, PIN) and word == "PASS":
             self.attempts.settle(step)
         if phase == GREEN and word == "REJECT":
