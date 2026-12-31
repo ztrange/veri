@@ -123,6 +123,18 @@ def test_open_tool_call_puts_what_head_of_gives_for_a_text_command_after_the_nam
     assert call == "Bash: make test (0s)"
 
 
+def test_open_tool_call_is_the_call_before_a_record_that_a_raw_u2028_in_a_json_string_splits():
+    text = "".join(
+        json.dumps({"message": {"content": [block]}}, ensure_ascii=False) + "\n"
+        for block in [
+            {"type": "tool_use", "id": "a", "name": "Read", "input": {}},
+            {"type": "tool_use", "id": "b", "name": "Bash", "input": {"command": "echo a\u2028b"}},
+        ]
+    )
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
+
+
 @pytest.mark.parametrize("tool_input", [{"command": 5}, "make test"], ids=["command_not_text", "input_not_object"])
 def test_open_tool_call_is_the_name_alone_and_never_calls_head_of_without_a_text_command(tool_input):
     block = {"type": "tool_use", "id": "a", "name": "Bash", "input": tool_input}
