@@ -103,3 +103,17 @@ def test_main_tree_returns_the_callers_missing_in_a_linked_worktree_that_names_n
     given = ["", None, "fallback"]
 
     assert [run_dir.main_tree(linked, missing=missing) for missing in given] == given
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("start", ["sep", "sep/.tdd/wt/12"], ids=["checkout", "worktree-below"])
+def test_main_tree_answers_the_checkout_of_a_separate_git_dir_named_dot_git_elsewhere_6671(tmp_path, start):
+    run_dir = importlib.import_module("veri.run_dir")
+    checkout = tmp_path / "sep"
+    (tmp_path / "elsewhere").mkdir()
+    git(tmp_path, "init", "-q", "--separate-git-dir", str(tmp_path / "elsewhere" / ".git"), str(checkout))
+    commit_all(checkout, "a", allow_empty=True)
+    if tmp_path / start != checkout:
+        git(checkout, "worktree", "add", "-q", str(tmp_path / start), "-b", "r")
+
+    assert run_dir.main_tree(tmp_path / start) == str(checkout)
