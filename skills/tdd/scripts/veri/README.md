@@ -423,16 +423,6 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `declaring(event, key)`: the table line to write to declare `key` for `event` (`event` None: the `CONTEXT` line).
 - `NO_VERDICT_CAUSE`: the `cause=` argument of a `relaunch` or `verdict` event that got no verdict.
 
-## extra_code
-- `step(behaviours)`: the extra-code step's text for those behaviours.
-- `recognises(step)`: whether a ledger step is an extra-code step.
-- `named(body)`: the behaviours an extra-code step's body names.
-- `key(behaviour)`: the form two spellings of one behaviour compare equal in.
-- `unjudged(step, lines)`: the behaviours an extra-code step names without exactly one reasoned line among `lines`.
-- `judged(step, lines)`: an extra-code step's text with `lines` before its trailing markers.
-- `repairs(step, needed)`: one red/green `⟦branch-repair⟧` step per behaviour an extra-code step names that a line of `needed` gives a reason for; `needed` is the leaf's `NEEDED:` lines, its `NOT_NEEDED:` ones going to the pull request's `## Extra code this run removed`, and such a step's Red may not pass before its code is written.
-- `REJECTED`: the phrase that precedes the behaviour in the text of a `⟦branch-repair⟧` step.
-
 ## pid_file
 - `number_in(file)`: the number on a pid file's first line, `None` when missing or malformed.
 - `live_conductor(path)`: the pid of the live conductor recorded in `path`, else `None`; `not_live_reason(path)` says why. `recorded_alive(path)`, `recorded_started(path)`, `start_recorded(file)`, `start_matches(file, pid)`: parts of that check. `alive_in(file)`: the pid a pid file records when it answers kill 0, else `None`. `record(path, pid, atomic=False)` writes a pid file (`<pid>\n<start time>\n`, or `<pid>\n` when `ps` gives none) and returns the text it wrote, in place, or with `atomic=True` by renaming a temporary file (the workqueue holder); it is the one writer of that form, `conductor.pid` and `.tdd/workqueue.lock/holder` included.
@@ -547,6 +537,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `clear-refactor-pending.sh`: remove a step's `⟂ refactor pending` mark.
 - `criterion-finished.sh`: whether every step of an issue criterion is ticked.
 - `drop-ledger-step.sh`: remove a step from the ledger.
+- `extra_code`: `step(behaviours)`, the text of the one `⟦diff-checked⟧ ⟦branch-repair⟧` step that deletes the code of every behaviour a branch REJECT left unpinned. Its leaf answers each with one `NEEDED: <behaviour> | <why>` or `NOT_NEEDED: <behaviour> | <why>` line; each `NEEDED:` behaviour then becomes a red/green `⟦branch-repair⟧` step whose Red may not pass before its code is written, and each `NOT_NEEDED:` one is listed in the pull request under `## Extra code this run removed`.
 - `ledger-growth.sh`: check every step the verified plan did not hold is recorded and marked `⟦added⟧`; nothing bounds how many there are (ADR-0042).
 - `ledger-steps.sh`: list the ledger's steps.
 - `ledger_unit`: the unit a skill-edit step names; `ledger` re-exports it.
@@ -563,6 +554,16 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 
 ## add_ledger_step
 - `add(request, options=Options())`, with a `Request(path, where, anchor, texts)` and an `Options(criterion=None, planned=False, regrade=False, commit=True)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks, for the regrade steps `diff_step` appends on prose a repair left owing (#4918); `commit=False` leaves the amendment to the caller's commit. Same exit codes (0 inserted, 1 a clean negative, 2 refused) and same stderr as the script.
+
+## extra_code
+- `step(behaviours)`: the extra-code step's text for those behaviours.
+- `recognises(step)`: whether a ledger step is an extra-code step.
+- `named(body)`: the behaviours an extra-code step's body names.
+- `key(behaviour)`: the form two spellings of one behaviour compare equal in.
+- `unjudged(step, lines)`: the behaviours an extra-code step names without exactly one reasoned line among `lines`.
+- `judged(step, lines)`: an extra-code step's text with `lines` before its trailing markers.
+- `repairs(step, needed)`: one red/green `⟦branch-repair⟧` step per behaviour an extra-code step names that a line of `needed` gives a reason for; `needed` is the leaf's `NEEDED:` lines, its `NOT_NEEDED:` ones going to the pull request's `## Extra code this run removed`, and such a step's Red may not pass before its code is written.
+- `REJECTED`: the phrase that precedes the behaviour in the text of a `⟦branch-repair⟧` step.
 
 ## issue_body
 The one reading of a GitHub issue's markdown body: its `## <heading>` sections, acceptance criteria and blockers. Built on `markdown_sections.fenced_lines`; indexes count lines of `body.split("\n")`. It sits here because it reads the checkbox lines with `ledger.STEP_RE` and the GitHub modules may build on Ledger and plan.
@@ -1482,7 +1483,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `resume_rebase`: `carried_rebase(resume, preflight, text)`, which settles the rebase conflict preflight carried (develop-rebase, then a blind verify-rebase; the tip published, or reset and a bail), with `SPEC`, `SUBSTEP_4` and `NEXT_PENDING`; `resume_start` imports it.
 - `fused_step`: the step helpers the fused halves share above `fused`.
 - `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage; `VERI_BRANCH_REPAIRS` defaults to 4 repair rounds, and a REJECT naming a behaviour that a closed `⟦branch-repair⟧` step already repaired (marks and spacing aside; the whole reason when it holds no `UNPINNED:` line) bails `branch-rejected` at once, with that behaviour in the bail's note; any other REJECT with rounds left appends one step, in a run with a `⟦replacement⟧` step as in one without, for `UNPINNED:` lines the `extra_code` one; on a PASS with `MOVED_GAP:` lines it writes `.tdd/issue-<n>-moved-gaps.md` and files or updates the `legacy` candidate issue `Replace the untested code #<n> moved` (exit 2 with no answer from GitHub, the issue queued on a secondary rate limit).
-- `extra_code`: `step(behaviours)`, the text of the one `⟦diff-checked⟧ ⟦branch-repair⟧` step that deletes the code of every behaviour a branch REJECT left unpinned. Its leaf answers each with one `NEEDED: <behaviour> | <why>` or `NOT_NEEDED: <behaviour> | <why>` line; each `NEEDED:` behaviour then becomes a red/green `⟦branch-repair⟧` step whose Red may not pass before its code is written, and each `NOT_NEEDED:` one is listed in the pull request under `## Extra code this run removed`.
 - `branch_review`: the branch verifier's review of a run's branch; `start_reviewer(run, leaf, reason)` stops stage `1` with exit 2 when the main working tree holds no branch-base record of issue `run.n`.
 - `seam_contract`: per record-writing stage, the keys the next stage reads that no committed fact holds.
 - `red-half.sh`: a step's Red half on the FAILS path, in one call.
