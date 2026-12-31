@@ -1152,6 +1152,24 @@ def test_a_fast_command_that_exits_non_zero_leaves_out_the_three_run_figures_and
     assert (code, json.loads(out or "{}"), exit_code_named) == (0, others, {key: [True] for key in absent})
 
 
+def test_the_stderr_line_for_each_run_figure_of_a_failed_fast_command_gives_the_reason_the_fast_command_exited_n(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: fast tests: `make unit`\n")
+    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
+    fast_in_a_shell = " ".join(str(byte) for byte in b"make unit")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "CLAUDE.md\0app.py\0", ""),
+                            fast_in_a_shell: (7, "", "")},
+                           default=(1, "", ""))
+    absent = ("unit_tests", "unit_seconds", "functions_tested")
+
+    _, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = {key: [line.partition(f"{key} left out: ")[2] for line in err.splitlines()
+                     if re.search(rf"\b{key}\b", line)] for key in absent}
+    assert reasons == {key: ["the fast command exited 7"] for key in absent}
+
+
 @pytest.mark.parametrize("fast, files, passed", [
     ("make unit",
      {"CLAUDE.md": "veri: fast tests: `make unit`\n", "app.py": "def main():\n    return 0\n"},
