@@ -115,6 +115,7 @@ def json_row(row_counts, columns):
 def as_json(f):
     """The run's figures as one JSON-ready object, read off a `Fold` alone (PRD 035.1)."""
     done = f.ending if f.ending is not None and f.ending.get("event") == "done" else {}
+    rework = rework_figures(f)
     return {"run": {"issue": f.issue, "outcome": outcome(f), "wall_seconds": whole(done.get("wall_seconds")),
                     "awake_seconds": whole(done.get("awake_seconds")), "bails": f.bails,
                     "github_calls": sum(f.github_calls.values()) or None, "caused_by": f.caused_by},
@@ -131,7 +132,7 @@ def as_json(f):
                            former=list(f.former.get(step, [])))
                       for step, row_counts in f.steps.items()],
             "conductor": conductor_json(f),
-            "rework": rework_figures(f),
+            "rework": {**rework, "conductor": rework.get("conductor"), "total": rework.get("total")},
             "total": dict(json_row(f.total, COST_COLUMNS), includes_conductor=f.total_includes_conductor)}
 
 

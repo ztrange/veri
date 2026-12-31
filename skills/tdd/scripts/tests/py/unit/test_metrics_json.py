@@ -723,3 +723,19 @@ def test_6644_rework_holds_the_five_figures_of_the_rework_line_in_order_and_unro
     assert rework == pytest.approx({"rejected": 0.5, "repairs": 0.75, "lost": 0.3, "conductor": 1.55 / 1.8, "total": 2.8})
     assert [line for line in lines if line.startswith("Rework:")] == [
         "Rework: " + " ".join("%s=%.2f" % item for item in rework.items())]
+
+
+def test_6644_rework_holds_a_null_conductor_and_total_when_the_conductors_cost_is_not_known(
+        tmp_path, monkeypatch, capsys, metrics):
+    def spent(step, ts, actor, attempt, dollars, **verdict):
+        return journal_leaf(step, ts, actor, "green", attempt, 10, usage=cost(1, dollars, (1, 1, 1, 1)), **verdict)
+
+    write_log(tmp_path, spent("1", 100, "developer", 1, "0.40") + spent("1", 120, "verifier", 1, "0.10", verdict="REJECT")
+              + spent("1", 140, "developer", 2, "0.20") + spent("1", 160, "verifier", 2, "0.05", verdict="PASS")
+              + spent("2", 300, "developer", 1, "0.30")
+              + [{"event": "bail", "cause": "stuck", "classification": "system", "ts": 1790000200}])
+    monkeypatch.chdir(tmp_path)
+
+    rework = as_json(metrics, capsys)["rework"]
+
+    assert rework == pytest.approx({"rejected": 0.5, "repairs": 0.0, "lost": 0.3, "conductor": None, "total": None})
