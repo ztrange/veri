@@ -15,6 +15,7 @@ import os
 import re
 import sys
 
+import command_prefix
 import entry
 import shell_line
 
@@ -31,15 +32,6 @@ def is_root(word):
     return (os.path.normpath(word).rstrip("/") or "/") in roots
 
 
-def after_xargs(args):
-    """`args` without xargs's leading options, and the value of those that take one."""
-    valued = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
-    i = 0
-    while i < len(args) and args[i].startswith("-"):
-        i += 2 if args[i] in valued else 1
-    return args[i:]
-
-
 def find_paths(args):
     """The path operands of a find's arguments: after its leading options, up to the first expression word."""
     args = list(args)
@@ -53,17 +45,9 @@ def find_paths(args):
     return paths
 
 
-def unprefixed(words):
-    """`words` from the name of the command they run, past prefixes, `VAR=` and `xargs`."""
-    prefixes = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
-    while words and (words[0] in prefixes or "=" in words[0] or words[0] == "xargs"):
-        words = after_xargs(words[1:]) if words[0] == "xargs" else words[1:]
-    return words
-
-
 def slow_grep(words):
     repeat = r"\{(?:\d*,)?(\d+),?\\?\}"
-    command = unprefixed(words)
+    command = command_prefix.without(words)
     if not any(os.path.basename(word) in ("grep", "egrep") for word in command[:1]):
         return False
     args = command[1:]
@@ -73,7 +57,7 @@ def slow_grep(words):
 
 
 def wide(words):
-    words = unprefixed(words)
+    words = command_prefix.without(words)
     if not words:
         return False
     name, args = os.path.basename(words[0]), words[1:]
