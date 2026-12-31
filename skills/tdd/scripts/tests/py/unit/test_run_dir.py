@@ -323,3 +323,28 @@ def test_main_tree_from_files_reads_a_core_worktree_moved_to_config_worktree_as_
 
     assert (run_dir.main_tree_from_files(tmp_path / "outside"), started.argvs) == (
         str(tmp_path / "super/lib/sub"), [])
+
+
+@pytest.mark.parametrize("pointer", [None, "../../.git/modules/lib/other"], ids=["no-git-file", "another-git-directory"])
+def test_main_tree_from_files_says_no_main_working_tree_when_core_worktree_names_no_checkout_of_the_repository_6670(
+        tmp_path, pointer):
+    run_dir = importlib.import_module("veri.run_dir")
+    common = tmp_path / "super/.git/modules/lib/sub"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\tbare = false\n\tworktree = ../../../../lib/sub\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "super/.git/modules/lib/other/objects").mkdir(parents=True)
+    (tmp_path / "super/lib/sub").mkdir(parents=True)
+    if pointer:
+        (tmp_path / "super/lib/sub/.git").write_text("gitdir: %s\n" % pointer)
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "outside")
+
+    message = str(caught.value)
+    assert (type(caught.value), len(message.splitlines()), str(tmp_path / "outside") in message,
+            "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)

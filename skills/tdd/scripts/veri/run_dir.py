@@ -85,22 +85,29 @@ def _marks_bare(config):
     return bool(re.fullmatch(r"true|yes|on|[+-]?0*[1-9]\d*[kmg]?", value, re.IGNORECASE))
 
 
+def _gitdir(directory):
+    """The git directory `directory`'s `.git` leads to: the one a `.git` file names, else the `.git` path itself,
+    existing or not. str; OSError when the file cannot be read."""
+    dotgit = os.path.join(directory, DOT_GIT)
+    if not os.path.isfile(dotgit):
+        return dotgit
+    with open(dotgit) as f:
+        return os.path.join(directory, f.read().strip().removeprefix("gitdir:").strip())
+
+
 def main_tree_from_files(start=None):
     """The main working tree above `start` (default: the current directory), found by reading `.git`
     files, starting no process: walks up to the first `.git`; a directory is the tree itself, as is a file
     naming a gitdir that holds `objects`; any other gitdir's `commondir` leads to the common directory, whose
     `config.worktree` or `config` may name the main tree as `core.worktree`, else the main tree holds it.
     No `.git` up to the root answers `start` itself. OSError when a linked gitdir
-    has no readable `commondir`, or it leads to a bare repository."""
+    has no readable `commondir`, it leads to a bare repository, or `core.worktree` names no checkout of it."""
     directory = _first_upward(
         start, lambda d: os.path.isdir(os.path.join(d, DOT_GIT)) or os.path.isfile(os.path.join(d, DOT_GIT))
     )
-    dotgit = os.path.join(directory, DOT_GIT)
-    if not os.path.isfile(dotgit):
+    if not os.path.isfile(os.path.join(directory, DOT_GIT)):
         return directory
-    with open(dotgit) as f:
-        gitdir = f.read().strip().removeprefix("gitdir:").strip()
-    gitdir = os.path.join(directory, gitdir)
+    gitdir = _gitdir(directory)
     if os.path.isdir(os.path.join(gitdir, "objects")):
         return directory
     pointer = os.path.join(gitdir, "commondir")
@@ -119,7 +126,10 @@ def main_tree_from_files(start=None):
                 raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {common} is bare")
             worktree = worktree or _core_setting(text, "worktree")
     if worktree:
-        return os.path.normpath(os.path.join(common, worktree))
+        checkout = os.path.normpath(os.path.join(common, worktree))
+        if os.path.realpath(_gitdir(checkout)) != os.path.realpath(common):
+            raise FileNotFoundError(f"{directory}: its main working tree cannot be found, {checkout} is not {common}'s")
+        return checkout
     return os.path.dirname(os.path.normpath(common))
 
 
