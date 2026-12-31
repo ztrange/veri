@@ -202,3 +202,23 @@ def test_main_tree_from_files_says_the_main_working_tree_of_a_git_file_naming_no
     assert (type(caught.value), len(message.splitlines()), str(tmp_path / "linked") in message,
             "main working tree" in message, "cannot be found" in message, str(admin / "commondir") in message) == (
         FileNotFoundError, 1, True, True, True, True)
+
+
+@pytest.mark.parametrize("repository", ["bare.git", "project/.git"], ids=["bare.git", "dot-git-marked-bare"])
+def test_main_tree_from_files_says_a_linked_worktree_of_a_bare_repository_has_no_main_working_tree_6670(
+        tmp_path, repository):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / repository / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / repository / "objects").mkdir()
+    (tmp_path / repository / "config").write_text("[core]\n\trepositoryformatversion = 0\n\tbare = true\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(FileNotFoundError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "bwt")
+
+    message = str(caught.value)
+    assert (type(caught.value), len(message.splitlines()), str(tmp_path / "bwt") in message,
+            "main working tree" in message, "cannot be found" in message) == (FileNotFoundError, 1, True, True, True)
