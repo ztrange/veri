@@ -36,7 +36,7 @@ def _find_open_call(entries):
         for block in blocks:
             kind = block.get(TYPE_KEY)
             if kind == "tool_use":
-                last = block
+                last, results = block, set()
             elif kind == "tool_result":
                 results.add(block.get("tool_use_id"))
     if last is None or last.get("id") in results:
