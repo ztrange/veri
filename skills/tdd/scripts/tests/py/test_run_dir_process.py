@@ -128,3 +128,14 @@ def test_main_tree_answers_the_checkout_of_a_separate_git_dir_named_dot_git_else
         git(checkout, "worktree", "add", "-q", str(tmp_path / start), "-b", "r")
 
     assert run_dir.main_tree(tmp_path / start) == str(checkout)
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("make_checkout", [submodule, separate_git_dir], ids=["submodule", "separate-git-dir"])
+def test_main_tree_answers_the_checkout_from_two_levels_below_it_as_from_its_root_6671(tmp_path, make_checkout):
+    run_dir = importlib.import_module("veri.run_dir")
+    checkout = make_checkout(tmp_path)
+    below = checkout / "below" / "deeper"
+    below.mkdir(parents=True)
+
+    assert [run_dir.main_tree(checkout), run_dir.main_tree(below)] == [str(checkout)] * 2
