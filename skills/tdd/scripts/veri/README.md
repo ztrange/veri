@@ -423,6 +423,11 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `declaring(event, key)`: the table line to write to declare `key` for `event` (`event` None: the `CONTEXT` line).
 - `NO_VERDICT_CAUSE`: the `cause=` argument of a `relaunch` or `verdict` event that got no verdict.
 
+## extra_code
+- `step(behaviours)`: the extra-code step's text for those behaviours.
+- `recognises(step)`: whether a ledger step is an extra-code step.
+- `named(body)`: the behaviours an extra-code step's body names.
+
 ## pid_file
 - `number_in(file)`: the number on a pid file's first line, `None` when missing or malformed.
 - `live_conductor(path)`: the pid of the live conductor recorded in `path`, else `None`; `not_live_reason(path)` says why. `recorded_alive(path)`, `recorded_started(path)`, `start_recorded(file)`, `start_matches(file, pid)`: parts of that check. `alive_in(file)`: the pid a pid file records when it answers kill 0, else `None`. `record(path, pid, atomic=False)` writes a pid file (`<pid>\n<start time>\n`, or `<pid>\n` when `ps` gives none) and returns the text it wrote, in place, or with `atomic=True` by renaming a temporary file (the workqueue holder); it is the one writer of that form, `conductor.pid` and `.tdd/workqueue.lock/holder` included.

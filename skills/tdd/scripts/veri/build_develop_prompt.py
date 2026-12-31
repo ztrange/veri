@@ -8,6 +8,7 @@ import sys
 import entry
 import event
 import event_log
+import extra_code
 import paths
 import run_line
 import tidy_first
@@ -93,6 +94,8 @@ def _marker_fragments(phase, revised_phase, step, replaces_case):
         marked[TEST_QUALITY_SLOT] = "_develop-diff-redundant.md"
     if carries_mark(markers, "retire-pins"):
         marked[TEST_QUALITY_SLOT] = "_develop-diff-retire-pins.md"
+    if extra_code.recognises(step):
+        marked[TEST_QUALITY_SLOT] = "_develop-diff-extra-code.md"
     if phase == "red" and carries_mark(markers, "ci-repair"):
         marked["CI_REPAIR"] = "_develop-red-ci-repair.md"
     if phase == "red" and carries_mark(markers, "fixture-repair"):

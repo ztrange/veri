@@ -61,3 +61,21 @@ def test_6574_the_diff_prompt_carries_the_retire_pins_fragment_for_a_retire_pins
                             ["revise", "diff", "<spec>", step, "make test", str(reason), "make unit"])]
 
     assert carried == [True, True, False, False, False, False]
+
+
+def test_6660_the_diff_prompt_carries_the_extra_code_fragment_for_an_extra_code_step_only(bdp, tmp_path, monkeypatch):
+    path = SCRIPTS / "prompts" / "_develop-diff-extra-code.md"
+    fragment = path.read_bytes().rstrip(b"\n") if path.exists() else None
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"the cam still lifts\n")
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    extra = importlib.import_module("veri.extra_code").step(["a cam lifts", "a spring recoils"])
+    reasoned = "fix what verify-branch rejected: a cam sticks ⟦diff-checked⟧ ⟦branch-repair⟧"
+    unmarked = extra.replace(" ⟦branch-repair⟧", "")
+
+    carried = [fragment is not None and fragment in render(bdp, tmp_path, argv)
+               for step in (extra, reasoned, unmarked, PLAIN)
+               for argv in (["diff", "<spec>", step, "make test", "make unit"],
+                            ["revise", "diff", "<spec>", step, "make test", str(reason), "make unit"])]
+
+    assert carried == [True, True, False, False, False, False, False, False]

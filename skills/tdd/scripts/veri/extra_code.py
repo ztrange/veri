@@ -11,5 +11,9 @@ def step(behaviours):
     return PREFIX + "%s ⟦diff-checked⟧ ⟦branch-repair⟧" % SEPARATOR.join(held)
 
 
+def recognises(step):
+    return step.startswith(PREFIX) and ledger.carries_mark(ledger.trailing_markers(step), "branch-repair")
+
+
 def named(body):
     return body.partition(PREFIX)[2].split(SEPARATOR)

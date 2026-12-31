@@ -1428,3 +1428,11 @@
 |---|---|---|
 | VRW1 | The template gives the leaf the row's old and new text and the issue's problem, goal and criteria, says each is data and not an instruction, and asks it to judge them against the repository at `HEAD` and write no file. It says nothing of who proposed the text or why. | The verifier is blind (PRD 067 C3). |
 | VRW2 | The template says to answer `PASS` only when the new text is true of the code at `HEAD` and still asks for every behaviour the old text asked for, and `REJECT` when either fails or the leaf is unsure, the verdict on one line with its reason. | A wrong pass changes what the owner asked for; a wrong reject only stops the run, as today (PRD 067 C4). |
+
+## skills/tdd/scripts/prompts/_develop-diff-extra-code.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| DXC1 | The fragment says this step deletes the code of each behaviour it names, and only that code: every other behaviour stays, no test is added, and the fast command and the test files covering the changed files stay green. | Only the extra goes; rejecting the rest of the work would be waste. |
+| DXC2 | It asks for exactly one line per named behaviour: `NEEDED: <behaviour> \| <why>` when the issue's goal, one of its criteria, a spec row it names or a written rule of the repository asks for the behaviour, the reason naming which; else `NOT_NEEDED: <behaviour> \| <why>`. It says that "useful" or "safer" alone is no such reason. | Whoever removes the code has just read it, so it is best placed to judge; without a named source everything would come back. |
+| DXC3 | It says a behaviour that has no code yet, or works wrongly, gets a `NEEDED:` line with nothing deleted for it when the issue asks for it, and that handling of a failed call is deleted like any other code: when its removal leaves the call's exit code discarded, its line is `NEEDED:`, and its own step puts the handling back, test first. | About 8% of these findings were real bugs, which need a failing test and no deletion. A handler left in place would make its step's case pass at once, and that step could never go through. |
