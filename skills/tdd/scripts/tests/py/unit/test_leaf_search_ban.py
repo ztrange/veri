@@ -275,3 +275,11 @@ def test_6708_without_passes_a_leading_xargs_its_options_that_take_no_value_and_
     command_prefix = importlib.import_module("veri.command_prefix")
 
     assert command_prefix.without(["xargs", "-0", "-r", "nice", "find", "/"]) == ["find", "/"]
+
+
+@pytest.mark.parametrize("option, value", [
+    ("-n", "1"), ("-I", "{}"), ("-L", "1"), ("-P", "4"), ("-s", "100"), ("-d", ","), ("-E", "END"), ("-a", "list")])
+def test_6708_without_passes_the_value_of_an_xargs_option_that_takes_one(option, value):
+    command_prefix = importlib.import_module("veri.command_prefix")
+
+    assert command_prefix.without(["xargs", option, value, "find", "/"]) == ["find", "/"]
