@@ -345,3 +345,37 @@ def test_6606_a_reused_all_tier_test_run_after_an_unreused_one_is_passed_over_fo
     expected = dict(FIGURES, full_seconds=532, full_source="run")
     assert events == [("codebase-health", sorted("%s=%s" % item for item in expected.items()))], err
     assert code == 0, err
+
+
+@pytest.mark.parametrize("journal", [
+    [("fast", 60, {}), ("changed", 7, {}), ("affected", 90, {}), ("target", 2, {})],
+    [("fast", 60, {}), ("all", 0, {"reused": 1})],
+], ids=["no-all-tier-run", "only-a-reused-all-tier-run"])
+def test_6606_with_no_run_to_take_and_no_workflow_the_event_has_the_figures_and_no_full_seconds_or_source(
+        journal, monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "events.jsonl").write_text("".join(
+        json.dumps(dict({"event": "test-run", "tier": tier, "suites": "", "seconds": seconds, "status": 0}, **more))
+        + "\n" for tier, seconds, more in journal))
+    events = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "event.sh":
+            events.append((args[0], sorted(args[1:])))
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
+    assert code == 0, err
