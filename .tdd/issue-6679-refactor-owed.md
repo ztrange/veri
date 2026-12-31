@@ -1,0 +1,2 @@
+### `outlast_leaf(wt)` prints nothing and never calls `SLEEP` when there is no live leaf to wait for; one small parametrized case, the current directory being another one than `wt`: an owner whose pid is dead, and an owner whose pid is alive with `<wt>/.tdd/<name>.exit` there from the start ⟦replacement⟧ ⟦criterion 4⟧
+- test-only | Duplicated Code: Extract Function — move the shared opening of the two cases in skills/tdd/scripts/tests/py/unit/test_outlast_leaf.py (the `run_step` import, the `wt, cwd` paths and the `wt/.tdd` mkdir) into one helper
