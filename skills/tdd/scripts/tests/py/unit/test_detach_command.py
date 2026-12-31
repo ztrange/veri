@@ -908,3 +908,36 @@ def test_a_run_alive_interval_of_0_writes_no_run_alive_event_however_long_wait_r
     lines = events.read_text().splitlines() if events.exists() else []
     alive = [line for line in lines if '"event":"run-alive"' in line.replace(" ", "")]
     assert (code, len(alive)) == (0, 0)
+
+
+def test_6717_what_stops_an_unattended_command_at_600_seconds_writes_no_run_alive_event(
+        tmp_path, monkeypatch, capsys, detach_command):
+    monkeypatch.chdir(tmp_path)
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    fake_start_time(monkeypatch)
+    for name, value in (("VERI_DETACH_LIMIT", "600"), ("VERI_RUN_ALIVE_INTERVAL", "10"), ("VERI_ISSUE", "42"),
+                        ("VERI_STOP_KILL_GRACE", "0")):
+        monkeypatch.setenv(name, value)
+    started = calendar.timegm(time.strptime(STARTED, "%a %b %d %H:%M:%S %Y"))
+    now, spawned, signals = [started], [], []
+
+    def spawn(argv, *stdio):
+        spawned.append(argv)
+        return 4242
+
+    def fake_sleep(seconds):
+        now[0] += float(seconds)
+
+    monkeypatch.setattr(detach_command.detach, "start", spawn)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: signals.append((signum, now[0] - started)))
+    monkeypatch.setattr(time, "time", lambda: now[0])
+    monkeypatch.setattr(time, "sleep", fake_sleep)
+
+    assert detach_command.main(["start", "x", "true"]) == 0
+    (_, stopper) = spawned
+    code = detach_command.main(stopper[2:])
+
+    events = tdd / "events.jsonl"
+    journal = events.read_text() if events.exists() else ""
+    assert (code, signals[0], journal.count("run-alive")) == (0, (signal.SIGTERM, 600), 0)
