@@ -12,3 +12,4 @@
 ### `command_prefix.without` passes the value too of each `xargs` option that takes one, `-n`, `-I`, `-L`, `-P`, `-s`, `-d`, `-E` and `-a`, when the value is a word of its own: one parametrized case over the eight; an option that takes no value is pinned by the step before ⟦replacement⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — the `command_prefix.without` cases in `test_leaf_search_ban.py` each repeat the same import, blank line and `without(...) ==` assertion shape, which one helper could hold with the assertions unchanged
 taken | Leaky Scope: Move Statements into Function — move `SEPARATORS` in skills/tdd/scripts/veri/shell_line.py into `commands`, its only user
+applied | f79753f0464f68ca5e3cdd57ab5bf2aaa6ee875c | Leaky Scope: Move Statements into Function — move `SEPARATORS` in skills/tdd/scripts/veri/shell_line.py into `commands`, its only user	refactor: Move Statements into Function — SEPARATORS into shell_line.commands (#6708)
