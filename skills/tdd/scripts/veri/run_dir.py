@@ -70,7 +70,7 @@ def _core_setting(config, key):
     the last setting winning, "true" for a key with no `=`; None when unset. Never raises."""
     found, section = None, ""
     for line in re.sub(r"(?m)^([^#;\n]*)\\\n", r"\1", config).split("\n"):
-        header = re.match(r"\s*\[([^]]*)\]", line)
+        header = re.match(r"\[([^]]*)\]", line)
         if header:
             section, line = header.group(1).strip().lower(), line[header.end():]
         setting = re.fullmatch(rf'\s*{key}\s*(?:=\s*((?:"(?:\\"|[^"])*"|.)*?))?\s*(?:[#;].*)?', line, re.IGNORECASE)
@@ -86,12 +86,8 @@ def _marks_bare(config):
 
 
 def _gitdir(directory):
-    """The git directory `directory`'s `.git` leads to: the one a `.git` file names, else the `.git` path itself,
-    existing or not. str; OSError when the file cannot be read."""
-    dotgit = os.path.join(directory, DOT_GIT)
-    if not os.path.isfile(dotgit):
-        return dotgit
-    with open(dotgit) as f:
+    """The git directory `directory`'s `.git` file names, existing or not. str; OSError when the file cannot be read."""
+    with open(os.path.join(directory, DOT_GIT)) as f:
         return os.path.join(directory, f.read().strip().removeprefix("gitdir:").strip())
 
 
@@ -142,9 +138,7 @@ def main_tree_from_files(start=None):
     A plain clone, submodule or `--separate-git-dir` checkout is its own answer. A linked worktree's is the checkout
     `core.worktree` names, else the nearest directory above leading to the common directory, else `.git`'s parent.
     Raises FileNotFoundError when none of these gives it, and as _linked_common_dir does."""
-    directory = _first_upward(
-        start, lambda d: os.path.isdir(os.path.join(d, DOT_GIT)) or os.path.isfile(os.path.join(d, DOT_GIT))
-    )
+    directory = _first_upward(start, lambda d: os.path.exists(os.path.join(d, DOT_GIT)))
     if not os.path.isfile(os.path.join(directory, DOT_GIT)):
         return directory
     lost = f"{directory}: its main working tree cannot be found,"
@@ -152,15 +146,16 @@ def main_tree_from_files(start=None):
     if linked is None:
         return directory
     common, worktree = linked
-    if worktree:
-        checkout = os.path.normpath(os.path.join(common, worktree))
-        if os.path.realpath(_gitdir(checkout)) != os.path.realpath(common):
-            raise FileNotFoundError(f"{lost} {checkout} is not its checkout")
-        return checkout
 
     def leads_to_common(candidate):
-        return os.path.realpath(_gitdir(candidate)) == os.path.realpath(common)
+        return (os.path.isfile(os.path.join(candidate, DOT_GIT))
+                and os.path.realpath(_gitdir(candidate)) == os.path.realpath(common))
 
+    if worktree:
+        checkout = os.path.normpath(os.path.join(common, worktree))
+        if not leads_to_common(checkout):
+            raise FileNotFoundError(f"{lost} {checkout} is not its checkout")
+        return checkout
     above = _first_upward(directory, leads_to_common)
     if leads_to_common(above):
         return above
