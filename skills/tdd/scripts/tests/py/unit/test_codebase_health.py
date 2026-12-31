@@ -1531,6 +1531,25 @@ def test_coverage_data_with_no_calls_file_of_the_line_1_plugin_leaves_functions_
             coverage_named) == (0, 1, 0, False, [True])
 
 
+def test_functions_tested_of_a_go_repository_is_matched_by_its_module_line_not_a_comment_above_that_holds_module_x(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "// module x\nmodule example.test/m\n",
+             "main.go": "package main\nfunc main() {}\n",
+             "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (0, "", ""),
+                            "go tool cover": (0, "example.test/m/main.go:2:\tmain\t100.0%\n", "")},
+                           default=(1, "", ""))
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    assert (code, json.loads(out or "{}").get("functions_tested")) == (0, 1)
+
+
 def test_a_failing_go_tool_cover_leaves_functions_tested_out_and_names_it_with_its_exit_code(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
