@@ -34,8 +34,9 @@ whose row the script calls `unpinned` is unpinned; correct each `no-answer` row 
 the script again. An `unchecked` row is one the script's time budget did not reach. It is no
 answer, neither caught nor unpinned: look for its case by reading the tests. List a behaviour
 whose case you cannot name on a line of its own, `UNCHECKED: <behaviour>`, under a PASS and a
-REJECT alike, and never on an `UNPINNED:` line. An acceptance criterion is the exception: it is
-unpinned when you cannot name its case. Never run the full test command once per break.
+REJECT alike, and never on an `UNPINNED:` line. An acceptance criterion about behaviour is the
+exception: it is unpinned when you cannot name its case. Never run the full test command once
+per break.
 
 A behaviour no case pins, in code the diff moves unchanged, is listed on a line of its own,
 `MOVED_GAP: <file> | <symbol> | <behaviour>`, the file and symbol being where the code is at
@@ -45,13 +46,19 @@ and imports the move itself forces. Code you cannot tell is unchanged counts as 
 gap is an `UNPINNED:` line. An acceptance criterion or a behaviour of a replacement component
 never gets a `MOVED_GAP:` line.
 
+An acceptance criterion about text (what a document, a prompt or a comment says) or about the
+branch's own diff (something removed, left unchanged or kept to named lines) needs no case:
+judge it by reading the diff, and it is met when the diff does what it says. A criterion that
+also asks for behaviour of the code still needs a case for that behaviour.
+
 PASS if the branch satisfies every acceptance criterion. REJECT, naming each criterion or
 behaviour the diff leaves unmet or unpinned by a case, otherwise, and write one
-`UNPINNED: <behaviour>` line for each criterion or behaviour no case pins, except a defect
-in an existing test's assertion or wait (a flaky existing test), which you name in a plain
-reason with no `UNPINNED:` line, and except an unpinned behaviour of code the diff moves
-unchanged, which gets a `MOVED_GAP:` line and is no reason to REJECT, and except a behaviour
-that gets an `UNCHECKED:` line, which is no reason to REJECT either. A behaviour of a
-replacement component whose only case was a deleted characterization test is unpinned. REJECT,
-too, if the fast command or those test files are red. End with `VERDICT: PASS` or
-`VERDICT: REJECT`.
+`UNPINNED: <behaviour>` line for each criterion or behaviour no case pins, except a criterion
+about text or about the diff itself, which needs no case and, when the diff does not meet it,
+is named in a plain reason with no `UNPINNED:` line, and except a defect in an existing test's
+assertion or wait (a flaky existing test), which you name in a plain reason with no
+`UNPINNED:` line, and except an unpinned behaviour of code the diff moves unchanged, which gets
+a `MOVED_GAP:` line and is no reason to REJECT, and except a behaviour that gets an
+`UNCHECKED:` line, which is no reason to REJECT either. A behaviour of a replacement component
+whose only case was a deleted characterization test is unpinned. REJECT, too, if the fast
+command or those test files are red. End with `VERDICT: PASS` or `VERDICT: REJECT`.
