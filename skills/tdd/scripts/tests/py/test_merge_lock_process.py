@@ -345,3 +345,23 @@ def test_merge_lock_sh_removes_the_holders_token_from_the_git_common_dir_when_do
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
 
     assert (done.returncode, token.exists()) == (0, False)
+
+
+@pytest.mark.process("merge-lock.sh take and git in a linked worktree of a scratch bare repository")
+def test_merge_lock_sh_take_in_a_linked_worktree_of_a_bare_repository_exits_2_and_creates_no_tdd_beside_it_6671(
+        tmp_path):
+    def git(cwd, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, check=True,
+                       stdin=subprocess.DEVNULL, capture_output=True)
+
+    git(tmp_path, "init", "-q", "source")
+    git(tmp_path / "source", "commit", "-q", "--allow-empty", "-m", "i")
+    git(tmp_path, "clone", "-q", "--bare", "source", "bare.git")
+    linked = tmp_path / "bwt"
+    git(tmp_path / "bare.git", "worktree", "add", "-q", str(linked), "-b", "r")
+
+    taken = subprocess.run(["/bin/sh", str(SCRIPTS / "merge-lock.sh"), "take", "--pid", str(os.getpid())], cwd=linked,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+
+    assert (taken.returncode, "main working tree cannot be found" in taken.stderr,
+            (tmp_path / ".tdd").exists(), (tmp_path / "bare.git" / ".tdd").exists()) == (2, True, False, False)
