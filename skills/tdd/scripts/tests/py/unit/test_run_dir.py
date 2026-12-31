@@ -799,3 +799,16 @@ def test_main_tree_from_files_reads_an_integer_bare_mark_with_a_leading_zero_as_
         run_dir.main_tree_from_files(tmp_path / "bwt")
 
     assert str(caught.value).endswith(" is bare")
+
+
+def test_main_tree_from_files_reads_a_zero_bare_mark_as_not_bare_6670(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
+    admin.mkdir(parents=True)
+    (tmp_path / "project" / ".git" / "objects").mkdir()
+    (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = 0\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "bwt").mkdir()
+    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
+
+    assert run_dir.main_tree_from_files(tmp_path / "bwt") == str(tmp_path / "project")
