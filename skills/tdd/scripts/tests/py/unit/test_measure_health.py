@@ -3,6 +3,9 @@ through fused.run_script, so no script runs."""
 import importlib
 import json
 import os
+import re
+
+import pytest
 
 FIGURES = {"commit": "a" * 40, "cores": 4, "unit_tests": 12, "unit_seconds": 0, "code_files": 7, "code_lines": 310}
 LEFT_OUT = ("codebase-health.sh: functions_tested left out: the fast run recorded no coverage\n"
@@ -114,3 +117,33 @@ def test_6606_a_measurement_past_its_600_second_total_is_given_up_with_one_stder
     assert totals == [["--total", "600"]] * 2, err
     assert (code, events) == (0, []), err
     assert len(err.splitlines()) == 1, err
+
+
+@pytest.mark.parametrize("status", [3, 1, 2])
+def test_6606_a_measuring_command_that_exits_non_zero_is_one_stderr_line_naming_its_code_and_no_event(
+        status, monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    events = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            (wt / ".tdd" / (args[1] + ".out")).write_text("")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("%d\n" % status)
+        elif base == "detach-command.sh":
+            return 1, "%d\n" % status, ""
+        elif base == "event.sh":
+            events.append(args[0])
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert (code, events) == (0, []), err
+    assert len(err.splitlines()) == 1 and re.search(r"\b%d\b" % status, err), err
