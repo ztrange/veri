@@ -263,3 +263,9 @@ def test_6708_without_returns_the_words_from_the_command_name_past_any_leading_r
     command_prefix = importlib.import_module("veri.command_prefix")
 
     assert command_prefix.without(words) == expected
+
+
+def test_6708_without_passes_var_value_words_before_between_and_after_the_prefix_words():
+    command_prefix = importlib.import_module("veri.command_prefix")
+
+    assert command_prefix.without(["A=1", "sudo", "B=2", "env", "C=3", "find", "."]) == ["find", "."]
