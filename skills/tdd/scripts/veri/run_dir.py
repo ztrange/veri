@@ -51,7 +51,7 @@ def main_tree(cwd=None, *, missing=_RAISE):
             return missing
         raise NoMainTree(f"git names no main working tree from {cwd or os.getcwd()}")
     tree = first.removeprefix("worktree ")
-    if tree and os.path.isfile(os.path.join(tree, "HEAD")):
+    if tree and os.path.isfile(os.path.join(tree, "HEAD")) and not os.path.exists(os.path.join(tree, DOT_GIT)):
         return main_tree_from_files(cwd)
     return tree
 

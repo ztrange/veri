@@ -48,3 +48,14 @@ def test_main_tree_answers_the_checkout_in_the_layouts_git_makes_6671(tmp_path, 
         git(checkout, "worktree", "add", "-q", str(tmp_path / linked), "-b", "r")
 
     assert run_dir.main_tree(tmp_path / linked if linked else checkout) == str(checkout)
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("reached", ["clone", "link"], ids=["directly", "through-a-symlink"])
+def test_main_tree_answers_the_path_git_lists_for_a_plain_clone_holding_a_head_file_6671(tmp_path, reached):
+    run_dir = importlib.import_module("veri.run_dir")
+    clone = new_repo(tmp_path / "clone")
+    (clone / "HEAD").write_text("not a git directory\n")
+    (tmp_path / "link").symlink_to(clone)
+
+    assert run_dir.main_tree(tmp_path / reached) == str(clone)
