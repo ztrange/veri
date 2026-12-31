@@ -134,7 +134,7 @@
 - [x] a turn whose reading command has a tab between its words is `read` ⟦added⟧ ⟦criterion 1⟧
 - [x] a `sed` command that writes no file is `read` when its replacement is the letter `w`, as in `sed "s/a/w/" f` ⟦added⟧ ⟦criterion 1⟧
 - [x] a `sed` command that writes no file is `read` when its pattern has a word ending in `w` before a space, as in `sed -n "/new file/p" f` ⟦added⟧ ⟦criterion 1⟧
-- [ ] an echoed exit code is read whole: a call that ends by echoing `$?` and printed `exit=13` has not exited 3, so a turn that repeats it is not `wait` ⟦added⟧ ⟦criterion 1⟧
+- [x] an echoed exit code is read whole: a call that ends by echoing `$?` and printed `exit=13` has not exited 3, so a turn that repeats it is not `wait` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a failed call whose first output line is `Exit code 30` has not exited 3, so a turn that repeats it is not `wait` ⟦added⟧ ⟦criterion 1⟧
 - [ ] a command whose name only ends in `echo`, as `recho $?`, echoes no status: a veri script run right after such a call that did not fail is `next` ⟦added⟧ ⟦criterion 1⟧
 - [ ] the kinds of turn the `conductor.by_kind` rows of `skills/tdd/PUBLISHED.md` name are the kinds the code can give, `wait`, `next`, `read`, `other` and `unseen`, a mechanical fact checked by name and not by the wording around them ⟦added⟧ ⟦criterion 4⟧

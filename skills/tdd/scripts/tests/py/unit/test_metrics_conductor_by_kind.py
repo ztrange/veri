@@ -751,6 +751,20 @@ def test_6615_a_turn_repeating_word_for_word_a_call_that_echoed_its_status_and_p
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "wait": 1}
 
 
+def test_6615_a_turn_repeating_a_call_whose_echoed_status_printed_exit_13_is_not_of_kind_wait(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = {"command": '/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615; echo "exit=$?"'}
+    first = calling(turn(1, 150), ("Bash", command))
+    repeating = calling(turn(2, 160), ("Bash", command))
+    printed = {"type": "user", "message": {"role": "user", "content": [
+        {"tool_use_id": "t0", "type": "tool_result", "content": "step failed\nexit=13", "is_error": False}]}}
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*first, printed, *repeating, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
 def test_6615_a_veri_script_run_after_a_call_whose_echoed_status_does_not_end_its_output_is_of_kind_other(
         tmp_path, monkeypatch, capsys, metrics):
     reading = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
