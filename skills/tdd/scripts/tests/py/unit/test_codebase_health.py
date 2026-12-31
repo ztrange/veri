@@ -218,6 +218,24 @@ def test_a_go_test_file_that_is_not_utf_8_leaves_only_total_tests_and_unit_tests
     assert (code, json.loads(out or "{}"), named) == (0, others, dict.fromkeys(absent, 1))
 
 
+def test_the_stderr_line_for_total_tests_and_unit_tests_of_a_go_test_file_that_is_not_utf_8_gives_the_reason_file_and_error(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "go.mod").write_text("module example.test/m\n")
+    (tmp_path / "wide_test.go").write_bytes("package main\nfunc TestTwo(t *testing.T) {}".encode("utf-16"))
+    fast_in_a_shell = " ".join(str(byte) for byte in b"go test ./...")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "go.mod\0wide_test.go\0", ""),
+                            fast_in_a_shell: (0, "ok  \texample.test/m\t0.01s\n", "")},
+                           default=(1, "", ""))
+
+    code, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = {key: [line.partition(f"{key} left out: ")[2] for line in err.splitlines()
+                     if f"{key} left out: " in line] for key in ("total_tests", "unit_tests")}
+    assert (code, reasons) == (0, dict.fromkeys(
+        reasons, ["wide_test.go: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"]))
+
+
 def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree_keeps_total_tests_and_unit_tests(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "go.mod").write_text("module example.test/m\n")
