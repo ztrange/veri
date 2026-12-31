@@ -1,13 +1,17 @@
 """measure-health.sh's stage of the Draft PR step, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import calendar
 import contextlib
 import io
 import json
 import os
 import sys
+import time
 
 import event_log
 import fused
+import github
+import preflight_baseline
 import run_start
 import tunables
 
@@ -20,8 +24,32 @@ def main(argv):
     return fused.entry(argv, NAME + ".sh", run)
 
 
+def seconds_between(start, end):
+    first, last = (calendar.timegm(time.strptime(at, "%Y-%m-%dT%H:%M:%SZ")) for at in (start, end))
+    return last - first
+
+
+def ci_seconds(wt, settled):
+    """The seconds of each step named as the all-tests command in the newest green push run of CI's workflow."""
+    workflow = preflight_baseline.push_workflow_name(wt)
+    if workflow is None:
+        return []
+    code, out, _ = fused.run_script(
+        "gh", "run", "list", "--workflow", workflow, "--event", "push", "--branch", settled["default_branch"],
+        "--status", "success", "--json", "databaseId", run=github.bounded)
+    if code != 0:
+        return []
+    path = "repos/{owner}/{repo}/actions/runs/%s/jobs" % json.loads(out)[0]["databaseId"]
+    code, out, _ = fused.run_script("gh", "api", path, run=github.bounded)
+    if code != 0:
+        return []
+    return [seconds_between(step["started_at"], step["completed_at"])
+            for job in json.loads(out)["jobs"] for step in job["steps"] if step["name"] == settled["full_cmd"]]
+
+
 def run(n):
-    wt = fused.read_settled(run_start.preflight_file(n))["worktree"]
+    settled = fused.read_settled(run_start.preflight_file(n))
+    wt = settled["worktree"]
     name = "issue-%s-codebase-health" % n
     detach = fused.script("detach-command.sh")
     if fused.load_wait(wt, n, NAME) is None:
@@ -48,8 +76,11 @@ def run(n):
         else:
             full = [run["seconds"] for run in event_log.events(wt, "test-run")
                     if run["tier"] == "all" and not run.get("reused")]
+            source = "run"
+            if not full:
+                full, source = ci_seconds(wt, settled), "ci"
             if full:
-                figures.update(full_seconds=full[-1], full_source="run")
+                figures.update(full_seconds=full[-1], full_source=source)
             fused.call(fused.script("event.sh"), "codebase-health", *("%s=%s" % item for item in figures.items()),
                        cwd=wt, env=tunables.with_values(VERI_ISSUE=n))
     return 0

@@ -1699,6 +1699,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## plan_publish
 - `gh(where, *args, wt)`: one bounded, redacted `gh` call printed as an inner call, raising `Stop` at `where` on any exit but 0; its stdout otherwise.
 
+## preflight_baseline
+- `Launch`: what one preflight hands its baseline. `Settled`: what a passed baseline settles for preflight's printed lines.
+- `baseline_suite(launch, saved, got)`: the fast tier then the full tier; 0 with `got` filled once both passed, else the exit code preflight stops with (3: still waiting). `finish(n, wt, settled)`: writes and prints preflight's settled lines.
+- `push_workflow_name(wt)`: the one workflow triggered on `push`, as `gh run list --workflow` names it; None when none or more than one is.
+
 ## preflight_support
 - `SCRIPTS`: the scripts directory. `script(name)`: the path of `<name>` in it. `run_script(name, *args, cwd, env)`: one process, `(code, stdout, stderr)`. `label(name, *args)`: the call as printed. `call(name, *args, cwd, env)`: `run_script` printed as an inner call with its exit code. `checked(step, name, *args, ok, **kw)`: `call`'s stdout, raising `Stop(step, what, code)` on an exit not in `ok`.
 - `detached(name, cmd, job, started)`, `wait_on(name, wt, env, alone)`: a command started through `detach-command.sh` and waited on; the wait's exit code. `job` is a `Job(wt, env, alone)`. `detached` calls `started()` between the two.

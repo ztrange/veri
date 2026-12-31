@@ -379,3 +379,81 @@ def test_6606_with_no_run_to_take_and_no_workflow_the_event_has_the_figures_and_
 
     assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
     assert code == 0, err
+
+
+def test_6606_with_no_run_to_take_full_seconds_is_the_all_tests_step_of_the_newest_green_push_of_ci_with_source_ci(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    workflows = wt / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text("name: CI\non:\n  push:\n    branches: [trunk]\n")
+    (workflows / "nightly.yml").write_text("name: Nightly\non:\n  schedule:\n    - cron: daily\n")
+    (wt / "CLAUDE.md").write_text("veri: all tests: `make check-all`\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=make unit\nfull_cmd=make check-all\ndefault_branch=trunk\n" % wt)
+    (wt / ".tdd" / "events.jsonl").write_text(json.dumps(
+        {"event": "test-run", "tier": "all", "suites": "", "seconds": 0, "status": 0, "reused": 1}) + "\n")
+
+    newest_first = [(7, "Nightly", "push", "trunk", "success", 11), (6, "CI", "pull_request", "trunk", "success", 22),
+                    (5, "CI", "push", "topic", "success", 33), (4, "CI", "push", "trunk", "failure", 44),
+                    (3, "CI", "push", "trunk", "success", 532), (2, "CI", "push", "trunk", "success", 400)]
+    runs = [{"databaseId": number, "workflowName": workflow, "event": event, "headBranch": branch,
+             "status": "completed", "conclusion": conclusion}
+            for number, workflow, event, branch, conclusion, _ in newest_first]
+
+    def jobs(number):
+        seconds = next(run[-1] for run in newest_first if run[0] == number)
+        steps = []
+        for name, took in (("make install-dev", 30), ("make check-all", seconds), ("make check-all (report)", 5)):
+            start, end = "2026-12-30T10:00:00Z", "2026-12-30T10:%02d:%02dZ" % divmod(took, 60)
+            steps.append({"name": name, "status": "completed", "conclusion": "success", "startedAt": start,
+                          "completedAt": end, "started_at": start, "completed_at": end})
+        return [{"name": "gates", "status": "completed", "conclusion": "success", "steps": steps}]
+
+    def gh(args):
+        def option(*flags):
+            return next((args[i + 1] for i, arg in enumerate(args[:-1]) if arg in flags), None)
+
+        if args[:2] == ("run", "list"):
+            wanted = {"workflowName": option("--workflow", "-w"), "event": option("--event", "-e"),
+                      "headBranch": option("--branch", "-b")}
+            status = option("--status", "-s")
+            listed = [run for run in runs if all(run[key] == value for key, value in wanted.items() if value)
+                      and status in (None, run["status"], run["conclusion"])]
+            return 0, json.dumps(listed[:int(option("--limit", "-L") or 20)]), ""
+        if args[:2] == ("run", "view"):
+            number = next(int(arg) for arg in args[2:] if arg.isdigit())
+            return 0, json.dumps({"jobs": jobs(number)}), ""
+        path = next(filter(None, (re.search(r"actions/runs/(\d+)/jobs", arg) for arg in args)), None)
+        if args[0] == "api" and path:
+            return 0, json.dumps({"jobs": jobs(int(path.group(1)))}), ""
+        if args[0] == "api" and "repos/{owner}/{repo}" in args:
+            return 0, "trunk\n", ""
+        return 1, "", "unexpected gh call\n"
+
+    events = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "event.sh":
+            events.append((args[0], sorted(args[1:])))
+        elif base == "detect-test-command.sh":
+            return 0, "make check-all\n", ""
+        elif base == "gh":
+            return gh(args)
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    expected = dict(FIGURES, full_seconds=532, full_source="ci")
+    assert events == [("codebase-health", sorted("%s=%s" % item for item in expected.items()))], err
+    assert code == 0, err
