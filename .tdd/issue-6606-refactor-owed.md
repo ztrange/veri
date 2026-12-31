@@ -75,3 +75,4 @@ taken | Magic Literal: Replace Magic Literal — the `measure-health.sh: ` stder
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_measure_health.py` is longer than 400 lines; split the `full_seconds` cases into their own test file
 taken | Magic Literal: Replace Magic Literal — `codebase-health.sh` is written out 3 times in `run` in `skills/tdd/scripts/veri/measure_health.py`; name it once
 not-done | transform-rejected | Magic Literal: Replace Magic Literal — `codebase-health.sh` is written out 3 times in `run` in `skills/tdd/scripts/veri/measure_health.py`; name it once
+not-done | no-progress | Magic Literal: Replace Magic Literal — the `measure-health.sh: ` stderr prefix is written out in four `sys.stderr.write` calls in `skills/tdd/scripts/veri/measure_health.py`; left because it is not duplication removal
