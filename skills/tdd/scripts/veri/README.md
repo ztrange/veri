@@ -1353,6 +1353,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `skill_edit_scope`: whether a skill-edit attempt stayed in the step's scope.
 - `skill-edit-step.sh`: run a skill-edit step's author.
 - `skill_edit_reword`: the correction of an issue row the trace called untrue, by a `develop-row` leaf and a blind `verify-row` leaf.
+- `row_rewording`: the record of a passed correction of an issue row.
 - `claim_line`: one claim line of a trace answer.
 - `skill_edit_trace`: the changed sentences of a unit and the reading of the verify-trace-rows answer.
 - `skill_edit_tracing`: the verify-trace-rows leaf of a skill-edit step, its prompt, launch and the settling of its answers.

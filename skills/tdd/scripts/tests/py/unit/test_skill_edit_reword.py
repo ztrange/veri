@@ -1352,3 +1352,25 @@ def test_an_untraced_row_of_a_file_only_ending_or_starting_like_issue_n_body_lau
     code, _, err = ran
     said = any(line.startswith("skill-edit-step.sh: row-untraced:") for line in err.split("\n"))
     assert ([name for name, _, _ in launched if name in ("develop-row", "verify-row")], code, said) == ([], 1, True), err
+
+
+def test_record_appends_one_row_reworded_event_with_unit_id_old_and_new_text_and_returns_none_6665(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
+    monkeypatch.delenv("VERI_GH_JSON", raising=False)
+    new_text = "The widget has round corners."
+    (tmp_path / "REQUIREMENTS.md").write_text("## unit.md\n\n" + HEADER + "| A2 | %s | shape |\n" % ROW_TEXT)
+    fake_processes.answers({}, default=(0, "", ""))
+    monkeypatch.setattr(importlib.import_module("veri.github"), "gh_issue_comment",
+                        lambda number, text: "https://github.test/c/1\n")
+    events = []
+    monkeypatch.setattr(importlib.import_module("veri.event"), "append_at",
+                        lambda place, event, fields=(), ts=None: events.append((event, list(fields))) or 0)
+    request = importlib.import_module("veri.skill_edit_tracing").TraceRequest("unit.md", [("A2", ROW_TEXT)], [])
+    correction = types.SimpleNamespace(row_id="A2", old=ROW_TEXT, new=new_text, why="true of the code")
+
+    returned = importlib.import_module("veri.row_rewording").record(request, "7", correction, lambda: None)
+
+    assert (returned, [fields for event, fields in events if event == "row-reworded"]) == (
+        None, [["unit=unit.md", "id=A2", "old=" + ROW_TEXT, "new=" + new_text]])
