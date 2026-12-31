@@ -139,14 +139,18 @@ def _grade_before_author(step, changed):
     return None, (graded, said)
 
 
-def settle_rows(step):
-    """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
-    step, None)."""
-    changed = _apply_rows(step.issue, step.unit)
+def _graded_outcome(step, changed):
     stop, verdict = _grade_before_author(step, changed)
     if stop is not None:
         return stop, None
     return None, (changed.moved, changed.rows, *verdict)
+
+
+def settle_rows(step):
+    """(None, (moved, rows, graded, said)) once the rows are applied and graded, else (the exit code that ends the
+    step, None)."""
+    changed = _apply_rows(step.issue, step.unit)
+    return _graded_outcome(step, changed)
 
 
 def _before_author(step):
@@ -164,10 +168,7 @@ def _before_author(step):
             step.undo()
             return 2, None
         return 3, None
-    stop, verdict = _grade_before_author(step, changed)
-    if stop is not None:
-        return stop, None
-    return None, (changed.moved, changed.rows, *verdict)
+    return _graded_outcome(step, changed)
 
 
 def _author_due(graded, change):
