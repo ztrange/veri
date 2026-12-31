@@ -1614,9 +1614,6 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `REWORK_COST`, `REWORK_WALL`, `WASTE_COST`, `WASTE_WALL`, `MONEY`, `KIND`, `LEAVES`, `UNKNOWN`, `NOT_APPLICABLE`: the rework and waste keys, the dollar columns and the table's words; `metrics`, `metrics_tally` and `metrics_attempts` read them.
 - `BUDGETS`, `UNBUDGETED_PHASES`, `CROSSED`, `SPLIT`, `CELL_MARKS`, `STAGE_HEADINGS`: the budget table's rows, its phases without a budget, its cell marks and the stage table's headings; `metrics` re-exports them.
 
-## metrics_print_conductor
-- `print_conductor(f)`: the sentences and tables about the conductor's own spending; `metrics_print.layout` calls it.
-
 ## metrics_table
 - `row(cells)`, `heading_block(heading)`, `table_head(heading, key_column, columns, aligns)`: a markdown table's row, heading and head; `metrics_print` and `metrics_print_conductor` print with them.
 - `UNKNOWN`, `RIGHT`: the word for a figure not known, and a right-aligned column's rule; `metrics_print` and `metrics_print_conductor` import them.
