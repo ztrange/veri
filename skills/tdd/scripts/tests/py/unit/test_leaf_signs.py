@@ -396,3 +396,12 @@ def test_open_tool_call_prints_fractional_and_non_numeric_elapsed_seconds_as_the
 
     assert call_after(1.5) == "Read (1.5s)"
     assert call_after("soon") == "Read (soons)"
+
+
+def test_open_tool_call_is_none_when_a_tool_result_without_a_tool_use_id_follows_a_last_call_without_an_id():
+    text = "".join(
+        json.dumps({"message": {"content": [block]}}) + "\n"
+        for block in [{"type": "tool_use", "name": "Read", "input": {}}, {"type": "tool_result"}]
+    )
+
+    assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) is None
