@@ -1089,3 +1089,17 @@ def test_6615_a_bare_sed_w_command_after_a_dollar_address_or_a_space_makes_the_t
     shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 2}
+
+
+def test_6615_a_turn_repeating_a_call_that_ended_in_an_unquoted_echo_of_its_status_and_printed_3_is_of_kind_wait(
+        tmp_path, monkeypatch, capsys, metrics):
+    command = {"command": "/tmp/veri-snapshot-1/scripts/await-leaf.sh 6615; echo $?"}
+    first = calling(turn(1, 150), ("Bash", command))
+    repeating = calling(turn(2, 160), ("Bash", command))
+    printed = {"type": "user", "message": {"role": "user", "content": [
+        {"tool_use_id": "t0", "type": "tool_result", "content": "still running\n3", "is_error": False}]}}
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS,
+                       [*first, printed, *repeating, result(3.0, 2, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "wait": 1}
