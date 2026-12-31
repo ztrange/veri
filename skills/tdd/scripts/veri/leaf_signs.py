@@ -94,7 +94,7 @@ def tool_idleness(seen, now, cpu, lines, window):
 
 def leaf_end(leaf, rcfile):
     if os.path.isfile(rcfile):
-        with open(rcfile) as f:
+        with open(rcfile, errors="replace") as f:
             rc = f.read().rstrip("\n")
         return "success" if rc == "0" else "failure", "", rc
     if leaf.poll() is None or os.path.isfile(rcfile):
