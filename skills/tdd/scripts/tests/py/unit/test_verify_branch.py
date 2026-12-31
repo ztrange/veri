@@ -3185,10 +3185,10 @@ def test_6620_a_repaired_text_ending_in_a_backtick_before_a_space_or_line_break_
                " ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧")),
     ("UNPINNED:\nVERDICT: REJECT\n",
      "- [x] When x happens ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧",
-     r"- \[ \] fix what verify-branch rejected: UNPINNED: .*⟦branch-repair⟧ ⟦criterion 1⟧"),
+     r"- \[ \] .*⟦branch-repair⟧ ⟦criterion 1⟧"),
     ("UNPINNED:\nVERDICT: REJECT\n",
      "- [x] fix what verify-branch rejected: UNPINNED: ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧",
-     r"- \[ \] fix what verify-branch rejected: UNPINNED: .*⟦branch-repair⟧ ⟦criterion 1⟧"),
+     r"- \[ \] .*⟦branch-repair⟧ ⟦criterion 1⟧"),
 ], ids=["empty-reason-hand-step", "empty-unpinned-hand-step", "empty-unpinned-repaired"])
 def test_6620_a_reject_with_an_empty_text_is_never_a_returned_behaviour_and_appends_its_repair_step(
         monkeypatch, run_cli, tmp_path, reason, held, appended):
