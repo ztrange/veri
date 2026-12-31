@@ -95,7 +95,7 @@ def _marks_bare(config):
     return bool(re.fullmatch(r"true|yes|on|[+-]?0*[1-9]\d*[kmg]?", value, re.IGNORECASE))
 
 
-def _gitdir(directory):
+def gitdir_of(directory):
     """The git directory `directory`'s `.git` leads to: the one a `.git` file names, else the `.git` path itself,
     existing or not. str; OSError when the file cannot be read."""
     dotgit = os.path.join(directory, DOT_GIT)
@@ -131,7 +131,7 @@ def _linked_common_dir(directory, lost):
     `--separate-git-dir` checkout), else (common directory, its `core.worktree` or None) of the linked worktree.
     FileNotFoundError opening with `lost` when a linked gitdir has no `commondir` or the repository is bare;
     another OSError from reading git's files passes through."""
-    gitdir = _gitdir(directory)
+    gitdir = gitdir_of(directory)
     own = os.path.isdir(os.path.join(gitdir, "objects"))
     common = gitdir if own else _common_dir(gitdir, lost)
     if any(_marks_bare(text) for text in _config_texts(common)):
@@ -164,7 +164,7 @@ def main_tree_from_files(start=None):
     common, worktree = linked
 
     def leads_to_common(candidate):
-        return os.path.realpath(_gitdir(candidate)) == os.path.realpath(common)
+        return os.path.realpath(gitdir_of(candidate)) == os.path.realpath(common)
 
     if worktree:
         checkout = os.path.normpath(os.path.join(common, worktree))
