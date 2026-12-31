@@ -201,6 +201,13 @@ def test_issue_6672_main_clone_answers_a_plain_clones_own_path_as_given(tmp_path
     assert common.main_clone(str(tmp_path)) == str(tmp_path)
 
 
+def test_issue_6672_main_clone_answers_the_symlinks_path_of_a_plain_clone_reached_through_it(tmp_path):
+    (tmp_path / "clone" / ".git").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(tmp_path / "clone")
+
+    assert common.main_clone(str(tmp_path / "link")) == str(tmp_path / "link")
+
+
 def test_issue_6672_main_clone_answers_gits_path_from_a_worktree_reached_through_a_symlink(tmp_path):
     clone = tmp_path / "clone"
     admin = clone / ".git" / "worktrees" / "12"
