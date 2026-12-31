@@ -547,3 +547,46 @@ def test_6606_with_an_answer_of_the_wrong_shape_from_github_the_event_has_the_fi
 
     assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
     assert code == 0, err
+
+
+def matching_step(started_at="2026-12-30T10:00:00Z", completed_at="2026-12-30T10:08:52Z"):
+    return 0, json.dumps({"jobs": [{"steps": [
+        {"name": "make check-all", "started_at": started_at, "completed_at": completed_at}]}]}), ""
+
+
+@pytest.mark.parametrize("viewed", [
+    matching_step(started_at=None),
+    matching_step(completed_at=None),
+    (0, json.dumps({"jobs": None}), ""),
+], ids=["started-at-null", "completed-at-null", "jobs-null"])
+def test_6606_with_a_null_in_githubs_answer_the_event_has_the_figures_and_no_full_seconds_or_source(
+        viewed, monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    workflows = wt / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text("name: CI\non:\n  push:\n    branches: [trunk]\n")
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text(
+        "worktree=%s\nfast_cmd=make unit\nfull_cmd=make check-all\ndefault_branch=trunk\n" % wt)
+    events = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "detach-command.sh" and args[0] == "start":
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        elif base == "event.sh":
+            events.append((args[0], sorted(args[1:])))
+        elif base == "gh":
+            return GREEN_RUN if args[:2] == ("run", "list") else viewed
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
+    assert code == 0, err
