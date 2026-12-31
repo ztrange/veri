@@ -1443,6 +1443,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `skill_pin`: which skill snapshot a run executes, decided from files, env and git, with no side effect; `pin_mode`, `skill_snapshot`, `carried_pin`, `carried_record`, `adopt_carried_pin`, `snapshot_change` and `keep_pinned_scripts` (and the `FIRST` and `RESUME` mode names and the `NEW_SKILL` setting name), which `run_conductor` and `conductor_pin` import.
 - `metrics_refactor`: the refactor and structural pass figures of a metrics report; `metrics_fold` imports it.
 - `metrics_attempts`: the attempts a run's event log spent and which were lost; `metrics_tally` imports it.
+- `metrics_verdicts`: the verdict and refactor-pass bookkeeping of the tally; `metrics_tally` imports it.
 - `metrics_tally`: `metrics.sh`'s per-run `Tally` of the event log, which `metrics_fold.fold` reads off.
 - `metrics_print_conductor`: the conductor's spending in a metrics report; `metrics_print` imports it.
 - `metrics_table`: the markdown table rows and headings of a metrics report; `metrics_print` and `metrics_print_conductor` import it.
@@ -1628,6 +1629,10 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 ## metrics_tally
 - `Tally(models, clocked)`, `reading(mark, clock, clocked)`: the running tally that takes each mark of the journal, and a mark's `clock` reading or None; `metrics_fold` uses them.
 - `UNNAMED`, `ROLES`, `STEP_COLUMNS`, `FIRST_TRY_KEYS`, `SWITCHED_OFF_EVENTS`: the key of a leaf with no name, and the tally's roles, columns, first-try keys and switched-off events; `metrics` re-exports them.
+
+## metrics_verdicts
+- `Verdicts()`, `RefactorPasses()`: the tally's first verdicts, revise cycles and green-REJECT routes, and its refactor passes; `metrics_tally` uses them.
+- `FIRST_TRY_KEYS`: the first-try keys; `metrics_tally` re-exports it.
 
 ## metrics_sessions
 - `conductor_sessions(issue, path)`: `(sessions, turn_rows)` read off the conductor's stream log beside `path`.
