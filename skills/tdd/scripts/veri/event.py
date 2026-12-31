@@ -153,6 +153,25 @@ class RunPlace:
     journal_only_on_main: bool = False
 
 
+@dataclasses.dataclass(frozen=True)
+class AppendedLine:
+    top: str
+    context: dict
+    event: bytes
+    ts: int
+
+
+def publish_line(appended, journal, run):
+    top, context, event, ts = appended.top, appended.context, appended.event, appended.ts
+    METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
+    if journal and (event in METRICS_EVENTS or (event, context.get(b"actor")) == (b"usage", b"conductor")):
+        write_metrics(top, os.fsdecode(context[ISSUE]), journal, run=run)
+        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, event)
+    elif journal and event in (b"run-alive", b"conductor-turn"):
+        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, event)
+    run_mirror.state_labels(event, tunables.read("VERI_STATE_LABEL_ISSUE"))
+
+
 def append_at(place, event, fields=(), ts=None):
     """Append the event's line to `<directory>/.tdd/events.jsonl` (the cwd's toplevel when `directory` is empty) and to
     its issue's journal. With `journal_only_on_main` and that directory a main working tree, the journal alone: a
@@ -177,13 +196,7 @@ def append_at(place, event, fields=(), ts=None):
     if local:
         journal_files.append_once(tdd + "/events.jsonl", text)
     journal = journal_files.write_journal(top, context, text)
-    METRICS_EVENTS = (b"exit", b"step-done", b"bail", b"done", b"stage-end")
-    if journal and (args[0] in METRICS_EVENTS or (args[0], context.get(b"actor")) == (b"usage", b"conductor")):
-        write_metrics(top, os.fsdecode(context[ISSUE]), journal, run=local)
-        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, args[0])
-    elif journal and args[0] in (b"run-alive", b"conductor-turn"):
-        run_mirror.replace_run_record(top, os.fsdecode(context[ISSUE]), ts, args[0])
-    run_mirror.state_labels(args[0], tunables.read("VERI_STATE_LABEL_ISSUE"))
+    publish_line(AppendedLine(top, context, args[0], ts), journal, run=local)
     return 0
 
 
