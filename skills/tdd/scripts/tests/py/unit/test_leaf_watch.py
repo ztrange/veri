@@ -332,3 +332,95 @@ def test_clocks_given_a_start_counts_log_silence_from_its_wall_second_leaving_ou
 
     assert clocks.stuck_reason(last_quiet, 250, 4242) == ""
     assert clocks.stuck_reason(last_quiet + 1, 251, 4242) == "no heartbeat for 101s (window 100s)"
+
+
+def watched_from_holder(monkeypatch, tmp_path, leaf_watch, leaf, *, timeout="1000", ends_at=None, alive_every=0, step=30):
+    """The four-argument `watch_leaf` over `holder.leaf`, exit code 0 written at <ends_at> s: its answer, or None if it
+    is still running at 2000 s, and what it did."""
+    class StillRunning(Exception):
+        pass
+
+    rcfile = tmp_path / "rc"
+    did = types.SimpleNamespace(seen={}, scans=[], kills=[], events=[])
+
+    def on_pause(t):
+        if t >= 2000:
+            raise StillRunning
+        if ends_at is not None and t >= ends_at:
+            rcfile.write_text("0\n")
+
+    did.polls = fake_clock(monkeypatch, leaf_watch, step, on_pause)
+    monkeypatch.setattr(leaf_watch, "kill_tree", lambda *args: did.kills.append(args))
+    monkeypatch.setattr(leaf_watch, "descendant_starts",
+                        lambda pid: did.scans.append(pid) or {pid + len(did.scans): "started"})
+    monkeypatch.setattr(leaf_watch.event, "mark_at", lambda _place, *mark: did.events.append(mark))
+    watch = leaf_watch.Watch(False, timeout, "180", "7", 2.5)
+    launch = types.SimpleNamespace(name="exp-leaf", log=str(tmp_path / "log"), rcfile=str(rcfile), watch=watch)
+    holder = types.SimpleNamespace(leaf=leaf, seen=did.seen)
+    clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
+    try:
+        answer = leaf_watch.watch_leaf(holder, launch, clocks, alive_every)
+    except StillRunning:
+        answer = None
+    return answer, did
+
+
+@pytest.mark.parametrize("rc, ended, expected", [
+    ("0\n", None, ("success", "", "0")),
+    ("3\n", None, ("failure", "", "3")),
+    (None, 0, ("killed-external", "killed-external", "0")),
+    (None, None, None),
+], ids=["success", "failure", "killed-external", "running"])
+def test_watch_leaf_answers_how_the_holders_leaf_ended(monkeypatch, tmp_path, leaf_watch, rc, ended, expected):
+    if rc is not None:
+        (tmp_path / "rc").write_text(rc)
+
+    answer, _did = watched_from_holder(monkeypatch, tmp_path, leaf_watch, a_leaf(ended))
+
+    assert answer == expected
+
+
+def test_watch_leaf_scans_the_descendants_of_the_holders_leaf_each_turn(monkeypatch, tmp_path, leaf_watch):
+    answer, did = watched_from_holder(monkeypatch, tmp_path, leaf_watch, a_leaf(), ends_at=1090)
+
+    assert answer == ("success", "", "0")
+    assert (did.scans, did.polls, did.kills, did.events) == ([4242] * 3, ["7"] * 3, [], [])
+    assert did.seen == {4243: "started", 4244: "started", 4245: "started"}
+
+
+def test_watch_leaf_scans_the_descendants_only_once_in_one_awake_second(monkeypatch, tmp_path, leaf_watch):
+    polls = []
+
+    def pause_without_time(poll):
+        polls.append(poll)
+        if len(polls) == 3:
+            (tmp_path / "rc").write_text("0\n")
+
+    scans = []
+    monkeypatch.setattr(leaf_watch, "now", lambda: "1000")
+    monkeypatch.setattr(leaf_watch, "awake_seconds", lambda: 1000)
+    monkeypatch.setattr(leaf_watch, "pause", pause_without_time)
+    monkeypatch.setattr(leaf_watch, "descendant_starts", lambda pid: scans.append(pid) or {})
+    watch = leaf_watch.Watch(False, "100", "180", "7", 2.5)
+    launch = types.SimpleNamespace(name="exp-leaf", log=str(tmp_path / "log"), rcfile=str(tmp_path / "rc"), watch=watch)
+    holder = types.SimpleNamespace(leaf=a_leaf(), seen={})
+    clocks = leaf_watch.Clocks(launch.log, str(tmp_path / "wait"), watch, leaf_watch.Start("1000", 1000))
+
+    assert leaf_watch.watch_leaf(holder, launch, clocks, 0) == ("success", "", "0")
+    assert (len(polls), scans) == (3, [4242])
+
+
+def test_watch_leaf_kills_the_holders_stuck_leaf_and_names_the_call_in_flight(monkeypatch, tmp_path, leaf_watch):
+    (tmp_path / "log").write_text(stream(tool_use("a", "Bash", command="ls")))
+    leaf = a_leaf()
+
+    answer, did = watched_from_holder(monkeypatch, tmp_path, leaf_watch, leaf, timeout="60")
+
+    assert answer == ("killed-stuck", "hard timeout 60s exceeded; in-flight tool call Bash: ls (0s)", "0")
+    assert (did.polls, did.kills) == (["7"] * 2, [(leaf, 2.5)])
+
+
+def test_watch_leaf_marks_run_alive_once_per_interval_counted_from_the_start(monkeypatch, tmp_path, leaf_watch):
+    _answer, did = watched_from_holder(monkeypatch, tmp_path, leaf_watch, a_leaf(), ends_at=1180, alive_every=60)
+
+    assert did.events == [("run-alive", ("name=exp-leaf",))] * 2
