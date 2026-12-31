@@ -2206,3 +2206,52 @@ def test_6661_diff_a_revised_break_neither_run_notices_spends_no_attempt_and_get
     assert [("strip(a)" in line, "strip(b)" in line) for line in added] == [(True, False)] * 2, ledger
     assert ["⟦diff-checked⟧" in line for line in added] == [True, False], ledger
     assert ["⟦replacement⟧" in line for line in added] == [False, True], ledger
+
+
+def test_6661_diff_the_revised_second_caller_break_run_is_sliced_and_the_next_call_only_waits_on_it(
+        revise, monkeypatch):
+    case_history = importlib.import_module("veri.case_history")
+    retire_pins = importlib.import_module("veri.retire_pins")
+    caller_breaks = importlib.import_module("veri.caller_breaks")
+    step = "delete the pins ⟦retire-pins⟧ ⟦diff-checked⟧"
+    row = "CALLER_BREAK: app.py | strip(a) | strip(z)"
+    _diff_files(revise, step=step)
+    tdd = revise.wt / ".tdd"
+    (tdd / "issue-12.md").write_text(
+        "# Plan for #12\n\n- [x] move the caller ⟦phases: migrate, contract-b⟧\n- [ ] %s\n" % step)
+    (revise.wt / "app.py").write_text("one = strip(a)\n")
+    (tdd / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+    (tdd / "revise-diff-1.out").write_text("OUTCOME: REWRITTEN\n%s\nSUITE: make unit 1 passed\n" % row)
+    monkeypatch.setattr(case_history, "step_commits", lambda *a: {STEP_BASE})
+    monkeypatch.setattr(retire_pins, "reject_wrong_deletions", lambda *a: None)
+    monkeypatch.setattr(caller_breaks, "naming_tests", lambda *a: ["tests/test_slow_app.py"])
+    answered = tdd / "caller-breaks.out"
+
+    class Runs(Fake):
+        """A started check has no output, and is still running until <answered> holds some."""
+
+        def __call__(self, name, *args, **kw):
+            result = super().__call__(name, *args, **kw)
+            if os.path.basename(name) == "detach-command.sh" and args[0] == "start":
+                answered.write_text("")
+            if os.path.basename(name) == "detach-command.sh" and args[0] == "wait":
+                return (1, "2\n", "") if answered.read_text() else (3, "", "")
+            return result
+
+    def call():
+        return revise(argv=("12", "diff"), missing=("red-half",), fake=Runs(
+            {("git", "rev-list"): (0, STEP_BASE + "\n"), ("affected-suites.sh", None): (0, "tests/test_a.py\n")}))
+
+    revise(argv=("12", "diff"), missing=("red-half",), answers={("wait-leaf.sh", "revise-diff-1"): (3, "")})
+    call()
+    answered.write_text(row + ": unpinned\n")
+
+    third = call()
+    fourth = call()
+
+    assert [(c, out.splitlines()[-1]) for c, out, _, _ in (third, fourth)] == [(3, "waiting on caller-breaks")] * 2
+    started = [_short(c[1]) for c in third[3].calls if c[0] == "detach-command.sh" and c[1][0] == "start"]
+    assert started == [("start", "caller-breaks", "break-check.sh",
+                        ".tdd/caller-breaks.jsonl", "tests/test_slow_app.py", "--", "make", "unit")]
+    assert [(c[0], c[1][:2]) for c in fourth[3].calls] == [("detach-command.sh", ("wait", "caller-breaks"))]
+    assert third[3].launched() == fourth[3].launched() == []
