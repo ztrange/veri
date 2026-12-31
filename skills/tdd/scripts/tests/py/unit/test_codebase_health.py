@@ -944,6 +944,24 @@ def test_build_bytes_of_a_python_repository_is_the_same_when_its_shipped_folder_
     assert measured == {"skills": (0, 70), "skills/": (0, 70)}
 
 
+def test_a_shipped_folder_that_holds_no_tracked_file_leaves_build_bytes_out_and_names_it_in_one_stderr_line(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
+    (tmp_path / "app.py").write_text("x\n")
+    (tmp_path / "skills").mkdir()
+    (tmp_path / "skills" / "run.py").write_text("y\n")
+    answer_git(fake_processes, ["CLAUDE.md", "app.py", "skills/run.py"])
+    _, complete, _ = run_cli(codebase_health, [], cwd=tmp_path)
+    others = json.loads(complete)
+    del others["build_bytes"]
+    (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: no-such-folder\n")
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    named = [line for line in err.splitlines() if re.search(r"\bbuild_bytes\b", line)]
+    assert (code, json.loads(out or "{}"), len(named)) == (0, others, 1)
+
+
 def test_a_go_measurement_with_no_go_executable_leaves_out_the_figures_needing_it_names_them_and_exits_0(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: {0, 1}, raising=False)
