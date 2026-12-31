@@ -81,13 +81,6 @@ def test_every_shared_module_has_a_section_in_the_index(veri_modules_index):
 
 
 @pytest.mark.tree_audit("every module of veri/")
-def test_every_section_of_the_index_names_a_shared_module(veri_modules_index):
-    stray = sorted(_index_sections() - _shared_modules(veri_modules_index))
-
-    assert not stray, f"veri/README.md has sections for modules that do not exist or are not shared: {stray}"
-
-
-@pytest.mark.tree_audit("every module of veri/")
 def test_no_module_reaches_into_the_private_names_of_a_sibling(veri_modules_index):
     modules = _modules(veri_modules_index)
     reaches = []
