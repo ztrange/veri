@@ -57,23 +57,42 @@ def leaf_and_stage_windows(marks):
     return windows
 
 
-BY_PHASE_KEYS = ("turns", "output_tokens", "cost_usd")
+TURN_TOTAL_KEYS = ("turns", "output_tokens", "cost_usd")
 
 
 def conductor_by_phase(marks, turns):
     """The conductor's turns per window (D10): each timed turn under the innermost window holding its time (the
-    latest to start), else `between`; an untimed one under `untimed`. An entry's cost is None when any of its turns
-    carries no price."""
+    latest to start), else `between`; an untimed one under `untimed`."""
     windows = leaf_and_stage_windows(marks)
-    by_phase = {}
+    keyed = []
     for at, output, dollars in turns:
         holding = [window for window in windows if at is not None and window[0] <= at <= window[1]]
         key = "untimed" if at is None else max(holding, key=lambda w: (w[0], -w[1]))[2] if holding else "between"
-        entry = by_phase.setdefault(key, {"turns": 0, "output_tokens": 0, "cost_usd": 0.0})
+        keyed.append((key, output, dollars))
+    return turn_totals(keyed)
+
+
+def conductor_by_kind(turns, unseen, calls, not_next):
+    keyed = []
+    for position, (_at, output, dollars) in enumerate(turns):
+        called = set(calls.get(position) or ())
+        kind = "unseen" if position in unseen else called.pop() if len(called) == 1 else "other"
+        if kind == "next" and position in not_next:
+            kind = "other"
+        keyed.append((kind, output, dollars))
+    return turn_totals(keyed)
+
+
+def turn_totals(keyed):
+    """{key: {TURN_TOTAL_KEYS}} over (key, output tokens, dollars) turns. An entry's cost is None when any of its turns
+    carries no price."""
+    totals = {}
+    for key, output, dollars in keyed:
+        entry = totals.setdefault(key, {"turns": 0, "output_tokens": 0, "cost_usd": 0.0})
         entry["turns"] += 1
         entry["output_tokens"] += output
         entry["cost_usd"] = None if dollars is None or entry["cost_usd"] is None else entry["cost_usd"] + dollars
-    return by_phase
+    return totals
 
 
 def counted(total):
@@ -177,8 +196,9 @@ class Fold:
     runs: list                  # one dict per run of the issue, in order: index, ended, cause, wall_seconds,
                                 # awake_seconds, sessions, leaves, cost_usd (runs_of)
     stages: dict                # stage -> {STAGE_KEYS: number}, for each stage the journal marked (stages_of)
-    conductor_by_phase: object  # window -> {BY_PHASE_KEYS}, the conductor's turns per phase; None when no session
+    conductor_by_phase: object  # window -> {TURN_TOTAL_KEYS}, the conductor's turns per phase; None when no session
                                 # was read
+    conductor_by_kind: object   # kind of turn -> {TURN_TOTAL_KEYS}; None when no session was read
     reject_outcomes: list       # (phase, step, outcome) per REJECT verdict, in log order (reject_outcomes)
     github_calls: dict          # kind -> gh calls noted for the issue on this machine
     former: dict                # step's latest text -> its earlier texts in order, for each reworded step (reworded)
@@ -360,6 +380,10 @@ def fold(journal, cut=False):
                 lane=tunables.get("VERI_LABEL", unless_empty=True), operator_sessions=operator_sessions_of(marks),
                 total_includes_conductor=bool(tally.conductor_lines) or conductor["conductor_some_priced"],
                 conductor_by_phase=conductor_by_phase(marks, conductor["turn_rows"].turns)
+                if conductor["sessions"] else None,
+                conductor_by_kind=conductor_by_kind(
+                    conductor["turn_rows"].turns, conductor["turn_rows"].unseen, conductor["turn_rows"].calls,
+                    conductor["turn_rows"].not_next)
                 if conductor["sessions"] else None,
                 **ends, **conductor, **timing_fields(marks, tally, ends["ending"], clocked),
                 **progress_fields(tally, ledger), **refactor_fields(tally, ends["ending"]),

@@ -31,7 +31,7 @@ def print_conductor_spending(f):
                  "spending is not in it: this log carries no usage record of the conductor own"))
 
 def print_conductor_tables(f):
-    """The tables of the conductor's spending, per turn, comment family and phase."""
+    """The tables of the conductor's spending, per turn, comment family, phase and kind."""
     turn_rows = f.turn_rows
     if turn_rows:
         if turn_rows.estimated:
@@ -51,6 +51,13 @@ def print_conductor_tables(f):
         for window, entry in f.conductor_by_phase.items():
             cost = entry["cost_usd"]
             row([window, "%d" % entry["turns"], UNKNOWN if cost is None else "%.2f" % cost])
+    if f.conductor_by_kind:
+        table_head("#### Conductor by kind of turn (estimated)", "kind", ["turns", "output tokens", DOLLARS],
+                   [RIGHT, RIGHT, RIGHT])
+        for kind, entry in f.conductor_by_kind.items():
+            cost = entry["cost_usd"]
+            row([kind, "%d" % entry["turns"], "%d" % entry["output_tokens"],
+                 UNKNOWN if cost is None else "%.2f" % cost])
         print()  # a line straight after a table would read as one more row of it
 
 def print_conductor(f):

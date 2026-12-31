@@ -54,6 +54,7 @@ def test_json_prints_one_object_with_the_five_top_level_keys_and_the_markdown_re
     printed = as_json(metrics, capsys)
     code = metrics.main(["108"])
     markdown, _ = capsys.readouterr()
+    markdown = re.sub(r"(?m)^#### Conductor by kind of turn \(estimated\)\n\n(?:\|.*\n)+\n", "", markdown)
     page = re.sub(r"(?m)^(Wall time for the issue: \d+ s).*", r"\1", re.sub(r"(?m)^(GitHub calls:).*\n", "", markdown))
 
     assert sorted(set(printed) - {"rework"}) == ["conductor", "leaves", "phases", "run", "runs", "stages", "steps", "total"]
@@ -109,7 +110,7 @@ def folded(rich, metrics_fold):
 def test_conductor_holds_its_cost_turns_session_count_model_and_whether_it_is_estimated_and_priced(rich, capsys, metrics):
     conductor = as_json(metrics, capsys)["conductor"]
 
-    assert sorted(set(conductor) - {"starts"}) == ["by_phase", "cost_usd", "estimated", "model", "priced", "sessions", "turns"]
+    assert sorted(set(conductor) - {"starts", "by_kind"}) == ["by_phase", "cost_usd", "estimated", "model", "priced", "sessions", "turns"]
     assert (round(conductor["cost_usd"], 2), conductor["turns"], conductor["sessions"]) == (2.68, 6, 2)
     assert (conductor["model"], conductor["estimated"], conductor["priced"]) == ("opus", True, True)
 
