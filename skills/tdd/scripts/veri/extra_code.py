@@ -47,7 +47,8 @@ def reasoned(lines):
 
 def removed(plan):
     """The behaviours <plan>'s extra-code steps name that its removed section gives a reason for."""
-    found = reasoned(line.removeprefix("- ") for line in plan.split("\n"))
+    section = plan.partition(REMOVED_HEADING)[2].partition("\n## ")[0]
+    found = reasoned(line.removeprefix("- ") for line in section.split("\n"))
     bodies = (ledger.body(each.text) for each in ledger.ledger_steps(plan))
     return [behaviour for body in bodies
             for behaviour in named(body.removesuffix(ledger.trailing_markers(body)))
