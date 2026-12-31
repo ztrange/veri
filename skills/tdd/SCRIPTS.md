@@ -493,7 +493,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
   `--json` holds the total as `run.github_calls`, `null` when it is unknown.
   `$S/metrics.sh <n> --json` prints, in place of the markdown report, one JSON object holding the same figures under
   the top-level keys `run`, `phases`, `steps`, `conductor` and `total`, `leaves`, the phase figures split by
-  leaf kind, `runs`, one entry per run of the issue, and `stages`, the figures of each stage the journal marks.
+  leaf kind, `runs`, one entry per run of the issue, `stages`, the figures of each stage the journal marks, and
+  `rework`, the dollars the run spent on rework.
   The markdown report, and only it, reads a standing `metrics-cut` line (one no later `done`, `bail`, `stop`,
   `preflight-refused`, `resume` or `step-added` line follows) as the run's `done` for its Outcome and wall time, so the
   report committed before the PR is readied (`DRAFT-PR.md` sub-step 2) ends at that line; `--json` reads `done` alone. Every figure in it is a number, or `null` when

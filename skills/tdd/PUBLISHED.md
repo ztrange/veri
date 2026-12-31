@@ -201,6 +201,12 @@ neither. It has exactly one of six outcomes:
 | `conductor.by_phase.<window>.turns` | whole number | no |
 | `conductor.by_phase.<window>.output_tokens` | whole number, the turns' output tokens: a closed session's output split evenly over its turns | no |
 | `conductor.by_phase.<window>.cost_usd` | number, dollars: an estimate from each turn's own usage and a share of its session's cost, not a billed amount | yes, when a turn of the window belongs to a session that carries no price |
+| `rework` | object: the dollars the run spent on rework, not rounded. The markdown metrics file shows the same figures on its `Rework:` line, below | yes, for a run with no leaf, which has no `Rework:` line either |
+| `rework.rejected` | number, dollars: the attempts judged `REJECT` that are in neither `repairs` nor `lost`, those that name no step, such as a plan's or a branch review's, included | no |
+| `rework.repairs` | number, dollars: every attempt of a repair step. A repair step is one the run added to mend its own work: its ledger line is marked `⟦test-quality⟧`, `⟦redundant-case⟧` or with a mark ending in `-repair`, where `⟦fixture-repair⟧` counts only beside `⟦added⟧` | no |
+| `rework.lost` | number, dollars: the attempts of other steps whose work was thrown away: those of `red` (or a `red-…` phase), `pin` or `green` that a launch of the conductor ended, by a `bail`, a `stop` or dying, with the step's `green` or `pin` verification neither passed nor skipped since | no |
+| `rework.conductor` | number, dollars, an estimate: the conductor's cost times the share of all the leaves' cost that `rejected`, `repairs` and `lost` make up together | yes, when the conductor's cost is not known or is unpriced (no session was read, or one carries no price) |
+| `rework.total` | number, dollars: the cost of the whole run, its leaves and its conductor | yes, when the conductor's cost is not known or is unpriced |
 | `total` | object: the run's whole spend | no |
 | `total.turns` | whole number | no |
 | `total.input_tokens` | whole number | no |
@@ -209,6 +215,14 @@ neither. It has exactly one of six outcomes:
 | `total.cache_creation_input_tokens` | whole number | no |
 | `total.cost_usd` | number, dollars | no |
 | `total.includes_conductor` | boolean, `true` when the conductor's spend is in the total's figures | no |
+
+A leaf's dollars count once in `rework`: in a repair step as `repairs`, else as `lost`, else as `rejected`.
+
+The markdown metrics file of a run with a leaf has the line `Rework:`, followed by ` <key>=<value>` for
+`rejected`, `repairs`, `lost`, `conductor` and `total`, in that order, each in dollars with two decimals.
+It comes after the `Lane:` line and any `Bail:`, `Switch to vish:` or `Codebase health:` line. When the
+conductor's cost is not known or is unpriced, the line leaves out `conductor` and `total`. A run with no
+leaf has no such line.
 
 ## `report-owed.json` (optional)
 
