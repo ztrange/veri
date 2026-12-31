@@ -5,3 +5,7 @@
 ### `GreenRejects.settle(event, step, line)`, called with a `revise` of the step two added rejects belong to, gives both rows the route `revise`; this step writes that route to every row and looks at neither the step nor the event nor a route already given, which later steps narrow one at a time ⟦replacement⟧ ⟦criterion 5⟧
 - test-only | Magic Literal: Replace Magic Literal — name the repeated `"veri.metrics_verdict_figures"` module path in `test_metrics_tally.py` once
 - test-only | Large Module: Extract Class — move the `GreenRejects` cases out of `test_metrics_tally.py` (485 lines); the step's spec currently places them in that file
+### `GreenRejects.settle` with a `revise` of one step leaves the route of another step's reject None; the event's name is still not looked at, the next step's work ⟦replacement⟧ ⟦criterion 2⟧
+- test-only | Duplicated Code: Extract Function — the two `settle` cases in `skills/tdd/scripts/tests/py/unit/test_metrics_tally.py` repeat the same construct, two `add` calls and `settle` shape; a helper could build the `GreenRejects` with its rows
+- test-only | Magic Literal: Replace Magic Literal — the string `"veri.metrics_verdict_figures"` is written out in each `GreenRejects` case of `test_metrics_tally.py`; name it once, or build the component in one fixture
+- test-only | Large Module: Extract Class — `test_metrics_tally.py` is longer than 400 lines; the `GreenRejects` cases could move to their own file, though the plan currently places them there
