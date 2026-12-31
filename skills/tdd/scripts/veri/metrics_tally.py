@@ -21,6 +21,8 @@ from metrics_print import (
 )
 from metrics_runs import span
 from metrics_sessions import COST_KEY, DOLLARS
+from metrics_verdicts import FIRST_TRY_KEYS as FIRST_TRY_KEYS
+from metrics_verdicts import RefactorPasses, Verdicts
 
 GREEN = "green"
 PIN = "pin"
@@ -33,8 +35,6 @@ SWITCHED_OFF_EVENTS = {"verify-%s-skipped" % phase: phase for phase in ("branch"
 STEP_COLUMNS = STEP_COUNTS + TIMES + COST_COLUMNS
 
 ROLES = ("developer", "verifier", "adjudicator")
-
-FIRST_TRY_KEYS = ("verified_steps", "first_try_pass", "revise_cycles")
 
 UNNAMED = "unnamed"
 
@@ -59,8 +59,9 @@ class Tally:
         self.steps = {}
         self.by_model = {}
         self.spent = {}
-        self.passes = {}
-        self.open_passes = {}
+        self.refactor_passes = RefactorPasses()
+        self.passes = self.refactor_passes.passes
+        self.open_passes = self.refactor_passes.open_passes
         self.attempts = Attempts()
         self.recovered = set()
         self.tier_runs = {}
@@ -72,24 +73,18 @@ class Tally:
         self.adjudications = {}
         self.structural = None
         self.launched = {}
-        self.green_rejects = []
         self.launch_costs = {}
         self.launch_cost_missing = 0
         self.gradings = {"count": 0, "PASS": 0, "REJECT": 0, DOLLARS: 0.0, "efforts": set()}
-        self.first_verdicts = {}
+        self.verdicts = Verdicts()
+        self.first_verdicts = self.verdicts.first_verdicts
+        self.revise_cycles = self.verdicts.revise_cycles
+        self.green_rejects = self.verdicts.green_rejects
         self.leaves = {}
         self.launch_names = {}
-        self.revise_cycles = collections.Counter()
 
     def step_mark(self, step):
         return self.spent.setdefault(step, {})
-
-    def open_pass(self, step):
-        return self.open_passes.setdefault(step, {"verdict": "", "revise": 0, WALL: 0, DOLLARS: 0.0})
-
-    def settle_pass(self, step, current):
-        if current["verdict"] == "PASS" and current.get("marked"):
-            self.open_passes.pop(step)
 
     @staticmethod
     def row_in(table, key, columns):
@@ -135,25 +130,12 @@ class Tally:
             for row_of in rows:
                 row_of[heading] += amount
 
-    def route_green_rejects(self, event, step, line):
-        """Give each green REJECT still without a route the one this event is: a `reroute` of its step
-        (its kind), a `revise` of its step, or any `bail`."""
-        for each in self.green_rejects:
-            if each[2] is not None:
-                continue
-            if event == "reroute" and step == each[0]:
-                each[2] = line.get("kind", "")
-            elif event == "revise" and step == each[0]:
-                each[2] = "revise"
-            elif event == "bail":
-                each[2] = "bail"
-
     def take(self, line):
         """Fold one event of the log into the tables."""
         event = line.get("event", "")
         step = line.get(STEP, "")
         phase = line.get(PHASE, "")
-        self.route_green_rejects(event, step, line)
+        self.verdicts.route_green_rejects(event, step, line)
         if event in ("step-start", "step-done") and step:
             self.take_step_bound(line)
             return
@@ -215,7 +197,7 @@ class Tally:
         if attempt is not None:
             attempt[WALL] += seconds
         if phase == REFACTOR:
-            self.open_pass(step)[WALL] += seconds
+            self.refactor_passes.open_pass(step)[WALL] += seconds
 
     def take_usage(self, line, attempt):
         self.count_usage(Subject(line.get(PHASE, ""), line.get(STEP, ""), line), attempt)
@@ -227,8 +209,7 @@ class Tally:
         step = line.get(STEP, "")
         phase = line.get(PHASE, "")
         word = line.get("verdict")
-        if phase and step and word in ("PASS", "REJECT"):
-            self.first_verdicts.setdefault((phase, step), word)
+        self.verdicts.record_first(phase, step, word)
         if phase == PIN and word == "PASS" and step:
             self.step_mark(step).setdefault(KIND, "already-satisfied")
         if word == "REJECT" and attempt is not None:
@@ -237,17 +218,14 @@ class Tally:
         if phase in (GREEN, PIN) and word == "PASS":
             self.attempts.settle(step)
         if phase == GREEN and word == "REJECT":
-            self.green_rejects.append(
-                [step, line.get("attempt", ""), None, line.get("check", ""), line.get("reason")])
+            self.verdicts.reject_green(step, line)
         if phase == REFACTOR:
-            current = self.open_pass(step)
-            current["verdict"] = line.get("verdict", "")
-            self.settle_pass(step, current)
+            self.refactor_passes.judge(step, line.get("verdict", ""))
 
     def take_refactor_skipped(self, line, attempt):
         step = line.get(STEP, "")
         if step:
-            self.open_pass(step)["verdict"] = "skipped"
+            self.refactor_passes.open_pass(step)["verdict"] = "skipped"
             if line.get("reason") == "switched-off":
                 self.switched_off += 1
 
@@ -284,7 +262,7 @@ class Tally:
         per_phase = self.step_mark(step).setdefault("revise phases", {})
         per_phase[phase] = (per_phase.get(phase, (0, ""))[0] + 1, line.get("budget", ""))
         if phase == REFACTOR:
-            self.open_pass(step)["revise"] += 1
+            self.refactor_passes.open_pass(step)["revise"] += 1
         return True
 
     def take_reroute(self, line, attempt):
@@ -302,10 +280,7 @@ class Tally:
         mark["transforms"] = line.get("transforms", "")
         mark[REFACTOR] = line.get("budget", "")
         mark["stopped"] = line.get("stopped", "")
-        current = self.open_pass(step)
-        self.passes[(step, line.get("pass", ""))] = (line, current)
-        current["marked"] = True
-        self.settle_pass(step, current)
+        self.refactor_passes.mark(step, line)
         return True
 
     def take_cell_mark(self, line, attempt):
@@ -348,7 +323,7 @@ class Tally:
         if attempt is not None:
             attempt[DOLLARS] += dollars
         if phase == REFACTOR:
-            self.open_pass(step)[DOLLARS] += dollars
+            self.refactor_passes.open_pass(step)[DOLLARS] += dollars
         if line.get("actor") == "conductor":
             self.conductor_lines.append({**line, COST_KEY: dollars})
             self.last_turn_lines.pop(line.get("session"), None)
@@ -383,16 +358,7 @@ class Tally:
             self.tally(self.steps, step, STEP_COLUMNS, count)
 
     def first_tries(self):
-        """Per phase: the steps with a PASS or REJECT verdict of it, those whose first such verdict was PASS, and its
-        `revise` events."""
-        tries = {}
-        for (phase, _step), word in self.first_verdicts.items():
-            counts = tries.setdefault(phase, dict.fromkeys(FIRST_TRY_KEYS, 0))
-            counts["verified_steps"] += 1
-            counts["first_try_pass"] += word == "PASS"
-        for phase, cycles in self.revise_cycles.items():
-            tries.setdefault(phase, dict.fromkeys(FIRST_TRY_KEYS, 0))["revise_cycles"] = cycles
-        return tries
+        return self.verdicts.first_tries()
 
     def lost(self):
         return self.attempts.lost(self.counts)
