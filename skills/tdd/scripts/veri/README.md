@@ -1607,6 +1607,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 ## metrics_print
 - `layout(f)`, `outcome(f)`: a `Fold` laid out as the markdown report's lines, and the run's outcome line; `metrics` re-exports them.
+- `rework_figures(f)`: the figures of the `Rework:` line by key, in its order; `metrics` gives them as the JSON `rework`.
 - `COUNTS`, `STEP_COUNTS`, `TIMES`, `WALL`, `API`, `COSTS`, `COST_COLUMNS`, `PHASE_COLUMNS`, `LAUNCH_COLUMNS`, `LOST_COLUMNS`, `FIRST_TURN`, `MARK_COLUMNS`: the report's columns, as `(heading, key)` pairs or keys; `metrics`, `metrics_tally` and `metrics_attempts` tally under them.
 - `REWORK_COST`, `REWORK_WALL`, `WASTE_COST`, `WASTE_WALL`, `MONEY`, `KIND`, `LEAVES`, `UNKNOWN`, `NOT_APPLICABLE`: the rework and waste keys, the dollar columns and the table's words; `metrics`, `metrics_tally` and `metrics_attempts` read them.
 - `BUDGETS`, `UNBUDGETED_PHASES`, `CROSSED`, `SPLIT`, `CELL_MARKS`, `STAGE_HEADINGS`: the budget table's rows, its phases without a budget, its cell marks and the stage table's headings; `metrics` re-exports them.
