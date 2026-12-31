@@ -87,9 +87,7 @@ def lock_waited(marker):
     return bool(started) and same_start(started, pid)
 
 
-def tool_idleness(seen, reading, lines, window, old_window=None):
-    if not isinstance(reading, Reading):
-        reading, lines, window = Reading(reading, lines), window, old_window
+def tool_idleness(seen, reading, lines, window):
     if reading.cpu is None or reading.cpu != seen[1] or any(line.strip() for line in lines):
         return tuple(reading), ""
     if reading.at - seen[0] < window:

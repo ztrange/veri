@@ -629,7 +629,7 @@ How a leaf is launched through the supervisor, detached, waited for and timed, a
 - `snapshot_drift`: whether the skill snapshot a run's leaves launch from has changed; `drift(issue, scripts)` answers None for a run that needs no refusal.
 - `leaf_alive`: whether the leaf an owner file names is alive, and the bounded wait for it to end.
 - `leaf_watch`: when a running leaf is stuck. `watch_leaf(holder, launch, leaf, clocks, alive_every)` watches it until it ends or is killed, `(status, reason, rc)`; `Watch` holds a launch's kill settings and `Clocks(log, waitfile, watch, t0, a0)` one attempt's kill windows; `kill_stuck(launch, leaf, reason)`, `pause(poll)`, `now()`, `mtime_of(path)`; and the stream-log readers `log_growth(log, offset)`, `heartbeat_line(line)`, `command_head(command)` (cut at `TOOL_COMMAND_LIMIT`) and `log_in_flight_tool(log)`.
-- `leaf_signs`: the signs that tell whether a running leaf is stuck: `poll_interval()`, `open_tool_call(text, head_of)`, `lock_waited(marker)`, `tool_idleness(seen, reading, lines, window, old_window=None)` (`reading` is a `Reading(at, cpu)`) and `leaf_end(leaf, rcfile)`, and the stream log's record key `TYPE_KEY`.
+- `leaf_signs`: the signs that tell whether a running leaf is stuck: `poll_interval()`, `open_tool_call(text, head_of)`, `lock_waited(marker)`, `tool_idleness(seen, reading, lines, window)` (`reading` is a `Reading(at, cpu)`) and `leaf_end(leaf, rcfile)`, and the stream log's record key `TYPE_KEY`.
 - `leaf-launchable.sh`: probe whether a leaf can launch here.
 - `permission_probe`: probe whether `claude` may run under `bypassPermissions` here (one haiku turn writing probe files), and read the permission settings that decide it.
 - `leaf-model.sh`: resolve the model a leaf runs on.
@@ -710,7 +710,7 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 - `poll_interval()`: `VERI_POLL`, else `1`.
 - `open_tool_call(text, head_of)`: the last `tool_use` in a stream log with no `tool_result` after it, as `<name>: <head_of(command)> (<secs>s)`, else `None`.
 - `lock_waited(marker)`: whether the lock-wait marker says a pytest leg is waiting for the full-run lock.
-- `tool_idleness(seen, reading, lines, window, old_window=None)`: the next `seen`, and why the leaf's tool is idle or `""`.
+- `tool_idleness(seen, reading, lines, window)`: the next `seen`, and why the leaf's tool is idle or `""`.
 - `leaf_end(leaf, rcfile)`: `(status, reason, rc)` of a leaf that has ended, else `None`.
 
 ## leaf_alive
