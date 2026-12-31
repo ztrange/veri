@@ -201,6 +201,30 @@ def test_a_tracked_go_file_that_is_not_a_test_file_missing_from_the_working_tree
     assert re.search(r"gone\.go|missing", named[0])
 
 
+def test_functions_tested_of_a_go_repository_counts_only_the_file_that_ran_of_two_files_of_one_name_in_two_folders(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "module example.test/m\n",
+             "ran/util.go": "package ran\nfunc Ran() {}\n",
+             "idle/util.go": "package idle\nfunc Idle() {}\n",
+             "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    covered = ("example.test/m/idle/util.go:2:\tIdle\t0.0%\n"
+               "example.test/m/ran/util.go:2:\tRan\t100.0%\n")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (0, "", ""),
+                            "go tool cover": (0, covered, "")},
+                           default=(1, "", ""))
+
+    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1)
+
+
 def test_a_python_code_file_that_is_missing_or_does_not_parse_leaves_functions_tested_out_and_names_it_in_one_stderr_line(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
