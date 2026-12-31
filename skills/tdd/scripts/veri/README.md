@@ -1745,6 +1745,11 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `epoch(record)`: a record's `at` as epoch seconds.
 - `Malformed`, `Unreadable`: the two refusals `read` raises.
 
+## status_stack
+The stack and Waiting readers behind `status.sh --report`.
+- `ISO_UTC`: the `strptime` format of a UTC stamp ending in `Z`.
+- `stack_figures`, `stack_lines`, `stack_span`, `waiting_lines`: the report's stack and Waiting readers.
+
 ## status_snapshot
 - `read_snapshot()`, `snapshot_line()`, `eta_range(count)`: the report cache's reads and its status line.
 - `status_last_path()`, `status_last_queue()`, `status_last_time()`: the last-status file's path, queue and time.

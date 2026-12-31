@@ -15,6 +15,7 @@ import github
 import preflight_baseline
 import run_start
 import tunables
+from status_stack import ISO_UTC
 
 NAME = "measure-health"
 SCRIPT = NAME + ".sh"
@@ -37,7 +38,7 @@ def measure(n):
 
 
 def seconds_between(start, end):
-    first, last = (calendar.timegm(time.strptime(at, "%Y-%m-%dT%H:%M:%SZ")) for at in (start, end))
+    first, last = (calendar.timegm(time.strptime(at, ISO_UTC)) for at in (start, end))
     return last - first
 
 
