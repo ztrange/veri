@@ -1,7 +1,7 @@
 """github-outage.sh: the dev session's local mode during a GitHub outage, run in-process.
 
-Local mode is the file `.tdd/github-outage` in the repository's main working tree (found from any worktree through
-git's common directory): GitHub status lines, then the held PR urls, then the marker line, then more held urls. Above
+Local mode is the file `.tdd/github-outage` in the repository's main working tree (as run_dir.main_tree() names
+it): GitHub status lines, then the held PR urls, then the marker line, then more held urls. Above
 the marker are PRs held because their merge failed, in the order they failed; below it, reviewed runs' PRs, in the
 order they were held. A PR url is a line that is exactly `https://…/pull/<digits>`; a trailing `\\r` is stripped and a
 last line without a newline counts. `.tdd/github-outage-merging` lists the PRs taken off the file whose merge has not
@@ -22,7 +22,6 @@ import time
 
 import detach
 import entry
-import git
 import github_status
 import paths
 import pid_file
@@ -336,10 +335,6 @@ def pull_requests_down(wt):
     return "Pull Requests" in (components_named(run_dir.main_tree_from_files(wt)) or [])
 
 
-def main_tree():
-    return os.path.dirname(git.out("rev-parse", "--path-format=absolute", "--git-common-dir"))
-
-
 def run(argv, root, world):
     verb, rest = (argv[0], argv[1:]) if argv else ("", [])
     if verb in ("enter", "hold") and len(rest) == 1:
@@ -362,8 +357,8 @@ def run(argv, root, world):
 
 def main(argv):
     try:
-        root = main_tree()
-    except git.GitFailed as failed:
+        root = run_dir.main_tree()
+    except run_dir.NoMainTree as failed:
         return entry.refuse("github-outage.sh: no main working tree: %s" % failed)
     answer = run(argv, root, World())
     if answer is None:
