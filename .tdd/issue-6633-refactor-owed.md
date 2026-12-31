@@ -154,3 +154,8 @@ not-done | no-progress | Long Parameter List: Introduce Parameter Object — `to
 - test-only | Duplicated Code: Extract Function — the `lock_waited` cases in `test_leaf_signs.py` repeat the same `pid_file` import, `ps_field`/`caller_start` monkeypatches and marker setup; a shared helper would hold them
 - test-only | Duplicated Code: Extract Function — the `open_tool_call` cases in `test_leaf_signs.py` repeat the JSON-lines log construction from content blocks; one helper would build it
 - test-only | Large Module: Extract Class — `test_leaf_signs.py` is over 400 lines; its `open_tool_call`, `lock_waited` and `leaf_end` cases could be split into separate files
+### build again what verify-branch rejected: UNPINNED: `open_tool_call` gives a last call with no `id` the elapsed seconds of a `tool_progress` record with no `parent_tool_use_id` (skipping such records survives) ⟦replacement⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- Long Parameter List: Introduce Parameter Object — `tool_idleness` in `skills/tdd/scripts/veri/leaf_signs.py` takes 5 parameters (`seen, now, cpu, lines, window`). It is not duplication removal, so I did not apply it.
+- test-only | Duplicated Code: Extract Function — the `lock_waited` tests in `skills/tdd/scripts/tests/py/unit/test_leaf_signs.py` repeat the same `pid_file` import, `os.kill`, `ps_field` and `caller_start` patch lines; one helper could hold them.
+- test-only | Duplicated Code: Extract Function — the `open_tool_call` tests in `test_leaf_signs.py`, including the one this cycle added, repeat the joining of records into JSON log lines; one helper could build the log text.
+- test-only | Large Module: Extract Class — `test_leaf_signs.py` is longer than 400 lines; it could be split into one file per function under test.
