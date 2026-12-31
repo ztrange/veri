@@ -241,7 +241,7 @@ def _read_fragments(request):
 
 def _diff_paragraphs(request):
     supersede, sha = b"", request.supersede_base
-    supersede_slot, lint_slot = b"SUPERSEDE", b"LINT_REPAIR"
+    supersede_slot, step_kind_slot = b"SUPERSEDE", b"LINT_REPAIR"
     if sha:
         template = _read(f"{PROMPTS}/_verify-diff-supersede.md")
         supersede = template.replace(b"{{SUPERSEDE_BASE}}", os.fsencode(sha)) + b"\n"
@@ -250,16 +250,16 @@ def _diff_paragraphs(request):
     markers = trailing_markers(request.step_arg)
     if extra_code.recognises(request.step_arg):
         extra = _read(f"{PROMPTS}/_verify-diff-extra-code.md") + b"\n"
-        return ((supersede_slot, supersede), (lint_slot, extra)), None
+        return ((supersede_slot, supersede), (step_kind_slot, extra)), None
     if request.phase != "diff" or not carries_mark(markers, "lint-repair"):
-        return ((supersede_slot, supersede), (lint_slot, b"")), None
+        return ((supersede_slot, supersede), (step_kind_slot, b"")), None
     root = request.root
     lint = detect_test_command.resolved("lint", "", root, run_line.base_claude_md(root, request.branch_base))
     if lint is None:
         return None, _cannot("build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
                              " CLAUDE.md declares no `veri: lint:` line")
     repair = _read(f"{PROMPTS}/_verify-diff-lint-repair.md").replace(b"{{LINT_CMD}}", lint) + b"\n"
-    return ((supersede_slot, supersede), (lint_slot, repair)), None
+    return ((supersede_slot, supersede), (step_kind_slot, repair)), None
 
 
 def _filled(request, slots, fragments):
