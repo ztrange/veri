@@ -5,14 +5,13 @@ Interface:
 """
 
 
-def past_prefixes(words):
-    prefixes = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
-    while words and (words[0] in prefixes or "=" in words[0]):
-        words = words[1:]
-    return words
-
-
 def without(words):
+    def past_prefixes(words):
+        prefixes = ("sudo", "env", "command", "exec", "nohup", "time", "nice")
+        while words and (words[0] in prefixes or "=" in words[0]):
+            words = words[1:]
+        return words
+
     xargs_valued = ("-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a")
     words = past_prefixes(words)
     while words[:1] == ["xargs"]:
