@@ -29,3 +29,19 @@ def test_a_claimed_unit_gets_the_issues_rows_is_graded_and_returns_the_outcome(t
 
     assert answer == (None, (False, [("A2", "The widget is round.")], 1, "A2: FAIL - not round\n"))
     assert graded_lists == [("unit.md", LISTING + A2)]
+
+
+def test_an_added_step_whose_unit_already_grades_pass_ends_the_step_with_2(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "unit.md").write_text("The widget is painted a deep blue and is round.\n")
+    (tmp_path / "REQUIREMENTS.md").write_text(LISTING + A2)
+    (tmp_path / "issue.md").write_text(ISSUE)
+    monkeypatch.setattr(importlib.import_module("veri.grade_prose"), "grade_unit",
+                        lambda path, unit: types.SimpleNamespace(code=0, out="A2: PASS\n"))
+    module = importlib.import_module("veri.skill_edit_step")
+    step = types.SimpleNamespace(issue="issue.md", unit="unit.md",
+                                 flags={"--added": "say the widget is round", "--change": None}, undo=lambda: None)
+
+    answer = module.settle_rows(step)
+
+    assert answer == (2, None)
