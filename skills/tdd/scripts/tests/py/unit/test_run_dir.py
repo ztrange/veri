@@ -899,3 +899,24 @@ def test_main_tree_from_files_skips_a_config_or_config_worktree_that_is_not_a_fi
     (tmp_path / "main/.git/config.worktree").mkdir()
 
     assert run_dir.main_tree_from_files(tmp_path / "linked") == str(tmp_path / "main")
+
+
+@pytest.mark.parametrize("name", ["config", "config.worktree"])
+def test_main_tree_from_files_passes_on_unchanged_an_os_error_from_reading_the_common_directorys_config_6670(
+        monkeypatch, tmp_path, name):
+    run_dir = importlib.import_module("veri.run_dir")
+    lay_out(tmp_path, str(tmp_path / "main/.git/worktrees/linked"))
+    (tmp_path / "main/.git" / name).write_text("[core]\n\tbare = false\n")
+    error = PermissionError("unreadable")
+
+    def unreadable(path, *args, **kwargs):
+        if os.path.basename(path) == name:
+            raise error
+        return open(path, *args, **kwargs)
+
+    monkeypatch.setattr(run_dir, "open", unreadable, raising=False)
+
+    with pytest.raises(OSError) as caught:
+        run_dir.main_tree_from_files(tmp_path / "linked")
+
+    assert caught.value is error
