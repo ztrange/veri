@@ -94,4 +94,4 @@
 - [ ] fix what verify-branch rejected: UNPINNED: acceptance criterion 4: `PUBLISHED.md` states the `conductor.by_kind` key, the four kinds, and what `other` does and does not mean (no case reads it) ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a `sed` script with a bare `w` command (after a space or `$`, e.g. `sed -n "$w out" a`) is not `read` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: an echoed `$?` that ends the command with no closing quote (e.g. `...; echo $?`) is read as the call's exit code ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] fix what verify-branch rejected: UNPINNED: a bare `cd` or `echo` with no argument beside a veri script leaves the turn `next` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] fix what verify-branch rejected: UNPINNED: a bare `cd` or `echo` with no argument beside a veri script leaves the turn `next` ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧

@@ -1103,3 +1103,15 @@ def test_6615_a_turn_repeating_a_call_that_ended_in_an_unquoted_echo_of_its_stat
                        [*first, printed, *repeating, result(3.0, 2, 100)])
 
     assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"other": 1, "wait": 1}
+
+
+def test_6615_a_bare_cd_or_echo_with_no_argument_beside_a_veri_script_leaves_the_turn_of_kind_next(
+        tmp_path, monkeypatch, capsys, metrics):
+    commands = ["cd && $S/next-step.sh 6615", "$S/next-step.sh 6615; echo"]
+    records = calling(turn(1, 150), ("Read", {"file_path": "/r/a.py"}))
+    for number, command in enumerate(commands, start=2):
+        records += [answered("t0"), *calling(turn(number, 150 + 10 * number), ("Bash", {"command": command}))]
+
+    shaped = conductor(tmp_path, monkeypatch, capsys, metrics, WINDOWS, [*records, result(3.0, 3, 100)])
+
+    assert {kind: entry["turns"] for kind, entry in shaped["by_kind"].items()} == {"read": 1, "next": 2}
