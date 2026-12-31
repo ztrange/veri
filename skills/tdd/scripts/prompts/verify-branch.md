@@ -19,8 +19,10 @@ diff touched, as `{{AFFECTED_SUITES}}` prints them, each through the wrapper:
 Go through the whole diff first and list every behaviour it adds, changes or moves (each
 attribute, each branch, each key or column of a table). Check for each whether a case pins
 it, and only then write the verdict, so that one REJECT names every unpinned behaviour you
-found, not the first few. A value the diff only gives a name, the value itself unchanged, is
-not a behaviour to list, and needs neither a case nor a break.
+found, not the first few. Two things are not behaviours to list, and need neither a case nor
+a break: a value the diff only gives a name, the value itself unchanged; and an exception that
+a call can raise and that no code of the diff raises or catches, unless an acceptance
+criterion is about it.
 
 A break is code you change on purpose to see whether a case goes red. A behaviour whose case
 you can name by reading the tests needs no break. Write every other break as one JSON line with
