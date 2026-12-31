@@ -3218,3 +3218,31 @@ def test_6620_a_reject_with_an_empty_text_is_never_a_returned_behaviour_and_appe
     after = (wt / ".tdd" / "issue-12.md").read_text()
     assert (code, "bail.sh" in calls, after.startswith(before),
             bool(re.fullmatch(appended + "\n", after.removeprefix(before)))) == (1, False, True, True)
+
+
+def test_6660_a_reject_with_two_unpinned_lines_appends_one_diff_checked_branch_repair_step_naming_both(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    verify_branch = importlib.import_module("veri.verify_branch")
+    ledger = importlib.import_module("veri.ledger")
+    wt = tmp_path / ".tdd" / "wt" / "12"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-spec.md").write_text("spec\n")
+    (wt / ".tdd" / "verify-branch.reason").write_text(
+        "UNPINNED: a gear meshes\nUNPINNED: a spring recoils\nVERDICT: REJECT\n")
+    (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
+    (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
+    monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
+    monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
+    monkeypatch.setattr(fused, "run_script",
+                        lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
+    run_cli(verify_branch, ["12"], cwd=str(tmp_path))
+    steps = open_repairs(wt)
+    marks = [ledger.trailing_markers(step) for step in steps]
+    other_openings = tuple("- [ ] %s what verify-branch rejected" % verb
+                           for verb in ("fix", "remove the code of", "build again"))
+    assert ([("⟦diff-checked⟧" in m, "⟦passes-at-base⟧" in m) for m in marks],
+            named(steps, "a gear meshes", "a spring recoils"),
+            [step.startswith(other_openings) for step in steps]) == ([(True, False)], [True, True], [False])

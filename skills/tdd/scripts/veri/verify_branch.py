@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 import branch_review
 import detect_test_command
+import extra_code
 import fused
 import fused_step
 import github
@@ -175,13 +176,14 @@ def repair(n, wt):
         with open(os.path.join(wt, REASON), "a") as f:
             f.write("Came back after its repair: %s\n" % "; ".join(returned))
         return reject_branch(n, wt)
-    templates = ["fix " + rejected + "%s ⟦passes-at-base⟧ " + repair_mark]
     if any(ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) for step in held):
         templates = ["remove the code of " + rejected + "%s ⟦diff-checked⟧ " + repair_mark,
                      "build again " + rejected + "%s ⟦replacement⟧ " + repair_mark]
-    steps = [template % ledger.unmarked(behaviour) for behaviour in unpinned for template in templates] or [
-        "fix " + rejected + "%s ⟦diff-checked⟧ %s" % (
-            ledger.flat(plain) or "see .tdd/verify-branch.reason", repair_mark)]
+        steps = [template % ledger.unmarked(behaviour) for behaviour in unpinned for template in templates]
+    else:
+        steps = [extra_code.step(unpinned)] if unpinned else []
+    steps = steps or ["fix " + rejected + "%s ⟦diff-checked⟧ %s" % (
+        ledger.flat(plain) or "see .tdd/verify-branch.reason", repair_mark)]
     here = fused_step.StageRun("1", wt, n)
     code = fused_step.append_repair(here, steps, SUBJECT)
     return code or 1
