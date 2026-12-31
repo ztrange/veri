@@ -3964,3 +3964,20 @@ def test_an_author_attempt_leaving_the_prose_and_rows_unchanged_fails_when_its_t
     commits = [c for c in case.commands if c[:2] == ["git", "commit"]]
     assert (code, len(case.launched), len(commits)) == (1, 2, 0), (code, out, err)
     assert (failed in case.launched[1][2], failed in out) == (True, True), (case.launched, out)
+
+
+def test_a_scoped_edit_of_a_unit_whose_own_requirements_table_the_step_moved_to_a_list_exits_0_6665(tmp_path, skill_edit, run_cli):
+    unit = tmp_path / "unit.md"
+    original = ("## Widget\n\nThe widget is painted a deep blue.\n\n## Requirements\n\n"
+                "| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n")
+
+    def author(*a):
+        unit.write_text(unit.read_text().replace("deep blue", "bright blue"))
+        return 0
+
+    case = skill_edit(unit=original, listing=None, grade=(0, ""), author=author, guard=lambda unit, base, pins: [])
+
+    code, out, err = run_cli(case.step, ["--change", "brighten the widget", "--scope", "deep blue",
+                                         str(tmp_path / "issue.md"), "unit.md"], env={"VERI_SKILL_EDIT_BUDGET": "1"})
+
+    assert (code, unit.read_text()) == (0, "## Widget\n\nThe widget is painted a bright blue.\n"), (code, out, err)
