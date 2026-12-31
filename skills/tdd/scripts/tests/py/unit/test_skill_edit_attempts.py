@@ -262,3 +262,23 @@ def test_an_attempt_the_guard_answers_1_hands_the_stray_paths_it_names_to_put_ba
     attempt_verdict.judged(job, attempt)
 
     assert put_backs == ["stray.py\nother.py\n"]
+
+
+def test_a_pass_of_a_unit_and_list_left_as_given_fails_a_named_change_though_the_regrade_rewrites_the_list(
+        tmp_path, monkeypatch):
+    attempt_verdict = importlib.import_module("veri.attempt_verdict")
+    monkeypatch.chdir(tmp_path)
+    reworded = LISTING.replace("is blue", "is plain blue")
+    before = {"unit.md": UNIT_TEXT.encode(), "REQUIREMENTS.md": LISTING.encode()}
+    given = dict(before, **{"REQUIREMENTS.md": reworded.encode()})
+    (tmp_path / "unit.md").write_text(UNIT_TEXT)
+    (tmp_path / "REQUIREMENTS.md").write_text(reworded)
+
+    def regrade():
+        (tmp_path / "REQUIREMENTS.md").write_text(LISTING)
+        return None, (0, "graded\n")
+
+    attempt = attempt_verdict.Attempt(before=before, given=given, put_back=lambda named: None, regrade=regrade)
+
+    assert attempt_verdict.judged(_job(change="drop deep"), attempt) == (
+        None, (1, "FAIL: the author left the prose and the rows unchanged\n"))
