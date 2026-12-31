@@ -26,13 +26,20 @@ def draft_args(base, branch, title, body):
             "-f", "title=" + title, "-f", "body=" + body, "-q", ".html_url")
 
 
-def moved_section(body_file, text):
+def issue_file(body_file, text, suffix):
     issue = re.search(r"Closes #(\d+)", text)
-    path = issue and os.path.join(os.path.dirname(body_file), "issue-%s-moved-gaps.md" % issue[1])
+    path = issue and os.path.join(os.path.dirname(body_file), "issue-%s%s" % (issue[1], suffix))
     if not path or not os.path.exists(path):
-        return ""
+        return None
     with open(path) as f:
-        return "\n## Untested code this run only moved\n\n" + "".join("- %s\n" % gap for gap in f.read().splitlines())
+        return f.read()
+
+
+def moved_section(body_file, text):
+    gaps = issue_file(body_file, text, "-moved-gaps.md")
+    if gaps is None:
+        return ""
+    return "\n## Untested code this run only moved\n\n" + "".join("- %s\n" % gap for gap in gaps.splitlines())
 
 
 def unchecked_section(body_file):
@@ -47,12 +54,8 @@ def unchecked_section(body_file):
 
 
 def removed_section(body_file, text):
-    issue = re.search(r"Closes #(\d+)", text)
-    path = issue and os.path.join(os.path.dirname(body_file), "issue-%s.md" % issue[1])
-    if not path or not os.path.exists(path):
-        return ""
-    with open(path) as f:
-        _, heading, bullets = f.read().partition("\n## Extra code this run removed\n")
+    ledger = issue_file(body_file, text, ".md") or ""
+    _, heading, bullets = ledger.partition("\n## Extra code this run removed\n")
     return heading + bullets
 
 
