@@ -240,7 +240,7 @@ def launch_plan(argv):
     | 13| run-leaf.sh, prompt file missing            | `… the prompt file <f> does not exist`    | yes     | yes     |
     | 14| run-leaf.sh, prompt file empty              | `… the prompt file <f> is empty`          | yes     | yes     |
     | 15| `.tdd/stop` holds at-leaf or now            | `… a stop (<mode>) is pending`            | yes     | yes     |
-    | 16| any leaf with a step whose latest red has no| `… step <s> has no verify-red PASS …`     | yes     | no      |
+    | 16| develop-green, the step's latest red has no | `… step <s> has no verify-red PASS …`     | yes     | no      |
     |   | verify-red PASS, and the step is no         |                                           |         |         |
     |   | `⟦ci-repair⟧` step                          |                                           |         |         |
     | 17| verify-red/verify-green, work-tree hash not | `… the work-tree hash could not be …`     | yes     | no      |

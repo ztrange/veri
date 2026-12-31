@@ -4,7 +4,7 @@ from frozen_record import pass_marker_current, work_tree_hash
 
 
 def missing(name, step, text_of_step, repairs_ci):
-    if step and launch_evidence.red_unpassed(step) and not repairs_ci():
+    if name.startswith("develop-green") and step and launch_evidence.red_unpassed(step) and not repairs_ci():
         return f"step {step} has no verify-red PASS after its latest red leaf"
     if name.startswith(("verify-red", "verify-green")):
         if not work_tree_hash():
