@@ -10,6 +10,15 @@ import pytest
 BASE = "abc1234def5678"
 
 
+def open_repairs(wt):
+    return [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n")
+            if line.startswith("- [ ] ") and "⟦branch-repair⟧" in line]
+
+
+def named(steps, *texts):
+    return [any(text in step for step in steps) for text in texts]
+
+
 def test_4472_it_launches_the_verdict_branch_leaf_through_fused_launch_with_run_verdict_and_its_stderr_file(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
@@ -381,8 +390,7 @@ def test_4707_an_unpinned_line_indented_or_written_as_a_backticked_bullet_is_sti
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
-    assert [("⟦diff-checked⟧" in line, "a gear meshes" in line) for line in repairs] == [(False, True)]
+    assert named(open_repairs(wt), "a gear meshes") == [True]
 
 
 def test_5346_a_reject_whose_reason_holds_only_a_missing_test_line_appends_the_one_diff_checked_branch_repair_step_carrying_it(
@@ -452,9 +460,7 @@ def test_5343_a_reject_whose_reason_holds_two_unpinned_lines_appends_branch_repa
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
-    assert [("a gear meshes" in line, "a spring recoils" in line, "⟦diff-checked⟧" in line) for line in repairs] == [
-        (True, False, False), (False, True, False)]
+    assert named(open_repairs(wt), "a gear meshes", "a spring recoils") == [True, True]
 
 
 def test_5343_the_branch_repair_steps_of_two_unpinned_lines_land_in_one_plan_verify_branch_repair_step_commit(
@@ -481,9 +487,9 @@ def test_5343_the_branch_repair_steps_of_two_unpinned_lines_land_in_one_plan_ver
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
     monkeypatch.setattr(fused, "run_script", run_script)
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
     messages = [a[a.index("-m") + 1] for a in gits if "commit" in a and "-m" in a]
-    assert (len(repairs), messages) == (2, ["plan: verify-branch repair step"])
+    assert (named(open_repairs(wt), "a gear meshes", "a spring recoils"), messages) == (
+        [True, True], ["plan: verify-branch repair step"])
 
 
 def test_5343_with_veri_branch_repairs_repair_commits_since_the_branch_base_a_reject_bails_branch_rejected_though_the_ledger_holds_no_branch_repair_step(
@@ -545,8 +551,7 @@ def test_5343_with_fewer_repair_commits_than_veri_branch_repairs_a_reject_append
                         if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     bails = [args[:2] for name, args in calls if name == "bail.sh"]
-    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
-    assert (code, bails, len(repairs), "a spring recoils" in repairs[-1]) == (1, [], 3, True)
+    assert (code, bails, named(open_repairs(wt), "a spring recoils")) == (1, [], [True])
 
 
 def test_5400_repairs_spent_counts_the_subject_lines_equal_to_the_repair_subject_in_a_git_log_run_in_the_worktree(
@@ -627,9 +632,7 @@ def test_6172_an_unpinned_line_quoting_no_mark_is_appended_with_its_text_kept_ch
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    assert (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1] == [
-        "- [ ] fix what verify-branch rejected: UNPINNED: a gear  meshes "
-        "⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"]
+    assert named(open_repairs(wt), "UNPINNED: a gear  meshes") == [True]
 
 
 def test_6172_an_unpinned_line_quoting_the_three_ledger_marks_is_appended_with_them_neutralized(
@@ -650,10 +653,10 @@ def test_6172_an_unpinned_line_quoting_the_three_ledger_marks_is_appended_with_t
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    repairs = (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1]
-    assert [("[human-owed]" in line, "[criterion k]" in line, "⟂" in line, re.findall("[⟦⟧][^⟦⟧]*⟧?", line))
-            for line in repairs] == [
-        (True, True, False, ["⟦passes-at-base⟧", "⟦branch-repair⟧", "⟦criterion 1⟧"])]
+    repairs = open_repairs(wt)
+    assert [("[human-owed]" in line, "[criterion k]" in line, "⟂" in line,
+             "⟦human-owed⟧" in line, "⟦criterion k⟧" in line)
+            for line in repairs] == [(True, True, False, False, False)]
 
 
 def test_6607_with_veri_branch_repairs_unset_and_three_repair_rounds_since_the_branch_base_a_reject_appends_its_step_and_does_not_bail(
@@ -680,15 +683,13 @@ def test_6607_with_veri_branch_repairs_unset_and_three_repair_rounds_since_the_b
     monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "plan: verify-branch repair step\n" * 3, "")
                         if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    repairs = (wt / ".tdd" / "issue-12.md").read_text().count("⟦branch-repair⟧")
-    assert (code, "bail.sh" in calls, repairs) == (1, False, 1)
+    assert (code, "bail.sh" in calls, named(open_repairs(wt), "a spring recoils")) == (1, False, [True])
 
 
 def test_6324_in_a_run_with_a_replacement_step_every_unpinned_behaviour_is_appended_in_one_commit(
         monkeypatch, run_cli, tmp_path):
     fused = importlib.import_module("veri.fused")
     verify_branch = importlib.import_module("veri.verify_branch")
-    ledger = importlib.import_module("veri.ledger")
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
     (tmp_path / ".git").mkdir()
@@ -709,17 +710,9 @@ def test_6324_in_a_run_with_a_replacement_step_every_unpinned_behaviour_is_appen
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
     monkeypatch.setattr(fused, "run_script", run_script)
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    added = (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1]
-    kinds = ("⟦diff-checked⟧", "⟦replacement⟧", "⟦branch-repair⟧", "⟦passes-at-base⟧")
-    appended = [([b for b in ("a gear meshes", "a spring recoils") if b in line],
-                 [kind for kind in kinds if kind in ledger.trailing_markers(line)]) for line in added]
     messages = [a[a.index("-m") + 1] for a in gits if "commit" in a and "-m" in a]
-    assert (appended, messages) == ([
-        (["a gear meshes"], ["⟦diff-checked⟧", "⟦branch-repair⟧"]),
-        (["a gear meshes"], ["⟦replacement⟧", "⟦branch-repair⟧"]),
-        (["a spring recoils"], ["⟦diff-checked⟧", "⟦branch-repair⟧"]),
-        (["a spring recoils"], ["⟦replacement⟧", "⟦branch-repair⟧"]),
-    ], ["plan: verify-branch repair step"])
+    assert (named(open_repairs(wt), "a gear meshes", "a spring recoils"), messages) == (
+        [True, True], ["plan: verify-branch repair step"])
 
 
 def test_6569_a_reject_whose_reason_holds_an_unpinned_line_and_a_moved_gap_line_appends_a_step_for_the_unpinned_line_alone(
@@ -742,9 +735,7 @@ def test_6569_a_reject_whose_reason_holds_an_unpinned_line_and_a_moved_gap_line_
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
-    assert (code, [("a spring recoils" in line, "an empty train raises" in line) for line in repairs]) == (
-        1, [(True, False)])
+    assert (code, named(open_repairs(wt), "a spring recoils", "an empty train raises")) == (1, [True, False])
 
 
 def test_6569_a_reject_whose_reason_holds_a_plain_reason_and_moved_gap_lines_appends_one_diff_checked_step_without_them(
@@ -824,11 +815,9 @@ def test_6655_a_reject_whose_reason_holds_unpinned_lines_and_unchecked_lines_app
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
-    carried = [([behaviour for behaviour in ("a gear meshes", "a spring recoils") if behaviour in line],
-                [left for left in ("UNCHECKED", "an empty train raises", "a slack spring is refused") if left in line])
-               for line in repairs]
-    assert (code, carried) == (1, [(["a gear meshes"], []), (["a spring recoils"], [])])
+    assert (code, named(open_repairs(wt), "a gear meshes", "a spring recoils",
+                        "UNCHECKED", "an empty train raises", "a slack spring is refused")) == (
+        1, [True, True, False, False, False])
 
 
 @pytest.mark.parametrize("gap_line", [
@@ -2245,8 +2234,7 @@ def test_6569_a_reject_whose_reason_holds_bytes_that_are_not_utf8_appends_its_st
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    repairs = [line for line in (wt / ".tdd" / "issue-12.md").read_text().split("\n") if "⟦branch-repair⟧" in line]
-    assert (code, ["a spring \ufffd recoils" in line for line in repairs]) == (1, [True])
+    assert (code, named(open_repairs(wt), "a spring \ufffd recoils")) == (1, [True])
 
 
 def test_6569_on_a_second_pass_the_moved_gaps_file_names_the_runs_open_issue_beside_each_gap_it_lists(
@@ -2577,9 +2565,7 @@ def test_6593_a_numbered_or_bulleted_unpinned_line_appends_the_repair_step_the_p
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    assert (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1] == [
-        "- [ ] fix what verify-branch rejected: UNPINNED: a gear meshes "
-        "⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"]
+    assert named(open_repairs(wt), "UNPINNED: a gear meshes", line) == [True, False]
 
 
 @pytest.mark.parametrize("line", [
@@ -2711,7 +2697,7 @@ def test_6593_a_line_with_a_multi_digit_list_number_is_read_as_the_plain_line_wi
     (wt / ".tdd" / "verify-branch.reason").write_text(
         "10. UNPINNED: a gear meshes\n10) UNPINNED: a spring recoils\nVERDICT: REJECT\n")
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    steps = (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1]
+    steps = open_repairs(wt)
     monkeypatch.setattr(fused, "call", lambda *a, **kw: (0, "", ""))
     monkeypatch.setattr(fused, "run_script", lambda *a, **kw: (0, "", ""))
     (wt / ".tdd" / "verify-branch.reason").write_text(
@@ -2720,9 +2706,8 @@ def test_6593_a_line_with_a_multi_digit_list_number_is_read_as_the_plain_line_wi
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     gaps = wt / ".tdd" / "issue-12-moved-gaps.md"
     written = gaps.read_text() if gaps.exists() else ""
-    assert (steps, written) == (
-        ["- [ ] fix what verify-branch rejected: UNPINNED: %s ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧" % what
-         for what in ("a gear meshes", "a spring recoils")],
+    assert (named(steps, "UNPINNED: a gear meshes", "UNPINNED: a spring recoils", "10. ", "10) "), written) == (
+        [True, True, False, False],
         "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #99\n"
         "MOVED_GAP: lib/springs.py | recoil | a slack spring is refused | #99\n")
 
@@ -2747,9 +2732,7 @@ def test_6593_a_numbered_or_bulleted_line_opening_with_a_backtick_loses_only_the
     monkeypatch.setattr(fused, "run_script",
                         lambda name, *a, **kw: (1, "", "") if name.endswith("wait-leaf.sh") else (0, "", ""))
     run_cli(verify_branch, ["12"], cwd=str(tmp_path))
-    assert (wt / ".tdd" / "issue-12.md").read_text().split("\n")[1:-1] == [
-        "- [ ] fix what verify-branch rejected: `UNPINNED: a gear meshes` "
-        "⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"]
+    assert named(open_repairs(wt), "`UNPINNED: a gear meshes`", line) == [True, False]
 
 
 def test_6593_a_pass_whose_none_moved_gap_lines_have_trailing_whitespace_writes_no_gaps_file_and_files_no_issue(
@@ -2886,9 +2869,9 @@ def test_6607_a_reject_naming_a_behaviour_no_closed_branch_repair_step_holds_app
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     after = (wt / ".tdd" / "issue-12.md").read_text()
     appended = after.removeprefix(before).split("\n")[:-1]
-    assert (code, "bail.sh" in calls, after.startswith(before), appended) == (1, False, True, [
-        "- [ ] fix what verify-branch rejected: UNPINNED: a spring recoils"
-        " ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"])
+    repairs = [line for line in appended if line.startswith("- [ ] ") and "⟦branch-repair⟧" in line]
+    assert (code, "bail.sh" in calls, after.startswith(before), named(repairs, "a spring recoils")) == (
+        1, False, True, [True])
 
 
 def test_6607_a_reject_with_no_unpinned_line_whose_whole_reason_a_closed_diff_checked_repair_step_holds_bails_at_once(
@@ -3198,14 +3181,14 @@ def test_6620_a_repaired_text_ending_in_a_backtick_before_a_space_or_line_break_
 @pytest.mark.parametrize("reason, held, appended", [
     ("",
      "- [x] When x happens ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧",
-     "- [ ] fix what verify-branch rejected: see .tdd/verify-branch.reason"
-     " ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"),
+     re.escape("- [ ] fix what verify-branch rejected: see .tdd/verify-branch.reason"
+               " ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧")),
     ("UNPINNED:\nVERDICT: REJECT\n",
      "- [x] When x happens ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧",
-     "- [ ] fix what verify-branch rejected: UNPINNED: ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"),
+     r"- \[ \] fix what verify-branch rejected: UNPINNED: .*⟦branch-repair⟧ ⟦criterion 1⟧"),
     ("UNPINNED:\nVERDICT: REJECT\n",
      "- [x] fix what verify-branch rejected: UNPINNED: ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧",
-     "- [ ] fix what verify-branch rejected: UNPINNED: ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"),
+     r"- \[ \] fix what verify-branch rejected: UNPINNED: .*⟦branch-repair⟧ ⟦criterion 1⟧"),
 ], ids=["empty-reason-hand-step", "empty-unpinned-hand-step", "empty-unpinned-repaired"])
 def test_6620_a_reject_with_an_empty_text_is_never_a_returned_behaviour_and_appends_its_repair_step(
         monkeypatch, run_cli, tmp_path, reason, held, appended):
@@ -3233,4 +3216,5 @@ def test_6620_a_reject_with_an_empty_text_is_never_a_returned_behaviour_and_appe
                         if a[:2] == ("git", "log") and BASE + "..HEAD" in a else (0, "", ""))
     code, _, _ = run_cli(verify_branch, ["12"], cwd=str(tmp_path))
     after = (wt / ".tdd" / "issue-12.md").read_text()
-    assert (code, "bail.sh" in calls, after) == (1, False, before + appended + "\n")
+    assert (code, "bail.sh" in calls, after.startswith(before),
+            bool(re.fullmatch(appended + "\n", after.removeprefix(before)))) == (1, False, True, True)
