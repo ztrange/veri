@@ -1708,6 +1708,26 @@ def test_a_failing_go_tool_cover_leaves_functions_tested_out_and_names_it_with_i
             exit_code_named) == (0, 1, 0, False, [True])
 
 
+def test_the_stderr_line_for_functions_tested_of_a_failed_cover_report_gives_the_reason_go_tool_cover_exited_n(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+             "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: (0, "", ""),
+                            "go tool cover": (7, "", "cover: bad profile\n")},
+                           default=(1, "", ""))
+
+    _, _, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    reasons = [line.partition("functions_tested left out: ")[2] for line in err.splitlines()
+               if re.search(r"\bfunctions_tested\b", line)]
+    assert reasons == ["go tool cover exited 7"]
+
+
 def test_a_failing_go_list_leaves_build_bytes_out_and_names_it_with_that_failure_not_a_missing_main_package(
         codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
