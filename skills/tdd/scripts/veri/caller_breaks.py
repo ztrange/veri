@@ -76,7 +76,7 @@ def start_check(step_run, rows, tests):
     with open(os.path.join(wt, BREAKS), "w") as f:
         for row in rows:
             f.write(json.dumps(row) + "\n")
-    command = command_after(n, wt, report_of(step_run), tests)
+    command = command_after(n, wt, tests)
     fused.checked(LABEL, DETACH, "start", LOOK, fused.script("break-check.sh"), BREAKS, *tests, "--",
                   *command, cwd=wt)
 
@@ -112,14 +112,12 @@ def start_again(step_run):
     return True
 
 
-def command_after(n, wt, report, tests):
-    """The fast command, after the covering and kept pin files' own run where one command can name them."""
+def command_after(n, wt, tests):
+    """The fast command, after the covering files' own run where one command can name them."""
     fast = fused.read_settled(run_start.preflight_file(n))["fast_cmd"]
     command = run_line.argv(fast)
-    kept = re.findall(r"^KEPT_PIN: (.+?)::", report, re.MULTILINE)
-    paths = tests + kept
-    changed = green_half.changed_command(wt, fused_step.branch_base(LABEL, wt, n), paths)
-    if changed and any(path in word for path in paths for word in changed):
+    changed = green_half.changed_command(wt, fused_step.branch_base(LABEL, wt, n), tests)
+    if changed and any(path in word for path in tests for word in changed):
         script = ('o=$(%s); r=$?; printf "%%s\\n" "$o"; [ $r = 0 ] || '
                   'printf "%%s\\n" "$o" | grep -qxF %s || exit $r; %s')
         command = ["sh", "-c", script % (shlex.join(changed), shlex.quote(run_line.NO_RESULT), shlex.join(command))]
