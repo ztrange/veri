@@ -365,3 +365,30 @@ def test_merge_lock_sh_take_in_a_linked_worktree_of_a_bare_repository_exits_2_an
 
     assert (taken.returncode, "main working tree cannot be found" in taken.stderr,
             (tmp_path / ".tdd").exists(), (tmp_path / "bare.git" / ".tdd").exists()) == (2, True, False, False)
+
+
+@pytest.mark.process("merge-lock.sh take and git two levels below a scratch checkout whose .git is a file")
+@pytest.mark.parametrize("layout", ["submodule", "separate-git-dir"])
+def test_merge_lock_sh_take_two_levels_below_a_checkout_whose_dot_git_is_a_file_takes_the_lock_of_the_checkout_6671(
+        tmp_path, layout):
+    def git(cwd, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always", *args],
+                       cwd=cwd, check=True, stdin=subprocess.DEVNULL, capture_output=True)
+
+    if layout == "submodule":
+        git(tmp_path, "init", "-q", "library")
+        git(tmp_path / "library", "commit", "-q", "--allow-empty", "-m", "i")
+        git(tmp_path, "init", "-q", "super")
+        git(tmp_path / "super", "submodule", "add", "-q", str(tmp_path / "library"), "lib/sub")
+        checkout = tmp_path / "super" / "lib" / "sub"
+    else:
+        (tmp_path / "elsewhere").mkdir()
+        git(tmp_path, "init", "-q", "--separate-git-dir", str(tmp_path / "elsewhere" / ".git"), "sep")
+        checkout = tmp_path / "sep"
+    below = checkout / "one" / "two"
+    below.mkdir(parents=True)
+
+    taken = subprocess.run(["/bin/sh", str(SCRIPTS / "merge-lock.sh"), "take", "--pid", str(os.getpid())], cwd=below,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+
+    assert (taken.returncode, (checkout / ".tdd" / "merge.lock" / "holder").is_file()) == (0, True)
