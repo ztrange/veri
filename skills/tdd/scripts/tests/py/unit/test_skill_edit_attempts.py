@@ -249,3 +249,16 @@ def test_an_attempt_the_guard_refuses_is_answered_by_the_guard_without_a_scope_c
     assert (attempt_verdict.judged(job, attempt), regrades) == ((None, guarded), [])
     if guarded[0] == 2:
         assert put_backs == []
+
+
+def test_an_attempt_the_guard_answers_1_hands_the_stray_paths_it_names_to_put_back_once():
+    attempt_verdict = importlib.import_module("veri.attempt_verdict")
+    put_backs = []
+    attempt = attempt_verdict.Attempt(before={}, given={}, put_back=put_backs.append,
+                                      regrade=lambda: (None, (0, "graded\n")))
+    job = _job()
+    job.guard = lambda: (1, "stray.py\nother.py\n")
+
+    attempt_verdict.judged(job, attempt)
+
+    assert put_backs == ["stray.py\nother.py\n"]
