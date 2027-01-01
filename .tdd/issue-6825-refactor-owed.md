@@ -7,3 +7,4 @@
 taken | Mysterious Name: Change Function Declaration — `short_form` in `script_help.py` returns the first sentence and every exit-code sentence before any are dropped to fit the limit, so it is not the short form; rename it to say it returns the candidate sentences
 applied | b2513dd20c69fd51022a6512d4e03f634baa7451 | Mysterious Name: Change Function Declaration — `short_form` in `script_help.py` returns the first sentence and every exit-code sentence before any are dropped to fit the limit, so it is not the short form; rename it to say it returns the candidate sentences	refactor: rename short_form to candidate_sentences (#6825)
 taken | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
