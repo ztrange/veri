@@ -57,3 +57,21 @@ def test_main_prints_nothing_and_exits_0_when_no_file_new_since_the_base_is_over
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, out) == (0, ""), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_does_not_print_an_over_long_file_renamed_and_edited_since_the_base_under_diff_renames_false(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    repo_builder.git(repo, "config", "diff.renames", "false")
+    body = "".join(f"line {number}\n" for number in range(301))
+    base = repo_builder.commit_all(repo, "base", **{"old.py": body})
+    (repo / "old.py").unlink()
+    repo_builder.commit_all(repo, "move", **{
+        "moved.py": body.replace("line 150\n", "changed\n"),
+        "long.py": lines(301),
+    })
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, out.splitlines()) == (1, ["long.py 301 300"]), err
