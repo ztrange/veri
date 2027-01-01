@@ -171,8 +171,11 @@ def main_tree_from_files(start=None):
     common, worktree = linked
 
     def leads_to_common(candidate):
+        return os.path.realpath(gitdir_of(candidate)) == os.path.realpath(common)
+
+    def readably_leads_to_common(candidate):
         try:
-            return os.path.realpath(gitdir_of(candidate)) == os.path.realpath(common)
+            return leads_to_common(candidate)
         except UnicodeDecodeError:
             return False
 
@@ -181,7 +184,7 @@ def main_tree_from_files(start=None):
         if not leads_to_common(checkout):
             raise FileNotFoundError(f"{lost} {checkout} is not its checkout")
         return checkout
-    above = _first_upward(directory, leads_to_common)
+    above = _first_upward(directory, readably_leads_to_common)
     if leads_to_common(above):
         return above
     common = os.path.normpath(common)
