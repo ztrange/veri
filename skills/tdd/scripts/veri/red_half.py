@@ -69,8 +69,9 @@ def run(n):
     if step is None or refused(step):
         sys.stderr.write("red-half.sh: %s\n" % ("no open step" if step is None else "a step its prose runs: " + step))
         return 2
-    if os.path.exists(os.path.join(wt, DISCARDED % n)) and read(wt, DISCARDED % n).partition("\n")[0] == step:
-        fused.checked(RED_2, fused.script("discard-passing.sh"), n, cwd=wt)
+    record = read(wt, DISCARDED % n).split("\n") if os.path.exists(os.path.join(wt, DISCARDED % n)) else [""]
+    if record[0] == step:
+        discard(n, wt, record[1])
         raise pin_passed({"target_test": ""})
     resumed = fused.load_wait(wt, n, NAME, step)
     at, values = resumed if resumed is not None else (LEAF, develop(n, wt, settled, step))
@@ -83,7 +84,7 @@ def run(n):
         waited(ctx, RED_2, VERDICT_PIN)
     retires = at in (VERDICT_PIN, PIN_SKIPPED) and not green_follows(step, values)
     if retires and values["test_path"] is not None and not replaces_case.is_replaces_case_step(step):
-        fused.checked(RED_2, fused.script("discard-passing.sh"), n, cwd=wt)
+        discard(n, wt, values["target_test"])
     if retires:
         raise pin_passed(values)
     if at == VERDICT_RED:
@@ -147,6 +148,13 @@ def judge(where, ctx, settled, verdict):
 
 def pin_passed(values):
     return fused.Stop(RED_2, "verify-pin PASS: " + values["target_test"], 1)
+
+
+def discard(n, wt, target):
+    """discard-passing.sh, stopping on the early-code line when it says it inserted that step."""
+    said = fused.checked(RED_2, fused.script("discard-passing.sh"), n, cwd=wt)
+    if "early-code step inserted" in said:
+        raise fused.Stop(RED_2, "verify-pin PASS, early-code step inserted: " + target, 1)
 
 
 def pin(ctx, settled):

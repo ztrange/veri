@@ -380,6 +380,17 @@ def test_6739_a_discard_cut_off_before_the_tick_is_finished_with_no_develop_red_
     assert code == 1 and out.splitlines()[-1].startswith("stopped at 2 verify-pin PASS: "), out
 
 
+@pytest.mark.parametrize("cut_off, target", [(False, "tests/test_a.py::test_one"), (True, "tests/test_b.py::test_cut")])
+def test_6741_a_discard_passing_that_inserted_an_early_code_step_stops_on_the_early_code_line(red, cut_off, target):
+    if cut_off:
+        (red.wt / ".tdd" / "issue-12-discarded").write_text("%s\n%s\n1\n" % (STEP, target))
+    answers = {("discard-passing.sh", None): (0, "retired\nearly-code step inserted\n")}
+    code, out, err, fake = red(fake=Fake(answers, report=REPORT.replace("FAILS", "PASSES")))
+
+    assert (code, out.splitlines()[-1]) == (
+        1, "stopped at 2 verify-pin PASS, early-code step inserted: " + target), (out, err)
+
+
 def test_6739_a_discarded_record_naming_another_step_launches_develop_red_with_no_discard(red):
     (red.wt / ".tdd" / "issue-12-discarded").write_text("zero ⟦criterion 1⟧\ntests/test_a.py::test_one\n1\n")
     code, out, err, fake = red(fake=Fake(DEVELOP_ONLY))
