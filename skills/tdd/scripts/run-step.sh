@@ -8,6 +8,7 @@
 #          A half stopped by its verifier's REJECT (.tdd/verdict-<phase>.exit holding 1) is handed to
 #          revise.sh <n> <phase>, the half called again on its 0; its other codes stop on seam=revise (3: call again)
 #          green-half.sh exiting 1 with its rejected record's at=copied-code.sh goes to revise.sh <n> green, never reroute.sh
+#          A stage's NEEDS_VALUE: stop ends on that stage's seam, never revise.sh or reroute.sh
 #          red-half.sh exiting 1 with its rejected record left for the open step is handed to revise.sh <n> red too
 #          step-close.sh exiting 1 with a refactor-half rejected record for the step goes to revise.sh <n> refactor,
 #          then refactor-half.sh and step-close.sh again
