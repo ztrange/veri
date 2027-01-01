@@ -126,10 +126,14 @@ def post_revise(issue, phase, attempt):
     return send_parts(Comment(issue, "revise", body))
 
 
+def pin_reason():
+    return f"verify-pin — {SWITCHED_OFF}\n" if verdict_file("pin") == "skipped" else verdict_reason("pin")
+
+
 def post_pin(issue):
     """PIN.md's PASS mirror: the step just pinned, the last done one, and why it already holds."""
     done = [r for r in read_steps(issue) if r.state == "done"]
-    reason = f"verify-pin — {SWITCHED_OFF}\n" if verdict_file("pin") == "skipped" else verdict_reason("pin")
+    reason = pin_reason()
     record = read_or_empty(run_dir.run_file(".", "fails-at-base.record")).splitlines()
     notes = {(done[-1].text, "1"): "The test passed before the run too.",
              (done[-1].text, "2"): "The check against the code from before the run gave no result."}
@@ -145,7 +149,7 @@ def post_retire(issue):
     if not retired:
         print(f"comment.sh: the ledger of #{issue} holds no retired step", file=sys.stderr)
         return 2
-    body = f"### 🪦 Retired — {retired[-1].text}\n\n{verdict_reason('pin')}"
+    body = f"### 🪦 Retired — {retired[-1].text}\n\n{pin_reason()}"
     record = read_or_empty(run_dir.issue_file(".", issue, "-discarded")).splitlines()
     if record and record[0] == body_of(retired[-1].text):
         origin = {"1": "The code it tests was there before the run.",
