@@ -412,3 +412,19 @@ def test_main_without_full_keeps_the_closing_line_plain_when_the_uncuttable_sent
     kept = ["- `$S/huge.sh` reads.", stated]
     closing = "Whole entry: script-help.sh huge.sh --full"
     assert (nothing_dropped, one_dropped) == ([*kept, closing], [*kept, "Text left out. " + closing])
+
+
+def test_main_without_full_keeps_a_codes_own_sentence_over_a_later_regex_digit_or_setting_value_6825(
+        run_cli, script_help, tmp_path, monkeypatch):
+    own = ["Exit 0 = PASS.", "Exit 1 = REJECT."]
+    later = ["A sha that is not `^[0-9a-f]{7,40}$` exits 2.",
+             "A `VERI_CI_ON_PR` other than `1` or empty is an **exit 2**."]
+    after = [f"Exit 2 is case {number:03} of the run." for number in range(120)]
+    sentences = ["`$S/demo.sh` reads.", *own, *later, *after]
+    (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, _ = run_cli(script_help, ["demo.sh"])
+
+    lines = out.splitlines()
+    assert (code, [sentence for sentence in own if sentence in lines], len(out) <= 3000) == (0, own, True)
