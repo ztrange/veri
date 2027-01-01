@@ -187,6 +187,25 @@ def _refused(argv):
     return len(argv) > 2 and argv[2] != "" and entry.whole_number(argv[2], minimum=0) is None
 
 
+def _start(name, command, exit_file, pid_file):
+    rerun_pid_file = f".tdd/{name}.rerun.pid"
+    if os.path.isfile(rerun_pid_file):
+        _stop_group(rerun_pid_file)
+    for stale in (exit_file, f".tdd/{name}.rerun.exit", rerun_pid_file):
+        try:
+            os.unlink(stale)
+        except FileNotFoundError:
+            pass
+    limit = tunables.pop("VERI_DETACH_LIMIT")
+    with open(f".tdd/{name}.out", "w") as out:
+        pid = detach.start(["sh", "-c", WRAPPER, exit_file, *command], subprocess.DEVNULL, out, out)
+    pid_file_module.record(pid_file, pid)
+    if limit:
+        detach.start([sys.executable, __file__, "limit", name, limit], subprocess.DEVNULL, subprocess.DEVNULL,
+                     subprocess.DEVNULL)
+    return 0
+
+
 def main(argv):
     if argv[:1] == ["rerun"] and len(argv) == 3:
         return rerun_alone.rerun(argv[1], argv[2])
@@ -210,22 +229,7 @@ def main(argv):
     exit_file, pid_file = f".tdd/{name}.exit", f".tdd/{name}.pid"
     if mode == "wait":
         return _wait(_WaitRequest(exit_file, pid_file, rest[0] if rest and rest[0] else "590", alone, total))
-    rerun_pid_file = f".tdd/{name}.rerun.pid"
-    if os.path.isfile(rerun_pid_file):
-        _stop_group(rerun_pid_file)
-    for stale in (exit_file, f".tdd/{name}.rerun.exit", rerun_pid_file):
-        try:
-            os.unlink(stale)
-        except FileNotFoundError:
-            pass
-    limit = tunables.pop("VERI_DETACH_LIMIT")
-    with open(f".tdd/{name}.out", "w") as out:
-        pid = detach.start(["sh", "-c", WRAPPER, exit_file, *rest], subprocess.DEVNULL, out, out)
-    pid_file_module.record(pid_file, pid)
-    if limit:
-        detach.start([sys.executable, __file__, "limit", name, limit], subprocess.DEVNULL, subprocess.DEVNULL,
-                     subprocess.DEVNULL)
-    return 0
+    return _start(name, rest, exit_file, pid_file)
 
 
 if __name__ == "__main__":
