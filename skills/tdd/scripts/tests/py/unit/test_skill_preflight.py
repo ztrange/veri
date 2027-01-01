@@ -29,6 +29,7 @@ MECHANICAL_READERS = (
     "test_the_guard_reports_no_unpointed_send_in_the_real_skill_md_2075",
     "test_the_guard_reports_no_misplaced_bail_pointer_in_the_real_skill_md_2075",
     "test_the_send_scoped_placement_check_finds_no_misplaced_pointer_in_skill_md_or_any_event_file_2339",
+    "test_6735_a_needs_value_report_stops_it_naming_the_value",
 )
 NAMES_PREFLIGHT = re.compile(r"^PREFLIGHT$|#+ .*[Pp]reflight|#+ 0\.|Preflight —")
 NAMES_SKILL = re.compile(r"(?<!VERI_)SKILL")
