@@ -75,6 +75,9 @@ def test_ci_yml_gates_file_length_step_fails_naming_only_the_new_long_file_of_a_
     for earlier in ("uses: actions/checkout@", "uses: actions/setup-python@"):
         assert any(earlier in text for text in texts[:at]), earlier
     assert any(block(step, "run") == "make test" for step in steps[at + 1:])
+    job = re.search(r"(?ms)^  gates:$(.*?)(?=^  [^\s#]|\Z)", CI_YML.read_text(encoding="utf-8")).group(1)
+    tolerated = [block(steps[at], "continue-on-error"), *re.findall(r"(?m)^    continue-on-error:(.*)$", job)]
+    assert tolerated == [""]
 
     repo = repo_builder.new_repo(tmp_path / "repo")
     repo_builder.commit_all(repo, "base", **{"untouched.py": lines(600), "recorded.py": lines(600)})
