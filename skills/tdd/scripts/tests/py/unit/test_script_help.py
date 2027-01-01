@@ -154,3 +154,30 @@ def test_main_without_full_ends_no_sentence_at_a_full_stop_in_a_code_span_or_bef
             "A name, e.g. a step, makes it exit 2. "
             "It prints `Done. Then stop` and exits 0.")
     assert (code, " ".join(body.split()).removeprefix("- ")) == (0, kept)
+
+
+def test_main_without_full_cuts_a_short_form_over_3000_characters_at_a_sentence_and_says_exit_codes_left_out_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    many = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
+    huge = "Exit 2 means " + "very " * 700 + "late."
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/many.sh` reads.\n" + "".join(f"  {sentence}\n" for sentence in many)
+        + f"- `$S/huge.sh` reads.\n  Exit 0 is a pass.\n  {huge}\n  A 3 is idle.\n"
+        + "- `$S/small.sh` reads.\n  It keeps a long cache of every step that it has read.\n  Exit 0 is a pass.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    runs = [run_cli(script_help, [name]) for name in ("many.sh", "huge.sh", "small.sh")]
+
+    (many_body, many_closing), (huge_body, huge_closing), (_, small_closing) = [
+        out.rstrip("\n").rpartition("\n")[::2] for _, out, _ in runs]
+    kept = " ".join(many_body.split()).removeprefix("- ")
+    count = kept.count("Exit 1")
+    length = len(runs[0][1].rstrip("\n"))
+    assert [code for code, _, _ in runs] == [0, 0, 0]
+    assert length <= 3000 < length + 1 + len(many[0])
+    assert kept == " ".join(["`$S/many.sh` reads.", *many[:count]])
+    assert " ".join(huge_body.split()).removeprefix("- ") == "`$S/huge.sh` reads. Exit 0 is a pass."
+    for name, closing in (("many.sh", many_closing), ("huge.sh", huge_closing)):
+        assert f"script-help.sh {name} --full" in closing
+        assert "exit codes" in closing.lower() and "left out" in closing.lower()
+    assert "script-help.sh small.sh --full" in small_closing and "left out" not in small_closing.lower()
