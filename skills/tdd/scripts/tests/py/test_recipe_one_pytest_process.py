@@ -390,16 +390,24 @@ def test_make_test_with_tests_naming_a_missing_file_exits_2_names_it_and_runs_no
 
 
 @pytest.mark.timeout(60)
-@pytest.mark.process("make -n test started for real, naming entries that select no suite, a spaced id and an unclosed bracket's tail")
+@pytest.mark.process("make -n test started for real, naming entries that select no suite, a spaced id and an unclosed bracket tail, and the printed recipe run with bash")
 def test_make_n_test_hands_refused_entries_whole_and_literally_to_the_refusal_loop_6513(tmp_path):
     tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
     refused = [PY, "test_row[range holds no line]", "nosuch$x"]
     # a name can be misread after an unbalanced bracket: unbalanced ids follow the balanced, the unclosed one comes last
     named = " ".join([SMALL] + refused + [row("fails with spaces"), row("x [y"), "bogus", row("z")])
-    ran = subprocess.run(["make", "-n", "-C", str(tree), "test", "TESTS=" + named], env=names_env(log),
+    env = names_env(log)
+    env.pop("x", None)
+    ran = subprocess.run(["make", "-n", "--no-print-directory", "-C", str(tree), "test", "TESTS=" + named], env=env,
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, handed_on(ran.stdout)) == \
-        (0, ([SMALL, row("fails with spaces"), row("x [y"), row("z")], refused + ["bogus"])), ran.stdout + ran.stderr
+    leg = ran.stdout.split("tests/leg/pytest_leg.py ", 1)[1].split(" < /dev/null", 1)[0]
+    assert (ran.returncode, [word for word in shell_words(leg) if ".py" in word]) == \
+        (0, [SMALL, row("fails with spaces"), row("x [y"), row("z")]), ran.stdout + ran.stderr
+    # bash, not sh: dash will not define a function named exit, and the first refusal would hide the rest
+    every = subprocess.run(["bash", "-c", "exit() { :; }\n" + ran.stdout], cwd=tree, env=env,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert [line for line in every.stderr.splitlines() if line.startswith("refusing: ")] == \
+        ["refusing: %s selects no suite" % name for name in refused + ["bogus"]], every.stdout + every.stderr
 
 
 @pytest.mark.timeout(60)
