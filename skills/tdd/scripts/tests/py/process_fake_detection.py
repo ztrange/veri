@@ -1,6 +1,6 @@
 """Which test source installs its own fake on `subprocess`: the detection behind unit/test_local_process_fakes.py.
 
-A pure function over source text, kept out of the audit file so the audit itself only queries the shared tests_py_index."""
+A pure function over source text, kept out of the rule's file; unit/test_shared_test_file_rules.py applies it to the real test files."""
 import ast
 
 PROCESS_STARTERS = ("run", "Popen", "check_output", "check_call", "call", "getoutput", "getstatusoutput")

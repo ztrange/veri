@@ -18,10 +18,10 @@ import pytest
 from process_fake_detection import installs_a_subprocess_fake
 
 # The test files (paths under tests/py, sorted, ONE per line) that still install their own fake on subprocess. Migrate a
-# file to conftest's fake_processes (see its docstring) and delete its line: a listed file that no longer installs one
-# fails the second case below. Entries may be removed, NEVER added: a new case answers its processes with
-# fake_processes.answers(...), which matches a command line, records the call and fails an unexpected one loudly. One
-# line per file keeps parallel migrations from conflicting. The reason says what the fake does, from the migration
+# file to conftest's fake_processes (see its docstring) and delete its line: unit/test_shared_test_file_rules.py fails on
+# a listed file that no longer installs one. Entries may be removed, NEVER added; it also fails on a file not listed that
+# installs one: a new case answers its processes with fake_processes.answers(...), which matches a command line, records
+# the call and fails an unexpected one loudly. One line per file keeps parallel migrations from conflicting. The reason says what the fake does, from the migration
 # inventory; "not inventoried" marks a file found only once the audit counted installs rather than names.
 FILES_WITH_A_LOCAL_PROCESS_FAKE = {
     "test_detach_leaf.py": "not inventoried",
@@ -43,9 +43,9 @@ FILES_WITH_A_LOCAL_PROCESS_FAKE = {
 EXEMPT = ("conftest.py",)
 
 
-def _files_installing_a_local_process_fake(tests_py_index):
+def _files_installing_a_local_process_fake(entries):
     found = []
-    for entry in tests_py_index:
+    for entry in entries:
         relative = _relative(entry.path)
         if relative not in EXEMPT and installs_a_subprocess_fake(entry.text):
             found.append(relative)
@@ -88,24 +88,6 @@ def test_a_replacement_installed_on_subprocess_is_a_local_process_fake(source):
 ])
 def test_a_fake_that_starts_no_subprocess_install_is_not_a_local_process_fake(source):
     assert not installs_a_subprocess_fake(source)
-
-
-@pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
-def test_no_test_file_outside_the_list_installs_its_own_fake_on_subprocess(tests_py_index):
-    unlisted = [path for path in _files_installing_a_local_process_fake(tests_py_index)
-                if path not in FILES_WITH_A_LOCAL_PROCESS_FAKE]
-
-    assert not unlisted, (
-        f"{unlisted} install their own fake on subprocess: use fake_processes.answers instead. "
-        f"FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it")
-
-
-@pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
-def test_a_listed_file_that_no_longer_installs_a_fake_on_subprocess_is_removed_from_the_list(tests_py_index):
-    found = _files_installing_a_local_process_fake(tests_py_index)
-    gone = [path for path in FILES_WITH_A_LOCAL_PROCESS_FAKE if path not in found]
-
-    assert not gone, f"{gone} no longer install a fake on subprocess: remove them from FILES_WITH_A_LOCAL_PROCESS_FAKE"
 
 
 def test_the_list_is_sorted():

@@ -79,9 +79,9 @@ FILES_WITH_AN_INLINE_STUB = {
 EXEMPT = ("stub_script.py",)
 
 
-def _files_holding_an_inline_stub(tests_py_index):
+def _files_holding_an_inline_stub(entries):
     return sorted(path for path, entry in (
-        ("/".join(entry.path.parts[entry.path.parts.index("py") + 1:]), entry) for entry in tests_py_index)
+        ("/".join(entry.path.parts[entry.path.parts.index("py") + 1:]), entry) for entry in entries)
         if path not in EXEMPT and holds_an_inline_stub(entry.text))
 
 
