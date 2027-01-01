@@ -64,12 +64,17 @@ def test_main_with_a_name_prints_one_column_0_bullet_naming_that_script_and_no_o
 
 
 def test_seam_settle_sh_prints_its_entry_then_the_seam_contract_table_4342(run_cli, script_help):
+    catalogue = (pathlib.Path(__file__).resolve().parents[3] / ".." / "SCRIPTS.md").resolve()
+    lines = catalogue.read_text().splitlines(keepends=True)
+    start = next(i for i, line in enumerate(lines) if line.startswith("- `$S/seam-settle.sh "))
+    end = next(i for i in range(start + 1, len(lines)) if lines[i][:1] != " ")
+    entry = "".join(lines[start:end]).rstrip("\n") + "\n"
+
     code, out, err = run_cli(script_help, ["seam-settle.sh", "--full"])
 
-    entry, _, table = out.partition("\n\n")
-    assert (code, entry.startswith("- `$S/seam-settle.sh <n> <stage> key=value…`")) == (0, True)
-    assert table == ("Seam contracts (stage: the keys seam-settle.sh takes for it):\n"
-                     "red-half: test_path target_test\ngreen-half: test_path\nrefactor-half: (none)\n")
+    expected = (entry + "\nSeam contracts (stage: the keys seam-settle.sh takes for it):\n"
+                "red-half: test_path target_test\ngreen-half: test_path\nrefactor-half: (none)\n")
+    assert (code, out) == (0, expected)
 
 
 def test_seam_settle_sh_without_full_ends_its_output_with_the_seam_contract_table_6809(run_cli, script_help):
