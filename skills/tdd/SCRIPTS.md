@@ -280,8 +280,8 @@ Row details of `CLAUDE.md`'s *Commands* table.
 - `$S/discard-passing.sh <n>` — `red-half.sh`'s call, in the run's worktree, on a plain step's `PASSES`
   once verify-pin has passed it or its skip is recorded. It puts each changed test file back as `HEAD`
   holds it, removing one `HEAD` lacks, then ticks the open step ` ⟂ retired already holds` with no case
-  run, on `.tdd/verify-pin.reason`: **exit 0**, **exit 2** when git refused or with its usage on bad
-  arguments, else `tick-ledger.sh`'s code for the tick.
+  run, on `.tdd/verify-pin.reason`: **exit 0**, **exit 2** when `.tdd/verdict-pin.exit` holds neither `0`
+  nor `skipped` or is missing (nothing changed), when git refused or with its usage on bad arguments, else `tick-ledger.sh`'s code for the tick.
 - `$S/pin-fast-tier.sh '<fast-cmd>'` — run the fast tier over the tree a pin would commit,
   from the worktree. Takes the fast command as its one argument. On failure it writes the
   command's output to `.tdd/verify-pin.reason`. **Exit 0 = the command passed, 1 = it failed
