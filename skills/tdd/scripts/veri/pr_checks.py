@@ -219,7 +219,7 @@ def unrecorded(branch, command, bound):
 def file_length(branch):
     """file-length.sh over the range: a finding stops it with exit 1, naming every new file's line, then those of the
     existing files, among those no ⟦file-length⟧ step names, furthest over their limit, up to three less the
-    existing-file steps the ledger holds."""
+    existing-file steps the ledger holds. Existing files alone, none of them getting a step, are recorded instead."""
     named_at_most = 3
     where = "file-length"
     call = (fused.script("file-length.sh"), branch.base)
@@ -233,9 +233,25 @@ def file_length(branch):
                      if not any("`%s`" % line.rsplit(" ", 4)[0] in step for step in steps)]
         taken = sum("reach " in step for step in steps)
         furthest = sorted(unstepped, key=over_limit, reverse=True)[:named_at_most - taken]
-        raise fused.Stop(where, " || ".join(new + furthest), 1)
-    if code:
+        if new or furthest:
+            raise fused.Stop(where, " || ".join(new + furthest), 1)
+        record_left_long(branch, existing, unstepped)
+    elif code:
         raise fused.Stop(where, fused.shown(*call) + EXIT % code, 2)
+
+
+def record_left_long(branch, existing, unstepped):
+    record = ".tdd/issue-%s-file-length" % branch.n
+    rows = []
+    for line in existing:
+        name, length = line.rsplit(" ", 4)[:2]
+        reason = ("left out by the cap of 3 files a run" if line in unstepped
+                  else "its ⟦file-length⟧ step failed or cut too little")
+        rows.append(SEPARATOR.join((name, length, reason)) + "\n")
+    write(branch.wt, record, "".join(rows))
+    answered("file-length", "git", "add", "-f", record, cwd=branch.wt)
+    answered("file-length", "git", "commit", "-m", "chore: files left over their length limit (#%s)" % branch.n,
+             "--", record, cwd=branch.wt)
 
 
 def over_limit(line):
