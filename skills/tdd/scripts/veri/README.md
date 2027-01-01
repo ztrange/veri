@@ -918,6 +918,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 ## affected_suites
 - `listing(revisions)`: the suites `affected-suites.sh` prints for `revisions`, as `(exit code, paths)`.
 - `TREE_AUDITS`: the tree-wide audit files `affected-suites.sh` adds because a `.py` changed; `mutation-probe.sh` drops them from its control and mutated runs' `TESTS=`.
+- `unquoted(path)`: a path git printed quoted, with C escapes, as the name itself; any other path unchanged.
 
 ## ci_on_pr
 - `runs_on_pull_requests()`: True when `declared` gives `"1"` or, `""`, a workflow of the current directory triggers on `pull_request` or was not read (`pull_request_trigger` gives None); ValueError carrying the refusal on a bad value.
@@ -1646,7 +1647,7 @@ What counts as a source file and a test file, and a file's length; `file_length`
 - `judged_text(step_run)`: the verifier's step text, an extra-code step's with its leaf's `NEEDED:` and `NOT_NEEDED:` lines; `revise_checks` hands a revised extra-code step's to the re-verify.
 
 ## assertion_change
-- `diff_names(wt, base, *flags)`: what `git diff --name-only` prints for the commits since `base`.
+- `diff_names(wt, base, *flags)`: the paths `git diff --name-only` names for the commits since `base`, one per line, one git quoted unquoted.
 - `committed_since(n, wt, base)`: the paths a commit since `base` changed, the run's own records aside; `diff_step` and `removal_proof` share it.
 - `changed_assertions(wt, base)`: whether the commits since `base` changed an assertion statement or a case in the test files they touch.
 - `changed_cases(wt, base)`: whether the test files the commits since `base` touch, taken together, hold other cases, by name and body.
