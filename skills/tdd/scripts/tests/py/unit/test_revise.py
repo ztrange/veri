@@ -450,7 +450,9 @@ def test_6739_a_plain_steps_revised_red_reporting_passes_records_no_frozen_test_
     code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
 
     assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), (out, err)
-    assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == []
+    assert [(c[0], c[1]) for c in fake.calls
+            if c[0] == "red-setup.sh" or c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == [
+        ("red-setup.sh", ("record", "12"))]
 
 
 def test_6739_a_replaces_case_steps_revised_red_reporting_passes_records_its_replacement_case_past_the_pin(revise):
