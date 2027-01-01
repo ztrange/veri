@@ -348,6 +348,14 @@ def test_tool_idleness_is_seen_unchanged_and_the_reason_once_no_cpu_change_and_n
         (100, 7), f"no descendant CPU for {idle}s (VERI_TOOL_IDLE window 600s)")
 
 
+@pytest.mark.parametrize("last_cpu, cpu", [(7, 9), (7, None), (None, None)],
+                         ids=["changed", "not_made", "never_made"])
+def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_cpu_changed_or_was_not_read(last_cpu, cpu):
+    leaf_signs = importlib.import_module("veri.leaf_signs")
+
+    assert leaf_signs.tool_idleness((100, last_cpu), leaf_signs.Reading(750, cpu), [], 600) == ((750, cpu), "")
+
+
 @pytest.mark.parametrize("polled", [None, 1], ids=["leaf_running", "leaf_ended"])
 def test_leaf_end_is_success_and_0_when_the_exit_code_file_holds_0_whatever_the_leaf_does(tmp_path, polled):
     rcfile = tmp_path / "rc"
