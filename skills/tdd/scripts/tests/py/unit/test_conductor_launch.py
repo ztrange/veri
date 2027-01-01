@@ -10,11 +10,11 @@ import shutil
 import signal
 import stat
 import sys
+import tempfile
 import threading
 import time
 
 import pytest
-from test_run_conductor_launch_env import fake_the_boundaries
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[3]
 for path in (SCRIPTS, SCRIPTS / "veri"):
@@ -40,18 +40,23 @@ def run_state_of(main):
     return main / ".tdd" / "wt" / "4242" / ".tdd"
 
 
-def test_restore_carried_timeout_writes_the_carried_value_as_the_runs_pin(launching, main_tree, monkeypatch):
-    monkeypatch.setattr(launching, "carried_record", lambda issue, name: "900\n\n")
+def origin_carries(fake_processes, timeout):
+    fake_processes.answers({"git show refs/veri/runs/4242:.tdd/issue-4242-timeout": (0, timeout, "")},
+                           default=(0, "", ""))
+
+
+def test_restore_carried_timeout_writes_the_carried_value_as_the_runs_pin(launching, main_tree, fake_processes):
+    origin_carries(fake_processes, "900\n\n")
 
     launching.restore_carried_timeout("4242")
 
     assert (run_state_of(main_tree) / "issue-4242-timeout").read_text() == "900\n"
 
 
-def test_restore_carried_timeout_leaves_a_pin_the_run_already_has(launching, main_tree, monkeypatch):
+def test_restore_carried_timeout_leaves_a_pin_the_run_already_has(launching, main_tree, fake_processes):
     run_state_of(main_tree).mkdir(parents=True)
     (run_state_of(main_tree) / "issue-4242-timeout").write_text("60\n")
-    monkeypatch.setattr(launching, "carried_record", lambda issue, name: "900\n")
+    origin_carries(fake_processes, "900\n")
 
     launching.restore_carried_timeout("4242")
 
@@ -59,8 +64,8 @@ def test_restore_carried_timeout_leaves_a_pin_the_run_already_has(launching, mai
 
 
 def test_restore_carried_timeout_names_a_value_that_is_no_timeout_and_writes_no_pin(
-        launching, main_tree, monkeypatch, capsys):
-    monkeypatch.setattr(launching, "carried_record", lambda issue, name: "soon\nlater\n")
+        launching, main_tree, fake_processes, capsys):
+    origin_carries(fake_processes, "soon\nlater\n")
 
     launching.restore_carried_timeout("4242")
 
@@ -73,37 +78,48 @@ def test_pinned_tmpdir_is_the_legs_pinned_tmpdir(launching):
     assert launching.pinned_tmpdir() == "/tmp"
 
 
+@pytest.fixture
+def empty_issue(launching, monkeypatch):
+    monkeypatch.setattr(launching.github, "gh_issue_view", lambda issue, field: "")
+
+
+def launched_claude(fake_processes, claude=(0, "", "")):
+    return fake_processes.answers({"claude": claude}, default=(0, "", ""))
+
+
+def claude_runs(fake):
+    return [kwargs for argv, kwargs in fake.seen if argv[0] == "claude"]
+
+
 @pytest.mark.parametrize("commit, pinned", [
     (None, ""),
     ("abc123", "\nPinned skill commit (name it in the plan comment): abc123\n"),
 ])
 def test_prompt_is_the_skill_then_its_base_directory_the_pin_and_the_issue(
-        launching, tmp_path, monkeypatch, commit, pinned):
+        launching, main_tree, monkeypatch, fake_processes, empty_issue, commit, pinned):
     monkeypatch.delenv("REVISE_BUDGET", raising=False)
-    monkeypatch.setattr(launching.tunables, "read", lambda name: "")
-    (tmp_path / "SKILL.md").write_text("# skill\n\n\n")
+    (main_tree / "SKILL.md").write_text("# skill\n\n\n")
+    fake = launched_claude(fake_processes)
 
-    text = launching.prompt(str(tmp_path), "4242", commit)
+    launching.launch(str(main_tree), "4242", commit)
 
-    assert text == ("# skill\n\nBase directory for this skill: %s\n%s\nSolve issue #4242 by the procedure above.\n"
-                    % (tmp_path, pinned)).encode()
-
-
-def test_prompt_names_a_skill_file_it_cannot_read_and_answers_none(launching, tmp_path, capsys):
-    assert launching.prompt(str(tmp_path), "4242", None) is None
-    assert capsys.readouterr().err == "run-conductor: cannot read '%s'\n" % (tmp_path / "SKILL.md")
+    assert [run["input"] for run in claude_runs(fake)] == [
+        ("# skill\n\nBase directory for this skill: %s\n%s\nSolve issue #4242 by the procedure above.\n"
+         % (main_tree, pinned)).encode()]
 
 
-def test_conductor_model_is_the_conductors_model_tunable(launching, monkeypatch):
-    monkeypatch.setenv("VERI_MODEL_CONDUCTOR", "some-model")
+def test_prompt_names_a_skill_file_it_cannot_read_and_answers_none(
+        launching, main_tree, fake_processes, empty_issue, capsys):
+    fake = launched_claude(fake_processes)
 
-    assert launching.conductor_model() == "some-model"
+    assert (launching.launch(str(main_tree), "4242", None), claude_runs(fake)) == (2, [])
+    assert capsys.readouterr().err == "run-conductor: cannot read '%s'\n" % (main_tree / "SKILL.md")
 
 
 def test_launch_refuses_a_malformed_requirement_row_id_with_2_before_reading_the_skill(
         launching, tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(launching.github, "gh_issue_view", lambda issue, field: "a body")
-    monkeypatch.setattr(launching.requirements, "malformed_row_id", lambda lines: "X-?")
+    body = "## Requirements\n\n### unit.md\n\n| ID | Requirement |\n|---|---|\n| X-? | It answers. |\n"
+    monkeypatch.setattr(launching.github, "gh_issue_view", lambda issue, field: body)
 
     assert launching.launch(str(tmp_path), "4242", None) == 2
     assert capsys.readouterr().err == (
@@ -111,72 +127,95 @@ def test_launch_refuses_a_malformed_requirement_row_id_with_2_before_reading_the
         " or <prefix><digits><letters><reword>: X-?\n")
 
 
-def test_row_ids_accepted_says_they_are_unchecked_when_github_gives_no_body(launching, monkeypatch, capsys):
+def test_row_ids_accepted_says_they_are_unchecked_when_github_gives_no_body(
+        launching, main_tree, monkeypatch, fake_processes, capsys):
     def no_answer(issue, field):
         raise launching.github.NoAnswer("")
 
     monkeypatch.setattr(launching.github, "gh_issue_view", no_answer)
+    (main_tree / "SKILL.md").write_text("# skill\n")
+    fake = launched_claude(fake_processes)
 
-    assert launching.row_ids_accepted("4242") is True
+    assert (launching.launch(str(main_tree), "4242", None), len(claude_runs(fake))) == (0, 1)
     assert capsys.readouterr().err == "run-conductor.sh: issue body unavailable, Requirements row IDs unchecked\n"
 
 
-def test_make_run_tmp_makes_a_directory_named_for_the_issues_run(launching, tmp_path, monkeypatch):
-    monkeypatch.setattr(launching.tempfile, "tempdir", str(tmp_path))
-    monkeypatch.setattr(launching.pinned_scripts, "cloud_root", lambda: False)
+def test_make_run_tmp_makes_a_directory_named_for_the_issues_run(
+        launching, main_tree, monkeypatch, fake_processes, empty_issue):
+    monkeypatch.setattr(tempfile, "tempdir", str(main_tree))
+    (main_tree / "SKILL.md").write_text("# skill\n")
+    seen = []
 
-    made = pathlib.Path(launching.make_run_tmp("4242"))
+    def claude(line, env, **kwargs):
+        made = pathlib.Path(env["TMPDIR"])
+        seen.append((made.parent, made.is_dir(), made.name.startswith("veri-run-4242-")))
+        return 0, "", ""
 
-    assert (made.parent, made.is_dir(), made.name.startswith("veri-run-4242-")) == (tmp_path, True, True)
+    launched_claude(fake_processes, claude)
+
+    launching.launch(str(main_tree), "4242", None)
+
+    assert seen == [(main_tree, True, True)]
 
 
-def test_run_environment_adds_the_exports_the_state_label_issue_and_the_runs_tmpdir(launching, monkeypatch):
-    monkeypatch.setattr(launching.pinned_scripts, "cloud_root", lambda: False)
+def test_run_environment_adds_the_exports_the_state_label_issue_and_the_runs_tmpdir(
+        launching, main_tree, monkeypatch, fake_processes, empty_issue):
+    monkeypatch.setattr(tempfile, "tempdir", str(main_tree))
+    (main_tree / "SKILL.md").write_text("# skill\n")
+    fake = launched_claude(fake_processes)
 
-    env = launching.run_environment("4242", "/run/tmp", {"VERI_SKILL_COMMIT": "abc123"})
+    launching.launch(str(main_tree), "4242", None, launching.Handover(None, {"VERI_SKILL_COMMIT": "abc123"}))
 
-    assert (env["VERI_SKILL_COMMIT"], env["VERI_STATE_LABEL_ISSUE"], env["TMPDIR"]) == (
-        "abc123", "4242", "/run/tmp")
+    (env,) = [run["env"] for run in claude_runs(fake)]
+    assert (env["VERI_SKILL_COMMIT"], env["VERI_STATE_LABEL_ISSUE"]) == ("abc123", "4242")
+    assert env["TMPDIR"].startswith(str(main_tree / "veri-run-4242-"))
 
 
 def test_sweep_dead_runs_removes_only_a_dead_runs_directory_and_names_an_unreadable_record(
-        launching, tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(launching.tempfile, "tempdir", str(tmp_path))
+        launching, main_tree, monkeypatch, fake_processes, empty_issue, capsys):
+    monkeypatch.setattr(tempfile, "tempdir", str(main_tree))
+    (main_tree / "SKILL.md").write_text("# skill\n")
+    run_state = main_tree / ".tdd"
+    run_state.mkdir()
     for pid in (11, 22):
-        (tmp_path / ("veri-run-%d" % pid)).mkdir()
-        (tmp_path / ("issue-%d-tmpdir-skill-commit" % pid)).write_text(
-            "%s %d\n" % (tmp_path / ("veri-run-%d" % pid), pid))
-    (tmp_path / "issue-33-tmpdir-skill-commit").write_text("garbage\n")
+        (main_tree / ("veri-run-%d" % pid)).mkdir()
+        (run_state / ("issue-%d-tmpdir-skill-commit" % pid)).write_text(
+            "%s %d\n" % (main_tree / ("veri-run-%d" % pid), pid))
+    (run_state / "issue-33-tmpdir-skill-commit").write_text("garbage\n")
 
     def kill(pid, sig):
         if pid == 11:
             raise ProcessLookupError
 
     monkeypatch.setattr(os, "kill", kill)
+    launched_claude(fake_processes)
 
-    launching.sweep_dead_runs(str(tmp_path))
+    launching.launch(str(main_tree), "4242", None)
 
-    assert [(tmp_path / name).exists() for name in ("veri-run-11", "veri-run-22")] == [False, True]
+    assert [(main_tree / name).exists() for name in ("veri-run-11", "veri-run-22")] == [False, True]
     assert capsys.readouterr().err == ("run-conductor: cannot read '%s'; leaving its directory alone\n"
-                                       % (tmp_path / "issue-33-tmpdir-skill-commit"))
+                                       % (run_state / "issue-33-tmpdir-skill-commit"))
 
 
 def test_6128_sweep_dead_runs_removes_a_killed_launchers_baseline_tmpdir_with_its_scratch_and_leaves_a_live_runs(
-        launching, tmp_path, monkeypatch, fake_processes):
-    sweep = launching.sweep_dead_runs
-    fake_the_boundaries(launching, tmp_path, monkeypatch, fake_processes)
-    monkeypatch.setattr(launching.tempfile, "tempdir", str(tmp_path))
+        launching, main_tree, monkeypatch, fake_processes, empty_issue):
+    monkeypatch.setattr(tempfile, "tempdir", str(main_tree))
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     monkeypatch.setattr(os, "chown", lambda path, uid, gid: None)
+    (main_tree / "SKILL.md").write_text("# skill\n")
     made = []
-    monkeypatch.setattr(launching, "conduct", lambda text, issue, env, start=None: made.extend(
-        pathlib.Path(env[name]) for name in ("TMPDIR", "VERI_BASELINE_TMPDIR")) or 0)
+
+    def claude(line, env, **kwargs):
+        made.extend(pathlib.Path(env[name]) for name in ("TMPDIR", "VERI_BASELINE_TMPDIR"))
+        return 0, "", ""
+
+    launched_claude(fake_processes, claude)
     for issue, pid in (("7", 11), ("8", 22)):
         with monkeypatch.context() as killed_outright:
             killed_outright.setattr(os, "getpid", lambda pid=pid: pid)
-            killed_outright.setattr(launching.shutil, "rmtree", lambda path, **kwargs: None)
-            launching.launch(str(tmp_path), issue, None)
+            killed_outright.setattr(shutil, "rmtree", lambda path, **kwargs: None)
+            launching.launch(str(main_tree), issue, None)
 
     def kill(pid, sig):
         if pid == 11:
@@ -184,9 +223,9 @@ def test_6128_sweep_dead_runs_removes_a_killed_launchers_baseline_tmpdir_with_it
 
     monkeypatch.setattr(os, "kill", kill)
 
-    sweep(str(tmp_path / ".tdd"))
+    launching.launch(str(main_tree), "9", None)
 
-    assert [directory.exists() for directory in made] == [False, False, True, True]
+    assert [directory.exists() for directory in made[:4]] == [False, False, True, True]
 
 
 def test_prepare_environment_moves_the_oauth_token_into_a_private_file_and_remove_token_file_takes_it_away(
