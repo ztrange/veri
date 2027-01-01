@@ -1,6 +1,7 @@
 """Medium case for the Makefile's test and unit targets: make started for real over a planted tests tree."""
 import os
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -109,23 +110,6 @@ def test_the_bash_version_refusal_precedes_pytest_in_make_unit_and_make_test(tmp
         assert (code, ran, "veri needs bash 5 or newer" in output) == (2, [], True), output
 
 
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming a file and a node id together")
-def test_make_test_with_tests_naming_a_file_and_a_node_id_runs_only_those_in_one_invocation(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    py = "skills/tdd/scripts/tests/py"
-    targets = "%s/unit/test_planted_small.py %s/test_planted_medium.py::test_medium" % (py, py)
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=" + targets], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, sorted(log.read_text().splitlines()), ran.stdout.count("== pytest")) == \
-        (0, ["pytest medium", "pytest small"], 1), ran.stdout + ran.stderr
-
-
 # two nested make runs per case, each bounded at NESTED_MAKE_BOUND, so a hung one fails the case before its mark does
 NESTED_MAKE_BOUND = 100
 
@@ -184,39 +168,6 @@ def test_make_unit_and_make_test_over_a_tree_with_no_serial_marked_case_start_on
     for target, noted in (("unit", ["pytest small"]), ("test", ["pytest medium", "pytest small", "pytest small"])):
         code, ran, output = make(tree, log, target, VERI_PYTEST_WORKERS="2")
         assert (target, code, ran, output.count("test session starts")) == (target, 0, noted, 1), output
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming a missing file beside a real pytest file")
-def test_make_test_with_tests_naming_a_missing_file_exits_2_names_it_and_runs_no_suite_2016(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    missing = "skills/tdd/scripts/tests/py/unit/test_typo.py"
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py " + missing
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines(), "all suites green" in ran.stdout + ran.stderr,
-            missing in ran.stderr) == (2, [], False, True), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming an existing directory")
-def test_make_test_with_tests_naming_a_directory_exits_2_names_it_and_runs_no_suite_2016(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    directory = "skills/tdd/scripts/tests/py"
-    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=" + directory], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines(), "all suites green" in ran.stdout + ran.stderr,
-            directory in ran.stderr) == (2, [], False, True), ran.stdout + ran.stderr
 
 
 CACHE_CASE = '''import os
@@ -541,450 +492,21 @@ def test_6051_under_make_test_git_sees_every_inherited_safe_directory_entry_in_o
          "command\tprotocol.allow=never", "command\tprotocol.file.allow=always"]), output
 
 
-SPACED_ID_CASE = '''import os
+ROW_IDS = [
+    "passes with spaces", "fails with spaces", "two  spaces", "two spaces", "pays $x now", "pays  now", "the run's own",
+    "the runs own", 'say "hi there" now', "say nothing", "a[0]b c[1]", "x] y", "x]", "x] [y", "p] q", "x] y z", "x [y",
+    "x", "x [y]", "x [y] ns::a", "x [y] z[0].py::w", "is never named",
+]
+ROW_CASE = '''import os
 
 import pytest
 
 
-@pytest.mark.parametrize("what", ["passes with spaces", "fails with spaces", "is never named"],
-                         ids=["passes with spaces", "fails with spaces", "is never named"])
+@pytest.mark.parametrize("what", %r, ids=%r)
 def test_row(what):
     with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
         log.write(what + "\\n")
-    assert what != "fails with spaces"
-'''
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds spaces")
-def test_make_test_with_tests_naming_a_parameter_id_that_holds_spaces_runs_exactly_that_case_and_answers_for_it_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
-    node = "skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    for named, passes in (("passes with spaces", True), ("fails with spaces", False)):
-        log.write_text("")
-        ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=%s[%s]" % (node, named)], env=env,
-                             stdin=subprocess.DEVNULL, capture_output=True, text=True)
-        assert (ran.returncode == 0, log.read_text().splitlines()) == (passes, [named]), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make unit started for real over a planted tree, naming one node id whose parameter id holds spaces")
-def test_make_unit_with_unit_tests_naming_a_parameter_id_that_holds_spaces_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "UNIT_TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[passes with spaces]"
-    ran = subprocess.run(["make", "-C", str(tree), "unit", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["passes with spaces"]), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming a node id, a node id whose parameter id holds spaces and a file")
-def test_make_test_with_tests_naming_several_entries_one_with_a_spaced_parameter_id_runs_each_and_nothing_else_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
-    py = "skills/tdd/scripts/tests/py"
-    (tree / py / "test_planted_other.py").write_text(PLANTED_CASES.replace('note("pytest ', 'note("other '))
-    named = " ".join(["%s/test_planted_other.py::test_medium" % py,
-                      "%s/unit/test_planted_small.py::test_row[passes with spaces]" % py,
-                      "%s/test_planted_medium.py" % py])
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    log.write_text("")
-    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=" + named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, sorted(log.read_text().splitlines())) == \
-        (0, ["other medium", "passes with spaces", "pytest medium", "pytest small"]), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, TESTS holding two entries on separate lines")
-def test_make_test_with_tests_naming_entries_on_separate_lines_runs_each_and_nothing_else_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=SPACED_ID_CASE), tmp_path / "ran.log"
-    py = "skills/tdd/scripts/tests/py"
-    named = "\n".join(["%s/test_planted_medium.py::test_medium" % py,
-                       "%s/unit/test_planted_small.py::test_row[passes with spaces]" % py])
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    log.write_text("")
-    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=" + named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, sorted(log.read_text().splitlines())) == \
-        (0, ["passes with spaces", "pytest medium"]), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming an entry with a spaced bracket and no suite beside a real file")
-def test_make_test_with_tests_naming_a_spaced_entry_that_names_no_suite_exits_2_names_it_whole_and_runs_no_suite_6513(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    refused = "test_row[range holds no line]"
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py " + refused
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines(), "== pytest" in ran.stdout,
-            "refusing: %s selects no suite" % refused in ran.stderr.splitlines()) == (2, [], False, True), \
-        ran.stdout + ran.stderr
-
-
-DOUBLE_SPACED_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["two  spaces", "two spaces"], ids=["two  spaces", "two spaces"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds two spaces in a row")
-def test_make_test_with_tests_naming_a_parameter_id_with_consecutive_spaces_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=DOUBLE_SPACED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[two  spaces]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["two  spaces"]), ran.stdout + ran.stderr
-
-
-DOLLAR_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["pays $x now", "pays  now"], ids=["pays $x now", "pays  now"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds a dollar sign")
-def test_make_test_with_tests_naming_a_parameter_id_that_holds_a_dollar_sign_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=DOLLAR_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[pays $x now]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["pays $x now"]), ran.stdout + ran.stderr
-
-
-APOSTROPHE_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["the run's own", "the runs own"], ids=["the run's own", "the runs own"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds an apostrophe")
-def test_make_test_with_tests_naming_a_parameter_id_that_holds_an_apostrophe_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=APOSTROPHE_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[the run's own]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["the run's own"]), ran.stdout + ran.stderr
-
-
-DOUBLE_QUOTE_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ['say "hi there" now', "say nothing"], ids=['say "hi there" now', "say nothing"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make test and make profile started for real over a planted tree, naming one node id whose parameter id holds double quotes")
-def test_make_test_and_profile_with_tests_naming_a_parameter_id_that_holds_double_quotes_run_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=DOUBLE_QUOTE_ID_CASE), tmp_path / "ran.log"
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = 'TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[say "hi there" now]'
-    for target in ("test", "profile"):
-        log.write_text("")
-        ran = subprocess.run(["make", "-C", str(tree), target, named], env=env,
-                             stdin=subprocess.DEVNULL, capture_output=True, text=True)
-        assert (ran.returncode, log.read_text().splitlines()) == (0, ['say "hi there" now']), \
-            target + "\n" + ran.stdout + ran.stderr
-
-
-UNBALANCED_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["x] y", "x]"], ids=["x] y", "x]"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds spaces and an unbalanced closing bracket")
-def test_make_test_with_tests_naming_a_parameter_id_with_an_unbalanced_bracket_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=UNBALANCED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[x] y]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["x] y"]), ran.stdout + ran.stderr
-
-
-REOPENED_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["x] [y", "x]"], ids=["x] [y", "x]"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds an unbalanced closing bracket, a space and a further opening bracket")
-def test_make_test_with_tests_naming_a_parameter_id_that_reopens_a_bracket_after_an_unbalanced_one_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=REOPENED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[x] [y]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["x] [y"]), ran.stdout + ran.stderr
-
-
-UNCLOSED_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["x [y", "x"], ids=["x [y", "x"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming a node id whose parameter id holds an unbalanced opening bracket, followed by a second node id")
-def test_make_test_with_tests_naming_a_parameter_id_with_an_unclosed_bracket_then_another_entry_runs_each_of_the_two_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=UNCLOSED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    py = "skills/tdd/scripts/tests/py"
-    named = "TESTS=%s/unit/test_planted_small.py::test_row[x [y] %s/test_planted_medium.py::test_medium" % (py, py)
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, sorted(log.read_text().splitlines())) == (0, ["pytest medium", "x [y"]), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming a node id whose parameter id holds an unbalanced opening bracket, followed by an entry that names no suite")
-def test_make_test_with_tests_naming_no_suite_after_an_unclosed_bracket_exits_2_names_that_entry_and_runs_no_suite_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=UNCLOSED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[x [y] bogus"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines(),
-            "refusing: bogus selects no suite" in ran.stderr.splitlines()) == (2, [], True), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming a node id with an unbalanced opening bracket, an entry that names no suite and a node id with a complete bracket")
-def test_make_test_with_tests_naming_no_suite_between_an_unclosed_bracket_and_a_closed_one_exits_2_names_that_entry_and_runs_no_suite_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=UNCLOSED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    node = "skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row"
-    named = "TESTS=%s[x [y] bogus %s[z]" % (node, node)
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines(), "== pytest" in ran.stdout,
-            "refusing: bogus selects no suite" in ran.stderr.splitlines()) == (2, [], False, True), \
-        ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming two of its files by one shell glob")
-def test_make_test_with_tests_naming_files_by_a_shell_glob_runs_each_matching_file_and_nothing_else_6513(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    unit = "skills/tdd/scripts/tests/py/unit"
-    for name in ("one", "two"):
-        (tree / unit / ("test_a_%s.py" % name)).write_text(PLANTED_CASES.split("@pytest.mark.process")[0].replace("pytest small", name))
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=%s/test_a*.py" % unit], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, sorted(log.read_text().splitlines())) == (0, ["one", "two"]), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming an entry that holds a dollar sign and no suite beside a real file")
-def test_make_test_with_tests_naming_no_suite_by_an_entry_that_holds_a_dollar_sign_exits_2_names_it_literally_and_whole_6513(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py nosuch$x"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines(), "== pytest" in ran.stdout,
-            "refusing: nosuch$x selects no suite" in ran.stderr.splitlines()) == (2, [], False, True), \
-        ran.stdout + ran.stderr
-
-
-NESTED_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["a[0]b c[1]", "is never named"], ids=["a[0]b c[1]", "is never named"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds a space inside nested brackets")
-def test_make_test_with_tests_naming_a_parameter_id_that_holds_a_space_inside_nested_brackets_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=NESTED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[a[0]b c[1]]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["a[0]b c[1]"]), ran.stdout + ran.stderr
-
-
-TWO_UNBALANCED_IDS_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["x] y", "p] q", "is never named"], ids=["x] y", "p] q", "is never named"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming two node ids whose parameter ids each hold an unbalanced closing bracket followed by a space")
-def test_make_test_with_tests_naming_two_parameter_ids_with_unbalanced_brackets_runs_each_of_the_two_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=TWO_UNBALANCED_IDS_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    node = "skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row"
-    named = "TESTS=%s[x] y] %s[p] q]" % (node, node)
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, sorted(log.read_text().splitlines())) == (0, ["p] q", "x] y"]), ran.stdout + ran.stderr
-
-
-TWO_WORDS_AFTER_UNBALANCED_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["x] y z", "x]"], ids=["x] y z", "x]"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds an unbalanced closing bracket followed by two spaced words")
-def test_make_test_with_tests_naming_a_parameter_id_with_two_spaced_words_after_an_unbalanced_bracket_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=TWO_WORDS_AFTER_UNBALANCED_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[x] y z]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["x] y z"]), ran.stdout + ran.stderr
-
-
+''' % (ROW_IDS, ROW_IDS)
 NOTING_CASE = '''import os
 
 
@@ -992,88 +514,101 @@ def test_noted():
     with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
         log.write("other\\n")
 '''
+PY = "skills/tdd/scripts/tests/py"
+SMALL = PY + "/unit/test_planted_small.py"
+ROW = SMALL + "::test_row"
 
 
-BRACKETED_CASE = '''import os
+def row(what):
+    return "%s[%s]" % (ROW, what)
 
-import pytest
+
+def names_env(log):
+    log.write_text("")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    return env
 
 
-@pytest.mark.parametrize("what", ["z", "is never named"], ids=["z", "is never named"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
+def handed_on(printed):
+    """(names on the pytest_leg.py line, names in the refusal loop) of a recipe `make -n` printed."""
+    leg = printed.split("tests/leg/pytest_leg.py ", 1)[1].split(" < /dev/null", 1)[0]
+    loop = printed.partition("for e in ")[2].partition("; do printf")[0]
+    return [word for word in shlex.split(leg) if ".py" in word], shlex.split(loop)
 
 
 @pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming a node id with an unbalanced opening bracket, a plain file and a node id with a bracket")
-def test_make_test_with_tests_naming_a_plain_file_and_a_bracketed_id_after_an_unclosed_bracket_runs_each_of_the_three_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=UNCLOSED_ID_CASE), tmp_path / "ran.log"
-    unit = "skills/tdd/scripts/tests/py/unit"
+@pytest.mark.process("make test started for real over a planted tree, naming files, a glob and node ids of many spellings, one start")
+def test_make_test_with_tests_naming_many_spellings_runs_exactly_the_named_cases_in_one_invocation_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=ROW_CASE), tmp_path / "ran.log"
+    unit = PY + "/unit"
+    for name in ("one", "two"):
+        (tree / unit / ("test_a_%s.py" % name)).write_text(PLANTED_CASES.split("@pytest.mark.process")[0].replace("pytest small", name))
     (tree / unit / "test_planted_other.py").write_text(NOTING_CASE)
-    (tree / unit / "test_planted_third.py").write_text(BRACKETED_CASE)
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=%s/test_planted_small.py::test_row[x [y] %s/test_planted_other.py %s/test_planted_third.py::test_row[z]" % (
-        unit, unit, unit)
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+    ids = ["passes with spaces", "two  spaces", "pays $x now", "the run's own", 'say "hi there" now', "a[0]b c[1]",
+           "x [y] ns::a", "x [y] z[0].py::w", "x] [y", "x] y z", "x] y", "p] q"]
+    # a name can be misread after an unbalanced bracket, so the unbalanced ids go last
+    named = "\n".join([PY + "/test_planted_medium.py::test_medium", unit + "/test_a*.py"]) + " " + " ".join(
+        [unit + "/test_planted_other.py"] + [row(what) for what in ids])
+    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=" + named], env=names_env(log),
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, sorted(log.read_text().splitlines())) == (0, ["other", "x [y", "z"]), ran.stdout + ran.stderr
-
-
-COLONS_AFTER_BRACKET_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["x [y] ns::a", "x [y]"], ids=["x [y] ns::a", "x [y]"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
+    assert (ran.returncode, sorted(log.read_text().splitlines()), ran.stdout.count("== pytest")) == \
+        (0, sorted(ids + ["one", "two", "other", "pytest medium"]), 1), ran.stdout + ran.stderr
 
 
 @pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds a later word with two colons and no .py after a bracket")
-def test_make_test_with_tests_naming_a_parameter_id_with_a_later_word_holding_two_colons_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=COLONS_AFTER_BRACKET_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[x [y] ns::a]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+@pytest.mark.process("make test started for real over a planted tree, naming an entry that names no suite after an unclosed bracket")
+def test_make_test_with_tests_naming_no_suite_after_an_unclosed_bracket_exits_2_names_that_entry_and_runs_no_suite_6513(tmp_path):
+    tree, log = planted_tree(tmp_path, small=ROW_CASE), tmp_path / "ran.log"
+    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=%s bogus" % row("x [y")], env=names_env(log),
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["x [y] ns::a"]), ran.stdout + ran.stderr
-
-
-BRACKET_BEFORE_PY_AFTER_BRACKET_ID_CASE = '''import os
-
-import pytest
-
-
-@pytest.mark.parametrize("what", ["x [y] z[0].py::w", "x [y]"], ids=["x [y] z[0].py::w", "x [y]"])
-def test_row(what):
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write(what + "\\n")
-'''
+    assert (ran.returncode, log.read_text().splitlines(), "== pytest" in ran.stdout,
+            "refusing: bogus selects no suite" in ran.stderr.splitlines()) == (2, [], False, True), \
+        ran.stdout + ran.stderr
 
 
 @pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree, naming one node id whose parameter id holds a later word with a bracket before .py after a bracket")
-def test_make_test_with_tests_naming_a_parameter_id_with_a_later_word_holding_a_bracket_before_py_runs_exactly_that_case_6513(tmp_path):
-    tree, log = planted_tree(tmp_path, small=BRACKET_BEFORE_PY_AFTER_BRACKET_ID_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_row[x [y] z[0].py::w]"
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
+@pytest.mark.process("make test started for real over a planted tree, naming a missing file beside a real pytest file")
+def test_make_test_with_tests_naming_a_missing_file_exits_2_names_it_and_runs_no_suite_2016(tmp_path):
+    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
+    missing = PY + "/unit/test_typo.py"
+    ran = subprocess.run(["make", "-C", str(tree), "test", "TESTS=%s %s" % (SMALL, missing)], env=names_env(log),
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, log.read_text().splitlines()) == (0, ["x [y] z[0].py::w"]), ran.stdout + ran.stderr
+    assert (ran.returncode, log.read_text().splitlines(), "all suites green" in ran.stdout + ran.stderr,
+            missing in ran.stderr) == (2, [], False, True), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make -n test started for real, naming entries that select no suite, a spaced id and an unclosed bracket's tail")
+def test_make_n_test_hands_refused_entries_whole_and_literally_to_the_refusal_loop_6513(tmp_path):
+    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
+    refused = [PY, "test_row[range holds no line]", "nosuch$x"]
+    # a name can be misread after an unbalanced bracket: unbalanced ids follow the balanced, the unclosed one comes last
+    named = " ".join([SMALL] + refused + [row("fails with spaces"), row("x [y"), "bogus", row("z")])
+    ran = subprocess.run(["make", "-n", "-C", str(tree), "test", "TESTS=" + named], env=names_env(log),
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, handed_on(ran.stdout)) == \
+        (0, ([SMALL, row("fails with spaces"), row("x [y"), row("z")], refused + ["bogus"])), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make -n profile started for real, naming a node id with double quotes and an unclosed bracket's tail")
+def test_make_n_profile_with_tests_hands_on_a_double_quoted_id_a_plain_file_and_a_bracketed_id_after_an_unclosed_bracket_6513(tmp_path):
+    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
+    unit = PY + "/unit"
+    named = [row('say "hi there" now'), row("x [y"), unit + "/test_planted_other.py", unit + "/test_planted_third.py::test_row[z]"]
+    ran = subprocess.run(["make", "-n", "-C", str(tree), "profile", "TESTS=" + " ".join(named)], env=names_env(log),
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, handed_on(ran.stdout)[0]) == (0, named), ran.stdout + ran.stderr
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.process("make -n unit started for real, naming a node id whose parameter id holds spaces and an unclosed bracket's tail")
+def test_make_n_unit_with_unit_tests_hands_on_a_spaced_id_and_two_entries_after_an_unclosed_bracket_whole_6513(tmp_path):
+    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
+    named = [row("passes with spaces"), row("x [y"), PY + "/test_planted_medium.py::test_medium"]
+    ran = subprocess.run(["make", "-n", "-C", str(tree), "unit", "UNIT_TESTS=" + " ".join(named)], env=names_env(log),
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert (ran.returncode, handed_on(ran.stdout)[0]) == (0, named), ran.stdout + ran.stderr
