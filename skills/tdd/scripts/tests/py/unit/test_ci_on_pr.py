@@ -151,3 +151,11 @@ def test_issue_5785_declared_returns_the_environment_1_over_a_settings_json_env_
     monkeypatch.setenv("VERI_CI_ON_PR", "1")
 
     assert ci_on_pr.declared(str(tmp_path)) == "1"
+
+
+def test_declared_raises_the_os_error_of_a_claude_md_that_cannot_be_read(tmp_path, monkeypatch, ci_on_pr):
+    (tmp_path / "CLAUDE.md").mkdir()
+    monkeypatch.delenv("VERI_CI_ON_PR", raising=False)
+
+    with pytest.raises(OSError):
+        ci_on_pr.declared(str(tmp_path))
