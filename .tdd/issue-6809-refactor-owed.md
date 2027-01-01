@@ -13,3 +13,7 @@
 - Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/script_help.py` is used by `main` only
 - test-only | Duplicated Code: Extract Function — the cases in `test_script_help.py` that plant a catalogue repeat the write, `monkeypatch.setattr` of `__file__` and `run_cli` sequence
 - test-only | Duplicated Code: Extract Function — the two whole-entry cases in `test_script_help.py` repeat the lines that resolve and read the real `SCRIPTS.md`
+### `script-help.sh` with no argument exits 2 with the usage line `usage: script-help.sh <name> [--full]`, and the shim's header comment states the same usage (the no-argument case's exact line in `skills/tdd/scripts/tests/py/unit/test_script_help.py`) ⟦criterion 2⟧
+- Leaky Scope: Move Statements into Function — move `USAGE` and `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` into `main`, their only user (left: not duplication removal)
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_script_help.py`, move the repeated planted-catalogue setup (write `SCRIPTS.md`, patch `script_help.__file__`) into one helper
+- test-only | Duplicated Code: Extract Function — in the same test file, share the splitting of output into body and closing line, and the normalising of the body, which several cases repeat
