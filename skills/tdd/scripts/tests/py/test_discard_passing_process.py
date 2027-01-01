@@ -144,3 +144,29 @@ def test_6739_discard_passing_discards_nothing_before_verify_pin_has_judged_the_
     assert added.read_bytes() == ADDED.encode()
     assert (run_tree / ".tdd" / "issue-12.md").read_bytes() == ledger
     assert repo_builder.git(run_tree, "rev-parse", "HEAD") == head
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("record_text", [
+    "a widget is red ⟦criterion 2⟧\ntests/test_new.py::test_added\n1\n",
+    None,
+], ids=["another-step", "missing"])
+def test_6739_discard_passing_discards_nothing_without_the_open_steps_fails_at_base_record(run_tree, record_text):
+    record = run_tree / ".tdd" / "fails-at-base.record"
+    if record_text is None:
+        record.unlink()
+    else:
+        record.write_text(record_text)
+    added = run_tree / "tests" / "test_new.py"
+    added.write_bytes(ADDED.encode())
+    head = repo_builder.git(run_tree, "rev-parse", "HEAD")
+    tree = changed_outside_run_state(run_tree)
+    ledger = (run_tree / ".tdd" / "issue-12.md").read_bytes()
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 2, ran.stdout + ran.stderr
+    assert changed_outside_run_state(run_tree) == tree
+    assert added.read_bytes() == ADDED.encode()
+    assert (run_tree / ".tdd" / "issue-12.md").read_bytes() == ledger
+    assert repo_builder.git(run_tree, "rev-parse", "HEAD") == head

@@ -20,6 +20,10 @@ def main(argv):
         verdict = handle.read().strip()
     if verdict not in ("0", "skipped"):
         return 2
+    step = fused_step.first_step(".", argv[0], ledger.handed_out)
+    with open(".tdd/fails-at-base.record") as handle:
+        if handle.readline().rstrip("\n") != step:
+            return 2
     tests = case_history.changed_test_files()
     stray = [name for name in case_history.changed_files() if name not in tests and not name.startswith(".tdd/")]
     if stray:
@@ -31,7 +35,6 @@ def main(argv):
         else:
             git.out("reset", name)
             git.out("clean", "-fq", name)
-    step = fused_step.first_step(".", argv[0], ledger.handed_out)
     skipped = verdict == "skipped"
     path = run_dir.ledger(".", argv[0])
     code = tick_ledger.retire(path, step, ".tdd/verify-pin.reason",
