@@ -18,7 +18,11 @@ Green by hand ends `$S/seam-settle.sh <n> green-half test_path=<path>`.
    ends with `IMPL_PATH:` (the production files it created or changed) and `SUITE: GREEN | RED`
    plus the suite's final summary line; both go into the narration.
 
-   After the wait exits 0, before verify-green, run `$S/suite-reported.sh develop-green 2> .tdd/suite-reported.err`:
+   After the wait exits 0, first: a report carrying a `NEEDS_VALUE:` line launches no verifier and spends no `REVISE_BUDGET`
+   attempt, whatever else it says: **bail** with cause `needs-user`, the bail's question asking for the value the line names
+   (`Read` `<base directory>/BAIL.md`).
+
+   Otherwise, before verify-green, run `$S/suite-reported.sh develop-green 2> .tdd/suite-reported.err`:
    exit 2 (no `SUITE:` line) launches no verifier: on `$S/adjudicate.sh left <n>` exit 0, launch `adjudicate-report-missing` through `supervise.sh`,
    `.tdd/suite-reported.err` its stderr file (`Read` `<base directory>/ADJUDICATE.md`); on exit 3 or any answer, `retry` included, **bail** as a system failure with cause
    `report-missing`, with no second `suite-reported.sh` call or relaunch (`Read` `<base directory>/BAIL.md`). A green that stops because the test looks wrong is exempt, unadjudicated: it
