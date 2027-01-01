@@ -24,6 +24,7 @@ SCRIPT = NAME + ".sh"
 STDERR_PREFIX = SCRIPT + ": "
 USAGE = "usage: %s <n>" % SCRIPT
 MEASUREMENT = "codebase-health.sh"
+TOTAL_SECONDS = "600"
 
 
 def main(argv):
@@ -106,6 +107,27 @@ def untracked(wt):
     return code, out.split("\0")
 
 
+def start_measurement(n, wt, name, left):
+    detach = fused.script("detach-command.sh")
+    if left is not None and not old_one_ended(detach, name, wt):
+        with open(fused.wait_record(wt, n, NAME), "w") as f:
+            f.write(left)
+        sys.stderr.write(STDERR_PREFIX + "the measurement another conductor started could not be stopped\n")
+        return False, None
+    code, listed = untracked(wt)
+    before = None if code != 0 else listed
+    with contextlib.suppress(ValueError):
+        before = json.loads(left or "")["values"]["untracked"]
+    with contextlib.redirect_stderr(io.StringIO()):
+        started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt,
+                             env=tunables.with_values(VERI_DETACH_LIMIT=TOTAL_SECONDS))[0]
+    if started != 0:
+        sys.stderr.write(STDERR_PREFIX + "the measurement could not be started\n")
+        return False, None
+    fused.save_wait(wt, n, NAME, name, {"untracked": before})
+    return True, before
+
+
 def run(n):
     settled = fused.read_settled(run_start.preflight_file(n))
     wt = settled["worktree"]
@@ -114,32 +136,18 @@ def run(n):
         return 0
     name = "issue-%s-codebase-health" % n
     detach = fused.script("detach-command.sh")
-    total_seconds = "600"
     record, left = fused.wait_record(wt, n, NAME), None
     if os.path.exists(record):
         with open(record) as f:
             left = f.read()
     waiting = fused.load_wait(wt, n, NAME)
     if waiting is None:
-        if left is not None and not old_one_ended(detach, name, wt):
-            with open(record, "w") as f:
-                f.write(left)
-            sys.stderr.write(STDERR_PREFIX + "the measurement another conductor started could not be stopped\n")
+        started, before = start_measurement(n, wt, name, left)
+        if not started:
             return 0
-        code, listed = untracked(wt)
-        before = None if code != 0 else listed
-        with contextlib.suppress(ValueError):
-            before = json.loads(left or "")["values"]["untracked"]
-        with contextlib.redirect_stderr(io.StringIO()):
-            started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt,
-                                 env=tunables.with_values(VERI_DETACH_LIMIT=total_seconds))[0]
-        if started != 0:
-            sys.stderr.write(STDERR_PREFIX + "the measurement could not be started\n")
-            return 0
-        fused.save_wait(wt, n, NAME, name, {"untracked": before})
     else:
         before = waiting[1]["untracked"]
-    waited, code, _ = fused.call(detach, "wait", name, "--total", total_seconds, cwd=wt, err=".tdd/%s.wait.err" % name)
+    waited, code, _ = fused.call(detach, "wait", name, "--total", TOTAL_SECONDS, cwd=wt, err=".tdd/%s.wait.err" % name)
     fused.wait_over(waited, name, record)
     if waited == 2:
         sys.stderr.write(STDERR_PREFIX + "the measurement was given up\n")
