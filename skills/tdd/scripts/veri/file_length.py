@@ -18,7 +18,12 @@ def main(argv):
     found = 0
     claude_md = detect_test_command.CLAUDE_MD
     declared = detect_test_command.declared_in(claude_md, b"veri: file length:") if os.path.isfile(claude_md) else None
-    code_limit, test_limit = map(int, re.match(rb"new (\d+)/(\d+)", declared).groups()) if declared else (300, 500)
+    code_limit, test_limit = 300, 500
+    if declared:
+        form = re.fullmatch(rb"new (\d+)/(\d+), existing \d+/\d+", declared)
+        if not form:
+            return entry.refuse(b"file-length.sh: not a file length line: veri: file length: " + declared)
+        code_limit, test_limit = map(int, form.groups())
     for name in git.out("diff", "--name-only", "-z", "--find-renames", "--diff-filter=A", argv[0]).split("\0"):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
             continue
