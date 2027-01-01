@@ -53,3 +53,21 @@ def test_main_names_a_file_length_line_with_a_blank_value_on_stderr_and_exits_2(
     code, out, err = run_cli(file_length, ["main"], cwd=str(tmp_path))
 
     assert (code, out, "veri: file length:" in err) == (2, "", True), err
+
+
+@pytest.mark.parametrize("rest", ["\r", "  \r", " ``\r", "\f", " ``  "], ids=[
+    "carriage-return", "spaces-carriage-return", "empty-backticks-carriage-return", "form-feed", "empty-backticks-spaces"])
+def test_main_refuses_a_value_blank_in_any_way_and_still_reads_the_declared_form(tmp_path, run_cli, fake_processes, rest):
+    file_length = importlib.import_module("veri.file_length")
+    fake_processes.answers({"git diff": (0, "long.py\0", ""),
+                            "git check-attr": (0, "long.py\0linguist-generated\0unspecified\0", "")})
+    (tmp_path / "long.py").write_text("x = 1\n" * 101)
+    claude_md = tmp_path / "CLAUDE.md"
+    claude_md.write_text("# notes\n\nveri: file length: new 100/200, existing 50/60\n")
+    declared = run_cli(file_length, ["main"], cwd=str(tmp_path))
+    claude_md.write_bytes(f"# notes\n\nveri: file length:{rest}\n".encode())
+
+    code, out, err = run_cli(file_length, ["main"], cwd=str(tmp_path))
+
+    assert declared == (1, "long.py 101 100\n", "")
+    assert (code, out, "veri: file length:" in err) == (2, "", True), err
