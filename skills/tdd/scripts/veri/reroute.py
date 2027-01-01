@@ -144,13 +144,13 @@ def edited(wt, values):
     path_key, target_key, against_key = "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"
     got = fused.report("leaf", wt, ".tdd/%s.out" % values["leaf"], path_key, target_key, against_key,
                        needs_key)
-    if got[needs_key]:
-        raise fused.Stop("leaf", needs_key + ": " + got[needs_key], 1)
     against = got[against_key]
     if (against or "").split(" — ")[0] == red_half.PASSES and values["kind"] != "repair":
         raise fused.Stop("route", "prep " + " ".join(values["cases"]), 1)
     if against in (red_half.PASSES, "UNTESTABLE", red_half.HOLDS):  # no failing test to verify: an answer
         raise fused.Stop("leaf", against_key + ": " + against, 1)
+    if got[needs_key]:
+        raise fused.Stop("leaf", needs_key + ": " + got[needs_key], 1)
     for key in (path_key, target_key, against_key):
         if not got[key] or key == against_key and got[key] != "FAILS":
             raise fused.Stop("leaf", "no %s: line" % key, 2)

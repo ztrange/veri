@@ -341,7 +341,7 @@ def red_report(ctx):
     against_key, needs_key = "AGAINST_UNMODIFIED", fused.NEEDS_VALUE
     got = fused.report(RED_1, wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS",
                        needs_key)
-    if got[needs_key]:
+    if got[needs_key] and got[against_key] not in (HOLDS, PASSES):
         raise fused.Stop(RED_2, needs_key + ": " + got[needs_key], 1)
     for key in ("TEST_PATH", "TARGET_TEST", against_key):
         if got[key]:

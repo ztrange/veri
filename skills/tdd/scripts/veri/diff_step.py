@@ -69,9 +69,10 @@ def run(n):
         try:
             fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
                           err=".tdd/suite-reported.err")
-            check_deviation(n, wt, values)
-        finally:
+        except fused.Stop:
             stop_on_needs_value(wt, values["leaf"])
+            raise
+        check_deviation(n, wt, values)
         at = verify(fused_step.StepRun(n, wt, step, values), settled)
     if at == caller_breaks.LOOK:
         at = after_caller_breaks(fused_step.StepRun(n, wt, step, values), settled)
