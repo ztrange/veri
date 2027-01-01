@@ -48,7 +48,11 @@ test is `{{TARGET_TEST}}`). Confirm the Red step is sound.
      pinned (a "separate case", a second behaviour) and the change adds no case for it:
      REJECT naming the missing case, or
    - **trivial** — it cannot meaningfully fail once the behavior exists (asserts a
-     constant, `assert True`, tests nothing the spec asks for), or
+     constant, `assert True`, tests nothing the spec asks for), or it passes when the code
+     under test does nothing, returns its input unchanged, or always returns an empty or
+     default value (an empty list or text, zero, null, false): REJECT naming that code. A
+     case where such a return is the whole of what the criterion asks, and a hard-coded
+     copy of the case's own expected value, are no reason to REJECT, or
    - **over-coupled** — it asserts on private internals / implementation details rather
      than the observable behavior the spec describes, or
    - **too complex** — it pins more than this one criterion, or is so elaborate its own
