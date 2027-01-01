@@ -24,7 +24,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a standalone number above 3 does not make a sentence count as stating an exit code (the issue asks for it, so its code is taken out first, by a number pattern of `[0-4]` in place of `[0-3]`, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: an entry exactly as long as its short form with the closing line is not "shorter", so it gets the short form (the issue asks for it, so its code is taken out first, by `<=` in place of `<` in that comparison, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: an exit word inside a code span makes a sentence state an exit code; UNPINNED: non-zero in a sentence with no exit word states no exit code; UNPINNED: the closing line says Whole entry before the --full command; UNPINNED: the kept sentences are joined by one space ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [x] fix what verify-branch rejected: UNPINNED: an exit word inside a code span makes a sentence state an exit code ⟦branch-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] fix what verify-branch rejected: UNPINNED: an exit word inside a code span makes a sentence state an exit code ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: the closing line says Whole entry before the --full command ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Extra code this run removed
