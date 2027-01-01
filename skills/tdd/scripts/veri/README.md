@@ -1603,7 +1603,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `launch_verdict(where, ctx, settled)`: verdict-red's launch, the one set of `run-verdict.sh` arguments red-half.sh, `revise.sh`'s re-verify and `reroute.sh`'s verify-red share (PRD 038.9 RVS13, PRD 038.10 RRT10).
 - `launch_pin(where, ctx, settled, ids=None)`: verdict-pin's launch over `ids`, else the step's own Red case; red-half's plain `PASSES` and `revise.sh`'s re-verify share it.
 - `plain(step)`: whether a step carries none of `⟦replaces-case⟧`, `⟦ci-repair⟧` and `⟦replacement⟧`; red-half's and `revise.sh`'s re-verify share it, only such a step's `PASSES` running `fails-at-base.sh`.
-- `red_green_repair(step)`: whether a step is a `⟦branch-repair⟧` one not marked `⟦passes-at-base⟧`; red-half's and `revise.sh`'s revised red share it, such a step's `PASSES` being a rejected Red.
+- `red_green_repair(step)`: whether a step is a `⟦branch-repair⟧` one; red-half's and `revise.sh`'s revised red share it, such a step's `PASSES` being a rejected Red.
 - `green_follows(step, rejected)`: whether a revised red goes on to Green past verify-pin's PASS with the step's own test, never to the pin: a `⟦ci-repair⟧` step's, or one whose rejected record's values say `rerouted`; red-half's and `revise.sh`'s re-verify share it.
 - `RED_REASON`: `.tdd/verify-red.reason`, a rejected Red's reason file; red-half's and `revise.sh`'s.
 - `carry_pin_reason(wt)`: a red verify-pin REJECT's reason copied to `RED_REASON`; red-half's and `revise.sh`'s re-verify share it.
