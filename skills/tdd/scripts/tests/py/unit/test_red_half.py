@@ -941,3 +941,12 @@ def test_5044_a_develop_red_launch_refused_because_another_live_leaf_owns_the_wo
 
     assert code == 2, out
     assert (red.wt / ".tdd" / "issue-12-step-start").read_bytes() == earlier
+
+
+def test_6735_a_needs_value_report_stops_it_naming_the_value_and_why_with_no_verifier(red):
+    line = "NEEDS_VALUE: the release date of v2 | the repository does not hold it"
+
+    code, out, err, fake = red(fake=Fake(report=line + "\n"))
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 " + line), err
+    assert fake.launched() == ["develop-red"]
