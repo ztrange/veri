@@ -64,7 +64,7 @@ STAGES = {RED_HALF: (RED, ()), GREEN_HALF: (GREEN, ("⟦ci-repair⟧", "⟦repla
 SERIES = tuple(stage for stage in STAGES
                if stage not in (revise_stage.NAME, "diff-step", "reroute", "go-red-step", "skill-edit-half"))
 GREEN_REPORT = ".tdd/develop-green.out"
-PIN_PASSED = "stopped at 2 verify-pin PASS: "
+PIN_PASSED = ("stopped at 2 verify-pin PASS: ", "stopped at 2 verify-pin PASS, early-code step inserted: ")
 NEEDS_VALUE = re.compile(r"stopped at \S+ %s: " % fused.NEEDS_VALUE)
 # The line fused_step.record prints for a stage whose record is missing or names another step (PRD 038.1 SC4).
 RECORD_SEAM = "seam=%s code=1 reason=record next="
