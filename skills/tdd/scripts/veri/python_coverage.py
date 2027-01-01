@@ -22,6 +22,7 @@ import json, os
 from coverage import CoveragePlugin
 
 CALLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "calls")
+OPEN = open
 
 
 class Recorder(CoveragePlugin):
@@ -33,7 +34,7 @@ class Recorder(CoveragePlugin):
         call = (code.co_filename, code.co_name, code.co_firstlineno)
         if call not in self.seen:
             self.seen.add(call)
-            with open(CALLS, "a") as calls:
+            with OPEN(CALLS, "a") as calls:
                 calls.write(json.dumps([os.path.realpath(call[0]), *call[1:]]) + "\\n")
 
 

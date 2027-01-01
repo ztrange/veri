@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import venv
@@ -1006,3 +1007,46 @@ def test_a_whole_measurement_leaves_the_working_tree_as_it_was_ignored_and_untra
     after = tree_bytes(repo)
     changed = sorted(name for name in before.keys() | after.keys() if before.get(name, "absent") != after.get(name, "absent"))
     assert (code, changed) == (0, [])
+
+
+def ran_within(args, cwd, seconds):
+    ran = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                           start_new_session=True)
+    try:
+        out, _ = ran.communicate(timeout=seconds)
+        return ran.returncode, out
+    except subprocess.TimeoutExpired:
+        return f"still running after {seconds} s", ""
+    finally:
+        try:
+            os.killpg(ran.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+        ran.communicate()
+
+
+@pytest.mark.process("codebase-health.sh itself over a real pytest-xdist run whose test makes builtins.open raise")
+def test_the_measurement_ends_and_counts_a_call_made_while_a_test_makes_builtins_open_raise_6804(
+        tmp_path, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest -q -n 2`\n")
+    (repo / "m.py").write_text("def called(a=1):\n    return a\n\n\ndef never_called(b=2):\n    return b\n")
+    (repo / "test_cases.py").write_text(
+        "import builtins\n\n"
+        "import m\n\n\n"
+        "def test_open_fails(monkeypatch):\n"
+        "    def refuse(*a, **k):\n"
+        '        raise PermissionError("no")\n'
+        '    monkeypatch.setattr(builtins, "open", refuse)\n'
+        "    m.called()\n\n\n"
+        "def test_passes():\n"
+        "    pass\n")
+    commit_all(repo, "cases")
+    script = Path(__file__).resolve().parents[2] / "codebase-health.sh"
+
+    code, out = ran_within(["sh", str(script)], repo, 60)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested"), printed.get("unit_tests")) == (0, 2, 1, 2)
