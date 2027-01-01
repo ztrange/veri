@@ -1,10 +1,14 @@
-"""discard-passing.sh: put each changed test file back as HEAD holds it."""
+"""discard-passing.sh: put each changed test file back as HEAD holds it, then retire the open step."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import sys
 
 import case_history
 import entry
+import fused_step
 import git
+import ledger
+import run_dir
+import tick_ledger
 
 USAGE = "usage: discard-passing.sh <n>"
 
@@ -18,7 +22,8 @@ def main(argv):
         else:
             git.out("reset", name)
             git.out("clean", "-fq", name)
-    return 0
+    step = fused_step.first_step(".", argv[0], ledger.handed_out)
+    return tick_ledger.retire(run_dir.ledger(".", argv[0]), step, ".tdd/verify-pin.reason")
 
 
 if __name__ == "__main__":
