@@ -404,12 +404,12 @@ def test_4392_draft_pr_sub_step_1_names_pr_checks_and_every_script_of_its_ordere
     sub_step = draft[draft.index("\n1. Run `$S/pr-prepare.sh"):draft.index("\n2. **Mark the PR ready")]
 
     assert "$S/pr-checks.sh <n>" in sub_step
-    calls = ["detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "branch-suite.sh",
-             "test-quality.sh", "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh"]
-    assert without_file_length(pr_checks.CALLS) == calls
+    calls = ["detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "file-length.sh",
+             "branch-suite.sh", "test-quality.sh", "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh"]
+    assert list(pr_checks.CALLS) == calls
     assert [name for name in calls if "$S/" + name not in sub_step] == []
     code, out, err, fake = checks()
-    made = list(dict.fromkeys(name for name in without_file_length(fake.names()) if name != "git"))
+    made = list(dict.fromkeys(name for name in fake.names() if name != "git"))
     assert made == [name for name in calls if name not in ("stop-requested.sh", "branch-suite.sh")]
 
 
