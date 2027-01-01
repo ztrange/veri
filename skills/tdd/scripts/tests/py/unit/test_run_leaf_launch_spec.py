@@ -4,6 +4,7 @@ import importlib
 import json
 import os
 import shlex
+import shutil
 import sys
 
 import pytest
@@ -22,25 +23,51 @@ def leaf_launch_env():
     return importlib.import_module("veri.leaf_launch_env")
 
 
-def spec(run_leaf, environ=None, *, git_path="/tmp/gitcfg", shell="/opt/bash", seconds="900",
-         binary="claude", model="", extra=(), coerce_marker=""):
-    return run_leaf.launch_spec(environ if environ is not None else {"PATH": "/usr/bin"},
-                                run_leaf.LeafCommand(binary, model, list(extra)),
-                                run_leaf.LeafHost(git_path, shell, seconds, coerce_marker))
+@pytest.fixture
+def launch(run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
+    """run_leaf run on a prompt, its environment `environ` and what a launch needs: `(code, err, launches)`."""
+    def run(environ=None, *, shell="/opt/bash", seconds=None, binary="claude", model="", extra=(), coerce_marker=""):
+        prompt = tmp_path / "leaf.prompt"
+        prompt.write_text("hello")
+        needed = {"HOME": str(tmp_path), "TMPDIR": str(tmp_path), "CLAUDE_BIN": "" if binary == "claude" else binary,
+                  "VERI_LEAF_MODEL": model, "VERI_TIMEOUT": seconds, "VERI_SHIM_SET_COERCE": coerce_marker}
+        for name in list(os.environ):
+            monkeypatch.delenv(name)
+        for name, value in {**{name: value for name, value in needed.items() if value},
+                            **({"PATH": "/usr/bin"} if environ is None else environ)}.items():
+            monkeypatch.setenv(name, value)
+        monkeypatch.setattr(os, "geteuid", lambda: 1234)
+        monkeypatch.setattr(shutil, "which", lambda name: {"bash": shell}[name])
+        launched = fake_processes.answers({}, default=FileNotFoundError(2, "No such file or directory"))
+
+        code, _, err = run_cli(run_leaf, [str(prompt), *extra], cwd=tmp_path)
+
+        return code, err, launched.seen
+
+    return run
+
+
+@pytest.fixture
+def spec(launch):
+    def launched_with(environ=None, **given):
+        _, _, [(argv, kwargs)] = launch(environ, **given)
+        return argv, kwargs["env"]
+
+    return launched_with
 
 
 def test_launch_spec_argv_is_the_binary_the_stream_options_the_model_only_when_non_empty_and_the_callers_arguments_in_order(
-        run_leaf):
+        spec, tmp_path):
     head = ["-p", "--output-format", "stream-json", "--verbose"]
     limits = ["--disable-slash-commands", "--strict-mcp-config", "--mcp-config", '{"mcpServers": {}}']
     expected_settings = {"autoMemoryEnabled": False,
-                         "claudeMdExcludes": [os.path.join(os.path.expanduser("~"), ".claude", "CLAUDE.md")]}
+                         "claudeMdExcludes": [str(tmp_path / ".claude" / "CLAUDE.md")]}
     tools = ["--tools", "Bash,Read,Edit,Write,Grep,Glob"]
     for binary, model, extra, tail in (
             ("claude", "", [], []),
             ("/stub/claude", "", ["--x"], ["--x"]),
             ("/stub/claude", "a model", ["--a", "", "b"], ["--model", "a model", "--a", "", "b"])):
-        argv, _ = spec(run_leaf, binary=binary, model=model, extra=extra)
+        argv, _ = spec(binary=binary, model=model, extra=extra)
         at = argv.index("--settings") + 1
         [settings] = leaf_settings(argv)
         entries = settings["hooks"]["PreToolUse"]
@@ -51,23 +78,22 @@ def test_launch_spec_argv_is_the_binary_the_stream_options_the_model_only_when_n
         assert argv[:at] + argv[at + 1:] == [binary, *head, *limits, "--settings", *tools, *tail]
 
 
-def test_4013_veri_effort_verifier_adds_no_effort_to_a_leaf_the_caller_launched_without_one(run_leaf, monkeypatch):
+def test_4013_veri_effort_verifier_adds_no_effort_to_a_leaf_the_caller_launched_without_one(spec):
     """A develop-*, revise-* or adjudicate-* leaf is launched as supervise.sh <name> run-leaf.sh <prompt> <flags>,
     with no --effort among the flags; run-leaf.sh must not add one from the verifier's knob."""
-    monkeypatch.setenv("VERI_EFFORT_VERIFIER", "low")
-    argv, _ = spec(run_leaf, {"PATH": "/usr/bin", "VERI_EFFORT_VERIFIER": "low"}, model="opus",
+    argv, _ = spec({"PATH": "/usr/bin", "VERI_EFFORT_VERIFIER": "low"}, model="opus",
                    extra=["--permission-mode", "bypassPermissions"])
     assert "--effort" not in argv
 
 
-def test_launch_spec_leaves_a_model_flag_in_the_callers_arguments_alone(run_leaf):
-    argv, _ = spec(run_leaf, model="sonnet", extra=["--model", "haiku"])
+def test_launch_spec_leaves_a_model_flag_in_the_callers_arguments_alone(spec):
+    argv, _ = spec(model="sonnet", extra=["--model", "haiku"])
     assert argv.count("--model") == 1 and argv[-2:] == ["--model", "haiku"]
 
 
-def test_launch_spec_sets_the_private_git_config_whatever_the_caller_held(run_leaf):
-    _, env = spec(run_leaf, {"GIT_CONFIG_GLOBAL": "/operator/gitconfig"}, git_path="/tmp/private")
-    assert env["GIT_CONFIG_GLOBAL"] == "/tmp/private"
+def test_launch_spec_sets_the_private_git_config_whatever_the_caller_held(spec, tmp_path):
+    _, env = spec({"GIT_CONFIG_GLOBAL": "/operator/gitconfig"})
+    assert os.path.dirname(env["GIT_CONFIG_GLOBAL"]) == str(tmp_path)
 
 
 @pytest.mark.parametrize("name,held", [
@@ -75,65 +101,64 @@ def test_launch_spec_sets_the_private_git_config_whatever_the_caller_held(run_le
     ("FORCE_PROMPT_CACHING_5M", ""),
     ("CLAUDE_CODE_DISABLE_BACKGROUND_TASKS", "0"),
 ])
-def test_launch_spec_forces_the_flag_to_1_whatever_the_caller_held_or_left_unset(run_leaf, name, held):
-    assert spec(run_leaf, {name: held})[1][name] == "1"
-    assert spec(run_leaf, {})[1][name] == "1"
+def test_launch_spec_forces_the_flag_to_1_whatever_the_caller_held_or_left_unset(spec, name, held):
+    assert spec({name: held})[1][name] == "1"
+    assert spec({})[1][name] == "1"
 
 
-def test_launch_spec_names_the_given_bash_as_shell_and_claude_code_shell_whatever_the_caller_held(run_leaf):
-    _, env = spec(run_leaf, {"SHELL": "/bin/zsh", "CLAUDE_CODE_SHELL": "/bin/zsh"}, shell="/opt/bash")
+def test_launch_spec_names_the_given_bash_as_shell_and_claude_code_shell_whatever_the_caller_held(spec):
+    _, env = spec({"SHELL": "/bin/zsh", "CLAUDE_CODE_SHELL": "/bin/zsh"}, shell="/opt/bash")
     assert (env["SHELL"], env["CLAUDE_CODE_SHELL"]) == ("/opt/bash", "/opt/bash")
 
 
-def test_launch_spec_sets_both_bash_tool_timeouts_to_the_cap_in_milliseconds(run_leaf):
-    _, env = spec(run_leaf, seconds="120")
+def test_launch_spec_sets_both_bash_tool_timeouts_to_the_cap_in_milliseconds(spec):
+    _, env = spec(seconds="120")
     assert (env["BASH_DEFAULT_TIMEOUT_MS"], env["BASH_MAX_TIMEOUT_MS"]) == ("120000", "120000")
 
 
-def test_launch_spec_keeps_each_bash_tool_timeout_the_caller_set_and_fills_only_the_other(run_leaf):
-    _, env = spec(run_leaf, {"BASH_DEFAULT_TIMEOUT_MS": "5"}, seconds="120")
+def test_launch_spec_keeps_each_bash_tool_timeout_the_caller_set_and_fills_only_the_other(spec):
+    _, env = spec({"BASH_DEFAULT_TIMEOUT_MS": "5"}, seconds="120")
     assert (env["BASH_DEFAULT_TIMEOUT_MS"], env["BASH_MAX_TIMEOUT_MS"]) == ("5", "120000")
-    _, env = spec(run_leaf, {"BASH_MAX_TIMEOUT_MS": "7"}, seconds="120")
+    _, env = spec({"BASH_MAX_TIMEOUT_MS": "7"}, seconds="120")
     assert (env["BASH_DEFAULT_TIMEOUT_MS"], env["BASH_MAX_TIMEOUT_MS"]) == ("120000", "7")
 
 
-@pytest.mark.parametrize("seconds", ["abc", "", "1.5"])
-def test_launch_spec_raises_value_error_for_a_cap_that_is_not_a_whole_number(run_leaf, seconds):
-    with pytest.raises(ValueError):
-        spec(run_leaf, seconds=seconds)
+@pytest.mark.parametrize("seconds", ["abc", "1.5"])
+def test_launch_spec_raises_value_error_for_a_cap_that_is_not_a_whole_number(launch, seconds):
+    assert launch(seconds=seconds) == (2, "run-leaf.sh: VERI_TIMEOUT is not a whole number: %r\n" % seconds, [])
 
 
-def test_launch_spec_puts_the_guard_first_on_path_whether_the_caller_held_one_or_not(run_leaf):
+def test_launch_spec_puts_the_guard_first_on_path_whether_the_caller_held_one_or_not(spec):
     guard = os.path.normpath(os.path.join(os.path.realpath(__file__), "..", "..", "..", "..", "leaf-guard"))
-    assert spec(run_leaf, {"PATH": "/usr/bin"})[1]["PATH"] == guard + os.pathsep + "/usr/bin"
-    assert spec(run_leaf, {})[1]["PATH"] == guard + os.pathsep
+    assert spec({"PATH": "/usr/bin"})[1]["PATH"] == guard + os.pathsep + "/usr/bin"
+    assert spec({})[1]["PATH"] == guard + os.pathsep
 
 
-def test_launch_spec_drops_the_shims_locale_marker_and_pythoncoerceclocale_only_when_the_marker_is_1(run_leaf):
-    _, env = spec(run_leaf, {"VERI_SHIM_SET_COERCE": "1", "PYTHONCOERCECLOCALE": "0"}, coerce_marker="1")
+def test_launch_spec_drops_the_shims_locale_marker_and_pythoncoerceclocale_only_when_the_marker_is_1(spec):
+    _, env = spec({"VERI_SHIM_SET_COERCE": "1", "PYTHONCOERCECLOCALE": "0"}, coerce_marker="1")
     assert "VERI_SHIM_SET_COERCE" not in env and "PYTHONCOERCECLOCALE" not in env
     for marker in ("0", ""):
-        _, env = spec(run_leaf, {"VERI_SHIM_SET_COERCE": marker, "PYTHONCOERCECLOCALE": "0"},
+        _, env = spec({"VERI_SHIM_SET_COERCE": marker, "PYTHONCOERCECLOCALE": "0"},
                       coerce_marker=marker)
         assert (env["VERI_SHIM_SET_COERCE"], env["PYTHONCOERCECLOCALE"]) == (marker, "0")
-    _, env = spec(run_leaf, {"PYTHONCOERCECLOCALE": "0"})
+    _, env = spec({"PYTHONCOERCECLOCALE": "0"})
     assert env["PYTHONCOERCECLOCALE"] == "0"
 
 
-def test_launch_spec_removes_the_conductors_session_variables_and_values_carrying_its_session_id(run_leaf):
-    _, env = spec(run_leaf, {"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "abc123", "CLAUDE_PID": "9",
-                             "CLAUDE_AUTO_BACKGROUND_TASKS": "1", "CARRIER": "x-abc123-y",
-                             "VERI_KEEP": "abc123", "CLAUDE_BIN": "abc123", "HOME": "ok", "PATH": "/p"})
+def test_launch_spec_removes_the_conductors_session_variables_and_values_carrying_its_session_id(spec):
+    _, env = spec({"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "abc123", "CLAUDE_PID": "9",
+                  "CLAUDE_AUTO_BACKGROUND_TASKS": "1", "CARRIER": "x-abc123-y",
+                  "VERI_KEEP": "abc123", "CLAUDE_BIN": "abc123", "HOME": "ok", "PATH": "/p"})
     assert sorted(env) == ["BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS",
                            "CLAUDE_BIN", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS", "CLAUDE_CODE_SHELL",
                            "FORCE_PROMPT_CACHING_5M", "GIT_CONFIG_GLOBAL", "HOME", "PATH",
-                           "PYTHONDONTWRITEBYTECODE", "SHELL", "VERI_KEEP"]
+                           "PYTHONDONTWRITEBYTECODE", "SHELL", "TMPDIR", "VERI_KEEP"]
 
 
-def test_launch_spec_passes_an_allow_listed_variable_through_and_leaves_the_incoming_environment_untouched(run_leaf):
+def test_launch_spec_passes_an_allow_listed_variable_through_and_leaves_the_incoming_environment_untouched(spec):
     held = {"VERI_TEST_CMD": "make", "CLAUDE_CODE_SESSION_ID": "s", "VERI_SHIM_SET_COERCE": "1", "PATH": "/p"}
     before = dict(held)
-    _, env = spec(run_leaf, held, coerce_marker="1")
+    _, env = spec(held, coerce_marker="1")
     assert env["VERI_TEST_CMD"] == "make" and held == before
 
 
@@ -145,24 +170,25 @@ ALLOWED = {"PATH": "/usr/bin", "HOME": "/h", "TMPDIR": "/t", "PWD": "/w", "USER"
            "NODE_EXTRA_CA_CERTS": "c"}
 
 
-def test_3976_launch_spec_passes_only_allow_listed_names_and_drops_every_credential_no_list_names(run_leaf):
-    _, env = spec(run_leaf, {**ALLOWED, "GH_TOKEN": "g", "GITHUB_TOKEN": "g", "AWS_SECRET_ACCESS_KEY": "a",
-                             "SOME_UNLISTED": "s"})
+def test_3976_launch_spec_passes_only_allow_listed_names_and_drops_every_credential_no_list_names(spec, tmp_path):
+    allowed = {**ALLOWED, "TMPDIR": str(tmp_path)}
+    _, env = spec({**allowed, "GH_TOKEN": "g", "GITHUB_TOKEN": "g", "AWS_SECRET_ACCESS_KEY": "a",
+                  "SOME_UNLISTED": "s"})
     assert not {"GH_TOKEN", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "SOME_UNLISTED"} & set(env)
-    assert {name: env[name] for name in ALLOWED if name != "PATH"} == {
-        name: value for name, value in ALLOWED.items() if name != "PATH"}
+    assert {name: env[name] for name in allowed if name != "PATH"} == {
+        name: value for name, value in allowed.items() if name != "PATH"}
 
 
-def test_3976_veri_leaf_env_adds_its_names_to_the_allow_list_and_no_other(run_leaf):
-    _, env = spec(run_leaf, {"VERI_LEAF_ENV": "JAVA_HOME", "JAVA_HOME": "/jdk", "GH_TOKEN": "g"})
+def test_3976_veri_leaf_env_adds_its_names_to_the_allow_list_and_no_other(spec):
+    _, env = spec({"VERI_LEAF_ENV": "JAVA_HOME", "JAVA_HOME": "/jdk", "GH_TOKEN": "g"})
     assert (env.get("JAVA_HOME"), "GH_TOKEN" in env) == ("/jdk", False)
 
 
-def test_3976_ssh_auth_sock_reaches_a_develop_and_a_verify_leaf_and_gh_token_reaches_neither(run_leaf):
+def test_3976_ssh_auth_sock_reaches_a_develop_and_a_verify_leaf_and_gh_token_reaches_neither(spec):
     verify = importlib.import_module("veri.verify")
     held = {"SSH_AUTH_SOCK": "/agent.sock", "GH_TOKEN": "g"}
     for extra in (["--permission-mode", "bypassPermissions"], verify.LEAF_ARGS):
-        _, env = spec(run_leaf, held, extra=extra)
+        _, env = spec(held, extra=extra)
         assert (env.get("SSH_AUTH_SOCK"), "GH_TOKEN" in env) == ("/agent.sock", False)
 
 
@@ -171,11 +197,11 @@ def leaf_settings(argv):
     return [json.loads(argv[at + 1]) for at, word in enumerate(argv) if word == "--settings"]
 
 
-def test_a_verify_leaf_has_one_settings_carrying_the_write_ban_pre_tool_use_hook_and_a_develop_or_revise_leaf_has_none(run_leaf):
+def test_a_verify_leaf_has_one_settings_carrying_the_write_ban_pre_tool_use_hook_and_a_develop_or_revise_leaf_has_none(spec):
     verify = importlib.import_module("veri.verify")
     ban = os.path.join(os.path.dirname(os.path.abspath(verify.__file__)), "verifier_write_ban.py")
-    develop, _ = spec(run_leaf, model="sonnet", extra=["--permission-mode", "bypassPermissions"])
-    verifier, _ = spec(run_leaf, model="sonnet", extra=verify.LEAF_ARGS)
+    develop, _ = spec(model="sonnet", extra=["--permission-mode", "bypassPermissions"])
+    verifier, _ = spec(model="sonnet", extra=verify.LEAF_ARGS)
 
     [settings] = leaf_settings(verifier)
     [developer] = leaf_settings(develop)
@@ -188,9 +214,9 @@ def test_a_verify_leaf_has_one_settings_carrying_the_write_ban_pre_tool_use_hook
     assert settings == developer
 
 
-def test_a_verify_leaf_settings_carry_both_the_write_ban_and_the_bash_search_ban_pre_tool_use_hooks(run_leaf):
+def test_a_verify_leaf_settings_carry_both_the_write_ban_and_the_bash_search_ban_pre_tool_use_hooks(spec):
     verify = importlib.import_module("veri.verify")
-    verifier, _ = spec(run_leaf, model="sonnet", extra=verify.LEAF_ARGS)
+    verifier, _ = spec(model="sonnet", extra=verify.LEAF_ARGS)
 
     [settings] = leaf_settings(verifier)
     entries = settings.get("hooks", {}).get("PreToolUse", [])
@@ -200,12 +226,11 @@ def test_a_verify_leaf_settings_carry_both_the_write_ban_and_the_bash_search_ban
 
 
 @pytest.mark.parametrize("tools", [None, "Bash,Read"])
-def test_a_verify_leaf_gets_the_tools_value_a_develop_leaf_gets_and_no_disallowed_tools(run_leaf, monkeypatch, tools):
-    if tools is not None:
-        monkeypatch.setenv("VERI_LEAF_TOOLS", tools)
+def test_a_verify_leaf_gets_the_tools_value_a_develop_leaf_gets_and_no_disallowed_tools(spec, tools):
+    environ = {"PATH": "/usr/bin", **({} if tools is None else {"VERI_LEAF_TOOLS": tools})}
     verify = importlib.import_module("veri.verify")
-    develop, _ = spec(run_leaf, extra=["--permission-mode", "bypassPermissions"])
-    verifier, _ = spec(run_leaf, extra=verify.LEAF_ARGS)
+    develop, _ = spec(environ, extra=["--permission-mode", "bypassPermissions"])
+    verifier, _ = spec(environ, extra=verify.LEAF_ARGS)
 
     def given(argv):
         return [argv[at + 1] for at, word in enumerate(argv) if word == "--tools"]
@@ -213,10 +238,10 @@ def test_a_verify_leaf_gets_the_tools_value_a_develop_leaf_gets_and_no_disallowe
     assert given(develop) == given(verifier)
 
 
-def test_every_json_object_a_caller_passes_as_settings_is_merged_into_the_one_settings_flag(run_leaf):
+def test_every_json_object_a_caller_passes_as_settings_is_merged_into_the_one_settings_flag(spec):
     caller_entry = {"matcher": "Bash", "hooks": [{"type": "command", "command": "true"}]}
-    argv, _ = spec(run_leaf, extra=["--settings", json.dumps({"hooks": {"PreToolUse": [caller_entry]}}), "--x",
-                                    "--settings", '{"env": {"A": "1"}}'])
+    argv, _ = spec(extra=["--settings", json.dumps({"hooks": {"PreToolUse": [caller_entry]}}), "--x",
+                   "--settings", '{"env": {"A": "1"}}'])
     [settings] = leaf_settings(argv)
     kept = caller_entry in settings["hooks"]["PreToolUse"]
     assert (kept, settings["env"], settings["autoMemoryEnabled"], argv[-1]) == (True, {"A": "1"}, False, "--x")
@@ -272,34 +297,34 @@ def test_3976_one_stderr_line_names_each_veri_leaf_env_item_that_is_not_a_variab
             "UNSET_BUT_VALID" in err, len(launched.seen)) == (1, [True, True, True], False, 1)
 
 
-def test_in_a_cloud_session_a_leaf_gets_claude_code_oauth_token_from_veri_oauth_token(run_leaf):
-    _, env = spec(run_leaf, {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok"})
+def test_in_a_cloud_session_a_leaf_gets_claude_code_oauth_token_from_veri_oauth_token(spec):
+    _, env = spec({"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok"})
     assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "tok"
 
 
-def test_a_non_empty_claude_code_oauth_token_already_in_the_environment_is_kept_over_veri_oauth_token(run_leaf):
-    _, env = spec(run_leaf, {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok",
-                             "CLAUDE_CODE_OAUTH_TOKEN": "own"})
+def test_a_non_empty_claude_code_oauth_token_already_in_the_environment_is_kept_over_veri_oauth_token(spec):
+    _, env = spec({"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok",
+                  "CLAUDE_CODE_OAUTH_TOKEN": "own"})
     assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "own"
 
 
 @pytest.mark.parametrize("remote", [{}, {"CLAUDE_CODE_REMOTE": "false"}, {"CLAUDE_CODE_REMOTE": ""}])
-def test_outside_a_cloud_session_a_leaf_still_gets_claude_code_oauth_token_from_veri_oauth_token(run_leaf, remote):
-    _, env = spec(run_leaf, {"PATH": "/p", "VERI_OAUTH_TOKEN": "tok", **remote})
+def test_outside_a_cloud_session_a_leaf_still_gets_claude_code_oauth_token_from_veri_oauth_token(spec, remote):
+    _, env = spec({"PATH": "/p", "VERI_OAUTH_TOKEN": "tok", **remote})
     assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "tok"
 
 
 @pytest.mark.parametrize("token", [{"VERI_OAUTH_TOKEN": ""}, {}])
 def test_in_a_cloud_session_an_empty_or_unset_veri_oauth_token_sets_no_claude_code_oauth_token(
-        run_leaf, leaf_launch_env, token):
+        spec, leaf_launch_env, token):
     environ = {"PATH": "/p", "CLAUDE_CODE_REMOTE": "true", **token}
-    _, env = spec(run_leaf, environ)
+    _, env = spec(environ)
     assert (leaf_launch_env.cloud_oauth_token(environ), env.get("CLAUDE_CODE_OAUTH_TOKEN")) == (None, None)
 
 
 def test_5581_launch_spec_passes_is_sandbox_to_the_leaf_so_a_root_cloud_leaf_is_not_refused_bypass_permissions(
-        run_leaf):
-    _, env = spec(run_leaf, {"PATH": "/usr/bin", "IS_SANDBOX": "1"})
+        spec):
+    _, env = spec({"PATH": "/usr/bin", "IS_SANDBOX": "1"})
     assert env.get("IS_SANDBOX") == "1"
 
 
@@ -702,7 +727,7 @@ def test_6132_a_token_file_holding_another_value_changes_no_answer(leaf_launch_e
     assert leaf_launch_env.cloud_oauth_token({**environ, "VERI_OAUTH_TOKEN_FILE": str(token_file)}) == expected
 
 
-def test_6132_a_leaf_holds_neither_veri_oauth_token_name_even_when_veri_leaf_env_names_them(run_leaf):
-    _, env = spec(run_leaf, {"PATH": "/p", "VERI_OAUTH_TOKEN": "tok", "VERI_OAUTH_TOKEN_FILE": "/t/oauth-token-6132",
-                             "VERI_LEAF_ENV": "VERI_OAUTH_TOKEN VERI_OAUTH_TOKEN_FILE"})
+def test_6132_a_leaf_holds_neither_veri_oauth_token_name_even_when_veri_leaf_env_names_them(spec):
+    _, env = spec({"PATH": "/p", "VERI_OAUTH_TOKEN": "tok", "VERI_OAUTH_TOKEN_FILE": "/t/oauth-token-6132",
+                  "VERI_LEAF_ENV": "VERI_OAUTH_TOKEN VERI_OAUTH_TOKEN_FILE"})
     assert sorted({"VERI_OAUTH_TOKEN", "VERI_OAUTH_TOKEN_FILE"} & set(env)) == []
